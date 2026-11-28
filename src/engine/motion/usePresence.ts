@@ -173,7 +173,7 @@ export function usePresenceState(): PresenceState {
 }
 
 /** The props for a surface's root inside a Presence: the exit-timing ref,
- *  `data-state` and `inert` while closing. `ownRef` is merged in. */
+ *  `data-state`, and `inert` and `aria-hidden` while closing. `ownRef` is merged in. */
 export function usePresenceProps<T extends Element>(ownRef?: Ref<T>) {
   const presence = useContext(PresenceContext);
   const state = presence?.state ?? "open";
@@ -181,7 +181,11 @@ export function usePresenceProps<T extends Element>(ownRef?: Ref<T>) {
   return {
     ref,
     "data-state": state,
+    // On its way out it is no longer there for anyone: not focused, not
+    // clicked, not read out (a status or dialog heard again) - inert, and
+    // hidden from assistive tech outright for engines whose inert isn't.
     inert: state === "closing" ? true : undefined,
+    "aria-hidden": state === "closing" ? true : undefined,
   };
 }
 

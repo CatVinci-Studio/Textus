@@ -163,9 +163,19 @@ export function NoticeHost() {
   const [shown, setShown] = useState<Notice[]>(notices);
   const stack = useRef<HTMLDivElement>(null);
   useEffect(() => shownNow.subscribe(setShown), []);
-  // Kept while empty: the last note to go plays its exit in it.
+  // Kept while empty: the last note to go plays its exit in it. A live
+  // status only while it holds notes: a copy on its way out (aria-hidden,
+  // inert) is never one, so exactly one status shows with a note, none
+  // without.
+  const live = shown.length > 0;
   return (
-    <div ref={stack} className="notice-stack" role="status" aria-live="polite">
+    <div
+      ref={stack}
+      className="notice-stack"
+      role={live ? "status" : undefined}
+      aria-live={live ? "polite" : undefined}
+      aria-hidden={live ? undefined : true}
+    >
       {/* A note gone sinks out where it was while the others close up. */}
       <ListMotion
         ids={shown.map((notice) => String(notice.id))}
