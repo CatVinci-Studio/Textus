@@ -217,6 +217,11 @@ export function drawAllBlocks(editorDom: Element): void {
   if (drawer) drawer.drawAll();
 }
 
+/** What scrolls an editor: a document's page, or Source and Preview's
+ *  preview. Measured against anything taller (the preview's own column),
+ *  every block would read as on screen: all drawn, all measured. */
+const SCROLLERS = ".editor-scroll, .split-preview";
+
 /** Input that means the user is back at the page, not an export. */
 const USER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
@@ -236,8 +241,7 @@ export class LazyBlocksDrawer implements PluginView {
   private readonly unsettled: () => void;
 
   constructor(readonly view: EditorView) {
-    this.scroller =
-      view.dom.closest(".editor-scroll") ?? view.dom.parentElement;
+    this.scroller = view.dom.closest(SCROLLERS) ?? view.dom.parentElement;
     this.scroller?.addEventListener("scroll", this.onScroll, {
       passive: true,
     });

@@ -7,6 +7,8 @@ import type { Settings } from "../prefs/SettingsContext";
 import "./preview-editor.css";
 import { previewExtras } from "./preview-extras";
 import { normalizeMathDelimiters } from "../utils/markdown-math";
+import type { Ctx } from "@milkdown/kit/ctx";
+import { parseChange, parseWhole, type PreviewParse } from "./preview-parse";
 
 /**
  * Markdown drawn by the editor itself, read-only, every syntax drawn - an
@@ -48,11 +50,18 @@ export async function drawPreview(
   const editor = extras ? extras(core, docPathRef) : core;
   await editor.create();
   editor.action((ctx) => setReadOnly(ctx.get(editorViewCtx), true));
+  // The text as last read, block by block: the next is read only where it
+  // changed (preview-parse). Unknown until the first update after the
+  // editor drew `markdown`, which reads it whole.
+  let drawn = markdown;
+  let last: PreviewParse | null = null;
   return {
     update: (next) =>
       editor.action((ctx) => {
+        if (next === drawn) return;
+        drawn = next;
         const view = ctx.get(editorViewCtx);
-        const doc = parseMarkdownSource(ctx, next);
+        const doc = readPreview(ctx, next, last, (parsed) => (last = parsed));
         if (!doc) return;
         const tr = replaceChanged(
           view.state.tr,
@@ -63,6 +72,26 @@ export async function drawPreview(
       }),
     destroy: () => void editor.destroy(),
   };
+}
+
+/** `markdown` read into a document, by pieces where `last` allows, else
+ *  whole; `keep` is handed what to read the next from. */
+function readPreview(
+  ctx: Ctx,
+  markdown: string,
+  last: PreviewParse | null,
+  keep: (parsed: PreviewParse | null) => void,
+) {
+  const text = normalizeMathDelimiters(markdown);
+  try {
+    const parsed =
+      (last && parseChange(ctx, last, text)) ?? parseWhole(ctx, text);
+    keep(parsed);
+    if (parsed) return parsed.doc;
+  } catch {
+    keep(null);
+  }
+  return parseMarkdownSource(ctx, markdown);
 }
 
 export interface PreviewHandle {

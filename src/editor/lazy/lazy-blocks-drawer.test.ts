@@ -116,3 +116,22 @@ describe("the lazy blocks' drawer while the islands move", () => {
     d.destroy();
   });
 });
+
+describe("the drawer in Source and Preview's preview", () => {
+  it("follows the preview's own scrolling, not the column inside it", () => {
+    const pane = document.createElement("div");
+    pane.className = "split-preview";
+    const column = document.createElement("div");
+    const dom = document.createElement("div");
+    column.append(dom);
+    pane.append(column);
+    const view = { dom, isDestroyed: false } as unknown as EditorView;
+    const d = new LazyBlocksDrawer(view);
+    frame();
+    drawn.mockClear();
+    pane.dispatchEvent(new Event("scroll"));
+    frame();
+    expect(drawn).toHaveBeenCalledTimes(1);
+    d.destroy();
+  });
+});
