@@ -1,5 +1,5 @@
 import { duration } from "./motion";
-import { carryLook, readLook, type Look } from "./carry";
+import { startFromLook, lookNow, type Look } from "./turn-back";
 import {
   Fragment,
   createContext,
@@ -78,11 +78,11 @@ export function usePresence(open: boolean): PresenceHandle {
   // Adjusted while rendering rather than in an effect, so the frame that
   // shows the change is the first one painted.
   if (open && (!mounted || closing)) {
-    if (closing) turned.current = readLook(element.current);
+    if (closing) turned.current = lookNow(element.current);
     setMounted(true);
     setClosing(false);
   } else if (!open && mounted && !closing) {
-    turned.current = readLook(element.current);
+    turned.current = lookNow(element.current);
     setClosing(true);
   }
 
@@ -91,7 +91,7 @@ export function usePresence(open: boolean): PresenceHandle {
   }, []);
 
   useLayoutEffect(() => {
-    if (turned.current) carryLook(element.current, turned.current);
+    if (turned.current) startFromLook(element.current, turned.current);
     turned.current = null;
     if (!closing) return;
     let alive = true;
