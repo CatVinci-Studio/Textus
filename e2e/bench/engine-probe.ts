@@ -25,10 +25,28 @@ export interface ProbeFrame {
   observers: Record<string, number>;
   /** "prop site" -> writes; the site a stack location, named in Node. */
   sites: Record<string, number>;
+  /** Per island: "what@pane" -> times, the pane its element lies in (its
+   *  `data-pane`, `.preview` inside a split view's preview, `-` outside any):
+   *  reads, writes, observer calls, ProseMirror/CodeMirror transactions,
+   *  view updates and plugin-view updates, React renders of a component
+   *  given a `tabId`. */
+  panes: Record<string, number>;
+  /** Timer and idle callbacks run, by the site that set them. */
+  timers: Record<string, number>;
+  /** Backend commands invoked. */
+  ipc: Record<string, number>;
 }
 
 interface ProbeWindow {
-  __probe: { on: boolean; frames: ProbeFrame[] };
+  __probe: {
+    on: boolean;
+    frames: ProbeFrame[];
+    ipc?: (cmd: string) => void;
+  };
+  __TAURI_INTERNALS__?: {
+    invoke: (cmd: string, ...a: unknown[]) => unknown;
+    __probed?: boolean;
+  };
 }
 
 /** Runs in the page, before the app. */
@@ -41,8 +59,11 @@ export function installEngineProbe() {
     rendered: {},
     observers: {},
     sites: {},
+    panes: {},
+    timers: {},
+    ipc: {},
   });
-  const probe = { on: false, frames: [] as ProbeFrame[] };
+  const probe: ProbeWindow["__probe"] = { on: false, frames: [] };
   (window as unknown as ProbeWindow).__probe = probe;
   let current = blank();
   let next = blank();
@@ -52,6 +73,9 @@ export function installEngineProbe() {
   const bump = (m: Record<string, number>, k: string) =>
     (m[k] = (m[k] ?? 0) + 1);
   const target = () => (inFrame ? current : next);
+  probe.ipc = (cmd) => {
+    if (probe.on) bump(next.ipc, cmd);
+  };
   const close = (t: number) => {
     if (t === stamp) return;
     if (probe.on && stamp >= 0) probe.frames.push(current);
@@ -70,6 +94,15 @@ export function installEngineProbe() {
     if (el.hasAttribute("data-strip-key")) return "tab";
     const strip = el.getAttribute("class")?.split(/\s+/)[0];
     return strip || el.tagName.toLowerCase();
+  };
+  const paneOf = (el: Element | null | undefined): string => {
+    const at = el?.closest?.("[data-pane]");
+    if (!at) return "-";
+    const name = at.getAttribute("data-pane") ?? "?";
+    return el!.closest(".split-preview") ? `${name}.preview` : name;
+  };
+  const inPane = (what: string, el: Element | null | undefined) => {
+    if (probe.on) bump(target().panes, `${what}@${paneOf(el)}`);
   };
   const siteOf = (): string => {
     const lines = (new Error().stack ?? "").split("\n");
@@ -91,6 +124,7 @@ export function installEngineProbe() {
     const f = target();
     bump(f.writes, `${prop}@${partOf(owners.get(decl))}`);
     bump(f.sites, `${prop} ${siteOf()}`);
+    bump(f.panes, `write@${paneOf(owners.get(decl))}`);
   };
   const styleGet = Object.getOwnPropertyDescriptor(
     HTMLElement.prototype,
@@ -147,6 +181,8 @@ export function installEngineProbe() {
     if (!probe.on) return;
     const f = target();
     bump(f.reads, `${what}@${partOf(el)}`);
+    bump(f.panes, `read@${paneOf(el)}`);
+    bump(f.sites, `read:${what} ${siteOf()}`);
     if (dirty) {
       f.forced++;
       dirty = false;
@@ -237,8 +273,13 @@ export function installEngineProbe() {
       constructor(cb: (...a: unknown[]) => void, o?: unknown) {
         const site = siteOf();
         super((...a: unknown[]) => {
-          if (probe.on)
-            bump((rendering ? current : next).observers, `${kind} ${site}`);
+          if (probe.on) {
+            const f = rendering ? current : next;
+            bump(f.observers, `${kind} ${site}`);
+            const entries = a[0] as { target?: Element }[] | undefined;
+            for (const entry of entries ?? [])
+              bump(f.panes, `${kind}@${paneOf(entry.target)}`);
+          }
           const was = inFrame;
           inFrame = rendering;
           try {
@@ -252,6 +293,78 @@ export function installEngineProbe() {
     (window as unknown as Record<string, unknown>)[kind] = Wrapped;
   }
 
+  // The editors, handed over by the bench build as their modules load
+  // (scripts/bench-engine-build.mjs).
+  type View = { dom: Element; pluginViews?: unknown[] };
+  const wrapView = (
+    proto: Record<string, unknown>,
+    name: string,
+    what: (view: View, args: unknown[]) => string | null,
+  ) => {
+    const fn = proto[name] as ((...a: unknown[]) => unknown) | undefined;
+    if (!fn) return;
+    proto[name] = function (this: View, ...a: unknown[]) {
+      const label = probe.on ? what(this, a) : null;
+      if (label) inPane(label, this.dom);
+      return fn.apply(this, a);
+    };
+  };
+  const hand = (key: string, patch: (ctor: { prototype: object }) => void) => {
+    let held: unknown;
+    Object.defineProperty(window, key, {
+      configurable: true,
+      get: () => held,
+      set(v: { EditorView: { prototype: object } }) {
+        held = v;
+        patch(v.EditorView);
+      },
+    });
+  };
+  hand("__benchPM", ({ prototype }) => {
+    const p = prototype as Record<string, unknown>;
+    wrapView(p, "dispatch", () => "pm.tr");
+    wrapView(p, "updateStateInner", () => "pm.update");
+    wrapView(p, "updatePluginViews", (view) => {
+      if (probe.on)
+        for (let i = 0; i < (view.pluginViews?.length ?? 0); i++)
+          inPane("pm.pluginView", view.dom);
+      return null;
+    });
+  });
+  hand("__benchCM", ({ prototype }) => {
+    const p = prototype as Record<string, unknown>;
+    wrapView(p, "dispatch", () => "cm.tr");
+    wrapView(p, "update", () => "cm.update");
+  });
+
+  // Timers and idle callbacks: who keeps the page busy while nothing moves.
+  const wrapTimer = (
+    name: "setTimeout" | "setInterval" | "requestIdleCallback",
+  ) => {
+    const fn = (window as unknown as Record<string, unknown>)[name] as
+      ((cb: unknown, ...a: unknown[]) => number) | undefined;
+    if (!fn) return;
+    (window as unknown as Record<string, unknown>)[name] = function (
+      cb: unknown,
+      ...a: unknown[]
+    ) {
+      if (typeof cb !== "function") return fn.call(window, cb, ...a);
+      // An interval set at startup still says where it came from.
+      const site = probe.on || name === "setInterval" ? siteOf() : "?";
+      return fn.call(
+        window,
+        (...args: unknown[]) => {
+          if (probe.on) bump(next.timers, `${name} ${site}`);
+          return (cb as (...x: unknown[]) => unknown)(...args);
+        },
+        ...a,
+      );
+    };
+  };
+  wrapTimer("setTimeout");
+  wrapTimer("setInterval");
+  wrapTimer("requestIdleCallback");
+
   // React's devtools hook: every commit, and the components that rendered
   // in it (fibers flagged PerformedWork).
   type Fiber = {
@@ -261,9 +374,12 @@ export function installEngineProbe() {
       name?: string;
       displayName?: string;
       render?: { name?: string };
+      type?: { name?: string };
     } | null;
+    memoizedProps: { tabId?: unknown } | null;
     child: Fiber | null;
     sibling: Fiber | null;
+    alternate: Fiber | null;
   };
   const COMPONENT_TAGS = new Set([0, 1, 11, 14, 15]);
   (
@@ -285,10 +401,26 @@ export function installEngineProbe() {
         const fiber = stack.pop()!;
         if (fiber.flags & 1 && COMPONENT_TAGS.has(fiber.tag)) {
           const t = fiber.type;
-          const name = t?.displayName || t?.name || t?.render?.name || "anon";
+          const name =
+            t?.displayName ||
+            t?.name ||
+            t?.render?.name ||
+            t?.type?.name ||
+            "anon";
           bump(f.rendered, name);
+          const tabId = fiber.memoizedProps?.tabId;
+          if (typeof tabId === "string") {
+            const view = document.querySelector(
+              `[data-tab-id="${CSS.escape(tabId)}"]`,
+            );
+            bump(f.panes, `render ${name}@${view ? paneOf(view) : "-"}`);
+          }
         }
-        if (fiber.child) stack.push(fiber.child);
+        // A subtree React bailed out of keeps its fibers, and their flags
+        // from the last time they rendered: not this commit's work.
+        const untouched =
+          fiber.alternate && fiber.child === fiber.alternate.child;
+        if (fiber.child && !untouched) stack.push(fiber.child);
         if (fiber.sibling) stack.push(fiber.sibling);
       }
     },
@@ -297,7 +429,19 @@ export function installEngineProbe() {
 
 /** Starts counting from the next frame. */
 export function probeStart() {
-  const p = (window as unknown as ProbeWindow).__probe;
+  const w = window as unknown as ProbeWindow;
+  const p = w.__probe;
+  // The backend's door, wrapped once the dev shim has put it up.
+  const internals = w.__TAURI_INTERNALS__;
+  if (internals && !internals.__probed) {
+    const invoke = internals.invoke;
+    internals.invoke = (cmd, ...a) => {
+      const event = (a[0] as { event?: unknown } | undefined)?.event;
+      p.ipc?.(typeof event === "string" ? `${cmd} ${event}` : cmd);
+      return invoke.call(internals, cmd, ...a);
+    };
+    internals.__probed = true;
+  }
   p.frames = [];
   p.on = true;
 }

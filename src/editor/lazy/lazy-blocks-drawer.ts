@@ -58,6 +58,41 @@ function blockElements(
   return { blockOf, elementOf };
 }
 
+/** Each editor state's walk of its children: a frame of scrolling, the
+ *  caret's frame after it and a release read the same state, and walking
+ *  thousands of children for each cost more than all their measuring.
+ *  A transaction redraws the children with a new state; new node views
+ *  (redraw) do with the same one, and are told by their ends. */
+interface Walk extends BlockElements {
+  length: number;
+  first: Element | null;
+  last: Element | null;
+}
+const walked = new WeakMap<EditorState, Walk>();
+
+/** `view`'s children as blockElements matches them, walked once a state. */
+export function blocksOf(view: EditorView): BlockElements {
+  const children = view.dom.children;
+  const first = children[0] ?? null;
+  const last = children[children.length - 1] ?? null;
+  const seen = walked.get(view.state);
+  if (
+    seen &&
+    seen.length === children.length &&
+    seen.first === first &&
+    seen.last === last
+  )
+    return seen;
+  const made = {
+    ...blockElements(view.state.doc, children),
+    length: children.length,
+    first,
+    last,
+  };
+  walked.set(view.state, made);
+  return made;
+}
+
 /** Not shown (a diagram's hidden source): no place to measure from. */
 const shown = (el: Element | null, step: (el: Element) => Element | null) => {
   let at = el;
@@ -130,7 +165,7 @@ export function plan(
   if (box.height === 0) return null;
   const screen = box.height;
   const children = view.dom.children;
-  const blocks = blockElements(doc, children);
+  const blocks = blocksOf(view);
 
   // Placeholders within the further reach, and whether one is near.
   const draw: number[] = [];
@@ -217,6 +252,11 @@ export function drawAllBlocks(editorDom: Element): void {
   if (drawer) drawer.drawAll();
 }
 
+/** What scrolls an editor: a document's page, or Source and Preview's
+ *  preview. Measured against anything taller (the preview's own column),
+ *  every block would read as on screen: all drawn, all measured. */
+const SCROLLERS = ".editor-scroll, .split-preview";
+
 /** Input that means the user is back at the page, not an export. */
 const USER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
@@ -236,8 +276,7 @@ export class LazyBlocksDrawer implements PluginView {
   private readonly unsettled: () => void;
 
   constructor(readonly view: EditorView) {
-    this.scroller =
-      view.dom.closest(".editor-scroll") ?? view.dom.parentElement;
+    this.scroller = view.dom.closest(SCROLLERS) ?? view.dom.parentElement;
     this.scroller?.addEventListener("scroll", this.onScroll, {
       passive: true,
     });
@@ -315,11 +354,7 @@ export class LazyBlocksDrawer implements PluginView {
       this.view.dom,
       this.scroller,
       (still) => {
-        stillAt = still
-          ? blockElements(doc, this.view.dom.children).elementOf.indexOf(
-              still.el,
-            )
-          : -1;
+        stillAt = still ? blocksOf(this.view).elementOf.indexOf(still.el) : -1;
         // Only what is drawn above it moves what the reader sees: drawn
         // below (reading down), there is nothing to measure before the frame.
         const above =
@@ -337,7 +372,7 @@ export class LazyBlocksDrawer implements PluginView {
           ? el
           : stillAt < 0 || this.view.state.doc !== doc
             ? null
-            : blockElements(doc, this.view.dom.children).elementOf[stillAt],
+            : blocksOf(this.view).elementOf[stillAt],
     );
   }
 
@@ -357,7 +392,7 @@ export class LazyBlocksDrawer implements PluginView {
     const root = view.dom;
     const { doc } = view.state;
     const indexes = release.map((pos) => topLevelIndex(doc, pos));
-    const before = blockElements(doc, root.children);
+    const before = blocksOf(view);
     let origin = root.getBoundingClientRect().top;
     // Blocks without height walked past once, not once per release.
     const passedBefore = new Map<Element, Element | null>();
@@ -366,7 +401,7 @@ export class LazyBlocksDrawer implements PluginView {
       return below ? below.getBoundingClientRect().top - origin : null;
     });
     this.change({ release });
-    const after = blockElements(view.state.doc, root.children);
+    const after = blocksOf(view);
     origin = root.getBoundingClientRect().top;
     let carried = 0;
     const passedAfter = new Map<Element, Element | null>();

@@ -41,6 +41,8 @@ export interface TraceSummary {
   frames: TraceFrame[];
   /** "function url:line" of what invalidated layout -> times. */
   invalidators: Record<string, number>;
+  /** Main-thread tasks over 50 ms, their ms. */
+  longTasks: number[];
 }
 
 const STYLE = new Set(["UpdateLayoutTree", "RecalculateStyles"]);
@@ -74,7 +76,7 @@ export function traceFrames(raw: unknown): TraceSummary {
       e.args?.name === "CrRendererMain" &&
       (!start || e.pid === start.pid),
   );
-  if (!main) return { frames: [], invalidators: {} };
+  if (!main) return { frames: [], invalidators: {}, longTasks: [] };
   const from = start?.ts ?? -Infinity;
   const to = end?.ts ?? Infinity;
   const mine = events
@@ -147,7 +149,14 @@ export function traceFrames(raw: unknown): TraceSummary {
     const key = `${e.name === "InvalidateLayout" ? "layout" : "style"} ${top.functionName || "?"} ${top.url.replace(/^.*\/assets\//, "")}:${top.lineNumber + 1}`;
     invalidators[key] = (invalidators[key] ?? 0) + 1;
   }
-  return { frames, invalidators };
+  const longTasks = spans
+    .filter(
+      (s) =>
+        (s.name === "RunTask" || s.name === "ThreadControllerImpl::RunTask") &&
+        s.dur > 50_000,
+    )
+    .map((s) => Math.round(s.dur / 100) / 10);
+  return { frames, invalidators, longTasks };
 }
 
 interface Span {

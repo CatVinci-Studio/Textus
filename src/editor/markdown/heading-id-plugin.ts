@@ -91,6 +91,10 @@ export function withHeadingIds(doc: ProseNode, idOf: IdOf): ProseNode {
   return doc.copy(Fragment.fromArray(children));
 }
 
+/** `doc` with the ids the editor's parser gives its headings. */
+export const withDocumentHeadingIds = (doc: ProseNode): ProseNode =>
+  withHeadingIds(doc, headingId);
+
 const HeadingIdsParsed = createTimer("HeadingIdsParsed");
 
 /**

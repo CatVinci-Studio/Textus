@@ -91,8 +91,15 @@ class DrawnCaret {
     // While an input method composes, the browser's selection is the
     // caret; the editor's catches up when it is done.
     const empty = view.composing ? !!live : view.state.selection.empty;
-    const on = this.enabled() && view.editable && view.hasFocus() && empty;
-    this.root.classList.toggle("drawn-caret-on", on);
+    // The system's caret hidden for as long as this one may stand in for
+    // it, not only while it shows: a class that came and went with the
+    // focus or the selection would restyle every line of the document
+    // (caret-color is inherited, the root's position lays it out again),
+    // in both islands of a split at each click from one to the other.
+    // Unfocused or with a selection, the browser draws no caret anyway.
+    const drawable = this.enabled() && view.editable;
+    this.root.classList.toggle("drawn-caret-on", drawable);
+    const on = drawable && view.hasFocus() && empty;
     const wasHidden = this.caret.hidden !== false;
     this.caret.hidden = !on;
     if (!on) return;

@@ -62,7 +62,11 @@ async function probed(page: Page, act: () => Promise<void>) {
   return page.evaluate(probeStop);
 }
 
-export function defineEngineBench(engine: "webkit" | "chromium") {
+export function defineEngineBench(
+  engine: "webkit" | "chromium",
+  gestures: Gesture[] = GESTURES,
+  open: (page: Page) => Promise<void> = openHeavy,
+) {
   let server: PreviewServer | null = null;
 
   test.use({ baseURL: `http://localhost:${PORT}` });
@@ -81,11 +85,11 @@ export function defineEngineBench(engine: "webkit" | "chromium") {
     await server?.close();
   });
 
-  for (const gesture of GESTURES) {
+  for (const gesture of gestures) {
     if (ONLY && !ONLY.includes(gesture.name)) continue;
     test(gesture.name, async ({ page, browser }) => {
       test.setTimeout(600_000);
-      await openHeavy(page);
+      await open(page);
       await gesture.setup(page);
       const runs = await timeAndTrace(engine, gesture, page, browser);
       const context = page.context();
@@ -94,7 +98,7 @@ export function defineEngineBench(engine: "webkit" | "chromium") {
       // timed runs go without.
       const probePage = await context.newPage();
       await probePage.addInitScript(installEngineProbe);
-      await openHeavy(probePage);
+      await open(probePage);
       await gesture.setup(probePage);
       await gesture.play(probePage);
       const frames = await probed(probePage, () => gesture.play(probePage));

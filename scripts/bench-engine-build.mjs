@@ -30,6 +30,20 @@ await build({
         return code.replaceAll("import.meta.env.DEV", "true");
       },
     },
+    {
+      // The editors' view classes handed to the probe (engine-probe.ts),
+      // which counts their transactions and updates per island.
+      name: "bench-editor-views",
+      transform(code, id) {
+        const key = id.includes("/prosemirror-view/dist/index.js")
+          ? "__benchPM"
+          : id.includes("/@codemirror/view/dist/index.js")
+            ? "__benchCM"
+            : null;
+        if (!key) return null;
+        return `${code}\nglobalThis.${key} = { EditorView };\n`;
+      },
+    },
   ],
 });
 console.log(`engine bench: app built into ${OUT}`);

@@ -100,6 +100,18 @@ describe("parseHeadings", () => {
     ]);
   });
 
+  it("keeps each document's scan while two documents take turns", () => {
+    const left = "# Left\n\ntext";
+    const right = "# Right\n\ntext";
+    const first = headingsOf(left);
+    const second = headingsOf(right);
+    // Focus moving between two islands, each asking for its own text.
+    for (let i = 0; i < 3; i++) {
+      expect(headingsOf(`${left}`)).toBe(first);
+      expect(headingsOf(`${right}`)).toBe(second);
+    }
+  });
+
   it("gives the anchors the editor gives, math kept", () => {
     expect(
       sourceAnchors(["Energy $E=mc^2$", "`Code` *now*", "Energy $E=mc^2$"]),
