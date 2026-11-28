@@ -25,8 +25,13 @@ interface TabBarProps {
   /** A preview tab kept (double-clicked). */
   onKeep?: (id: string) => void;
   // A tab dragged in from another window, shown as a pill riding the
-  // cursor; on release it becomes the real tab in that slot.
-  previewTab: { title: string; dirty: boolean; x: number } | null;
+  // cursor (`x`); on release it becomes the real tab in that slot. A file
+  // dragged from this window has its own pill on the pointer: its room
+  // stands at `at` among the tabs, an outline only.
+  previewTab:
+    | { title: string; dirty: boolean; x: number; at?: undefined }
+    | { title: string; dirty: boolean; at: number; x?: undefined }
+    | null;
   /** A tab's right-click menu (Open to the Side, Close). */
   menuFor?: (id: string) => ContextMenuEntry[];
   /** What the icon-only buttons' tooltips and a screen reader say. */
@@ -102,6 +107,7 @@ export function TabBar({
     gap: fit?.between ?? 0,
     room: fit?.available ?? 0,
     incomingX: previewTab?.x ?? null,
+    incomingAt: previewTab?.at ?? null,
   });
 
   // The open tab in view as it changes, and as the row narrows.
@@ -193,7 +199,11 @@ export function TabBar({
         ))}
         {previewTab && (
           <div
-            className="tab-pill tab-pill-active tab-pill-preview"
+            className={
+              previewTab.at === undefined
+                ? "tab-pill tab-pill-active tab-pill-preview"
+                : "tab-pill tab-pill-preview tab-pill-room"
+            }
             ref={strip.attach(INCOMING)}
           >
             {previewTab.dirty && <span className="tab-pill-dirty-dot" />}

@@ -6,6 +6,7 @@ import {
   dragSlots,
   incomingSlots,
   moved,
+  seatedSlots,
   slides,
   stripLength,
   stripSlots,
@@ -143,6 +144,7 @@ export function useTabStrip({
   gap,
   room,
   incomingX,
+  incomingAt,
 }: {
   strip: React.RefObject<HTMLElement | null>;
   /** Its pane (null: a row of no island), for a drag to find its tabs. */
@@ -156,6 +158,8 @@ export function useTabStrip({
   room: number;
   /** The incoming tab's centre, in the viewport; null when none. */
   incomingX: number | null;
+  /** Or its place among the tabs, standing still there; null when none. */
+  incomingAt: number | null;
 }) {
   const { name, keyOf, lay, stripRef } = useStripClock(strip);
   const refs = useRef(new Map<string, (el: HTMLElement | null) => void>());
@@ -203,6 +207,17 @@ export function useTabStrip({
       was.current = { ...was.current, ...shape, incoming: ride.incoming };
       return;
     }
+    if (incomingAt !== null && widths.length > ids.length) {
+      const seat = seatedSlots(tabWidths, widths[ids.length]!, incomingAt, gap);
+      const order = [...ids];
+      order.splice(seat.at, 0, INCOMING);
+      // Shown at once where the others make room: it doesn't ride in.
+      if (!before.incoming)
+        frameClock.place(keyOf(INCOMING), box(seat.incoming));
+      lay(seat.slots, order, true);
+      was.current = { ...was.current, ...shape, incoming: seat.incoming };
+      return;
+    }
     was.current.startAt = null;
     // Let go over the row: the tab that arrived starts where it was drawn.
     const arrived =
@@ -215,7 +230,7 @@ export function useTabStrip({
     was.current = { ...was.current, ...shape, incoming: null };
     // tabWidths is widths' head: the joins keep the effect to real changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idsKey, widthsKey, gap, room, incomingX, lay, keyOf, pane]);
+  }, [idsKey, widthsKey, gap, room, incomingX, incomingAt, lay, keyOf, pane]);
 
   useStripCleanup(name, pane, scrolled);
 
