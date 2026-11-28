@@ -24,7 +24,11 @@ import {
   windowLayout,
 } from "../../engine/layout/store";
 import { paneById } from "../../engine/layout/tree";
-import { frameLayout, type NoRoom } from "../../engine/frame/frame-store";
+import {
+  frameLayout,
+  onFrameLayout,
+  type NoRoom,
+} from "../../engine/frame/frame-store";
 import { setDragging } from "../../engine/controls/document-drop";
 import { commitDrop, dropPlan, roomMarks } from "./split-drop";
 import { sayNoRoom } from "../menu/split-here";
@@ -76,7 +80,12 @@ export function pullTab(
   const from = tabRectOf(paneOf(base, tabId), tabId);
   if (from) ghost.gather(from);
   setDragging(true);
-  const geometry = dropGeometry();
+  // Read again as the islands are placed anew - the sidebar opening, the
+  // window resized - always for the layout the drag began over.
+  let geometry = dropGeometry(base.root);
+  const unwatch = onFrameLayout(() => {
+    geometry = dropGeometry(base.root);
+  });
   const marks = placeMarks(tabId);
   const intent = dropIntent();
   let start: { x: number; y: number } | null = null;
@@ -227,6 +236,7 @@ export function pullTab(
     if (!landing) ghost.remove();
     lift?.piece.remove();
     marks.remove();
+    unwatch();
     setDragging(false);
     previewSplit(null);
   }

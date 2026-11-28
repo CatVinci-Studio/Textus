@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { dropTargetAt, type DropGeometry } from "./drop-zones";
+import { dropGeometry, dropTargetAt, type DropGeometry } from "./drop-zones";
 import {
   askGiveWay,
   givingWayNow,
@@ -8,7 +8,9 @@ import {
   sidebarGaveWay,
   layoutFits,
   refusal,
+  setFrameLayout,
   setLayoutFits,
+  setLayoutPlacer,
   setSidebarRoom,
   shortGivingWay,
 } from "../frame/frame-store";
@@ -162,5 +164,44 @@ describe("a split into too little room", () => {
       setLayoutFits(() => ({ short: 0, panels: 0 }));
       setSidebarRoom(0);
     }
+  });
+});
+
+describe("dropGeometry", () => {
+  const sheet = (x: number) => ({ x, y: 40, w: 300, h: 500 });
+  const island = (paneId: string, x: number) => ({
+    key: paneId,
+    paneId,
+    row: null,
+    sheet: sheet(x),
+    whole: sheet(x),
+  });
+  const root = {
+    kind: "split" as const,
+    id: "s",
+    direction: "row" as const,
+    sizes: [1, 1],
+    children: [
+      { kind: "pane" as const, id: "p1", tabs: ["a"], front: "a" },
+      { kind: "pane" as const, id: "p2", tabs: ["b"], front: "b" },
+    ],
+  };
+
+  it("for a layout, its islands as the area places them now, not the ones a preview draws", () => {
+    // Drawn: a preview of three islands, from before the sidebar closed.
+    setFrameLayout({
+      islands: [island("p1", 300), island("new", 600), island("p2", 900)],
+      origin: { x: 300, y: 0 },
+      need: 0,
+    });
+    // The area now: the layout's two islands, moved left.
+    setLayoutPlacer(() => [island("p1", 0), island("p2", 300)]);
+    const placed = dropGeometry(root as never);
+    expect(placed.panes.map((p) => [p.rect.x, p.tabId])).toEqual([
+      [0, "a"],
+      [300, "b"],
+    ]);
+    // Without a layout, what is drawn.
+    expect(dropGeometry().panes.map((p) => p.rect.x)).toEqual([300, 600, 900]);
   });
 });

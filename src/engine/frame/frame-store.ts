@@ -49,7 +49,25 @@ export function frameLayout(): FrameLayout {
   return current;
 }
 
-const onFrameLayout = subscribers.subscribe;
+/** Told each time the islands are placed anew. */
+export const onFrameLayout = subscribers.subscribe;
+
+let placer: ((root: LayoutNode) => readonly FrameIsland[] | null) | null = null;
+
+/** Told by the islands' area after each solve: how it would place any
+ *  layout as it is now. */
+export function setLayoutPlacer(
+  next: (root: LayoutNode) => readonly FrameIsland[] | null,
+): void {
+  placer = next;
+}
+
+/** The islands `root` would make, placed in the area as it is now - not
+ *  the ones drawn, which a drag's preview may have changed; null before
+ *  the area is placed. */
+export function placedFor(root: LayoutNode): readonly FrameIsland[] | null {
+  return placer ? placer(root) : null;
+}
 
 /** The islands as placed, kept current in a component. */
 export function useFrameLayout(): FrameLayout {

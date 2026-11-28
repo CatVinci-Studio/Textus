@@ -1,4 +1,10 @@
-import { setFrameLayout, setLayoutFits, type RoomCheck } from "./frame-store";
+import {
+  setFrameLayout,
+  setLayoutFits,
+  setLayoutPlacer,
+  type FrameIsland,
+  type RoomCheck,
+} from "./frame-store";
 import type { LayoutNode } from "../layout/tree";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import { gripHeld } from "./grip";
@@ -28,6 +34,8 @@ export function useIslandFrame(
   need: number,
   /** How another layout would fit this area (frame-store). */
   fits: (root: LayoutNode, keep: ReadonlySet<string>) => RoomCheck,
+  /** How another layout would be placed in it (frame-store). */
+  place: (root: LayoutNode) => readonly FrameIsland[] | null,
 ): void {
   const last = useRef<{
     shell: IslandRoom["shell"];
@@ -37,6 +45,7 @@ export function useIslandFrame(
   const attached = useRef(new Set<string>());
   useLayoutEffect(() => {
     setLayoutFits(fits);
+    setLayoutPlacer(place);
     const main = area.current;
     if (!main || !room || !box || !solved) return;
     const parts = islandParts(
@@ -96,18 +105,30 @@ function publish(
   islands: readonly PlacedIsland[],
   need: number,
 ) {
-  const dx = room.origin.x + room.shellAt.x;
-  const dy = room.origin.y + room.shellAt.y;
-  const at = (r: Rect): Rect => ({ ...r, x: r.x + dx, y: r.y + dy });
   setFrameLayout({
-    islands: islands.map(({ key, paneId, rects }) => ({
-      key,
-      paneId,
-      row: rects.row && at(rects.row),
-      sheet: at(rects.sheet),
-      whole: at(rects.whole),
-    })),
-    origin: { x: dx, y: dy },
+    islands: inViewport(room, islands),
+    origin: viewportOrigin(room),
     need: Math.round(need),
   });
+}
+
+const viewportOrigin = (room: IslandRoom) => ({
+  x: room.origin.x + room.shellAt.x,
+  y: room.origin.y + room.shellAt.y,
+});
+
+/** Islands as solved in the area, in the viewport's pixels. */
+export function inViewport(
+  room: IslandRoom,
+  islands: readonly Pick<PlacedIsland, "key" | "paneId" | "rects">[],
+): FrameIsland[] {
+  const { x: dx, y: dy } = viewportOrigin(room);
+  const at = (r: Rect): Rect => ({ ...r, x: r.x + dx, y: r.y + dy });
+  return islands.map(({ key, paneId, rects }) => ({
+    key,
+    paneId,
+    row: rects.row && at(rects.row),
+    sheet: at(rects.sheet),
+    whole: at(rects.whole),
+  }));
 }
