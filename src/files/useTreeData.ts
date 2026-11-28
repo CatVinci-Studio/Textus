@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type RefObject,
+} from "react";
 
 import { absoluteIn, isInside, parentDir } from "../utils/path";
 import { FILE_CREATED_EVENT, FILE_WRITTEN_EVENT } from "../utils/events";
@@ -8,6 +14,7 @@ import { migrateTreeHidden } from "../prefs/tree-hidden-migration";
 import { getUiState } from "../storage/ui-state";
 import { type TreeSort } from "./tree-shared";
 import { OpenFolders, useDiskWatch } from "./useDiskWatch";
+import { treeListings } from "./tree-listings";
 
 /** What the file tree shows - its order, its filter, the folders' contents -
  *  and keeping it fresh as files change on disk, from plugins or elsewhere. */
@@ -43,19 +50,19 @@ function useShowHidden(): boolean {
   return settings.showHiddenFiles;
 }
 
-export function useTreeView(base: string) {
+export function useTreeView(
+  base: string,
+  root: string,
+  treeRef: RefObject<HTMLElement | null>,
+) {
   const [generation, setGeneration] = useState(0);
+  const memory = useTreeMemory(root, generation, treeRef);
   const [sort, setSort] = useState<TreeSort>(savedSort);
   const [scope, setScope] = useState<SearchScope>(savedScope);
   const showHidden = useShowHidden();
   const [versions, reload] = useFolderCounts();
   const changes = useFolderChanges(base);
-  // Collapse All: every folder below the root folds, as `versions` stood.
-  const [collapsed, setCollapsed] = useState<Record<string, number>>({});
-  const collapseAll = useCallback(
-    () => setCollapsed({ ...versions }),
-    [versions],
-  );
+  const { collapsed, collapseAll } = useCollapseAll(versions);
   return {
     generation,
     setGeneration,
@@ -69,7 +76,18 @@ export function useTreeView(base: string) {
     ...changes,
     collapsed,
     collapseAll,
+    ...memory,
   };
+}
+
+/** Collapse All: every folder below the root folds, as `versions` stood. */
+function useCollapseAll(versions: Record<string, number>) {
+  const [collapsed, setCollapsed] = useState<Record<string, number>>({});
+  const collapseAll = useCallback(
+    () => setCollapsed({ ...versions }),
+    [versions],
+  );
+  return { collapsed, collapseAll };
 }
 
 /** What changed the folders apart from the tree's own doing - another
@@ -121,4 +139,30 @@ function usePluginWrites(base: string, refresh: (...dirs: string[]) => void) {
       clearTimeout(timer);
     };
   }, [base, refresh]);
+}
+
+/** Numbers each tree shown, for `session`. */
+let shown = 0;
+
+/** What the tree of `root` keeps while it is not shown: its open folders
+ *  and where it was scrolled to, put back as it shows again. `session`
+ *  changes each time it is shown or Refreshed (`generation`). */
+function useTreeMemory(
+  root: string,
+  generation: number,
+  treeRef: RefObject<HTMLElement | null>,
+) {
+  const [mount] = useState(() => ++shown);
+  useLayoutEffect(() => {
+    const scroller = treeRef.current?.closest<HTMLElement>(".sidebar-body");
+    if (!scroller) return;
+    scroller.scrollTop = treeListings.scrollOf(root);
+    const keep = () => treeListings.keepScroll(root, scroller.scrollTop);
+    scroller.addEventListener("scroll", keep, { passive: true });
+    return () => scroller.removeEventListener("scroll", keep);
+  }, [root, treeRef]);
+  return {
+    session: `${mount}.${generation}`,
+    openMemory: treeListings.openIn(root),
+  };
 }
