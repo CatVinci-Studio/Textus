@@ -173,7 +173,7 @@ test("saved, the file keeps the original and the changes are kept beside it, as 
   // Accepted: into the file at once, nothing left beside it to decide.
   await page
     .locator(".revision-note", { hasText: "quiet" })
-    .getByRole("button", { name: /Take this change/i })
+    .getByRole("button", { name: /Take this revision/i })
     .click();
   await expect(page.locator(".own-insert, .own-delete")).toHaveCount(0);
   await expect.poll(() => file(page)).toContain("was still at dawn");
