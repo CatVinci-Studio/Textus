@@ -10,3 +10,4 @@
 - When Textus AI's suggestions appear in the margin, the text slides over once to make room, instead of narrowing, sliding, flickering back and settling again (seen with scroll bars set to always show).
 - Opening Settings or the sidebar keeps the tabs where they were and slides them along, instead of first jumping left. Zen Mode slides the page down to its place and back, instead of jumping 40 pixels.
 - The tour fades out when it ends or you skip it, as it fades in.
+- Opening the replace row in the find bar now grows the bar down smoothly and closes it the same way; the bar keeps one width, so the search field no longer shifts sideways on macOS.

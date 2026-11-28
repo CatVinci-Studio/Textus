@@ -7,6 +7,7 @@ import {
   CloseIcon,
 } from "../../engine/controls/icons";
 import { usePresenceProps } from "../../engine/motion/usePresence";
+import { useClipReveal } from "../../engine/motion/clip-reveal";
 import { Tooltip } from "../../engine/controls/Tooltip";
 import "./FindReplaceBar.css";
 import { isImeKeydown } from "../../utils/ime";
@@ -34,8 +35,12 @@ interface FindReplaceBarProps {
 export function FindReplaceBar({ findReplace, labels }: FindReplaceBarProps) {
   const { query, replacement, caseSensitive, useRegex, status, replaceOpen } =
     findReplace;
-  const presence = usePresenceProps<HTMLDivElement>();
+  const bar = useRef<HTMLDivElement>(null);
+  const presence = usePresenceProps<HTMLDivElement>(bar);
   const findInput = useRef<HTMLInputElement>(null);
+  // The replace row is always there, so the bar keeps its width; it takes
+  // its height only while open, the bar shown growing down to it.
+  const replaceLaid = useClipReveal(bar, replaceOpen);
 
   // On opening and on each Find while open: typing replaces the query.
   useEffect(() => {
@@ -94,7 +99,7 @@ export function FindReplaceBar({ findReplace, labels }: FindReplaceBarProps) {
           <ChevronIcon />
         </button>
       </Tooltip>
-      <div className="find-replace-rows">
+      <div className="find-replace-rows" data-laid={replaceLaid || undefined}>
         <div className="find-replace-row">
           <div className="find-replace-field">
             <input
@@ -167,38 +172,39 @@ export function FindReplaceBar({ findReplace, labels }: FindReplaceBarProps) {
             </Tooltip>
           </div>
         </div>
-        {replaceOpen && (
-          <div className="find-replace-row">
-            <div className="find-replace-field">
-              <input
-                className="find-replace-input"
-                type="text"
-                value={replacement}
-                placeholder={labels.replacePlaceholder}
-                onChange={(e) => findReplace.setReplacement(e.target.value)}
-                onKeyDown={onReplaceKeyDown}
-              />
-            </div>
-            <div className="find-replace-nav">
-              <button
-                type="button"
-                className="find-replace-text"
-                onClick={findReplace.replaceOne}
-                disabled={status.matchCount === 0}
-              >
-                {labels.replace}
-              </button>
-              <button
-                type="button"
-                className="find-replace-text"
-                onClick={findReplace.replaceAll}
-                disabled={status.matchCount === 0}
-              >
-                {labels.replaceAll}
-              </button>
-            </div>
+        <div
+          className="find-replace-row find-replace-replace"
+          inert={!replaceOpen || undefined}
+        >
+          <div className="find-replace-field">
+            <input
+              className="find-replace-input"
+              type="text"
+              value={replacement}
+              placeholder={labels.replacePlaceholder}
+              onChange={(e) => findReplace.setReplacement(e.target.value)}
+              onKeyDown={onReplaceKeyDown}
+            />
           </div>
-        )}
+          <div className="find-replace-nav">
+            <button
+              type="button"
+              className="find-replace-text"
+              onClick={findReplace.replaceOne}
+              disabled={status.matchCount === 0}
+            >
+              {labels.replace}
+            </button>
+            <button
+              type="button"
+              className="find-replace-text"
+              onClick={findReplace.replaceAll}
+              disabled={status.matchCount === 0}
+            >
+              {labels.replaceAll}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
