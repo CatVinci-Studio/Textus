@@ -14,87 +14,52 @@ import {
   type PdfTextScale,
   type SingleTildeMode,
   type SingleNewlineMode,
-  type ViewMode,
 } from "../../prefs/settings-values";
 import { AdvancedFold, SettingRow, ToggleRow } from "../sections/controls";
 import { ImageStorageSection } from "../sections/images";
 import { ExportFileRow } from "../sections/export-files";
 import { PandocArgsRows } from "../sections/pandoc-args";
 import { Select } from "../../engine/controls/Select";
-import { canExportPdf, canExportWithPandoc } from "../../platform/capabilities";
-import { isMacPlatform } from "../../platform/os";
+import {
+  canExportPdf,
+  canExportWithPandoc,
+  isMobileApp,
+} from "../../platform/capabilities";
+import { platformName } from "../../platform/window-chrome";
 
-/** Editing › Document: the view a document opens in, what it draws and how
- *  typing helps. */
+/** Editing › Document: how typing helps, what the document draws, the
+ *  tools around it, and the rare Markdown details under Advanced. The view a
+ *  window is in (rich, source, split) and Typewriter Mode are a window's
+ *  state, not a preference: they stay in the View menu, the shortcuts and the
+ *  command palette. */
 export function EditTextPage({ t, settings, setSettings }: SettingsPageProps) {
   return (
     <>
-      {/* One view for every document in every window. */}
-      <SettingsGroup title={t.settingsViewGroup}>
-        <SettingRow label={t.viewModeLabel} help={t.viewModeHelp}>
-          <Select
-            className="settings-select"
-            aria-label={t.viewModeLabel}
-            value={settings.viewMode}
-            onChange={(e) =>
-              setSettings({ viewMode: e.target.value as ViewMode })
-            }
-          >
-            <option value="rich">{t.viewModeRich}</option>
-            <option value="source">{t.menuToggleSourceMode}</option>
-            <option value="split">{t.menuToggleSplitView}</option>
-          </Select>
-        </SettingRow>
-        <SettingRow label={t.menuFormatBar}>
-          <Select
-            className="settings-select"
-            aria-label={t.menuFormatBar}
-            value={settings.formatBar ? settings.formatBarSide : "hidden"}
-            onChange={(e) => {
-              const side = e.target.value;
-              setSettings(
-                side === "hidden"
-                  ? { formatBar: false }
-                  : { formatBar: true, formatBarSide: side as FormatBarSide },
-              );
-            }}
-          >
-            <option value="top">{t.menuFormatBarTop}</option>
-            <option value="left">{t.menuFormatBarLeft}</option>
-            <option value="right">{t.menuFormatBarRight}</option>
-            <option value="hidden">{t.menuFormatBarHidden}</option>
-          </Select>
-        </SettingRow>
+      <SettingsGroup title={t.settingsMdTypingGroup}>
         <ToggleRow
-          label={t.zoomTogetherLabel}
-          help={t.zoomTogetherHint}
-          checked={settings.zoomTogether}
-          onChange={(on) => setSettings({ zoomTogether: on })}
+          label={t.autoCloseBracketsLabel}
+          checked={settings.autoCloseBrackets}
+          onChange={(v) => setSettings({ autoCloseBrackets: v })}
         />
         <ToggleRow
-          label={t.menuToggleTypewriterMode}
-          checked={settings.typewriterMode}
-          onChange={(v) => setSettings({ typewriterMode: v })}
+          label={t.autoCloseMarksLabel}
+          checked={settings.autoCloseMarks}
+          onChange={(v) => setSettings({ autoCloseMarks: v })}
         />
         <ToggleRow
-          label={t.plainTextMenuLabel}
-          checked={settings.plainTextMenu}
-          onChange={(v) => setSettings({ plainTextMenu: v })}
+          label={t.codeEnterTwiceLeavesLabel}
+          hint={t.codeEnterTwiceLeavesHint}
+          checked={settings.codeEnterTwiceLeaves}
+          onChange={(v) => setSettings({ codeEnterTwiceLeaves: v })}
         />
+        {!isMobileApp && (
+          <ToggleRow
+            label={t.smoothCaretLabel}
+            checked={settings.smoothCaret}
+            onChange={(v) => setSettings({ smoothCaret: v })}
+          />
+        )}
       </SettingsGroup>
-    </>
-  );
-}
-
-/** Editing › Markdown: what the document shows, then how typing behaves;
- *  how diagrams are drawn under Advanced. */
-export function EditMarkdownPage({
-  t,
-  settings,
-  setSettings,
-}: SettingsPageProps) {
-  return (
-    <>
       <SettingsGroup title={t.settingsMdDisplayGroup}>
         <ToggleRow
           label={t.enableMathLabel}
@@ -110,12 +75,6 @@ export function EditMarkdownPage({
           label={t.codeLineNumbersLabel}
           checked={settings.codeLineNumbers}
           onChange={(v) => setSettings({ codeLineNumbers: v })}
-        />
-        <ToggleRow
-          label={t.codeEnterTwiceLeavesLabel}
-          hint={t.codeEnterTwiceLeavesHint}
-          checked={settings.codeEnterTwiceLeaves}
-          onChange={(v) => setSettings({ codeEnterTwiceLeaves: v })}
         />
         <SettingRow label={t.embedDisplayLabel}>
           <Select
@@ -146,6 +105,38 @@ export function EditMarkdownPage({
             <option value="everywhere">{t.colorSwatchesEverywhere}</option>
           </Select>
         </SettingRow>
+      </SettingsGroup>
+      <SettingsGroup title={t.settingsToolsGroup}>
+        <SettingRow label={t.menuFormatBar}>
+          <Select
+            className="settings-select"
+            aria-label={t.menuFormatBar}
+            value={settings.formatBar ? settings.formatBarSide : "hidden"}
+            onChange={(e) => {
+              const side = e.target.value;
+              setSettings(
+                side === "hidden"
+                  ? { formatBar: false }
+                  : { formatBar: true, formatBarSide: side as FormatBarSide },
+              );
+            }}
+          >
+            <option value="top">{t.menuFormatBarTop}</option>
+            <option value="left">{t.menuFormatBarLeft}</option>
+            <option value="right">{t.menuFormatBarRight}</option>
+            <option value="hidden">{t.menuFormatBarHidden}</option>
+          </Select>
+        </SettingRow>
+        <ToggleRow
+          label={t.zoomTogetherLabel}
+          help={t.zoomTogetherHint}
+          checked={settings.zoomTogether}
+          onChange={(on) => setSettings({ zoomTogether: on })}
+        />
+      </SettingsGroup>
+      {/* Rarely changed: Markdown's two ambiguous marks, how the menu pastes,
+          which engine draws diagrams. */}
+      <AdvancedFold t={t}>
         <SettingRow label={t.singleTildeLabel}>
           <Select
             className="settings-select"
@@ -175,22 +166,12 @@ export function EditMarkdownPage({
             <option value="break">{t.singleNewlineBreak}</option>
           </Select>
         </SettingRow>
-      </SettingsGroup>
-      <SettingsGroup title={t.settingsMdTypingGroup}>
         <ToggleRow
-          label={t.autoCloseBracketsLabel}
-          checked={settings.autoCloseBrackets}
-          onChange={(v) => setSettings({ autoCloseBrackets: v })}
+          label={t.plainTextMenuLabel}
+          checked={settings.plainTextMenu}
+          onChange={(v) => setSettings({ plainTextMenu: v })}
         />
-        <ToggleRow
-          label={t.autoCloseMarksLabel}
-          checked={settings.autoCloseMarks}
-          onChange={(v) => setSettings({ autoCloseMarks: v })}
-        />
-      </SettingsGroup>
-      {/* Rarely changed: which engine draws diagrams. */}
-      {settings.enableMermaid && (
-        <AdvancedFold t={t}>
+        {settings.enableMermaid && (
           <SettingRow label={t.diagramEngineLabel} help={t.diagramEngineHint}>
             <Select
               className="settings-select"
@@ -206,8 +187,8 @@ export function EditMarkdownPage({
               <option value="pele">{t.diagramEnginePele}</option>
             </Select>
           </SettingRow>
-        </AdvancedFold>
-      )}
+        )}
+      </AdvancedFold>
     </>
   );
 }
@@ -304,7 +285,7 @@ export function EditExportPage({
               ))}
             </Select>
           </SettingRow>
-          {isMacPlatform() && (
+          {platformName() === "macos" && (
             <ToggleRow
               label={t.pdfLightColorsLabel}
               checked={settings.pdfLightColors}

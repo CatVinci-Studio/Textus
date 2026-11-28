@@ -27,6 +27,14 @@ describe("settings pages", () => {
     expect(settingsPage("skills")?.label(en)).toBe("Skills");
   });
 
+  it("lists Themes right under Appearance, always in view", () => {
+    const ids = settingsPages().map((p) => p.id);
+    expect(ids.indexOf("look-themes")).toBe(ids.indexOf("look-basic") + 1);
+    expect(settingsPage("look-themes")?.under).toBe("look-basic");
+    expect(settingsPage("look-themes")?.group).toBeUndefined();
+    expect(settingsPage("look-themes")?.label(en)).toBe("Themes");
+  });
+
   it("has a name for every page in every language", async () => {
     const { LANGS, loadLocale, resolveStrings } =
       await import("../i18n/strings");

@@ -2,28 +2,34 @@ import type { SettingsPageProps } from "./types";
 import { SettingsGroup } from "./SettingsGroup";
 import { type ContentWidth, type Settings } from "../../prefs/SettingsContext";
 import { classicLookChange, isClassicLook } from "../../prefs/classic-look";
-import { SettingRow, ToggleRow } from "../sections/controls";
+import { LinkRow, SettingRow, ToggleRow } from "../sections/controls";
 import { DocTextFold } from "../sections/text-font";
 import { InterfaceSizeRow } from "../sections/interface-size";
 import { ThemeSection, ThemesTab } from "../sections/theme";
 import { Select } from "../../engine/controls/Select";
 import { appDrawsWindowFrame } from "../../platform/window-chrome";
-import { canUseWindows, isMobileApp } from "../../platform/capabilities";
+import { canUseWindows } from "../../platform/capabilities";
 import { useFileIconThemes } from "../../plugins/contributions/file-icon-themes";
 
-/** Appearance › Basics: light or dark, the editor's theme and importing
- *  one, the interface's size, file icons; then the window's layout, its rail, title row
- *  and menu bar, and a button back to the look from before 1.4; one's own CSS
- *  under Advanced. */
+/** Appearance: light or dark, the editor's theme (and a link to the Themes
+ *  page), the interface's size, file icons; the document's text; then the
+ *  window's layout, its rail, title row and menu bar, and the switch back to
+ *  the look from before 1.4. */
 export function AppearancePage({
   t,
   settings,
   setSettings,
+  openPage,
 }: SettingsPageProps) {
   return (
     <>
-      <SettingsGroup title={t.navAppearance}>
+      <SettingsGroup title={t.appearanceThemeSizeGroup}>
         <ThemeSection t={t} />
+        {/* The store has a page of its own; the picker above only chooses. */}
+        <LinkRow
+          label={t.themesBrowseLink}
+          onOpen={() => openPage("look-themes")}
+        />
         <InterfaceSizeRow t={t} settings={settings} setSettings={setSettings} />
         <FileIconThemeRow t={t} settings={settings} setSettings={setSettings} />
       </SettingsGroup>
@@ -49,13 +55,6 @@ export function AppearancePage({
           checked={settings.firstLineIndent}
           onChange={(v) => setSettings({ firstLineIndent: v })}
         />
-        {!isMobileApp && (
-          <ToggleRow
-            label={t.smoothCaretLabel}
-            checked={settings.smoothCaret}
-            onChange={(v) => setSettings({ smoothCaret: v })}
-          />
-        )}
       </SettingsGroup>
       <SettingsGroup title={t.windowLayoutGroup}>
         <SettingRow label={t.layoutLabel}>
@@ -137,7 +136,7 @@ function FileIconThemeRow({
   );
 }
 
-/** Appearance › Theme store: the themes installed, then the gallery's. */
+/** Appearance › Themes: the themes installed, then the gallery's. */
 export function ThemeStorePage({ t }: SettingsPageProps) {
   return <ThemesTab t={t} />;
 }

@@ -25,6 +25,7 @@ const THEMES = ["light", "dark"] as const;
 const SETTINGS_PAGES = [
   "general",
   "look-basic",
+  "look-themes",
   "edit-text",
   "edit-img",
   "edit-export",
@@ -298,7 +299,7 @@ for (const [width, device] of Object.entries(WIDTHS))
           for (const id of SETTINGS_PAGES)
             await surface(`settings-${id}`, () => settingsPage(page, id));
           await surface("settings-theme-gallery", async () => {
-            await settingsPage(page, "look-basic");
+            await settingsPage(page, "look-themes");
             await page
               .locator(".theme-gallery-item")
               .first()

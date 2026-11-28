@@ -9,6 +9,11 @@ async function openWorkshop(page: Page, textusAi: boolean) {
   await openApp(page, { settings: { menuBarShown: false, textusAi } });
   await emit(page, "menu-settings");
   await page.locator(".sidebar").getByText("外观").first().click();
+  await page
+    .locator(".sidebar")
+    .getByText("主题", { exact: true })
+    .first()
+    .click();
   await page.getByText("制作你的主题").first().click();
   await expect(page.locator(".theme-workshop")).toBeVisible();
 }
@@ -227,6 +232,11 @@ test("an installed theme exports, imports back and reopens in the workshop as le
 
   await emit(page, "menu-settings");
   await page.locator(".sidebar").getByText("外观").first().click();
+  await page
+    .locator(".sidebar")
+    .getByText("主题", { exact: true })
+    .first()
+    .click();
   const card = page.locator(".theme-gallery-item", { hasText: "Mine" });
   await card.getByRole("button", { name: "更多: Mine" }).click();
   await page.getByRole("menuitem", { name: "导出…" }).click();

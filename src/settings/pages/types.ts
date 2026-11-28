@@ -3,7 +3,7 @@ import type { FixedShortcutGroup } from "../../registry/fixed-shortcuts";
 import type { Settings, useSettings } from "../../prefs/SettingsContext";
 
 /** A page's own page within its category (General › About Textus; on the
- *  phone, Editor & Appearance › More themes). */
+ *  phone, Themes). */
 /** What Help opens as a document (or, the welcome, as the tour). */
 export type HelpGuide = "welcome" | "markdown" | "agent" | "licenses";
 

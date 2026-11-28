@@ -5,7 +5,6 @@ import { ChatWritingPage } from "./pages/ChatWritingPage";
 import {
   EditExportPage,
   EditImagesPage,
-  EditMarkdownPage,
   EditTextPage,
 } from "./pages/EditorPage";
 import { ExtensionsPage } from "./pages/ExtensionsPage";
@@ -23,20 +22,10 @@ import type { SettingsPageProps } from "./pages/types";
  *  Settings (its tab, its sheet, its list's search), never at startup. */
 const BUILT_IN: Record<string, ComponentType<SettingsPageProps>> = {
   general: GeneralPage,
-  // Appearance: the basics, then the theme store under them.
-  "look-basic": (props) => (
-    <>
-      <AppearancePage {...props} />
-      <ThemeStorePage {...props} />
-    </>
-  ),
-  // Text: how it is set, then what Markdown shows and does.
-  "edit-text": (props) => (
-    <>
-      <EditTextPage {...props} />
-      <EditMarkdownPage {...props} />
-    </>
-  ),
+  "look-basic": AppearancePage,
+  // The theme store: installed, available, import and export.
+  "look-themes": ThemeStorePage,
+  "edit-text": EditTextPage,
   "edit-img": EditImagesPage,
   "edit-export": EditExportPage,
   providers: ProvidersPage,

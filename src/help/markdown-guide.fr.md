@@ -29,7 +29,7 @@ Outre l'éditeur WYSIWYG et le mode source (`Cmd+/`), Textus offre trois façons
 - **Mode machine à écrire** : la ligne que vous tapez reste au milieu de la fenêtre, dans l'éditeur, en mode source comme en Source et aperçu.
 - **Mode zen** (`Cmd+Shift+J`) : masque tout sauf le document où vous êtes et atténue tous les paragraphes sauf celui que vous écrivez. Le × en haut à droite, ou de nouveau le raccourci, permet d'en sortir.
 
-Tous se trouvent dans le menu **Présentation** (les deux premiers sous **Présentation › Vue d’édition**) et dans le groupe **Affichage** de **Réglages › Édition › Document**. Chacun est un seul réglage pour tout Textus : changez-le dans n'importe quelle fenêtre et chaque onglet de chaque fenêtre change avec lui, les documents que vous ouvrez ensuite s'y affichent, et Textus s'y rouvre la fois suivante.
+Tous se trouvent dans le menu **Présentation** (les deux premiers sous **Présentation › Vue d’édition**), avec leurs raccourcis et dans la palette de commandes ; l'état d'une fenêtre n'a pas de ligne dans les Réglages. Chacun est un seul réglage pour tout Textus : changez-le dans n'importe quelle fenêtre et chaque onglet de chaque fenêtre change avec lui, les documents que vous ouvrez ensuite s'y affichent, et Textus s'y rouvre la fois suivante.
 
 **Présentation › Vue d’édition › Mode lecture** (aussi dans le menu contextuel d'un onglet) empêche toute modification d'un document : frappe, collage, dépôt, annulation, Textus AI ou extensions. Un cadenas à côté du titre l'indique ; cliquez dessus pour autoriser de nouveau les modifications.
 
@@ -173,7 +173,7 @@ Depuis un terminal, `textus notes.md` ouvre un fichier dans Textus ; **Réglages
 
 ### Rester ouvert en arrière-plan
 
-Activez **Réglages › Général › Application › Rester ouvert en arrière-plan** : fermer la dernière fenêtre laisse alors Textus ouvert, avec son icône dans la zone de notification (Windows), la zone de notification du système (Linux) ou la barre des menus (Mac). **Ouvrir Textus** dans le menu de l'icône vous ramène à vos documents ; **Quitter Textus** dans ce menu quitte vraiment. GNOME n'affiche l'icône qu'avec l'extension AppIndicator.
+Activez **Réglages › Général › Système › Rester ouvert en arrière-plan** : fermer la dernière fenêtre laisse alors Textus ouvert, avec son icône dans la zone de notification (Windows), la zone de notification du système (Linux) ou la barre des menus (Mac). **Ouvrir Textus** dans le menu de l'icône vous ramène à vos documents ; **Quitter Textus** dans ce menu quitte vraiment. GNOME n'affiche l'icône qu'avec l'extension AppIndicator.
 
 ## La fenêtre
 
@@ -204,7 +204,7 @@ Chaque groupe d'onglets avec la page en dessous est un **îlot**. Un îlot affic
 
 ## Extensions, thèmes et compétences
 
-Le panneau **Extensions** (la pièce de puzzle dans la barre d'activité) liste sous **Disponibles** des extensions à ajouter : touches Vim et Emacs, lecteur PDF, graphiques, graphe de connaissances, outils d'écriture et plus encore. Les thèmes sont dans la boutique de thèmes de **Réglages › Apparence**, les compétences dans **Réglages › Textus AI › Agent**. Chacun a un seul bouton, **Installer**, puis **Mettre à jour**, **Désactiver** ou **Activer**, et **Désinstaller** dans le menu à côté. La page d'une extension montre comment s'en servir, et ses commandes apparaissent dans le menu **Extensions** et dans la palette de commandes.
+Le panneau **Extensions** (la pièce de puzzle dans la barre d'activité) liste sous **Disponibles** des extensions à ajouter : touches Vim et Emacs, lecteur PDF, graphiques, graphe de connaissances, outils d'écriture et plus encore. Les thèmes sont sur **Réglages › Thèmes**, les compétences dans **Réglages › Textus AI › Compétences**. Chacun a un seul bouton, **Installer**, puis **Mettre à jour**, **Désactiver** ou **Activer**, et **Désinstaller** dans le menu à côté. La page d'une extension montre comment s'en servir, et ses commandes apparaissent dans le menu **Extensions** et dans la palette de commandes.
 
 ## Obtenir de l'aide
 
