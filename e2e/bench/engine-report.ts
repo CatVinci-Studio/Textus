@@ -95,6 +95,8 @@ function traceStats(trace: TraceSummary) {
     over16: main.filter((ms) => ms > BUDGET_60).length,
     over8: main.filter((ms) => ms > BUDGET_120).length,
     invalidators: top(renamed(trace.invalidators), 8),
+    longTasks: trace.longTasks?.length ?? 0,
+    longTaskMsMax: Math.max(0, ...(trace.longTasks ?? [])),
   };
 }
 
@@ -107,7 +109,13 @@ function probeStats(frames: ProbeFrame[]) {
   const rendered: Record<string, number> = {};
   const observers: Record<string, number> = {};
   const sites: Record<string, number> = {};
+  const panes: Record<string, number> = {};
+  const timers: Record<string, number> = {};
+  const ipc: Record<string, number> = {};
   for (const f of frames) {
+    add(panes, f.panes ?? {});
+    add(timers, f.timers ?? {});
+    add(ipc, f.ipc ?? {});
     add(writes, f.writes);
     add(reads, f.reads);
     add(rendered, f.rendered);
@@ -136,7 +144,11 @@ function probeStats(frames: ProbeFrame[]) {
     reads: top(reads, 10),
     rendered: top(rendered, 12),
     observers: top(renamed(observers), 10),
-    sites: top(renamed(sites), 12),
+    sites: top(renamed(sites), 24),
+    // Every pane's counts, whole: which island did the work.
+    panes: Object.fromEntries(Object.entries(panes).sort()),
+    timers: top(renamed(timers), 16),
+    ipc,
   };
 }
 
@@ -215,7 +227,7 @@ export function formatEngine(results: GestureResult[]): string {
     cells.map((c, i) => c.padEnd(widths[i]!)).join("  ");
   const detail = results.map(
     (r) =>
-      `${r.name}: writes ${JSON.stringify(r.probe.writes)}\n  reads ${JSON.stringify(r.probe.reads)}\n  observers ${JSON.stringify(r.probe.observers)}`,
+      `${r.name}: writes ${JSON.stringify(r.probe.writes)}\n  reads ${JSON.stringify(r.probe.reads)}\n  observers ${JSON.stringify(r.probe.observers)}\n  rendered ${JSON.stringify(r.probe.rendered)}\n  panes ${JSON.stringify(r.probe.panes)}\n  timers ${JSON.stringify(r.probe.timers)}\n  ipc ${JSON.stringify(r.probe.ipc)}\n  sites ${JSON.stringify(r.probe.sites)}`,
   );
   return [line(head), ...rows.map(line), "", ...detail].join("\n");
 }
