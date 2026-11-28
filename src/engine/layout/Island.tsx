@@ -1,9 +1,12 @@
 import {
+  useLayoutEffect,
+  useRef,
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
   type Ref,
 } from "react";
+import { frameClock } from "../frame/clock";
 import { useRowInsets } from "./row-insets";
 import { rowKey, sheetKey } from "../frame/island-parts";
 import "./island.css";
@@ -41,8 +44,29 @@ export function IslandRow({
   children: ReactNode;
 }) {
   const insets = useRowInsets(frame);
+  const row = useRef<HTMLDivElement>(null);
+  const start = insets?.start;
+  const end = insets?.end;
+  // Written here, not as a style, so the clock sees the tabs where they
+  // were: the start drops as the bar's controls fall behind a sidebar
+  // sliding open, and its tabs ride on from there rather than jumping.
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const write = () => {
+      for (const [name, px] of [
+        ["--tabs-inset-start", start],
+        ["--tabs-inset-end", end],
+      ] as const)
+        if (px === undefined) el.style.removeProperty(name);
+        else el.style.setProperty(name, `${px}px`);
+    };
+    if (frame) frameClock.hold(rowKey(frame), write);
+    else write();
+  }, [frame, start, end]);
   return (
     <div
+      ref={row}
       className="island-row"
       data-at-corner={insets?.atCorner || undefined}
       data-frame={frame && rowKey(frame)}
@@ -50,15 +74,7 @@ export function IslandRow({
       data-pane-id={paneId}
       data-inner={inner || undefined}
       data-plain={plain || undefined}
-      style={
-        insets
-          ? ({
-              ...style,
-              "--tabs-inset-start": `${insets.start}px`,
-              "--tabs-inset-end": `${insets.end}px`,
-            } as CSSProperties)
-          : style
-      }
+      style={style}
     >
       {children}
     </div>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { emit, openApp } from "./helpers";
+import { emit, openApp, restedOn, settled } from "./helpers";
 
 /*
  * A note dragged from the sidebar onto a window split in two: on its way
@@ -116,4 +116,92 @@ test("into an island and back out to the outer edge, a note splits off there", a
   ]);
   await page.mouse.up();
   await expect(page.locator("section.island")).toHaveCount(3);
+});
+
+/** A folder of notes, `open` opened in that order in one island. */
+async function notes(page: Page, open: string[]) {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.__devFs = Object.fromEntries(
+      ["a", "b", "c", "new", "next"].map((n) => [`/w/${n}.md`, `# ${n}\n`]),
+    );
+    w.__devPickFolder = "/w";
+  });
+  await openApp(page, { settings: { language: "en" }, animations: true });
+  await emit(page, "menu-open-folder");
+  for (const name of open)
+    await page.locator(`.tree-row[data-path="/w/${name}"]`).dblclick();
+  await expect(page.locator(".tab-pill")).toHaveCount(open.length);
+  await settled(page);
+}
+
+test("a note dragged straight in across the left edge opens no split on the way; held there a moment it does, and let go it opens there", async ({
+  page,
+}) => {
+  await notes(page, ["a.md"]);
+  const sheet = (await page.locator("section.island").first().boundingBox())!;
+  const y = sheet.y + sheet.height / 2;
+  // Every count of islands drawn while the note passes.
+  await page.evaluate(() => {
+    const w = window as unknown as { __islands: Set<number> };
+    w.__islands = new Set();
+    const watch = () => {
+      w.__islands.add(document.querySelectorAll("section.island").length);
+      requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  await dragRow(page, "new.md", [
+    { x: sheet.x - 20, y },
+    { x: sheet.x + sheet.width / 2, y },
+  ]);
+  await restedOn(page);
+  expect(
+    await page.evaluate(() => [
+      ...(window as unknown as { __islands: Set<number> }).__islands,
+    ]),
+  ).toEqual([1]);
+  await page.mouse.up();
+  await expect(page.locator("section.island")).toHaveCount(1);
+  // Straight to the left edge and held: the room opens there.
+  await dragRow(page, "new.md", [
+    { x: sheet.x - 20, y },
+    { x: sheet.x + 10, y },
+  ]);
+  await expect(page.locator("section.island")).toHaveCount(2);
+  await page.mouse.up();
+  await expect(page.locator("section.island")).toHaveCount(2);
+  await expect(
+    page.locator(".island-row").first().locator(".tab-pill"),
+  ).toHaveText(["new.md"]);
+});
+
+test("Escape once the left edge has opened a room: the islands back as they were, nothing opened", async ({
+  page,
+}) => {
+  await splitWindow(page);
+  const islands = page.locator("section.island");
+  await settled(page);
+  const sizes = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("section.island")].map((s) => {
+        const r = s.getBoundingClientRect();
+        return [Math.round(r.x), Math.round(r.width)];
+      }),
+    );
+  const before = await sizes();
+  const left = (await islands.first().boundingBox())!;
+  const y = left.y + left.height / 2;
+  await dragRow(page, "third.md", [
+    { x: left.x - 30, y },
+    { x: left.x + 8, y },
+  ]);
+  await expect(islands).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(islands).toHaveCount(2);
+  await expect.poll(sizes).toEqual(before);
+  await expect(page.locator('[role="tab"]', { hasText: "third" })).toHaveCount(
+    0,
+  );
 });

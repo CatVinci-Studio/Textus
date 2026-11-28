@@ -27,8 +27,8 @@ Principles, from the roadmap:
 
 No plugin ships inside the app. The official ones are published from
 CatVinci-Studio/textus-plugins - each version a release with its zip, and a
-catalog (`index.json`) listing them with their SHA-256 - and Settings ›
-Plugins › Get plugins installs one from there: Rust fetches the catalog
+catalog (`index.json`) listing them with their SHA-256 - and the Plugins panel's
+**Available** list (on a phone, Settings › Extensions) installs one from there: Rust fetches the catalog
 from a fixed address, downloads the package, checks it and installs it
 into the app's data folder, `plugins/<id>/`, marking it Official in
 `state.json` when the catalog says it is CatVinci's (src-tauri/src/plugins/
@@ -235,7 +235,7 @@ The API, by namespace (first version):
   allows that plugin in the conversation's tools, and only read or propose.
   `ai` lets a plugin ask the user's model; the request is marked as the
   plugin's in the chat history.
-- **The switch.** Settings › Extensions › Plugins › "Turn off all plugins" stops every
+- **The switch.** The Plugins panel's ⋯ menu › "Turn off all plugins" (on a phone, Settings › Extensions › Plugins) stops every
   host and webview at once; a launch with `--no-plugins` (or holding Shift
   on start, desktop) starts without them, for when one goes wrong.
 
@@ -271,8 +271,10 @@ Search in Settings finds plugins' setting rows too.
 
 ## 8. Extensions: where each kind comes from
 
-Settings › Extensions has a tab for each kind of thing added to Textus,
-each one a card with its switch (src/settings/pages/ExtensionsPage.tsx).
+The Plugins panel lists each plugin as a card with its switch; on a phone
+Settings › Extensions does (src/settings/pages/ExtensionsPage.tsx), and
+themes and skills have the pages Settings › Themes and Settings › Textus AI ›
+Skills.
 Each kind comes from where it is simplest to keep and to review:
 
 | Kind    | Where it comes from                                                                           | Installed as                                       |
@@ -294,7 +296,7 @@ switch is on (src-tauri/src/mcp/).
 ## 9. Order of work (betas on `main`)
 
 1. **beta.1** - manifest, loader, plugin host and webviews, the broker and
-   JSON-RPC, permissions in Rust, Settings › Extensions › Plugins, developer mode; the
+   JSON-RPC, permissions in Rust, the Plugins panel, developer mode; the
    PDF viewer and version history as the first official plugins.
 2. **beta.2** - the market repository, its checks and publishing, the
    in-app market and install flow, the website's market; themes moved over.

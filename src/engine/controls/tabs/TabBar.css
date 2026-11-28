@@ -78,6 +78,21 @@
   pointer-events: none;
 }
 
+/* Where a file dragged from the sidebar or a file manager opens: an
+   outline, as a pulled tab's place (roomMarks), its pill on the pointer.
+   Over every layout's own tab look, as roomMarks' rules are. */
+.tab-pill-room {
+  background: var(--drop-room-slot) center / 100% 100% no-repeat !important;
+  box-shadow: none !important;
+}
+.tab-pill-room::before,
+.tab-pill-room::after {
+  display: none !important;
+}
+.tab-pill-room > * {
+  visibility: hidden;
+}
+
 /* The pill following the cursor is its own tiny OS window, since nothing in
    this webview can paint beyond the window's edge. */
 

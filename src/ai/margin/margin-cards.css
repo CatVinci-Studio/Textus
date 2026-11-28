@@ -2,6 +2,10 @@
    while the column glides there on its transform. */
 .editor-scroll.review-notes-on {
   position: relative;
+  /* The page never scrolls sideways (only a wide table does): a card
+     coming in from past the edge would otherwise give it a scrollbar for
+     its entrance, and the narrower page would move its text twice. */
+  overflow-x: hidden;
 }
 
 .review-margin {

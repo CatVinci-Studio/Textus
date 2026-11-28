@@ -94,7 +94,7 @@ async function exportThemeCss(t: Strings, customCss: string): Promise<void> {
   ]
     .filter(Boolean)
     .join("\n");
-  const css = `/* Textus theme - exported from Settings > Extensions > Themes.
+  const css = `/* Textus theme - exported from Settings > Themes.
    Edit it, then bring it back with Import CSS… there.
    #write is the document; .milkdown wraps it. */
 

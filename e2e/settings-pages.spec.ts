@@ -7,9 +7,11 @@ import { MAC, emit, openApp, pasteMarkdown } from "./helpers";
 const PAGES = [
   "general",
   "look-basic",
+  "look-themes",
   "edit-text",
   "edit-img",
   "edit-export",
+  "models",
   "providers",
   "chat",
   "memory",
@@ -121,7 +123,7 @@ test("installed themes show as the store's do", async ({ page }) => {
   await page.evaluate(() =>
     window.dispatchEvent(
       new CustomEvent("textus:open-settings-page", {
-        detail: { page: "look-basic" },
+        detail: { page: "look-themes" },
       }),
     ),
   );
@@ -448,17 +450,112 @@ test("custom endpoints are added, each with its name and model, and removed", as
     { name: "中转 A", model: "gpt-6.1-luna" },
     { name: "中转 B", model: "gpt-6.1-sol" },
   ]);
+  // Which provider the chat takes is chosen on Models, in the chat's row.
+  const openPage = (id: string) =>
+    page.evaluate(
+      (id) =>
+        window.dispatchEvent(
+          new CustomEvent("textus:open-settings-page", {
+            detail: { page: id },
+          }),
+        ),
+      id,
+    );
+  await openPage("models");
   const chatProvider = page.getByRole("combobox", { name: "对话用的服务商" });
   await chatProvider.click();
   await page.getByRole("option", { name: "中转 B" }).click();
   await expect(chatProvider).toContainText("中转 B");
   // Removed, it leaves the lists and the chat no longer points at it.
+  await openPage("providers");
   await list.getByRole("button", { name: "中转 B" }).click();
   await panel.getByRole("button", { name: "移除" }).click();
   await page.locator(".app-dialog .close-prompt-primary").click();
   await expect(list.getByRole("button", { name: "中转 B" })).toHaveCount(0);
   expect(await saved()).toMatchObject([{ name: "中转 A" }]);
+  await openPage("models");
   await expect(chatProvider).not.toContainText("中转 B");
+});
+
+test("Textus AI's switch heads Models; off, the AI pages stay in view, dimmed and searchable; Connect… opens Providers at the provider", async ({
+  page,
+}) => {
+  await open(page);
+  await emit(page, "menu-settings");
+  const openPage = (id: string) =>
+    page.evaluate(
+      (id) =>
+        window.dispatchEvent(
+          new CustomEvent("textus:open-settings-page", {
+            detail: { page: id },
+          }),
+        ),
+      id,
+    );
+  await openPage("models");
+  const master = page.getByRole("switch", { name: "Textus AI", exact: true });
+  await expect(master).toBeChecked();
+  // A provider that is not connected has a quiet Connect… on its row.
+  await page.getByRole("button", { name: "连接…" }).first().click();
+  await expect(tabs(page).nth(1)).toHaveText("设置：服务商");
+  await expect(page.locator(".providers-item[aria-current]")).toHaveCount(1);
+  // Off: the Chat & writing page keeps its rows, dimmed and disabled.
+  await openPage("models");
+  await master.click();
+  await expect(master).not.toBeChecked();
+  await openPage("chat");
+  await expect(page.locator("fieldset.settings-ai-off")).toHaveAttribute(
+    "disabled",
+    "",
+  );
+  await expect(
+    page.getByText("Textus AI 已关闭，下面的设置暂时不可用", { exact: false }),
+  ).toBeVisible();
+  // Their rows are in the search.
+  await page.locator(".settings-nav-panel input").first().fill("语法检查");
+  await page.locator(".settings-nav-hit").first().click();
+  await expect(tabs(page).nth(1)).toHaveText("设置：对话与写作");
+  // The window bar's button is the same setting: on again from Models.
+  await openPage("models");
+  await master.click();
+  await expect(master).toBeChecked();
+  await openPage("chat");
+  await expect(page.locator("fieldset.settings-ai-off")).toHaveCount(0);
+});
+
+test("Shortcuts: a search finds a command by name and by key; groups fold, Fixed shortcuts start folded", async ({
+  page,
+}) => {
+  await open(page);
+  await emit(page, "menu-settings");
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new CustomEvent("textus:open-settings-page", {
+        detail: { page: "shortcuts" },
+      }),
+    ),
+  );
+  const box = page.getByRole("searchbox", { name: "搜索快捷键或按键" });
+  const rows = page
+    .locator(".settings-tab-page .settings-row")
+    .filter({ visible: true });
+  const fixed = page.locator('details[aria-label="固定快捷键"]');
+  await expect(fixed).not.toHaveAttribute("open", "");
+  const all = await rows.count();
+  await box.fill("命令面板");
+  await expect(rows).toHaveCount(1);
+  // By key, however it is typed: ⌃⇧P is the palette's ⌘⇧P.
+  await box.fill("ctrl shift p");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("命令面板");
+  await box.fill("");
+  // A group folds on its title.
+  const editor = page.locator('details[aria-label="编辑与导航"]').first();
+  await editor.locator("summary").click();
+  await expect(editor).not.toHaveAttribute("open", "");
+  await expect(rows).toHaveCount(
+    all - (await editor.locator(".settings-row").count()),
+  );
 });
 
 test("the search reads the pages once its box is focused, before the first letter", async ({
@@ -503,6 +600,25 @@ test("Memory & projects and Skills are two pages; a moved switch is searched and
   await expect(tabs(page).nth(1)).toHaveText("设置：通用");
   await expect(
     page.getByRole("switch", { name: "崩溃后恢复未保存内容" }),
+  ).toBeVisible();
+});
+
+test("Appearance has no theme store: Browse themes… opens the Themes page under it", async ({
+  page,
+}) => {
+  await open(page);
+  await emit(page, "menu-settings");
+  await page.getByRole("button", { name: "外观" }).first().click();
+  await expect(page.locator(".theme-gallery-item")).toHaveCount(0);
+  await expect(
+    page.locator(".settings-tab-page .settings-group-title"),
+  ).toHaveText(["主题与大小", "正文", "窗口"]);
+  await page.getByRole("button", { name: "浏览主题…" }).click();
+  await expect(tabs(page).nth(1)).toHaveText("设置：主题");
+  await expect(page.getByRole("region", { name: "已安装主题" })).toBeVisible();
+  // Listed right under Appearance, indented, without a fold of its own.
+  await expect(
+    page.locator(".sidebar .tx-list-item[data-sub]", { hasText: "主题" }),
   ).toBeVisible();
 });
 
@@ -567,6 +683,7 @@ test("custom CSS is written from the installed themes' ⋯", async ({ page }) =>
   await open(page);
   await emit(page, "menu-settings");
   await page.getByRole("button", { name: "外观" }).first().click();
+  await page.getByRole("button", { name: "主题", exact: true }).click();
   await expect(page.locator(".settings-tab-page textarea")).toHaveCount(0);
   await page
     .getByRole("region", { name: "已安装主题" })
@@ -616,6 +733,8 @@ test("changing what one tilde reads as redraws an edited document, its text kept
       }),
     ),
   );
+  // Rare Markdown details are under Advanced, as a user would open it.
+  await page.locator(".settings-advanced > summary").click();
   await page.getByLabel("单个波浪线 ~文字~").click();
   await page.getByRole("option", { name: "原样显示" }).click();
   await tabs(page).first().click();
@@ -654,6 +773,7 @@ test("one newline in a paragraph breaks the line once the setting says so, its t
       }),
     ),
   );
+  await page.locator(".settings-advanced > summary").click();
   await page.getByLabel("段落中的单个换行").click();
   await page.getByRole("option", { name: "换行", exact: true }).click();
   await tabs(page).filter({ hasText: "lines" }).click();
@@ -670,6 +790,11 @@ test("Make your theme opens the theme workshop in a tab of its own, filled, with
     await openApp(page, { settings: { menuBarShown: false, textusAi } });
     await emit(page, "menu-settings");
     await page.locator(".sidebar").getByText("外观").first().click();
+    await page
+      .locator(".sidebar")
+      .getByText("主题", { exact: true })
+      .first()
+      .click();
     await page.getByText("制作你的主题").first().click();
     await expect(page.locator(".theme-workshop")).toBeVisible();
     const box = await page.locator(".theme-workshop-studio").boundingBox();

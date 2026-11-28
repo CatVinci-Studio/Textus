@@ -18,7 +18,9 @@ vi.mock("../../engine/layout/drop-zones", () => ({
       { tabId: "t1", rect: { left: 0, right: 500, top: 0, bottom: 500 } },
     ],
   }),
-  barDropAt: () => null,
+  // Above the documents (y < 0): island p1's tab row, past its first tab.
+  barDropAt: (_x: number, y: number) =>
+    y < 0 ? { pane: "p1", index: 1, rect: {} } : null,
   dropTargetAt: (x: number) => {
     const zone = zoneAt(x);
     return zone && { zone, tabId: "t1", rect: {} };
@@ -26,13 +28,18 @@ vi.mock("../../engine/layout/drop-zones", () => ({
 }));
 vi.mock("../../engine/layout/store", () => ({
   paneOf: () => "p1",
-  shownIsland: () => null,
+  shownIsland: () => ({ front: "t1" }),
   windowLayout: () => ({}),
 }));
-vi.mock("../../engine/controls/tabs/incoming-tab", () => ({
-  setIncomingTab: () => {},
+const split = vi.hoisted(() => ({
+  shown: [] as string[],
+  incoming: [] as unknown[],
+  seated: [] as unknown[][],
+  faded: [] as unknown[],
 }));
-const split = vi.hoisted(() => ({ shown: [] as string[] }));
+vi.mock("../../engine/controls/tabs/incoming-tab", () => ({
+  setIncomingTab: (tab: unknown) => split.incoming.push(tab),
+}));
 vi.mock("../islands/split-drop", () => ({
   arrivalPreview: () => ({
     clear() {},
@@ -40,6 +47,9 @@ vi.mock("../islands/split-drop", () => ({
     show: (_x: number, _y: number, target: { zone: string }) =>
       target.zone !== "center" && split.shown.push(target.zone),
     take: () => null,
+    seat: (...args: unknown[]) => split.seated.push(args),
+    previewing: () => false,
+    fade: (ids: unknown) => split.faded.push(ids),
   }),
 }));
 vi.mock("../../platform/ipc", () => ({
@@ -63,13 +73,18 @@ vi.mock("../../engine/controls/document-drop", () => ({
 }));
 
 import { fileDropOnDocuments } from "./file-drop-session";
+import { ENTRY_EDGE_DWELL } from "../../engine/drag/drop-intent";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-function session(open: (path: string, first: boolean) => Promise<void>) {
+function session(
+  open: (path: string, first: boolean) => Promise<void>,
+  tabOf: (path: string) => string | null = () => null,
+) {
   return fileDropOnDocuments({
     open: (path, _target, first) => open(path, first),
     openFolder: () => {},
+    tabOf,
     linkRoot: () => null,
     hints: () => ({ image: "", link: "" }),
     failed: () => {},
@@ -132,7 +147,54 @@ describe("a note dragged onto the documents", () => {
   const note = [{ path: "/d/a.md", isDir: false }];
   beforeEach(() => {
     split.shown = [];
+    split.incoming = [];
+    split.seated = [];
+    split.faded = [];
     doc.target = null;
+  });
+
+  it("over a tab row, a new tab's room stands at its slot there", () => {
+    const drop = session(() => Promise.resolve());
+    drop.over(note, 100, -10, false);
+    expect(split.incoming.at(-1)).toEqual({
+      pane: "p1",
+      index: 1,
+      titles: ["a.md"],
+    });
+    expect(split.seated).toEqual([]);
+    drop.leave();
+    expect(split.incoming.at(-1)).toBe(null);
+  });
+
+  it("several, a room for each in the order dragged; one already open faded where it is", () => {
+    const three = ["/d/a.md", "/d/b.md", "/d/c.md"].map((path) => ({
+      path,
+      isDir: false,
+    }));
+    const drop = session(
+      () => Promise.resolve(),
+      (path) => (path === "/d/b.md" ? "t2" : null),
+    );
+    drop.over(three, 100, -10, false);
+    expect(split.incoming.at(-1)).toEqual({
+      pane: "p1",
+      index: 1,
+      titles: ["a.md", "b.md", "c.md"],
+    });
+    expect(split.seated).toEqual([]);
+    expect(split.faded.at(-1)).toEqual(["t2"]);
+    drop.leave();
+  });
+
+  it("already open, its own tab is shown at the slot, never a second one", () => {
+    const drop = session(
+      () => Promise.resolve(),
+      (path) => (path === "/d/a.md" ? "t2" : null),
+    );
+    drop.over(note, 100, -10, false);
+    expect(split.incoming.filter(Boolean)).toEqual([]);
+    expect(split.seated).toEqual([["t2", "p1", 1]]);
+    drop.leave();
   });
 
   it("passes over the edge it comes in by without the islands making room", () => {
@@ -145,5 +207,38 @@ describe("a note dragged onto the documents", () => {
     drop.over(note, 10, 10, false);
     expect(split.shown).toEqual(["left"]);
     drop.leave();
+  });
+
+  it("rested on the edge it came in by, the islands make room there; come in again from outside, it waits again", () => {
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "performance"],
+    });
+    try {
+      const drop = session(() => Promise.resolve());
+      drop.over(note, -5, 10, false);
+      drop.over(note, 10, 10, false);
+      vi.advanceTimersByTime(ENTRY_EDGE_DWELL - 50);
+      expect(split.shown).toEqual([]);
+      // A hand not quite still still rests.
+      drop.over(note, 12, 12, false);
+      vi.advanceTimersByTime(60);
+      expect(split.shown).toEqual(["left"]);
+      // Out to the sidebar and back: the edge waits its dwell again.
+      drop.over(note, -5, 10, false);
+      drop.over(note, 10, 10, false);
+      vi.advanceTimersByTime(ENTRY_EDGE_DWELL - 50);
+      expect(split.shown).toEqual(["left"]);
+      vi.advanceTimersByTime(60);
+      expect(split.shown).toEqual(["left", "left"]);
+      drop.leave();
+      // Gone with the drag: nothing waits to be shown.
+      drop.over(note, -5, 10, false);
+      drop.over(note, 10, 10, false);
+      drop.leave();
+      vi.advanceTimersByTime(ENTRY_EDGE_DWELL * 2);
+      expect(split.shown).toEqual(["left", "left"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

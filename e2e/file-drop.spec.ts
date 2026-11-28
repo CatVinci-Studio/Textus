@@ -300,10 +300,11 @@ test("a picture let go on a tab row opens: a tab's room there, nothing put in", 
     y: bar.y + bar.height / 2,
   });
   await expect(page.locator(".file-drop-room")).toHaveCount(0);
-  // Its room in the row, as a tab from another window gets.
+  // Its room in the row, an outline: its pill is the one at the pointer.
+  await expect(page.locator(".tab-bar .tab-pill-room")).toHaveCount(1);
   await expect(
     page.locator(".tab-bar .tab-pill-title", { hasText: "boat.png" }),
-  ).toBeVisible();
+  ).toBeHidden();
   await page.mouse.up();
   await page.locator('[role="tab"]', { hasText: "log" }).click();
   await expect(page.locator(".ProseMirror p.image-paragraph")).toHaveCount(0);

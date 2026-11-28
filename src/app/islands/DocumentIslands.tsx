@@ -221,7 +221,7 @@ export function DocumentIslands({
       }}
       previewTab={
         incoming?.pane === pane
-          ? { title: incoming.title, dirty: false, x: incoming.x }
+          ? { titles: incoming.titles, at: incoming.index }
           : pane === panes[0]?.id
             ? previewTab
             : null

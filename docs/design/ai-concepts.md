@@ -44,7 +44,7 @@ there, and the project's own settings live in its `.textus/` folder.**
 - **Create / edit:** **File > Open Folder…** makes the opened folder the
   project folder, and a chapter in `novel/part-1/` belongs to `novel/`
   once `novel/.textus/` exists. **Choose project folder…** in the project bar's menu,
-  or **Settings > Textus AI > Project Folder**, picks another one; **Use no
+  or **Settings › Textus AI › Memory & projects › Project folder**, picks another one; **Use no
   project folder** goes back to none. **File > Open Folder…** sets
   it too, but only while the AI has no folder of its own (none chosen, or
   the one an earlier Open Folder set); **Close Folder** then puts the
@@ -127,8 +127,8 @@ reply language, spellings and terms, things to always or never do.**
 
 - **On disk:** global: `agent.md` in the global config folder; project:
   `.textus/agent.md`.
-- **Create / edit:** global: **Settings > Textus AI > Writing Instructions
-  (agent.md) > Edit agent.md**; project: **Edit project writing
+- **Create / edit:** global: **Settings › Textus AI › Memory & projects › Writing
+  Instructions (agent.md) › Edit agent.md**; project: **Edit project writing
   instructions** in the project bar's menu. Both open in a tab, starting as
   a how-to written in `<!-- -->` comments.
 - **Textus AI uses it:** in the system prompt of every conversation, under
@@ -156,7 +156,7 @@ Textus AI never changes them.
   (`personal/memory/no-semicolons`, `project/library/lin-wan`).
 - **Create / edit:** Textus AI, after each exchange in any mode (a separate
   small request, memory::pass - it writes memory, never the document) while
-  **Settings > Textus AI > Remember automatically** is on (the default). It
+  **Settings › Textus AI › Memory & projects › Memory** is on (the default). It
   adds, updates or forgets ("forget the no-semicolons rule"); each change
   shows under the reply as "Remembered: … (project) · Undo · Make personal"
   or "Forgot: … · Undo"; Undo deletes a new memory, or puts back what an
@@ -220,7 +220,7 @@ description.**
 - **Modes:** a skill applies in the modes its `textus-modes` names (Write
   when it says none); the `/` menu and the skill index offer only the
   current mode's. The user changes a non-built-in skill's modes in
-  **Settings > Extensions > Skills**, which rewrites the line.
+  **Settings › Textus AI › Skills**, which rewrites the line.
 - **Create / edit:** **Import Skill…** copies a file into the global
   skills; **Get more** installs one from the market; Create mode's `skill`
   writes one in the reply and **Save this skill** keeps it with the modes
@@ -255,7 +255,7 @@ remembered).**
   `~/.config/com.catvinci.textus/textus/` (Linux),
   `~/Library/Application Support/com.catvinci.textus/textus/` (macOS),
   `%APPDATA%\com.catvinci.textus\textus\` (Windows).
-- **Create / edit:** **Settings > Textus AI > Global config folder > Show**
+- **Create / edit:** **Settings › Textus AI › Memory & projects › Global config folder › Show**
   (desktop) creates it with a starter `agent.md` and shows it in
   the file manager; **Edit agent.md** and **Import Skill…** write into it.
 - **Textus AI uses it:** read before the project's `.textus/` on every
@@ -278,8 +278,8 @@ document language: a profile such as `zh-Hans-CN/fiction`, `en-GB/govuk` or
   profiles and option keys are listed in
   `src-tauri/src/ai/rules/profile.rs` (`LANGUAGE_PROFILES`, `OPTIONS`) and
   mirrored in `platform/ipc.ts` (`WRITING_CONVENTIONS`).
-- **Create / edit:** **Settings > Textus AI > Writing Assistance > Writing
-  conventions** (default Automatic) for the global choice; the style
+- **Create / edit:** **Settings › Textus AI › Chat & writing › Writing help ›
+  Writing conventions** (default Automatic) for the global choice; the style
   profile's front matter for a project, which wins for the languages it
   names.
 - **Automatic:** the national norm where there is one (GB/T for Simplified
@@ -304,8 +304,8 @@ only reads, answers and comments.**
 - **Where:** the mode picker beside the composer (a segmented control on a
   phone). The panel, the detached chat window and Quick Ask offer Write
   and Review, in that order (`COMPOSER_MODES` in `ai/chat/last-mode.ts`).
-  The panel starts in **Settings > Textus AI > Textus AI Chat > Default
-  mode** (Review by default) and remembers the last pick; Quick Ask, for a
+  The panel starts in the mode last picked (Review at first; it is
+  remembered, not a setting); Quick Ask, for a
   quick change to the passage it was opened on, starts in Write. The
   empty AI panel shows the chosen mode's icon (`ai/chat/mode-icons.tsx`: a
   pen nib, a speech bubble) and a line on what it will do; the picker
@@ -322,7 +322,7 @@ only reads, answers and comments.**
 
 ### Not a file: completion tone
 
-The **completion tone** (Settings > Textus AI > Writing Assistance) is a
+The **completion tone** (Settings › Textus AI › Chat & writing › Writing help) is a
 preset directive added to completion prompts only. It is a setting, not
 part of the project.
 
@@ -380,8 +380,8 @@ part of the project.
 
 ## Where the user meets each concept
 
-- **Settings > Textus AI**, group "Writing Instructions & Skills": Project
-  Folder (the folder in use under it; its "?" says Textus AI reads only
+- **Settings › Textus AI › Memory & projects**, group "Project": Project
+  folder (the folder in use under it; its "?" says Textus AI reads only
   that folder), Writing Instructions (agent.md) ("?": for all documents),
   Skills ("?": how to call one), Remember automatically ("?": where to see
   and undo) and Global Config Folder (nothing). Explanations sit behind the

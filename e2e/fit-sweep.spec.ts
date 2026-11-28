@@ -9,9 +9,11 @@ import { emit, openApp, settled } from "./helpers";
 const PAGES = [
   "general",
   "look-basic",
+  "look-themes",
   "edit-text",
   "edit-img",
   "edit-export",
+  "models",
   "providers",
   "chat",
   "memory",

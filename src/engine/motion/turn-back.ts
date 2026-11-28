@@ -62,7 +62,7 @@ const opacityOf = (el: Element) => parseFloat(getComputedStyle(el).opacity);
 
 /** The opacity of every part of `root` caught mid-move: nothing when none
  *  is, so a surface at rest carries nothing. */
-export function readLook(root: Element | null): Look {
+export function lookNow(root: Element | null): Look {
   if (!root?.isConnected || typeof root.getAnimations !== "function") return [];
   const parts = new Set<Element>();
   for (const animation of root.getAnimations({ subtree: true })) {
@@ -111,7 +111,7 @@ function seek(el: Element, opacity: number): void {
 }
 
 /** Starts the moves `root` has just been given from `look`, part by part. */
-export function carryLook(root: Element | null, look: Look): void {
+export function startFromLook(root: Element | null, look: Look): void {
   if (!root?.isConnected || look.length === 0) return;
   for (const [path, opacity] of look) {
     const part = atPath(root, path);

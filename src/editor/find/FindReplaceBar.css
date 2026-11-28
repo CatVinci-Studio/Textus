@@ -27,18 +27,29 @@
   animation: motion-lift-out var(--dur-fast) var(--ease-in) forwards;
 }
 
-/* The replace row fades in under the find row; the bar's own growth is
-   not animated. */
-.find-replace-row + .find-replace-row {
-  animation: motion-fade-in var(--dur-fast) var(--ease-out);
+/* The replace row is always laid out across, so the bar is as wide shut
+   as open and nothing in it moves sideways; shut, it takes no height and
+   isn't seen. Open, the bar is shown growing down to it (useClipReveal)
+   as it fades in. */
+.find-replace-rows {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto 0;
+  min-width: 0;
 }
 
-.find-replace-rows {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
+.find-replace-replace {
+  visibility: hidden;
+}
+
+.find-replace-rows[data-laid] {
+  grid-template-rows: auto auto;
+}
+
+.find-replace-rows[data-laid] > .find-replace-replace {
+  margin-top: 4px;
+  visibility: visible;
+  animation: motion-fade-in var(--dur-fast) var(--ease-out);
 }
 
 .find-replace-row {

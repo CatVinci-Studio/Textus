@@ -26,6 +26,8 @@ export interface DropTarget {
   rect: DOMRect;
   /** On the outer edge of a split: beside all its panes, not just one. */
   whole?: boolean;
+  /** Let go on the island's row: the slot there, among its other tabs. */
+  index?: number;
 }
 
 /** What is dragged: a tab, a whole island (Alt), or a file from the

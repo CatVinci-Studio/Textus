@@ -5,8 +5,8 @@ import { ContextMenu, type ContextMenuEntry } from "../ContextMenu";
 import { Presence } from "../../motion/usePresence";
 import { TabPill, type TabInfo } from "./TabPill";
 import { TabListButton, useTabFit } from "./TabList";
-import { INCOMING, useTabStrip } from "./useTabStrip";
-import { stripSlots } from "./tab-strip";
+import { INCOMING, roomKey, useTabStrip } from "./useTabStrip";
+import { seatedSlots, stripSlots, type Slot } from "./tab-strip";
 import { useRevealTab } from "./useRevealTab";
 import { isMobileApp } from "../../../platform/capabilities";
 import { PlusIcon } from "../icons";
@@ -25,8 +25,13 @@ interface TabBarProps {
   /** A preview tab kept (double-clicked). */
   onKeep?: (id: string) => void;
   // A tab dragged in from another window, shown as a pill riding the
-  // cursor; on release it becomes the real tab in that slot.
-  previewTab: { title: string; dirty: boolean; x: number } | null;
+  // cursor (`x`); on release it becomes the real tab in that slot. Files
+  // dragged from this window have their own pill on the pointer: a room
+  // for each (`titles`) stands at `at` among the tabs, an outline only.
+  previewTab:
+    | { title: string; dirty: boolean; x: number; at?: undefined }
+    | { titles: readonly string[]; at: number; x?: undefined }
+    | null;
   /** A tab's right-click menu (Open to the Side, Close). */
   menuFor?: (id: string) => ContextMenuEntry[];
   /** What the icon-only buttons' tooltips and a screen reader say. */
@@ -84,13 +89,12 @@ export function TabBar({
     ...tab,
     open: tab.id === activeTabId,
   }));
-  const fit = useTabFit(
-    barRef,
-    previewTab
-      ? [...shapes, { title: previewTab.title, dirty: previewTab.dirty }]
-      : shapes,
-    isMobileApp,
-  );
+  const incoming = !previewTab
+    ? []
+    : previewTab.at === undefined
+      ? [{ title: previewTab.title, dirty: previewTab.dirty }]
+      : previewTab.titles.map((title) => ({ title, dirty: false }));
+  const fit = useTabFit(barRef, [...shapes, ...incoming], isMobileApp);
   // One tab too long for its row is cut short, not listed: a list of one
   // tells nothing.
   const overflow = !!fit?.overflow && tabs.length > 1;
@@ -102,16 +106,23 @@ export function TabBar({
     gap: fit?.between ?? 0,
     room: fit?.available ?? 0,
     incomingX: previewTab?.x ?? null,
+    incomingAt: previewTab?.at ?? null,
+    incomingCount: incoming.length,
   });
 
-  // The open tab in view as it changes, and as the row narrows.
-  const { x: slotX, w: slotW } = strip.slotOf(activeTabId) ?? {};
+  // The open tab in view as it changes, and as the row narrows; while
+  // rooms stand in the row for files dragged in, they are what is shown.
+  const rooms =
+    previewTab?.at !== undefined && fit
+      ? roomsSpan(fit, ids.length, previewTab.at)
+      : null;
+  const { x: slotX, w: slotW } = rooms ?? strip.slotOf(activeTabId) ?? {};
   const shownLength = fit && fit.available - (overflow ? fit.list : 0);
   // What the reveal reads when the row resizes: the tab's place and the
   // row's room as last laid out, not as they were when it began watching.
   const slots = isMobileApp && fit ? stripSlots(fit.widths, fit.between) : [];
   const last = slots[slots.length - 1];
-  useRevealTab(barRef, stripEl, activeTabId, {
+  useRevealTab(barRef, stripEl, rooms ? INCOMING : activeTabId, {
     slotX,
     slotW,
     shownLength,
@@ -150,12 +161,15 @@ export function TabBar({
       data-tauri-drag-region={inner ? undefined : true}
       data-pane-id={paneId}
       data-overflow={overflow || undefined}
+      // Its tabs held where they were as its row takes a new width and
+      // the inset clearing the window's controls changes (frame/carry.ts).
+      data-frame-carry=""
       ref={barRef}
       role="tablist"
       aria-label={labels.tabs}
       onKeyDown={onKeyDown}
     >
-      <div className="tab-strip" ref={strip.stripRef}>
+      <div className="tab-strip" data-frame-column="" ref={strip.stripRef}>
         {tabs.map((tab, i) => (
           <TabPill
             key={tab.id}
@@ -191,15 +205,25 @@ export function TabBar({
             }
           />
         ))}
-        {previewTab && (
-          <div
-            className="tab-pill tab-pill-active tab-pill-preview"
-            ref={strip.attach(INCOMING)}
-          >
-            {previewTab.dirty && <span className="tab-pill-dirty-dot" />}
-            <span className="tab-pill-title">{previewTab.title}</span>
-          </div>
-        )}
+        {previewTab?.at === undefined
+          ? previewTab && (
+              <div
+                className="tab-pill tab-pill-active tab-pill-preview"
+                ref={strip.attach(INCOMING)}
+              >
+                {previewTab.dirty && <span className="tab-pill-dirty-dot" />}
+                <span className="tab-pill-title">{previewTab.title}</span>
+              </div>
+            )
+          : previewTab.titles.map((title, i) => (
+              <div
+                key={i}
+                className="tab-pill tab-pill-preview tab-pill-room"
+                ref={strip.attach(roomKey(i))}
+              >
+                <span className="tab-pill-title">{title}</span>
+              </div>
+            ))}
       </div>
       <Presence show={menu !== null}>
         {menu && (
@@ -237,4 +261,22 @@ export function TabBar({
       )}
     </div>
   );
+}
+
+/** The rooms standing at `at` in a row fitted as `fit` (its `count` tabs'
+ *  widths first, the rooms' after), as one stretch. */
+function roomsSpan(
+  fit: { widths: readonly number[]; between: number },
+  count: number,
+  at: number,
+): Slot | null {
+  const { incoming } = seatedSlots(
+    fit.widths.slice(0, count),
+    fit.widths.slice(count),
+    at,
+    fit.between,
+  );
+  const first = incoming[0];
+  const last = incoming[incoming.length - 1];
+  return first && last ? { x: first.x, w: last.x + last.w - first.x } : null;
 }

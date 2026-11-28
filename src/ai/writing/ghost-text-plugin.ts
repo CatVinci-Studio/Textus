@@ -4,6 +4,7 @@ import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import { isImeKeyEvent } from "../../editor/keys/ime";
 import { pausesFeatures } from "../../editor/large-doc";
+import { caretPlaced } from "../../editor/caret-placed";
 import { createDebouncedTask } from "../../utils/debounced-task";
 import { hasPendingEdits } from "../revision/pending-edit-plugin";
 import { ai, type CompletionHints } from "../../platform/ipc";
@@ -170,6 +171,8 @@ export function createGhostTextPlugin(options: {
   // Set by an accept: inserting the suggestion isn't typing, and shouldn't
   // ask again at once. The next keystroke asks as usual.
   let accepted = false;
+  // The caret was last put where it is by the app, not the writer.
+  let placed = false;
   /** The suggestion written in, as the AI's change. */
   const take = (
     view: EditorView,
@@ -190,6 +193,7 @@ export function createGhostTextPlugin(options: {
         state: {
           init: (): GhostState => CLEARED,
           apply(tr, prev, _old, state): GhostState {
+            if (tr.docChanged || tr.selectionSet) placed = caretPlaced(tr);
             const meta = tr.getMeta(ghostTextKey) as GhostMeta | undefined;
             if (meta?.type === "set") {
               const { decoration, suggestion, candidates, index, from } = meta;
@@ -345,6 +349,7 @@ export function createGhostTextPlugin(options: {
               }
               if (!options.enabled() || isReadOnly(view.state)) return;
               if (view.composing) return;
+              if (placed) return;
               // A suggestion is still on offer right here (say, the rest
               // after accepting one word): asking again would replace it.
               if (pinned) return;

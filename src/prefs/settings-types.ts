@@ -126,8 +126,9 @@ export interface Settings {
   /// straight in - the open document and the folder's other files alike.
   /// Other agents (Claude Code, Codex) go their own way.
   aiChangeMode: AiChangeMode;
-  /// The image service ("" for none, the default: a picture costs money), its
-  /// model ("" for its default) and, for an OpenAI-compatible endpoint, its address.
+  /// The image service: "chat" (the default) follows the chat provider's own,
+  /// "" is none, else a service's id. Its model ("" for its default) and, for
+  /// an OpenAI-compatible endpoint, its address.
   imageModelProvider: string;
   imageModel: string;
   /** At most this many pictures per request. */

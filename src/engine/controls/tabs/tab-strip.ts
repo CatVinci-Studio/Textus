@@ -112,6 +112,24 @@ export function incomingSlots(
 }
 
 /**
+ * Tabs `ws` wide standing side by side at `at` among the others (clamped
+ * to the row): every slot in the row's order, theirs included, and theirs.
+ */
+export function seatedSlots(
+  widths: readonly number[],
+  ws: readonly number[],
+  at: number,
+  gap: number,
+): { slots: Slot[]; at: number; incoming: Slot[] } {
+  const i = Math.max(0, Math.min(widths.length, at));
+  const slots = stripSlots(
+    [...widths.slice(0, i), ...ws, ...widths.slice(i)],
+    gap,
+  );
+  return { slots, at: i, incoming: slots.slice(i, i + ws.length) };
+}
+
+/**
  * Where a row scrolled to `from`, `shown` long, scrolls to bring `slot`
  * into view, or null where it is. Scrolled, the row's start fades over
  * `fade` (island.css): the tab stands clear of it, as far as there's room,

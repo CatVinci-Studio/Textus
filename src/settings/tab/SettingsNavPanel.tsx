@@ -162,7 +162,7 @@ export function SettingsNavPanel() {
                 key={p.id}
                 type="button"
                 className="tx-list-item"
-                data-sub={p.group ? "" : undefined}
+                data-sub={p.group || p.under ? "" : undefined}
                 aria-current={p.id === shown ? "page" : undefined}
                 onClick={() => openSettingsPage(p.id)}
               >

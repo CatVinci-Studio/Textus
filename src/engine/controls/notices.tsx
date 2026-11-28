@@ -1,4 +1,6 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ListMotion } from "../motion/flip";
+import { duration } from "../motion/motion";
 import "./notices.css";
 import { createSubscribers } from "../../utils/store";
 
@@ -159,13 +161,32 @@ export function endProgress(id: number): void {
 /** Mounted once per window, by App. */
 export function NoticeHost() {
   const [shown, setShown] = useState<Notice[]>(notices);
+  const stack = useRef<HTMLDivElement>(null);
   useEffect(() => shownNow.subscribe(setShown), []);
-  if (!shown.length) return null;
+  // Kept while empty: the last note to go plays its exit in it. A live
+  // status only while it holds notes: a copy on its way out (aria-hidden,
+  // inert) is never one, so exactly one status shows with a note, none
+  // without.
+  const live = shown.length > 0;
   return (
-    <div className="notice-stack" role="status" aria-live="polite">
+    <div
+      ref={stack}
+      className="notice-stack"
+      role={live ? "status" : undefined}
+      aria-live={live ? "polite" : undefined}
+      aria-hidden={live ? undefined : true}
+    >
+      {/* A note gone sinks out where it was while the others close up. */}
+      <ListMotion
+        ids={shown.map((notice) => String(notice.id))}
+        container={stack}
+        ghostClass="notice-leaving"
+        exitMs={duration("--dur-fast")}
+      />
       {shown.map((notice) => (
         <div
           key={notice.id}
+          data-flip-id={notice.id}
           className="notice floating-surface"
           data-tone={notice.tone}
           onMouseEnter={notice.progress ? undefined : () => hold(notice.id)}

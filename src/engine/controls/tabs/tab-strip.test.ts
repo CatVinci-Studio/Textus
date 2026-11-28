@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { slides, type RowShape } from "./tab-strip";
+import { seatedSlots, slides, type RowShape } from "./tab-strip";
 
 const row = (more: Partial<RowShape> = {}): RowShape => ({
   ids: ["a", "b", "c"],
@@ -37,5 +37,29 @@ describe("slides", () => {
 
   it("leaves a row that did not change where it is", () => {
     expect(slides(row(), row())).toBe(false);
+  });
+});
+
+describe("seatedSlots", () => {
+  it("stands the room at its place among the tabs, the ones after it moved on", () => {
+    const seat = seatedSlots([120, 100, 90], [80], 1, 4);
+    expect(seat.incoming).toEqual([{ x: 124, w: 80 }]);
+    expect(seat.slots.map((s) => s.x)).toEqual([0, 124, 208, 312]);
+  });
+
+  it("stands several side by side, in the order given", () => {
+    const seat = seatedSlots([120, 100], [80, 60], 1, 4);
+    expect(seat.incoming).toEqual([
+      { x: 124, w: 80 },
+      { x: 208, w: 60 },
+    ]);
+    expect(seat.slots.map((s) => s.x)).toEqual([0, 124, 208, 272]);
+  });
+
+  it("keeps the room inside the row", () => {
+    expect(seatedSlots([120, 100], [80], 9, 4).incoming).toEqual([
+      { x: 228, w: 80 },
+    ]);
+    expect(seatedSlots([120], [80], -1, 4).at).toBe(0);
   });
 });

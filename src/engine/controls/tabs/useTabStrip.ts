@@ -6,6 +6,7 @@ import {
   dragSlots,
   incomingSlots,
   moved,
+  seatedSlots,
   slides,
   stripLength,
   stripSlots,
@@ -14,6 +15,8 @@ import {
 
 /** The key the pill riding in from another window is placed by. */
 export const INCOMING = "\u0000incoming";
+/** The key of the `i`th room standing in the row (seated). */
+export const roomKey = (i: number) => `${INCOMING}:${i}`;
 
 /** How far the row holding `strip` is scrolled. */
 const scrollOf = (strip: React.RefObject<HTMLElement | null>): number =>
@@ -143,6 +146,8 @@ export function useTabStrip({
   gap,
   room,
   incomingX,
+  incomingAt,
+  incomingCount = 1,
 }: {
   strip: React.RefObject<HTMLElement | null>;
   /** Its pane (null: a row of no island), for a drag to find its tabs. */
@@ -156,6 +161,10 @@ export function useTabStrip({
   room: number;
   /** The incoming tab's centre, in the viewport; null when none. */
   incomingX: number | null;
+  /** Or the place among the tabs where `incomingCount` rooms stand still,
+   *  their widths last in `widths`; null when none. */
+  incomingAt: number | null;
+  incomingCount?: number;
 }) {
   const { name, keyOf, lay, stripRef } = useStripClock(strip);
   const refs = useRef(new Map<string, (el: HTMLElement | null) => void>());
@@ -166,7 +175,7 @@ export function useTabStrip({
     widths: readonly number[];
     room: number;
     gap: number;
-    incoming: Slot | null;
+    incoming: Slot[] | null;
     startAt: number | null;
   }>({ ids, widths: [], room, gap, incoming: null, startAt: null });
   const scrolled = useCallback(() => scrollOf(strip), [strip]);
@@ -184,7 +193,8 @@ export function useTabStrip({
     if (strip.current) strip.current.style.minWidth = `${stripLength(slots)}px`;
     // Tabs gone from the row let go of their refs.
     for (const id of refs.current.keys())
-      if (id !== INCOMING && !ids.includes(id)) refs.current.delete(id);
+      if (!id.startsWith(INCOMING) && !ids.includes(id))
+        refs.current.delete(id);
     const before = was.current;
     const changed = before.ids.join("\n") !== ids.join("\n");
     const shape = { ids, widths: tabWidths, room, gap };
@@ -200,22 +210,57 @@ export function useTabStrip({
       lay([...ride.slots, ride.incoming], [...ids, INCOMING], true);
       // It rides on the pointer: no slide of its own.
       frameClock.place(keyOf(INCOMING), box(ride.incoming));
-      was.current = { ...was.current, ...shape, incoming: ride.incoming };
+      was.current = { ...was.current, ...shape, incoming: [ride.incoming] };
+      return;
+    }
+    if (incomingAt !== null && widths.length > ids.length) {
+      const rooms = widths.slice(ids.length, ids.length + incomingCount);
+      const seat = seatedSlots(tabWidths, rooms, incomingAt, gap);
+      const keys = rooms.map((_, i) => roomKey(i));
+      const order = [...ids];
+      order.splice(seat.at, 0, ...keys);
+      // Shown at once where the others make room: they don't ride in.
+      keys.forEach((key, i) => {
+        if (!before.incoming?.[i])
+          frameClock.place(keyOf(key), box(seat.incoming[i]!));
+      });
+      lay(seat.slots, order, true);
+      was.current = { ...was.current, ...shape, incoming: seat.incoming };
       return;
     }
     was.current.startAt = null;
     // Let go over the row: the tab that arrived starts where it was drawn.
-    const arrived =
-      before.incoming && ids.find((id) => !before.ids.includes(id));
-    if (arrived) frameClock.place(keyOf(arrived), box(before.incoming!));
+    const arrived = before.incoming
+      ? ids.filter((id) => !before.ids.includes(id))
+      : [];
+    arrived.forEach((id, i) => {
+      const from = before.incoming?.[i];
+      if (from) frameClock.place(keyOf(id), box(from));
+    });
     lay(slots, ids, slide || !!before.incoming);
     for (const id of ids)
-      if (changed && !arrived && !before.ids.includes(id) && before.ids.length)
+      if (
+        changed &&
+        !arrived.length &&
+        !before.ids.includes(id) &&
+        before.ids.length
+      )
         popIn(strip.current, keyOf(id));
     was.current = { ...was.current, ...shape, incoming: null };
     // tabWidths is widths' head: the joins keep the effect to real changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idsKey, widthsKey, gap, room, incomingX, lay, keyOf, pane]);
+  }, [
+    idsKey,
+    widthsKey,
+    gap,
+    room,
+    incomingX,
+    incomingAt,
+    incomingCount,
+    lay,
+    keyOf,
+    pane,
+  ]);
 
   useStripCleanup(name, pane, scrolled);
 
