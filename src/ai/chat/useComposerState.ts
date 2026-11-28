@@ -26,6 +26,7 @@ import { explainError } from "../../utils/error-explain";
 import { blobToBase64 } from "../../utils/blob-base64";
 import { clipboardFiles } from "../../editor/images/pasted-files";
 import { basename } from "../../utils/path";
+import { growComposer } from "./composer-grow";
 
 /** The composer's state, one hook per concern. */
 
@@ -53,8 +54,14 @@ export function useComposerInput(handle?: Ref<ChatComposerHandle | null>) {
     [],
   );
 
+  // Fitted at once the first time; after that it grows line by line.
+  const fitted = useRef(false);
   useLayoutEffect(() => {
-    if (inputRef.current) fitComposer(inputRef.current);
+    const el = inputRef.current;
+    if (!el) return;
+    if (fitted.current) growComposer(el, fitComposer);
+    else fitComposer(el);
+    fitted.current = true;
   }, [input]);
 
   return {

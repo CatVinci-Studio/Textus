@@ -10,25 +10,35 @@
  * island's own curve: from where it was to where it ends, never back.
  *
  * Inside a carrier, `data-frame-column` marks the column whose start is
- * held (its content box: where the text begins).
+ * held (its content box: where the text begins). Down, the carrier's own
+ * top is held: what a mode puts over it (Zen's room for its ×) moves it.
  */
 
 export interface Carried {
   el: HTMLElement;
-  /** Px it is held off its end place at the motion's start. */
-  by: number;
+  /** Px it is held off its end place at the motion's start, across and
+   *  down. */
+  by: { x: number; y: number };
+}
+
+/** Where a carrier shows its contents in its view: its column's start
+ *  across, and its own top down (a top of its content would scroll). */
+export interface Start {
+  x: number;
+  y: number;
 }
 
 const CARRIER = "[data-frame-carry]";
 const COLUMN = "[data-frame-column]";
 
-/** Where each carrier's column starts, in from `view`'s left edge as it
- *  is drawn now (a carry already under way included). One layout read. */
-export function columnStarts(view: HTMLElement): Map<HTMLElement, number> {
-  const starts = new Map<HTMLElement, number>();
+/** Where each carrier's column starts and the carrier's top lies, in from
+ *  `view`'s top left as it is drawn now (a carry under way included). One
+ *  layout read. */
+export function columnStarts(view: HTMLElement): Map<HTMLElement, Start> {
+  const starts = new Map<HTMLElement, Start>();
   const carriers = view.querySelectorAll<HTMLElement>(CARRIER);
   if (!carriers.length) return starts;
-  const origin = view.getBoundingClientRect().left;
+  const origin = view.getBoundingClientRect();
   for (const el of carriers) {
     const column = el.querySelector<HTMLElement>(COLUMN);
     if (!column) continue;
@@ -36,23 +46,27 @@ export function columnStarts(view: HTMLElement): Map<HTMLElement, number> {
     // Hidden (a mode not shown): nothing seen to hold.
     if (!box.width) continue;
     const pad = parseFloat(getComputedStyle(column).paddingLeft) || 0;
-    starts.set(el, box.left + column.clientLeft + pad - origin);
+    starts.set(el, {
+      x: box.left + column.clientLeft + pad - origin.left,
+      y: el.getBoundingClientRect().top - origin.top,
+    });
   }
   return starts;
 }
 
-/** What each carrier holds: how far its column was from where the end
- *  layout puts it. Under half a pixel is nothing to carry. */
+/** What each carrier holds: how far it was from where the end layout
+ *  puts it. Under half a pixel both ways is nothing to carry. */
 export function carriedBy(
-  before: Map<HTMLElement, number>,
-  after: Map<HTMLElement, number>,
+  before: Map<HTMLElement, Start>,
+  after: Map<HTMLElement, Start>,
 ): Carried[] {
   const carried: Carried[] = [];
   for (const [el, was] of before) {
     const now = after.get(el);
-    if (now === undefined) continue;
-    const by = was - now;
-    if (Math.abs(by) >= 0.5) carried.push({ el, by });
+    if (!now) continue;
+    const by = { x: was.x - now.x, y: was.y - now.y };
+    if (Math.abs(by.x) >= 0.5 || Math.abs(by.y) >= 0.5)
+      carried.push({ el, by });
   }
   return carried;
 }

@@ -48,6 +48,7 @@ export function play(
     resizes,
     onTranslate = false,
     arrived,
+    departIn,
   }: Timing & {
     timingFor?: (el: Element) => Timing | undefined;
     /** Ones that change size as they move and are only a box (an island's
@@ -64,9 +65,15 @@ export function play(
      *  folder opened) come in just under where they show, as the rest make
      *  room - shown at once, they popped in while their neighbours slid. */
     arrived?: () => Iterable<Element>;
+    /** Where copies of what the change took away or hid (rows a folder
+     *  folded) fade out where they stood, under what glides over them. */
+    departIn?: Element | null;
   } = {},
 ): void {
   if (!motionAllowed()) return;
+  if (departIn)
+    for (const [el, was] of before)
+      if (!unplaced(was) && !drawn(el)) fadeOutCopy(el, was, departIn);
   const targets = [...before.keys()].filter((el) => el.isConnected);
   // Slides still running were measured into `before`; they must not count
   // again in the new positions.
@@ -75,6 +82,7 @@ export function play(
   if (arrived) {
     const came = new Set<Element>();
     for (const el of arrived()) {
+      if (el.classList.contains(GHOST)) continue;
       const was = before.get(el);
       if (!was || unplaced(was)) came.add(el);
     }
@@ -148,6 +156,57 @@ export function play(
 }
 
 const unplaced = (box: DOMRect) => box.width === 0 && box.height === 0;
+
+/** Drawn on the page: in it, and not hidden - a closed <details> may lay
+ *  its body out unseen, at the place it will have open. */
+export function drawn(el: Element): boolean {
+  if (!el.isConnected) return false;
+  return typeof el.checkVisibility === "function"
+    ? el.checkVisibility()
+    : !unplaced(el.getBoundingClientRect());
+}
+
+/** A copy fading out: none of its own entrances replay, and nothing
+ *  counts it as one of its list's rows. */
+const GHOST = "motion-ghost";
+
+/** What makes an element one of its list's own: its copy has none of it. */
+const OWN = ["id", "role", "tabindex", "data-path", "data-flip-id"];
+
+/** A copy of `el`, taken away or hidden, fading out over `--dur-instant`
+ *  where it stood (`was`), first in `layer`: what glides is drawn over it. */
+function fadeOutCopy(el: Element, was: DOMRect, layer: Element): void {
+  const copy = el.cloneNode(true) as HTMLElement;
+  for (const name of OWN) copy.removeAttribute(name);
+  copy.classList.add(GHOST);
+  copy.setAttribute("aria-hidden", "true");
+  copy.inert = true;
+  Object.assign(copy.style, {
+    position: "absolute",
+    margin: "0",
+    boxSizing: "border-box",
+    width: `${was.width}px`,
+    height: `${was.height}px`,
+    pointerEvents: "none",
+  });
+  layer.insertBefore(copy, layer.firstChild);
+  // Placed in whatever box holds it, as it scrolls.
+  const box = (copy.offsetParent as HTMLElement | null) ?? document.body;
+  const at = box.getBoundingClientRect();
+  copy.style.left = `${was.left - at.left - box.clientLeft + box.scrollLeft}px`;
+  copy.style.top = `${was.top - at.top - box.clientTop + box.scrollTop}px`;
+  const run = animate(copy, [{ opacity: 1 }, { opacity: 0 }], {
+    duration: "--dur-instant",
+    easing: "--ease-in",
+    fill: "forwards",
+  });
+  if (!run) copy.remove();
+  else
+    void run.finished.then(
+      () => copy.remove(),
+      () => copy.remove(),
+    );
+}
 
 /** Something disclosed under what opened it: it settles down a short way
  *  into place as it fades in (motion-disclose-in), its room taken at once. */
@@ -257,6 +316,8 @@ export class FlipOnChange extends Component<{
   resizes?: (el: Element) => boolean;
   /** New targets after the change come in (play's `arrived`). */
   enters?: boolean;
+  /** Where targets the change took away fade out (play's `departIn`). */
+  departIn?: () => Element | null;
 }> {
   getSnapshotBeforeUpdate(previous: { watch: unknown }): Snapshot | null {
     if (
@@ -274,8 +335,9 @@ export class FlipOnChange extends Component<{
     // layout), but before the frame is painted.
     const { duration, easing, prepare, resizes, enters, targets } = this.props;
     const arrived = enters ? targets : undefined;
+    const departIn = this.props.departIn?.();
     queueMicrotask(() =>
-      play(before, { duration, easing, prepare, resizes, arrived }),
+      play(before, { duration, easing, prepare, resizes, arrived, departIn }),
     );
   }
 

@@ -117,6 +117,9 @@ describe("Presence", () => {
       expect(panel).toHaveAttribute("aria-label", "Rename");
       expect(panel).toHaveAttribute("data-state", "closing");
       expect(panel).toHaveAttribute("inert");
+      // Gone for assistive tech too: no dialog or status heard again.
+      expect(panel).toHaveAttribute("aria-hidden", "true");
+      expect(screen.queryByRole("dialog")).toBeNull();
       expect(panel).toHaveTextContent("closing");
       await act(async () => end());
       expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
@@ -180,8 +183,9 @@ describe("Presence", () => {
       );
       act(() => endExits("[data-list]"));
       expect(menu.isConnected).toBe(false);
+      // Closing, it has no accessible name to be found by: by its label.
       expect(
-        screen.getByRole("dialog", { name: "Dialog", hidden: true }),
+        document.querySelector('[role="dialog"][aria-label="Dialog"]'),
       ).toHaveAttribute("data-state", "closing");
     } finally {
       restore();
