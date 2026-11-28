@@ -14,3 +14,4 @@
 - After you go to a heading from the outline, the page stays put: an inline completion is no longer offered there (pushing the text down a line a moment later) until you type or move the caret yourself.
 - The AI chat's input box grows and shrinks line by line with a short glide, instead of its top edge jumping as you type or delete a line.
 - Notes at the bottom of the window sink away when they go, and the others close up smoothly, instead of vanishing.
+- In a table, the row and column handles glide along as you move from cell to cell, instead of jumping.

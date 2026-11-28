@@ -88,4 +88,15 @@ describe("table grips", () => {
     grips.destroy();
     wrapper.remove();
   });
+
+  it("coming in, they are placed at once; moving cell to cell, they glide", () => {
+    const { wrapper, cells, rowGrip, move } = setUp();
+    move(cells[2]!, "mouse");
+    expect(rowGrip.hasAttribute("data-shown")).toBe(false);
+    move(cells[3]!, "mouse");
+    expect(rowGrip.hasAttribute("data-shown")).toBe(true);
+    wrapper.dispatchEvent(new MouseEvent("pointerleave"));
+    move(cells[2]!, "mouse");
+    expect(rowGrip.hasAttribute("data-shown")).toBe(false);
+  });
 });
