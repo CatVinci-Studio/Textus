@@ -23,8 +23,9 @@ use commands::export::export_pdf_native;
 use commands::export::export_save_dialog;
 #[cfg(desktop)]
 use commands::export::{detect_pandoc, export_via_pandoc, open_pandoc_install_page, reveal_in_dir};
+use commands::fs::listing::{list_dir, list_dirs};
 use commands::fs::{
-    file_mtime_ms, list_dir, migrate_draft_images, open_css_file_dialog, open_file_dialog,
+    file_mtime_ms, migrate_draft_images, open_css_file_dialog, open_file_dialog,
     open_image_file_dialog, open_settings_file_dialog, read_binary_file_base64, read_text_file,
     save_file_dialog, save_pasted_image, save_settings_file_dialog, write_base64_file,
     write_text_file,
@@ -64,6 +65,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         open_image_file_dialog,
         save_file_dialog,
         list_dir,
+        list_dirs,
         commands::folder::index_folder,
         commands::folder::search_folder_text,
         commands::folder::folder_documents,

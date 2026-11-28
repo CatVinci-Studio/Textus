@@ -6,8 +6,13 @@
 //! run `src/files/link-resolve.cases.json`.
 
 use std::path::{Component, Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
+
+mod cache;
+pub(crate) use cache::cached_index;
+use cache::index_cut;
+#[cfg(test)]
+use cache::{touch_cached, CachedIndex};
 
 /// Image types a vault embed shows: the frontend's one list.
 static IMAGE_TYPES: std::sync::LazyLock<serde_json::Map<String, serde_json::Value>> =
@@ -21,11 +26,6 @@ static IMAGE_TYPES: std::sync::LazyLock<serde_json::Map<String, serde_json::Valu
 const MAX_INDEXED_FILES: usize = 100_000;
 const MAX_VISITED_ENTRIES: usize = 500_000;
 const MAX_DEPTH: usize = 24;
-
-/// How long an index is trusted. A miss rebuilds it sooner (MISS_REBUILD_AFTER),
-/// so a just-saved image shows.
-const INDEX_TTL: Duration = Duration::from_secs(60);
-const MISS_REBUILD_AFTER: Duration = Duration::from_secs(2);
 
 /// The folder a document's links are resolved in: the nearest app that
 /// links notes by name (an Obsidian vault, a Logseq graph...), else `folder`
@@ -86,39 +86,83 @@ fn index_vault(root: &Path) -> Vec<String> {
     index_vault_within(root, MAX_INDEXED_FILES, MAX_VISITED_ENTRIES).0
 }
 
+/// Folders read at once by the walk: a network drive answers several in
+/// flight far sooner than one after another, and on a local disk it is no
+/// slower.
+const READS_AT_ONCE: usize = 16;
+
+/// One folder's entries the walk keeps: its subfolders, and its files
+/// relative to `root`; the count of entries looked at.
+fn read_vault_dir(root: &Path, dir: &Path) -> (Vec<PathBuf>, Vec<String>, usize) {
+    let (mut dirs, mut files, mut seen) = (Vec::new(), Vec::new(), 0);
+    let Ok(entries) = crate::walk::io::read_dir(dir) else {
+        return (dirs, files, seen);
+    };
+    for entry in entries.flatten() {
+        seen += 1;
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with('.') {
+            continue;
+        }
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        let path = entry.path();
+        if kind.is_dir() {
+            if name != "node_modules" {
+                dirs.push(path);
+            }
+        } else if kind.is_file() {
+            if let Ok(rel) = path.strip_prefix(root) {
+                files.push(rel.to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    (dirs, files, seen)
+}
+
 /// The files, and whether the walk stopped at a limit before the vault's end.
+/// Level by level, each level's folders read several at once; the order of
+/// the files doesn't matter, as a link picks among them by its own measure.
 fn index_vault_within(root: &Path, max_files: usize, max_entries: usize) -> (Vec<String>, bool) {
     let mut found = Vec::new();
     let mut visited = 0usize;
-    let mut stack: Vec<(PathBuf, usize)> = vec![(root.to_path_buf(), 0)];
-    while let Some((dir, depth)) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            visited += 1;
+    let mut level = vec![root.to_path_buf()];
+    for depth in 0..MAX_DEPTH {
+        if level.is_empty() {
+            break;
+        }
+        let chunk = level.len().div_ceil(READS_AT_ONCE);
+        let read: Vec<(Vec<PathBuf>, Vec<String>, usize)> = std::thread::scope(|scope| {
+            let parts: Vec<_> = level
+                .chunks(chunk)
+                .map(|part| {
+                    scope.spawn(move || {
+                        part.iter()
+                            .map(|dir| read_vault_dir(root, dir))
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            parts
+                .into_iter()
+                .flat_map(|part| part.join().unwrap_or_default())
+                .collect()
+        });
+        let mut next = Vec::new();
+        for (dirs, files, seen) in read {
+            visited += seen;
+            found.extend(files);
             if visited > max_entries || found.len() >= max_files {
+                found.truncate(max_files);
                 return (found, true);
             }
-            let name = entry.file_name();
-            let name = name.to_string_lossy();
-            if name.starts_with('.') {
-                continue;
-            }
-            let Ok(kind) = entry.file_type() else {
-                continue;
-            };
-            let path = entry.path();
-            if kind.is_dir() {
-                if name != "node_modules" && depth + 1 < MAX_DEPTH {
-                    stack.push((path, depth + 1));
-                }
-            } else if kind.is_file() {
-                if let Ok(rel) = path.strip_prefix(root) {
-                    found.push(rel.to_string_lossy().replace('\\', "/"));
-                }
+            if depth + 1 < MAX_DEPTH {
+                next.extend(dirs);
             }
         }
+        level = next;
     }
     (found, false)
 }
@@ -296,72 +340,6 @@ fn resolve_with(
         }
     }
     None
-}
-
-struct CachedIndex {
-    root: PathBuf,
-    built: Instant,
-    files: Arc<Vec<String>>,
-    /// The walk stopped at a limit: a file not in `files` may still exist.
-    cut: bool,
-}
-
-/// The vaults indexed lately, most recently used first.
-const MAX_CACHED_VAULTS: usize = 4;
-
-static INDEXES: Mutex<Vec<CachedIndex>> = Mutex::new(Vec::new());
-
-/// Moves `root`'s index to the front of `cache` (or puts `fresh` there) and
-/// drops what falls past MAX_CACHED_VAULTS.
-fn touch_cached(cache: &mut Vec<CachedIndex>, root: &Path, fresh: Option<CachedIndex>) {
-    let found = cache.iter().position(|c| c.root == root);
-    let entry = match (fresh, found) {
-        (Some(entry), found) => {
-            if let Some(i) = found {
-                cache.remove(i);
-            }
-            entry
-        }
-        (None, Some(i)) => cache.remove(i),
-        (None, None) => return,
-    };
-    cache.insert(0, entry);
-    cache.truncate(MAX_CACHED_VAULTS);
-}
-
-/// The vault's index, built again when it is older than INDEX_TTL - or, for
-/// a lookup that just missed (`fresh`), older than MISS_REBUILD_AFTER.
-pub(crate) fn cached_index(root: &Path, fresh: bool) -> Arc<Vec<String>> {
-    let limit = if fresh { MISS_REBUILD_AFTER } else { INDEX_TTL };
-    if let Ok(mut cache) = INDEXES.lock() {
-        let hit = cache
-            .iter()
-            .find(|c| c.root == root && c.built.elapsed() < limit)
-            .map(|c| c.files.clone());
-        if let Some(files) = hit {
-            touch_cached(&mut cache, root, None);
-            return files;
-        }
-    }
-    let (found, cut) = index_vault_within(root, MAX_INDEXED_FILES, MAX_VISITED_ENTRIES);
-    let files = Arc::new(found);
-    if let Ok(mut cache) = INDEXES.lock() {
-        let entry = CachedIndex {
-            root: root.to_path_buf(),
-            built: Instant::now(),
-            files: files.clone(),
-            cut,
-        };
-        touch_cached(&mut cache, root, Some(entry));
-    }
-    files
-}
-
-/// Whether `root`'s index, as last built, stopped before the vault's end.
-fn index_cut(root: &Path) -> bool {
-    INDEXES
-        .lock()
-        .is_ok_and(|cache| cache.iter().any(|c| c.root == root && c.cut))
 }
 
 /// Where an Obsidian image embed's file is, as an absolute path for the asset

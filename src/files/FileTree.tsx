@@ -81,7 +81,9 @@ export function FileTree({
   onEntryMoved,
 }: FileTreeProps) {
   const { t, setSettings } = useSettings();
-  const view = useTreeView(folder ?? root);
+  const { treeRef, onTreeKey, selection, picking, onRowPick } =
+    useTreeSelection(root, activePath);
+  const view = useTreeView(folder ?? root, root, treeRef);
   const { generation, setGeneration } = view;
   const { sort, setSort, scope, setScope, versions, reload } = view;
   const { showHidden } = view;
@@ -92,8 +94,6 @@ export function FileTree({
   // One handler for the tree's life: a row redraws only when it changes.
   const select = useLatestCallback(onFileSelect);
   const desktop = !isMobileApp && canOpenFolder;
-  const { treeRef, onTreeKey, selection, picking, onRowPick } =
-    useTreeSelection(root, activePath);
   const edits = useTreeEdits({
     treeRef,
     folder: folder ?? root,
@@ -138,6 +138,8 @@ export function FileTree({
     stale: view.stale,
     refreshed: view.refreshed,
     openFolders: view.openFolders,
+    openMemory: view.openMemory,
+    session: view.session,
     collapsed: view.collapsed,
     dropInto: into,
     desktop,
