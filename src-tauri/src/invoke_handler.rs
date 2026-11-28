@@ -66,6 +66,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         save_file_dialog,
         list_dir,
         list_dirs,
+        crate::network_fs::on_network_drive,
         commands::folder::index_folder,
         commands::folder::search_folder_text,
         commands::folder::folder_documents,

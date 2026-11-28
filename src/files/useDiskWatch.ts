@@ -4,6 +4,7 @@ import { isFarUrl } from "../platform/far-files";
 import { isMobileApp } from "../platform/capabilities";
 import { listenToThisWindow, unlistenAll } from "../platform/events";
 import { createSubscribers } from "../utils/store";
+import { treeListings } from "./tree-listings";
 
 /** The tree's folders that are open, each counted once per row showing it;
  *  what the disk watch follows. */
@@ -64,6 +65,12 @@ export function useDiskWatch(
   /** Some open folder is on this machine's file system, not a far one. */
   const near = useRef(false);
   useEffect(() => {
+    // Every open folder read again: an ignore file above them may have
+    // changed too, which nothing watches.
+    const readAll = () => {
+      treeListings.recheck();
+      setCount((n) => n + 1);
+    };
     let timer: ReturnType<typeof setTimeout> | undefined;
     let asked = 0;
     const tell = () => {
@@ -87,18 +94,18 @@ export function useDiskWatch(
     const stopOpen = open.subscribe(changed);
     changed();
     const onFocus = () => {
-      if (!live.current) setCount((n) => n + 1);
+      if (!live.current) readAll();
     };
     window.addEventListener("focus", onFocus);
     // A network drive: what other machines change is never reported.
     const poll = setInterval(() => {
       if (isMobileApp || live.current || !near.current) return;
       if (document.visibilityState === "visible" && document.hasFocus())
-        setCount((n) => n + 1);
+        readAll();
     }, UNWATCHED_EVERY_MS);
     const stopEvents = unlistenAll(
       listenToThisWindow<DirsChanged>("tree-dirs-changed", ({ payload }) => {
-        if (payload.all) setCount((n) => n + 1);
+        if (payload.all) readAll();
         else if (payload.dirs.length) refresh(...payload.dirs);
       }),
     );

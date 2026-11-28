@@ -1,4 +1,4 @@
-import { windowLayout } from "../engine/layout/store";
+import { subscribeSplit, windowLayout } from "../engine/layout/store";
 import { panesOf } from "../engine/layout/tree";
 import { useEffect } from "react";
 import { thisWindow } from "../platform/this-window";
@@ -13,16 +13,16 @@ import { fileTextFor } from "./tracked-file";
 import { openDocumentAt } from "../registry/open-documents";
 import { isInside, slashed } from "../utils/path";
 import { emitPluginEvent } from "../plugins/app-bridge";
+import { onNetworkDrive } from "../platform/network-drive";
+import { dueForCheck, WATCH_MS } from "./outside-check";
 
 // On focus, or when something in the window wrote a file, clean tabs whose
 // file changed on disk take the new text (in place when open in an editor);
 // dirty tabs wait for the save-time prompt.
 // While the window shows, the documents on screen are also checked every
-// moment, so another app writing one shows up without a click back into
-// Textus. `liveTabs` includes edits the editor hasn't reported yet.
-
-/** How often the shown documents' times are read while the window shows. */
-const WATCH_MS = 1500;
+// moment (on a network drive less often), so another app writing one shows
+// up without a click back into Textus, and so is a tab coming to the front.
+// `liveTabs` includes edits the editor hasn't reported yet.
 
 /** The tabs whose documents are on screen: each island's in front. */
 function shownTabIds(): Set<string> {
@@ -79,6 +79,8 @@ export function useExternalChangeReload(
   useEffect(() => {
     let checking = false;
     let again = false;
+    /** When each file was last checked. */
+    const checked = new Map<string, number>();
     const check = (only?: Set<string>) => {
       if (checking) {
         again = true;
@@ -88,6 +90,7 @@ export function useExternalChangeReload(
       void (async () => {
         for (const tab of liveTabs()) {
           if (!tab.path || (only && !only.has(tab.id))) continue;
+          checked.set(tab.path, Date.now());
           const mtime = await statMtime(tab.path);
           // Deleted or unreadable: keep the buffer as-is; Save asks before recreating.
           if (mtime === null) continue;
@@ -141,11 +144,23 @@ export function useExternalChangeReload(
     window.addEventListener(FILE_WRITTEN_EVENT, checkAll);
     const stopFocus = unlistenAll(unlisten);
     const watch = setInterval(() => {
-      if (document.visibilityState === "visible") check(shownTabIds());
+      if (document.visibilityState !== "visible") return;
+      const shown = shownTabIds();
+      const tabs = liveTabs().filter((tab) => shown.has(tab.id));
+      check(dueForCheck(tabs, checked, Date.now(), onNetworkDrive));
     }, WATCH_MS);
+    // A tab coming to the front is checked at once, wherever its file is.
+    let fronts = shownTabIds();
+    const stopFronts = subscribeSplit(() => {
+      const now = shownTabIds();
+      const came = [...now].filter((id) => !fronts.has(id));
+      fronts = now;
+      if (came.length) check(new Set(came));
+    });
     return () => {
       window.removeEventListener(FILE_WRITTEN_EVENT, checkAll);
       stopFocus();
+      stopFronts();
       clearInterval(watch);
     };
   }, [updateTab, liveTabs]);

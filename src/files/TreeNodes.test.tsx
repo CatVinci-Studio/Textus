@@ -40,7 +40,7 @@ vi.mock("../platform/ipc", () => ({
   fs: {
     listDirs: (
       paths: string[],
-      times: boolean,
+      how: { times: boolean },
       each: (listing: {
         path: string;
         entries?: DirEntryInfo[];
@@ -48,7 +48,7 @@ vi.mock("../platform/ipc", () => ({
       }) => void,
     ) => {
       disk.calls++;
-      if (times) disk.timed++;
+      if (how.times) disk.timed++;
       disk.folders_asked += paths.length;
       return Promise.all(
         paths.map((path) =>

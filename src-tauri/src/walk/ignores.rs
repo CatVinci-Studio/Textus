@@ -5,7 +5,8 @@
 //! rules are built once and kept: a folder being listed shows from its own
 //! entries which ignore files it has, so only those are looked at (one stat
 //! each, to see whether they changed); a folder above it is looked at again
-//! only once its rules are `STALE_AFTER` old. The answers are the walk's: the
+//! only once its rules are `STALE_AFTER` old, or when the tree reads every
+//! folder again (`recheck_above`). The answers are the walk's: the
 //! nearest folder's rules first, `.ignore` over `.gitignore` over
 //! `.git/info/exclude` over the global excludes, each applying from every
 //! folder above (the walk runs with `require_git(false)`).
@@ -213,8 +214,22 @@ fn listed_rules(dir: &Path, found: Found) -> Arc<Rules> {
 /// one tree listed together share them, and each is looked at once.
 static PROBING: Mutex<()> = Mutex::new(());
 
+/// Rules looked at before this are looked at again: the tree read its
+/// folders again on coming to the front, and an ignore file above them
+/// may have changed meanwhile.
+static RECHECK_FROM: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// The folders above the ones listed are looked at again on the next
+/// listing, whatever their age.
+pub(crate) fn recheck_above() {
+    *RECHECK_FROM.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+}
+
 fn fresh(dir: &Path) -> Option<Arc<Rules>> {
-    cached(dir).filter(|rules| rules.checked.elapsed() < STALE_AFTER)
+    let from = *RECHECK_FROM.lock().unwrap_or_else(|e| e.into_inner());
+    cached(dir).filter(|rules| {
+        rules.checked.elapsed() < STALE_AFTER && from.is_none_or(|from| rules.checked > from)
+    })
 }
 
 /// The rules of each of `dirs`, folders above the one listed: those not

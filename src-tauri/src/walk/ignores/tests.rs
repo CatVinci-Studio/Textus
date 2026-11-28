@@ -157,3 +157,34 @@ fn a_changed_ignore_file_in_the_folder_listed_counts_at_once() {
     fs::remove_file(root.join(".gitignore")).unwrap();
     assert!(ignored_names(root, "").is_empty());
 }
+
+#[test]
+fn an_ignore_file_above_the_folder_listed_counts_once_the_tree_reads_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    touch(root, "sub/a.md");
+    touch(root, "sub/b.txt");
+    fs::write(root.join(".gitignore"), "*.md\n").unwrap();
+    assert_eq!(ignored_names(root, "sub"), ["a.md"]);
+    fs::write(root.join(".gitignore"), "*.txt\n# now text\n").unwrap();
+    let _alone = crate::walk::io::one_at_a_time();
+    super::recheck_above();
+    assert_eq!(ignored_names(root, "sub"), ["b.txt"]);
+}
+
+/// A vault opened through a link to it: matched by the path given, as the
+/// walk matches by the real one, with the same answers.
+#[cfg(unix)]
+#[test]
+fn a_folder_reached_through_a_link_is_matched_as_the_walk_matches_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let real = dir.path().join("real vault");
+    touch(&real, "notes/a.md");
+    touch(&real, "notes/b.log");
+    touch(&real, "out/x.md");
+    fs::write(real.join(".gitignore"), "*.log\n/out/\n").unwrap();
+    let link = dir.path().join("vault");
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+    assert_eq!(ignored_names(&link, ""), ["out"]);
+    assert_eq!(ignored_names(&link, "notes"), ["b.log"]);
+}

@@ -69,10 +69,11 @@ export const fs = {
   /** Several folders at once, each answer going to `each` as it comes: a
    *  tree's open folders in one round trip, a slow one holding back only
    *  itself; `times` with each entry's modification time, a stat each
-   *  outside Windows. Rust side: `list_dirs` (commands/fs/listing.rs). */
+   *  outside Windows; `recheck` the ignore files above looked at again.
+   *  Rust side: `list_dirs` (commands/fs/listing.rs). */
   listDirs: async (
     paths: readonly string[],
-    times: boolean,
+    how: { times: boolean; recheck: boolean },
     each: (listing: Generated.DirListing_Deserialize) => void,
   ): Promise<void> => {
     const far = paths.filter(isFarUrl);
@@ -80,7 +81,9 @@ export const fs = {
     const channel = new Channel<Generated.DirListing_Deserialize>();
     channel.onmessage = each;
     await Promise.all([
-      near.length ? command("list_dirs", near, times, channel) : null,
+      near.length
+        ? command("list_dirs", near, how.times, how.recheck, channel)
+        : null,
       ...far.map((path) =>
         farFiles(path)
           .listFolder(path)
@@ -191,6 +194,13 @@ export const fs = {
     path: string,
   ): Promise<{ width: number; height: number } | null> =>
     isFarUrl(path) ? Promise.resolve(null) : command("picture_size", path),
+  /** Whether the folder `dir` is on a network drive (an SMB or NFS share,
+   *  a cloud drive): every call there is a round trip. Rust side:
+   *  `on_network_drive` (network_fs.rs). */
+  onNetworkDrive: (dir: string): Promise<boolean> =>
+    isFarUrl(dir)
+      ? Promise.resolve(true)
+      : command("on_network_drive", dir).catch(() => false),
   fileMtimeMs: (path: string): Promise<number | null> =>
     isFarUrl(path) ? Promise.resolve(null) : command("file_mtime_ms", path),
   readTextFile: (path: string): Promise<string> =>

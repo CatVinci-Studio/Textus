@@ -64,14 +64,20 @@ pub async fn list_dir(path: String) -> Result<Vec<DirEntryInfo>, String> {
 /// Lists each of `paths` at once, each answer sent to `on_listing` as it
 /// comes: a slow folder holds back only itself. `times`: with each entry's
 /// modification time, which costs a stat per entry outside Windows; the
-/// tree asks for them only to sort by date.
+/// tree asks for them only to sort by date. `recheck`: the ignore files of
+/// the folders above looked at again (the tree reading every folder on
+/// coming to the front), however lately they were.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn list_dirs(
     paths: Vec<String>,
     times: bool,
+    recheck: bool,
     on_listing: Channel<DirListing>,
 ) -> Result<(), String> {
+    if recheck {
+        crate::walk::recheck_above();
+    }
     let mut reads = tokio::task::JoinSet::new();
     for path in paths {
         reads.spawn(async move {

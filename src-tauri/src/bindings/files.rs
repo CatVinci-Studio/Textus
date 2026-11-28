@@ -14,6 +14,7 @@ pub(super) fn group() -> Group {
                 crate::commands::fs::save_file_dialog,
                 crate::commands::fs::listing::list_dir,
                 crate::commands::fs::listing::list_dirs,
+                crate::network_fs::on_network_drive,
                 crate::commands::fs::file_mtime_ms,
                 crate::commands::picture_size::picture_size,
                 crate::commands::fs::read_text_file,

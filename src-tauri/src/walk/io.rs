@@ -4,7 +4,7 @@
 use std::path::Path;
 
 #[cfg(test)]
-pub(crate) use counting::{counted, Counts};
+pub(crate) use counting::{counted, one_at_a_time, Counts};
 
 pub(crate) fn read_dir(path: &Path) -> std::io::Result<std::fs::ReadDir> {
     note(path, Op::DirRead);
@@ -74,6 +74,14 @@ mod counting {
                 }
             }
         }
+    }
+
+    static ALONE: Mutex<()> = Mutex::new(());
+
+    /// Held by a test that counts calls or makes every cached rule stale:
+    /// the one would see the other's work.
+    pub(crate) fn one_at_a_time() -> std::sync::MutexGuard<'static, ()> {
+        ALONE.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// The calls `run` makes under `root`.

@@ -5,7 +5,7 @@ import { TreeListings, type Lister } from "./tree-listings";
  *  it was handed. */
 function instant() {
   const batches: string[][] = [];
-  const lister: Lister = async (paths, _times, each) => {
+  const lister: Lister = async (paths, _how, each) => {
     batches.push(paths);
     for (const path of paths)
       each(path, {
@@ -58,7 +58,7 @@ it("reads the folders wanted in one tick together, and each once", async () => {
 it("an older answer that comes after a newer request is passed over", async () => {
   const answers: ((n: number) => void)[] = [];
   const store = new TreeListings(
-    (paths, _times, each) =>
+    (paths, _how, each) =>
       new Promise((done) =>
         answers.push((n) => {
           for (const path of paths)

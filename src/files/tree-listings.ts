@@ -26,11 +26,18 @@ export interface Listing {
 /** What one folder's read gave: its entries, or the failure. */
 type ListResult = { entries: DirEntryInfo[] } | { error: unknown };
 
-/** Reads `paths`, each answer going to `each` as it comes; `times`: with
- *  each entry's modification time, which costs a stat per entry. */
+/** How a batch is read: `times`, with each entry's modification time,
+ *  which costs a stat per entry; `recheck`, the ignore files above looked
+ *  at again. */
+interface ListHow {
+  times: boolean;
+  recheck: boolean;
+}
+
+/** Reads `paths` as `how` says, each answer going to `each` as it comes. */
 export type Lister = (
   paths: string[],
-  times: boolean,
+  how: ListHow,
   each: (path: string, result: ListResult) => void,
 ) => Promise<void>;
 
@@ -64,8 +71,8 @@ function keptEntries(
 }
 
 /** Through the backend, every folder of a batch in one call. */
-const together: Lister = (paths, times, each) =>
-  fs.listDirs(paths, times, ({ path, entries, error }) =>
+const together: Lister = (paths, how, each) =>
+  fs.listDirs(paths, how, ({ path, entries, error }) =>
     each(path, entries ? { entries } : { error: error ?? "" }),
   );
 
@@ -75,6 +82,7 @@ export class TreeListings {
    *  answer void. */
   private readonly flying = new Map<string, { key: string }>();
   private queued = new Map<string, string>();
+  private rechecking = false;
   private readonly listeners = new Map<string, Set<() => void>>();
   private readonly open = new Map<string, Set<string>>();
   private readonly scrolls = new Map<string, number>();
@@ -114,6 +122,12 @@ export class TreeListings {
   retry(path: string, base: string, times = false): void {
     this.fold(path);
     this.want(path, base, times);
+  }
+
+  /** The next folders read look again at the ignore files above them:
+   *  every folder is being read again on coming to the front. */
+  recheck(): void {
+    this.rechecking = true;
   }
 
   /** Folded: no longer watched, so read again when it next opens. */
@@ -169,10 +183,12 @@ export class TreeListings {
     };
     const timed = [...batch].filter(([, key]) => key.endsWith(TIMED));
     const plain = [...batch].filter(([, key]) => !key.endsWith(TIMED));
+    const recheck = this.rechecking;
+    this.rechecking = false;
     const read = async (paths: string[], times: boolean) => {
       if (!paths.length) return;
       try {
-        await this.lister(paths, times, answer);
+        await this.lister(paths, { times, recheck }, answer);
       } catch (error) {
         // The call itself failed: each folder still waiting says so.
         for (const path of paths) answer(path, { error });
