@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SettingsPageProps } from "./types";
 import type { ProviderCatalogEntry } from "../../ai/provider-catalog";
 import { useProviderCatalog } from "../../ai/provider-catalog";
@@ -13,8 +13,10 @@ import { ProviderAuthPanel } from "../sections/provider-auth";
 import { CustomProviderPanel } from "../sections/custom-provider";
 import { ModelListRow, useModelListShown } from "../sections/agent";
 import { SettingsGroup } from "./SettingsGroup";
+import { SettingRow } from "../sections/controls";
 import "./providers-page.css";
-import { ModelChoices } from "./ModelChoices";
+import { useProviderTarget } from "../provider-target";
+import { ChevronIcon } from "../../engine/controls/icons";
 import { PlusIcon } from "../../engine/controls/icons";
 import { isCustomEntry, useCustomEndpoints } from "../../ai/custom-endpoints";
 
@@ -22,31 +24,54 @@ import { isCustomEntry, useCustomEndpoints } from "../../ai/custom-endpoints";
 const NEW_ENDPOINT = "";
 
 /**
- * Settings › Textus AI › Providers: every provider in a list - its logo,
- * a dot once it is set up - and beside it the one picked: how to sign in
- * or its key, its address, and its models. Which provider each use takes
- * is chosen on Chat & writing; picking one here changes none of that.
+ * Settings › Textus AI › Providers: every provider in a list - connected
+ * ones first, each with its state - and beside it the one picked: how to
+ * sign in or its key, its address, and its models; the user's own endpoints
+ * at the end. Which provider each use takes is chosen on Models; picking one
+ * here changes none of that, but a provider just connected offers itself for
+ * the chat. On a phone the list and the detail are two screens, as the app's
+ * other list and detail pages are.
  */
-export function ProvidersPage({ t, settings }: SettingsPageProps) {
+export function ProvidersPage({
+  t,
+  settings,
+  setSettings,
+  phone,
+}: SettingsPageProps) {
   const catalog = useProviderCatalog();
-  const [picked, setPicked] = useState<string>(settings.aiProvider);
+  // A phone starts on the list; the others on the chat's provider.
+  const [picked, setPicked] = useState<string | null>(
+    phone ? null : settings.aiProvider,
+  );
   const { connected, refreshConnected } = useSettingsConnected(
     catalog,
     settings.aiProvider,
   );
+  // "Connect…" on Models names the provider to show.
+  const [target, consume] = useProviderTarget();
+  useEffect(() => {
+    if (!target) return;
+    setPicked(target);
+    consume();
+  }, [target, consume]);
   const adding = picked === NEW_ENDPOINT;
-  const entry = adding
-    ? undefined
-    : (catalog.find((e) => e.id === picked) ?? catalog[0]);
+  const entry =
+    adding || picked === null
+      ? undefined
+      : (catalog.find((e) => e.id === picked) ?? catalog[0]);
+  // Connected ones first, the catalog's order kept inside each half.
+  const ordered = [
+    ...catalog.filter((e) => isSetUp(connected[e.id])),
+    ...catalog.filter((e) => !isSetUp(connected[e.id])),
+  ];
+  const showList = !phone || picked === null;
+  const showDetail = !!(entry || adding);
   return (
-    <>
-      <ModelChoices t={t} />
-      {/* One panel: the list on the left, the picked one's sign-in and
-          models on the right, nothing boxed inside it. */}
-      <SettingsGroup title={t.providersGroup}>
-        <div className="providers-page">
+    <SettingsGroup>
+      <div className="providers-page" data-phone={phone || undefined}>
+        {showList && (
           <div className="providers-list">
-            {catalog.map((e) => (
+            {ordered.map((e) => (
               <button
                 key={e.id}
                 type="button"
@@ -61,11 +86,14 @@ export function ProvidersPage({ t, settings }: SettingsPageProps) {
                 {/* Set up by the user: a key or an account. A provider that
                     needs neither (a local Ollama) shows nothing it can't
                     know. */}
-                {!e.keyOptional && isSetUp(connected[e.id]) && (
-                  <span
-                    className="status-dot"
-                    aria-label={t.apiKeyConfigured}
-                  />
+                {!e.keyOptional && (
+                  <span className="providers-item-state">
+                    {connected[e.id]?.oauth
+                      ? t.providerStateOauth
+                      : connected[e.id]?.apiKey
+                        ? t.providerStateKey
+                        : t.providerStateNone}
+                  </span>
                 )}
               </button>
             ))}
@@ -84,19 +112,33 @@ export function ProvidersPage({ t, settings }: SettingsPageProps) {
               </span>
             </button>
           </div>
-          {(entry || adding) && (
+        )}
+        {showDetail && (
+          <div className="providers-detail-wrap">
+            {phone && (
+              <button
+                type="button"
+                className="tx-button text-button providers-back"
+                onClick={() => setPicked(null)}
+              >
+                <ChevronIcon className="providers-back-icon" />
+                {t.providersGroup}
+              </button>
+            )}
             <ProviderDetail
               key={entry?.id ?? NEW_ENDPOINT}
               t={t}
               entry={entry}
               connected={entry && connected[entry.id]}
+              chatProvider={settings.aiProvider}
+              onUseForChat={(id) => setSettings({ aiProvider: id })}
               onStatusChange={() => entry && refreshConnected(entry)}
-              onPicked={(id) => setPicked(id ?? catalog[0]?.id ?? "")}
+              onPicked={(id) => setPicked(id ?? catalog[0]?.id ?? null)}
             />
-          )}
-        </div>
-      </SettingsGroup>
-    </>
+          </div>
+        )}
+      </div>
+    </SettingsGroup>
   );
 }
 
@@ -108,12 +150,17 @@ function ProviderDetail({
   t,
   entry,
   connected,
+  chatProvider,
+  onUseForChat,
   onStatusChange,
   onPicked,
 }: {
   t: Strings;
   entry?: ProviderCatalogEntry;
   connected?: ConnectedState;
+  /** The provider the chat takes now. */
+  chatProvider: string;
+  onUseForChat: (id: string) => void;
   onStatusChange: () => void;
   /** Moves the list to an endpoint just saved, or off one removed. */
   onPicked: (id: string | null) => void;
@@ -125,8 +172,31 @@ function ProviderDetail({
     entry?.keyOptional && !custom ? t.providerNoKeyRequired : undefined;
   const listShown = useModelListShown(entry?.id ?? NEW_ENDPOINT);
   const endpoint = useCustomEndpoints().find((e) => e.id === entry?.id);
+  // Just connected here, and the chat is on another provider: offered once,
+  // for the chat to take it.
+  const setUp = isSetUp(connected);
+  const wasSetUp = useRef(setUp);
+  const [offer, setOffer] = useState(false);
+  useEffect(() => {
+    if (setUp && !wasSetUp.current) setOffer(true);
+    wasSetUp.current = setUp;
+  }, [setUp]);
+  const offered = offer && setUp && !!entry && entry.id !== chatProvider;
   return (
     <div className="providers-detail">
+      {offered && entry && (
+        <SettingsGroup>
+          <SettingRow label={localizedLabel(entry, t)}>
+            <button
+              type="button"
+              className="tx-button text-button settings-inline-button"
+              onClick={() => onUseForChat(entry.id)}
+            >
+              {t.providerUseForChat}
+            </button>
+          </SettingRow>
+        </SettingsGroup>
+      )}
       <SettingsGroup title={status}>
         {custom || !entry ? (
           <CustomProviderPanel

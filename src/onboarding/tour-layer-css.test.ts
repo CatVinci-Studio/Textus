@@ -11,7 +11,13 @@ function rule(selector: string): string {
   return at < 0 ? "" : css.slice(at, css.indexOf("}", at));
 }
 
-describe("the tour's entrance", () => {
+describe("the tour's entrance and exit", () => {
+  it("fades out when it ends", () => {
+    expect(rule('.tour-layer[data-state="closing"]')).toMatch(
+      /animation:\s*motion-fade-out/,
+    );
+  });
+
   it.each([".tour-layer", ".tour-ring"])("%s fades in", (selector) => {
     expect(rule(selector)).toMatch(/animation:\s*motion-fade-in/);
   });

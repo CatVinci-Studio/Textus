@@ -74,3 +74,21 @@
   width: 26ch;
   max-width: 100%;
 }
+
+/* A provider's state, under its name's row end: quiet, not a badge. */
+.providers-item-state {
+  color: var(--ui-muted);
+  font-size: var(--text-caption);
+}
+
+/* On a phone the list and the picked one are two screens: the back button
+   leads to the list. */
+.providers-back {
+  gap: var(--space-1);
+}
+.providers-back-icon {
+  transform: rotate(180deg);
+}
+.providers-page[data-phone] .providers-list {
+  max-width: none;
+}

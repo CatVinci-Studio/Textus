@@ -40,7 +40,7 @@ an identifier, hence the directories).
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `settings.json` †                                                                   | Every setting in Settings, plus zoom and the onboarding flags: `{"schemaVersion": 1, "settings": {...}}`. Field names and meanings are the `Settings` interface in `src/prefs/settings-types.ts` (defaults `DEFAULT_SETTINGS`; read back by `settings-normalise.ts`).                                                                                                                                                                                                        |
 | `session.json`                                                                      | The documents each window had open, and where the window was (`frame`: its normal size and place and whether it was maximized or full screen, kept by Rust as it closes), for session restore (desktop). Closing the last window leaves it as it was: the next launch reopens those documents, and so does the Dock icon on macOS, where the app keeps running windowless. Where the caret was in each is in `ui-state.json` (`lastCarets`, the last 50 documents, by path). |
-| `themes/<id>/light.css`, `dark.css`                                                 | Imported themes, and themes installed from the theme gallery (**Settings › Extensions › Themes**). `settings.userThemes` lists them; a gallery theme's entry also has `gallery: {id, updated, source}`, the version installed, which is how an update is noticed.                                                                                                                                                                                                            |
+| `themes/<id>/light.css`, `dark.css`                                                 | Imported themes, and themes installed from the theme gallery (**Settings › Themes**). `settings.userThemes` lists them; a gallery theme's entry also has `gallery: {id, updated, source}`, the version installed, which is how an update is noticed.                                                                                                                                                                                                                         |
 | `textus/agent.md`, `textus/skills/`                                                 | The global config folder: global writing instructions and skills ([AI-CONCEPTS.md](../design/ai-concepts.md)), including copies of built-in skills made with Customize… (marked `textus-based-on`) and the skills installed from the market. `settings.skillsMovedToMarket` marks a profile whose skills that moved to the market in 1.3 have been installed back (a profile from before lists the built-ins it had turned off in `settings.disabledBuiltinSkills`).         |
 | `textus/memory/<slug>.md`                                                           | What Textus AI remembered about the user for every project, one memory per file (`ai::memory`). Off with `settings.rememberAutomatically`.                                                                                                                                                                                                                                                                                                                                   |
 | `textus/projects/<key>/`                                                            | What Textus AI keeps for one project folder, out of the user's folder (`ai::project_data`; the key is the folder's path made a file name, with a short hash): `memory/<slug>.md`, the project's memories, and `papers/<id>/`, the paper writer's runs. A `.textus/memory/` left by an older version is moved here when first read.                                                                                                                                           |
@@ -51,7 +51,7 @@ an identifier, hence the directories).
 `settings.json`'s `writingConventions` is also read by Rust
 (`ai::conventions`), which owns its meaning: `"automatic"` (the default; a
 missing field means the same), one profile such as `"en-GB/govuk"` (what
-Settings > Textus AI > Writing conventions stores; it applies to documents in
+Settings › Textus AI › Chat & writing › Writing help › Writing conventions stores; it applies to documents in
 that profile's language, the others stay Automatic), or `{ "zh-Hans": "zh-Hans-CN/tech", "en":
 "en-GB/govuk", "options": { "cjk-latin-space": "on" } }` - one profile per
 language key, `"automatic"` or a missing language meaning Automatic. The
@@ -59,7 +59,7 @@ allowed values are Rust's `rules::profile::LANGUAGE_PROFILES`, mirrored by
 `WRITING_CONVENTIONS` in `platform/ipc-ai-types.ts` (a Rust test keeps the two
 in step).
 
-`settings.json`'s `runInBackground` is **Settings › General › Application
+`settings.json`'s `runInBackground` is **Settings › General › System
 › Keep running in the background**, off by default, and Rust reads it
 (`src-tauri/src/background/`). [lifecycle.md](lifecycle.md) has the rest.
 
@@ -68,8 +68,8 @@ the `quickNote*` and `openAtLogin` fields an rc.1 settings file may still
 have are read by nothing, and neither is the data directory's `quick-note/`
 folder.
 
-`settings.json`'s `updateChannel` is **Settings › General › About Textus ›
-Update channel**: `"stable"` (the default; a missing or unknown value means
+`settings.json`'s `updateChannel` is **Settings › About › Update
+channel**: `"stable"` (the default; a missing or unknown value means
 the same) or `"beta"`. Rust doesn't read the file for it: the frontend sends
 the channel with each update check (`check_for_update` in
 `src-tauri/src/commands/update.rs`).

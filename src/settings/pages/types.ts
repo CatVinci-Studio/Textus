@@ -2,12 +2,8 @@ import type { Strings } from "../../i18n/strings";
 import type { FixedShortcutGroup } from "../../registry/fixed-shortcuts";
 import type { Settings, useSettings } from "../../prefs/SettingsContext";
 
-/** A page's own page within its category (General › About Textus; on the
- *  phone, Editor & Appearance › More themes). */
 /** What Help opens as a document (or, the welcome, as the tour). */
 export type HelpGuide = "welcome" | "markdown" | "agent" | "licenses";
-
-export type Subpage = "about" | "guides";
 
 /** A plugin's command, for Settings › Shortcuts: its own key, if any. */
 export interface ShortcutCommand {
@@ -24,9 +20,6 @@ export interface SettingsPageProps {
   phone: boolean;
   /** Whether the window has room for the AI's margin. */
   marginAvailable: boolean;
-  /** The desktop without that room: the margin's rows say so. */
-  noMargin: boolean;
-  setSubpage: (subpage: Subpage) => void;
   /** Goes to another page of Settings (Textus AI's Skills row to
    *  Extensions). */
   openPage: (id: string) => void;
@@ -44,6 +37,8 @@ export interface SettingsPageProps {
   fixedShortcuts: FixedShortcutGroup[];
   /** The commands plugins add, whose keys can be set. */
   pluginCommands: ShortcutCommand[];
+  /** About, opened by Check for Updates: it checks at once. */
+  checkUpdates?: boolean;
   /** Rendered for the settings search to read, not to be shown: a page
    *  with tabs leaves them out, as the search reads each on its own. */
   indexing?: boolean;
@@ -59,8 +54,6 @@ export function pageProps(
   const marginAvailable = given.marginAvailable ?? false;
   return {
     phone: false,
-    noMargin: !marginAvailable,
-    setSubpage: () => {},
     openPage: () => {},
     openHelp: () => {},
     onOpenFile: () => {},

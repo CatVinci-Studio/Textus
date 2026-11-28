@@ -29,7 +29,7 @@ Además del editor WYSIWYG y del modo código fuente (`Cmd+/`), Textus ofrece tr
 - **Modo máquina de escribir**: la línea que escribes se queda en el centro de la ventana, en el editor, en el modo código fuente y en Código y vista previa.
 - **Modo zen** (`Cmd+Shift+J`): oculta todo menos el documento en el que estás y atenúa todos los párrafos salvo el que estás escribiendo. La × de arriba a la derecha, o el mismo atajo, te saca de él.
 
-Todos están en el menú **Visualización** (**Visualización › Vista de edición** para los dos primeros) y en el grupo **Visualización** de **Ajustes › Edición › Documento**. Cada uno es un solo ajuste para todo Textus: cámbialo en cualquier ventana y todas las pestañas de todas las ventanas cambian con él, los documentos que abras después aparecen en él y Textus vuelve a abrirse en él la próxima vez.
+Todos están en el menú **Visualización** (**Visualización › Vista de edición** para los dos primeros) y tienen su atajo y su entrada en la paleta de comandos; no están en Ajustes. Cada uno es un solo ajuste para todo Textus: cámbialo en cualquier ventana y todas las pestañas de todas las ventanas cambian con él, los documentos que abras después aparecen en él y Textus vuelve a abrirse en él la próxima vez.
 
 **Visualización › Vista de edición › Modo lectura** (también en el menú contextual de una pestaña) impide que un documento cambie, ya sea al escribir, pegar, soltar, deshacer, por Textus AI o por los complementos. Un candado junto al título lo indica; haz clic en él para volver a permitir cambios.
 
@@ -127,7 +127,7 @@ sequenceDiagram
     Textus-->>Tú: Lo representa en vivo
 ```
 
-**Motor de diagramas** (Ajustes › Edición › Documento) elige quién dibuja estos bloques: Mermaid, el predeterminado, o Pele, que es más rápido pero distribuye los diagramas a su manera y omite algunas funciones; un diagrama que Pele no puede dibujar lo dibuja Mermaid.
+**Motor de diagramas** (Ajustes › Edición › Documento › Avanzado) elige quién dibuja estos bloques: Mermaid, el predeterminado, o Pele, que es más rápido pero distribuye los diagramas a su manera y omite algunas funciones; un diagrama que Pele no puede dibujar lo dibuja Mermaid.
 
 Sus colores siguen el aspecto: una paleta gris y sobria en el claro y la oscura en el oscuro; un tema importado o el CSS personalizado pueden elegir otra paleta integrada con `--doc-mermaid-theme: forest`.
 
@@ -173,7 +173,7 @@ Desde una terminal, `textus notas.md` abre un archivo en Textus; **Ajustes › G
 
 ### Seguir abierto en segundo plano
 
-Activa **Ajustes › General › Aplicación › Seguir abierto en segundo plano** y, al cerrar la última ventana, Textus sigue abierto, con su icono en el área de notificación (Windows), la bandeja del sistema (Linux) o la barra de menús (Mac). **Abrir Textus** en el menú del icono te devuelve tus documentos; **Salir de Textus** ahí cierra Textus del todo. GNOME solo muestra el icono de bandeja con la extensión AppIndicator.
+Activa **Ajustes › General › Sistema › Seguir abierto en segundo plano** y, al cerrar la última ventana, Textus sigue abierto, con su icono en el área de notificación (Windows), la bandeja del sistema (Linux) o la barra de menús (Mac). **Abrir Textus** en el menú del icono te devuelve tus documentos; **Salir de Textus** ahí cierra Textus del todo. GNOME solo muestra el icono de bandeja con la extensión AppIndicator.
 
 ## La ventana
 
@@ -204,7 +204,7 @@ Cada grupo de pestañas con la página debajo es una **isla**. Una isla muestra 
 
 ## Complementos, temas y habilidades
 
-El panel **Complementos** (la pieza de puzle de la barra de actividad) muestra en **Disponibles** los complementos que puedes añadir: teclas de Vim y Emacs, un lector de PDF, gráficos, un grafo de conocimiento, herramientas de escritura y más. Los temas están en la tienda de temas de **Ajustes › Apariencia**, y las habilidades en **Ajustes › Textus AI › Agente**. Cada uno tiene un solo botón (**Instalar** y después **Actualizar**, **Desactivar** o **Activar**) y **Desinstalar** en el menú de al lado. La página de un complemento explica cómo se usa, y sus comandos aparecen en el menú **Complementos** y en la paleta de comandos.
+El panel **Complementos** (la pieza de puzle de la barra de actividad) muestra en **Disponibles** los complementos que puedes añadir: teclas de Vim y Emacs, un lector de PDF, gráficos, un grafo de conocimiento, herramientas de escritura y más. Los temas están en **Ajustes › Temas**, y las habilidades en **Ajustes › Textus AI › Habilidades**. Cada uno tiene un solo botón (**Instalar** y después **Actualizar**, **Desactivar** o **Activar**) y **Desinstalar** en el menú de al lado. La página de un complemento explica cómo se usa, y sus comandos aparecen en el menú **Complementos** y en la paleta de comandos.
 
 ## Obtener ayuda
 

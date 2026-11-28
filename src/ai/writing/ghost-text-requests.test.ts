@@ -91,3 +91,15 @@ it("no completion is asked for right after a diagram with no prose, and the app'
   expect(before).toContain("graph TD");
   expect(hints).toMatchObject({ prose: "图", uiLanguage: "zh" });
 });
+
+it("a heading picked in the outline asks for nothing until the writer moves on", async () => {
+  const { revealNthHeading } =
+    await import("../../editor/markdown/heading-jump");
+  const t = await open("# One\n\ntext here\n\n# Two words\n\nmore");
+  revealNthHeading(t.view, 1);
+  await vi.advanceTimersByTimeAsync(1200);
+  expect(complete).not.toHaveBeenCalled();
+  t.type(" o");
+  await vi.advanceTimersByTimeAsync(1200);
+  expect(complete).toHaveBeenCalledTimes(1);
+});

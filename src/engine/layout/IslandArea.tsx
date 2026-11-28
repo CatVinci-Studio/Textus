@@ -14,6 +14,7 @@ import {
 import { isSplit, type SplitLayout } from "./ops";
 import { islandKeys } from "./island-keys";
 import { IslandNumbers } from "./IslandNumbers";
+import { FrameSnapshot } from "../frame/FrameSnapshot";
 import { SplitDivider } from "./SplitDivider";
 import type { Strings } from "../../i18n/strings";
 import { rectStyle, type Rect } from "../frame/rect";
@@ -176,6 +177,7 @@ export function IslandArea({
       className={split ? "main-pane main-pane-split" : "main-pane"}
       data-split={split ? layout.root.direction : undefined}
     >
+      <FrameSnapshot />
       {drawn}
       <IslandNumbers />
       {solved?.dividers.map(({ line, rect, before, after, fixed }) => (

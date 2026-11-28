@@ -84,6 +84,12 @@ describe("RowsMakeRoom", () => {
     rerender(<List open={false} />);
     await act(async () => {});
     expect(moveOf("after")).toEqual({ transform: "translate(0px, 40px)" });
+    // The rows that went fade out where they stood, under the glide.
+    for (const text of ["inside a", "inside b"]) {
+      const copy = moves.find((m) => m.el.textContent === text);
+      expect(copy?.frames).toEqual([{ opacity: 1 }, { opacity: 0 }]);
+      expect((copy!.el as HTMLElement).inert).toBe(true);
+    }
   });
 
   it("a list filling for the first time just appears", async () => {

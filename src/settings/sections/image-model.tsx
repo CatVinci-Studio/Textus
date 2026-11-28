@@ -6,6 +6,7 @@ import { auth } from "../../platform/ipc";
 import { Select } from "../../engine/controls/Select";
 import { SettingRow, VERBATIM_INPUT } from "./controls";
 import { ApiKeyProviderPanel } from "./provider-auth";
+import { Connect } from "./connect";
 import {
   FOLLOW_CHAT,
   useChatGptSignedIn,
@@ -74,8 +75,15 @@ export function ImageModelSection({ t }: { t: Strings }) {
   return (
     <>
       <SettingRow
-        label={t.imageServiceLabel}
-        help={entry?.id === "openai-chatgpt" ? t.imageChatGptHelp : undefined}
+        label={t.modelUseImages}
+        help={
+          entry && (
+            <>
+              {entry.id === "openai-chatgpt" && <p>{t.imageChatGptHelp}</p>}
+              <p>{t.imagesPerRequestHelp}</p>
+            </>
+          )
+        }
         hint={
           following && !entry
             ? t.imageServiceFollowNoPictures
@@ -108,9 +116,7 @@ export function ImageModelSection({ t }: { t: Strings }) {
             </option>
           ))}
         </Select>
-      </SettingRow>
-      {entry && entry.models.length > 1 && (
-        <SettingRow label={t.imageModelLabel}>
+        {entry && entry.models.length > 1 && (
           <Select
             className="settings-select settings-model-select"
             aria-label={t.imageModelLabel}
@@ -123,13 +129,8 @@ export function ImageModelSection({ t }: { t: Strings }) {
               </option>
             ))}
           </Select>
-        </SettingRow>
-      )}
-      {entry && (
-        <SettingRow
-          label={t.imagesPerRequestLabel}
-          help={t.imagesPerRequestHelp}
-        >
+        )}
+        {entry && (
           <Select
             className="settings-select"
             aria-label={t.imagesPerRequestLabel}
@@ -144,8 +145,11 @@ export function ImageModelSection({ t }: { t: Strings }) {
               </option>
             ))}
           </Select>
-        </SettingRow>
-      )}
+        )}
+        {entry && askKey && entry.id !== "custom" && (
+          <Connect t={t} provider={entry.keyId} />
+        )}
+      </SettingRow>
       {entry?.id === "custom" && (
         <>
           <SettingRow label={t.imageModelEndpointLabel}>

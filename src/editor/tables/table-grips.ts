@@ -65,6 +65,8 @@ export function attachGrips(options: {
     return { x, y, w: el.offsetWidth, h: el.offsetHeight };
   };
 
+  /** Whether the grips are on show at a cell now. */
+  let showing = false;
   /** The grips at `cell`'s row and column; hidden with none. */
   function place(cell: HTMLElement | null) {
     last = cell;
@@ -81,7 +83,15 @@ export function attachGrips(options: {
       tr && col === tr.children.length - 1 && "right",
     ].filter(Boolean);
     wrapper.dataset.near = near.join(" ");
-    if (!cell || !tr || row < 0) return;
+    if (!cell || !tr || row < 0) {
+      showing = false;
+      return;
+    }
+    // Already shown somewhere, they glide here (CSS); coming in, they are
+    // placed at once as they fade in.
+    for (const grip of [grips.row, grips.col])
+      grip.toggleAttribute("data-shown", showing);
+    showing = true;
     const t = box(table);
     const r = box(tr as HTMLElement);
     const c = box(cell);
@@ -117,6 +127,7 @@ export function attachGrips(options: {
   };
   const onLeave = () => {
     mouseOver = false;
+    showing = false;
     delete wrapper.dataset.near;
   };
   wrapper.addEventListener("pointermove", onMove);

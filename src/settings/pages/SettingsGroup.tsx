@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { onAppearance } from "../../engine/tokens/appearance";
 import { RowHelp } from "../sections/controls";
+import { ChevronIcon } from "../../engine/controls/icons";
 
 /** One row's control gone under its name puts every row's there: a group
  *  reads one way (data-stacked on its body). */
@@ -70,6 +71,7 @@ export function SettingsGroup({
   evenRows = false,
   cards = false,
   note,
+  fold,
   children,
 }: {
   /** None for a page's first section when it would only repeat the page's
@@ -90,43 +92,60 @@ export function SettingsGroup({
   cards?: boolean;
   /** A line under the list, about the section as a whole. */
   note?: ReactNode;
+  /** The section folds on its title: a native <details>, so its rows stay
+   *  in the page (the search reads them, and a result opens it). */
+  fold?: { open: boolean; onToggle: (open: boolean) => void };
   /** None while the section is folded: only its head shows. */
   children?: ReactNode;
 }) {
   const body = useRef<HTMLDivElement>(null);
   useEvenRows(body, evenRows);
   useBareWhenEmpty(body);
-  return (
-    <section
-      className={className ? `settings-group ${className}` : "settings-group"}
-      aria-label={title}
-    >
-      {(title || actions) && (
-        <div className="settings-group-head">
-          {title && (
-            <h2 className="settings-group-title">
-              {title}
-              {count !== undefined && (
-                <span className="settings-group-count" data-search-ignore>
-                  {count}
-                </span>
-              )}
-              {help && <RowHelp label={helpLabel ?? title}>{help}</RowHelp>}
-            </h2>
+  const head = (title || actions) && (
+    <div className="settings-group-head">
+      {title && (
+        <h2 className="settings-group-title">
+          {fold && <ChevronIcon className="settings-group-chevron" />}
+          {title}
+          {count !== undefined && (
+            <span className="settings-group-count" data-search-ignore>
+              {count}
+            </span>
           )}
-          {actions && <div className="settings-group-actions">{actions}</div>}
-        </div>
+          {help && <RowHelp label={helpLabel ?? title}>{help}</RowHelp>}
+        </h2>
       )}
-      {children && (
-        <div
-          ref={body}
-          className={
-            cards ? "settings-group-body settings-cards" : "settings-group-body"
-          }
-        >
-          {children}
-        </div>
-      )}
+      {actions && <div className="settings-group-actions">{actions}</div>}
+    </div>
+  );
+  const rows = children && (
+    <div
+      ref={body}
+      className={
+        cards ? "settings-group-body settings-cards" : "settings-group-body"
+      }
+    >
+      {children}
+    </div>
+  );
+  const classes = `settings-group${className ? ` ${className}` : ""}`;
+  if (fold)
+    return (
+      <details
+        className={`${classes} settings-group-fold`}
+        aria-label={title}
+        open={fold.open}
+        onToggle={(e) => fold.onToggle(e.currentTarget.open)}
+      >
+        <summary>{head}</summary>
+        {rows}
+        {note && <p className="settings-group-note">{note}</p>}
+      </details>
+    );
+  return (
+    <section className={classes} aria-label={title}>
+      {head}
+      {rows}
       {note && <p className="settings-group-note">{note}</p>}
     </section>
   );

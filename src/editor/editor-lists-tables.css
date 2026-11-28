@@ -410,6 +410,14 @@
   opacity: 1;
   pointer-events: auto;
 }
+/* Shown, a grip glides along to the row or column the pointer moves to,
+   as the cells it points at do not jump; hidden, it is placed at once. */
+.table-wrapper[data-grips]:is(:hover, .is-table-caret):not([data-dragging])
+  > .table-grip[data-shown]:not([hidden]) {
+  transition:
+    opacity var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-out);
+}
 
 .table-wrapper[data-dragging] {
   cursor: grabbing;

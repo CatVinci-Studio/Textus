@@ -1,37 +1,27 @@
 // Which tab Settings › Extensions opens on, kept apart from the page so
 // what links there needn't load it.
 
-import { hasTextusAi, isDesktopApp } from "../../platform/capabilities";
-import { isPhoneLayout } from "../../platform/phone-layout";
+import { hasTextusAi } from "../../platform/capabilities";
 
-export type ExtensionsTab = "plugins" | "themes" | "skills" | "mcp" | "create";
+/** Extensions is a phone's page (the sidebar's panels are the others'), where
+ *  themes and skills have pages of their own in the list: it holds the plugins
+ *  and, where there is Textus AI, Create. */
+export type ExtensionsTab = "plugins" | "create";
 
 /** What decides which tabs show. */
 interface ExtensionsPlace {
-  /** The app can run an MCP server's program. */
-  mcp: boolean;
   /** Textus AI is offered (not on iOS). */
   ai: boolean;
-  phone: boolean;
 }
 
-/** The page's tabs, in order, each where it shows. A phone's themes are
- *  Appearance's store and its skills Memory & Skills': one way in each.
- *  Create (where Textus AI makes a theme, plugin or skill) comes last. */
+/** The page's tabs, in order, each where it shows. */
 const TABS: [ExtensionsTab, (p: ExtensionsPlace) => boolean][] = [
-  ["themes", (p) => !p.phone],
   ["plugins", () => true],
-  ["skills", (p) => p.ai && !p.phone],
-  ["mcp", (p) => p.mcp],
   ["create", (p) => p.ai],
 ];
 
 export function extensionsTabs(
-  place: ExtensionsPlace = {
-    mcp: isDesktopApp,
-    ai: hasTextusAi,
-    phone: isPhoneLayout(),
-  },
+  place: ExtensionsPlace = { ai: hasTextusAi },
 ): ExtensionsTab[] {
   return TABS.filter(([, shows]) => shows(place)).map(([id]) => id);
 }
@@ -40,8 +30,7 @@ export function extensionsTabs(
  *  sent the user to; else the first the layout shows when it opens. */
 let lastTab: ExtensionsTab | null = null;
 
-/** Makes the next Extensions page open on `tab` (Textus AI's Skills row
- *  goes to Skills). */
+/** Makes the next Extensions page open on `tab` (Create from the AI panel). */
 export function openExtensionsTab(tab: ExtensionsTab): void {
   lastTab = tab;
 }

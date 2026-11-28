@@ -51,8 +51,8 @@ to it replaces it (`replace_selection`), more text goes right after it
 
 ### Pictures: `generate_image`
 
-With an image model set (Settings › Textus AI › Image model; none by
-default), Write also gets `generate_image`, whose call is a
+With an image model set (Settings › Textus AI › Models › Models in use › Images; it follows
+the chat's provider by default), Write also gets `generate_image`, whose call is a
 proposal too: an insertion of one Markdown image, or the `replace` of a
 picture already in the document. The tool starts the picture in the
 background (`ai/images.rs`'s `ImageRun::run_call`) and returns at once with
@@ -61,7 +61,7 @@ picture is made; the frontend waits for it (`ai_generated_image`, up to 200
 seconds) and shows the picture's frame in its place and shape meanwhile.
 Its text names the picture by a placeholder src; only the preview swaps in
 the bytes (`generated-images.ts`). Accept waits for a picture still being
-made, then saves it the way Settings › Images says for a pasted one and
+made, then saves it the way Settings › Editing › Images says for a pasted one and
 writes the image with the saved src through the same `applyEditRange`;
 undo brings the proposal back, and accepting it again reuses that file.
 Reject lets the picture go in the backend too. A call that made no picture
@@ -224,7 +224,7 @@ typed in between stays.
 
 ## Revision views
 
-The review bar's view menu (and **Settings › AI**) picks how pending
+The review bar's view menu (and **Settings › Textus AI › Chat & writing**) picks how pending
 revisions are drawn, as Word's markup views:
 
 | View                                        | Original    | New text                    |

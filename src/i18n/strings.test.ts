@@ -143,7 +143,6 @@ describe.each(LANGS.filter((lang) => lang !== "en"))("%s", (lang) => {
     "navAi",
     "tutorialAiTitle",
     "navMarkdown",
-    "extensionsTabMcp",
     "authTabApiKey",
     "imageImgurClientIdLabel",
     "searchServiceZhipu",

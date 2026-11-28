@@ -8,6 +8,7 @@ import {
 } from "react";
 import { holeAround, placeCard, type Box } from "./tour-place";
 import { useGlide, useTargetBox, type TourFrame } from "./tour-glide";
+import { usePresenceProps } from "../engine/motion/usePresence";
 import "./TourLayer.css";
 
 /** The hole's corner radius: --shape-m, as the ring's. */
@@ -129,6 +130,11 @@ function useTourView(
  * hole and the card glide to the next part together. `open` leaves the
  * window undimmed (a step that sends the learner elsewhere).
  */
+/** The lit part's box and the one the card keeps clear of beside it. */
+function useTargetBoxes(target: string | null, beside: string | null) {
+  return [useTargetBox(target), useTargetBox(beside)] as const;
+}
+
 export function TourLayer({
   target,
   beside,
@@ -147,12 +153,13 @@ export function TourLayer({
   onEscape: () => void;
   children: ReactNode;
 }) {
-  const box = useTargetBox(target);
-  const besideBox = useTargetBox(beside ?? null);
+  const [box, besideBox] = useTargetBoxes(target, beside ?? null);
   const card = useRef<HTMLDivElement>(null);
   const path = useRef<SVGPathElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const { view, cardSize } = useTourView(card, onEscape);
+  // Ended, it fades out as it faded in (OnboardingLayers keeps it).
+  const presence = usePresenceProps<HTMLDivElement>();
 
   // The ring round the part the step is about, and only it; what that part
   // opened (the sidebar) stays undimmed beside it, cut back where the two
@@ -201,7 +208,7 @@ export function TourLayer({
   );
 
   return (
-    <div className="tour-layer">
+    <div className="tour-layer" {...presence}>
       {/* Kept while open, hidden: mounted again it would wait for the next
           draw to dim anything. */}
       <svg
