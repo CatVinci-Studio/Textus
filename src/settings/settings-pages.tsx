@@ -31,6 +31,9 @@ export interface SettingsPageDef {
   label: (t: Strings) => string;
   Icon?: ComponentType<{ className?: string }>;
   group?: SettingsGroupId;
+  /** A page listed indented under another page, always in view (no fold):
+   *  Themes under Appearance. */
+  under?: string;
   /** Left out where it means nothing (Shortcuts on a phone). */
   available?: () => boolean;
   /** A plugin's page; the built-in ones' are builtin-pages.tsx's, loaded
@@ -62,6 +65,11 @@ const BUILT_IN: SettingsPageDef[] = [
     id: "look-basic",
     label: (t) => t.navAppearance,
     Icon: lucide(Palette, NAV_ICON),
+  },
+  {
+    id: "look-themes",
+    under: "look-basic",
+    label: (t) => t.extensionsTabThemes,
   },
   {
     id: "edit-text",

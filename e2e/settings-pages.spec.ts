@@ -7,6 +7,7 @@ import { MAC, emit, openApp, pasteMarkdown } from "./helpers";
 const PAGES = [
   "general",
   "look-basic",
+  "look-themes",
   "edit-text",
   "edit-img",
   "edit-export",
@@ -121,7 +122,7 @@ test("installed themes show as the store's do", async ({ page }) => {
   await page.evaluate(() =>
     window.dispatchEvent(
       new CustomEvent("textus:open-settings-page", {
-        detail: { page: "look-basic" },
+        detail: { page: "look-themes" },
       }),
     ),
   );
@@ -506,6 +507,25 @@ test("Memory & projects and Skills are two pages; a moved switch is searched and
   ).toBeVisible();
 });
 
+test("Appearance has no theme store: Browse themes… opens the Themes page under it", async ({
+  page,
+}) => {
+  await open(page);
+  await emit(page, "menu-settings");
+  await page.getByRole("button", { name: "外观" }).first().click();
+  await expect(page.locator(".theme-gallery-item")).toHaveCount(0);
+  await expect(
+    page.locator(".settings-tab-page .settings-group-title"),
+  ).toHaveText(["主题与大小", "正文", "窗口"]);
+  await page.getByRole("button", { name: "浏览主题…" }).click();
+  await expect(tabs(page).nth(1)).toHaveText("设置：主题");
+  await expect(page.getByRole("region", { name: "已安装主题" })).toBeVisible();
+  // Listed right under Appearance, indented, without a fold of its own.
+  await expect(
+    page.locator(".sidebar .tx-list-item[data-sub]", { hasText: "主题" }),
+  ).toBeVisible();
+});
+
 test("a search result for a row inside the Advanced fold opens the fold and shows the row", async ({
   page,
 }) => {
@@ -567,6 +587,7 @@ test("custom CSS is written from the installed themes' ⋯", async ({ page }) =>
   await open(page);
   await emit(page, "menu-settings");
   await page.getByRole("button", { name: "外观" }).first().click();
+  await page.getByRole("button", { name: "主题", exact: true }).click();
   await expect(page.locator(".settings-tab-page textarea")).toHaveCount(0);
   await page
     .getByRole("region", { name: "已安装主题" })
@@ -616,6 +637,8 @@ test("changing what one tilde reads as redraws an edited document, its text kept
       }),
     ),
   );
+  // Rare Markdown details are under Advanced, as a user would open it.
+  await page.locator(".settings-advanced > summary").click();
   await page.getByLabel("单个波浪线 ~文字~").click();
   await page.getByRole("option", { name: "原样显示" }).click();
   await tabs(page).first().click();
@@ -654,6 +677,7 @@ test("one newline in a paragraph breaks the line once the setting says so, its t
       }),
     ),
   );
+  await page.locator(".settings-advanced > summary").click();
   await page.getByLabel("段落中的单个换行").click();
   await page.getByRole("option", { name: "换行", exact: true }).click();
   await tabs(page).filter({ hasText: "lines" }).click();
@@ -670,6 +694,11 @@ test("Make your theme opens the theme workshop in a tab of its own, filled, with
     await openApp(page, { settings: { menuBarShown: false, textusAi } });
     await emit(page, "menu-settings");
     await page.locator(".sidebar").getByText("外观").first().click();
+    await page
+      .locator(".sidebar")
+      .getByText("主题", { exact: true })
+      .first()
+      .click();
     await page.getByText("制作你的主题").first().click();
     await expect(page.locator(".theme-workshop")).toBeVisible();
     const box = await page.locator(".theme-workshop-studio").boundingBox();

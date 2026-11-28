@@ -8,6 +8,7 @@ import { pluginTab } from "../document/plugin-tab";
 import { basename } from "../utils/path";
 import { isNotFoundError } from "../utils/error-explain";
 import type { Strings } from "../i18n/strings";
+import { isPhoneLayout } from "../platform/phone-layout";
 
 /** Formats that are never text, though a small one may read as such
  *  (a PDF of plain ASCII, a zip): opened as text, a save would wreck it. */
@@ -48,7 +49,10 @@ export async function openUnreadable(
     const open = await showConfirm(
       fill(t.openFileMuted, {
         name: basename(path),
-        page: t.navExtensions,
+        // A phone has the Extensions page; a desktop's list is the panel's menu.
+        where: isPhoneLayout()
+          ? `${t.settingsTitle} › ${t.navExtensions}`
+          : t.openFileMutedWhere,
       }),
       { okLabel: t.pluginCardSystemApp, cancelLabel: t.cancel },
     );

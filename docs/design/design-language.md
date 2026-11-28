@@ -143,7 +143,7 @@ Text names a role, never a size. Sizes are set per **Interface size** preset (Sm
 
 ### 4.3 Document typography (theme guidance)
 
-The document's size and spacing are two variables: `--doc-font-size` (default: 16.5 px at the standard measure, growing to 18 px as the column widens) and `--doc-line-height` (default 1.8). A theme MAY set them. The reader's **Settings › Editor & Appearance › Document text size** and **Line spacing** (14–24 px; compact 1.55, standard 1.8, relaxed 2.05) set them on the root and win over every theme, an imported one included. Headings and other elements MUST be sized in `em` from the body so they follow.
+The document's size and spacing are two variables: `--doc-font-size` (default: 16.5 px at the standard measure, growing to 18 px as the column widens) and `--doc-line-height` (default 1.8). A theme MAY set them. The reader's **Settings › Appearance › Text › Body text**, **Document text size** and **Line spacing** (14–24 px; compact 1.55, standard 1.8, relaxed 2.05) set them on the root and win over every theme, an imported one included. Headings and other elements MUST be sized in `em` from the body so they follow.
 
 Themes SHOULD keep: a measure of 60–75 Latin characters (about 35–40 CJK characters); body line height 1.6–1.8; paragraph spacing about 0.8 line; headings with more space above than below. Table headers (and, in new themes, headings) MUST NOT break inside a CJK word (`word-break: keep-all`); table cells keep a minimum width of 3.5em.
 
