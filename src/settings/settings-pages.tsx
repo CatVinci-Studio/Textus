@@ -89,10 +89,16 @@ const BUILT_IN: SettingsPageDef[] = [
     label: (t) => t.menuExport,
   },
   {
-    id: "providers",
+    id: "models",
     group: "ai",
     available: ai,
     label: (t) => t.navProvidersModels,
+  },
+  {
+    id: "providers",
+    group: "ai",
+    available: ai,
+    label: (t) => t.providersGroup,
   },
   {
     id: "chat",

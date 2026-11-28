@@ -13,6 +13,7 @@ const PAGES = [
   "edit-text",
   "edit-img",
   "edit-export",
+  "models",
   "providers",
   "chat",
   "memory",

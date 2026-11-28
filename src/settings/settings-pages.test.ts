@@ -14,9 +14,10 @@ vi.mock("../platform/phone-layout", () => ({ isPhoneLayout: () => false }));
 const { settingsPage, settingsPages } = await import("./settings-pages");
 
 describe("settings pages", () => {
-  it("lists Memory & projects and Skills as two pages, in that order, under Textus AI", () => {
+  it("lists Models, Providers, Chat & writing, Memory & projects, Skills, External tools under Textus AI", () => {
     const ai = settingsPages().filter((p) => p.group === "ai");
     expect(ai.map((p) => p.id)).toEqual([
+      "models",
       "providers",
       "chat",
       "memory",
@@ -25,6 +26,9 @@ describe("settings pages", () => {
     ]);
     expect(settingsPage("memory")?.label(en)).toBe("Memory & projects");
     expect(settingsPage("skills")?.label(en)).toBe("Skills");
+    // The deep link `providers` is the Providers page; Models is its own.
+    expect(settingsPage("providers")?.label(en)).toBe("Providers");
+    expect(settingsPage("models")?.label(en)).toBe("Models");
   });
 
   it("lists Themes right under Appearance, always in view", () => {

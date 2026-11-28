@@ -29,6 +29,7 @@ const SETTINGS_PAGES = [
   "edit-text",
   "edit-img",
   "edit-export",
+  "models",
   "providers",
   "chat",
   "memory",
@@ -49,6 +50,7 @@ const NOT_ON: Record<string, string[]> = {
     "settings-list",
     "ai-panel",
     "review-margin",
+    "settings-models",
     "settings-providers",
     "settings-chat",
     "settings-memory",
@@ -57,6 +59,7 @@ const NOT_ON: Record<string, string[]> = {
   phone: [
     "ai-panel",
     "review-margin",
+    "settings-models",
     "settings-providers",
     "settings-chat",
     "settings-memory",

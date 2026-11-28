@@ -50,7 +50,7 @@ held back, in background mode or not. With no window open it exits at once.
 
 ## Background mode
 
-**Settings › General › Application › Keep running in the background**
+**Settings › General › System › Keep running in the background**
 (`runInBackground`, off by default). Turning it on builds the tray icon
 (`background/tray.rs`); turning it off removes the icon at once and, on
 Windows and Linux with no window open, ends the process.

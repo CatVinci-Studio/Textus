@@ -23,7 +23,7 @@ export function AboutPage({
   openHelp,
   onClose,
   checkUpdates = false,
-}: SettingsPageProps & { checkUpdates?: boolean }) {
+}: SettingsPageProps) {
   const [version, setVersion] = useState("");
   const { copied, share } = useShareTextus(t);
   useEffect(() => {
