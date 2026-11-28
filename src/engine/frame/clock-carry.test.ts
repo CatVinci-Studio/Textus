@@ -49,7 +49,7 @@ function view(key: string, centred: boolean) {
   /** Where its text starts on screen now. */
   const text = () => viewLeft() + px(scroller.style.translate) + inView();
   const rect = (left: number, width: number) =>
-    ({ left, width, right: left + width }) as DOMRect;
+    ({ left, width, right: left + width, top: 0 }) as DOMRect;
   el.getBoundingClientRect = () => rect(viewLeft(), px(el.style.width));
   column.getBoundingClientRect = () => rect(text(), COLUMN);
   frameClock.attach(key, el);
@@ -186,5 +186,84 @@ describe("a view's column as its width changes", () => {
     el.style.width = "600px";
     frameClock.set("islands", parts(0, 600), ORIGIN, true);
     expect(text()).toBeCloseTo(start, 6);
+  });
+
+  it("a change to its contents mid-run (a row's inset) is held and eased out too", () => {
+    frameClock.attach("sheet", document.createElement("div"));
+    const el = document.createElement("div");
+    const bar = document.createElement("div");
+    bar.setAttribute("data-frame-carry", "");
+    const strip = document.createElement("div");
+    strip.setAttribute("data-frame-column", "");
+    bar.appendChild(strip);
+    el.appendChild(bar);
+    // The tabs clear the window's controls by 28 px until the row has
+    // room past them.
+    let inset = 28;
+    const viewLeft = () => px(el.style.left) + shiftOf(el);
+    const text = () => viewLeft() + px(bar.style.translate) + inset;
+    const rect = (left: number, width: number) =>
+      ({ left, width, right: left + width, top: 0 }) as DOMRect;
+    el.getBoundingClientRect = () => rect(viewLeft(), px(el.style.width));
+    strip.getBoundingClientRect = () => rect(text(), 200);
+    frameClock.attach("view", el);
+    frameClock.set("islands", parts(0, 1000), ORIGIN, false);
+    frameClock.set("islands", parts(300, 700), ORIGIN, true);
+    frame(1000);
+    frame(1048);
+    const seen = text();
+    frameClock.hold("view", () => {
+      inset = 0;
+    });
+    expect(text()).toBeCloseTo(seen, 6);
+    const xs = path(text, 1064);
+    expect(xs[xs.length - 1]).toBeCloseTo(300, 6);
+    steady(xs, seen, 300);
+    expect(bar.style.translate).toBe("");
+  });
+
+  it("a change to a still view's contents is made at once", () => {
+    frameClock.attach("sheet", document.createElement("div"));
+    const { scroller } = view("view", false);
+    frameClock.set("islands", parts(0, 1000), ORIGIN, false);
+    const change = vi.fn();
+    frameClock.hold("view", change);
+    expect(change).toHaveBeenCalledOnce();
+    expect(scroller.style.translate).toBe("");
+  });
+
+  it("what moved down in the commits before the islands moved (Zen's room at the top) is held from before them, and eases down", () => {
+    frameClock.attach("sheet", document.createElement("div"));
+    const el = document.createElement("div");
+    const scroller = document.createElement("div");
+    scroller.setAttribute("data-frame-carry", "");
+    const column = document.createElement("div");
+    column.setAttribute("data-frame-column", "");
+    scroller.appendChild(column);
+    el.appendChild(scroller);
+    // Where the page starts down the view: 40 px, then Zen's 80.
+    let room = 40;
+    const ty = () =>
+      Number(/\S+\s+(-?[\d.e+-]+)px/.exec(scroller.style.translate)?.[1] ?? 0);
+    const top = () => room + ty();
+    const rect = (left: number, width: number, y = 0) =>
+      ({ left, width, right: left + width, top: y }) as DOMRect;
+    el.getBoundingClientRect = () =>
+      rect(px(el.style.left) + shiftOf(el), px(el.style.width));
+    scroller.getBoundingClientRect = () => rect(0, 0, top());
+    column.getBoundingClientRect = () => rect(px(el.style.left) + 20, 300);
+    frameClock.attach("view", el);
+    frameClock.set("islands", parts(0, 1000), ORIGIN, false);
+    // Zen's first commit moves the page; the islands move in the next.
+    frameClock.seeColumns();
+    room = 80;
+    frameClock.set("islands", parts(0, 1000), ORIGIN, true);
+    frameClock.seeColumns();
+    frameClock.set("islands", parts(48, 952), ORIGIN, true);
+    const tops = path(top);
+    expect(tops[0]).toBeCloseTo(40, 6);
+    expect(tops[tops.length - 1]).toBeCloseTo(80, 6);
+    steady(tops, 40, 80);
+    expect(scroller.style.translate).toBe("");
   });
 });

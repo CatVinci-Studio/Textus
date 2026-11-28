@@ -1,5 +1,5 @@
 import { duration } from "./motion";
-import { carryLook, readLook, type Look } from "./carry";
+import { startFromLook, lookNow, type Look } from "./turn-back";
 import {
   Fragment,
   createContext,
@@ -78,11 +78,11 @@ export function usePresence(open: boolean): PresenceHandle {
   // Adjusted while rendering rather than in an effect, so the frame that
   // shows the change is the first one painted.
   if (open && (!mounted || closing)) {
-    if (closing) turned.current = readLook(element.current);
+    if (closing) turned.current = lookNow(element.current);
     setMounted(true);
     setClosing(false);
   } else if (!open && mounted && !closing) {
-    turned.current = readLook(element.current);
+    turned.current = lookNow(element.current);
     setClosing(true);
   }
 
@@ -91,7 +91,7 @@ export function usePresence(open: boolean): PresenceHandle {
   }, []);
 
   useLayoutEffect(() => {
-    if (turned.current) carryLook(element.current, turned.current);
+    if (turned.current) startFromLook(element.current, turned.current);
     turned.current = null;
     if (!closing) return;
     let alive = true;
@@ -173,7 +173,7 @@ export function usePresenceState(): PresenceState {
 }
 
 /** The props for a surface's root inside a Presence: the exit-timing ref,
- *  `data-state` and `inert` while closing. `ownRef` is merged in. */
+ *  `data-state`, and `inert` and `aria-hidden` while closing. `ownRef` is merged in. */
 export function usePresenceProps<T extends Element>(ownRef?: Ref<T>) {
   const presence = useContext(PresenceContext);
   const state = presence?.state ?? "open";
@@ -181,7 +181,11 @@ export function usePresenceProps<T extends Element>(ownRef?: Ref<T>) {
   return {
     ref,
     "data-state": state,
+    // On its way out it is no longer there for anyone: not focused, not
+    // clicked, not read out (a status or dialog heard again) - inert, and
+    // hidden from assistive tech outright for engines whose inert isn't.
     inert: state === "closing" ? true : undefined,
+    "aria-hidden": state === "closing" ? true : undefined,
   };
 }
 

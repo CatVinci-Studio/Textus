@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from "vitest";
-import { carryLook, readLook } from "./carry";
+import { startFromLook, lookNow } from "./turn-back";
 
 /** A stylesheet animation on `el` whose opacity at each moment is
  *  `opacity(t)`, drawn into the element's style as a browser would. */
@@ -53,11 +53,11 @@ function surface() {
   return { root, card: root.firstElementChild as HTMLElement };
 }
 
-describe("readLook", () => {
+describe("lookNow", () => {
   it("is empty for a surface at rest", () => {
     const { root } = surface();
     animate(root, new Map());
-    expect(readLook(root)).toEqual([]);
+    expect(lookNow(root)).toEqual([]);
   });
 
   it("reads each moving part by its place in the surface", () => {
@@ -73,19 +73,19 @@ describe("readLook", () => {
         [card, [front]],
       ]),
     );
-    expect(readLook(root)).toEqual([
+    expect(lookNow(root)).toEqual([
       [[], 0.25],
       [[0], 0.5],
     ]);
   });
 });
 
-describe("carryLook", () => {
+describe("startFromLook", () => {
   it("starts an exit from how far the entrance had got, not from full", () => {
     const { root } = surface();
     const exit = animation(root, 80, (p) => 1 - p);
     animate(root, new Map([[root, [exit]]]));
-    carryLook(root, [[[], 0.4]]);
+    startFromLook(root, [[[], 0.4]]);
     expect(exit.currentTime).toBeGreaterThan(45);
     expect(exit.currentTime).toBeLessThan(51);
     expect(parseFloat(root.style.opacity)).toBeCloseTo(0.4, 1);
@@ -95,7 +95,7 @@ describe("carryLook", () => {
     const { root, card } = surface();
     const entrance = animation(card, 120, (p) => p * p);
     animate(root, new Map([[card, [entrance]]]));
-    carryLook(root, [[[0], 0.64]]);
+    startFromLook(root, [[[0], 0.64]]);
     expect(parseFloat(card.style.opacity)).toBeCloseTo(0.64, 1);
   });
 
@@ -110,7 +110,7 @@ describe("carryLook", () => {
         [card, [still]],
       ]),
     );
-    carryLook(root, [
+    startFromLook(root, [
       [[], 0],
       [[0], 0.3],
     ]);

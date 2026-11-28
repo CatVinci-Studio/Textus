@@ -150,12 +150,15 @@ export function TabBar({
       data-tauri-drag-region={inner ? undefined : true}
       data-pane-id={paneId}
       data-overflow={overflow || undefined}
+      // Its tabs held where they were as its row takes a new width and
+      // the inset clearing the window's controls changes (frame/carry.ts).
+      data-frame-carry=""
       ref={barRef}
       role="tablist"
       aria-label={labels.tabs}
       onKeyDown={onKeyDown}
     >
-      <div className="tab-strip" ref={strip.stripRef}>
+      <div className="tab-strip" data-frame-column="" ref={strip.stripRef}>
         {tabs.map((tab, i) => (
           <TabPill
             key={tab.id}

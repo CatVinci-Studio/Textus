@@ -37,16 +37,18 @@ export function OnboardingLayers({
   const phone = usePhoneLayout();
   return (
     <>
-      {tutorial.active && settings.languageChosen && (
-        <Suspense fallback={null}>
-          <TutorialExperience
-            tutorial={tutorial}
-            t={t}
-            language={settings.language}
-            phone={phone}
-          />
-        </Suspense>
-      )}
+      <Presence show={tutorial.active && settings.languageChosen}>
+        {tutorial.active && settings.languageChosen && (
+          <Suspense fallback={null}>
+            <TutorialExperience
+              tutorial={tutorial}
+              t={t}
+              language={settings.language}
+              phone={phone}
+            />
+          </Suspense>
+        )}
+      </Presence>
       <Presence show={!settings.languageChosen}>
         {!settings.languageChosen && (
           <LanguageWelcome

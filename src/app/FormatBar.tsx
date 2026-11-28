@@ -164,10 +164,12 @@ export function FormatBar({
       aria-label={t.toolbarLabel}
       aria-orientation={column ? "vertical" : undefined}
       data-side={column ? side : undefined}
+      // Held with the page under it as Zen makes room over them (frame/carry.ts).
+      data-frame-carry=""
       // A press leaves the caret where it was, in the document.
       onMouseDown={(e) => e.preventDefault()}
     >
-      <div ref={row} className="format-bar-row">
+      <div ref={row} className="format-bar-row" data-frame-column="">
         {groups.map((group, g) => (
           <div key={g} className="format-bar-group">
             {group.map((b) => {

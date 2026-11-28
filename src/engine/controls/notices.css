@@ -39,6 +39,11 @@ body:has(.corner-stack .corner-toast) .notice-stack {
   animation: motion-rise-in var(--dur-base) var(--ease-out) both;
 }
 
+/* A note gone, its copy sinking back into the edge it rose from. */
+.notice.notice-leaving {
+  animation: motion-sink-out var(--dur-fast) var(--ease-in) forwards;
+}
+
 .notice[data-tone="warning"] {
   border-left: 3px solid var(--ui-warning);
 }
