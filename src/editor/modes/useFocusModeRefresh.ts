@@ -1,8 +1,11 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { EditorRunner } from "../useEditorRunner";
 import { useWindowEvent } from "../../utils/hooks/useWindowEvent";
 import { ZEN_MODE_EVENT } from "../../utils/events";
+
+/** The window in zen, its focus dimming all but the caret's block. */
+const zenShown = () => document.documentElement.classList.contains("zen");
 
 /** Typewriter and zen focus are drawn from editor state, but toggled from
  *  outside it: an empty transaction makes their plugins recompute (centre
@@ -20,8 +23,15 @@ export function useFocusModeRefresh(
       }),
     [run],
   );
+  // Only while one of them draws: an empty transaction otherwise updates
+  // every plugin view of a long document for nothing, at each click from
+  // one island of a split into the other.
+  const shown = useRef(typewriterMode);
   useEffect(() => {
-    if (isActive) refreshEditor();
+    if (!isActive) return;
+    const toggled = shown.current !== typewriterMode;
+    shown.current = typewriterMode;
+    if (toggled || typewriterMode || zenShown()) refreshEditor();
   }, [typewriterMode, isActive, refreshEditor]);
   useWindowEvent(ZEN_MODE_EVENT, () => {
     if (isActive) refreshEditor();
