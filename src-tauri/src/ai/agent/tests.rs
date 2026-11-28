@@ -771,7 +771,10 @@ fn the_prompt_names_things_exactly_as_the_ui_does() {
     for (strings, entry) in [
         (&en_ts, "agentWorkspaceRootLabel: \"Project folder\""),
         (&zh_ts, "agentWorkspaceRootLabel: \"项目文件夹\""),
-        (&ja_ts, "agentWorkspaceRootLabel: \"プロジェクトフォルダー\""),
+        (
+            &ja_ts,
+            "agentWorkspaceRootLabel: \"プロジェクトフォルダー\"",
+        ),
         (&zh_ts, "navSkills: \"技能\""),
         (&ja_ts, "navSkills: \"スキル\""),
         (&zh_ts, "settingsTitle: \"设置\""),

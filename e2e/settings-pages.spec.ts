@@ -506,6 +506,19 @@ test("Memory & projects and Skills are two pages; a moved switch is searched and
   ).toBeVisible();
 });
 
+test("a search result for a row inside the Advanced fold opens the fold and shows the row", async ({
+  page,
+}) => {
+  await open(page);
+  await emit(page, "menu-settings");
+  const fold = page.locator(".settings-advanced").first();
+  await expect(fold).not.toHaveAttribute("open", "");
+  await page.locator(".settings-nav-panel input").first().fill("网络代理");
+  await page.locator(".settings-nav-hit").first().click();
+  await expect(fold).toHaveAttribute("open", "");
+  await expect(page.getByRole("combobox", { name: "网络代理" })).toBeVisible();
+});
+
 test("Layout switched in Settings lays the islands out again at once", async ({
   page,
 }) => {
