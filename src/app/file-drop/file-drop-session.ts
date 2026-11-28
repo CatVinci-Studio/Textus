@@ -15,6 +15,7 @@ import {
 import { paneOf, shownIsland, windowLayout } from "../../engine/layout/store";
 import { paneById } from "../../engine/layout/tree";
 import { entryDwell } from "../../engine/drag/drop-intent";
+import { anchorAt } from "../../engine/layout/drop-slot";
 import { setIncomingTab } from "../../engine/controls/tabs/incoming-tab";
 import { fs } from "../../platform/ipc";
 import { basename } from "../../utils/path";
@@ -59,9 +60,9 @@ interface Planned {
   own: boolean;
 }
 
-/** Where in island `pane`'s row a tab opening there stands: `index` among
- *  its other tabs, or none from the body (at the end; a tab already there
- *  stays where it is). */
+/** Where in island `pane`'s row a tab opening there stands: slot `index`
+ *  among all its tabs, or none from the body (at the end; a tab already
+ *  there stays where it is). */
 interface Slot {
   pane: string;
   index?: number;
@@ -70,30 +71,23 @@ interface Slot {
 /** Where (x, y) is: a tab row (opens in that island), a document's edge
  *  (split, by a file's narrow bands) or its body; null off the documents.
  *  `held`: the place aimed at until now. `slot`: where in which row a tab
- *  opening there would stand, when the island has a row. `own`: the tab
- *  the file is already open in, not counted among the row's others. */
+ *  opening there would stand, when the island has a row. */
 function placeAt(
   x: number,
   y: number,
   geometry: DropGeometry,
   held: DropTarget | null,
-  own: string,
 ): {
   place: DropPlace;
   target: DropTarget;
   slot: Slot | null;
 } | null {
-  const bar = barDropAt(x, y, own, geometry);
+  const bar = barDropAt(x, y, "", geometry);
   const front = bar && shownIsland(bar.pane)?.front;
   if (bar && front)
     return {
       place: "bar",
-      target: {
-        zone: "center",
-        tabId: front,
-        rect: bar.rect,
-        index: bar.index,
-      },
+      target: { zone: "center", tabId: front, rect: bar.rect },
       slot: { pane: bar.pane, index: bar.index },
     };
   const target = dropTargetAt(x, y, geometry, "file", held);
@@ -145,7 +139,7 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
     geometry ??= dropGeometry();
     const lead = files.find((file) => !file.isDir);
     const openTab = (lead && wiring.tabOf(lead.path)) ?? "";
-    let at = placeAt(x, y, geometry, aimed, openTab);
+    let at = placeAt(x, y, geometry, aimed);
     clearTimeout(resting);
     if (at?.place === "edge" && !inside) {
       const { target } = at;
@@ -305,17 +299,27 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
       const target = opening.length
         ? (arrival.take(x, y, now.target) ?? now.target)
         : (arrival.clear(), now.target);
-      // One after another: the tabs keep the order dropped, each after the
-      // one before in a row, and only the first may take an untouched
-      // draft's place.
+      // One after another, only the first taking an untouched draft's
+      // place. Onto a row, the last first, each right after the same tab,
+      // so they stand in the order dropped where the slot was shown
+      // (drop-slot.ts), whichever were open already and where.
+      const { slot } = now;
       const open = async (planned: Planned[]) => {
-        for (const [i, { file }] of planned.entries()) {
-          const at =
-            target.index === undefined
-              ? target
-              : { ...target, index: target.index + i };
-          await wiring.open(file.path, at, i === 0, !!file.fromSystem);
+        const row = slot && paneById(windowLayout().root, slot.pane)?.tabs;
+        if (slot?.index === undefined || !row) {
+          for (const [i, { file }] of planned.entries())
+            await wiring.open(file.path, target, i === 0, !!file.fromSystem);
+          return;
         }
+        const moving = planned.flatMap((p) => wiring.tabOf(p.file.path) ?? []);
+        const after = anchorAt(row, slot.index, moving);
+        for (const [i, { file }] of [...planned.entries()].reverse())
+          await wiring.open(
+            file.path,
+            { ...target, after },
+            i === 0,
+            !!file.fromSystem,
+          );
       };
       for (const { file } of of("folder")) wiring.openFolder(file.path);
       if (!going.length) {

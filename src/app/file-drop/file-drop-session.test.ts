@@ -29,7 +29,9 @@ vi.mock("../../engine/layout/drop-zones", () => ({
 vi.mock("../../engine/layout/store", () => ({
   paneOf: () => "p1",
   shownIsland: () => ({ front: "t1" }),
-  windowLayout: () => ({}),
+  windowLayout: () => ({
+    root: { kind: "pane", id: "p1", tabs: ["t1", "t2", "t3"], front: "t1" },
+  }),
 }));
 const split = vi.hoisted(() => ({
   shown: [] as string[],
@@ -184,6 +186,33 @@ describe("a note dragged onto the documents", () => {
     expect(split.seated).toEqual([]);
     expect(split.faded.at(-1)).toEqual(["t2"]);
     drop.leave();
+  });
+
+  it("several let go on a row: the last first, each right after the tab before the slot, an open one among them leaving its place", async () => {
+    const opened: [string, unknown][] = [];
+    const drop = fileDropOnDocuments({
+      open: (path, target) => {
+        opened.push([path, (target as { after?: unknown }).after]);
+        return Promise.resolve();
+      },
+      openFolder: () => {},
+      // t1 (before the slot) is b.md's: it moves, so the anchor is none.
+      tabOf: (path) => (path === "/d/b.md" ? "t1" : null),
+      linkRoot: () => null,
+      hints: () => ({ image: "", link: "" }),
+      failed: () => {},
+    });
+    const files = ["/d/a.md", "/d/b.md", "/d/c.md"].map((path) => ({
+      path,
+      isDir: false,
+    }));
+    drop.drop(files, 100, -10, false);
+    await vi.waitFor(() => expect(opened).toHaveLength(3));
+    expect(opened).toEqual([
+      ["/d/c.md", null],
+      ["/d/b.md", null],
+      ["/d/a.md", null],
+    ]);
   });
 
   it("already open, its own tab is shown at the slot, never a second one", () => {
