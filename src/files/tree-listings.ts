@@ -58,15 +58,11 @@ function keptEntries(
   return changed ? kept : was;
 }
 
-const eachAlone: Lister = (paths, each) =>
-  Promise.all(
-    paths.map((path) =>
-      fs.listDir(path).then(
-        (entries) => each(path, { entries }),
-        (error: unknown) => each(path, { error }),
-      ),
-    ),
-  ).then(() => {});
+/** Through the backend, every folder of a batch in one call. */
+const together: Lister = (paths, each) =>
+  fs.listDirs(paths, ({ path, entries, error }) =>
+    each(path, entries ? { entries } : { error: error ?? "" }),
+  );
 
 export class TreeListings {
   private readonly listings = new Map<string, Listing>();
@@ -78,7 +74,7 @@ export class TreeListings {
   private readonly open = new Map<string, Set<string>>();
   private readonly scrolls = new Map<string, number>();
 
-  constructor(private readonly lister: Lister = eachAlone) {}
+  constructor(private readonly lister: Lister = together) {}
 
   get = (path: string): Listing | undefined => this.listings.get(path);
 
@@ -135,7 +131,7 @@ export class TreeListings {
       tokens.set(path, token);
       this.flying.set(path, token);
     }
-    await this.lister([...batch.keys()], (path, result) => {
+    const answer = (path: string, result: ListResult) => {
       const token = tokens.get(path);
       if (!token || this.flying.get(path) !== token) return;
       this.flying.delete(path);
@@ -156,7 +152,13 @@ export class TreeListings {
       );
       this.evict();
       for (const listener of [...(this.listeners.get(path) ?? [])]) listener();
-    });
+    };
+    try {
+      await this.lister([...batch.keys()], answer);
+    } catch (error) {
+      // The call itself failed: each folder still waiting says so.
+      for (const path of tokens.keys()) answer(path, { error });
+    }
   }
 
   /** Down to KEPT listings beyond those a row shows, the oldest first. */

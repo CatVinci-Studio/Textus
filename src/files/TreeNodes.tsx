@@ -12,7 +12,7 @@ import {
 } from "react";
 import { type DirEntryInfo } from "../platform/bindings/files";
 import { useSettings } from "../prefs/SettingsContext";
-import { isInside, onTheWay } from "../utils/path";
+import { isInside, onTheWay, parentDir } from "../utils/path";
 import { isDocumentName } from "./document-name";
 import {
   folderDocumentAround,
@@ -44,6 +44,26 @@ interface DirNodeProps {
   hidden?: boolean;
   activePath: string | null;
   onFileSelect: (path: string, how?: FileOpenHow) => void;
+}
+
+/** What a folder's listing is read for: read again when it changes. */
+const listingKey = (tree: TreeShared, path: string) =>
+  `${tree.session}:${tree.versions[path] ?? 0}:${tree.stale[path] ?? 0}:${tree.refreshed}`;
+
+/** The folders below `root` that will be open: those remembered, and those
+ *  on the way down to the open document or a folder asked to be shown. */
+function foldersToOpen(
+  root: string,
+  remembered: ReadonlySet<string>,
+  activePath: string | null,
+  reveal: string | null,
+): Set<string> {
+  const dirs = new Set(remembered);
+  const shown = [activePath && parentDir(activePath), reveal];
+  for (const from of shown)
+    for (let dir = from; dir && isInside(dir, root); dir = parentDir(dir))
+      dirs.add(dir);
+  return dirs;
 }
 
 /** Newest first; one the system gave no date for goes last. */
@@ -151,8 +171,7 @@ export const DirNode = memo(function DirNode({
   onFileSelect,
 }: DirNodeProps) {
   const tree = useTree();
-  const version = tree.versions[path] ?? 0;
-  const listing = `${tree.session}:${version}:${tree.stale[path] ?? 0}:${tree.refreshed}`;
+  const listing = listingKey(tree, path);
   const [open, setOpen, drafting] = useFolderOpen(
     tree,
     path,
@@ -168,6 +187,15 @@ export const DirNode = memo(function DirNode({
     if (open) treeListings.want(path, listing);
     else treeListings.fold(path);
   }, [open, listing, path]);
+  // The folders that will open below are asked for with the root, not one
+  // level after another as each folder's rows come.
+  const { session, openMemory, reveal } = tree;
+  useEffect(() => {
+    if (depth > 0) return;
+    for (const dir of foldersToOpen(path, openMemory, activePath, reveal))
+      treeListings.want(dir, listingKey(tree, dir));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as the tree shows, or the way down changes
+  }, [depth, path, session, openMemory, activePath, reveal]);
   const sorted = useShownEntries(loaded?.entries ?? null, tree);
 
   // Rows that must be drawn: the open document's, and the way to it.

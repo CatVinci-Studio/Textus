@@ -8,7 +8,9 @@ import type { DirEntryInfo } from "../platform/bindings/files";
 const LATENCY = 300;
 const disk = vi.hoisted(() => ({
   folders: new Map<string, string[]>(),
+  /** Calls to the backend, and folders asked for in them. */
   calls: 0,
+  folders_asked: 0,
 }));
 function entriesOf(path: string): DirEntryInfo[] {
   const names = disk.folders.get(path);
@@ -34,9 +36,24 @@ const later = <T,>(make: () => T) =>
   );
 vi.mock("../platform/ipc", () => ({
   fs: {
-    listDir: (path: string) => {
+    listDirs: (
+      paths: string[],
+      each: (listing: {
+        path: string;
+        entries?: DirEntryInfo[];
+        error?: string;
+      }) => void,
+    ) => {
       disk.calls++;
-      return later(() => entriesOf(path));
+      disk.folders_asked += paths.length;
+      return Promise.all(
+        paths.map((path) =>
+          later(() => entriesOf(path)).then(
+            (entries) => each({ path, entries }),
+            (err: Error) => each({ path, error: err.message }),
+          ),
+        ),
+      );
     },
   },
 }));
@@ -53,6 +70,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   disk.folders.clear();
   disk.calls = 0;
+  disk.folders_asked = 0;
 });
 afterEach(() => {
   cleanup();
@@ -148,18 +166,25 @@ it("a tree closed and opened again draws its open folders at once, and reads the
 
   // Changed on disk while the tree was away.
   disk.folders.set("/r/a/b/c/d", ["doc.md", "new.md"]);
+  const coldCalls = disk.calls;
   disk.calls = 0;
+  disk.folders_asked = 0;
   const again = render(<Tree activePath={doc} />);
   const drawnAtOnce = rowShown(again.container, doc);
   await wait(0);
-  const asked = disk.calls;
+  const asked = disk.folders_asked;
+  const calls = disk.calls;
   const fresh = await msUntilShown(again.container, "/r/a/b/c/d/new.md");
   console.info(
     `5 open folders on a 300 ms drive: first open ${cold} ms; reopen drawn at once: ${drawnAtOnce}, read again in ${fresh} ms`,
   );
+  // The way down to the document asked for with the root, in one call.
+  expect(cold).toBeLessThanOrEqual(LATENCY);
+  expect(coldCalls).toBe(1);
   expect(drawnAtOnce).toBe(true);
   // Every open folder asked for at once, not one level after another.
   expect(asked).toBe(5);
+  expect(calls).toBe(1);
   expect(fresh).toBeLessThanOrEqual(LATENCY);
 });
 
