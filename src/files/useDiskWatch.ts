@@ -65,10 +65,11 @@ export function useDiskWatch(
   /** Some open folder is on this machine's file system, not a far one. */
   const near = useRef(false);
   useEffect(() => {
-    // Every open folder read again: an ignore file above them may have
-    // changed too, which nothing watches.
-    const readAll = () => {
-      treeListings.recheck();
+    // Every open folder read again; on coming to the front or losing
+    // track, the ignore files above them too, which nothing watches (not
+    // on the timed round: a few dozen stats on a share every ten seconds).
+    const readAll = (recheck = true) => {
+      if (recheck) treeListings.recheck();
       setCount((n) => n + 1);
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -101,7 +102,7 @@ export function useDiskWatch(
     const poll = setInterval(() => {
       if (isMobileApp || live.current || !near.current) return;
       if (document.visibilityState === "visible" && document.hasFocus())
-        readAll();
+        readAll(false);
     }, UNWATCHED_EVERY_MS);
     const stopEvents = unlistenAll(
       listenToThisWindow<DirsChanged>("tree-dirs-changed", ({ payload }) => {
