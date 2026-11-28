@@ -112,18 +112,21 @@ export function incomingSlots(
 }
 
 /**
- * A tab `w` wide standing at `at` among the others (clamped to the row):
- * every slot in the row's order, it included, and its own.
+ * Tabs `ws` wide standing side by side at `at` among the others (clamped
+ * to the row): every slot in the row's order, theirs included, and theirs.
  */
 export function seatedSlots(
   widths: readonly number[],
-  w: number,
+  ws: readonly number[],
   at: number,
   gap: number,
-): { slots: Slot[]; at: number; incoming: Slot } {
+): { slots: Slot[]; at: number; incoming: Slot[] } {
   const i = Math.max(0, Math.min(widths.length, at));
-  const slots = stripSlots([...widths.slice(0, i), w, ...widths.slice(i)], gap);
-  return { slots, at: i, incoming: slots[i]! };
+  const slots = stripSlots(
+    [...widths.slice(0, i), ...ws, ...widths.slice(i)],
+    gap,
+  );
+  return { slots, at: i, incoming: slots.slice(i, i + ws.length) };
 }
 
 /**

@@ -159,12 +159,31 @@ export function arrivalPreview() {
     style ??= transientStyle();
     style.textContent = rules.join("\n");
   };
+  let faded: HTMLStyleElement | null = null;
   const clear = () => {
     shown = null;
     mark(null);
+    fade([]);
     previewSplit(null);
   };
+  /** Tabs of the window a drop moves while rooms stand for them: faded
+   *  where they are, as a pulled tab's place before it leaves. */
+  const fade = (tabIds: readonly string[]) => {
+    const text = tabIds
+      .map((id) => `.tab-pill[data-tab="${CSS.escape(id)}"] { opacity: 0.4; }`)
+      .join("\n");
+    if (!text) {
+      faded?.remove();
+      faded = null;
+      return;
+    }
+    faded ??= transientStyle();
+    if (faded.textContent !== text) faded.textContent = text;
+  };
   return {
+    fade,
+    /** Whether the islands show a layout made for the drag. */
+    previewing: () => shown !== null,
     /** Where a drop at (x, y) lands, shown; null off the documents. `at`:
      *  the place already found there (a tab row's island). */
     show(x: number, y: number, at?: DropTarget | null): DropTarget | null {
