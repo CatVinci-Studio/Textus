@@ -7,3 +7,5 @@
 - Folding a heading in the document slides the text below up into its place, and unfolding brings the section back in under the heading, instead of the page jumping. Folding a diagram or an embedded note to its one line slides what follows the same way.
 - On macOS, clicking a heading in the outline now glides the page to it, instead of leaping past it and sliding back.
 - The tour fades in over the window, as a dialog does, and the ring around what a step points at fades in where it appears.
+- When Textus AI's suggestions appear in the margin, the text slides over once to make room, instead of narrowing, sliding, flickering back and settling again (seen with scroll bars set to always show).
+- Opening Settings or the sidebar keeps the tabs where they were and slides them along, instead of first jumping left. Zen Mode slides the page down to its place and back, instead of jumping 40 pixels.
