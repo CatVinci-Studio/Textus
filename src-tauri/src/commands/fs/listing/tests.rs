@@ -49,9 +49,14 @@ async fn several_folders_are_listed_in_one_call_each_answer_on_its_own() {
         Ok(())
     });
     let path = |d: &str| dir.path().join(d).to_string_lossy().to_string();
-    list_dirs(vec![path("a"), path("b"), path("gone")], false, channel)
-        .await
-        .unwrap();
+    list_dirs(
+        vec![path("a"), path("b"), path("gone")],
+        false,
+        false,
+        channel,
+    )
+    .await
+    .unwrap();
     let mut got: Vec<serde_json::Value> = got
         .lock()
         .unwrap()
@@ -83,7 +88,8 @@ fn deep_tree(root: &Path, files: usize) -> std::path::PathBuf {
 
 #[test]
 fn a_listing_reads_its_folder_once_and_stats_no_entry_unless_asked_for_times() {
-    use crate::walk::io::{counted, Counts};
+    use crate::walk::io::{counted, one_at_a_time, Counts};
+    let _alone = one_at_a_time();
     let dir = tempfile::tempdir().unwrap();
     let deep = deep_tree(dir.path(), 200);
     let first = counted(dir.path(), || {
@@ -123,7 +129,8 @@ fn a_listing_reads_its_folder_once_and_stats_no_entry_unless_asked_for_times() {
 
 #[test]
 fn twelve_open_folders_four_deep_cost_twelve_folder_reads() {
-    use crate::walk::io::counted;
+    use crate::walk::io::{counted, one_at_a_time};
+    let _alone = one_at_a_time();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("root");
     let mut open = vec![root.clone()];

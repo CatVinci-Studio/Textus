@@ -127,3 +127,54 @@ test("a new folder is named in place, and a taken name is said there", async ({
   await page.keyboard.press("Enter");
   await expect.poll(() => files(page)).toContain("/proj/notes 2/.keep");
 });
+
+/** A folder of 300 documents, more than the tree mounts at once. */
+const bigFolder = () =>
+  Object.fromEntries(
+    Array.from({ length: 300 }, (_, i) => [
+      `/proj/big/n${String(i).padStart(4, "0")}.md`,
+      `# ${i}\n`,
+    ]),
+  );
+const focusedPath = (page: Page) =>
+  page.evaluate(() => (document.activeElement as HTMLElement).dataset.path);
+
+test("the keys walk a big folder past the rows it mounts: arrows, End, Home and typing a name", async ({
+  page,
+}) => {
+  await openFolder(page, bigFolder());
+  await treeRowAt(page, "/proj/big").click();
+  await treeRowAt(page, "/proj/big/n0000.md").click();
+  for (let i = 0; i < 70; i++) await page.keyboard.press("ArrowDown");
+  expect(await focusedPath(page)).toBe("/proj/big/n0070.md");
+  await expect(treeRowAt(page, "/proj/big/n0070.md")).toBeInViewport();
+  await page.keyboard.press("End");
+  expect(await focusedPath(page)).toBe("/proj/beta.md");
+  await page.keyboard.press("Home");
+  expect(await focusedPath(page)).toBe("/proj/big");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.type("n0250");
+  expect(await focusedPath(page)).toBe("/proj/big/n0250.md");
+  await expect(treeRowAt(page, "/proj/big/n0250.md")).toBeInViewport();
+});
+
+test("the open document's row is drawn in a big folder opened again, without the rows before it", async ({
+  page,
+}) => {
+  await openFolder(page, bigFolder());
+  await treeRowAt(page, "/proj/big").click();
+  await treeRowAt(page, "/proj/big/n0000.md").click();
+  await page.keyboard.type("n0250");
+  await page.keyboard.press(MAC ? "Meta+ArrowDown" : "Enter");
+  await expect(treeRowAt(page, "/proj/big/n0250.md")).toHaveClass(
+    /tree-row-active/,
+  );
+  // Folded and opened again: the window starts at the top, and the open
+  // document's row is there too.
+  await treeRowAt(page, "/proj/big").click();
+  await treeRowAt(page, "/proj/big").click();
+  await expect(treeRowAt(page, "/proj/big/n0250.md")).toHaveClass(
+    /tree-row-active/,
+  );
+  await expect(treeRowAt(page, "/proj/big/n0150.md")).toHaveCount(0);
+});

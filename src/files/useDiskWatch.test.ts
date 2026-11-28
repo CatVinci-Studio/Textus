@@ -12,6 +12,7 @@ vi.mock("../platform/events", () => ({
 }));
 
 const { OpenFolders, useDiskWatch } = await import("./useDiskWatch");
+const { treeListings } = await import("./tree-listings");
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -35,7 +36,12 @@ async function rereadsOver(ms: number) {
 
 it("open folders on a network drive, which nothing watches, are read again every ten seconds in front", async () => {
   watch.ok = false;
+  const recheck = vi.spyOn(treeListings, "recheck");
   expect(await rereadsOver(30_000)).toBe(3);
+  // The ignore files above are looked at again on focus, not on the round.
+  expect(recheck).not.toHaveBeenCalled();
+  window.dispatchEvent(new Event("focus"));
+  expect(recheck).toHaveBeenCalledTimes(1);
 });
 
 it("watched folders are never read again on a timer", async () => {

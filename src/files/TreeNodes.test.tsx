@@ -40,7 +40,7 @@ vi.mock("../platform/ipc", () => ({
   fs: {
     listDirs: (
       paths: string[],
-      times: boolean,
+      how: { times: boolean },
       each: (listing: {
         path: string;
         entries?: DirEntryInfo[];
@@ -48,7 +48,7 @@ vi.mock("../platform/ipc", () => ({
       }) => void,
     ) => {
       disk.calls++;
-      if (times) disk.timed++;
+      if (how.times) disk.timed++;
       disk.folders_asked += paths.length;
       return Promise.all(
         paths.map((path) =>
@@ -80,6 +80,7 @@ const { DirNode } = await import("./TreeNodes");
 const { TreeContext, TreeRowActionsContext } = await import("./tree-shared");
 const { OpenFolders } = await import("./useDiskWatch");
 const { treeListings } = await import("./tree-listings");
+const { ROWS_AT_ONCE } = await import("./TreeRowsInSight");
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -263,7 +264,8 @@ it("a big folder mounts only the rows it shows; a tab switch draws only the rows
   const view = render(<Tree root="/big" />);
   await wait(LATENCY);
   const mounted = drawn.rows;
-  expect(mounted).toBeLessThanOrEqual(200);
+  // About two screens, however big the folder.
+  expect(mounted).toBeLessThanOrEqual(ROWS_AT_ONCE);
 
   drawn.rows = 0;
   view.rerender(<Tree root="/big" activePath="/big/第1章.md" />);

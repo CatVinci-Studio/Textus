@@ -38,9 +38,17 @@ export const commands = {
 	 *  Lists each of `paths` at once, each answer sent to `on_listing` as it
 	 *  comes: a slow folder holds back only itself. `times`: with each entry's
 	 *  modification time, which costs a stat per entry outside Windows; the
-	 *  tree asks for them only to sort by date.
+	 *  tree asks for them only to sort by date. `recheck`: the ignore files of
+	 *  the folders above looked at again (the tree reading every folder on
+	 *  coming to the front), however lately they were.
 	 */
-	list_dirs: (paths: string[], times: boolean, onListing: Channel<DirListing_Deserialize>) => __TAURI_INVOKE<null>("list_dirs", { paths, times, onListing }),
+	list_dirs: (paths: string[], times: boolean, recheck: boolean, onListing: Channel<DirListing_Deserialize>) => __TAURI_INVOKE<null>("list_dirs", { paths, times, recheck, onListing }),
+	/**
+	 *  Whether `path` is on a network drive, for the documents open from one:
+	 *  their outside changes are checked less often. Off the async runtime, as
+	 *  asking can wait on the share.
+	 */
+	on_network_drive: (path: string) => __TAURI_INVOKE<boolean>("on_network_drive", { path }),
 	/**
 	 *  Millisecond mtime of a file, or None if it doesn't exist; the frontend
 	 *  compares it to detect external modifications.

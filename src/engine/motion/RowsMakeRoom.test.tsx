@@ -48,11 +48,16 @@ afterEach(() => {
   moves.length = 0;
 });
 
-function List({ open }: { open: boolean }) {
+function List({ open, quiet }: { open: boolean; quiet?: boolean }) {
   const root = useRef<HTMLUListElement>(null);
   return (
     <ul ref={root}>
-      <RowsMakeRoom watch={open} root={() => root.current} rows="li" />
+      <RowsMakeRoom
+        watch={open}
+        root={() => root.current}
+        rows="li"
+        quiet={quiet}
+      />
       <li>folder</li>
       {open && <li>inside a</li>}
       {open && <li>inside b</li>}
@@ -65,6 +70,13 @@ const moveOf = (text: string) =>
   moves.find((m) => m.el.textContent === text)?.frames[0];
 
 describe("RowsMakeRoom", () => {
+  it("more than a screenful moving, it all shows at once", async () => {
+    const { rerender } = render(<List open={false} quiet />);
+    rerender(<List open quiet />);
+    await act(async () => {});
+    expect(moves).toEqual([]);
+  });
+
   it("opened, the rows below glide down from where they were and the new rows come in", async () => {
     const { rerender } = render(<List open={false} />);
     rerender(<List open />);

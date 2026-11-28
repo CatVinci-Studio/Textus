@@ -417,6 +417,7 @@ fn the_lookups_of_many_embeds_at_once_walk_the_vault_once() {
         fs::write(dir.path().join(sub).join("x.png"), b"x").unwrap();
     }
     let root = dir.path().to_path_buf();
+    let _alone = crate::walk::io::one_at_a_time();
     let reads = crate::walk::io::counted(dir.path(), || {
         std::thread::scope(|scope| {
             for _ in 0..8 {

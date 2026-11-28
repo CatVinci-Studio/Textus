@@ -48,17 +48,42 @@ pub(crate) fn is_network(path: &Path) -> bool {
     statfs(path).is_some_and(|fs| NETWORK_MAGIC.contains(&(fs.f_type as i64)))
 }
 
-/// A UNC path (`\\server\share`); a drive letter mapped to a share is not
-/// told apart here.
+/// A UNC path (`\\server\share`), or a drive letter Windows says is a
+/// network drive (a mapped share).
 #[cfg(windows)]
 pub(crate) fn is_network(path: &Path) -> bool {
     let text = path.to_string_lossy();
-    (text.starts_with(r"\\") && !text.starts_with(r"\\?\")) || text.starts_with(r"\\?\UNC\")
+    let text = text.strip_prefix(r"\\?\").unwrap_or(&text);
+    if text.starts_with(r"\\") || text.starts_with(r"UNC\") {
+        return true;
+    }
+    let mut letters = text.chars();
+    match (letters.next(), letters.next()) {
+        (Some(letter), Some(':')) if letter.is_ascii_alphabetic() => {
+            use windows::core::HSTRING;
+            use windows::Win32::Storage::FileSystem::GetDriveTypeW;
+            const DRIVE_REMOTE: u32 = 4;
+            let root = HSTRING::from(format!("{letter}:\\"));
+            unsafe { GetDriveTypeW(&root) == DRIVE_REMOTE }
+        }
+        _ => false,
+    }
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 pub(crate) fn is_network(_path: &Path) -> bool {
     false
+}
+
+/// Whether `path` is on a network drive, for the documents open from one:
+/// their outside changes are checked less often. Off the async runtime, as
+/// asking can wait on the share.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn on_network_drive(path: String) -> bool {
+    tauri::async_runtime::spawn_blocking(move || is_network(Path::new(&path)))
+        .await
+        .unwrap_or(false)
 }
 
 #[cfg(test)]
