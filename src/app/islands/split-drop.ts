@@ -7,7 +7,12 @@ import {
   placeOnArrival,
   withRoom,
 } from "../../engine/layout/store";
-import { moveTab, splitOff, type SplitLayout } from "../../engine/layout/ops";
+import {
+  joined,
+  moveTab,
+  splitOff,
+  type SplitLayout,
+} from "../../engine/layout/ops";
 import { paneById, paneWithTab } from "../../engine/layout/tree";
 import {
   dropGeometry,
@@ -51,8 +56,14 @@ export function dropPlan(
   const pane = paneOf(now, target.tabId);
   if (pane === null) return none;
   const others = paneById(now.root, pane)?.tabs.some((id) => id !== tabId);
+  // Onto its row, at the slot it was let go at; elsewhere in the island,
+  // at the row's end, a tab already there staying put.
   const join =
-    pane === paneOf(now, tabId) ? undefined : moveTab(now, tabId, pane);
+    target.index !== undefined
+      ? moveTab(now, tabId, pane, target.index)
+      : pane === paneOf(now, tabId)
+        ? undefined
+        : moveTab(now, tabId, pane);
   if (target.zone === "center") return { next: join, noRoom: false };
   // An island's only tab dropped on its own edge stays where it is.
   if (!others) return none;
@@ -137,9 +148,10 @@ export function arrivalPreview() {
   let geometry: DropGeometry | null = null;
   let shown: string | null = null;
   let style: HTMLStyleElement | null = null;
-  const mark = (layout: SplitLayout | null) => {
-    const { rules } = roomMarks(layout, ARRIVING);
-    if (!rules.length) {
+  const mark = (layout: SplitLayout | null, tabId = ARRIVING) => {
+    const { rules, row } = roomMarks(layout, tabId);
+    // A tab of the window marks only its slot in a row, never a room.
+    if (!rules.length || (tabId !== ARRIVING && row === undefined)) {
       style?.remove();
       style = null;
       return;
@@ -169,6 +181,20 @@ export function arrivalPreview() {
       mark(layout);
       previewSplit(layout);
       return target;
+    },
+    /** Tab `tabId`, already open, shown where a drop lands it in island
+     *  `pane`'s row: at `index`, or (none) at the row's end - where it is,
+     *  in that row already. Its slot an outline, as a pulled tab's. */
+    seat(tabId: string, pane: string, index?: number) {
+      const key = `seat:${tabId}:${pane}:${index}`;
+      if (key === shown) return;
+      shown = key;
+      const now = windowLayout();
+      const end = paneById(now.root, pane)?.tabs.length ?? 0;
+      const stays = index === undefined && paneOf(now, tabId) === pane;
+      const layout = stays ? null : joined(now, tabId, pane, index ?? end);
+      mark(layout ?? now, tabId);
+      previewSplit(layout);
     },
     /** Nothing shown; the layout the drag found kept for a drop that
      *  follows at once. */

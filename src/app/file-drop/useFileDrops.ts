@@ -14,6 +14,8 @@ import { watchFilesFromApps } from "../files-from-apps";
 import { isFolder } from "../window-file-events";
 import type { OpenOptions } from "../useFileOpening";
 import { fileDropOnDocuments } from "./file-drop-session";
+import { windowTabs } from "../../engine/layout/store";
+import type { DocTab } from "../../document/doc-tabs";
 import { watchSystemDrags, type DragHeld } from "./finder-drag";
 import { treeFileDrop, type RowsBack } from "../../files/tree-file-drop";
 
@@ -65,6 +67,11 @@ export function useFileDrops(input: FileDropInput): void {
               : openPathInTab(path, { drop }),
           ),
         openFolder,
+        // As File › Open finds a file already open (useFileOpening).
+        tabOf: (path) =>
+          windowTabs<DocTab>().find(
+            (tab) => tab.path === path || tab.importedFrom === path,
+          )?.id ?? null,
         linkRoot: () => folder,
         hints: () => ({
           image: t.fileDropInsertImage,
