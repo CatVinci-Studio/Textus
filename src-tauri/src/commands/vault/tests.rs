@@ -1,5 +1,6 @@
 use super::*;
 use std::fs;
+use std::time::Instant;
 
 /// A throwaway folder under the system temp dir, removed when dropped.
 struct Scratch(PathBuf);
@@ -379,6 +380,7 @@ fn only_the_most_recently_used_vaults_stay_cached() {
         built: Instant::now(),
         files: Arc::new(Vec::new()),
         cut: false,
+        network: false,
     };
     let mut cache = Vec::new();
     for name in ["a", "b", "c", "d"] {
@@ -405,4 +407,23 @@ fn an_index_says_when_it_stopped_before_the_vaults_end() {
     let (some, cut) = index_vault_within(dir.path(), 2, 100);
     assert!(some.len() == 2 && cut);
     assert!(index_vault_within(dir.path(), 10, 2).1);
+}
+
+#[test]
+fn the_lookups_of_many_embeds_at_once_walk_the_vault_once() {
+    let dir = tempfile::tempdir().unwrap();
+    for sub in ["a", "b", "c/d"] {
+        fs::create_dir_all(dir.path().join(sub)).unwrap();
+        fs::write(dir.path().join(sub).join("x.png"), b"x").unwrap();
+    }
+    let root = dir.path().to_path_buf();
+    let reads = crate::walk::io::counted(dir.path(), || {
+        std::thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| cached_index(&root, false));
+            }
+        });
+    });
+    // The root, a, b, c and c/d: each folder read once, not eight times.
+    assert_eq!(reads.dir_reads, 5);
 }
