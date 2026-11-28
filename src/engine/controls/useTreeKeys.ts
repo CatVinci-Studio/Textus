@@ -175,7 +175,15 @@ export function useTreeKeys<T extends HTMLElement>() {
         e.preventDefault();
         // One letter pressed again steps through the rows it starts.
         const same = [...text].every((c) => c === text[0]);
-        rowNamed(items, at, same ? text[0]! : text)?.focus();
+        const wanted = same ? text[0]! : text;
+        // Not among the rows mounted: a big folder's held back ones too.
+        let found = rowNamed(items, at, wanted);
+        if (!found && root.querySelector(MORE)) {
+          drawHeldRows(root);
+          const all = visibleItems(root);
+          found = rowNamed(all, all.indexOf(item), wanted);
+        }
+        found?.focus();
         return;
       }
       switch (e.key) {

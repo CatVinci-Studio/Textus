@@ -31,20 +31,26 @@ export function RowsMakeRoom({
   watch,
   root,
   rows,
+  quiet = false,
 }: {
   watch: unknown;
   root: () => Element | null;
   /** What a row is, inside `root`. */
   rows: string;
+  /** More than a screenful moves: shown at once, as a glide that long only
+   *  costs frames. */
+  quiet?: boolean;
 }) {
   const last = useRef(watch);
+  const still = useRef(quiet);
   useEffect(() => {
     last.current = watch;
+    still.current = quiet;
   });
   return (
     <FlipOnChange
       watch={watch}
-      still={() => last.current === null}
+      still={() => last.current === null || still.current}
       targets={() => rowsInSight(root(), rows)}
       duration="--dur-base"
       easing="--ease-out"

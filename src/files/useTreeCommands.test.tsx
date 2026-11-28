@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DirEntryInfo } from "../platform/bindings/files";
-import { TreeRowsInSight } from "./TreeRowsInSight";
+import { ROWS_AT_ONCE, TreeRowsInSight } from "./TreeRowsInSight";
 import { TreeSelection, type TreeRow } from "./tree-selection";
 import { useTreeCommands } from "./useTreeCommands";
 import { FOCUSED_EDIT_EVENT } from "../utils/events";
@@ -163,9 +163,9 @@ it("a Shift-click's range takes a big folder's rows that were not drawn yet", as
   const { container } = render(<Tree />);
   const at = (path: string) =>
     container.querySelector<HTMLElement>(`[data-path="${path}"]`)!;
-  fireEvent.click(at("/a/f100.md"));
+  fireEvent.click(at("/a/f40.md"));
   fireEvent.click(at("/b/f1.md"), { shiftKey: true });
-  expect(picked!.picked).toHaveLength(150 + 2);
+  expect(picked!.picked).toHaveLength(250 - 40 + 2);
 });
 
 it("Ctrl+X, C and V cut, copy and paste elsewhere; ⌘D (Ctrl+D) duplicates", () => {
@@ -216,8 +216,9 @@ it("⌘← (Ctrl+←) collapses every folder, the keyboard kept on the top row t
   act(() => at("/b/f2.md").focus());
   fireEvent.keyDown(at("/b/f2.md"), { key: "ArrowLeft", ctrlKey: true });
   expect(did).toEqual(["collapse all"]);
-  expect(document.activeElement).toBe(at("/a/f199.md"));
+  const lastDrawn = `/a/f${ROWS_AT_ONCE - 1}.md`;
+  expect(document.activeElement).toBe(at(lastDrawn));
   os.mac = true;
-  fireEvent.keyDown(at("/a/f199.md"), { key: "ArrowLeft", metaKey: true });
+  fireEvent.keyDown(at(lastDrawn), { key: "ArrowLeft", metaKey: true });
   expect(did).toEqual(["collapse all", "collapse all"]);
 });

@@ -32,6 +32,9 @@ import type { FileOpenHow } from "./tree-shared";
 
 /** How long something dragged rests on a folded folder before it opens. */
 const OPEN_UNDER_DRAG_MS = 500;
+/** About a screen of rows: a folder of more opens and folds without the
+ *  rows gliding. */
+const SCREENFUL = 40;
 /** How many levels of folders stay at the top while their rows scroll by. */
 const STICKY_LEVELS = 5;
 
@@ -201,6 +204,7 @@ export const DirNode = memo(function DirNode({
         watch={shape}
         root={() => node.current?.closest('[role="tree"]') ?? null}
         rows=".tree-row"
+        quiet={(sorted?.length ?? 0) > SCREENFUL}
       />
       {depth > 0 && (
         // Scrolled into, the folder's row stays at the top under its own
@@ -258,7 +262,9 @@ export const DirNode = memo(function DirNode({
           <TreeRowsInSight
             dir={path}
             entries={sorted}
-            needed={(entry) => onWay(entry.path)}
+            needed={(entry) =>
+              onWay(entry.path) || tree.openMemory.has(entry.path)
+            }
             row={(entry) =>
               entry.is_dir && !folderDocumentOf(entry.name) ? (
                 <DirNode
