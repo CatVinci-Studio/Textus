@@ -12,3 +12,4 @@
 - The tour fades out when it ends or you skip it, as it fades in.
 - Opening the replace row in the find bar now grows the bar down smoothly and closes it the same way; the bar keeps one width, so the search field no longer shifts sideways on macOS.
 - After you go to a heading from the outline, the page stays put: an inline completion is no longer offered there (pushing the text down a line a moment later) until you type or move the caret yourself.
+- The AI chat's input box grows and shrinks line by line with a short glide, instead of its top edge jumping as you type or delete a line.
