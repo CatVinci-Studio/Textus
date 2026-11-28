@@ -41,6 +41,12 @@ export interface TreeShared {
   refreshed: number;
   /** Where each open folder says so, for the disk watch to follow. */
   openFolders: OpenFolders;
+  /** The folders open below the root, remembered while the tree is not
+   *  shown (tree-listings.ts). */
+  openMemory: Set<string>;
+  /** A new one each time the tree is shown or Refreshed: every listing is
+   *  read again, as nothing watched the folders meanwhile. */
+  session: string;
   /** A new one at each Collapse All, every folder below the root folding:
    *  the folders' `versions` then, below which a folder drawn later
    *  stays folded. */

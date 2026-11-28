@@ -455,3 +455,17 @@ body.tree-drag-copy .tree-drag-ghost::before {
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
+
+/* A folder that couldn't be read again: why, a way to try again, and what
+   was read before, dimmed as the cut rows are. */
+.tree-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.tree-stale > .tree-row,
+.tree-stale > .dir-node {
+  opacity: 0.5;
+}

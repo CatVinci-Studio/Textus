@@ -44,6 +44,10 @@ struct WindowWatch {
     known: Known,
     /// What the system watches, and how.
     watched: HashMap<PathBuf, RecursiveMode>,
+    /// Each folder the tree gave, as the system reports it, or on a network
+    /// drive: looked up once, as on a slow share each lookup is several round
+    /// trips and the tree sends every open folder at each fold.
+    seen: HashMap<String, Place>,
 }
 
 /// Each window's watch, and the newest call each window made, by label.
@@ -219,26 +223,43 @@ fn watcher(
         watcher,
         known,
         watched: HashMap::new(),
+        seen: HashMap::new(),
     })
 }
 
 /// Watches `dirs`, the folders open in this window's tree, in place of what
 /// it watched before; none stops. `seq` numbers the window's calls, which
 /// can arrive out of order: an older one than the last is passed over. False
-/// when one couldn't be watched (the system's limit on watches), or the
-/// window is gone: the tree then reads its folders on focus.
+/// when one couldn't be watched (the system's limit on watches, a network
+/// drive), or the window is gone: the tree then reads its folders again on
+/// focus and now and then. Off the async runtime: finding where a folder
+/// really is can wait on a slow share.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn tree_watch(
     window: tauri::WebviewWindow,
-    state: tauri::State<'_, TreeWatches>,
     dirs: Vec<String>,
     seq: f64,
 ) -> Result<bool, String> {
+    let app = window.app_handle().clone();
+    let label = window.label().to_string();
+    tauri::async_runtime::spawn_blocking(move || watch_for(&app, &label, dirs, seq))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn watch_for(
+    app: &tauri::AppHandle,
+    label: &str,
+    dirs: Vec<String>,
+    seq: f64,
+) -> Result<bool, String> {
+    let Some(state) = app.try_state::<TreeWatches>() else {
+        return Ok(false);
+    };
     let mut watches = state.0.lock().unwrap_or_else(|e| e.into_inner());
-    let label = window.label();
     // A window destroyed meanwhile would keep a watch nothing ends.
-    if window.app_handle().get_webview_window(label).is_none() {
+    if app.get_webview_window(label).is_none() {
         return Ok(false);
     }
     if !newest(&mut watches.asked, label, seq) {
@@ -249,7 +270,7 @@ pub async fn tree_watch(
         return Ok(true);
     }
     if !watches.by_window.contains_key(label) {
-        let (app, to) = (window.app_handle().clone(), label.to_string());
+        let (app, to) = (app.clone(), label.to_string());
         let watch = watcher(label, move |changed| {
             let _ = app.emit_to(
                 tauri::EventTarget::webview_window(to.as_str()),
@@ -266,13 +287,46 @@ pub async fn tree_watch(
     Ok(watch_only(watch, dirs, WATCH_WHOLE))
 }
 
+/// Where a folder the tree gave is.
+#[derive(Clone)]
+enum Place {
+    /// As the system reports changes in it.
+    Real(PathBuf),
+    /// On a network drive, whose changes from other machines the system
+    /// never reports: not watched.
+    Network,
+}
+
+fn place_of(dir: &str) -> Option<Place> {
+    let path = Path::new(dir);
+    if crate::network_fs::is_network(path) {
+        return Some(Place::Network);
+    }
+    std::fs::canonicalize(path).ok().map(Place::Real)
+}
+
 /// `watch` follows `dirs` alone (`whole`: `watch_plan`'s); false when one
-/// couldn't be watched.
+/// couldn't be watched, or is on a network drive.
 fn watch_only(watch: &mut WindowWatch, dirs: Vec<String>, whole: bool) -> bool {
-    let wanted: HashMap<PathBuf, String> = dirs
-        .into_iter()
-        .filter_map(|dir| Some((std::fs::canonicalize(&dir).ok()?, dir)))
-        .collect();
+    watch.seen.retain(|dir, _| dirs.contains(dir));
+    let mut far = false;
+    let mut wanted: HashMap<PathBuf, String> = HashMap::new();
+    for dir in dirs {
+        // A folder gone is left out, and looked for again next time.
+        let place = match watch.seen.get(&dir) {
+            Some(place) => place.clone(),
+            None => match place_of(&dir) {
+                Some(place) => watch.seen.entry(dir.clone()).or_insert(place).clone(),
+                None => continue,
+            },
+        };
+        match place {
+            Place::Real(real) => {
+                wanted.insert(real, dir);
+            }
+            Place::Network => far = true,
+        }
+    }
     let plan = watch_plan(wanted.keys(), whole);
     let gone: Vec<PathBuf> = watch
         .watched
@@ -296,7 +350,7 @@ fn watch_only(watch: &mut WindowWatch, dirs: Vec<String>, whole: bool) -> bool {
         }
     }
     *watch.known.lock().unwrap_or_else(|e| e.into_inner()) = wanted;
-    live
+    live && !far
 }
 
 /// A window closed: its watch stops.

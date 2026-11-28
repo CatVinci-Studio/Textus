@@ -1,7 +1,5 @@
-import { explainError } from "../utils/error-explain";
-import { currentStrings } from "../i18n/current";
-// The file tree's folders: each reads and lists its entries, drawing a
-// row for each (TreeRows.tsx).
+// The file tree's folders: each lists its entries (tree-listings.ts),
+// drawing a row for each (TreeRows.tsx).
 
 import {
   memo,
@@ -12,7 +10,6 @@ import {
   type CSSProperties,
 } from "react";
 import { type DirEntryInfo } from "../platform/bindings/files";
-import { fs } from "../platform/ipc";
 import { useSettings } from "../prefs/SettingsContext";
 import { isInside, onTheWay } from "../utils/path";
 import { isDocumentName } from "./document-name";
@@ -24,6 +21,8 @@ import {
 import { localeOf } from "../i18n/langs";
 import { compareEntries, nameCollator } from "../utils/name-order";
 import { useTree, type TreeShared } from "./tree-shared";
+import { forgetOpen } from "./tree-listings";
+import { useFolderListing } from "./useFolderListing";
 import { isWithin } from "../utils/path";
 import { DraftRow } from "./DraftRow";
 import { FileNode, FolderRow } from "./TreeRows";
@@ -45,30 +44,6 @@ interface DirNodeProps {
   hidden?: boolean;
   activePath: string | null;
   onFileSelect: (path: string, how?: FileOpenHow) => void;
-}
-
-/** `next`, keeping each entry of `was` that is unchanged, and `was` itself
- *  when none changed: a folder read again as the window comes to the front
- *  draws none of its rows again. */
-function keptEntries(
-  was: DirEntryInfo[] | undefined,
-  next: DirEntryInfo[],
-): DirEntryInfo[] {
-  if (!was) return next;
-  const known = new Map(was.map((e) => [e.path, e]));
-  const same = (a: DirEntryInfo, b: DirEntryInfo) =>
-    (Object.keys(b) as (keyof DirEntryInfo)[]).every((k) => a[k] === b[k]);
-  let changed = was.length !== next.length;
-  const kept = next.map((entry, i) => {
-    const old = known.get(entry.path);
-    if (old && same(old, entry)) {
-      if (was[i] !== old) changed = true;
-      return old;
-    }
-    changed = true;
-    return entry;
-  });
-  return changed ? kept : was;
 }
 
 /** Newest first; one the system gave no date for goes last. */
@@ -116,9 +91,11 @@ function useFolderOpen(
 ) {
   const version = tree.versions[path] ?? 0;
   // The root is always open, and so is a folder on the way down to the open
-  // document.
+  // document, and one open when the tree was last shown.
   const [open, setOpen] = useState(
-    depth === 0 || (activePath !== null && isInside(activePath, path)),
+    depth === 0 ||
+      tree.openMemory.has(path) ||
+      (activePath !== null && isInside(activePath, path)),
   );
   // A document opened further down shows where it is, and so does a folder
   // asked to be shown (a plugin's showFolder): the folders on the way open,
@@ -151,11 +128,17 @@ function useFolderOpen(
     if (depth > 0) setOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the version as it folds
   }, [tree.collapsed, depth]);
-  const { openFolders } = tree;
+  const { openFolders, openMemory } = tree;
   useEffect(
     () => (open ? openFolders.add(path) : undefined),
     [open, path, openFolders],
   );
+  // Remembered for the tree shown again; not undone as the tree unmounts.
+  useEffect(() => {
+    if (depth === 0) return;
+    if (open) openMemory.add(path);
+    else forgetOpen(openMemory, path);
+  }, [open, path, depth, openMemory]);
   return [open, setOpen, drafting] as const;
 }
 
@@ -168,47 +151,20 @@ export const DirNode = memo(function DirNode({
   onFileSelect,
 }: DirNodeProps) {
   const tree = useTree();
-  const version = tree.versions[path] ?? 0;
-  const listing = `${version}:${tree.stale[path] ?? 0}:${tree.refreshed}`;
+  const { t } = useSettings();
   const [open, setOpen, drafting] = useFolderOpen(
     tree,
     path,
     depth,
     activePath,
   );
-  const [loaded, setLoaded] = useState<{
-    listing: string;
-    entries: DirEntryInfo[];
-    /** Why it couldn't be read, in the UI's language. */
-    failed?: string;
-  } | null>(null);
-
-  useEffect(() => {
-    // Folded, it is not watched: read again when it next opens.
-    if (!open && loaded?.listing) setLoaded({ ...loaded, listing: "" });
-    if (!open || loaded?.listing === listing) return;
-    let cancelled = false;
-    fs.listDir(path).then(
-      (entries) =>
-        !cancelled &&
-        setLoaded((was) => ({
-          listing,
-          entries: keptEntries(was?.entries, entries),
-        })),
-      // Unreadable (permissions, vanished): said so, not shown empty with a
-      // New Document that would fail too.
-      (err: unknown) =>
-        !cancelled &&
-        setLoaded({
-          listing,
-          entries: [],
-          failed: explainError(err, currentStrings()),
-        }),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [open, loaded, listing, path]);
+  const { loaded, retry } = useFolderListing(
+    tree,
+    path,
+    depth,
+    open,
+    activePath,
+  );
   const sorted = useShownEntries(loaded?.entries ?? null, tree);
 
   // Rows that must be drawn: the open document's, and the way to it.
@@ -264,7 +220,10 @@ export const DirNode = memo(function DirNode({
         </div>
       )}
       {open && sorted && (
-        <div className="dir-children" role={depth > 0 ? "group" : "none"}>
+        <div
+          className={`dir-children${loaded?.failed ? " tree-stale" : ""}`}
+          role={depth > 0 ? "group" : "none"}
+        >
           {drafting && loaded && (
             <DraftRow
               kind={drafting}
@@ -273,8 +232,11 @@ export const DirNode = memo(function DirNode({
             />
           )}
           {loaded?.failed && (
-            <div className="tx-list-note" role="status">
-              {loaded?.failed}
+            <div className="tx-list-note tree-failed" role="status">
+              <span>{loaded.failed}</span>
+              <button type="button" className="tx-button" onClick={retry}>
+                {t.treeRetry}
+              </button>
             </div>
           )}
           {depth === 0 &&

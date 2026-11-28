@@ -592,6 +592,7 @@ para usar una.
   outlineNoDocument: "No hay ningún documento abierto.",
   outlineNoHeadings: "Este documento aún no tiene encabezados.",
   treeRefresh: "Actualizar",
+  treeRetry: "Reintentar",
   menuOpenFolder: "Abrir carpeta…",
   menuCloseFolder: "Cerrar carpeta",
   menuParagraph: "Párrafo",

@@ -5,43 +5,13 @@ use tokio::fs;
 pub(crate) mod copy_into;
 pub(crate) mod drag_out;
 pub(crate) mod dropped;
+pub(crate) mod listing;
 mod pictures;
 mod secrets;
 #[cfg(desktop)]
 pub(crate) mod watch;
 pub(crate) use pictures::*;
 use secrets::not_a_secret;
-
-#[derive(Serialize)]
-#[cfg_attr(test, derive(specta::Type))]
-pub struct DirEntryInfo {
-    name: String,
-    path: String,
-    is_dir: bool,
-    /// Last modified, in ms since the epoch, for the tree's sort by date;
-    /// None where the system doesn't say.
-    modified_ms: Option<f64>,
-    /// Hidden: a name starting with a dot, or on Windows a file marked hidden or
-    /// system (desktop.ini).
-    hidden: bool,
-    /// Left out by a `.gitignore` or as build output, as the file search
-    /// leaves it out; the tree shows it dimmed.
-    ignored: bool,
-}
-
-/// Whether Windows marks `meta` hidden or system; never elsewhere.
-#[cfg(windows)]
-fn marked_hidden(meta: &std::fs::Metadata) -> bool {
-    use std::os::windows::fs::MetadataExt;
-    const HIDDEN: u32 = 0x2;
-    const SYSTEM: u32 = 0x4;
-    meta.file_attributes() & (HIDDEN | SYSTEM) != 0
-}
-
-#[cfg(not(windows))]
-fn marked_hidden(_meta: &std::fs::Metadata) -> bool {
-    false
-}
 
 /// The file types File > Open offers: Markdown first, then text, Word and any
 /// file. None on macOS, where NSOpenPanel has no type menu, so no filter means
@@ -156,42 +126,6 @@ pub(crate) fn require_non_empty(path: &str) -> Result<(), String> {
         return Err("empty path".to_string());
     }
     Ok(())
-}
-
-/// Lists the immediate children of a directory; the frontend asks again per
-/// expanded folder. One blocking read off the async runtime, so a slow
-/// network mount doesn't stall the app.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn list_dir(path: String) -> Result<Vec<DirEntryInfo>, String> {
-    require_non_empty(&path)?;
-    tauri::async_runtime::spawn_blocking(move || list_dir_now(Path::new(&path)))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-fn list_dir_now(dir: &Path) -> Result<Vec<DirEntryInfo>, String> {
-    let reader = std::fs::read_dir(dir).map_err(|e| e.to_string())?;
-    let ignored = crate::walk::ignored_in(dir);
-    let mut items: Vec<DirEntryInfo> = Vec::new();
-    for entry in reader {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let is_dir = entry.file_type().map_err(|e| e.to_string())?.is_dir();
-        let name = entry.file_name().to_string_lossy().to_string();
-        let path = entry.path();
-        let meta = entry.metadata().ok();
-        let modified_ms = meta.as_ref().and_then(crate::walk::modified_ms);
-        items.push(DirEntryInfo {
-            hidden: name.starts_with('.') || meta.as_ref().is_some_and(marked_hidden),
-            name,
-            ignored: ignored(&path, is_dir),
-            path: path.to_string_lossy().to_string(),
-            is_dir,
-            modified_ms,
-        });
-    }
-    items.sort_by_cached_key(|item| (!item.is_dir, item.name.to_lowercase()));
-    Ok(items)
 }
 
 /// Millisecond mtime of a file, or None if it doesn't exist; the frontend

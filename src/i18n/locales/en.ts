@@ -564,6 +564,8 @@ type /name in a conversation to use one.
   outlineNoDocument: "No document is open.",
   outlineNoHeadings: "This document has no headings yet.",
   treeRefresh: "Refresh",
+  /** A folder that couldn't be read: read it again. */
+  treeRetry: "Try again",
   menuOpenFolder: "Open Folder…",
   menuCloseFolder: "Close Folder",
   menuParagraph: "Paragraph",
