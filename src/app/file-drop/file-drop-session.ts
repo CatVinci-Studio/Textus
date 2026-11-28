@@ -138,6 +138,10 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
     y: number,
     shift: boolean,
   ) => {
+    // Read afresh while the islands show no room for the drop: the
+    // window may have changed under the drag (the sidebar toggled, a
+    // resize). Held while they do, so the room never moves the target.
+    if (!arrival.previewing()) geometry = null;
     geometry ??= dropGeometry();
     const lead = files.find((file) => !file.isDir);
     const openTab = (lead && wiring.tabOf(lead.path)) ?? "";
@@ -242,30 +246,33 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
         if (fileRooms()?.show(tab, x, y, going.map(roomFor))) return true;
       }
       fileRooms()?.clear();
-      const opening = now.planned.find((p) => p.action === "open");
-      // Opening in the island: its place in the row, the document still
-      // showing - a tab already open there moved to it, else a new tab's
-      // room; on an edge, the islands make room. A folder alone opens in
-      // the sidebar: no room for it here.
+      const opening = now.planned.filter((p) => p.action === "open");
+      // Opening in the island: their places in the row, the document still
+      // showing - one file already open moved to its place, else a room
+      // for each, the tabs that move faded where they are; on an edge, the
+      // islands make room. A folder alone opens in the sidebar: no room for
+      // it here.
       const { slot, openTab } = now;
+      const tabs = opening.map((p) => wiring.tabOf(p.file.path));
       const seated =
-        opening && openTab === wiring.tabOf(opening.file.path) ? openTab : null;
-      if (opening && slot && seated) {
+        opening.length === 1 && tabs[0] === openTab ? openTab : null;
+      if (slot && seated) {
         setIncomingTab(null);
         arrival.seat(seated, slot.pane, slot.index);
-      } else if (opening && slot) {
+      } else if (slot && opening.length) {
         arrival.clear();
+        arrival.fade(tabs.filter((id): id is string => !!id));
         setIncomingTab({
           pane: slot.pane,
           index:
             slot.index ??
             paneById(windowLayout().root, slot.pane)?.tabs.length ??
             0,
-          title: basename(opening.file.path),
+          titles: opening.map((p) => basename(p.file.path)),
         });
       } else {
         setIncomingTab(null);
-        if (opening) arrival.show(x, y, now.target);
+        if (opening.length) arrival.show(x, y, now.target);
         else arrival.clear();
       }
       return true;

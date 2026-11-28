@@ -35,6 +35,7 @@ const split = vi.hoisted(() => ({
   shown: [] as string[],
   incoming: [] as unknown[],
   seated: [] as unknown[][],
+  faded: [] as unknown[],
 }));
 vi.mock("../../engine/controls/tabs/incoming-tab", () => ({
   setIncomingTab: (tab: unknown) => split.incoming.push(tab),
@@ -47,6 +48,8 @@ vi.mock("../islands/split-drop", () => ({
       target.zone !== "center" && split.shown.push(target.zone),
     take: () => null,
     seat: (...args: unknown[]) => split.seated.push(args),
+    previewing: () => false,
+    fade: (ids: unknown) => split.faded.push(ids),
   }),
 }));
 vi.mock("../../platform/ipc", () => ({
@@ -146,6 +149,7 @@ describe("a note dragged onto the documents", () => {
     split.shown = [];
     split.incoming = [];
     split.seated = [];
+    split.faded = [];
     doc.target = null;
   });
 
@@ -155,11 +159,31 @@ describe("a note dragged onto the documents", () => {
     expect(split.incoming.at(-1)).toEqual({
       pane: "p1",
       index: 1,
-      title: "a.md",
+      titles: ["a.md"],
     });
     expect(split.seated).toEqual([]);
     drop.leave();
     expect(split.incoming.at(-1)).toBe(null);
+  });
+
+  it("several, a room for each in the order dragged; one already open faded where it is", () => {
+    const three = ["/d/a.md", "/d/b.md", "/d/c.md"].map((path) => ({
+      path,
+      isDir: false,
+    }));
+    const drop = session(
+      () => Promise.resolve(),
+      (path) => (path === "/d/b.md" ? "t2" : null),
+    );
+    drop.over(three, 100, -10, false);
+    expect(split.incoming.at(-1)).toEqual({
+      pane: "p1",
+      index: 1,
+      titles: ["a.md", "b.md", "c.md"],
+    });
+    expect(split.seated).toEqual([]);
+    expect(split.faded.at(-1)).toEqual(["t2"]);
+    drop.leave();
   });
 
   it("already open, its own tab is shown at the slot, never a second one", () => {

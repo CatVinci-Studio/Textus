@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from "react";
 import { createSubscribers } from "../../../utils/store";
 
-/** A file dragged over the documents that will open as a tab of island
- *  `pane`: its room in that row, `index` among the tabs there. The file's
- *  own pill follows the pointer, so the room is only an outline. */
+/** Files dragged over the documents that will open as tabs of island
+ *  `pane`: a room for each (`titles`, in order) in that row, from `index`
+ *  among the tabs there. The files' own pill follows the pointer, so the
+ *  rooms are only outlines. */
 export interface IncomingTab {
   pane: string;
-  title: string;
+  titles: readonly string[];
   index: number;
 }
 
@@ -19,7 +20,7 @@ export function setIncomingTab(next: IncomingTab | null): void {
     (current &&
       next &&
       current.pane === next.pane &&
-      current.title === next.title &&
+      current.titles.join("\n") === next.titles.join("\n") &&
       current.index === next.index)
   )
     return;
