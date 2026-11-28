@@ -217,21 +217,29 @@ function leafTakes(leaf: Leaf, rest: string, closedLater: () => boolean) {
   }
 }
 
-/** The last text scanned and its headings: the outline, its phone menu,
- *  a heading search, a plugin's getOutline and a source jump all ask about
- *  the same text after an edit, and share one scan. */
-let last: { markdown: string; headings: readonly Readonly<HeadingLine>[] } = {
-  markdown: "",
-  headings: [],
-};
+/** The texts scanned last and their headings, newest first: the outline,
+ *  its phone menu, a heading search, a plugin's getOutline and a source
+ *  jump all ask about the same text after an edit, and share one scan. A
+ *  few are kept, so moving between the documents of a split (each island's
+ *  text in turn) scans neither again. */
+const recent: {
+  markdown: string;
+  headings: readonly Readonly<HeadingLine>[];
+}[] = [];
+const RECENT_TEXTS = 4;
 
 /** A whole document's top-level headings, in order, as the editor counts
  *  them: ATX and setext, never in code, maths, HTML blocks, front matter,
  *  quotes, list items or footnotes. Shared: never changed by a caller. */
 export function headingsOf(markdown: string): readonly Readonly<HeadingLine>[] {
-  if (markdown !== last.markdown)
-    last = { markdown, headings: Object.freeze(scan(markdown)) };
-  return last.headings;
+  const at = recent.findIndex((entry) => entry.markdown === markdown);
+  const entry =
+    at >= 0
+      ? recent.splice(at, 1)[0]!
+      : { markdown, headings: Object.freeze(scan(markdown)) };
+  recent.unshift(entry);
+  recent.length = Math.min(recent.length, RECENT_TEXTS);
+  return entry.headings;
 }
 
 function scan(markdown: string): HeadingLine[] {
