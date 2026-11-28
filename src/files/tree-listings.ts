@@ -26,11 +26,16 @@ export interface Listing {
 /** What one folder's read gave: its entries, or the failure. */
 type ListResult = { entries: DirEntryInfo[] } | { error: unknown };
 
-/** Reads `paths`, each answer going to `each` as it comes. */
+/** Reads `paths`, each answer going to `each` as it comes; `times`: with
+ *  each entry's modification time, which costs a stat per entry. */
 export type Lister = (
   paths: string[],
+  times: boolean,
   each: (path: string, result: ListResult) => void,
 ) => Promise<void>;
+
+/** Ends the key of a listing read with its entries' times. */
+const TIMED = "|times";
 
 /** Listings kept for folders no row shows now; the oldest go first. */
 const KEPT = 400;
@@ -59,8 +64,8 @@ function keptEntries(
 }
 
 /** Through the backend, every folder of a batch in one call. */
-const together: Lister = (paths, each) =>
-  fs.listDirs(paths, ({ path, entries, error }) =>
+const together: Lister = (paths, times, each) =>
+  fs.listDirs(paths, times, ({ path, entries, error }) =>
     each(path, entries ? { entries } : { error: error ?? "" }),
   );
 
@@ -94,13 +99,21 @@ export class TreeListings {
   };
 
   /** `path` read for `key`, unless it already was or is being; read
-   *  together with every folder wanted in the same tick. */
-  want(path: string, key: string): void {
+   *  together with every folder wanted in the same tick. `times`: its
+   *  entries' modification times wanted too (the sort by date). */
+  want(path: string, base: string, times = false): void {
+    const key = times ? `${base}${TIMED}` : base;
     if (this.listings.get(path)?.key === key) return;
     if (this.queued.get(path) === key) return;
     if (this.flying.get(path)?.key === key) return;
     if (!this.queued.size) queueMicrotask(() => void this.flush());
     this.queued.set(path, key);
+  }
+
+  /** Read again now, whatever it was read for: Try Again. */
+  retry(path: string, base: string, times = false): void {
+    this.fold(path);
+    this.want(path, base, times);
   }
 
   /** Folded: no longer watched, so read again when it next opens. */
@@ -143,22 +156,38 @@ export class TreeListings {
         "entries" in result
           ? { key, entries: keptEntries(was?.entries, result.entries) }
           : // Unreadable (permissions, vanished, a share gone): said so,
-            // not shown empty with a New Document that would fail too.
+            // not shown empty with a New Document that would fail too;
+            // what was read before stays, dimmed, until it can be again.
             {
               key,
-              entries: [],
+              entries: was?.entries ?? [],
               failed: explainError(result.error, currentStrings()),
             },
       );
       this.evict();
       for (const listener of [...(this.listeners.get(path) ?? [])]) listener();
     };
-    try {
-      await this.lister([...batch.keys()], answer);
-    } catch (error) {
-      // The call itself failed: each folder still waiting says so.
-      for (const path of tokens.keys()) answer(path, { error });
-    }
+    const timed = [...batch].filter(([, key]) => key.endsWith(TIMED));
+    const plain = [...batch].filter(([, key]) => !key.endsWith(TIMED));
+    const read = async (paths: string[], times: boolean) => {
+      if (!paths.length) return;
+      try {
+        await this.lister(paths, times, answer);
+      } catch (error) {
+        // The call itself failed: each folder still waiting says so.
+        for (const path of paths) answer(path, { error });
+      }
+    };
+    await Promise.all([
+      read(
+        plain.map(([path]) => path),
+        false,
+      ),
+      read(
+        timed.map(([path]) => path),
+        true,
+      ),
+    ]);
   }
 
   /** Down to KEPT listings beyond those a row shows, the oldest first. */

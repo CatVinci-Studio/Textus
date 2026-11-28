@@ -68,9 +68,11 @@ export const fs = {
       : command("list_dir", path),
   /** Several folders at once, each answer going to `each` as it comes: a
    *  tree's open folders in one round trip, a slow one holding back only
-   *  itself. Rust side: `list_dirs` (commands/fs/listing.rs). */
+   *  itself; `times` with each entry's modification time, a stat each
+   *  outside Windows. Rust side: `list_dirs` (commands/fs/listing.rs). */
   listDirs: async (
     paths: readonly string[],
+    times: boolean,
     each: (listing: Generated.DirListing_Deserialize) => void,
   ): Promise<void> => {
     const far = paths.filter(isFarUrl);
@@ -78,7 +80,7 @@ export const fs = {
     const channel = new Channel<Generated.DirListing_Deserialize>();
     channel.onmessage = each;
     await Promise.all([
-      near.length ? command("list_dirs", near, channel) : null,
+      near.length ? command("list_dirs", near, times, channel) : null,
       ...far.map((path) =>
         farFiles(path)
           .listFolder(path)

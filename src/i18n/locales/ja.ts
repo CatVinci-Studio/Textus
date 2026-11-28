@@ -550,6 +550,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   outlineNoDocument: "開いている文書はありません。",
   outlineNoHeadings: "この文書にはまだ見出しがありません。",
   treeRefresh: "更新",
+  treeRetry: "再試行",
   menuOpenFolder: "フォルダーを開く…",
   menuCloseFolder: "フォルダーを閉じる",
   menuParagraph: "段落",

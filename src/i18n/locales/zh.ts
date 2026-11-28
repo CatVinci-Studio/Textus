@@ -513,6 +513,7 @@ export default {
   outlineNoDocument: "没有打开的文档。",
   outlineNoHeadings: "这篇文档还没有标题。",
   treeRefresh: "刷新",
+  treeRetry: "重试",
   menuOpenFolder: "打开文件夹…",
   menuCloseFolder: "关闭文件夹",
   menuParagraph: "段落",

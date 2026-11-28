@@ -595,6 +595,7 @@ utiliser une.
   outlineNoDocument: "Aucun document n’est ouvert.",
   outlineNoHeadings: "Ce document n’a pas encore de titres.",
   treeRefresh: "Actualiser",
+  treeRetry: "Réessayer",
   menuOpenFolder: "Ouvrir un dossier…",
   menuCloseFolder: "Fermer le dossier",
   menuParagraph: "Paragraphe",

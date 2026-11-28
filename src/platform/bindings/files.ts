@@ -36,9 +36,11 @@ export const commands = {
 	list_dir: (path: string) => __TAURI_INVOKE<DirEntryInfo_Serialize[]>("list_dir", { path }),
 	/**
 	 *  Lists each of `paths` at once, each answer sent to `on_listing` as it
-	 *  comes: a slow folder holds back only itself.
+	 *  comes: a slow folder holds back only itself. `times`: with each entry's
+	 *  modification time, which costs a stat per entry outside Windows; the
+	 *  tree asks for them only to sort by date.
 	 */
-	list_dirs: (paths: string[], onListing: Channel<DirListing_Deserialize>) => __TAURI_INVOKE<null>("list_dirs", { paths, onListing }),
+	list_dirs: (paths: string[], times: boolean, onListing: Channel<DirListing_Deserialize>) => __TAURI_INVOKE<null>("list_dirs", { paths, times, onListing }),
 	/**
 	 *  Millisecond mtime of a file, or None if it doesn't exist; the frontend
 	 *  compares it to detect external modifications.
@@ -159,8 +161,10 @@ export const commands = {
 	 *  Watches `dirs`, the folders open in this window's tree, in place of what
 	 *  it watched before; none stops. `seq` numbers the window's calls, which
 	 *  can arrive out of order: an older one than the last is passed over. False
-	 *  when one couldn't be watched (the system's limit on watches), or the
-	 *  window is gone: the tree then reads its folders on focus.
+	 *  when one couldn't be watched (the system's limit on watches, a network
+	 *  drive), or the window is gone: the tree then reads its folders again on
+	 *  focus and now and then. Off the async runtime: finding where a folder
+	 *  really is can wait on a slow share.
 	 */
 	tree_watch: (dirs: string[], seq: number | null) => __TAURI_INVOKE<boolean>("tree_watch", { dirs, seq }),
 	/**

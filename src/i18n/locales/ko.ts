@@ -540,6 +540,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   outlineNoDocument: "열린 문서가 없습니다.",
   outlineNoHeadings: "이 문서에는 아직 제목이 없습니다.",
   treeRefresh: "새로 고침",
+  treeRetry: "다시 시도",
   menuOpenFolder: "폴더 열기…",
   menuCloseFolder: "폴더 닫기",
   menuParagraph: "단락",

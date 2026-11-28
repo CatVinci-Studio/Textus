@@ -576,6 +576,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   outlineNoDocument: "Kein Dokument geöffnet.",
   outlineNoHeadings: "Dieses Dokument hat noch keine Überschriften.",
   treeRefresh: "Aktualisieren",
+  treeRetry: "Erneut versuchen",
   menuOpenFolder: "Ordner öffnen…",
   menuCloseFolder: "Ordner schließen",
   menuParagraph: "Absatz",

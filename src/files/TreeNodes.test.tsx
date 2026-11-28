@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DirEntryInfo } from "../platform/bindings/files";
 
@@ -11,6 +11,8 @@ const disk = vi.hoisted(() => ({
   /** Calls to the backend, and folders asked for in them. */
   calls: 0,
   folders_asked: 0,
+  /** Calls that asked for every entry's time, a stat each. */
+  timed: 0,
 }));
 function entriesOf(path: string): DirEntryInfo[] {
   const names = disk.folders.get(path);
@@ -38,6 +40,7 @@ vi.mock("../platform/ipc", () => ({
   fs: {
     listDirs: (
       paths: string[],
+      times: boolean,
       each: (listing: {
         path: string;
         entries?: DirEntryInfo[];
@@ -45,6 +48,7 @@ vi.mock("../platform/ipc", () => ({
       }) => void,
     ) => {
       disk.calls++;
+      if (times) disk.timed++;
       disk.folders_asked += paths.length;
       return Promise.all(
         paths.map((path) =>
@@ -57,6 +61,17 @@ vi.mock("../platform/ipc", () => ({
     },
   },
 }));
+/** Each file row drawn, counted: what an action costs the tree. */
+const drawn = vi.hoisted(() => ({ rows: 0 }));
+vi.mock("./TreeRows", async (real) => {
+  const rows = await real<typeof import("./TreeRows")>();
+  const { createElement, memo } = await import("react");
+  const Counted = (props: Parameters<typeof rows.FileNode>[0]) => {
+    drawn.rows++;
+    return createElement(rows.FileNode, props);
+  };
+  return { ...rows, FileNode: memo(Counted) };
+});
 vi.mock("../prefs/SettingsContext", () => ({
   useSettings: () => ({ t: {}, settings: { language: "en" } }),
 }));
@@ -71,6 +86,8 @@ beforeEach(() => {
   disk.folders.clear();
   disk.calls = 0;
   disk.folders_asked = 0;
+  disk.timed = 0;
+  drawn.rows = 0;
 });
 afterEach(() => {
   cleanup();
@@ -97,21 +114,28 @@ const shared = {
   reveal: null,
 };
 
+/** One handler for the tree's life, as FileTree's. */
+const noSelect = () => {};
+
 /** Each tree shown is a session of its own, as FileTree's. */
 let session = 0;
 
 function Tree({
   root = "/r",
   activePath = null,
+  refreshed = 0,
 }: {
   root?: string;
   activePath?: string | null;
+  /** Bumped: every open folder read again, as the disk watch asks. */
+  refreshed?: number;
 }) {
-  const [value] = useState(() => ({
+  const [base] = useState(() => ({
     ...shared,
     session: `${++session}`,
     openMemory: treeListings.openIn(root),
   }));
+  const value = useMemo(() => ({ ...base, refreshed }), [base, refreshed]);
   return (
     <TreeContext.Provider value={value}>
       <TreeRowActionsContext.Provider value={shared}>
@@ -119,7 +143,7 @@ function Tree({
           path={root}
           depth={0}
           activePath={activePath}
-          onFileSelect={() => {}}
+          onFileSelect={noSelect}
         />
       </TreeRowActionsContext.Provider>
     </TreeContext.Provider>
@@ -185,6 +209,8 @@ it("a tree closed and opened again draws its open folders at once, and reads the
   // Every open folder asked for at once, not one level after another.
   expect(asked).toBe(5);
   expect(calls).toBe(1);
+  // Sorted by name: no entry's time asked for.
+  expect(disk.timed).toBe(0);
   expect(fresh).toBeLessThanOrEqual(LATENCY);
 });
 
@@ -229,4 +255,28 @@ it("a folder that can't be read says why, and is read again when it opens again"
   await wait(LATENCY);
   expect(rowShown(container, "/e/gone/back.md")).toBe(true);
   expect(container.querySelector(".tx-list-note")).toBeNull();
+});
+
+it("a big folder mounts only the rows it shows; a tab switch draws only the rows it changes, a reread with no change none", async () => {
+  const names = Array.from({ length: 2000 }, (_, i) => `第${i}章.md`);
+  disk.folders.set("/big", names);
+  const view = render(<Tree root="/big" />);
+  await wait(LATENCY);
+  const mounted = drawn.rows;
+  expect(mounted).toBeLessThanOrEqual(200);
+
+  drawn.rows = 0;
+  view.rerender(<Tree root="/big" activePath="/big/第1章.md" />);
+  view.rerender(<Tree root="/big" activePath="/big/第2章.md" />);
+  // On, then off and on: three rows, not the folder.
+  expect(drawn.rows).toBe(3);
+
+  drawn.rows = 0;
+  view.rerender(<Tree root="/big" activePath="/big/第2章.md" refreshed={1} />);
+  await wait(LATENCY);
+  expect(disk.folders_asked).toBeGreaterThan(1);
+  expect(drawn.rows).toBe(0);
+  console.info(
+    `2,000-file folder: ${mounted} rows mounted; tab switch 3 rows; unchanged reread 0 rows`,
+  );
 });

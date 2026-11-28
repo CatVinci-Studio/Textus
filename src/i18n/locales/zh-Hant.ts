@@ -513,6 +513,7 @@ export default {
   outlineNoDocument: "沒有開啟的文件。",
   outlineNoHeadings: "這份文件還沒有標題。",
   treeRefresh: "重新整理",
+  treeRetry: "重試",
   menuOpenFolder: "開啟資料夾…",
   menuCloseFolder: "關閉資料夾",
   menuParagraph: "段落",

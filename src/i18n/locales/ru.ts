@@ -595,6 +595,7 @@ export default {
   outlineNoDocument: "Нет открытого документа.",
   outlineNoHeadings: "В этом документе пока нет заголовков.",
   treeRefresh: "Обновить",
+  treeRetry: "Повторить",
   menuOpenFolder: "Открыть папку…",
   menuCloseFolder: "Закрыть папку",
   menuParagraph: "Абзац",
