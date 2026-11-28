@@ -159,8 +159,10 @@ test("let go on a file's row the tree copies into its folder; Don't Ask Again st
   expect(files).toContain("/trip/todo.md");
   expect(files).toContain("/trip/todo 2.md");
   expect(files).toContain("/trip/photos/day 1/boat.png");
-  // Settings › General turns asking back on.
+  // Settings › General › Advanced turns asking back on: the fold is opened
+  // as a user would.
   await emit(page, "menu-settings");
+  await page.locator(".settings-advanced > summary").click();
   const ask = page.getByRole("switch", {
     name: "Ask before copying files dropped onto the file tree",
   });
