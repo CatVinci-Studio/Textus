@@ -14,6 +14,7 @@ import {
   type SplitLayout,
 } from "../../engine/layout/ops";
 import { paneById, paneWithTab } from "../../engine/layout/tree";
+import { anchorAt, indexAfter } from "../../engine/layout/drop-slot";
 import {
   dropGeometry,
   dropTargetAt,
@@ -59,8 +60,13 @@ export function dropPlan(
   // Onto its row, at the slot it was let go at; elsewhere in the island,
   // at the row's end, a tab already there staying put.
   const join =
-    target.index !== undefined
-      ? moveTab(now, tabId, pane, target.index)
+    target.after !== undefined
+      ? moveTab(
+          now,
+          tabId,
+          pane,
+          indexAfter(paneById(now.root, pane)?.tabs ?? [], tabId, target.after),
+        )
       : pane === paneOf(now, tabId)
         ? undefined
         : moveTab(now, tabId, pane);
@@ -202,16 +208,21 @@ export function arrivalPreview() {
       return target;
     },
     /** Tab `tabId`, already open, shown where a drop lands it in island
-     *  `pane`'s row: at `index`, or (none) at the row's end - where it is,
-     *  in that row already. Its slot an outline, as a pulled tab's. */
+     *  `pane`'s row: at slot `index` (among all its tabs, as shown), or
+     *  (none) at the row's end - where it is, in that row already. Its slot an outline, as a pulled tab's. */
     seat(tabId: string, pane: string, index?: number) {
       const key = `seat:${tabId}:${pane}:${index}`;
       if (key === shown) return;
       shown = key;
       const now = windowLayout();
-      const end = paneById(now.root, pane)?.tabs.length ?? 0;
+      const row = paneById(now.root, pane)?.tabs ?? [];
       const stays = index === undefined && paneOf(now, tabId) === pane;
-      const layout = stays ? null : joined(now, tabId, pane, index ?? end);
+      // Its place among the others: right after the tab before the slot.
+      const among =
+        index === undefined
+          ? row.length
+          : indexAfter(row, tabId, anchorAt(row, index, [tabId]));
+      const layout = stays ? null : joined(now, tabId, pane, among);
       mark(layout ?? now, tabId);
       previewSplit(layout);
     },

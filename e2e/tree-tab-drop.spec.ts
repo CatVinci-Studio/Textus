@@ -325,3 +325,23 @@ test("back and forth between two islands' rows, one room at a time; let go, one 
   await expect(tab(page, "new.md")).toHaveCount(1);
   await expect(rooms(page)).toHaveCount(0);
 });
+
+test("two open notes dragged together between two others: they stand there side by side, in order", async ({
+  page,
+}) => {
+  await notes(page, ["a.md", "b.md", "c.md", "next.md"]);
+  const row = (name: string) =>
+    page.locator(`.tree-row[data-path="/w/${name}"]`);
+  // A pick starts from the open file's row (next.md): let go of again.
+  await row("a.md").click({ modifiers: ["ControlOrMeta"] });
+  await row("next.md").click({ modifiers: ["ControlOrMeta"] });
+  await row("b.md").click({ modifiers: ["ControlOrMeta"] });
+  await settled(page);
+  const c = (await tab(page, "c.md").boundingBox())!;
+  await dragRow(page, "a.md", [
+    { x: c.x + c.width * 0.9, y: c.y + c.height / 2 },
+  ]);
+  await expect(rooms(page)).toHaveCount(2);
+  await page.mouse.up();
+  await expect(tabsShown(page)).toHaveText(["c.md", "a.md", "b.md", "next.md"]);
+});

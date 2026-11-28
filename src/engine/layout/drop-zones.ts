@@ -1,10 +1,11 @@
 import { shownIsland } from "./store";
 import { scaledPx } from "../tokens/chrome-scale";
 import { isPhoneLayout } from "../../platform/phone-layout";
-import { frameLayout } from "../frame/frame-store";
+import { frameLayout, placedFor } from "../frame/frame-store";
 import type { Rect } from "../frame/rect";
 import { stripPlaces } from "../controls/tabs/tab-strips";
-import { tabsStartOf } from "./row-insets";
+import { tabsStartIn, tabsStartOf } from "./row-insets";
+import { paneById, type LayoutNode } from "./tree";
 
 /*
  * Where something dragged over the islands would land (design-language.md,
@@ -26,8 +27,9 @@ export interface DropTarget {
   rect: DOMRect;
   /** On the outer edge of a split: beside all its panes, not just one. */
   whole?: boolean;
-  /** Let go on the island's row: the slot there, among its other tabs. */
-  index?: number;
+  /** Let go on the island's row: the tab it lands right after there
+   *  (null: the row's start; drop-slot.ts). */
+  after?: string | null;
 }
 
 /** What is dragged: a tab, a whole island (Alt), or a file from the
@@ -165,18 +167,23 @@ export interface DropGeometry {
 const domRect = (r: Rect) => new DOMRect(r.x, r.y, r.w, r.h);
 
 /** The islands as the solver placed them and their tabs as their strips
- *  laid them out (frame-store, tab-strips). */
-export function dropGeometry(): DropGeometry {
-  const { islands } = frameLayout();
+ *  laid them out (frame-store, tab-strips). Given `root`, its islands as
+ *  the area as it is now would place them (placedFor), whatever a preview
+ *  shows: a drag's places then follow the window changing under it. */
+export function dropGeometry(root?: LayoutNode): DropGeometry {
+  const islands = (root && placedFor(root)) ?? frameLayout().islands;
+  const front = (pane: string) =>
+    (root ? paneById(root, pane)?.front : shownIsland(pane)?.front) ??
+    undefined;
   return {
     panes: islands.map((island) => ({
       rect: domRect(island.sheet),
-      tabId: shownIsland(island.paneId)?.front ?? undefined,
+      tabId: front(island.paneId),
     })),
     bars: islands.flatMap((island) => {
       const pane = island.paneId;
       const strip = stripPlaces(pane);
-      const start = tabsStartOf(pane);
+      const start = tabsStartIn(island);
       if (!island.row || !strip || start === null) return [];
       const from = start - strip.scrolled();
       return [

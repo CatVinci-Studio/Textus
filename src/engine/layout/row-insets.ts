@@ -261,7 +261,12 @@ export function useRowInsets(
  *  start, in the viewport, unscrolled; null while it has no row. */
 export function tabsStartOf(paneId: string | null): number | null {
   const island = frameLayout().islands.find((i) => i.paneId === paneId);
-  if (!island?.row) return null;
+  return island ? tabsStartIn(island) : null;
+}
+
+/** The same for `island`, wherever it is placed. */
+export function tabsStartIn(island: FrameIsland): number | null {
+  if (!island.row) return null;
   return island.row.x + (obstacles ? insetsFor(island, obstacles).start : 0);
 }
 
