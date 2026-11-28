@@ -37,6 +37,7 @@ mod memory_level;
 #[cfg(desktop)]
 mod menu;
 mod net;
+mod network_fs;
 mod plugins;
 mod schedule;
 mod settings;
