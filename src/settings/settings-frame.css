@@ -215,7 +215,8 @@
   line-height: 1.45;
 }
 
-.settings-group + .settings-group {
+.settings-group + .settings-group,
+.settings-group + .settings-ai-off > .settings-group:first-child {
   margin-top: 28px;
 }
 
@@ -363,4 +364,25 @@ button.settings-danger-button {
   word-break: break-all;
   user-select: text;
   -webkit-user-select: text;
+}
+
+/* A group that folds on its title: the heading is the summary, with a
+   chevron that turns as it opens. */
+.settings-group-fold > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.settings-group-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.settings-group-chevron {
+  margin-right: var(--space-1);
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+.settings-group-fold[open] .settings-group-chevron {
+  transform: rotate(90deg);
+}
+
+.shortcut-search {
+  margin-bottom: var(--space-6);
 }

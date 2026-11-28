@@ -9,7 +9,9 @@ import {
 } from "./pages/EditorPage";
 import { ExtensionsPage } from "./pages/ExtensionsPage";
 import { GeneralPage } from "./pages/GeneralPage";
+import { ModelsPage } from "./pages/ModelsPage";
 import { ProvidersPage } from "./pages/ProvidersPage";
+import { AiOffFence } from "./pages/AiOffFence";
 import { MemoryPage } from "./pages/MemoryPage";
 import { SkillsPage } from "./pages/SkillsPage";
 import { McpPage } from "./pages/McpPage";
@@ -28,6 +30,7 @@ const BUILT_IN: Record<string, ComponentType<SettingsPageProps>> = {
   "edit-text": EditTextPage,
   "edit-img": EditImagesPage,
   "edit-export": EditExportPage,
+  models: ModelsPage,
   providers: ProvidersPage,
   chat: ChatWritingPage,
   memory: MemoryPage,
@@ -39,7 +42,8 @@ const BUILT_IN: Record<string, ComponentType<SettingsPageProps>> = {
   about: AboutPage,
 };
 
-/** Each Textus AI page, drawn only while Textus AI is on. */
+/** Each Textus AI page, drawn dimmed and inert while Textus AI is off: its
+ *  rows stay readable and searchable. */
 const NEEDS_AI = new Map<
   ComponentType<SettingsPageProps>,
   ComponentType<SettingsPageProps>
@@ -51,10 +55,13 @@ function needsAi(
   let Guarded = NEEDS_AI.get(Page);
   if (!Guarded) {
     Guarded = function NeedsAi(props: SettingsPageProps) {
-      return props.settings.textusAi ? (
-        <Page {...props} />
-      ) : (
-        <p className="tx-list-note">{props.t.textusAiOffHint}</p>
+      return (
+        <AiOffFence off={!props.settings.textusAi} t={props.t}>
+          <Page
+            {...props}
+            indexing={props.indexing || !props.settings.textusAi}
+          />
+        </AiOffFence>
       );
     };
     NEEDS_AI.set(Page, Guarded);
@@ -67,5 +74,6 @@ export function pageComponent(
   page: SettingsPageDef,
 ): ComponentType<SettingsPageProps> {
   const Page = page.Page ?? BUILT_IN[page.id] ?? (() => null);
-  return page.group === "ai" ? needsAi(Page) : Page;
+  // Models fences itself: its own switch must stay in reach while off.
+  return page.group === "ai" && page.id !== "models" ? needsAi(Page) : Page;
 }

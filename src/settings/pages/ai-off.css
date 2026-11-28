@@ -1,0 +1,18 @@
+/* A page's rows while Textus AI is off: shown, dimmed, not usable. */
+.settings-ai-off {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0.5;
+}
+
+/* A disabled button already dims itself; inside this it must not dim twice. */
+.settings-ai-off :where(button):disabled {
+  opacity: 1;
+}
+
+/* The line that says why, above the dimmed page. */
+.settings-ai-off-note {
+  margin-bottom: var(--space-4);
+}

@@ -94,6 +94,10 @@ export interface UiState {
   pluginKeysTold: string[];
   /** Settings › Extensions: the kinds whose Available list is folded. */
   extensionsFolded: string[];
+  /** Settings › Shortcuts: the groups folded, and - for the one folded by
+   *  default (the fixed shortcuts) - opened. */
+  shortcutsFolded: string[];
+  shortcutsOpened: string[];
   /** The folder a document was last saved into with Save As, where the
    *  next untitled one is offered to go when no folder is open. */
   lastSaveFolder: string;

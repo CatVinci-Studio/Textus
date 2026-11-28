@@ -8,7 +8,7 @@ import {
   useFetchedModels,
   writeFetchedModels,
 } from "../../ai/model-info";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useSettings } from "../../prefs/SettingsContext";
 import { localeOf, type Strings } from "../../i18n/strings";
 import { SIGN_IN_MODELS, type SignInModels } from "../../ai/sign-in-models";
@@ -48,9 +48,19 @@ function ProviderModelRow({
   kind,
   provider: given,
   label: givenLabel,
+  rowLabel,
+  lead,
+  trail,
 }: {
   t: Strings;
   kind: "writing" | "agent";
+  /** The row's name where it is a use's ("Chat"), the select keeping its
+   *  own, fuller name for assistive tech. */
+  rowLabel?: string;
+  /** In the row's control, before the model: the provider's choice. */
+  lead?: ReactNode;
+  /** After it: what the row offers beside (Connect…). */
+  trail?: ReactNode;
   /** Whose models; else the one this kind uses now. */
   provider?: string;
   label?: string;
@@ -151,9 +161,10 @@ function ProviderModelRow({
 
   return (
     <SettingRow
-      label={label}
+      label={rowLabel ?? label}
       error={currentMissing ? t.modelMissingHint : null}
     >
+      {lead}
       {signIn || defaultModel || hasList ? (
         <Select
           className="settings-select settings-model-select"
@@ -178,16 +189,24 @@ function ProviderModelRow({
           onChange={(e) => setCurrent(e.target.value)}
         />
       )}
+      {trail}
     </SettingRow>
   );
 }
 
-export function WritingModelSection({ t }: { t: Strings }) {
-  return <ProviderModelRow t={t} kind="writing" />;
+type ModelSectionProps = {
+  t: Strings;
+  rowLabel?: string;
+  lead?: ReactNode;
+  trail?: ReactNode;
+};
+
+export function WritingModelSection(props: ModelSectionProps) {
+  return <ProviderModelRow kind="writing" {...props} />;
 }
 
-export function AgentModelSection({ t }: { t: Strings }) {
-  return <ProviderModelRow t={t} kind="agent" />;
+export function AgentModelSection(props: ModelSectionProps) {
+  return <ProviderModelRow kind="agent" {...props} />;
 }
 
 export function ModelListRow({

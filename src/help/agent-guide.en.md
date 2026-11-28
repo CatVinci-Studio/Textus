@@ -4,11 +4,11 @@ Textus has a built-in AI made for writing, Textus AI: completion, grammar checki
 
 ## Connecting a service
 
-Everything about the AI is in **Settings › Textus AI**, five pages: **Models**, **Chat & writing**, **Memory & projects**, **Skills** and **External tools**.
+Everything about the AI is in **Settings › Textus AI**, six pages: **Models**, **Providers**, **Chat & writing**, **Memory & projects**, **Skills** and **External tools**. **Models** begins with the **Textus AI** switch: turned off, every page here stays in view but dimmed, and nothing is sent.
 
-1. On **Models**, pick the service in the **Providers** list. Sign in to your account (**Account**) or paste a key (**API Key**), whichever that service supports. A dot in the list marks each service you have set up.
+1. On **Providers**, pick the service in the list. Sign in to your account (**Account**) or paste a key (**API Key**), whichever that service supports. Services you have set up come first, each marked as signed in or key saved; once one is connected, **Use for chat** offers it to the chat.
 2. For a server of your own (any OpenAI-compatible server: local models, relays, proxies), choose **Add custom endpoint** at the end of the list, give it a name, enter the base URL, a key if it needs one, and the model name, then save. Add as many as you need: each is listed under its name, here and wherever you pick a model.
-3. Under **Model choice** at the top of the same page, choose the **Chat provider** and **Chat model**, and for completion and grammar the **Writing provider** (**Same as chat** by default) and **Assist model**.
+3. On **Models**, under **Models in use**, the **Chat** row takes the provider and the model, the **Writing help** row the provider (**Same as chat** by default) and the model for completion and grammar, and **Images** the picture service. A row whose service is not connected has a **Connect…** that opens **Providers** at it.
 
 Signing in happens in your browser. Whether images, web search and document edits are available depends on the service and model you choose.
 
@@ -292,21 +292,21 @@ Pick **Research** in the mode button and send a topic instead of a request: Text
 
 Turn on the **Web search** button next to the input, and Textus AI looks things up when a request needs facts that are current or that it isn't sure of. It can also read a page whose address you paste.
 
-- **Who searches**: models that search by themselves — OpenAI, Claude, Grok, OpenRouter, Groq, Qwen and Zhipu GLM — use their own search. For any other model (DeepSeek, Gemini, Mistral, Kimi, local models, custom endpoints), Textus does the searching, on the **Search service** chosen in **Settings › Textus AI › Chat & writing › Web search**: **Automatic** uses a DeepSeek, Zhipu or Kimi key you already saved for chat; or pick Bocha, Tavily, Brave Search or Exa and paste its key, or SearXNG and enter the address of your own server. The row says where your searches go. With nothing to search with, the button shows a red dot.
+- **Who searches**: models that search by themselves — OpenAI, Claude, Grok, OpenRouter, Groq, Qwen and Zhipu GLM — use their own search. For any other model (DeepSeek, Gemini, Mistral, Kimi, local models, custom endpoints), Textus does the searching, on the **Search service** chosen in **Settings › Textus AI › Chat & writing › Research**: **Automatic** uses a DeepSeek, Zhipu or Kimi key you already saved for chat; or pick Bocha, Tavily, Brave Search or Exa and paste its key, or SearXNG and enter the address of your own server. The row says where your searches go. With nothing to search with, the button shows a red dot.
 - **Sources**: the reply cites what it found as [1], [2], and lists those pages under it; click one to open it in your browser. The numbers stay the same for the whole conversation.
 - **Sources as footnotes**: when a proposal draws on the web, its card has **Add sources as footnotes**. Ticked, accepting it adds Markdown footnotes for its sources at the end of the document; unticked, the text goes in without them. The card remembers your last choice.
 - **Pages are read, not obeyed**: what a page says never instructs Textus AI, and it still only proposes edits. Textus reads pages from the public web only, never from your computer or local network.
 
 ### Pictures
 
-Textus AI can make pictures for your document. **Image service** (Settings › Textus AI › Models › Model choice) follows your chat provider by default: signed in with ChatGPT, pictures come out of your plan's own allowance (marked experimental - it is not a published API); with another provider that makes pictures, its own, with the same key. A provider that makes none offers no pictures until you choose a service - OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow, or any OpenAI-compatible endpoint - and then its model.
+Textus AI can make pictures for your document. **Images** (Settings › Textus AI › Models › Models in use) follows your chat provider by default: signed in with ChatGPT, pictures come out of your plan's own allowance (marked experimental - it is not a published API); with another provider that makes pictures, its own, with the same key. A provider that makes none offers no pictures until you choose a service - OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow, or any OpenAI-compatible endpoint - and then its model.
 
 - Ask in General mode ("add a picture of the harbour after the first paragraph"), or right-click a paragraph and choose **Illustrate this paragraph**.
 - Writing and pictures come together: the text appears as it is written, and each picture shows as a softly moving frame in its place until it is ready. You can accept it before it is finished; it is saved when it arrives.
 - Nothing is saved until you accept: then the picture is stored the way **Settings › Editing › Images** says for a pasted image and inserted as a Markdown image. Reject leaves nothing behind.
 - To have a proposed picture drawn again, point at it and choose **Redraw…**, then say what should change; only that picture is redrawn. Pictures in one piece keep the same people and look: someone who comes back is described in the same words, and where the image model takes a picture to work from, a new picture of them starts from an earlier one.
 - To change a picture, right-click it and choose **Change this picture with Textus AI…**, then say how. The new one is proposed in its place; once you accept it, you are asked whether the old file should go to the Trash - it stays unless you say so.
-- Say how many pictures you want and Textus AI makes that many, up to **Pictures per request** (Models › Model choice; two unless you change it). If the service turns a description down, the picture's place shows the reason it gave.
+- Say how many pictures you want and Textus AI makes that many, up to **Pictures per request** (Models › Models in use, on the Images row; two unless you change it). If the service turns a description down, the picture's place shows the reason it gave.
 
 ### External agents
 

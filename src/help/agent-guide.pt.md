@@ -4,11 +4,11 @@ O Textus tem uma IA integrada feita para a escrita, a Textus AI: autocompletar, 
 
 ## Como conectar um serviço
 
-Tudo sobre a IA fica em **Ajustes › Textus AI**, em cinco páginas: **Modelos**, **Conversa e escrita**, **Memória e projetos**, **Habilidades** e **Ferramentas externas**.
+Tudo sobre a IA fica em **Ajustes › Textus AI**, em seis páginas: **Modelos**, **Provedores**, **Conversa e escrita**, **Memória e projetos**, **Habilidades** e **Ferramentas externas**. **Modelos** começa com o interruptor **Textus AI**: desligado, todas as páginas continuam à vista, mas esmaecidas, e nada é enviado.
 
-1. Em **Modelos**, escolha o serviço na lista **Provedores**. Entre na sua conta (**Conta**) ou cole uma chave (**Chave de API**), conforme o que o serviço oferece. Um ponto na lista marca cada serviço que você já configurou.
+1. Em **Provedores**, escolha o serviço na lista. Entre na sua conta (**Conta**) ou cole uma chave (**Chave de API**), conforme o que o serviço oferece. Os serviços que você já configurou vêm primeiro, cada um marcado como conectado ou chave salva; ao conectar um, **Usar para a conversa** o oferece à conversa.
 2. Para um servidor seu (qualquer servidor compatível com a API da OpenAI: modelos locais, relays, proxies), escolha **Adicionar endpoint personalizado** no fim da lista, dê um nome a ele, digite a URL base, uma chave se ele exigir e o nome do modelo, e salve. Você pode adicionar vários: cada um aparece com seu nome aqui e onde você escolhe um modelo.
-3. Em **Escolha do modelo**, no topo da mesma página, escolha o **Provedor do chat** e o **Modelo do chat** e, para o autocompletar e a gramática, o **Provedor da escrita** (**Igual ao chat** por padrão) e o **Modelo auxiliar**.
+3. Em **Modelos**, em **Modelos em uso**, a linha **Conversa** leva o provedor e o modelo, a linha **Ajuda de escrita** o provedor (**Igual à conversa** por padrão) e o modelo do autocompletar e da gramática, e **Imagens** o serviço de imagens. Uma linha cujo serviço não está conectado tem um **Conectar…** que abre **Provedores** nele.
 
 O login acontece no seu navegador. O suporte a imagens, busca na web e edições no documento depende do serviço e do modelo escolhidos.
 
@@ -292,21 +292,21 @@ Escolha **Pesquisa** no botão de modo e envie um tema em vez de um pedido: a Te
 
 Ative o botão **Busca na web** ao lado do campo de texto, e a Textus AI pesquisa na web quando um pedido precisa de fatos atuais ou de que ela não tem certeza. Ela também pode ler uma página cujo endereço você colar.
 
-- **Quem busca**: os modelos que buscam sozinhos — OpenAI, Claude, Grok, OpenRouter, Groq, Qwen e Zhipu GLM — usam a própria busca. Com qualquer outro modelo (DeepSeek, Gemini, Mistral, Kimi, modelos locais, endpoints personalizados), quem busca é o Textus, com o **Serviço de busca** escolhido em **Ajustes › Textus AI › Conversa e escrita › Pesquisa na web**: **Automático** usa uma chave da DeepSeek, Zhipu ou Kimi que você já salvou para o chat; ou escolha Bocha, Tavily, Brave Search ou Exa e cole a chave dele, ou SearXNG e informe o endereço do seu próprio servidor. A linha mostra para onde vão as suas buscas. Sem nada com que buscar, o botão mostra um ponto vermelho.
+- **Quem busca**: os modelos que buscam sozinhos — OpenAI, Claude, Grok, OpenRouter, Groq, Qwen e Zhipu GLM — usam a própria busca. Com qualquer outro modelo (DeepSeek, Gemini, Mistral, Kimi, modelos locais, endpoints personalizados), quem busca é o Textus, com o **Serviço de busca** escolhido em **Ajustes › Textus AI › Conversa e escrita › Pesquisa**: **Automático** usa uma chave da DeepSeek, Zhipu ou Kimi que você já salvou para o chat; ou escolha Bocha, Tavily, Brave Search ou Exa e cole a chave dele, ou SearXNG e informe o endereço do seu próprio servidor. A linha mostra para onde vão as suas buscas. Sem nada com que buscar, o botão mostra um ponto vermelho.
 - **Fontes**: a resposta cita o que encontrou como [1], [2] e lista essas páginas embaixo; clique em uma para abri-la no navegador. Os números continuam os mesmos durante toda a conversa.
 - **Fontes como notas de rodapé**: quando uma proposta se baseia na web, o cartão dela mostra **Adicionar as fontes como notas de rodapé**. Marcado, aceitar adiciona notas de rodapé em Markdown com as fontes no fim do documento; desmarcado, o texto entra sem elas. O cartão lembra a sua última escolha.
 - **Páginas são lidas, não obedecidas**: o que uma página diz nunca é uma instrução para a Textus AI, que continua só propondo edições. O Textus lê apenas páginas da web pública, nunca do seu computador ou da sua rede local.
 
 ### Imagens
 
-A Textus AI pode criar imagens para o seu documento. **Serviço de imagens** (Ajustes › Textus AI › Modelos › Escolha do modelo) segue por padrão o seu provedor do chat: com login no ChatGPT, as imagens saem da cota do seu plano (marcado como experimental, pois não é uma API publicada); com outro provedor que cria imagens, as dele, com a mesma chave. Um provedor que não cria imagens não oferece nenhuma até você escolher um serviço (OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow ou qualquer endpoint compatível com OpenAI) e depois o modelo dele.
+A Textus AI pode criar imagens para o seu documento. **Imagens** (Ajustes › Textus AI › Modelos › Modelos em uso) segue por padrão o seu provedor do chat: com login no ChatGPT, as imagens saem da cota do seu plano (marcado como experimental, pois não é uma API publicada); com outro provedor que cria imagens, as dele, com a mesma chave. Um provedor que não cria imagens não oferece nenhuma até você escolher um serviço (OpenAI, Google Gemini, Doubao (Volcengine), Alibaba Qwen, Zhipu GLM, SiliconFlow ou qualquer endpoint compatível com OpenAI) e depois o modelo dele.
 
 - Peça no modo Geral ("adicione uma imagem do porto depois do primeiro parágrafo"), ou clique com o botão direito num parágrafo e escolha **Ilustrar este parágrafo**.
 - Texto e imagens chegam juntos: o texto aparece à medida que é escrito, e cada imagem aparece como um quadro que se move suavemente no lugar dela até ficar pronta. Você pode aceitá-la antes de terminar; ela é salva quando chega.
 - Nada é salvo até você aceitar: aí a imagem é salva como **Ajustes › Edição › Imagens** diz para uma imagem colada e inserida como imagem Markdown. Rejeitar não deixa nada.
 - Para que uma imagem proposta seja desenhada de novo, aponte para ela e escolha **Redesenhar…**, depois diga o que deve mudar; só aquela imagem é redesenhada. As imagens de um mesmo texto mantêm as mesmas pessoas e o mesmo visual: quem aparece de novo é descrito com as mesmas palavras e, quando o modelo de imagem aceita uma imagem de referência, uma nova imagem dessa pessoa parte de uma anterior.
 - Para mudar uma imagem, clique nela com o botão direito e escolha **Mudar esta imagem com o Textus AI…**, depois diga como. A nova é proposta no lugar dela; quando você a aceita, o app pergunta se o arquivo antigo deve ir para a Lixeira — ele fica, a menos que você diga o contrário.
-- Diga quantas imagens você quer e a Textus AI cria essa quantidade, até **Imagens por pedido** (Modelos › Escolha do modelo; duas, se você não mudar). Se o serviço recusar uma descrição, o lugar da imagem mostra o motivo que ele deu.
+- Diga quantas imagens você quer e a Textus AI cria essa quantidade, até **Imagens por pedido** (Modelos › Modelos em uso, na linha Imagens; duas, se você não mudar). Se o serviço recusar uma descrição, o lugar da imagem mostra o motivo que ele deu.
 
 ### Agentes externos
 
