@@ -102,8 +102,16 @@ test("a row's grip picks the row, and pulled it moves the row; a column's the sa
   await expect(page.locator(".table-wrapper[data-dragging=row]")).toHaveCount(
     1,
   );
+  // Where it will land, the dashed room a pulled block opens: in the first
+  // body row's place.
+  const room = page.locator(".table-drop-room");
+  await expect(room).toBeVisible();
+  await settled(page);
+  const r = (await room.boundingBox())!;
+  expect(Math.abs(r.y - top.y)).toBeLessThan(2);
   await page.screenshot({ path: "test-results/table-grip-drag.png" });
   await page.mouse.up();
+  await expect(room).toHaveCount(0);
   const firstColumn = () =>
     table.locator("tbody tr td:first-child").allInnerTexts();
   await expect.poll(firstColumn).toEqual(["3", "1", "2"]);
@@ -186,6 +194,35 @@ test("a row's grip picks the row, and pulled it moves the row; a column's the sa
   await page.mouse.down();
   await page.mouse.up();
   await expect(table.locator("table")).not.toHaveAttribute("data-sized", /.*/);
+});
+
+test("a row pulled to the page's bottom edge scrolls it on; Esc puts it all back", async ({
+  page,
+}) => {
+  const body = Array.from({ length: 60 }, (_, i) => `| r${i + 1} | ${i} |`);
+  const table = await open(
+    page,
+    `| h | k |\n| --- | --- |\n${body.join("\n")}\n`,
+  );
+  const scroller = page.locator('[data-active-tab="true"] .editor-scroll');
+  await scroller.evaluate((el) => (el.scrollTop = 0));
+  await table.locator("td", { hasText: /^r2$/ }).hover();
+  const g = (await page.locator(".table-grip-row").boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  const bottom = page.viewportSize()!.height - 4;
+  await page.mouse.move(g.x + g.width / 2, bottom, { steps: 10 });
+  await expect
+    .poll(() => scroller.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(200);
+  // The room went along, still under the pointer's row.
+  const room = (await page.locator(".table-drop-room").boundingBox())!;
+  expect(room.y).toBeGreaterThan(bottom - 120);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(page.locator(".table-drop-room")).toHaveCount(0);
+  await expect(table.locator("tbody tr").nth(2)).toHaveText(/r2/);
+  await expect(table).not.toHaveAttribute("data-dragging", /.*/);
 });
 
 test("the grips sit at the middle of their row and column, the document zoomed too", async ({
