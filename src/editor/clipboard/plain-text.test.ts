@@ -54,6 +54,10 @@ describe("plainTextOf", () => {
 
   it("writes a table a row a line, cells tab-separated", async () => {
     expect(await plain("| a | b |\n|---|---|\n| 1 | 2 |")).toBe("a\tb\n1\t2");
+    // Cells picked below the head row come as rows alone: a line each
+    // still, as a spreadsheet pastes them.
+    const { doc } = editor!.ctx.get(editorViewCtx).state;
+    expect(plainTextOf(doc.firstChild!.content)).toBe("a\tb\n1\t2");
   });
 
   it("keeps code and quotes as text, leaves HTML comments out", async () => {

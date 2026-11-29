@@ -4,6 +4,7 @@ import {
   deleteColumn,
   deleteRow,
   moveTableRow,
+  nextCell,
 } from "@milkdown/kit/prose/tables";
 import { keymap } from "@milkdown/kit/prose/keymap";
 import { $prose } from "@milkdown/kit/utils";
@@ -51,10 +52,27 @@ const deletePicked: Command = (state, dispatch) => {
   return false;
 };
 
+/** Shift and an arrow with cells picked, at the table's edge that way: the
+ *  cells stay picked. prosemirror-tables passes the key on there, and the
+ *  browser's own Shift+arrow made the pick a run of text in one cell. */
+const holdPickedAtEdge =
+  (axis: "horiz" | "vert", dir: -1 | 1): Command =>
+  (state) => {
+    const { selection } = state;
+    return (
+      selection instanceof CellSelection &&
+      !nextCell(selection.$headCell, axis, dir)
+    );
+  };
+
 export const tableKeys = $prose(() =>
   keymap({
     "Alt-ArrowUp": moveRow(-1),
     "Alt-ArrowDown": moveRow(1),
+    "Shift-ArrowLeft": holdPickedAtEdge("horiz", -1),
+    "Shift-ArrowRight": holdPickedAtEdge("horiz", 1),
+    "Shift-ArrowUp": holdPickedAtEdge("vert", -1),
+    "Shift-ArrowDown": holdPickedAtEdge("vert", 1),
     Backspace: deletePicked,
     Delete: deletePicked,
   }),

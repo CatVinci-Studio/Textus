@@ -15,7 +15,13 @@ export function plainTextOf(
   content: Fragment,
   definitions: Definitions = () => [],
 ): string {
-  return blocks(content, definitions).join("\n\n");
+  // Rows copied without their table (cells picked below the head row): a
+  // line each, as a spreadsheet pastes them.
+  let rows = content.childCount > 0;
+  content.forEach((node) => {
+    if (node.type.spec.tableRole !== "row") rows = false;
+  });
+  return blocks(content, definitions).join(rows ? "\n" : "\n\n");
 }
 
 /** Each block's text, top to bottom. A fragment of inline content is one

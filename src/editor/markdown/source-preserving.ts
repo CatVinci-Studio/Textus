@@ -123,8 +123,13 @@ export function readSourceBlocks(
   };
 }
 
+/** How many added blocks a unit is looked for past, between two kept ones:
+ *  each look may serialize a block. */
+const REACH = 2;
+
 /** Which unit each block of `doc` is kept as, or null: the same node objects
- *  first, then equal blocks standing where as many unclaimed units stood. */
+ *  first, then equal blocks standing where the unclaimed units stood, or a
+ *  block or two past it. */
 function matchUnits(
   ctx: Ctx,
   source: SourceBlocks,
@@ -159,19 +164,27 @@ function matchUnits(
       const free: number[] = [];
       for (let f = prevUnit + 1; f < u; f++) if (!claimed.has(f)) free.push(f);
       const size = free.reduce((n, f) => n + units[f].nodes.length, 0);
-      if (size === j - prevEnd) {
-        let at = prevEnd;
-        for (const f of free) {
-          const { nodes } = units[f];
-          if (
-            writable(f) &&
-            nodes.every((node, k) => sameBlock(ctx, doc.child(at + k), node))
-          ) {
-            unitAt[at] = f;
-            claimed.add(f);
-          }
-          at += nodes.length;
+      const fits = (f: number, at: number) =>
+        writable(f) &&
+        at + units[f].nodes.length <= j &&
+        units[f].nodes.every((node, k) =>
+          sameBlock(ctx, doc.child(at + k), node),
+        );
+      let at = prevEnd;
+      for (const f of free) {
+        const { nodes } = units[f];
+        // As many blocks as units: each where its unit stood. Else in
+        // order, a few blocks added beside it (a table redrawn as it was,
+        // a paragraph after it).
+        const reach = size === j - prevEnd ? at : Math.min(j - 1, at + REACH);
+        for (let p = at; p <= reach; p++) {
+          if (!fits(f, p)) continue;
+          unitAt[p] = f;
+          claimed.add(f);
+          at = p;
+          break;
         }
+        if (size === j - prevEnd || claimed.has(f)) at += nodes.length;
       }
     }
     if (j < count) {
