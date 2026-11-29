@@ -17,7 +17,7 @@ import {
 import type { SearchEntry, SearchMatch } from "./settings-search";
 import "./SettingsPanel.css";
 import { useSettingsSearch } from "./useSettingsSearch";
-import { settingsPage, settingsPages } from "./settings-pages";
+import { pageTrail, settingsPage, settingsPages } from "./settings-pages";
 import { pageProps } from "./pages/types";
 import type { ShortcutCommand, HelpGuide } from "./pages/types";
 import { useModalDialog } from "../engine/controls/useModalDialog";
@@ -90,9 +90,11 @@ export function SettingsPanel({
     emitMenuEvent(`help-doc:${doc}`);
   };
 
+  // The phone's list is flat: a page in a group is named with it
+  // ("Appearance › Basics"), or "Basics" alone would read as General's.
   const categories = settingsPages().map((page) => ({
     id: page.id,
-    label: page.label(t),
+    label: pageTrail(page, t),
   }));
 
   const props = pageProps({

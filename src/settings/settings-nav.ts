@@ -2,6 +2,7 @@ import type { SearchEntry } from "./settings-search";
 import { SHOW_SIDEBAR_TAB_EVENT, sendAppEvent } from "../utils/events";
 import { tabInUse, windowTabs } from "../engine/layout/store";
 import { createSubscribers } from "../utils/store";
+import { askProviders } from "./provider-target";
 
 /**
  * Settings on the desktop: its pages listed in the sidebar, the one picked
@@ -50,6 +51,21 @@ export interface SettingsPageRequest {
   jump?: SearchEntry;
 }
 
+/** Page ids that are a place on another page now: the deep link `providers`
+ *  opens Models, scrolled to its Providers group. */
+const MOVED: Record<string, { page: string; ask: () => void }> = {
+  providers: { page: "models", ask: askProviders },
+};
+
+/** The page a request for `page` shows, asking for the place on it if the id
+ *  moved. The window calls it for each request, so every sender of the event
+ *  (code, tests) gets the same. */
+export function resolveSettingsPage(page: string): string {
+  const moved = MOVED[page];
+  moved?.ask();
+  return moved?.page ?? page;
+}
+
 export function openSettingsPage(page: string, jump?: SearchEntry): void {
   window.dispatchEvent(
     new CustomEvent<SettingsPageRequest>(OPEN_SETTINGS_PAGE_EVENT, {
@@ -65,4 +81,11 @@ export function settingsInUse(): boolean {
     view?: { kind: string; view: string } | null;
   }>().find((t) => t.id === tabInUse());
   return tab?.view?.kind === "page" && tab.view.view === "settings";
+}
+
+/** "Connect…" on a model row: Models, at the Providers group, with
+ *  `provider` selected. */
+export function showProvider(provider: string): void {
+  askProviders(provider);
+  openSettingsPage("providers");
 }

@@ -15,6 +15,7 @@ import { isPhoneLayout } from "../platform/phone-layout";
 import { SHOW_SIDEBAR_TAB_EVENT, sendAppEvent } from "../utils/events";
 import {
   OPEN_SETTINGS_PAGE_EVENT,
+  resolveSettingsPage,
   showSettingsList,
   type SettingsPageRequest,
 } from "../settings/settings-nav";
@@ -120,7 +121,9 @@ export function useSettingsOpening(tabs: TabState) {
     const stopCreate = onCreateAsked(open);
     // A page picked in the sidebar's list, or a search result there.
     const page = (e: Event) => {
-      const { page, jump } = (e as CustomEvent<SettingsPageRequest>).detail;
+      const { page: asked, jump } = (e as CustomEvent<SettingsPageRequest>)
+        .detail;
+      const page = resolveSettingsPage(asked);
       // A phone's Settings is the sheet, from anywhere.
       if (!inTabs()) setState((s) => ({ open: page, request: s.request + 1 }));
       else showSettings(tabs, page, jump);

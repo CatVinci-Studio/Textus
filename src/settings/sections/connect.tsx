@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import type { Strings } from "../../i18n/strings";
 import { useProviderCatalog } from "../../ai/provider-catalog";
 import { isReady, useConnectedProviders } from "../../ai/provider-connection";
-import { showProvider } from "../provider-target";
+import { showProvider } from "../settings-nav";
 import { useSettingsIndexing } from "../indexing";
 
-/** A quiet "Connect…" while `provider` can't take a message yet: it opens
- *  Providers at that provider. Nothing while the page is only being read
+/** A quiet "Connect…" while `provider` can't take a message yet: it selects
+ *  that provider in the Providers group below. Nothing while the page is only being read
  *  for the search, when nothing has been checked. */
 export function Connect({
   t,

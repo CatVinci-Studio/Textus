@@ -273,8 +273,8 @@ Search in Settings finds plugins' setting rows too.
 
 The Plugins panel lists each plugin as a card with its switch; on a phone
 Settings › Extensions does (src/settings/pages/ExtensionsPage.tsx), and
-themes and skills have the pages Settings › Themes and Settings › Textus AI ›
-Skills.
+themes and skills have the pages Settings › Appearance › Themes and
+Settings › Textus AI › Skills.
 Each kind comes from where it is simplest to keep and to review:
 
 | Kind    | Where it comes from                                                                           | Installed as                                       |

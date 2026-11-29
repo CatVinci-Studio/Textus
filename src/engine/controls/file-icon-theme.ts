@@ -4,7 +4,7 @@ import { appearanceIsDark, onAppearance } from "../tokens/appearance";
 
 /**
  * The file icon theme in use (a plugin's `contributes.fileIconThemes`, the
- * one chosen in Settings › Appearance): icon URLs by file name, extension
+ * one chosen in Settings › Appearance › Basics): icon URLs by file name, extension
  * and folder name, already looked up into maps so a row costs a few `get`s.
  * None chosen, every row keeps the app's own icons.
  */

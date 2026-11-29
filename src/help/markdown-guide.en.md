@@ -19,7 +19,7 @@ Rather not remember the symbols? Use the **format bar** above the document, or r
 
 ## Writing something long
 
-**First-line indent** (Settings › Appearance › Text) sets each paragraph's first line in by two characters; lists, quotes and tables are left as they are.
+**First-line indent** (Settings › Appearance › Basics › Text) sets each paragraph's first line in by two characters; lists, quotes and tables are left as they are.
 
 ### Ways of writing and modes
 
@@ -39,7 +39,7 @@ The **Outline** panel of the sidebar lists the document's headings; click one to
 
 A heading's section folds away in the document too: point at the heading and click the arrow in the margin on its left, or put the caret in the section and press `Cmd+Option+[` (`Ctrl+Shift+[`); `Cmd+Option+]` (`Ctrl+Shift+]`) opens it again. Only the view changes, never the text, and a search or the outline that lands inside a folded section opens it.
 
-**Interface size** (Settings › Appearance › Theme and size) makes the sidebar, tabs, menus, the AI tabs and Settings larger or smaller, text and controls together; each document keeps its own zoom (`Cmd+=`, `Cmd+-`). `Ctrl+Tab` and `Ctrl+Shift+Tab` move to the next and the previous tab.
+**Interface size** (Settings › Appearance › Basics › Theme and size) makes the sidebar, tabs, menus, the AI tabs and Settings larger or smaller, text and controls together; each document keeps its own zoom (`Cmd+=`, `Cmd+-`). `Ctrl+Tab` and `Ctrl+Shift+Tab` move to the next and the previous tab.
 
 ### Footnotes, rules and a table of contents
 
@@ -187,7 +187,7 @@ From left to right:
 - **Textus AI**: the sparkles at the right of the top bar (`Cmd+Shift+L`) open its conversations as tabs, in an island of their own on the right. The **AI Features Guide** in the Help menu covers it.
 - **Settings** (`Cmd+,` or the gear): the list of pages in the sidebar, the page itself in a tab.
 
-On Windows and Linux, the menu is behind the ☰ button at the top left, or across the top with **Show the menu bar** in Settings › Appearance › Window. Word count is at each document's bottom right.
+On Windows and Linux, the menu is behind the ☰ button at the top left, or across the top with **Show the menu bar** in Settings › Appearance › Basics › Window. Word count is at each document's bottom right.
 
 ### Islands and tabs
 

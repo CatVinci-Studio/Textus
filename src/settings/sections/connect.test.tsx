@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import en from "../../i18n/locales/en";
 import { Connect } from "./connect";
 import { SettingsIndexing } from "../indexing";
-import { useProviderTarget } from "../provider-target";
+import { useProviderAsk } from "../provider-target";
 
 const state = vi.hoisted(() => ({
   connected: {} as Record<string, { oauth: boolean; apiKey: boolean }>,
@@ -25,11 +25,11 @@ afterEach(() => {
 });
 
 function Target() {
-  const [target] = useProviderTarget();
-  return <output>{target}</output>;
+  const [ask] = useProviderAsk();
+  return <output>{ask?.provider}</output>;
 }
 
-it("offers Connect… while the provider isn't connected, and asks Providers for that one", () => {
+it("offers Connect… while the provider isn't connected, and asks the Providers group for that one", () => {
   render(
     <>
       <Connect t={en} provider="openai" />

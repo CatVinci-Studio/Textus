@@ -14,7 +14,6 @@ const PAGES = [
   "edit-img",
   "edit-export",
   "models",
-  "providers",
   "chat",
   "memory",
   "skills",

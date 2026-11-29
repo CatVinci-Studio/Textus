@@ -94,7 +94,7 @@ async function exportThemeCss(t: Strings, customCss: string): Promise<void> {
   ]
     .filter(Boolean)
     .join("\n");
-  const css = `/* Textus theme - exported from Settings > Themes.
+  const css = `/* Textus theme - exported from Settings › Appearance › Themes.
    Edit it, then bring it back with Import CSS… there.
    #write is the document; .milkdown wraps it. */
 
@@ -161,7 +161,7 @@ function useThemeAction() {
   return { busy, error, run };
 }
 
-/** Settings › Appearance: which form (light, dark) and which theme; a
+/** Settings › Appearance › Basics: which form (light, dark) and which theme; a
  *  theme is added from CSS in the theme store's "⋯". */
 export function ThemeSection({ t }: { t: Strings }) {
   const { settings, setSettings } = useSettings();

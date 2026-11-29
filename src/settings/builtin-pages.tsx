@@ -10,7 +10,6 @@ import {
 import { ExtensionsPage } from "./pages/ExtensionsPage";
 import { GeneralPage } from "./pages/GeneralPage";
 import { ModelsPage } from "./pages/ModelsPage";
-import { ProvidersPage } from "./pages/ProvidersPage";
 import { AiOffFence } from "./pages/AiOffFence";
 import { MemoryPage } from "./pages/MemoryPage";
 import { SkillsPage } from "./pages/SkillsPage";
@@ -31,7 +30,6 @@ const BUILT_IN: Record<string, ComponentType<SettingsPageProps>> = {
   "edit-img": EditImagesPage,
   "edit-export": EditExportPage,
   models: ModelsPage,
-  providers: ProvidersPage,
   chat: ChatWritingPage,
   memory: MemoryPage,
   skills: SkillsPage,
