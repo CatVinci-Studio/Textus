@@ -329,6 +329,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   imageChatGptHelp:
     "Bilder gehen vom Bildkontingent deines ChatGPT-Abos ab, nicht vom API-Guthaben. Sie laufen über den Dienst, den die ChatGPT-Apps selbst nutzen; das ist keine veröffentlichte API und kann ohne Ankündigung aufhören zu funktionieren. Ein OpenAI-API-Schlüssel funktioniert in jedem Fall weiter.",
   imagesPerRequestLabel: "Bilder pro Anfrage",
+  imagesPerRequestOption: "{n} pro Anfrage",
   imagesPerRequestHelp:
     "Höchstens so viele Bilder erstellt Textus AI für eine Anfrage. Mit einem API-Schlüssel kostet jedes Geld, mit einem Abo geht es vom Kontingent ab; sag, wie viele du willst, dann erstellt es so viele, bis zu dieser Zahl.",
   changePictureWithAi: "Dieses Bild mit Textus AI ändern…",

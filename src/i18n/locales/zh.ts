@@ -293,6 +293,7 @@ export default {
   imageChatGptHelp:
     "图片使用你 ChatGPT 订阅自带的画图额度，不消耗 API 余额。它走的是 ChatGPT 自家应用使用的接口，不是公开的 API，可能随时失效；OpenAI API Key 的方式不受影响。",
   imagesPerRequestLabel: "每次最多生成几张图",
+  imagesPerRequestOption: "每次最多 {n} 张",
   imagesPerRequestHelp:
     "Textus AI 一次请求最多生成的图片数量。用 API Key 时每张都要花钱，用订阅时会消耗订阅的画图额度；你说要几张，它就生成几张，但不超过这个数。",
   changePictureWithAi: "让 Textus AI 修改这张图…",

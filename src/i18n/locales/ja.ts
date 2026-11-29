@@ -313,6 +313,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   imageChatGptHelp:
     "画像は API のクレジットではなく、ChatGPT プランの画像生成枠を使います。ChatGPT 自身のアプリが使うサービスを経由するため、公開 API ではなく、予告なく使えなくなることがあります。OpenAI の API キーはその場合も使えます。",
   imagesPerRequestLabel: "1 回のリクエストの画像数",
+  imagesPerRequestOption: "1 回に最大 {n} 枚",
   imagesPerRequestHelp:
     "Textus AI が 1 回のリクエストで作る画像の上限です。API キーでは 1 枚ごとに費用がかかり、プランでは画像生成枠を使います。枚数を指定すればその数だけ、この上限まで作ります。",
   changePictureWithAi: "Textus AI でこの画像を変更…",
