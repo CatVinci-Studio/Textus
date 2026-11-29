@@ -22,7 +22,9 @@ import { dueForCheck, WATCH_MS } from "./outside-check";
 // While the window shows, the documents on screen are also checked every
 // moment (on a network drive less often), so another app writing one shows
 // up without a click back into Textus, and so is a tab coming to the front.
-// `liveTabs` includes edits the editor hasn't reported yet.
+// `liveTabs` includes edits the editor hasn't reported yet, which costs a
+// write of each long document: only read once a file has changed; `tabsRef`
+// (the model as it stands) gives the paths and times to check.
 
 /** The tabs whose documents are on screen: each island's in front. */
 function shownTabIds(): Set<string> {
@@ -74,6 +76,7 @@ export function takeDiskText(
 
 export function useExternalChangeReload(
   liveTabs: () => DocTab[],
+  tabsRef: { readonly current: DocTab[] },
   updateTab: (id: string, patch: Partial<DocTab>) => void,
 ): void {
   useEffect(() => {
@@ -88,7 +91,7 @@ export function useExternalChangeReload(
       }
       checking = true;
       void (async () => {
-        for (const tab of liveTabs()) {
+        for (const tab of tabsRef.current) {
           if (!tab.path || (only && !only.has(tab.id))) continue;
           checked.set(tab.path, Date.now());
           const mtime = await statMtime(tab.path);
@@ -99,7 +102,9 @@ export function useExternalChangeReload(
             continue;
           }
           if (mtime === tab.diskMtime) continue;
-          if (tabIsDirty(tab)) continue; // dirty: defer to the save-time prompt
+          const now = liveTabs().find((tb) => tb.id === tab.id);
+          // Dirty: defer to the save-time prompt.
+          if (!now || tabIsDirty(now)) continue;
           const content = await readDocText(tab.path).catch(() => null);
           if (content === null) continue;
           // Re-check the live tab: the user may have typed during the read.
@@ -134,7 +139,7 @@ export function useExternalChangeReload(
       // Windows tools may write "c:\\" for the "C:\\" a tab holds.
       const key = (p: string) =>
         slashed(p).replace(/^[a-z]:/, (d) => d.toUpperCase());
-      const there = liveTabs().filter(
+      const there = tabsRef.current.filter(
         (tab) =>
           tab.path &&
           (key(tab.path) === key(at) || isInside(key(tab.path), key(at))),
@@ -146,7 +151,7 @@ export function useExternalChangeReload(
     const watch = setInterval(() => {
       if (document.visibilityState !== "visible") return;
       const shown = shownTabIds();
-      const tabs = liveTabs().filter((tab) => shown.has(tab.id));
+      const tabs = tabsRef.current.filter((tab) => shown.has(tab.id));
       check(dueForCheck(tabs, checked, Date.now(), onNetworkDrive));
     }, WATCH_MS);
     // A tab coming to the front is checked at once, wherever its file is.
@@ -163,5 +168,5 @@ export function useExternalChangeReload(
       stopFronts();
       clearInterval(watch);
     };
-  }, [updateTab, liveTabs]);
+  }, [updateTab, liveTabs, tabsRef]);
 }
