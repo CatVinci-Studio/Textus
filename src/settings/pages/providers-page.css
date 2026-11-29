@@ -9,19 +9,45 @@
 
 .providers-list {
   display: flex;
-  /* Wide enough for a name and its state side by side ("Nicht verbunden")
-     without cutting the name. */
-  flex: 1 0 15em;
+  /* A basis for a name and its state side by side, that gives way when the
+     panel is narrower (the detail then goes under it); never wider than the
+     panel. Its width is what the rows below answer to. */
+  flex: 1 1 15em;
+  min-width: 0;
   max-width: 21em;
   flex-direction: column;
   gap: 2px;
+  container-type: inline-size;
 }
 
-.providers-item-name {
-  flex: 1;
+/* A provider's name is never cut: it wraps if it must. */
+.providers-item .providers-item-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .providers-item-state {
   flex: none;
+}
+
+/* Too narrow for a name and its state on one line (a long language): the
+   state goes under the name, the logo beside both. */
+@container (max-width: 20em) {
+  .providers-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+    align-items: center;
+  }
+  .providers-item > .provider-logo {
+    grid-row: 1 / span 2;
+  }
+  .providers-item > .providers-item-state {
+    grid-column: 2;
+  }
 }
 
 .providers-detail {
