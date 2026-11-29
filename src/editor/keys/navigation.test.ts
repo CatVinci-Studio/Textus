@@ -391,4 +391,35 @@ describe("block boundary navigation", () => {
     expect(view.state.selection.$from.parent).toBe(view.state.doc.firstChild);
     view.destroy();
   });
+  it("leaves a table that is the whole document by Left at its first cell's start and Right at its last cell's end", () => {
+    // One row of "a" and "b": "a" at 4, "b" at 9.
+    const table = () =>
+      schema.node("table", null, [
+        schema.node("table_row", null, [
+          schema.node("table_cell", null, [block("paragraph", "a")]),
+          schema.node("table_cell", null, [block("paragraph", "b")]),
+        ]),
+      ]);
+    for (const [key, head, handled] of [
+      ["ArrowLeft", 4, true],
+      ["ArrowRight", 10, true],
+      ["ArrowLeft", 9, false],
+      ["ArrowRight", 5, false],
+      ["ArrowLeft", 5, false],
+    ] as const) {
+      const { view, press } = fixture([table()], head);
+      vi.spyOn(view, "endOfTextblock").mockImplementation(
+        (dir) =>
+          view.state.selection.$from.parentOffset ===
+          (dir === "left" ? 0 : view.state.selection.$from.parent.content.size),
+      );
+      expect(press(createTableEdgeArrowPlugin(), key)).toBe(handled);
+      if (handled) {
+        const line = key === "ArrowLeft" ? "firstChild" : "lastChild";
+        expect(view.state.doc[line]?.type.name).toBe("paragraph");
+        expect(view.state.selection.$from.parent).toBe(view.state.doc[line]);
+      }
+      view.destroy();
+    }
+  });
 });
