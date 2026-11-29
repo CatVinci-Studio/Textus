@@ -273,6 +273,17 @@ it("Enter in a table's last row starts the new row at its first cell", async () 
   t.type("x");
   const rows = [...t.view.dom.querySelectorAll("tr")];
   expect(rows[2].querySelector("td")?.textContent).toBe("x");
+
+  // Enter again on a new empty row leaves the table, which is saved as the
+  // file wrote it.
+  const left = await open("intro\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n");
+  left.caretAt("2", 1);
+  left.press("Enter");
+  left.press("Enter");
+  left.type("after");
+  expect(left.markdown()).toBe(
+    "intro\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\nafter",
+  );
 });
 
 it("Backspace at a numbered item's start makes it text between two lists, the second from 1", async () => {

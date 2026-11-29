@@ -406,6 +406,22 @@ describe("saving after an edit elsewhere keeps as written", () => {
     expect(out).toBe(`## New\n\n${markdown}`);
   });
 
+  it("keeps a block redrawn as it was beside a block added after it", async () => {
+    // A table's Enter on its last row adds one, a second Enter takes it out
+    // and leaves the table: the same table, a new node, a paragraph after.
+    const markdown = "intro\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n";
+    const out = await saveAfter(markdown, (view) => {
+      const { doc, schema } = view.state;
+      const at = doc.child(0).nodeSize;
+      const table = doc.child(1);
+      const tr = view.state.tr.delete(at, at + table.nodeSize);
+      tr.insert(at, schema.nodeFromJSON(table.toJSON()));
+      tr.insert(tr.doc.content.size, schema.nodes.paragraph.create());
+      view.dispatch(tr);
+    });
+    expect(out).toBe(markdown);
+  });
+
   it("checks a list's join with an indented definition elsewhere", async () => {
     // The definitions are read after each join; indented, they joined a list,
     // so blocks around it would serialize too.
