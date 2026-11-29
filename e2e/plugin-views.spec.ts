@@ -1,3 +1,4 @@
+import { pickAppearance } from "./appearance-nav";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -961,7 +962,7 @@ test("a plugin's file icon theme, picked in Settings, draws the sidebar's icons 
   // Settings takes the sidebar; the rail's Files brings the tree back.
   const pick = async (option: string) => {
     await emit(page, "menu-settings");
-    await page.getByRole("button", { name: "外观" }).first().click();
+    await pickAppearance(page, "基础");
     await page.getByRole("combobox", { name: "文件图标" }).click();
     await page.getByRole("option", { name: option }).click();
     await page.getByRole("button", { name: "文件树" }).click();

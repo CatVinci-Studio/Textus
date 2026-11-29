@@ -16,6 +16,18 @@ fn every_provider_has_a_capability_row() {
     }
 }
 
+/// Settings lists the `local` providers after every hosted one; only the two
+/// that run on this computer carry the flag.
+#[test]
+fn only_ollama_and_magpie_are_local() {
+    let local: Vec<_> = PROVIDER_CATALOG
+        .iter()
+        .filter(|e| e.local)
+        .map(|e| e.id)
+        .collect();
+    assert_eq!(local, ["ollama", "magpie"]);
+}
+
 #[test]
 fn deep_thinking_follows_the_default_agent_model() {
     assert!(ai_can_think_deeper("anthropic".into(), None));

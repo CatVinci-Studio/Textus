@@ -13,14 +13,18 @@ import { AgentModelSection, WritingModelSection } from "../sections/agent";
 import { Select } from "../../engine/controls/Select";
 import { useTextusAi } from "../../ai/TextusAiSwitch";
 import { Connect } from "../sections/connect";
+import { ProvidersGroup } from "./ProvidersGroup";
+import { orderProviders } from "../../ai/provider-order";
 
 /**
  * Settings › Textus AI › Models: the master switch, then the model each use
  * takes - chat, writing help, images - on one row each: its provider and its
- * model together. A provider not connected yet has a Connect… beside it that
- * opens Providers at it. With Textus AI off the rows show dimmed.
+ * model together; then the providers, to sign in to one. A provider not
+ * connected yet has a Connect… beside its row that selects it in the list
+ * below. With Textus AI off the rest shows dimmed.
  */
-export function ModelsPage({ t, settings }: SettingsPageProps) {
+export function ModelsPage(props: SettingsPageProps) {
+  const { t, settings } = props;
   const ai = useTextusAi();
   return (
     <>
@@ -34,6 +38,7 @@ export function ModelsPage({ t, settings }: SettingsPageProps) {
       </SettingsGroup>
       <AiOffFence off={!settings.textusAi} t={t} note={false}>
         <ModelChoices t={t} />
+        <ProvidersGroup {...props} />
       </AiOffFence>
     </>
   );
@@ -83,7 +88,7 @@ function ProviderChoice({ t, use }: { t: Strings; use: "chat" | "writing" }) {
       }
     >
       {use === "writing" && <option value="">{t.followChatProvider}</option>}
-      {catalog.map((entry) => (
+      {orderProviders(catalog).map((entry) => (
         <option key={entry.id} value={entry.id}>
           {localizedLabel(entry, t)}
         </option>

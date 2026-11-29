@@ -19,7 +19,7 @@ Pas envie de retenir les symboles ? Utilisez la **barre de mise en forme** au-de
 
 ## Écrire un texte long
 
-**Retrait de première ligne** (Réglages › Apparence › Texte) décale la première ligne de chaque paragraphe de deux caractères ; les listes, les citations et les tableaux restent tels quels.
+**Retrait de première ligne** (Réglages › Apparence › Réglages de base › Texte) décale la première ligne de chaque paragraphe de deux caractères ; les listes, les citations et les tableaux restent tels quels.
 
 ### Façons d'écrire et modes
 
@@ -39,7 +39,7 @@ Le panneau **Plan** de la barre latérale liste les titres du document ; cliquez
 
 La section d'un titre se replie aussi dans le document : pointez le titre et cliquez sur la flèche dans la marge à sa gauche, ou placez le curseur dans la section et appuyez sur `Cmd+Option+[` (`Ctrl+Shift+[`) ; `Cmd+Option+]` (`Ctrl+Shift+]`) la déplie. Seul l'affichage change, jamais le texte, et une recherche ou le plan qui arrive dans une section repliée l'ouvre.
 
-**Taille de l'interface** (Réglages › Apparence) agrandit ou réduit la barre latérale, les onglets, les menus, les onglets de l'IA et les Réglages, texte et commandes ensemble ; chaque document garde son propre zoom (`Cmd+=`, `Cmd+-`). `Ctrl+Tab` et `Ctrl+Shift+Tab` passent à l'onglet suivant et au précédent.
+**Taille de l'interface** (Réglages › Apparence › Réglages de base) agrandit ou réduit la barre latérale, les onglets, les menus, les onglets de l'IA et les Réglages, texte et commandes ensemble ; chaque document garde son propre zoom (`Cmd+=`, `Cmd+-`). `Ctrl+Tab` et `Ctrl+Shift+Tab` passent à l'onglet suivant et au précédent.
 
 ### Notes de bas de page, filets et table des matières
 
@@ -187,7 +187,7 @@ De gauche à droite :
 - **Textus AI** : les étincelles à droite de la barre du haut (`Cmd+Shift+L`) ouvrent ses conversations en onglets, dans un îlot à part, à droite. Le **Guide des fonctions IA**, dans le menu Aide, la présente.
 - **Réglages** (`Cmd+,` ou l'engrenage) : la liste des pages dans la barre latérale, la page elle-même dans un onglet.
 
-Sous Windows et Linux, le menu se trouve derrière le bouton ☰ en haut à gauche, ou en travers du haut de la fenêtre avec **Afficher la barre de menus** dans Réglages › Apparence. Le nombre de mots est en bas à droite de chaque document.
+Sous Windows et Linux, le menu se trouve derrière le bouton ☰ en haut à gauche, ou en travers du haut de la fenêtre avec **Afficher la barre de menus** dans Réglages › Apparence › Réglages de base. Le nombre de mots est en bas à droite de chaque document.
 
 ### Îlots et onglets
 

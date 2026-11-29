@@ -721,8 +721,8 @@ for (const lang of LANGS) {
           }
         ).__devEmitTauriEvent("menu-settings"),
       );
-      // Textus AI › Models: the model choice over the
-      // providers, list and picked one side by side.
+      // Textus AI › Models: the model choice over the providers (the deep
+      // link `providers` scrolls to them).
       await page.evaluate(() =>
         window.dispatchEvent(
           new CustomEvent("textus:open-settings-page", {

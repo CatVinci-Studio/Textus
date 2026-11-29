@@ -1,3 +1,4 @@
+import type { Strings } from "../../i18n/strings";
 import { SettingsIndexing } from "../indexing";
 import { isImeKeydown } from "../../utils/ime";
 import {
@@ -21,6 +22,7 @@ import { useMarginAvailable } from "../../ai/margin/margin-room";
 import { SearchField } from "../../engine/controls/SearchField";
 import {
   SETTINGS_GROUPS,
+  pageTrail,
   settingsPage,
   settingsPages,
 } from "../settings-pages";
@@ -35,6 +37,11 @@ import {
 } from "../settings-nav";
 import { pageProps } from "../pages/types";
 import "./settings-nav.css";
+
+function pageTrailOf(id: string, t: Strings): string {
+  const page = settingsPage(id);
+  return page ? pageTrail(page, t) : "";
+}
 
 /**
  * Settings' pages in the sidebar (the rail's gear): each page with its
@@ -138,7 +145,7 @@ export function SettingsNavPanel() {
               <span className="settings-nav-hit-text">
                 <span>{m.entry.label}</span>
                 <span className="settings-nav-hit-where">
-                  {settingsPage(m.entry.page)?.label(t)}
+                  {pageTrailOf(m.entry.page, t)}
                   {m.entry.group ? ` › ${m.entry.group}` : ""}
                 </span>
               </span>
@@ -162,7 +169,7 @@ export function SettingsNavPanel() {
                 key={p.id}
                 type="button"
                 className="tx-list-item"
-                data-sub={p.group || p.under ? "" : undefined}
+                data-sub={p.group ? "" : undefined}
                 aria-current={p.id === shown ? "page" : undefined}
                 onClick={() => openSettingsPage(p.id)}
               >

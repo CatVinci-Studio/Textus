@@ -19,7 +19,7 @@ Keine Lust, dir die Zeichen zu merken? Nimm die **Formatleiste** über dem Dokum
 
 ## Lange Texte schreiben
 
-**Erste Zeile einrücken** (Einstellungen › Darstellung › Text) rückt die erste Zeile jedes Absatzes um zwei Zeichen ein; Listen, Zitate und Tabellen bleiben, wie sie sind.
+**Erste Zeile einrücken** (Einstellungen › Darstellung › Grundeinstellungen › Text) rückt die erste Zeile jedes Absatzes um zwei Zeichen ein; Listen, Zitate und Tabellen bleiben, wie sie sind.
 
 ### Schreibweisen und Modi
 
@@ -39,7 +39,7 @@ Der Bereich **Gliederung** der Seitenleiste listet die Überschriften des Dokume
 
 Auch im Dokument lässt sich der Abschnitt unter einer Überschrift einklappen: Zeige auf die Überschrift und klicke auf den Pfeil links daneben, oder setze den Cursor in den Abschnitt und drücke `Cmd+Option+[` (`Strg+Umschalt+[`); `Cmd+Option+]` (`Strg+Umschalt+]`) klappt ihn wieder aus. Nur die Ansicht ändert sich, nie der Text, und eine Suche oder die Gliederung, die in einem eingeklappten Abschnitt landet, klappt ihn aus.
 
-**Größe der Oberfläche** (Einstellungen › Darstellung) vergrößert oder verkleinert Seitenleiste, Tabs, Menüs, KI-Tabs und Einstellungen, Text und Bedienelemente zusammen; jedes Dokument behält seinen eigenen Zoom (`Cmd+=`, `Cmd+-`). `Ctrl+Tab` und `Ctrl+Shift+Tab` wechseln zum nächsten und zum vorigen Tab.
+**Größe der Oberfläche** (Einstellungen › Darstellung › Grundeinstellungen) vergrößert oder verkleinert Seitenleiste, Tabs, Menüs, KI-Tabs und Einstellungen, Text und Bedienelemente zusammen; jedes Dokument behält seinen eigenen Zoom (`Cmd+=`, `Cmd+-`). `Ctrl+Tab` und `Ctrl+Shift+Tab` wechseln zum nächsten und zum vorigen Tab.
 
 ### Fußnoten, Trennlinien und ein Inhaltsverzeichnis
 
@@ -187,7 +187,7 @@ Von links nach rechts:
 - **Textus AI**: Die Funken rechts in der oberen Leiste (`Cmd+Shift+L`) öffnen ihre Unterhaltungen als Tabs, in einer eigenen Insel rechts. Die **Anleitung zu KI-Funktionen** im Menü Hilfe erklärt sie.
 - **Einstellungen** (`Cmd+,` oder das Zahnrad): die Liste der Seiten in der Seitenleiste, die Seite selbst in einem Tab.
 
-Unter Windows und Linux steckt das Menü hinter der Schaltfläche ☰ oben links, oder es steht mit **Menüleiste anzeigen** in Einstellungen › Darstellung › Fenster quer über dem Fenster. Die Wortzahl steht unten rechts in jedem Dokument.
+Unter Windows und Linux steckt das Menü hinter der Schaltfläche ☰ oben links, oder es steht mit **Menüleiste anzeigen** in Einstellungen › Darstellung › Grundeinstellungen › Fenster quer über dem Fenster. Die Wortzahl steht unten rechts in jedem Dokument.
 
 ### Inseln und Tabs
 

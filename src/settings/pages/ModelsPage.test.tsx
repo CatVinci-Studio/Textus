@@ -13,15 +13,42 @@ vi.mock("../sections/image-model", () => ({
   ImageModelSection: () => <div className="settings-row">Images row</div>,
 }));
 vi.mock("../sections/agent", () => ({
-  AgentModelSection: ({ rowLabel }: { rowLabel: string }) => (
-    <div className="settings-row">{rowLabel}</div>
+  AgentModelSection: ({
+    rowLabel,
+    lead,
+  }: {
+    rowLabel: string;
+    lead: React.ReactNode;
+  }) => (
+    <div className="settings-row">
+      {rowLabel}
+      {lead}
+    </div>
   ),
-  WritingModelSection: ({ rowLabel }: { rowLabel: string }) => (
-    <div className="settings-row">{rowLabel}</div>
+  WritingModelSection: ({
+    rowLabel,
+    lead,
+  }: {
+    rowLabel: string;
+    lead: React.ReactNode;
+  }) => (
+    <div className="settings-row">
+      {rowLabel}
+      {lead}
+    </div>
   ),
 }));
 vi.mock("../../ai/provider-catalog", () => ({
-  useProviderCatalog: () => [],
+  // The catalog as the backend lists it, a local one before a hosted one on
+  // purpose: the page orders them itself.
+  useProviderCatalog: () => [
+    { id: "a", label: "A", local: false, auth: ["api_key"] },
+    { id: "ollama", label: "Ollama", local: true, auth: ["api_key"] },
+    { id: "b", label: "B", local: false, auth: ["api_key"] },
+  ],
+}));
+vi.mock("./ProvidersGroup", () => ({
+  ProvidersGroup: () => <section className="providers-stub">Providers</section>,
 }));
 
 beforeAll(installTestLocalStorage);
@@ -89,4 +116,54 @@ it("AiOffFence draws nothing of its own while Textus AI is on, a line and a fiel
   );
   expect(screen.getByText(en.textusAiOffPage)).toBeTruthy();
   expect(document.querySelector("fieldset")!.disabled).toBe(true);
+});
+
+it("holds the three model rows, then the Providers group, below the switch; there is no Providers page", () => {
+  render(
+    <SettingsProvider>
+      <Page />
+    </SettingsProvider>,
+  );
+  const order = [
+    screen.getByRole("switch", { name: /Textus AI/ }),
+    screen.getByText(en.modelUseChat),
+    screen.getByText(en.modelUseWriting),
+    screen.getByText("Images row"),
+    document.querySelector(".providers-stub")!,
+  ];
+  order.slice(1).forEach((el, i) => {
+    expect(
+      order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});
+
+it("the provider selects list the local providers after every hosted one", () => {
+  render(
+    <SettingsProvider>
+      <Page />
+    </SettingsProvider>,
+  );
+  // The app's own select: open it, read its options.
+  const options = (name: string) => {
+    fireEvent.click(screen.getByRole("combobox", { name }));
+    const labels = screen.getAllByRole("option").map((o) => o.textContent);
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
+    return labels;
+  };
+  expect(options(en.chatProviderLabel)).toEqual(["A", "B", "Ollama"]);
+  cleanup();
+  render(
+    <SettingsProvider>
+      <Page />
+    </SettingsProvider>,
+  );
+  expect(options(en.writingProviderLabel)).toEqual([
+    en.followChatProvider,
+    "A",
+    "B",
+    "Ollama",
+  ]);
 });

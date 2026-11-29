@@ -1,28 +1,33 @@
 import { useSyncExternalStore } from "react";
-import { openSettingsPage } from "./settings-nav";
 import { createSubscribers } from "../utils/store";
 
 /**
- * The provider the Providers page is asked to show: "Connect…" on Models
- * names one, and the page, mounted or not yet, picks it and clears the ask.
- * A page id alone (the deep link `providers`) cannot say which.
+ * What the Providers group on the Models page is asked to do: "Connect…" on
+ * a model row names a provider to select, and the deep link `providers` only
+ * asks to be scrolled to. The group, mounted or not yet, does it and clears
+ * the ask. A page id alone cannot say which provider.
  */
-let target: string | null = null;
-const subscribers = createSubscribers();
-
-/** Opens Providers with `provider` picked. */
-export function showProvider(provider: string): void {
-  target = provider;
-  subscribers.publish();
-  openSettingsPage("providers");
+export interface ProviderAsk {
+  /** The provider to select; none to only scroll to the group. */
+  provider: string | null;
 }
 
-export function useProviderTarget(): [string | null, () => void] {
-  const now = useSyncExternalStore(subscribers.subscribe, () => target);
+let ask: ProviderAsk | null = null;
+const subscribers = createSubscribers();
+
+/** Asks the group to scroll into view, selecting `provider` if given (an
+ *  earlier ask's provider is kept when none is). */
+export function askProviders(provider: string | null = null): void {
+  ask = { provider: provider ?? ask?.provider ?? null };
+  subscribers.publish();
+}
+
+export function useProviderAsk(): [ProviderAsk | null, () => void] {
+  const now = useSyncExternalStore(subscribers.subscribe, () => ask);
   return [
     now,
     () => {
-      target = null;
+      ask = null;
     },
   ];
 }

@@ -19,7 +19,7 @@ Prefere não decorar os símbolos? Use a **barra de formatação** acima do docu
 
 ## Escrever textos longos
 
-**Recuo da primeira linha** (Ajustes › Aparência › Texto) recua em dois caracteres a primeira linha de cada parágrafo; listas, citações e tabelas ficam como estão.
+**Recuo da primeira linha** (Ajustes › Aparência › Básico › Texto) recua em dois caracteres a primeira linha de cada parágrafo; listas, citações e tabelas ficam como estão.
 
 ### Maneiras de escrever e modos
 
@@ -39,7 +39,7 @@ O painel **Estrutura** da barra lateral lista os títulos do documento; clique e
 
 A seção de um título também se recolhe no documento: aponte para o título e clique na seta na margem à esquerda, ou ponha o cursor na seção e pressione `Cmd+Option+[` (`Ctrl+Shift+[`); `Cmd+Option+]` (`Ctrl+Shift+]`) a expande de novo. Só a exibição muda, nunca o texto, e uma busca ou a estrutura que chegue dentro de uma seção recolhida a abre.
 
-**Tamanho da interface** (Ajustes › Aparência › Tema e tamanho) aumenta ou diminui a barra lateral, as abas, os menus, as abas de IA e os Ajustes, texto e controles juntos; cada documento mantém o próprio zoom (`Cmd+=`, `Cmd+-`). `Ctrl+Tab` e `Ctrl+Shift+Tab` vão para a próxima aba e para a anterior.
+**Tamanho da interface** (Ajustes › Aparência › Básico › Tema e tamanho) aumenta ou diminui a barra lateral, as abas, os menus, as abas de IA e os Ajustes, texto e controles juntos; cada documento mantém o próprio zoom (`Cmd+=`, `Cmd+-`). `Ctrl+Tab` e `Ctrl+Shift+Tab` vão para a próxima aba e para a anterior.
 
 ### Notas de rodapé, linhas e sumário
 
@@ -187,7 +187,7 @@ Da esquerda para a direita:
 - **Textus AI**: as faíscas à direita da barra superior (`Cmd+Shift+L`) abrem as conversas como abas, numa ilha própria à direita. O **Guia dos Recursos de IA**, no menu Ajuda, explica tudo.
 - **Ajustes** (`Cmd+,` ou a engrenagem): a lista de páginas na barra lateral e a página em uma aba.
 
-No Windows e no Linux, o menu fica atrás do botão ☰ no canto superior esquerdo, ou ao longo do topo com **Mostrar a barra de menus** em Ajustes › Aparência › Janela. A contagem de palavras fica no canto inferior direito de cada documento.
+No Windows e no Linux, o menu fica atrás do botão ☰ no canto superior esquerdo, ou ao longo do topo com **Mostrar a barra de menus** em Ajustes › Aparência › Básico › Janela. A contagem de palavras fica no canto inferior direito de cada documento.
 
 ### Ilhas e abas
 
