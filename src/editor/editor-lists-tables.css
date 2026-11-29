@@ -75,9 +75,13 @@
   margin-top: 0.75em;
 }
 
+/* A task's box hangs in the list's margin where a bullet stands, so its
+   words start where every other item's do; --task-box and --task-gap place
+   it there (task-list-plugin.ts reads them to know where it is pressed). */
 .milkdown li[data-item-type="task"] {
+  --task-box: 0.95em;
+  --task-gap: 0.4em;
   list-style: none;
-  padding-left: 1.5em;
 }
 
 /* A first line taller than its text - a matrix in it: the
@@ -126,10 +130,10 @@
 .milkdown li[data-item-type="task"]::before {
   content: "";
   position: absolute;
-  margin-left: -1.5em;
+  margin-left: calc(-1 * (var(--task-box) + var(--task-gap)));
   margin-top: 0.4em;
-  width: 0.95em;
-  height: 0.95em;
+  width: var(--task-box);
+  height: var(--task-box);
   border: 1.5px solid var(--doc-muted);
   border-radius: var(--doc-radius-sm);
   cursor: pointer;

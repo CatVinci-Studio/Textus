@@ -9,7 +9,7 @@ interface Box {
 }
 
 /** The space between the handle and the block's text (or its marker). */
-const GAP = 4;
+export const GAP = 4;
 
 /**
  * Where the handle stands for a block: in the margin left of its text -
