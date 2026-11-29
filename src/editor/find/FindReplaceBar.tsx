@@ -8,6 +8,7 @@ import {
 } from "../../engine/controls/icons";
 import { usePresenceProps } from "../../engine/motion/usePresence";
 import { useClipReveal } from "../../engine/motion/clip-reveal";
+import { useFindBarWrap } from "./useFindBarWrap";
 import { Tooltip } from "../../engine/controls/Tooltip";
 import "./FindReplaceBar.css";
 import { isImeKeydown } from "../../utils/ime";
@@ -41,6 +42,7 @@ export function FindReplaceBar({ findReplace, labels }: FindReplaceBarProps) {
   // The replace row is always there, so the bar keeps its width; it takes
   // its height only while open, the bar shown growing down to it.
   const replaceLaid = useClipReveal(bar, replaceOpen);
+  useFindBarWrap(bar, `${labels.replace}|${labels.replaceAll}`);
 
   // On opening and on each Find while open: typing replaces the query.
   useEffect(() => {
