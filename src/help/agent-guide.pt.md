@@ -4,11 +4,11 @@ O Textus tem uma IA integrada feita para a escrita, a Textus AI: autocompletar, 
 
 ## Como conectar um serviço
 
-Tudo sobre a IA fica em **Ajustes › Textus AI**, em seis páginas: **Modelos**, **Provedores**, **Conversa e escrita**, **Memória e projetos**, **Habilidades** e **Ferramentas externas**. **Modelos** começa com o interruptor **Textus AI**: desligado, todas as páginas continuam à vista, mas esmaecidas, e nada é enviado.
+Tudo sobre a IA fica em **Ajustes › Textus AI**, em cinco páginas: **Modelos**, **Conversa e escrita**, **Memória e projetos**, **Habilidades** e **Ferramentas externas**. **Modelos** começa com o interruptor **Textus AI**: desligado, todas as páginas continuam à vista, mas esmaecidas, e nada é enviado.
 
-1. Em **Provedores**, escolha o serviço na lista. Entre na sua conta (**Conta**) ou cole uma chave (**Chave de API**), conforme o que o serviço oferece. Os serviços que você já configurou vêm primeiro, cada um marcado como conectado ou chave salva; ao conectar um, **Usar para a conversa** o oferece à conversa.
+1. Em **Modelos**, na lista **Provedores** mais abaixo, escolha o serviço. Entre na sua conta (**Conta**) ou cole uma chave (**Chave de API**), conforme o que o serviço oferece. Os serviços que você já configurou vêm primeiro, cada um marcado como conectado ou chave salva; ao conectar um, **Usar para a conversa** o oferece à conversa.
 2. Para um servidor seu (qualquer servidor compatível com a API da OpenAI: modelos locais, relays, proxies), escolha **Adicionar endpoint personalizado** no fim da lista, dê um nome a ele, digite a URL base, uma chave se ele exigir e o nome do modelo, e salve. Você pode adicionar vários: cada um aparece com seu nome aqui e onde você escolhe um modelo.
-3. Em **Modelos**, em **Modelos em uso**, a linha **Conversa** leva o provedor e o modelo, a linha **Ajuda de escrita** o provedor (**Igual à conversa** por padrão) e o modelo do autocompletar e da gramática, e **Imagens** o serviço de imagens. Uma linha cujo serviço não está conectado tem um **Conectar…** que abre **Provedores** nele.
+3. Em **Modelos**, em **Modelos em uso**, a linha **Conversa** leva o provedor e o modelo, a linha **Ajuda de escrita** o provedor (**Igual à conversa** por padrão) e o modelo do autocompletar e da gramática, e **Imagens** o serviço de imagens. Uma linha cujo serviço não está conectado tem um **Conectar…** que o seleciona na lista **Provedores** mais abaixo.
 
 O login acontece no seu navegador. O suporte a imagens, busca na web e edições no documento depende do serviço e do modelo escolhidos.
 

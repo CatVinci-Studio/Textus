@@ -4,11 +4,11 @@ Textus has a built-in AI made for writing, Textus AI: completion, grammar checki
 
 ## Connecting a service
 
-Everything about the AI is in **Settings › Textus AI**, six pages: **Models**, **Providers**, **Chat & writing**, **Memory & projects**, **Skills** and **External tools**. **Models** begins with the **Textus AI** switch: turned off, every page here stays in view but dimmed, and nothing is sent.
+Everything about the AI is in **Settings › Textus AI**, five pages: **Models**, **Chat & writing**, **Memory & projects**, **Skills** and **External tools**. **Models** begins with the **Textus AI** switch: turned off, every page here stays in view but dimmed, and nothing is sent.
 
-1. On **Providers**, pick the service in the list. Sign in to your account (**Account**) or paste a key (**API Key**), whichever that service supports. Services you have set up come first, each marked as signed in or key saved; once one is connected, **Use for chat** offers it to the chat.
+1. On **Models**, in the **Providers** list at the bottom, pick the service. Sign in to your account (**Account**) or paste a key (**API Key**), whichever that service supports. Services you have set up come first, each marked as signed in or key saved; once one is connected, **Use for chat** offers it to the chat.
 2. For a server of your own (any OpenAI-compatible server: local models, relays, proxies), choose **Add custom endpoint** at the end of the list, give it a name, enter the base URL, a key if it needs one, and the model name, then save. Add as many as you need: each is listed under its name, here and wherever you pick a model.
-3. On **Models**, under **Models in use**, the **Chat** row takes the provider and the model, the **Writing help** row the provider (**Same as chat** by default) and the model for completion and grammar, and **Images** the picture service. A row whose service is not connected has a **Connect…** that opens **Providers** at it.
+3. On **Models**, under **Models in use**, the **Chat** row takes the provider and the model, the **Writing help** row the provider (**Same as chat** by default) and the model for completion and grammar, and **Images** the picture service. A row whose service is not connected has a **Connect…** that selects it in the **Providers** list below.
 
 Signing in happens in your browser. Whether images, web search and document edits are available depends on the service and model you choose.
 

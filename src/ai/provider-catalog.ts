@@ -21,6 +21,8 @@ export interface ProviderCatalogEntry {
   defaultModel: string | null;
   agentDefaultModel: string | null;
   keyOptional: boolean;
+  /** Runs on this computer: listed after every hosted provider. */
+  local: boolean;
   oauthUnofficial: boolean;
   supportsVision: boolean;
   knownModels: readonly string[];

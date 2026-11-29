@@ -4,11 +4,11 @@ Textus bringt eine eingebaute KI fürs Schreiben mit, Textus AI: Vervollständig
 
 ## Einen Dienst verbinden
 
-Alles rund um die KI steht unter **Einstellungen › Textus AI**, auf sechs Seiten: **Modelle**, **Anbieter**, **Chat und Schreiben**, **Gedächtnis und Projekte**, **Skills** und **Externe Werkzeuge**. **Modelle** beginnt mit dem Schalter **Textus AI**: Ist er ausgeschaltet, bleibt jede Seite hier sichtbar, aber abgeblendet, und es wird nichts gesendet.
+Alles rund um die KI steht unter **Einstellungen › Textus AI**, auf fünf Seiten: **Modelle**, **Chat und Schreiben**, **Gedächtnis und Projekte**, **Skills** und **Externe Werkzeuge**. **Modelle** beginnt mit dem Schalter **Textus AI**: Ist er ausgeschaltet, bleibt jede Seite hier sichtbar, aber abgeblendet, und es wird nichts gesendet.
 
-1. Wähle auf **Anbieter** den Dienst in der Liste. Melde dich mit deinem Konto an (**Konto**) oder füge einen Schlüssel ein (**API-Schlüssel**) – je nachdem, was der Dienst unterstützt. Eingerichtete Dienste stehen zuerst, jeder als **Angemeldet** oder **Schlüssel gespeichert** markiert; ist einer verbunden, bietet **Für den Chat verwenden** ihn dem Chat an.
+1. Wähle auf **Modelle** in der Liste **Anbieter** unten den Dienst. Melde dich mit deinem Konto an (**Konto**) oder füge einen Schlüssel ein (**API-Schlüssel**) – je nachdem, was der Dienst unterstützt. Eingerichtete Dienste stehen zuerst, jeder als **Angemeldet** oder **Schlüssel gespeichert** markiert; ist einer verbunden, bietet **Für den Chat verwenden** ihn dem Chat an.
 2. Für einen eigenen Server (jeder OpenAI-kompatible Server: lokale Modelle, Relays, Proxys) wählst du am Ende der Liste **Eigenen Endpunkt hinzufügen**, gibst ihm einen Namen, trägst die Basis-URL, bei Bedarf einen Schlüssel und den Modellnamen ein und speicherst. Du kannst mehrere anlegen: Jeder steht unter seinem Namen hier und überall, wo du ein Modell wählst.
-3. Auf **Modelle** nimmt unter **Verwendete Modelle** die Zeile **Chat** den Anbieter und das Modell, die Zeile **Schreibhilfe** den Anbieter (standardmäßig **Wie im Chat**) und das Modell für Vervollständigung und Grammatik, und **Bilder** den Bilddienst. Eine Zeile, deren Dienst nicht verbunden ist, hat ein **Verbinden…**, das **Anbieter** bei diesem Dienst öffnet.
+3. Auf **Modelle** nimmt unter **Verwendete Modelle** die Zeile **Chat** den Anbieter und das Modell, die Zeile **Schreibhilfe** den Anbieter (standardmäßig **Wie im Chat**) und das Modell für Vervollständigung und Grammatik, und **Bilder** den Bilddienst. Eine Zeile, deren Dienst nicht verbunden ist, hat ein **Verbinden…**, das diesen Dienst in der Liste **Anbieter** darunter auswählt.
 
 Die Anmeldung läuft in deinem Browser. Ob Bilder, Websuche und Änderungen am Dokument verfügbar sind, hängt vom gewählten Dienst und Modell ab.
 

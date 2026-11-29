@@ -4,6 +4,7 @@ import {
   useProviderCatalog,
   type ProviderCatalogEntry,
 } from "../provider-catalog";
+import { orderProviders } from "../provider-order";
 import { readFetchedModels, useModelsFetched } from "../model-info";
 import { signInChatModels } from "../sign-in-models";
 import {
@@ -95,8 +96,10 @@ export function useChatModels(): ChatModels {
   const catalog = useProviderCatalog();
   const { connected } = useConnectedProviders(catalog, settings.aiProvider);
   const active = catalog.find((e) => e.id === settings.aiProvider);
-  const ready = catalog.filter(
-    (e) => e.id === settings.aiProvider || isReady(e, connected[e.id]),
+  const ready = orderProviders(
+    catalog.filter(
+      (e) => e.id === settings.aiProvider || isReady(e, connected[e.id]),
+    ),
   );
   const chosen = settings.agentModels;
   useModelsFetched();

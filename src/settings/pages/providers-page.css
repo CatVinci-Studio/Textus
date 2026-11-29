@@ -9,14 +9,19 @@
 
 .providers-list {
   display: flex;
-  flex: 1 0 12em;
-  max-width: 16em;
+  /* Wide enough for a name and its state side by side ("Nicht verbunden")
+     without cutting the name. */
+  flex: 1 0 15em;
+  max-width: 21em;
   flex-direction: column;
   gap: 2px;
 }
 
 .providers-item-name {
   flex: 1;
+}
+.providers-item-state {
+  flex: none;
 }
 
 .providers-detail {

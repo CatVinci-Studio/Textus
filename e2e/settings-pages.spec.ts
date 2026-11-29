@@ -12,7 +12,6 @@ const PAGES = [
   "edit-img",
   "edit-export",
   "models",
-  "providers",
   "chat",
   "memory",
   "skills",
@@ -477,7 +476,7 @@ test("custom endpoints are added, each with its name and model, and removed", as
   await expect(chatProvider).not.toContainText("中转 B");
 });
 
-test("Textus AI's switch heads Models; off, the AI pages stay in view, dimmed and searchable; Connect… opens Providers at the provider", async ({
+test("Textus AI's switch heads Models; off, the AI pages stay in view, dimmed and searchable; Connect… selects the provider on the same page", async ({
   page,
 }) => {
   await open(page);
@@ -497,8 +496,17 @@ test("Textus AI's switch heads Models; off, the AI pages stay in view, dimmed an
   await expect(master).toBeChecked();
   // A provider that is not connected has a quiet Connect… on its row.
   await page.getByRole("button", { name: "连接…" }).first().click();
-  await expect(tabs(page).nth(1)).toHaveText("设置：服务商");
+  // No page change: Models still, its Providers group in view, one picked.
+  await expect(tabs(page).nth(1)).toHaveText("设置：模型设置");
   await expect(page.locator(".providers-item[aria-current]")).toHaveCount(1);
+  await expect(page.locator(".providers-page")).toBeInViewport();
+  // Local providers come last, then the custom endpoint entry.
+  const names = await page.locator(".providers-item-name").allTextContents();
+  expect(names.slice(-3).map((n) => n.split(/[ (（]/)[0])).toEqual([
+    "Ollama",
+    "Magpie",
+    "添加自定义接口",
+  ]);
   // Off: the Chat & writing page keeps its rows, dimmed and disabled.
   await openPage("models");
   await master.click();

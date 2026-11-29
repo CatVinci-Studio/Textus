@@ -4,11 +4,11 @@ Textus incluye una IA pensada para escribir, Textus AI: autocompletado, revisió
 
 ## Conectar un servicio
 
-Todo lo relativo a la IA está en **Ajustes › Textus AI**, en seis páginas: **Modelos**, **Proveedores**, **Chat y escritura**, **Memoria y proyectos**, **Habilidades** y **Herramientas externas**. **Modelos** empieza con el interruptor **Textus AI**: apagado, todas estas páginas siguen a la vista pero atenuadas y no se envía nada.
+Todo lo relativo a la IA está en **Ajustes › Textus AI**, en cinco páginas: **Modelos**, **Chat y escritura**, **Memoria y proyectos**, **Habilidades** y **Herramientas externas**. **Modelos** empieza con el interruptor **Textus AI**: apagado, todas estas páginas siguen a la vista pero atenuadas y no se envía nada.
 
-1. En **Proveedores**, elige el servicio en la lista. Inicia sesión con tu cuenta (**Cuenta**) o pega una clave (**Clave de API**), según lo que admita ese servicio. Los servicios que ya has configurado van primero, cada uno marcado como sesión iniciada o clave guardada; una vez conectado uno, **Usar para el chat** se lo ofrece al chat.
+1. En **Modelos**, en la lista **Proveedores** de abajo, elige el servicio. Inicia sesión con tu cuenta (**Cuenta**) o pega una clave (**Clave de API**), según lo que admita ese servicio. Los servicios que ya has configurado van primero, cada uno marcado como sesión iniciada o clave guardada; una vez conectado uno, **Usar para el chat** se lo ofrece al chat.
 2. Para un servidor propio (cualquier servidor compatible con OpenAI: modelos locales, relays, proxies), elige **Añadir endpoint personalizado** al final de la lista, ponle un nombre, escribe la URL base, una clave si la necesita y el nombre del modelo, y guarda. Puedes añadir varios: cada uno aparece con su nombre aquí y donde eliges un modelo.
-3. En **Modelos**, en **Modelos en uso**, la fila **Chat** toma el proveedor y el modelo, la fila **Ayuda de escritura** el proveedor (**Igual que el chat** por defecto) y el modelo para el autocompletado y la gramática, e **Imágenes** el servicio de imágenes. Una fila cuyo servicio no está conectado tiene un **Conectar…** que abre **Proveedores** en él.
+3. En **Modelos**, en **Modelos en uso**, la fila **Chat** toma el proveedor y el modelo, la fila **Ayuda de escritura** el proveedor (**Igual que el chat** por defecto) y el modelo para el autocompletado y la gramática, e **Imágenes** el servicio de imágenes. Una fila cuyo servicio no está conectado tiene un **Conectar…** que lo selecciona en la lista **Proveedores** de abajo.
 
 El inicio de sesión se hace en el navegador. Que puedas usar imágenes, búsqueda web y cambios en el documento depende del servicio y del modelo que elijas.
 

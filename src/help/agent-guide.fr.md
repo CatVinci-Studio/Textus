@@ -4,11 +4,11 @@ Textus intègre une IA conçue pour l'écriture, Textus AI : complétion, vérif
 
 ## Connecter un service
 
-Tout ce qui touche à l'IA se trouve dans **Réglages › Textus AI**, sur six pages : **Modèles**, **Fournisseurs**, **Conversation et écriture**, **Mémoire et projets**, **Compétences** et **Outils externes**. **Modèles** commence par l'interrupteur **Textus AI** : désactivé, toutes ces pages restent visibles mais estompées, et rien n'est envoyé.
+Tout ce qui touche à l'IA se trouve dans **Réglages › Textus AI**, sur cinq pages : **Modèles**, **Conversation et écriture**, **Mémoire et projets**, **Compétences** et **Outils externes**. **Modèles** commence par l'interrupteur **Textus AI** : désactivé, toutes ces pages restent visibles mais estompées, et rien n'est envoyé.
 
-1. Sur **Fournisseurs**, choisissez le service dans la liste. Connectez-vous à votre compte (**Compte**) ou collez une clé (**Clé API**), selon ce que ce service propose. Les services configurés viennent en premier, chacun marqué **Connecté** ou **Clé enregistrée** ; une fois un service connecté, **Utiliser pour la conversation** le propose à la conversation.
+1. Sur **Modèles**, dans la liste **Fournisseurs** en bas, choisissez le service. Connectez-vous à votre compte (**Compte**) ou collez une clé (**Clé API**), selon ce que ce service propose. Les services configurés viennent en premier, chacun marqué **Connecté** ou **Clé enregistrée** ; une fois un service connecté, **Utiliser pour la conversation** le propose à la conversation.
 2. Pour un serveur à vous (tout serveur compatible avec OpenAI : modèles locaux, relais, proxys), choisissez **Ajouter un serveur personnalisé** en bas de la liste, donnez-lui un nom, saisissez l'URL de base, une clé si le serveur en demande une et le nom du modèle, puis enregistrez. Vous pouvez en ajouter plusieurs : chacun apparaît sous son nom, ici et partout où vous choisissez un modèle.
-3. Sur **Modèles**, sous **Modèles utilisés**, la ligne **Conversation** prend le fournisseur et le modèle, la ligne **Aide à l'écriture** le fournisseur (**Comme la conversation** par défaut) et le modèle pour la complétion et la grammaire, et **Images** le service d'images. Une ligne dont le service n'est pas connecté propose **Connecter…**, qui ouvre **Fournisseurs** sur lui.
+3. Sur **Modèles**, sous **Modèles utilisés**, la ligne **Conversation** prend le fournisseur et le modèle, la ligne **Aide à l'écriture** le fournisseur (**Comme la conversation** par défaut) et le modèle pour la complétion et la grammaire, et **Images** le service d'images. Une ligne dont le service n'est pas connecté propose **Connecter…**, qui le sélectionne dans la liste **Fournisseurs** plus bas.
 
 La connexion à un compte se fait dans votre navigateur. La prise en charge des images, de la recherche web et des modifications du document dépend du service et du modèle choisis.
 

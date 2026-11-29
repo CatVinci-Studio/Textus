@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SettingsPageProps } from "./types";
+import { orderProviders } from "../../ai/provider-order";
+import { scrollBehavior } from "../../engine/motion/motion";
 import type { ProviderCatalogEntry } from "../../ai/provider-catalog";
 import { useProviderCatalog } from "../../ai/provider-catalog";
 import { ProviderLogo } from "../../ai/provider-logos/ProviderLogo";
@@ -15,7 +17,7 @@ import { ModelListRow, useModelListShown } from "../sections/agent";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingRow } from "../sections/controls";
 import "./providers-page.css";
-import { useProviderTarget } from "../provider-target";
+import { useProviderAsk } from "../provider-target";
 import { ChevronIcon } from "../../engine/controls/icons";
 import { PlusIcon } from "../../engine/controls/icons";
 import { isCustomEntry, useCustomEndpoints } from "../../ai/custom-endpoints";
@@ -24,15 +26,16 @@ import { isCustomEntry, useCustomEndpoints } from "../../ai/custom-endpoints";
 const NEW_ENDPOINT = "";
 
 /**
- * Settings › Textus AI › Providers: every provider in a list - connected
- * ones first, each with its state - and beside it the one picked: how to
- * sign in or its key, its address, and its models; the user's own endpoints
- * at the end. Which provider each use takes is chosen on Models; picking one
+ * The Providers group of Settings › Textus AI › Models: every provider in a
+ * list - connected hosted ones first, the local ones after them, each with
+ * its state - and beside it the one picked: how to sign in or its key, its
+ * address, and its models; the user's own endpoints at the end. Which
+ * provider each use takes is chosen in "Models in use" above; picking one
  * here changes none of that, but a provider just connected offers itself for
  * the chat. On a phone the list and the detail are two screens, as the app's
  * other list and detail pages are.
  */
-export function ProvidersPage({
+export function ProvidersGroup({
   t,
   settings,
   setSettings,
@@ -47,28 +50,29 @@ export function ProvidersPage({
     catalog,
     settings.aiProvider,
   );
-  // "Connect…" on Models names the provider to show.
-  const [target, consume] = useProviderTarget();
+  // "Connect…" on a model row, or the deep link `providers`: scroll here,
+  // and select the provider named, if any.
+  const [ask, consume] = useProviderAsk();
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!target) return;
-    setPicked(target);
+    if (!ask) return;
+    if (ask.provider) setPicked(ask.provider);
+    box.current
+      ?.closest(".settings-group")
+      ?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
     consume();
-  }, [target, consume]);
+  }, [ask, consume]);
   const adding = picked === NEW_ENDPOINT;
   const entry =
     adding || picked === null
       ? undefined
       : (catalog.find((e) => e.id === picked) ?? catalog[0]);
-  // Connected ones first, the catalog's order kept inside each half.
-  const ordered = [
-    ...catalog.filter((e) => isSetUp(connected[e.id])),
-    ...catalog.filter((e) => !isSetUp(connected[e.id])),
-  ];
+  const ordered = orderProviders(catalog, (e) => isSetUp(connected[e.id]));
   const showList = !phone || picked === null;
   const showDetail = !!(entry || adding);
   return (
-    <SettingsGroup>
-      <div className="providers-page" data-phone={phone || undefined}>
+    <SettingsGroup title={t.providersGroup}>
+      <div ref={box} className="providers-page" data-phone={phone || undefined}>
         {showList && (
           <div className="providers-list">
             {ordered.map((e) => (

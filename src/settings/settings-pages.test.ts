@@ -14,11 +14,10 @@ vi.mock("../platform/phone-layout", () => ({ isPhoneLayout: () => false }));
 const { settingsPage, settingsPages } = await import("./settings-pages");
 
 describe("settings pages", () => {
-  it("lists Models, Providers, Chat & writing, Memory & projects, Skills, External tools under Textus AI", () => {
+  it("lists Models, Chat & writing, Memory & projects, Skills, External tools under Textus AI", () => {
     const ai = settingsPages().filter((p) => p.group === "ai");
     expect(ai.map((p) => p.id)).toEqual([
       "models",
-      "providers",
       "chat",
       "memory",
       "skills",
@@ -26,8 +25,8 @@ describe("settings pages", () => {
     ]);
     expect(settingsPage("memory")?.label(en)).toBe("Memory & projects");
     expect(settingsPage("skills")?.label(en)).toBe("Skills");
-    // The deep link `providers` is the Providers page; Models is its own.
-    expect(settingsPage("providers")?.label(en)).toBe("Providers");
+    // Providers is a group of Models, not a page.
+    expect(settingsPage("providers")).toBeUndefined();
     expect(settingsPage("models")?.label(en)).toBe("Models");
   });
 
