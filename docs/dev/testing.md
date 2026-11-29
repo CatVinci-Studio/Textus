@@ -190,6 +190,7 @@ npm run test:perf                      # the stopwatch flows (@perf: frame budge
 npm run bench:motion                   # frame timing of every animation and scroll (e2e/bench/)
 npm run bench:engine                   # the window's gestures frame by frame, WebKit and Chromium
 npm run bench:large-doc                # large documents (below)
+npm run bench:typing                   # every key's latency in very large documents (below)
 npm run bench:plugins                  # the official plugins on a large folder (below)
 scripts/smoke-linux.sh --build         # the built Linux app and its .deb
 npm run screenshots:readme             # regenerate the README screenshots (e2e/shots/readme/)
@@ -336,6 +337,29 @@ jump to the last heading, a save and a tab switch. It asserts nothing and is not
 `test-results/perf/`; the documents are written to `e2e/perf/fixtures/` for
 opening by hand in the real app, where WebKitGTK, WKWebView and WebView2
 can only be timed by eye. Compare runs on the same machine only.
+
+## Typing benchmark
+
+```sh
+npm run bench:typing                                   # the mixed million-character document, Chromium
+TYPING_ENGINE=webkit TYPING_DOCS=shuihu,mixed-1000k npm run bench:typing
+TYPING_CPU=4 TYPING_CASES="middle,table-cell" TYPING_PROFILE=middle npm run bench:typing
+```
+
+`e2e/perf/typing.perf.ts` types into a large document in every place and
+mode a writer types in (start, middle, end, a long paragraph, a list, a
+table cell, code, after a formula, Enter, Backspace held, a paste, undo,
+select all, saving, the outline open, source mode, Source and Preview, a
+split, Chinese pinyin in Chromium) and times each key from its event to the
+end of the frame that shows it, with the key's own task, the frame, the
+ProseMirror dispatch and each plugin's share, React commits and DOM
+mutations per key. Documents: the books in `software/testcases`
+(`TYPING_BOOKS`) or a generated mixed document of any size
+(`e2e/perf/mixed-doc.ts`, which `node e2e/perf/mixed-doc.ts <dir> <chars>`
+also writes to disk). It runs the production build (`node
+scripts/bench-engine-build.mjs` first); `TYPING_CPU=4` also caps the heap
+at 1 GB, `TYPING_PROFILE` keeps a CPU profile of the cases named. Results
+land in `test-results/typing/`. Not in CI.
 
 ## Plugin benchmark
 
