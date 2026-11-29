@@ -11,7 +11,8 @@ vi.mock("../platform/capabilities", async (importOriginal) => ({
 }));
 vi.mock("../platform/phone-layout", () => ({ isPhoneLayout: () => false }));
 
-const { settingsPage, settingsPages } = await import("./settings-pages");
+const { SETTINGS_GROUPS, pageTrail, settingsPage, settingsPages } =
+  await import("./settings-pages");
 
 describe("settings pages", () => {
   it("lists Models, Chat & writing, Memory & projects, Skills, External tools under Textus AI", () => {
@@ -30,12 +31,34 @@ describe("settings pages", () => {
     expect(settingsPage("models")?.label(en)).toBe("Models");
   });
 
-  it("lists Themes right under Appearance, always in view", () => {
-    const ids = settingsPages().map((p) => p.id);
-    expect(ids.indexOf("look-themes")).toBe(ids.indexOf("look-basic") + 1);
-    expect(settingsPage("look-themes")?.under).toBe("look-basic");
-    expect(settingsPage("look-themes")?.group).toBeUndefined();
-    expect(settingsPage("look-themes")?.label(en)).toBe("Themes");
+  it("lists Appearance as a folding group of two pages, Basics and Themes, like Editing", () => {
+    const pages = settingsPages();
+    const look = pages.filter((p) => p.group === "look");
+    expect(look.map((p) => p.id)).toEqual(["look-basic", "look-themes"]);
+    expect(look.map((p) => p.label(en))).toEqual(["Basics", "Themes"]);
+    expect(SETTINGS_GROUPS.look.label(en)).toBe("Appearance");
+    // Right after General, before Editing; Appearance has no page of its own.
+    const ids = pages.map((p) => p.id);
+    expect(ids.slice(0, 5)).toEqual([
+      "general",
+      "look-basic",
+      "look-themes",
+      "edit-text",
+      "edit-img",
+    ]);
+    expect(pages.every((p) => p.label(en) !== "Appearance")).toBe(true);
+    // One way to nest: the group; nothing is "under" another page.
+    expect(pages.some((p) => "under" in p)).toBe(false);
+  });
+
+  it("names a page's place as its group's name, then its own", () => {
+    expect(pageTrail(settingsPage("look-basic")!, en)).toBe(
+      "Appearance › Basics",
+    );
+    expect(pageTrail(settingsPage("look-themes")!, en)).toBe(
+      "Appearance › Themes",
+    );
+    expect(pageTrail(settingsPage("general")!, en)).toBe("General");
   });
 
   it("has a name for every page in every language", async () => {

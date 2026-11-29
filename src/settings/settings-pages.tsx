@@ -31,9 +31,6 @@ export interface SettingsPageDef {
   label: (t: Strings) => string;
   Icon?: ComponentType<{ className?: string }>;
   group?: SettingsGroupId;
-  /** A page listed indented under another page, always in view (no fold):
-   *  Themes under Appearance. */
-  under?: string;
   /** Left out where it means nothing (Shortcuts on a phone). */
   available?: () => boolean;
   /** A plugin's page; the built-in ones' are builtin-pages.tsx's, loaded
@@ -41,7 +38,7 @@ export interface SettingsPageDef {
   Page?: ComponentType<SettingsPageProps>;
 }
 
-export type SettingsGroupId = "edit" | "ai";
+export type SettingsGroupId = "look" | "edit" | "ai";
 
 /** The groups pages are listed under: a name and an icon, folded until
  *  opened. */
@@ -49,6 +46,7 @@ export const SETTINGS_GROUPS: Record<
   SettingsGroupId,
   { label: (t: Strings) => string; Icon: ComponentType<{ className?: string }> }
 > = {
+  look: { label: (t) => t.navAppearance, Icon: lucide(Palette, NAV_ICON) },
   edit: { label: (t) => t.navEditing, Icon: lucide(PenLine, NAV_ICON) },
   ai: { label: (t) => t.navAi, Icon: lucide(Sparkles, NAV_ICON) },
 };
@@ -63,12 +61,13 @@ const BUILT_IN: SettingsPageDef[] = [
   },
   {
     id: "look-basic",
-    label: (t) => t.navAppearance,
-    Icon: lucide(Palette, NAV_ICON),
+    group: "look",
+    // The word General's own first group uses: one name for it everywhere.
+    label: (t) => t.generalBasicsLabel,
   },
   {
     id: "look-themes",
-    under: "look-basic",
+    group: "look",
     label: (t) => t.extensionsTabThemes,
   },
   {
@@ -162,6 +161,13 @@ export function registerSettingsPage(page: SettingsPageDef): () => void {
 
 export function settingsPages(): SettingsPageDef[] {
   return [...BUILT_IN, ...added].filter((p) => p.available?.() ?? true);
+}
+
+/** Where a page is, as a result in the search names it: its group, then
+ *  its own name ("Appearance › Basics"). */
+export function pageTrail(page: SettingsPageDef, t: Strings): string {
+  const group = page.group && SETTINGS_GROUPS[page.group].label(t);
+  return group ? `${group} › ${page.label(t)}` : page.label(t);
 }
 
 export function settingsPage(id: string): SettingsPageDef | undefined {

@@ -114,7 +114,7 @@ exports.activate = function (ctx) {
   `{ token, match }` rules, no code (the guide's Code languages, with
   the patterns it refuses as too slow);
   `contributes.fileIconThemes`: file and folder icons picked in
-  Settings › Appearance; and `editor.registerDropHandler`: a file dragged
+  Settings › Appearance › Basics; and `editor.registerDropHandler`: a file dragged
   into the document written as the plugin's own Markdown. API 1.11
   (`">=1.4.8"`) adds `contributes.textFiles`: file types (`.tex`, `.bib`)
   edited as plain text in the source editor, coloured as a code language.

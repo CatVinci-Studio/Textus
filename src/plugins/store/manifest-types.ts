@@ -147,7 +147,7 @@ export interface CodeLanguageContribution {
 }
 
 /** A set of icons for the files and folders listed, by name and extension,
- *  picked in Settings › Appearance (File icons). `path` is its JSON in the plugin. */
+ *  picked in Settings › Appearance › Basics (File icons). `path` is its JSON in the plugin. */
 export interface FileIconThemeContribution {
   id: string;
   label: string;

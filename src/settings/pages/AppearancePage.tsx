@@ -11,7 +11,7 @@ import { appDrawsWindowFrame } from "../../platform/window-chrome";
 import { canUseWindows } from "../../platform/capabilities";
 import { useFileIconThemes } from "../../plugins/contributions/file-icon-themes";
 
-/** Appearance: light or dark, the editor's theme (and a link to the Themes
+/** Appearance › Basics: light or dark, the editor's theme (and a link to the Themes
  *  page), the interface's size, file icons; the document's text; then the
  *  window's layout, its rail, title row and menu bar, and the switch back to
  *  the look from before 1.4. */

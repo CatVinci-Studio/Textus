@@ -19,7 +19,7 @@ import {
 import { iconTheme, parseIconThemeJson } from "./file-icon-theme-json";
 
 /**
- * Plugins' file icon themes: the ones to offer in Settings › Appearance,
+ * Plugins' file icon themes: the ones to offer in Settings › Appearance › Basics,
  * and the chosen one read from its plugin and put in use. A choice is
  * `<plugin id>#<theme id>`; "" is the app's own icons. While its plugin is
  * off or not yet loaded the app's icons show, and the choice is kept.

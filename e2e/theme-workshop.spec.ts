@@ -1,3 +1,4 @@
+import { pickAppearance } from "./appearance-nav";
 import { expect, test, type Page } from "@playwright/test";
 import { emit, openApp, pasteMarkdown } from "./helpers";
 
@@ -8,12 +9,7 @@ async function openWorkshop(page: Page, textusAi: boolean) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openApp(page, { settings: { menuBarShown: false, textusAi } });
   await emit(page, "menu-settings");
-  await page.locator(".sidebar").getByText("外观").first().click();
-  await page
-    .locator(".sidebar")
-    .getByText("主题", { exact: true })
-    .first()
-    .click();
+  await pickAppearance(page, "主题");
   await page.getByText("制作你的主题").first().click();
   await expect(page.locator(".theme-workshop")).toBeVisible();
 }
@@ -81,7 +77,7 @@ test("the workshop makes a theme from size and font, with the AI off", async ({
   expect(saved).toContain(`--doc-font: "${chosen}"`);
   // ...and it is listed with the installed themes.
   await emit(page, "menu-settings");
-  await page.locator(".sidebar").getByText("外观").first().click();
+  await pickAppearance(page, "基础");
   await expect(
     page.getByRole("combobox", { name: "编辑器主题" }),
   ).toContainText("大字主题");
@@ -144,7 +140,7 @@ test("the reader's indent and width stay over a workshop theme's", async ({
   await expect(paragraph).toHaveCSS("text-indent", "0px");
 
   await emit(page, "menu-settings");
-  await page.locator(".sidebar").getByText("外观").first().click();
+  await pickAppearance(page, "基础");
   await page.getByRole("switch", { name: "首行缩进" }).click();
   await page.getByRole("combobox", { name: "正文宽度" }).click();
   await page.getByRole("option", { name: "标准" }).click();
@@ -231,12 +227,7 @@ test("an installed theme exports, imports back and reopens in the workshop as le
   await expect(page.getByRole("button", { name: "覆盖保存" })).toBeVisible();
 
   await emit(page, "menu-settings");
-  await page.locator(".sidebar").getByText("外观").first().click();
-  await page
-    .locator(".sidebar")
-    .getByText("主题", { exact: true })
-    .first()
-    .click();
+  await pickAppearance(page, "主题");
   const card = page.locator(".theme-gallery-item", { hasText: "Mine" });
   await card.getByRole("button", { name: "更多: Mine" }).click();
   await page.getByRole("menuitem", { name: "导出…" }).click();

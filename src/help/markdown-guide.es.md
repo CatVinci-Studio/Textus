@@ -19,7 +19,7 @@ Alrededor de las palabras: `**negrita**`, `*cursiva*`, `==resaltado==`, `` `cód
 
 ## Escribir textos largos
 
-**Sangría de primera línea** (Ajustes › Apariencia › Texto) mete dos caracteres la primera línea de cada párrafo; las listas, las citas y las tablas se quedan como están.
+**Sangría de primera línea** (Ajustes › Apariencia › Opciones básicas › Texto) mete dos caracteres la primera línea de cada párrafo; las listas, las citas y las tablas se quedan como están.
 
 ### Formas de escribir y modos
 
@@ -39,7 +39,7 @@ El panel **Esquema** de la barra lateral muestra los encabezados del documento; 
 
 La sección de un encabezado también se pliega en el documento: señala el encabezado y haz clic en la flecha del margen a su izquierda, o pon el cursor en la sección y pulsa `Cmd+Option+[` (`Ctrl+Shift+[`); `Cmd+Option+]` (`Ctrl+Shift+]`) la despliega. Solo cambia la vista, nunca el texto, y una búsqueda o el esquema que llegue dentro de una sección plegada la abre.
 
-**Tamaño de la interfaz** (Ajustes › Apariencia) agranda o reduce la barra lateral, las pestañas, los menús, las pestañas de IA y los Ajustes, texto y controles a la vez; cada documento conserva su propio zoom (`Cmd+=`, `Cmd+-`). `Ctrl+Tab` y `Ctrl+Shift+Tab` pasan a la pestaña siguiente y a la anterior.
+**Tamaño de la interfaz** (Ajustes › Apariencia › Opciones básicas) agranda o reduce la barra lateral, las pestañas, los menús, las pestañas de IA y los Ajustes, texto y controles a la vez; cada documento conserva su propio zoom (`Cmd+=`, `Cmd+-`). `Ctrl+Tab` y `Ctrl+Shift+Tab` pasan a la pestaña siguiente y a la anterior.
 
 ### Notas al pie, líneas y un índice
 
@@ -187,7 +187,7 @@ De izquierda a derecha:
 - **Textus AI**: los destellos a la derecha de la barra superior (`Cmd+Shift+L`) abren sus conversaciones como pestañas, en una isla propia a la derecha. La **Guía de funciones de IA**, en el menú Ayuda, lo explica.
 - **Ajustes** (`Cmd+,` o el engranaje): la lista de páginas en la barra lateral y la página en una pestaña.
 
-En Windows y Linux, el menú está detrás del botón ☰ de arriba a la izquierda, o a lo largo de la parte superior con **Mostrar la barra de menús** en Ajustes › Apariencia. El recuento de palabras está abajo a la derecha de cada documento.
+En Windows y Linux, el menú está detrás del botón ☰ de arriba a la izquierda, o a lo largo de la parte superior con **Mostrar la barra de menús** en Ajustes › Apariencia › Opciones básicas. El recuento de palabras está abajo a la derecha de cada documento.
 
 ### Islas y pestañas
 
