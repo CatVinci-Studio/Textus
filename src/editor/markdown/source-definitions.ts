@@ -20,7 +20,8 @@ export interface Definitions {
   parts: { text: string; labels: string[] }[];
 }
 
-const LABEL = /^ {0,3}\[\^?((?:\\.|[^\\\]])+)\]:/gm;
+// Any indent: a definition inside a footnote's body is the whole file's too.
+const LABEL = /^[ \t]*\[\^?((?:\\.|[^\\\]])+)\]:/gm;
 
 /** Whitespace runs as one space, case folded: micromark's label matching,
  *  applied to a whole text keeps every label referred to in it a substring. */
