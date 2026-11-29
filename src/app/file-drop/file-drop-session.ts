@@ -110,6 +110,10 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
   /** The place the drag aims at, held a little past its line
    *  (dropTargetAt), so the drop lands where the last move showed. */
   let aimed: DropTarget | null = null;
+  /** The slot in a row the last move showed a room (or a tab seated) at:
+   *  the drop opens there, whatever the window did since (the sidebar
+   *  toggled, its slide still running) - never a slot read anew. */
+  let shownSlot: Slot | null = null;
   /** Pictures' sizes, read from their files once a drag; null: unknown. */
   const sizes = new Map<string, Size | null>();
   let last: {
@@ -218,6 +222,7 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
     entry.reset();
     geometry = null;
     aimed = null;
+    shownSlot = null;
     last = null;
     inside = false;
     sizes.clear();
@@ -226,6 +231,7 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
   const drop: DocumentDrop = {
     over(files, x, y, shift) {
       last = { files, x, y, shift };
+      shownSlot = null;
       const now = plan(files, x, y, shift);
       if (!now) {
         clearAll();
@@ -253,7 +259,9 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
       if (slot && seated) {
         setIncomingTab(null);
         arrival.seat(seated, slot.pane, slot.index);
+        shownSlot = slot;
       } else if (slot && opening.length) {
+        shownSlot = slot;
         arrival.clear();
         arrival.fade(tabs.filter((id): id is string => !!id));
         setIncomingTab({
@@ -289,6 +297,9 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
         now.planned.filter((p) => p.action === action);
       const going = of("insert");
       const opening = of("open");
+      // The slot its row showed, where that row is still the one let go on.
+      const slot =
+        shownSlot && now.slot?.pane === shownSlot.pane ? shownSlot : now.slot;
       const where = {
         tabId: now.target.tabId,
         x,
@@ -303,7 +314,6 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
       // place. Onto a row, the last first, each right after the same tab,
       // so they stand in the order dropped where the slot was shown
       // (drop-slot.ts), whichever were open already and where.
-      const { slot } = now;
       const open = async (planned: Planned[]) => {
         const row = slot && paneById(windowLayout().root, slot.pane)?.tabs;
         if (slot?.index === undefined || !row) {

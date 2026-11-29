@@ -239,6 +239,49 @@ test("the sidebar closed mid-drag: the slot is read where the tabs now stand", a
   await expect(tabsShown(page)).toHaveText(["a.md", "b.md", "new.md", "c.md"]);
 });
 
+/** Where the room stands among the row's pills, left to right. */
+const roomSlot = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll(".tab-bar .tab-pill")]
+      .map((pill) => ({
+        room: pill.classList.contains("tab-pill-room"),
+        x: pill.getBoundingClientRect().left,
+      }))
+      .sort((p, q) => p.x - q.x)
+      .findIndex((p) => p.room),
+  );
+
+const frameMoving = (page: Page) =>
+  page.evaluate(() =>
+    (
+      window as unknown as { __devFrameMoving: () => boolean }
+    ).__devFrameMoving(),
+  );
+
+test("let go while the sidebar is still sliding shut: the file opens where its room is shown, not where the pointer will be once the tabs arrive", async ({
+  page,
+}) => {
+  await notes(page, ["a.md", "b.md", "c.md"]);
+  const b = (await tab(page, "b.md").boundingBox())!;
+  const c = (await tab(page, "c.md").boundingBox())!;
+  // Past b's middle, short of c's: the room between them.
+  await dragRow(page, "new.md", [
+    { x: (b.x + b.width / 2 + c.x + c.width / 2) / 2, y: b.y + b.height / 2 },
+  ]);
+  await settled(page);
+  expect(await roomSlot(page)).toBe(2);
+  // A long slide, so the drop comes while it runs. Without the sidebar the
+  // pointer is past the row's last tab, but the pointer has not moved: the
+  // room stays where it was shown.
+  await page.addStyleTag({ content: ":root { --dur-settle: 4s !important; }" });
+  await emit(page, "menu-toggle-sidebar");
+  await expect.poll(() => frameMoving(page)).toBe(true);
+  expect(await roomSlot(page)).toBe(2);
+  await page.mouse.up();
+  expect(await frameMoving(page)).toBe(true);
+  await expect(tabsShown(page)).toHaveText(["a.md", "b.md", "new.md", "c.md"]);
+});
+
 test("flicked across the row, the room follows one way and settles under the pointer", async ({
   page,
 }) => {
