@@ -86,7 +86,7 @@ export function definitionsOf(
 
 /** The definitions `text` is read with: those whose label it holds, and
  *  the first, all in their order. */
-function definitionsFor(text: string, definitions: Definitions): string {
+export function definitionsFor(text: string, definitions: Definitions): string {
   const own = folded(text);
   return definitions.parts
     .filter(

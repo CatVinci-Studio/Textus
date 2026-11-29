@@ -2,15 +2,22 @@ import type { Ctx } from "@milkdown/kit/ctx";
 import { Mark, type Node as ProseNode } from "@milkdown/kit/prose/model";
 import { parseBlocks } from "./markdown/source-parts";
 import { withDocumentHeadingIds } from "./markdown/heading-id-plugin";
+import {
+  definitionsFor,
+  definitionsFrom,
+  type Definitions,
+} from "./markdown/source-definitions";
 
 /**
  * The preview's text read into a document a piece at a time: a keystroke
  * in a long document changes one block, and reading the whole file again
  * for it took seconds. Only the top-level blocks the change touches are
- * read again, with one unchanged block either side for context; anything
- * whose reading could reach further (a definition, which links anywhere
- * use; a block that comes out differently beside the change, as an
- * unclosed fence swallows what follows) is read whole.
+ * read again, with one unchanged block either side for context, and with
+ * the definitions they could refer to (a link or footnote anywhere is read
+ * by its definition). Anything whose reading could reach further (a
+ * definition added, changed or taken away; a definition-like line inside
+ * another block; a block that comes out differently beside the change, as
+ * an unclosed fence swallows what follows) is read whole.
  */
 
 /** One top-level piece of the text (a root child of the Markdown tree)
@@ -25,12 +32,24 @@ export interface PreviewParse {
   text: string;
   doc: ProseNode;
   units: readonly Unit[];
-  /** The text defines a link or footnote: blocks anywhere read by it. */
-  defines: boolean;
+  /** Its top-level link and footnote definitions, which blocks anywhere
+   *  are read by; null when a line that looks like one lies inside another
+   *  block (reading by pieces could miss what it does). */
+  definitions: Definitions | null;
 }
 
 /** A link reference or footnote definition opening a line. */
 const DEFINITION = /^ {0,3}\[[^\]\n]+\]:/m;
+const DEFINITIONS = new RegExp(DEFINITION.source, "gm");
+const STARTS_DEFINITION = new RegExp(DEFINITION.source);
+const definitionLines = (text: string) => text.match(DEFINITIONS)?.length ?? 0;
+
+/** The texts of the units that are definitions. */
+function definitionTexts(text: string, units: readonly Unit[]): string[] {
+  return units
+    .map((u) => text.slice(u.start, u.end))
+    .filter((t) => STARTS_DEFINITION.test(t));
+}
 
 /** `text` read whole; null where the tree gives no positions to piece by. */
 export function parseWhole(ctx: Ctx, text: string): PreviewParse | null {
@@ -44,11 +63,13 @@ export function parseWhole(ctx: Ctx, text: string): PreviewParse | null {
       count: child.blocks.length,
     });
   }
+  const own = definitionTexts(text, units);
+  const lines = own.reduce((n, t) => n + definitionLines(t), 0);
   return {
     text,
     doc: withDocumentHeadingIds(parsed.doc),
     units,
-    defines: DEFINITION.test(text),
+    definitions: definitionLines(text) === lines ? definitionsFrom(own) : null,
   };
 }
 
@@ -62,7 +83,8 @@ export function parseChange(
   const old = was.text;
   if (old === text) return was;
   const { units } = was;
-  if (was.defines || units.length === 0) return null;
+  const { definitions } = was;
+  if (!definitions || units.length === 0) return null;
   // The changed stretch: [from, oldTo) in the old text, [from, newTo) now.
   const most = Math.min(old.length, text.length);
   let from = 0;
@@ -91,13 +113,23 @@ export function parseChange(
   const start = lo === 0 ? 0 : units[lo]!.start;
   const oldEnd = hi === units.length - 1 ? old.length : units[hi + 1]!.start;
   const delta = text.length - old.length;
-  const piece = parseBlocks(ctx, text.slice(start, oldEnd + delta));
+  const pieceText = text.slice(start, oldEnd + delta);
+  const suffix = definitions.parts.length
+    ? definitionsFor(pieceText, definitions)
+    : "";
+  const piece = parseBlocks(
+    ctx,
+    suffix ? `${pieceText}\n\n${suffix}` : pieceText,
+  );
   const read: Unit[] = [];
   // Its unchanged ends are put back as they were (sameEdge), so only the
   // blocks the change touched are new nodes, drawn again.
   const blocks: ProseNode[] = [];
   for (const child of piece.children) {
     if (child.start === null || child.end === null) return null;
+    // The definitions read after it: not the piece's own.
+    if (child.start >= pieceText.length) break;
+    if (child.end > pieceText.length) return null;
     read.push({
       start: start + child.start,
       end: start + child.end,
@@ -108,6 +140,12 @@ export function parseChange(
   // The blocks before and after: where the piece meets them, its own first
   // and last blocks (unchanged text) must read as they did, or the change
   // reached past them.
+  // The same definitions in it as before, word for word: one added,
+  // changed or gone would change blocks anywhere.
+  const then = definitionTexts(old, units.slice(lo, hi + 1));
+  const now = definitionTexts(text, read);
+  if (then.length !== now.length || then.some((t, i) => t !== now[i]))
+    return null;
   const before = blocksBefore(units, lo);
   const after = blocksBefore(units, hi + 1);
   if (lo > 0 && !sameEdge(was.doc, units[lo]!, before, read[0], blocks, 0, 0))
@@ -151,7 +189,7 @@ export function parseChange(
         .slice(hi + 1)
         .map((u) => ({ ...u, start: u.start + delta, end: u.end + delta })),
     ],
-    defines: false,
+    definitions,
   };
 }
 
