@@ -23,6 +23,7 @@
     "test:e2e": "playwright test",
     "test:perf": "TEXTUS_PERF=1 playwright test --project=chromium --workers=1",
     "bench:large-doc": "playwright test -c playwright.perf.config.ts large-doc.perf.ts",
+    "bench:typing": "node scripts/bench-engine-build.mjs && PLAYWRIGHT_PORT=${PLAYWRIGHT_PORT:-1468} playwright test -c playwright.perf.config.ts --workers=1 typing.perf.ts",
     "bench:plugins": "playwright test -c playwright.perf.config.ts plugins.perf.ts",
     "setup:e2e": "playwright install chromium",
     "check": "npm run typecheck && npm run lint && npm run test && npm run format:check && npm run check:repo",
