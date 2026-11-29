@@ -7,7 +7,12 @@ import {
   revealNthHeading,
   selectNthSection,
 } from "./markdown/heading-jump";
-import { applyEditorCaret, placeEditorCaret } from "./modes/mode-switch";
+import {
+  applyEditorCaret,
+  editorPosAt,
+  placeEditorCaret,
+} from "./modes/mode-switch";
+import { landOnFound } from "./find/search-landing";
 import { onTabJump, takeTabJump, type TabJump } from "./tab-jump";
 import type { Ctx } from "@milkdown/kit/ctx";
 import type { DocumentPlace } from "../plugins/app-bridge";
@@ -38,19 +43,20 @@ export function useTabJump(
           revealNthHeading(ctx.get(editorViewCtx), jump.index);
         // A line alone is counted in the text as it was opened, not in
         // the editor's own writing of it (blank lines, lists, front matter).
-        else if (jump.kind === "place" && onlyLine(jump.place) !== null)
-          applyEditorCaret(
+        else if (jump.kind === "place" && onlyLine(jump.place) !== null) {
+          // Its end: read up to its start, the caret would land at the
+          // end of the block before.
+          const pos = editorPosAt(
             ctx,
             mountedValue.current,
-            {
-              // Its end: read up to its start, the caret would land at the
-              // end of the block before.
-              offset: lineEnd(mountedValue.current, onlyLine(jump.place)!),
-              viewportY: null,
-            },
-            typewriterRef.current,
+            lineEnd(mountedValue.current, onlyLine(jump.place)!),
           );
-        else if (jump.kind === "place") revealPlace(ctx, jump.place);
+          const view = ctx.get(editorViewCtx);
+          // A search's words are marked where they are; without them (or
+          // edited away) the caret goes to the line's end.
+          if (!jump.found || !landOnFound(view, pos, jump.found))
+            placeEditorCaret(view, pos, null, typewriterRef.current);
+        } else if (jump.kind === "place") revealPlace(ctx, jump.place);
         // An offset past the end lands at the end. In Typewriter Mode the caret's
         // line goes to the middle.
         else if ("pos" in jump.at)

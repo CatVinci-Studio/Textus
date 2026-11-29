@@ -12,7 +12,7 @@ import { ActivityRail } from "./ActivityRail";
 import { useSettings } from "../../prefs/SettingsContext";
 import { railTabs, sidebarTab } from "./sidebar-tabs";
 import { ViewTitleActions } from "../../plugins/views/plugin-views";
-import type { FileOpenHow } from "../../files/tree-shared";
+import type { FileOpenHow, SearchHitPlace } from "../../files/tree-shared";
 import { usePanelSwitchMotion } from "./sidebar-tab";
 
 /** Closed by a rail button that goes with it (the rail turned off, a
@@ -62,7 +62,7 @@ export function Sidebar({
   onClose: () => void;
   /** `beside`: in a split beside the document in front. */
   /** `line`: a line found in it, to go to (1-based). */
-  onOpenFile: (path: string, how?: FileOpenHow, line?: number) => void;
+  onOpenFile: (path: string, how?: FileOpenHow, at?: SearchHitPlace) => void;
   /** A file or folder was dragged into another folder in the tree. */
   onEntryMoved: (from: string, to: string) => void;
   /** The search shortcut asked for the Files tab's search box. */

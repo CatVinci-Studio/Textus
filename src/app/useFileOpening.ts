@@ -50,6 +50,8 @@ export interface OpenOptions {
   asDocument?: boolean;
   /** A plugin opened it at a place: gone to once the tab shows. */
   place?: DocumentPlace;
+  /** The words a folder search found at `place`, marked when it shows. */
+  found?: string;
   /** In a tab of its own (the default), beside the tab in front, or in
    *  its place. */
   where?: Where;
@@ -69,7 +71,8 @@ function openingJump(
   diskMtime: number | null,
   restoreCarets: boolean,
 ): TabJump | null {
-  if (open.place) return { kind: "place", place: open.place };
+  if (open.place)
+    return { kind: "place", place: open.place, found: open.found };
   if (open.anchor) return { kind: "heading", anchor: open.anchor };
   const at =
     open.restoreCaret && restoreCarets ? lastCaret(path, diskMtime) : null;
@@ -272,7 +275,11 @@ export function useFileOpening(opts: {
         if (open.place && existing.view?.kind === "editor")
           revealInPluginTab(existing.id, { path, ...open.place });
         else if (open.place && !existing.sourceMode)
-          setTabJump(existing.id, { kind: "place", place: open.place }, true);
+          setTabJump(
+            existing.id,
+            { kind: "place", place: open.place, found: open.found },
+            true,
+          );
         // Source Mode has no headings to scroll to: the tab just comes up.
         else if (open.anchor && !existing.sourceMode)
           setTabJump(

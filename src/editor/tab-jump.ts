@@ -16,8 +16,9 @@ export type TabJump =
   /** A document reopened: the caret where it was left. `stay`: the page
    *  goes back where it was read, and the caret moves no page. */
   | { kind: "caret"; at: CaretPlace; stay?: boolean }
-  /** A plugin opened it at a place: a block, a line, some words, a heading. */
-  | { kind: "place"; place: DocumentPlace };
+  /** A plugin opened it at a place: a block, a line, some words, a heading.
+   *  `found`: the words a folder search found on that line, marked there. */
+  | { kind: "place"; place: DocumentPlace; found?: string };
 
 const pending = new Map<string, TabJump>();
 const jumps = createSubscribers<[tabId: string]>();

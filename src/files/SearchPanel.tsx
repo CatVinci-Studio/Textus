@@ -6,6 +6,7 @@ import { useSettings } from "../prefs/SettingsContext";
 import { FileIcon } from "../engine/controls/file-icons";
 import { basename } from "../utils/path";
 import { FileSearch } from "./FileSearch";
+import type { SearchHitPlace } from "./tree-shared";
 import "./FileTree.css";
 import "./search-panel.css";
 
@@ -46,7 +47,7 @@ export function SearchPanel({
   front,
 }: {
   root: string;
-  onOpen: (path: string, line?: number) => void;
+  onOpen: (path: string, at?: SearchHitPlace) => void;
   focusRequest: boolean;
   onFocusHandled: () => void;
   /** The document in front, whose headings are searched too. */
@@ -137,7 +138,7 @@ function TextMatches({
 }: {
   root: string;
   query: string;
-  onOpen: (path: string, line?: number) => void;
+  onOpen: (path: string, at?: SearchHitPlace) => void;
 }) {
   const { t } = useSettings();
   const state = useTextSearch(root, query);
@@ -188,7 +189,9 @@ function TextMatches({
               type="button"
               className="tree-row search-text-line"
               // Search counts lines from 1, a place from 0.
-              onClick={() => onOpen(hit.path, hit.line - 1)}
+              onClick={() =>
+                onOpen(hit.path, { line: hit.line - 1, found: needle })
+              }
             >
               <span className="tx-truncate search-text-snippet">
                 {marked(hit.text, needle)}

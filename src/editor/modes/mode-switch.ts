@@ -91,21 +91,27 @@ export function applyEditorCaret(
   /** False: the caret goes there and the page stays where it is read. */
   scroll = true,
 ): void {
+  placeEditorCaret(
+    ctx.get(editorViewCtx),
+    editorPosAt(ctx, markdown, caret.offset),
+    caret.viewportY,
+    centre,
+    scroll,
+  );
+}
+
+/** The document position a markdown offset reads up to: the end of the
+ *  last textblock its prefix makes. */
+export function editorPosAt(ctx: Ctx, markdown: string, offset: number) {
   const prefixDoc = parseMarkdownSource(
     ctx,
-    markdown.slice(0, Math.min(caret.offset, markdown.length)),
+    markdown.slice(0, Math.min(offset, markdown.length)),
   );
   let pos = 0;
   prefixDoc?.descendants((node, nodePos) => {
     if (node.isTextblock) pos = nodePos + 1 + node.content.size;
   });
-  placeEditorCaret(
-    ctx.get(editorViewCtx),
-    pos,
-    caret.viewportY,
-    centre,
-    scroll,
-  );
+  return pos;
 }
 
 /** Places the WYSIWYG caret at document position `pos` and scrolls it to
