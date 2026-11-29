@@ -634,6 +634,66 @@ test("a sidebar tab's own key shows it, and again puts the sidebar away; Search 
   await expect(page.locator(".search-panel input").first()).toBeFocused();
 });
 
+test("a search hit clicked lands on its words: marked as Find marks them, a third down the page, until the next edit", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  // A long document with the words twice: the hit clicked is the second.
+  const paras = Array.from({ length: 300 }, (_, i) =>
+    i === 40
+      ? "Early zebra mention."
+      : i === 200
+        ? "Paragraph 200 has a **Zebra** stripe in it."
+        : `Paragraph ${i} of filler words.`,
+  );
+  await page.addInitScript(
+    (text) => {
+      const w = window as unknown as Record<string, unknown>;
+      w.__devFs = { "/one/long.md": text, "/one/b.md": "# B\n" };
+      w.__devPickFolder = "/one";
+    },
+    `${paras.join("\n\n")}\n`,
+  );
+  await openApp(page, { settings: { menuBarShown: false } });
+  await emit(page, "menu-open-folder");
+  await page.locator('[data-rail-id="search"]').click();
+  await page.locator(".search-panel input").first().fill("zebra");
+  const hit = page.locator(".search-text-line", { hasText: "stripe" });
+  const mark = page.locator(".ProseMirror:visible .find-match-active");
+  // Where the mark stands in the page, as a share of its height.
+  const markAt = () =>
+    mark.evaluate((el) => {
+      const box = el.closest(".editor-scroll")!.getBoundingClientRect();
+      return (el.getBoundingClientRect().top - box.top) / box.height;
+    });
+  // Opened by the hit, then again with its tab open and scrolled away.
+  for (const already of [false, true]) {
+    if (already)
+      await page
+        .locator(".ProseMirror:visible")
+        .evaluate((el) => (el.closest(".editor-scroll")!.scrollTop = 0));
+    await hit.click();
+    await expect(mark).toHaveText("Zebra");
+    await expect(mark).toHaveCount(1);
+    // In sight, clear of the top edge: about a third down.
+    await expect
+      .poll(async () => {
+        const at = await markAt();
+        return at > 0.2 && at < 0.6;
+      })
+      .toBe(true);
+    await expect(page.locator(".ProseMirror:visible")).toBeFocused();
+    await expect(page.locator(".tab-pill-dirty-dot")).toHaveCount(0);
+  }
+  // Typing goes on before the words, outside their bold, and the mark goes.
+  await page.keyboard.type("big ");
+  await expect(mark).toHaveCount(0);
+  await expect(page.locator(".ProseMirror:visible strong")).toHaveText("Zebra");
+  await expect(page.locator(".ProseMirror:visible")).toContainText(
+    /has a big (\*\*)?Zebra/,
+  );
+});
+
 test("a panel switched to slides in 12px from its side of the rail, once; the sidebar opening plays none", async ({
   page,
 }) => {

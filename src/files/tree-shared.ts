@@ -184,3 +184,10 @@ export function failureText(t: Strings, err: unknown, name: string): string {
 /** How a file chosen in the sidebar opens: to look (a click, the preview
  *  tab), beside the one in front, or (none) in a tab of its own. */
 export type FileOpenHow = "preview" | "beside";
+
+/** Where a folder search's hit opens its document: its line, from 0, and
+ *  the words found there, to be marked. */
+export interface SearchHitPlace {
+  line: number;
+  found: string;
+}

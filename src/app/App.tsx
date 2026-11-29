@@ -216,14 +216,14 @@ function App() {
             activeTabId={activeTab.id}
             onToggle={toggleSidebar}
             onClose={() => setPanelOpen(false)}
-            onOpenFile={(path, how, line) => {
+            onOpenFile={(path, how, at) => {
               // A phone's page comes back with the file opened.
               if (phone) setPanelOpen(false);
               void openFile(path, {
                 ...(how === "beside"
                   ? { where: "beside" }
                   : { preview: how === "preview" }),
-                ...(line !== undefined ? { place: { line } } : {}),
+                ...(at ? { place: { line: at.line }, found: at.found } : {}),
               });
             }}
             onEntryMoved={entryMoved}
