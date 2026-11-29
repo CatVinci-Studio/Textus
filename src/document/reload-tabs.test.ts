@@ -87,6 +87,36 @@ describe("the kept tabs in sessionStorage", () => {
     expect([back.id, back.text]).toEqual([undefined, undefined]);
   });
 
+  it("after a pause in typing, write the text of the document typed in, not every unsaved one's", async () => {
+    const big = "x".repeat(1000);
+    const write = (a: string) =>
+      writeKeptTabs(
+        keptTabs(
+          [
+            tab({ id: "t1", content: a }),
+            tab({ id: "t2", path: "/n/b.md", content: `${big}b` }),
+          ],
+          "t1",
+          true,
+        ),
+      );
+    write(`${big}a`);
+    const set = vi.spyOn(Storage.prototype, "setItem");
+    write(`${big}a2`);
+    const keys = set.mock.calls.map(([key]) => key);
+    set.mockRestore();
+    expect(keys).toEqual([
+      "textus-reload-tabs:text:t1",
+      "textus-reload-tabs",
+      "textus-tab-order",
+    ]);
+    const back = (await readKeptTabs())!.tabs;
+    expect(back.map((t) => t.text?.content)).toEqual([`${big}a2`, `${big}b`]);
+    // A tab closed takes its text with it.
+    writeKeptTabs(keptTabs([tab({ id: "t1", content: "c" })], "t1", true));
+    expect(sessionStorage.getItem("textus-reload-tabs:text:t2")).toBeNull();
+  });
+
   it("are none in a new window", async () => {
     expect(await readKeptTabs()).toBeNull();
   });

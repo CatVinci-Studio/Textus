@@ -94,6 +94,19 @@ export function writeKeptTabs(kept: KeptTabs): void {
   writeTabOrder(kept.tabs, kept.active);
 }
 
+/** Each tab's text as written down last, by tab: the next write leaves
+ *  what is unchanged, so a pause in typing writes the document typed in,
+ *  not every unsaved document's whole text again. */
+const textsWritten = new Map<string, KeptTab["text"]>();
+const textKey = (id: string) => `${KEY}:text:${id}`;
+
+const sameText = (a: KeptTab["text"], b: KeptTab["text"]) =>
+  !!a &&
+  !!b &&
+  a.content === b.content &&
+  a.savedContent === b.savedContent &&
+  a.diskMtime === b.diskMtime;
+
 function writeKept(kept: KeptTabs): void {
   if (processKeeps()) {
     void drafts.keepPageTabs(JSON.stringify(kept)).catch(() => {});
@@ -102,8 +115,23 @@ function writeKept(kept: KeptTabs): void {
   const storage = session();
   if (!storage) return;
   try {
-    storage.setItem(KEY, JSON.stringify(kept));
+    // The list without the texts; each text under its tab's own key, the
+    // tab marked as having one.
+    const listed = kept.tabs.map(({ text, ...tab }) =>
+      text && tab.id ? { ...tab, textKept: true } : tab,
+    );
+    const withText = new Set<string>();
+    for (const tab of kept.tabs) {
+      if (!tab.text || !tab.id) continue;
+      withText.add(tab.id);
+      if (sameText(textsWritten.get(tab.id), tab.text)) continue;
+      storage.setItem(textKey(tab.id), JSON.stringify(tab.text));
+      textsWritten.set(tab.id, tab.text);
+    }
+    forgetTextsBut(storage, withText);
+    storage.setItem(KEY, JSON.stringify({ ...kept, tabs: listed }));
   } catch {
+    forgetTextsBut(storage, new Set());
     try {
       // Without their ids too, so their drafts stay for the next launch.
       const paths = kept.tabs.map((tab) => ({
@@ -118,6 +146,19 @@ function writeKept(kept: KeptTabs): void {
   }
 }
 
+/** The texts of tabs other than `keep` let go. */
+function forgetTextsBut(storage: Storage, keep: ReadonlySet<string>) {
+  const prefix = textKey("");
+  for (let i = storage.length - 1; i >= 0; i--) {
+    const key = storage.key(i);
+    if (!key?.startsWith(prefix)) continue;
+    const id = key.slice(prefix.length);
+    if (keep.has(id)) continue;
+    storage.removeItem(key);
+    textsWritten.delete(id);
+  }
+}
+
 /** The tabs this page had before it was reloaded, or null for a new one. */
 export async function readKeptTabs(): Promise<KeptTabs | null> {
   try {
@@ -126,10 +167,19 @@ export async function readKeptTabs(): Promise<KeptTabs | null> {
       : session()?.getItem(KEY);
     if (!raw) return null;
     const kept = JSON.parse(raw) as KeptTabs;
-    return Array.isArray(kept.tabs) && kept.tabs.length > 0 ? kept : null;
+    if (!Array.isArray(kept.tabs) || kept.tabs.length === 0) return null;
+    return { ...kept, tabs: kept.tabs.map(withItsText) };
   } catch {
     return null;
   }
+}
+
+/** A listed tab with the text kept under its own key put back. */
+function withItsText(listed: KeptTab & { textKept?: boolean }): KeptTab {
+  const { textKept, ...tab } = listed;
+  if (!textKept || !tab.id) return tab;
+  const raw = session()?.getItem(textKey(tab.id));
+  return raw ? { ...tab, text: JSON.parse(raw) as KeptTab["text"] } : tab;
 }
 
 // Until the launch-time restore has put the kept tabs back, the window's
