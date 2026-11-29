@@ -6,6 +6,8 @@ const doc = vi.hoisted(() => ({
   filled: [] as string[][],
 }));
 const plugin = vi.hoisted(() => ({ claims: new Set<string>() }));
+/** The slot the row's places give: the window may change them mid-drag. */
+const rowSlot = vi.hoisted(() => ({ index: 1 }));
 /** The zone under the pointer, by x: off the documents left of 0, on the
  *  left edge up to 20, the body after. */
 const zoneAt = (x: number) =>
@@ -20,7 +22,7 @@ vi.mock("../../engine/layout/drop-zones", () => ({
   }),
   // Above the documents (y < 0): island p1's tab row, past its first tab.
   barDropAt: (_x: number, y: number) =>
-    y < 0 ? { pane: "p1", index: 1, rect: {} } : null,
+    y < 0 ? { pane: "p1", index: rowSlot.index, rect: {} } : null,
   dropTargetAt: (x: number) => {
     const zone = zoneAt(x);
     return zone && { zone, tabId: "t1", rect: {} };
@@ -153,6 +155,7 @@ describe("a note dragged onto the documents", () => {
     split.seated = [];
     split.faded = [];
     doc.target = null;
+    rowSlot.index = 1;
   });
 
   it("over a tab row, a new tab's room stands at its slot there", () => {
@@ -213,6 +216,28 @@ describe("a note dragged onto the documents", () => {
       ["/d/b.md", null],
       ["/d/a.md", null],
     ]);
+  });
+
+  it("let go after the window changed under a still pointer (the sidebar shut, still sliding): it opens at the slot shown, not one read anew", async () => {
+    const after: unknown[] = [];
+    const drop = fileDropOnDocuments({
+      open: (_path, target) => {
+        after.push((target as { after?: unknown }).after);
+        return Promise.resolve();
+      },
+      openFolder: () => {},
+      tabOf: () => null,
+      linkRoot: () => null,
+      hints: () => ({ image: "", link: "" }),
+      failed: () => {},
+    });
+    rowSlot.index = 2;
+    drop.over(note, 100, -10, false);
+    expect(split.incoming.at(-1)).toMatchObject({ index: 2 });
+    // The same point now lies past the row's last tab.
+    rowSlot.index = 3;
+    drop.drop(note, 100, -10, false);
+    await vi.waitFor(() => expect(after).toEqual(["t2"]));
   });
 
   it("already open, its own tab is shown at the slot, never a second one", () => {

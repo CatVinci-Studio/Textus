@@ -144,9 +144,12 @@ export function emit(page: Page, name: string, payload?: unknown) {
   );
 }
 
-/** Waits until nothing moves: no animation running and every scroll
- *  position the same for a few frames or a quarter second (at most 3 s). In place of a fixed
- *  pause before checking where things came to rest. */
+/** Waits until nothing moves: no animation running, the window's frame
+ *  clock at rest (it slides the islands, the sidebar and the tabs by
+ *  writing their styles each frame, which no animation lists) and every
+ *  scroll position the same for a few frames or a quarter second (at most
+ *  3 s). In place of a fixed pause before checking where things came to
+ *  rest. */
 export function settled(page: Page) {
   return page.evaluate(
     () =>
@@ -159,7 +162,11 @@ export function settled(page: Page) {
             )
             .map((el) => `${el.scrollTop},${el.scrollLeft}`)
             .join(";");
+        const clock = (
+          window as unknown as { __devFrameMoving?: () => boolean }
+        ).__devFrameMoving;
         const running = () =>
+          !!clock?.() ||
           document
             .getAnimations()
             .some(
