@@ -235,6 +235,10 @@
   left: 0;
   gap: 0;
   padding: 0 4px;
+  /* The field's height and its row's, one place: the chevron takes the
+     row's, so it sits on the field's centre line even where the buttons
+     wrap under a large-size field and the row is only as tall as it. */
+  --find-field-h: max(40px, calc(var(--find-line) + 14px));
   border: none;
   border-bottom: 1px solid var(--ui-border);
   border-radius: 0;
@@ -247,13 +251,20 @@
   gap: 2px;
 }
 
+:root[data-window-chrome="mobile"]
+  .find-replace-bar:not([data-wrap])
+  .find-replace-rows {
+  column-gap: 2px;
+}
+
 :root[data-window-chrome="mobile"] .find-replace-chevron {
   width: 44px;
-  height: 48px;
+  height: calc(var(--find-field-h) + 8px);
 }
 
 :root[data-window-chrome="mobile"] .find-replace-field {
-  min-height: 40px;
+  margin-block: 4px;
+  min-height: 0;
   padding: 0 4px 0 8px;
   border: none;
   border-radius: var(--shape-m);

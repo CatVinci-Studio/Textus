@@ -16,6 +16,11 @@
   gap: 8px;
   padding: 4px 8px;
   font-size: var(--text-control);
+  /* One height for the search field and for the chevron beside it, so the
+     chevron sits on the field's centre line, shut or open, in whatever
+     the input's own height would come to by script or engine. */
+  --find-line: calc(var(--text-control) * 1.5);
+  --find-field-h: calc(var(--find-line) + 14px);
   animation: motion-drop-in var(--dur-base) var(--ease-out);
 }
 
@@ -35,6 +40,10 @@
   display: grid;
   flex: 1;
   grid-template-rows: auto 0;
+  /* One column as wide as the bar allows, not as its widest row: left to
+     "auto", the rows' buttons ran past a narrow island's edge instead of
+     wrapping under the field. */
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 
@@ -44,10 +53,10 @@
 
 .find-replace-rows[data-laid] {
   grid-template-rows: auto auto;
+  row-gap: 4px;
 }
 
 .find-replace-rows[data-laid] > .find-replace-replace {
-  margin-top: 4px;
   visibility: visible;
   animation: motion-fade-in var(--dur-fast) var(--ease-out);
 }
@@ -59,21 +68,68 @@
   gap: 4px 8px;
 }
 
+/* Where the bar has room for a row on one line (useFindBarWrap leaves
+   data-wrap off), the two rows share a grid - the field's column and the
+   buttons' - so the Replace field ends where the search field does and
+   Replace All ends under Close. A row is only a wrapper then. Short of
+   room (data-wrap) each row wraps its buttons under its field instead. */
+.find-replace-bar:not([data-wrap]) .find-replace-rows {
+  grid-template-columns: minmax(12ch, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.find-replace-bar:not([data-wrap]) .find-replace-row {
+  display: contents;
+}
+
+/* Wrapped, every row's buttons go under its field, so both fields span the
+   same width whatever the buttons' words. */
+.find-replace-bar[data-wrap] .find-replace-field {
+  flex-basis: 100%;
+}
+
+.find-replace-bar:not([data-wrap]) .find-replace-nav {
+  flex-wrap: nowrap;
+  /* The shorter row's buttons end where the longer one's do. */
+  justify-content: flex-end;
+}
+
+.find-replace-bar:not([data-wrap])
+  .find-replace-rows[data-laid]
+  > .find-replace-replace {
+  animation: none;
+}
+
+.find-replace-bar:not([data-wrap])
+  .find-replace-rows[data-laid]
+  > .find-replace-replace
+  > * {
+  animation: motion-fade-in var(--dur-fast) var(--ease-out);
+}
+
 .find-replace-chevron {
   flex: none;
   width: 20px;
-  height: 28px;
+  height: var(--find-field-h);
+  /* The bar's size, not the button's own, for the em-based tokens. */
+  font-size: var(--text-control);
   border: none !important;
   padding: 0 !important;
   color: var(--ui-muted);
   background: transparent;
-  transition: transform var(--dur-fast) var(--ease-standard);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.find-replace-chevron-open {
+.find-replace-chevron svg {
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+
+/* The icon turns, not its button: a turned button's hover pill would be
+   wider than tall and leave its column. */
+.find-replace-chevron-open svg {
   transform: rotate(90deg);
 }
 
@@ -82,6 +138,8 @@
   align-items: center;
   gap: 4px;
   flex: 1 1 12ch;
+  box-sizing: border-box;
+  height: var(--find-field-h);
   /* A few words of the search, whatever the island. */
   min-width: 12ch;
   padding: 2px 4px;
@@ -98,6 +156,10 @@
   background: transparent;
   color: var(--ui-text);
   font: inherit;
+  line-height: var(--find-line);
+  /* The count shares its baseline: centring boxes of two font sizes
+     leaves the digits a pixel off the typed text. */
+  align-self: baseline;
 }
 
 .find-replace-input:focus {
@@ -106,6 +168,7 @@
 
 .find-replace-count {
   flex: none;
+  align-self: baseline;
   color: var(--ui-muted);
   font-size: var(--text-caption);
   white-space: nowrap;
