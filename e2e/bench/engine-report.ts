@@ -89,6 +89,8 @@ function traceStats(trace: TraceSummary) {
     layoutsTotal: busy.reduce((n, f) => n + f.layouts, 0),
     layoutMs: pick("layoutMs"),
     styleMs: pick("styleMs"),
+    restyled: pick("restyled"),
+    restyledTotal: busy.reduce((n, f) => n + f.restyled, 0),
     paintMs: pick("paintMs"),
     scriptMs: pick("scriptMs"),
     mainMs: stats(main),

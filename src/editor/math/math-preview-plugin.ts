@@ -1,3 +1,4 @@
+import { holdColumnShare } from "../column-type";
 import { onMemoryIdle } from "../../utils/memory-idle";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration } from "@milkdown/kit/prose/view";
@@ -58,6 +59,9 @@ function renderKatex(value: string, displayMode: boolean): string | null {
  *  below the line from an inline one - so it scrolls, moves and hides with
  *  its document. Filled by the plugin's view as the source changes. */
 const PREVIEW = "math-float-preview";
+/** An inline formula's preview: as wide at most as this share of the
+ *  column (editor-media.css). */
+const PREVIEW_SHARE = 0.8;
 function previewBox(block: boolean): HTMLElement {
   const holder = document.createElement(block ? "div" : "span");
   holder.className = block ? "math-preview-room" : "math-preview-anchor";
@@ -247,6 +251,10 @@ export function createMathPreviewPlugin(options: { enabled: () => boolean }) {
             // Nothing to preview until there's source: an empty box would
             // show bare.
             box.hidden = !options.enabled() || !source.trim();
+            // An inline formula's hangs below its line, a share of the column
+            // wide at most; a block's lies in the flow, as wide as it.
+            if (!box.hidden && found.node.type.name === "math_inline")
+              holdColumnShare(box, PREVIEW_SHARE);
             const displayMode = found.node.type.name === "math_block";
             const drawn = renderKatex(source, displayMode);
             const key = `${drawn === null ? "?" : ""}${source}`;

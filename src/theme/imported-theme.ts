@@ -1,3 +1,4 @@
+import { columnContainerFor } from "./column-container";
 import { themes } from "../platform/ipc";
 import { readBoot } from "../storage/boot";
 import {
@@ -143,6 +144,7 @@ export function applyImportedTheme(
     // Turns Textus's own content ornaments off: an imported theme should
     // look the way it does in Typora.
     root.setAttribute("data-user-theme", "");
+    columnContainerFor("theme", adapted);
     const dark = isEffectiveDark(mode);
     let chrome: string | null;
     try {

@@ -1,3 +1,4 @@
+import { columnContainerFor } from "./column-container";
 import { androidBridge } from "../platform/android-bridge";
 import { nativeFiles } from "../platform/native-files";
 import { useEffect, useLayoutEffect } from "react";
@@ -195,6 +196,7 @@ function useApplyAppearance(
     let styleEl = document.getElementById(
       CUSTOM_CSS_STYLE_ID,
     ) as HTMLStyleElement | null;
+    columnContainerFor("custom", settings.customCss);
     if (!settings.customCss.trim()) {
       styleEl?.remove();
       return;
@@ -240,6 +242,7 @@ function useApplyAppearance(
       document.getElementById(STYLE_ID)?.remove();
       root.removeAttribute("data-user-theme");
       root.removeAttribute("data-light-page");
+      columnContainerFor("theme", null);
       clearThemeChrome();
     }
 

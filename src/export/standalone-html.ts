@@ -368,6 +368,12 @@ export async function inlineImages(
   return template.innerHTML;
 }
 
+/** A page with no observer to size the column's type: the column measures
+ *  it as a container, by the reader's window or the paper - the formula
+ *  editor/column-type.ts works out in the app (column-container.ts). */
+const COLUMN_MEASURED =
+  ".editor-content { container-type: inline-size; --doc-auto-size: clamp(1.03125rem, calc(0.80875rem + 0.46875cqi / var(--content-zoom, 1)), 1.125rem); } ";
+
 // Wraps serialized editor content in a full themed document. `light` renders
 // the theme's light form, for a page printed on white.
 export function buildStandaloneHtml(
@@ -396,7 +402,7 @@ export function buildStandaloneHtml(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(base)}</title>
 <style>${styleText(collectInlinedCss())}</style>
-<style>${styleText(layoutCss)}</style>
+<style>${styleText(COLUMN_MEASURED + layoutCss)}</style>
 </head>
 <body class="${document.body.className}">
 <div class="app-shell"><div class="main-pane"><div class="editor-scroll"><div class="editor-content">${contentHtml}</div></div></div></div>

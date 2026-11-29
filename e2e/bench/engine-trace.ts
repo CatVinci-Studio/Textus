@@ -15,6 +15,8 @@ interface TraceEvent {
   tid: number;
   args?: {
     name?: string;
+    /** UpdateLayoutTree's: the elements it restyled. */
+    elementCount?: number;
     data?: {
       stackTrace?: { url: string; lineNumber: number; functionName: string }[];
     };
@@ -35,6 +37,8 @@ export interface TraceFrame {
   layoutMs: number;
   paintMs: number;
   scriptMs: number;
+  /** Elements restyled in the frame. */
+  restyled: number;
 }
 
 export interface TraceSummary {
@@ -106,6 +110,7 @@ export function traceFrames(raw: unknown): TraceSummary {
     layoutMs: 0,
     paintMs: 0,
     scriptMs: 0,
+    restyled: 0,
   }));
   const frameOf = (ts: number) => {
     let lo = 0;
@@ -126,6 +131,7 @@ export function traceFrames(raw: unknown): TraceSummary {
     if (STYLE.has(s.name)) {
       f.styles++;
       f.styleMs += ms;
+      f.restyled += s.elements ?? 0;
       if (inScript(s)) f.forcedStyles++;
     } else if (LAYOUT.has(s.name)) {
       f.layouts++;
@@ -163,6 +169,7 @@ interface Span {
   name: string;
   ts: number;
   dur: number;
+  elements?: number;
 }
 
 /** Complete events as they are; begin/end pairs joined. */
@@ -170,14 +177,26 @@ function completeSpans(events: TraceEvent[]): Span[] {
   const out: Span[] = [];
   const open = new Map<string, TraceEvent[]>();
   for (const e of events) {
-    if (e.ph === "X") out.push({ name: e.name, ts: e.ts, dur: e.dur ?? 0 });
+    if (e.ph === "X")
+      out.push({
+        name: e.name,
+        ts: e.ts,
+        dur: e.dur ?? 0,
+        elements: e.args?.elementCount,
+      });
     else if (e.ph === "B") {
       const list = open.get(e.name) ?? [];
       list.push(e);
       open.set(e.name, list);
     } else if (e.ph === "E") {
       const b = open.get(e.name)?.pop();
-      if (b) out.push({ name: e.name, ts: b.ts, dur: e.ts - b.ts });
+      if (b)
+        out.push({
+          name: e.name,
+          ts: b.ts,
+          dur: e.ts - b.ts,
+          elements: e.args?.elementCount ?? b.args?.elementCount,
+        });
     }
   }
   return out;

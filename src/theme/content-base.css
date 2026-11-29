@@ -28,6 +28,19 @@
     color: var(--doc-text);
   }
 
+  /* In a document's column on screen, the same size as its column's
+     observer works it out (editor/column-type.ts), written before its
+     first layout: measured by a container, WebKit restyled the whole
+     document at each width. */
+  @media screen {
+    :root:not([data-column-container]) .editor-content .milkdown {
+      font-size: calc(
+        var(--doc-font-size, var(--doc-auto-size, 1.03125rem)) *
+          var(--doc-step, 1)
+      );
+    }
+  }
+
   /* No column container to measure on an engine whose containers trap
      position: fixed, so the standard measure's size instead. */
   :root[data-early-containers] .milkdown {

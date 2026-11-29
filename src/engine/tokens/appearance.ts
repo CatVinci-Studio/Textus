@@ -26,6 +26,21 @@ const transient = (node: Node | null): boolean =>
     ? node.closest(`[${TRANSIENT}]`)
     : node?.parentElement?.closest(`[${TRANSIENT}]`));
 
+/** A stylesheet, or a part of one: a <style>, a <link rel=stylesheet>.
+ *  A module preloaded, a script, a meta tag changes no look - and lazy
+ *  modules loading at idle add a <link rel=modulepreload> each, which
+ *  had every token reader measure again. */
+const sheet = (node: Node | null): boolean => {
+  const el = node instanceof Element ? node : node?.parentElement;
+  if (!el) return false;
+  const holder = el.closest("style, link");
+  return (
+    holder?.tagName === "STYLE" ||
+    (holder?.tagName === "LINK" &&
+      /\bstylesheet\b/i.test(holder.getAttribute("rel") ?? ""))
+  );
+};
+
 /** On <html> while a theme switch paints (theme/restyle-hold.ts):
  *  transitions off (base.css). Itself no change of look. */
 export const RESTYLING = "data-restyling";
@@ -37,11 +52,13 @@ function start(): () => void {
   };
   const headChanged = (records: MutationRecord[]) => {
     // Inside a transient style, or one added or removed: no change of look.
-    const look = records.some(
-      (r) =>
-        !transient(r.target) &&
-        (r.type !== "childList" ||
-          [...r.addedNodes, ...r.removedNodes].some((n) => !transient(n))),
+    const look = records.some((r) =>
+      r.type === "childList"
+        ? [...r.addedNodes, ...r.removedNodes].some(
+            (n) => sheet(n) && !transient(n),
+          ) ||
+          (sheet(r.target) && !transient(r.target))
+        : sheet(r.target) && !transient(r.target),
     );
     if (look) changed();
   };
