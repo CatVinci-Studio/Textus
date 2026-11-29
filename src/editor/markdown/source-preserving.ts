@@ -119,7 +119,12 @@ export function readSourceBlocks(
     text,
     units,
     byNode,
-    memo: { runs: new WeakMap(), joins: new WeakMap() },
+    memo: {
+      runs: new WeakMap(),
+      joins: new WeakMap(),
+      definitions: new WeakMap(),
+      counts: new Map(),
+    },
   };
 }
 
