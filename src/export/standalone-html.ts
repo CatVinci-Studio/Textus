@@ -369,9 +369,10 @@ export async function inlineImages(
 }
 
 /** A page with no observer to size the column's type: the column measures
- *  it as a container, by the reader's window or the paper, as the app's
- *  stylesheet falls back to (column-container.ts). */
-const COLUMN_MEASURED = ".editor-content { container-type: inline-size; } ";
+ *  it as a container, by the reader's window or the paper - the formula
+ *  editor/column-type.ts works out in the app (column-container.ts). */
+const COLUMN_MEASURED =
+  ".editor-content { container-type: inline-size; --doc-auto-size: clamp(1.03125rem, calc(0.80875rem + 0.46875cqi / var(--content-zoom, 1)), 1.125rem); } ";
 
 // Wraps serialized editor content in a full themed document. `light` renders
 // the theme's light form, for a page printed on white.

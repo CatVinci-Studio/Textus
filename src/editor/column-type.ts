@@ -62,12 +62,34 @@ export function holdColumnShare(el: HTMLElement, share: number): void {
   fit(el, share, widths.get(column));
 }
 
-/** Sizes `column`'s type from the widths reported to `resized` (its
- *  observer's content box), following its zoom and the look. */
-export function typeColumn(column: HTMLElement): {
+export interface ColumnType {
+  /** The column's content-box width, as its observer reports it. */
   resized: (width: number) => void;
+  /** Its width read now, if none was told yet: before a scroll is put
+   *  back by it, the type must be the one it will keep. */
+  ensure: () => void;
   stop: () => void;
-} {
+}
+
+/** The content-box width of `column` as laid out now; 0 while hidden. */
+function contentWidth(column: HTMLElement): number {
+  const style = getComputedStyle(column);
+  const px = (value: string) => parseFloat(value) || 0;
+  const width = px(style.width);
+  return style.boxSizing === "border-box"
+    ? width -
+        px(style.paddingLeft) -
+        px(style.paddingRight) -
+        px(style.borderLeftWidth) -
+        px(style.borderRightWidth)
+    : width;
+}
+
+/** Sizes `column`'s type: at once, from its width as laid out (`ensure`,
+ *  called as the pane mounts or is shown, before anything is scrolled by
+ *  it), then from the widths its observer reports (`resized`), following
+ *  its zoom and the look. */
+export function typeColumn(column: HTMLElement): ColumnType {
   let width: number | null = null;
   let written: string | null = null;
   const write = () => {
@@ -82,17 +104,22 @@ export function typeColumn(column: HTMLElement): {
     remPx = null;
     write();
   });
+  const resized = (next: number) => {
+    // Hidden (a tab in the back): nothing drawn to size; the size it had
+    // stays on it, for when it is shown again at the same width.
+    if (!(next > 0)) return;
+    width = next;
+    widths.set(column, next);
+    write();
+    for (const [el, share] of shares.get(column) ?? []) {
+      if (el.isConnected) fit(el, share, next);
+      else shares.get(column)?.delete(el);
+    }
+  };
   return {
-    resized: (next) => {
-      // Hidden (a tab in the back): nothing drawn to size.
-      if (!next) return;
-      width = next;
-      widths.set(column, next);
-      write();
-      for (const [el, share] of shares.get(column) ?? []) {
-        if (el.isConnected) fit(el, share, next);
-        else shares.get(column)?.delete(el);
-      }
+    resized,
+    ensure: () => {
+      if (width === null) resized(contentWidth(column));
     },
     stop: () => {
       stopZoom();

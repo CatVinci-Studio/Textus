@@ -29,23 +29,13 @@
   }
 
   /* In a document's column on screen, the same size as its column's
-     observer works it out (editor/column-type.ts): measured by a
-     container, WebKit restyled the whole document at each width. Where
-     nothing measures it (an exported page), the column as a container. */
+     observer works it out (editor/column-type.ts), written before its
+     first layout: measured by a container, WebKit restyled the whole
+     document at each width. */
   @media screen {
     :root:not([data-column-container]) .editor-content .milkdown {
       font-size: calc(
-        var(
-            --doc-font-size,
-            var(
-              --doc-auto-size,
-              clamp(
-                1.03125rem,
-                calc(0.80875rem + 0.46875cqi / var(--content-zoom, 1)),
-                1.125rem
-              )
-            )
-          ) *
+        var(--doc-font-size, var(--doc-auto-size, 1.03125rem)) *
           var(--doc-step, 1)
       );
     }

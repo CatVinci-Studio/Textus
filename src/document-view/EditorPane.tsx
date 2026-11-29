@@ -27,7 +27,7 @@ import { lazyModule } from "../lazy/lazy-module";
 import { lazyComponent } from "../lazy/lazy-component";
 import { useDocEndRef } from "./doc-end";
 import { registerZoomPane } from "../engine/zoom/zoom-panes";
-import { typeColumn } from "../editor/column-type";
+import { typeColumn, type ColumnType } from "../editor/column-type";
 
 // The editor loads with the first document shown, or first once the window
 // is idle, so opening a document doesn't wait on it.
@@ -71,6 +71,30 @@ function sameProps(prev: EditorPaneProps, next: EditorPaneProps): boolean {
 const mtimeOf = (tabId: string) =>
   windowTabs<DocTab>().find((tab) => tab.id === tabId)?.diskMtime ?? null;
 
+/** The column's type (column-type.ts), sized as the pane mounts: before
+ *  its first layout is used and before any place is scrolled back to, or
+ *  the text would change size under the place once the observer spoke.
+ *  Declared before the place is put back, so its layout effect runs first. */
+function useColumnType(
+  el: RefObject<HTMLDivElement | null>,
+): RefObject<ColumnType | null> {
+  const typed = useRef<ColumnType | null>(null);
+  useLayoutEffect(() => {
+    const column = el.current?.querySelector<HTMLElement>(
+      ":scope > [data-frame-column]",
+    );
+    if (!column) return;
+    const type = typeColumn(column);
+    typed.current = type;
+    type.ensure();
+    return () => {
+      type.stop();
+      typed.current = null;
+    };
+  }, [el]);
+  return typed;
+}
+
 /**
  * Where the tab is read. Shown again while its editor was kept, the scroll
  * is put back (WebKit resets a display: none scroller to the top). With a
@@ -85,6 +109,7 @@ function useKeptScroll(
   content: string,
 ) {
   const el = useRef<HTMLDivElement | null>(null);
+  const typed = useColumnType(el);
   // Read once, as the pane mounts with its document.
   const [opened] = useState<Reading | null>(() => {
     if (leftBy(tabId, content)) return readingLeft(tabId);
@@ -95,7 +120,14 @@ function useKeptScroll(
   // the editor goes, its tab is already drawn as one out of sight.
   const reading = useRef<Reading>(opened ?? { top: 0, width: 0, place: null });
   const pending = useRef(opened);
-  const saveNow = useReadingFollowed(el, tabId, filePath, reading, pending);
+  const saveNow = useReadingFollowed(
+    el,
+    typed,
+    tabId,
+    filePath,
+    reading,
+    pending,
+  );
   // Left for the tab's next editor as this pane goes.
   useLayoutEffect(
     () => () => {
@@ -109,6 +141,8 @@ function useKeptScroll(
     // Shown is enough, in whichever island: only one kept out of sight
     // waits to come back.
     if (!scroller || (!isActive && scroller.clientHeight === 0)) return;
+    // Mounted out of sight and shown now: its type first.
+    typed.current?.ensure();
     const goBack = () => {
       const to = pending.current;
       const root = scroller.querySelector(".ProseMirror");
@@ -138,7 +172,7 @@ function useKeptScroll(
     const { top } = reading.current;
     if (scroller.scrollTop !== top) scroller.scrollTop = top;
     return leaving;
-  }, [isActive, tabId, saveNow]);
+  }, [isActive, tabId, saveNow, typed]);
   return el;
 }
 
@@ -147,6 +181,7 @@ function useKeptScroll(
  *  a place still to be taken now, as the pane goes out of sight. */
 function useReadingFollowed(
   el: RefObject<HTMLDivElement | null>,
+  typed: RefObject<ColumnType | null>,
   tabId: string,
   filePath: string | null,
   reading: RefObject<Reading>,
@@ -190,17 +225,16 @@ function useReadingFollowed(
       timer = window.setTimeout(save, 300);
     };
     // The column's width sizes its type (column-type.ts): told by this
-    // same observer, from the box it reports.
+    // same observer, from the box it reports, as the column changes width.
     const column = scroller.querySelector<HTMLElement>(
       ":scope > [data-frame-column]",
     );
-    const typed = column && typeColumn(column);
     // A new width (the device turned, an island resized) rewraps the
     // text: the block that was at the top stays there, not the offset.
     const rewrapped = new ResizeObserver((entries) => {
       for (const entry of entries)
         if (entry.target === column)
-          typed?.resized(
+          typed.current?.resized(
             entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width,
           );
       const { width, place } = reading.current;
@@ -222,11 +256,10 @@ function useReadingFollowed(
     };
     return () => {
       rewrapped.disconnect();
-      typed?.stop();
       scroller.removeEventListener("scroll", keep);
       window.clearTimeout(timer);
     };
-  }, [el, tabId, reading, pending]);
+  }, [el, typed, tabId, reading, pending]);
   return saveNow;
 }
 

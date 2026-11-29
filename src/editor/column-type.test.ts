@@ -64,4 +64,29 @@ describe("the document's type by its column", () => {
     typed.stop();
     column.remove();
   });
+
+  it("is sized as the column mounts, before any observer speaks, and keeps its size hidden and shown again", () => {
+    const column = document.createElement("div");
+    column.style.cssText = "box-sizing: content-box; width: 1000px;";
+    document.body.append(column);
+    const writes: string[] = [];
+    const set = column.style.setProperty.bind(column.style);
+    column.style.setProperty = (name, value) => {
+      writes.push(String(value));
+      set(name, value);
+    };
+    const typed = typeColumn(column);
+    // Mounted: a place scrolled back to now is read at the size it keeps.
+    typed.ensure();
+    expect(writes).toEqual([autoTypeSize(1000, 1, 16)]);
+    // The observer's first report, the same width: nothing.
+    typed.resized(1000);
+    // Hidden, and shown again at the same width: nothing either.
+    typed.resized(0);
+    typed.ensure();
+    typed.resized(1000);
+    expect(writes).toHaveLength(1);
+    typed.stop();
+    column.remove();
+  });
 });
