@@ -158,9 +158,11 @@ class BlockHandles {
       left: Math.min(Math.max(x, content.left + 2), content.right - 2),
       top: y,
     });
+    const shown = drawnBlockAt(this.view, y);
     const around =
-      at &&
-      blockAround(this.view.state.doc, at.inside >= 0 ? at.inside : at.pos);
+      shown ??
+      (at &&
+        blockAround(this.view.state.doc, at.inside >= 0 ? at.inside : at.pos));
     if (!around) return null;
     const block = itemOnLine(this.view, around, y);
     const dom = this.view.nodeDOM(block.pos);
@@ -360,6 +362,21 @@ class BlockHandles {
     this.handle.remove();
     openEditors.delete(this.view);
   }
+}
+
+/** The block whose drawing is on line `y`: a formula or a diagram is drawn
+ *  after its hidden source, in a widget at its end, which the pointer's
+ *  place reads as the start of the block below. Null on any other line. */
+function drawnBlockAt(view: EditorView, y: number): HandledBlock | null {
+  for (const el of view.dom.children) {
+    const r = el.getBoundingClientRect();
+    if (y < r.top || y >= r.bottom) continue;
+    const pos = view.posAtDOM(el, 0);
+    if (view.nodeDOM(pos) === el) return null;
+    const node = view.state.doc.resolve(pos).nodeBefore;
+    return node?.isBlock ? { pos: pos - node.nodeSize, node } : null;
+  }
+  return null;
 }
 
 /** In a list's margin (its markers) the pointer's line reads as the list

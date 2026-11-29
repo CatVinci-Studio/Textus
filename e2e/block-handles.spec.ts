@@ -64,6 +64,31 @@ test("a block pulled by its handle moves where it is let go, in one undo step", 
     "Second",
     "Third",
   ]);
+
+  // A formula is drawn after its hidden source: over the drawing, the
+  // handle is the formula's, not the paragraph's below it.
+  await pasteMarkdown(page, "\n\n$$\nE = mc^2\n$$\n\nBelow");
+  const formula = page.locator(`${editor} > .math-block-rendered`);
+  const drawn = (await formula.boundingBox())!;
+  await page.mouse.move(drawn.x + 20, drawn.y + drawn.height / 2);
+  await expect(page.locator(handle)).toBeVisible();
+  const mathGrip = (await page
+    .locator(`${handle} .block-handle-grip`)
+    .boundingBox())!;
+  expect(mathGrip.y).toBeLessThan(drawn.y + drawn.height);
+  const below = (await block(page, "Below").boundingBox())!;
+  await page.mouse.move(
+    mathGrip.x + mathGrip.width / 2,
+    mathGrip.y + mathGrip.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(below.x + 40, below.y + below.height - 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  expect((await sourceOf(page)).endsWith("Below\n\n$$\nE = mc^2\n$$")).toBe(
+    true,
+  );
 });
 
 test("a block let go: its copy flies to where it landed, then goes @perf", async ({
