@@ -4,12 +4,18 @@ import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { withEscapesAsWritten } from "./escapes-as-written";
 import { inTheFilesHand, withoutNeedlessEscapes } from "./file-style";
 import {
-  readBlocks,
   sameBlock,
   type Piece,
   type SaveMemo,
   type SourceBlocks,
 } from "./source-parts";
+import {
+  definitionsFrom,
+  definitionsOf,
+  isDefinition,
+  readWith,
+  type Definitions,
+} from "./source-definitions";
 
 /** Saving with the file's own text: kept pieces and changed runs put back
  *  together, and each join checked to read back as the document has it. */
@@ -22,14 +28,15 @@ import {
  *  unescaped is a link where `[ref]: url` is anywhere in the file. */
 function writeRun(
   ctx: Ctx,
-  { runs }: SaveMemo,
+  memo: SaveMemo,
   doc: ProseNode,
   offsets: number[],
   from: number,
   to: number,
   original: string | null,
-  definitions: { text: string; count: () => number },
+  definitions: Definitions,
 ): string {
+  const { runs } = memo;
   const nodes: ProseNode[] = [];
   for (let j = from; j < to; j++) nodes.push(doc.child(j));
   const known = runs.get(nodes[0]);
@@ -47,14 +54,8 @@ function writeRun(
       .replace(/\n+$/, "");
     if (text.length < MAX_ESCAPE_CHECK) {
       const reads = (as: string) => {
-        if (!definitions.text)
-          return sameNodes(ctx, nodes, readBlocks(ctx, as));
-        const read = readBlocks(ctx, `${as}\n\n${definitions.text}`);
-        return sameNodes(
-          ctx,
-          nodes,
-          read.slice(0, read.length - definitions.count()),
-        );
+        const { read, count } = readWith(ctx, memo, as, definitions);
+        return sameNodes(ctx, nodes, read.slice(0, read.length - count));
       };
       text = withoutNeedlessEscapes(text, reads);
       if (original !== null && original.length < MAX_ESCAPE_CHECK) {
@@ -77,16 +78,6 @@ function sameObjects(a: readonly ProseNode[], b: readonly ProseNode[]) {
   return a.length === b.length && a.every((node, k) => node === b[k]);
 }
 
-/** Link and footnote definitions, which a join is read back with. */
-function isDefinition(node: ProseNode): boolean {
-  if (node.type.name === "footnote_definition") return true;
-  return (
-    node.type.name === "paragraph" &&
-    node.childCount === 1 &&
-    node.firstChild!.type.name === "link_definition"
-  );
-}
-
 function sameNodes(
   ctx: Ctx,
   a: readonly ProseNode[],
@@ -101,8 +92,8 @@ interface Composed {
   text: string;
   /** Each piece's text, and for a changed run its serialization. */
   pieceTexts: string[];
-  /** The definitions' text, read back after each join. */
-  definitions: string;
+  /** The definitions, read back after each join. */
+  definitions: Definitions;
 }
 
 /** The file's text a changed run stands in for: between the kept pieces
@@ -143,23 +134,6 @@ function unitText(source: SourceBlocks, u: number): string {
   return source.text.slice(unit.start!, unit.end!);
 }
 
-/** The document's link and footnote definitions as Markdown, and how many
- *  blocks they read as (counted once asked). */
-function definitionsOf(ctx: Ctx, doc: ProseNode, offsets: number[]) {
-  const parts: string[] = [];
-  doc.forEach((node, _offset, j) => {
-    if (!isDefinition(node)) return;
-    const end = j + 1 < doc.childCount ? offsets[j + 1] : doc.content.size;
-    parts.push(ctx.get(serializerCtx)(doc.cut(offsets[j], end)).trim());
-  });
-  const text = parts.join("\n\n");
-  let counted: number | null = null;
-  return {
-    text,
-    count: () => (counted ??= text ? readBlocks(ctx, text).length : 0),
-  };
-}
-
 export function compose(
   ctx: Ctx,
   source: SourceBlocks,
@@ -170,7 +144,7 @@ export function compose(
   const offsets: number[] = [];
   doc.forEach((_node, offset) => offsets.push(offset));
   const definitions: string[] = [];
-  const docDefinitions = definitionsOf(ctx, doc, offsets);
+  const docDefinitions = definitionsOf(ctx, source.memo, doc, offsets);
   const pieceTexts = pieces.map((piece, p) => {
     if (piece.kind === "changed") {
       const written = writeRun(
@@ -223,7 +197,7 @@ export function compose(
   return {
     text: head + body + tail,
     pieceTexts,
-    definitions: definitions.join("\n\n"),
+    definitions: definitionsFrom(definitions),
   };
 }
 
@@ -236,11 +210,7 @@ export function checkJoins(
   pieces: Piece[],
   { pieceTexts, definitions }: Composed,
 ): number[] {
-  const { units } = source;
-  const suffix = definitions ? `\n\n${definitions}` : "";
-  let counted: number | null = null;
-  const definitionCount = () =>
-    (counted ??= definitions ? readBlocks(ctx, definitions).length : 0);
+  const { units, memo } = source;
   /** What changed run `p` should read back as: what its serialized text reads
    *  as on its own. */
   const runs = new Map<number, readonly ProseNode[]>();
@@ -249,8 +219,8 @@ export function checkJoins(
     if (known) return known;
     const own: ProseNode[] = [];
     for (let j = from; j < to; j++) own.push(doc.child(j));
-    const read = readBlocks(ctx, pieceTexts[p] + suffix);
-    const alone = read.slice(0, read.length - definitionCount());
+    const { read, count } = readWith(ctx, memo, pieceTexts[p], definitions);
+    const alone = read.slice(0, read.length - count);
     const nodes = sameNodes(ctx, own, alone) ? own : alone;
     runs.set(p, nodes);
     return nodes;
@@ -269,7 +239,7 @@ export function checkJoins(
     return { text: unitText(source, u), nodes: () => nodes, unit: u, edge };
   };
   /** Whether a join reads back, from an earlier save when the same text met. */
-  const { joins } = source.memo;
+  const { joins } = memo;
   const joinReads = (
     left: ReturnType<typeof side>,
     right: ReturnType<typeof side>,
@@ -279,7 +249,7 @@ export function checkJoins(
       known &&
       known.left === left.text &&
       known.right === right.text &&
-      known.definitions === definitions
+      known.definitions === definitions.text
     )
       return known.ok;
     const ok = readsAs(`${left.text}\n\n${right.text}`, [
@@ -291,15 +261,15 @@ export function checkJoins(
     byRight.set(right.edge, {
       left: left.text,
       right: right.text,
-      definitions,
+      definitions: definitions.text,
       ok,
     });
     return ok;
   };
   const readsAs = (text: string, nodes: readonly ProseNode[]) => {
-    const read = readBlocks(ctx, text + suffix);
+    const { read, count } = readWith(ctx, memo, text, definitions);
     return (
-      read.length === nodes.length + definitionCount() &&
+      read.length === nodes.length + count &&
       nodes.every((node, k) => sameBlock(ctx, node, read[k]))
     );
   };

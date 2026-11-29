@@ -142,14 +142,69 @@ describe("the preview's parse by pieces", () => {
     }
   });
 
-  it("reads the whole text where a definition could link anything", () => {
+  it("reads the whole text where a definition is added, changed or hidden in a block", () => {
     const was = whole(DOC);
     expect(
       change(was, edit(DOC, "Second", 0, "[ref]: https://example.com\n\n")),
     ).toBeNull();
     const defined = whole(`${DOC}\n[ref]: https://example.com\n`);
     expect(
-      change(defined, edit(defined.text, "Second", 0, "See [it][ref]. ")),
+      change(defined, edit(defined.text, "example.com", 0, "x.")),
     ).toBeNull();
+    // Typed onto the blank line before it, the definition joins the
+    // paragraph: links anywhere stop being links.
+    const last = whole(`${DOC}\nLast\n\n[ref]: https://example.com\n`);
+    const joined = change(last, edit(last.text, "\n\n[ref]", 1, "\nmore\n"));
+    if (joined) expect(joined.doc.eq(whole(joined.text).doc)).toBe(true);
+    // A definition-like line inside a paragraph: never by pieces.
+    const inside = whole(`${DOC}\nText\n[ref]: https://example.com\n`);
+    expect(inside.definitions).toBeNull();
+  });
+
+  it("reads a long document's footnotes and links by pieces, as a whole read would", () => {
+    const notes = Array.from(
+      { length: 200 },
+      (_, i) => `[^n${i}]: Note ${i}.\n\n[r${i}]: https://x.org/${i} "T${i}"`,
+    );
+    const text = `${DOC}\nSee [it][r150] and[^n7], *here*.\n\n${notes.join("\n\n")}\n`;
+    let was = whole(text);
+    expect(was.definitions?.parts.length).toBe(400);
+    let next = text;
+    for (const put of [" [more][r3]", "[^n199]", " x", "\n\nNew [r9] para."]) {
+      next = edit(next, "*here*", 6, `*here*${put}`);
+      const got = change(was, next);
+      expect(got).not.toBeNull();
+      expect(got!.doc.eq(whole(next).doc)).toBe(true);
+      expect(got!.units).toEqual(whole(next).units);
+      was = got!;
+    }
+  });
+
+  it("gives what a whole read gives through random edits beside definitions", () => {
+    let seed = 11;
+    const random = () =>
+      ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const KEYS = ["[", "]", ":", "^", "\n", "\n\n", " ", "a", "-", "`"];
+    let text = `${DOC}\nA [x][r1] and [y][] and [^1].\n\n[r1]: /one\n\n[y]: /two\n\n[^1]: Note.\n`;
+    let was = whole(text);
+    for (let i = 0; i < 150; i++) {
+      const at = Math.floor(random() * text.length);
+      const next =
+        random() < 0.3
+          ? text.slice(0, at) + text.slice(at + 1)
+          : text.slice(0, at) +
+            KEYS[Math.floor(random() * KEYS.length)] +
+            text.slice(at);
+      let full: PreviewParse;
+      try {
+        full = whole(next);
+      } catch {
+        continue;
+      }
+      text = next;
+      const got = change(was, text);
+      if (got) expect(got.doc.eq(full.doc)).toBe(true);
+      was = got ?? full;
+    }
   });
 });

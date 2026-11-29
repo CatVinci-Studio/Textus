@@ -159,7 +159,7 @@ function useWindowGuards(input: WiringInput) {
     settings.keepUnsavedOnClose && settings.enableDraftRecovery,
   );
 
-  useExternalChangeReload(liveTabs, tabState.updateTab);
+  useExternalChangeReload(liveTabs, tabState.tabsRef, tabState.updateTab);
   useEffect(() => holdOnReturn(DOCUMENT_SCROLLERS), []);
 }
 
