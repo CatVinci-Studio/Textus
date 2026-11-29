@@ -205,12 +205,18 @@ export function attachGrips(options: {
     const least = first.start - (mine.mid - mine.size / 2);
     const most = last.start + last.size - (mine.mid + mine.size / 2);
     const start = axis === "row" ? e.clientY : e.clientX;
-    // A row pulled near the page's top or bottom scrolls it on: what it
-    // scrolled counts as pulled too.
-    const page = wrapper.closest<HTMLElement>(".editor-scroll");
-    const scrolledFrom = page?.scrollTop ?? 0;
-    const scrolled = () =>
-      axis === "row" ? (page?.scrollTop ?? 0) - scrolledFrom : 0;
+    // A row pulled near the page's top or bottom scrolls it on, a column
+    // near a wide table's sides the table: what scrolled counts as pulled.
+    const scroller =
+      axis === "row"
+        ? wrapper.closest<HTMLElement>(".editor-scroll")
+        : wrapper.querySelector<HTMLElement>(".table-scroll");
+    const key = axis === "row" ? "scrollTop" : "scrollLeft";
+    const scrolledFrom = scroller?.[key] ?? 0;
+    /** How far it scrolled since the press, in the table's own units. */
+    const scrolledIn = () => (scroller?.[key] ?? 0) - scrolledFrom;
+    // The page scrolls outside the document's zoom, the table inside it.
+    const scrolled = () => scrolledIn() * (axis === "row" ? 1 : zoom);
     // Where it will land: the others' dashed room, as a pulled block's.
     const room = document.createElement("div");
     room.className = "table-drop-room";
@@ -231,11 +237,13 @@ export function attachGrips(options: {
         : i > from
           ? spans[i]!.start + spans[i]!.size - mine.size
           : spans[i]!.start;
+    // A column's room goes with the table's sideways scroll; it stands
+    // outside the scroller.
     const placeRoom = (i: number) => {
       room.style.transform =
         axis === "row"
           ? `translate(${acrossFrom}px, ${slot(i)}px)`
-          : `translate(${slot(i)}px, ${acrossFrom}px)`;
+          : `translate(${slot(i) - scrolledIn()}px, ${acrossFrom}px)`;
     };
     let roomAt = from;
     // A lifted column's head cell keeps the head row's shade over the
@@ -293,6 +301,7 @@ export function attachGrips(options: {
       };
       if (moving.length) flip(moving, write, MAKE_ROOM);
       else write();
+      if (axis === "col") placeRoom(roomAt);
     };
     const handlers = {
       start: () => {
@@ -303,7 +312,7 @@ export function attachGrips(options: {
       },
       move: (x: number, y: number) => {
         pointer = { x, y };
-        if (axis === "row") edge.at(y);
+        edge.at(axis === "row" ? y : x);
         aim(x, y);
       },
       end: (_x: number, _y: number, dropped: boolean) => {
@@ -347,8 +356,9 @@ export function attachGrips(options: {
       },
     };
     const edge = edgeScroll(
-      () => page,
+      () => scroller,
       () => aim(pointer.x, pointer.y),
+      { axis: axis === "row" ? "y" : "x" },
     );
     if (touch) holdToDrag(e, { lift: handlers.start, ...handlers });
     else trackDrag(e, handlers);

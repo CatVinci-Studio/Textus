@@ -225,6 +225,35 @@ test("a row pulled to the page's bottom edge scrolls it on; Esc puts it all back
   await expect(table).not.toHaveAttribute("data-dragging", /.*/);
 });
 
+test("a column pulled to a wide table's side scrolls the table on, its room along", async ({
+  page,
+}) => {
+  const heads = Array.from({ length: 16 }, (_, i) => `Column ${i + 1}`);
+  const table = await open(
+    page,
+    `| ${heads.join(" | ")} |\n| ${heads.map(() => "---").join(" | ")} |\n| ${heads.map((_, i) => `v${i}`).join(" | ")} |\n`,
+  );
+  const scroller = table.locator(".table-scroll");
+  await table.locator("td", { hasText: /^v1$/ }).hover();
+  const g = (await page.locator(".table-grip-col").boundingBox())!;
+  const side = (await scroller.boundingBox())!;
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(side.x + side.width - 4, g.y + g.height / 2, {
+    steps: 12,
+  });
+  await expect
+    .poll(() => scroller.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(200);
+  // The room stays in sight, by the pointer, as the table goes by.
+  const room = (await page.locator(".table-drop-room").boundingBox())!;
+  expect(room.x + room.width).toBeGreaterThan(side.x + side.width - 200);
+  expect(room.x).toBeLessThan(side.x + side.width);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(table.locator("th").nth(1)).toHaveText("Column 2");
+});
+
 test("the grips sit at the middle of their row and column, the document zoomed too", async ({
   page,
 }) => {
