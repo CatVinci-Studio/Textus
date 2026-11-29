@@ -16,6 +16,7 @@ import { headingFold } from "../fold/heading-fold";
 import { TOUCH_SLOP_PX } from "../../utils/gesture";
 import { canHaptic } from "../../platform/capabilities";
 import { nativeFiles } from "../../platform/native-files";
+import { taskBoxReach } from "../markdown/task-box";
 import "./block-handles.css";
 
 /** Room a list item's marker takes left of its text, in ems. */
@@ -246,7 +247,7 @@ class BlockHandles {
       boxIn(this.root, dom),
       lineHeight,
       { w: this.handle.offsetWidth, h: this.handle.offsetHeight },
-      task ? 0 : (MARKER_EM[list] ?? 0) * fontSize,
+      task ? taskBoxReach(dom) : (MARKER_EM[list] ?? 0) * fontSize,
     );
     this.handle.style.translate = `${x}px ${y}px`;
   }

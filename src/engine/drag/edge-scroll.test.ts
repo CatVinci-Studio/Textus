@@ -67,4 +67,28 @@ describe("edgeScroll", () => {
       scrolled(1000 / 60, 1000) + 1000,
     );
   });
+
+  it("scrolls sideways at a scroller's left and right edges with axis x", () => {
+    const el = {
+      scrollTop: 0,
+      scrollLeft: 0,
+      getBoundingClientRect: () =>
+        ({ top: 0, bottom: 2000, left: 100, right: 700 }) as DOMRect,
+    } as HTMLElement;
+    let queued: ((now: number) => void) | null = null;
+    vi.stubGlobal("requestAnimationFrame", (run: (now: number) => void) => {
+      queued = run;
+      return 1;
+    });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const edge = edgeScroll(
+      () => el,
+      () => {},
+      { axis: "x" },
+    );
+    edge.at(698);
+    for (let now = 16; now <= 160; now += 16) queued!(now);
+    expect(el.scrollLeft).toBeGreaterThan(0);
+    expect(el.scrollTop).toBe(0);
+  });
 });
