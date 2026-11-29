@@ -141,7 +141,8 @@ export function ImageModelSection({ t }: { t: Strings }) {
           >
             {PER_REQUEST.map((n) => (
               <option key={n} value={String(n)}>
-                {String(n)}
+                {/* A bare "2" beside the model's name said nothing. */}
+                {fill(t.imagesPerRequestOption, { n })}
               </option>
             ))}
           </Select>
