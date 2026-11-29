@@ -45,16 +45,24 @@
       var(--content-zoom, 1) + 2 * var(--gutter)
   );
   margin: 0 auto;
-  /* The text size follows this column's width (milkdown-theme.css). */
-  container-type: inline-size;
   /* Clears the floating window bar with air to spare. */
   padding: 3rem var(--gutter) 6rem;
 }
 
-/* An engine whose containers trap position: fixed gets no container here,
-   or menus are placed against the column. */
-:root[data-early-containers] .editor-content {
-  container-type: normal;
+/* The column is a size container only for what measures by it: a theme or
+   the user's CSS using cqi or @container (theme/column-container.ts), and
+   paper, where the text size follows the page (content-base.css). On
+   screen the app's own type follows it without one: in WebKit a container
+   that changes width restyles all it holds. An engine whose containers
+   trap position: fixed gets none, or menus are placed against the column. */
+:root[data-column-container]:not([data-early-containers]) .editor-content {
+  container-type: inline-size;
+}
+
+@media print {
+  :root:not([data-early-containers]) .editor-content {
+    container-type: inline-size;
+  }
 }
 
 :root[data-content-width="full"] .editor-content {

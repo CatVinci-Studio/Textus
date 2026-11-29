@@ -152,6 +152,15 @@ base URL, so nothing relative would resolve.
 specifically so community Typora themes apply without rewriting. Content also
 sits under `.milkdown`. Target `#write` for Typora compatibility.
 
+**Sizing by the column.** The document column (`.editor-content`) is not a
+size container by default: in WebKit a container whose width changes
+restyles everything in it, so the app sizes its own type from the column in
+script (`src/editor/column-type.ts`). A theme or custom CSS that uses
+`cqi`/`cqw` or `@container` still works - the column becomes a container
+again while it is active (`src/theme/column-container.ts`) - but resizing
+the window or a split then costs a restyle of the whole document per frame
+on a Mac. Prefer `em`, `rem`, `%` and `vw`.
+
 **Why a plain `blockquote {}` wins.** How document elements look (headings,
 quotes, links, rules, code, list rhythm, tables) lives in
 `src/editor/content-base.css`, inside `@layer textus-content`. Unlayered CSS

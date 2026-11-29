@@ -58,7 +58,9 @@ current one, before and after:
   container restarted every few frames. The document column is a
   container, so the editor's context menu, find bar, Insert Table and
   image dialogs were placed against the column, not the window; the AI
-  panel's empty state is one, and its text and icon pulsed.
+  panel's empty state is one, and its text and icon pulsed. (The column is
+  a container now only while a theme or custom CSS measures by it, and on
+  paper: `theme/column-container.ts`.)
   `engine/controls/engine-quirks.ts` measures this at startup and marks `<html>`;
   neither is a container there. The document's type then stays at the
   standard 16.5px instead of growing with a wide column, and the empty

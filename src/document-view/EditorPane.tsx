@@ -27,6 +27,7 @@ import { lazyModule } from "../lazy/lazy-module";
 import { lazyComponent } from "../lazy/lazy-component";
 import { useDocEndRef } from "./doc-end";
 import { registerZoomPane } from "../engine/zoom/zoom-panes";
+import { typeColumn } from "../editor/column-type";
 
 // The editor loads with the first document shown, or first once the window
 // is idle, so opening a document doesn't wait on it.
@@ -188,9 +189,20 @@ function useReadingFollowed(
       window.clearTimeout(timer);
       timer = window.setTimeout(save, 300);
     };
+    // The column's width sizes its type (column-type.ts): told by this
+    // same observer, from the box it reports.
+    const column = scroller.querySelector<HTMLElement>(
+      ":scope > [data-frame-column]",
+    );
+    const typed = column && typeColumn(column);
     // A new width (the device turned, an island resized) rewraps the
     // text: the block that was at the top stays there, not the offset.
-    const rewrapped = new ResizeObserver(() => {
+    const rewrapped = new ResizeObserver((entries) => {
+      for (const entry of entries)
+        if (entry.target === column)
+          typed?.resized(
+            entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width,
+          );
       const { width, place } = reading.current;
       const root = scroller.querySelector(".ProseMirror");
       if (scroller.clientHeight === 0 || scroller.clientWidth === width) return;
@@ -203,12 +215,14 @@ function useReadingFollowed(
       };
     });
     rewrapped.observe(scroller);
+    if (column) rewrapped.observe(column);
     scroller.addEventListener("scroll", keep, { passive: true });
     saveNow.current = () => {
       if (timer !== undefined) save();
     };
     return () => {
       rewrapped.disconnect();
+      typed?.stop();
       scroller.removeEventListener("scroll", keep);
       window.clearTimeout(timer);
     };
