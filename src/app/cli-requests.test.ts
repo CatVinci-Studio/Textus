@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_SETTINGS } from "../prefs/settings-types";
 import {
-  againstCwd,
   answerCliRequest,
   entryId,
   rows,
@@ -52,13 +51,6 @@ describe("textus requests in a window", () => {
     expect(entryId({ label: "x", run: { menu: { local: "undo" } } })).toBe(
       "undo",
     );
-  });
-
-  it("reads a typed path against the terminal's folder", () => {
-    expect(againstCwd("p.zip", "/w")).toBe("/w/p.zip");
-    expect(againstCwd("/abs/p.zip", "/w")).toBe("/abs/p.zip");
-    expect(againstCwd("p.zip", "C:\\Users\\a")).toBe("C:\\Users\\a\\p.zip");
-    expect(againstCwd("D:\\p.zip", "C:\\w")).toBe("D:\\p.zip");
   });
 
   it("lists the themes with the current one marked, and sets one by name", async () => {

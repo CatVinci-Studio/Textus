@@ -30,12 +30,12 @@ interface PasteEvent {
 export function useSourceImagePaste(
   docPath: string | null,
   insert: InsertImageMarkdown,
-  { readOnly = false, enabled = true } = {},
+  { readOnly = false } = {},
 ) {
   const { settings, t } = useSettings();
   const { imageNameRequest, requestImageName, closeImageNameDialog } =
     useImageNameRequest();
-  const latest = useLatest({ docPath, settings, t, insert, readOnly, enabled });
+  const latest = useLatest({ docPath, settings, t, insert, readOnly });
   const store: ImageStore = {
     docPath: () => latest.current.docPath,
     settings: () => latest.current.settings,
@@ -45,7 +45,7 @@ export function useSourceImagePaste(
 
   /** Takes a paste that carries pictures; false leaves it to the editor. */
   const onPaste = (event: PasteEvent): boolean => {
-    if (!latest.current.enabled || latest.current.readOnly) return false;
+    if (latest.current.readOnly) return false;
     // Read now: the clipboard is gone once the event is over.
     const sources = clipboardImageSources(event.clipboardData);
     if (sources.files.length + sources.paths.length === 0) return false;

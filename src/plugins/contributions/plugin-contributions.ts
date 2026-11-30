@@ -326,8 +326,8 @@ function waitForEditor(id: string, deps: ContributionDeps) {
   });
 }
 
-export function withdrawContributions(id: string, deps?: ContributionDeps) {
-  if (hoverWaiting.delete(id) && deps) syncHoverStarter(deps);
+export function withdrawContributions(id: string, deps: ContributionDeps) {
+  if (hoverWaiting.delete(id)) syncHoverStarter(deps);
   for (const undo of contributions.get(id) ?? []) undo();
   contributions.delete(id);
 }
