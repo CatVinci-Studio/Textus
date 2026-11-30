@@ -8,7 +8,7 @@ import type { ImageHost } from "../prefs/SettingsContext";
 import type * as Generated from "./bindings/files";
 import { isIOSApp, isMobileApp } from "./capabilities";
 import { nativeFiles, newDocumentPath } from "./native-files";
-import { farEntries, farFiles, isFarUrl } from "./far-files";
+import { farEntries, farFiles, farModifiedMs, isFarUrl } from "./far-files";
 import { parentDir } from "../utils/path";
 import { scopedFolder } from "./scoped-folder";
 import { command, desktopActionCommand, desktopQueryCommand } from "./ipc-call";
@@ -189,8 +189,6 @@ export const fs = {
     isFarUrl(root)
       ? scopedFolder.documents(root)
       : command("folder_documents", root),
-  // No change watching for picked documents: the coordinator serialises
-  // our writes with iCloud's, and the app re-reads on open.
   /** A picture's size from its file's header, before it loads; null where
    *  that can't be read (SVG, a far file). */
   pictureSize: (
@@ -205,7 +203,7 @@ export const fs = {
       ? Promise.resolve(true)
       : command("on_network_drive", dir).catch(() => false),
   fileMtimeMs: (path: string): Promise<number | null> =>
-    isFarUrl(path) ? Promise.resolve(null) : command("file_mtime_ms", path),
+    isFarUrl(path) ? farModifiedMs(path) : command("file_mtime_ms", path),
   readTextFile: (path: string): Promise<string> =>
     isFarUrl(path)
       ? farFiles(path).readText(path)
@@ -214,7 +212,9 @@ export const fs = {
    *  the drafts'. Desktop only. */
   openWordDocument: (path: string) => command("open_word_document", path),
   readBinaryFileBase64: (path: string) =>
-    command("read_binary_file_base64", path),
+    isFarUrl(path)
+      ? farFiles(path).readBase64(path)
+      : command("read_binary_file_base64", path),
   savePastedImage: (
     docPath: string | null,
     dataBase64: string,

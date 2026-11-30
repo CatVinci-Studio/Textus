@@ -81,6 +81,10 @@ export const nativeFiles = {
     named(await call<Picked>("create_document", { name })).url,
   readText: async (url: string): Promise<string> =>
     (await call<{ text: string }>("read_text", { url })).text,
+  /** When the file last changed, from the plugin's `modified` (Kotlin's
+   *  and Swift's `{ ms }`): null when the provider doesn't say. */
+  modifiedMs: async (url: string): Promise<number | null> =>
+    (await call<{ ms: number | null }>("modified", { url })).ms ?? null,
   /** A tap felt under the finger, as something lifts. Never fails. */
   haptic: (): void => void call<void>("haptic").catch(() => {}),
   /** The window dark, light or the system's ("system"): the keyboard

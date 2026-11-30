@@ -109,7 +109,9 @@ class TextusFilesPlugin: Plugin, UIDocumentPickerDelegate {
 
   /// The remembered root (file or folder) that grants access to `target`,
   /// resolved fresh - a bookmark can go stale when the item moves.
-  private func scopeRoot(for target: URL) -> URL? {
+  /// `remember`: saves what resolving changed and marks the root used -
+  /// not for a look made every few seconds (`modified`).
+  private func scopeRoot(for target: URL, remember: Bool = true) -> URL? {
     let path = target.standardizedFileURL.path
     var marks = loadBookmarks()
     var best: (key: String, url: URL)?
@@ -137,13 +139,15 @@ class TextusFilesPlugin: Plugin, UIDocumentPickerDelegate {
         }
       }
     }
-    saveBookmarks(marks, used: best?.key)
+    if remember { saveBookmarks(marks, used: best?.key) }
     return best?.url
   }
 
   /// Runs `body` with the security scope of whatever grants `url` open.
-  private func withAccess<T>(to url: URL, _ body: () throws -> T) throws -> T {
-    let root = scopeRoot(for: url) ?? url
+  private func withAccess<T>(to url: URL, remember: Bool = true, _ body: () throws -> T) rethrows
+    -> T
+  {
+    let root = scopeRoot(for: url, remember: remember) ?? url
     let opened = root.startAccessingSecurityScopedResource()
     defer { if opened { root.stopAccessingSecurityScopedResource() } }
     return try body()
@@ -206,6 +210,22 @@ class TextusFilesPlugin: Plugin, UIDocumentPickerDelegate {
       invoke.resolve(["text": text])
     } catch {
       invoke.reject(error.localizedDescription)
+    }
+  }
+
+  /// When the file last changed, in ms (`modifiedMs` in
+  /// src/platform/native-files.ts): what a save compares to tell another
+  /// device's edit. Null when it is gone or can't be read.
+  @objc public func modified(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(UrlArgs.self)
+    guard let url = URL(string: args.url) else { return invoke.reject("Invalid URL") }
+    let date = withAccess(to: url, remember: false) {
+      try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+    }
+    if let date {
+      invoke.resolve(["ms": (date.timeIntervalSince1970 * 1000).rounded()])
+    } else {
+      invoke.resolve(["ms": NSNull()])
     }
   }
 

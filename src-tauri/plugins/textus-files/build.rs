@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
     "pick_folder",
     "create_document",
     "read_text",
+    "modified",
     "read_data",
     "write_text",
     "list_folder",

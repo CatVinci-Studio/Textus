@@ -27,6 +27,11 @@ import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.CodingErrorAction
 
 // Android's side of Textus's document access, the Swift plugin's twin
 // (ios/Sources/TextusFilesPlugin.swift). A picked file or folder is a
@@ -161,25 +166,69 @@ class TextusFilesPlugin(private val activity: Activity) : Plugin(activity) {
     resolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Can't open this file")
 
   @Command
-  fun readText(invoke: Invoke) = reading(invoke) { JSObject().put("text", String(bytes(it), Charsets.UTF_8)) }
+  fun readText(invoke: Invoke) = reading(invoke) { JSObject().put("text", utf8Text(bytes(it))) }
+
+  /** When the file last changed, in ms (`modifiedMs` in
+   *  src/platform/native-files.ts): what a save compares to tell another
+   *  device's edit. Null when it is gone or the provider doesn't say. */
+  @Command
+  fun modified(invoke: Invoke) {
+    val ms = runCatching {
+      val url = Uri.parse(invoke.parseArgs(UrlArgs::class.java).url)
+      resolver.query(url, arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)
+        ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
+    }.getOrNull()
+    // 0 is a provider's "unknown", not a time; null leaves the key out.
+    invoke.resolve(JSObject().put("ms", ms?.takeIf { it > 0 } as Any?))
+  }
 
   /** A file's bytes as base64: an image beside a picked document. */
   @Command
   fun readData(invoke: Invoke) =
     reading(invoke) { JSObject().put("data", Base64.encodeToString(bytes(it), Base64.NO_WRAP)) }
 
+  /** No provider can replace a document by another the way a rename does
+   *  on a disk: a sibling swapped in would get another document id (and
+   *  URL) on most, and a lone picked document has no folder to make one
+   *  in. So the new bytes are written over the old from the start, the
+   *  file cut to them only after, and read back before the save counts. */
   @Command
   fun writeText(invoke: Invoke) {
     try {
       val args = invoke.parseArgs(WriteArgs::class.java)
-      // "wt": truncated first, or a shorter text leaves the old one's tail.
-      resolver.openOutputStream(Uri.parse(args.url), "wt")?.use {
-        it.write(args.text.toByteArray(Charsets.UTF_8))
-      } ?: error("Can't write this file")
+      val url = Uri.parse(args.url)
+      val data = args.text.toByteArray(Charsets.UTF_8)
+      if (!overwrite(url, data)) {
+        // A stream only (a cloud provider's pipe): "wt", truncated first,
+        // or a shorter text would keep the old one's tail.
+        resolver.openOutputStream(url, "wt")?.use { it.write(data) } ?: error("Can't write this file")
+      }
+      if (!bytes(url).contentEquals(data)) throw IOException("The file didn't keep what was saved")
       invoke.resolve()
     } catch (e: Exception) {
       invoke.reject(e.message ?: "Can't write this file")
     }
+  }
+
+  /** `data` over the file from its start, then cut to its length: never
+   *  empty or short while it is written, as "wt" leaves it. False where
+   *  the provider gives no seekable file. */
+  private fun overwrite(url: Uri, data: ByteArray): Boolean {
+    val fd = runCatching { resolver.openFileDescriptor(url, "rw") }.getOrNull() ?: return false
+    fd.use {
+      FileOutputStream(it.fileDescriptor).use { out ->
+        val channel = out.channel
+        try {
+          channel.position(0)
+        } catch (e: IOException) {
+          return false
+        }
+        out.write(data)
+        channel.truncate(data.size.toLong())
+        it.fileDescriptor.sync()
+      }
+    }
+    return true
   }
 
   @Command
@@ -349,3 +398,17 @@ class TextusFilesPlugin(private val activity: Activity) : Plugin(activity) {
     }
   }
 }
+
+/** `bytes` as UTF-8, refused when they aren't, as the desktop's and iOS's
+ *  reads refuse them (with the desktop's words): read leniently, each bad
+ *  byte would become U+FFFD and the next save would write that back. */
+internal fun utf8Text(bytes: ByteArray): String =
+  try {
+    Charsets.UTF_8.newDecoder()
+      .onMalformedInput(CodingErrorAction.REPORT)
+      .onUnmappableCharacter(CodingErrorAction.REPORT)
+      .decode(ByteBuffer.wrap(bytes))
+      .toString()
+  } catch (e: CharacterCodingException) {
+    throw IOException("stream did not contain valid UTF-8")
+  }
