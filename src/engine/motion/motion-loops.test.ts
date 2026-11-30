@@ -20,6 +20,7 @@ const OWN_LOOPS: Record<string, string> = {
   "app/useSourceModes.ts place": "until the source view exists",
   "app/hold-on-return.ts drawn": "until the page settles",
   "settings/SettingsSearch.tsx go": "until the entry is drawn",
+  "app/useZoom.ts follow": "until CodeMirror has measured, ten at most",
 };
 
 /** Files that read the system setting itself rather than motionAllowed(). */
