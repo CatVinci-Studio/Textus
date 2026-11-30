@@ -23,7 +23,7 @@ export function gesturePoint(
 
 /** The middle of the last two fingers seen on `target`, kept as they move:
  *  where a pinch whose gesture events say nothing of it is. */
-export function watchFingers(target: Window | Element): {
+export function watchFingers(target: EventTarget): {
   middle: () => Point | null;
   stop: () => void;
 } {
@@ -75,7 +75,7 @@ function spreadOf(
  * spread is the scale, their middle the point. Returns the unlisten.
  */
 export function listenToTouchPinch(
-  target: Window,
+  target: EventTarget,
   pinch: PinchHandlers,
 ): () => void {
   let apart0 = 0;
@@ -84,7 +84,8 @@ export function listenToTouchPinch(
     if (last) pinch.end(last);
     last = null;
   };
-  const onStart = (event: TouchEvent) => {
+  const onStart = (e: Event) => {
+    const event = e as TouchEvent;
     end();
     if (event.touches.length !== 2 || event.defaultPrevented) return;
     const at = spreadOf(event.touches, 0);
@@ -95,14 +96,16 @@ export function listenToTouchPinch(
   };
   // Passive, so a one-finger scroll never waits on the page: Android's
   // root takes neither a pinch nor two fingers' pan (touch-action).
-  const onMove = (event: TouchEvent) => {
+  const onMove = (e: Event) => {
+    const event = e as TouchEvent;
     if (!last || event.touches.length !== 2) return;
     const { apart, ...at } = spreadOf(event.touches, apart0);
     if (!(apart > 0)) return;
     last = at;
     pinch.change(at);
   };
-  const onEnd = (event: TouchEvent) => {
+  const onEnd = (e: Event) => {
+    const event = e as TouchEvent;
     if (event.touches.length < 2) end();
   };
   target.addEventListener("touchstart", onStart);

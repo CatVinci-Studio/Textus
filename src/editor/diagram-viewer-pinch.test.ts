@@ -59,3 +59,27 @@ it("zooms on a pinch whose gesture events carry no point, as an iPhone's", () =>
   expect(scaleOf(drawing)).toBeCloseTo(before * 2);
   close();
 });
+
+it("takes Android's two-finger pinch itself, kept from the window's zoom", () => {
+  platform.pinchFromTouches = true;
+  const { close, layer, drawing } = open();
+  const stage = layer.querySelector(".diagram-viewer-stage")!;
+  const windowHeard = vi.fn();
+  window.addEventListener("touchstart", windowHeard);
+  const before = scaleOf(drawing);
+  const fingers = (type: string, apart: number) =>
+    stage.dispatchEvent(
+      Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+        touches: [
+          { clientX: 300, clientY: 300 },
+          { clientX: 300 + apart, clientY: 300 },
+        ],
+      }),
+    );
+  fingers("touchstart", 100);
+  fingers("touchmove", 200);
+  expect(windowHeard).not.toHaveBeenCalled();
+  expect(scaleOf(drawing)).toBeCloseTo(before * 2);
+  window.removeEventListener("touchstart", windowHeard);
+  close();
+});

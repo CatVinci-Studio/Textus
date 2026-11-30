@@ -4,7 +4,12 @@ import { removeWhenGone } from "../engine/motion/leave";
 import { fingerDown, onTrackpadTouch } from "../platform/trackpad";
 import { scaledPx } from "../engine/tokens/chrome-scale";
 import { isMacPlatform } from "../platform/os";
-import { gesturePoint, watchFingers } from "../engine/controls/touch-pinch";
+import { pinchFromTouches } from "../platform/capabilities";
+import {
+  gesturePoint,
+  listenToTouchPinch,
+  watchFingers,
+} from "../engine/controls/touch-pinch";
 import "./diagram-zoom.css";
 
 /** How far a diagram can be zoomed out and in. */
@@ -210,7 +215,9 @@ export function openDiagramViewer(
   );
   let drag: { x: number; y: number } | null = null;
   stage.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
+    // A second finger down is a pinch's, not a drag's.
+    if (event.button !== 0 || (pinchFrom !== null && event.isPrimary === false))
+      return;
     drag = { x: event.clientX - x, y: event.clientY - y };
     stage.setPointerCapture(event.pointerId);
     stage.classList.add("diagram-viewer-dragging");
@@ -250,6 +257,26 @@ export function openDiagramViewer(
         zoomAt(at.clientX, at.clientY, clampScale(pinchFrom * pinch.scale));
       }
     });
+  // Android's pinch is two fingers' touches, which the window's own zoom
+  // reads too (useZoom): taken here, and never let up to it.
+  const stopTouchPinch = pinchFromTouches
+    ? listenToTouchPinch(layer, {
+        start: () => {
+          endDrag();
+          pinchFrom = scale;
+          return true;
+        },
+        change: (at) => {
+          if (pinchFrom !== null)
+            zoomAt(at.clientX, at.clientY, clampScale(pinchFrom * at.scale));
+        },
+        end: () => {
+          pinchFrom = null;
+        },
+      })
+    : () => {};
+  if (pinchFromTouches)
+    layer.addEventListener("touchstart", (event) => event.stopPropagation());
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", endDrag);
   stage.addEventListener("dblclick", fit);
@@ -269,6 +296,7 @@ export function openDiagramViewer(
     closed = true;
     stopTrackpad();
     fingers.stop();
+    stopTouchPinch();
     document.removeEventListener("keydown", onKey, true);
     layer.classList.add("diagram-viewer-leaving");
     removeWhenGone(layer, duration("--dur-fast"));
