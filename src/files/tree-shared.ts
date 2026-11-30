@@ -156,15 +156,16 @@ export function dropDirAt(
  *  deleted for good. */
 export const trashable = (path: string) => canTrashFiles && !farEntries(path);
 
-/** `paths` to the Trash from the tree, in turn up to one that fails: their
- *  folders read again, their open tabs let go (useDocumentActions),
- *  plugins told. */
+/** `paths` to the Trash from the tree (`forGood`: deleted), in turn up to
+ *  one that fails: their folders read again, their open tabs let go
+ *  (useDocumentActions), plugins told. */
 export async function trashFromTree(
   paths: readonly string[],
   root: string,
   reload: (...dirs: string[]) => void,
+  forGood = false,
 ): Promise<Trashing> {
-  const done = await fs.trashEntries(paths, root);
+  const done = await fs.trashEntries(paths, root, forGood);
   const went = paths.slice(0, done.places.length);
   if (went.length) reload(...went.map((path) => parentDir(path) ?? root));
   for (const path of went) {

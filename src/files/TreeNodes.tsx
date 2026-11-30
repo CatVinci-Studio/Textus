@@ -203,7 +203,9 @@ export const DirNode = memo(function DirNode({
       <RowsMakeRoom
         watch={shape}
         root={() => node.current?.closest('[role="tree"]') ?? null}
-        rows=".tree-row"
+        // A folder's row glides with the box it sticks in: moved alone, it
+        // left that box's fill behind and slid under the next folder's.
+        rows=".tree-head, .tree-row:not(.tree-head > .tree-row)"
         quiet={(sorted?.length ?? 0) > SCREENFUL}
       />
       {depth > 0 && (

@@ -600,6 +600,12 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   treeTrashManyConfirm: {
     other: "항목 {n}개를 휴지통으로 옮길까요? 휴지통에서 되돌릴 수 있습니다.",
   },
+  treeNoTrashConfirm:
+    "“{name}”이(가) 있는 드라이브에는 휴지통이 없습니다. 영구히 삭제할까요? 되돌릴 수 없습니다.",
+  treeNoTrashManyConfirm: {
+    other:
+      "항목 {n}개가 있는 드라이브에는 휴지통이 없습니다. 영구히 삭제할까요? 되돌릴 수 없습니다.",
+  },
   errorPermission:
     "Textus에 이 파일 또는 폴더에 접근할 권한이 없습니다. 권한을 확인하거나 다른 위치를 선택하세요.",
   errorNotFound:

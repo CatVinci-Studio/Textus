@@ -232,18 +232,21 @@ pub struct Trashing {
 /// to one that can't go, never deleting them, and refuses the folder the
 /// tree is showing. Says where the Trash keeps each, for `tree_put_back`,
 /// when the system says. A phone has no Trash: there a document is
-/// deleted, a folder never.
+/// deleted, a folder never. `for_good`: deleted instead, inside `root`
+/// only - asked for after a drive with no Trash refused (`noTrash`).
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn tree_trash_entries(
     window: tauri::WebviewWindow,
     paths: Vec<String>,
     root: String,
+    for_good: bool,
 ) -> Result<Trashing, String> {
     let targets = paths.iter().map(|p| itself(p)).collect::<Vec<_>>();
-    let trashing = tauri::async_runtime::spawn_blocking(move || trash_entries(targets, &root))
-        .await
-        .map_err(|e| e.to_string())?;
+    let trashing =
+        tauri::async_runtime::spawn_blocking(move || trash_entries(targets, &root, for_good))
+            .await
+            .map_err(|e| e.to_string())?;
     for path in &paths[..trashing.places.len()] {
         tell_windows(
             &window,
@@ -258,15 +261,21 @@ pub async fn tree_trash_entries(
 
 /// `tree_trash_entries` off the async runtime: `targets` as `itself` found
 /// them, up to the first that wasn't there.
-fn trash_entries(targets: Vec<Result<PathBuf, String>>, root: &str) -> Trashing {
+fn trash_entries(targets: Vec<Result<PathBuf, String>>, root: &str, for_good: bool) -> Trashing {
     let found = targets.iter().take_while(|t| t.is_ok()).count();
     let missing = targets.get(found).and_then(|t| t.clone().err());
     let targets: Vec<PathBuf> = targets.into_iter().take(found).flatten().collect();
     let root = Path::new(root);
     #[cfg(desktop)]
-    let (places, error) = super::trash_place::trash_keeping_places(&targets, |target| {
-        crate::atomic::may_trash(target, Some(root))
-    });
+    let may = |target: &Path| crate::atomic::may_trash(target, Some(root));
+    #[cfg(desktop)]
+    let (places, error) = if for_good {
+        super::trash_place::delete_for_good(&targets, root, may)
+    } else {
+        super::trash_place::trash_keeping_places(&targets, may)
+    };
+    #[cfg(mobile)]
+    let _ = for_good;
     #[cfg(mobile)]
     let (places, error) = {
         let mut places = Vec::new();
@@ -447,7 +456,14 @@ mod tests {
         let folder = rename_entry(sub, "Part One".into()).await.unwrap();
         assert!(folder.ends_with("Part One"));
         // The folder the tree shows never goes.
-        let shown = trash_entries(vec![itself(&root)], &root);
+        let shown = trash_entries(vec![itself(&root)], &root, false);
         assert!(shown.places.is_empty() && shown.error.is_some());
+        // Nor deleted for good; a folder in it is, with what it holds.
+        let shown = trash_entries(vec![itself(&root)], &root, true);
+        assert!(shown.places.is_empty() && shown.error.is_some());
+        std::fs::write(Path::new(&folder).join("in.md"), "x").unwrap();
+        let gone = trash_entries(vec![itself(&folder)], &root, true);
+        assert_eq!(gone.places, vec![None]);
+        assert!(gone.error.is_none() && !Path::new(&folder).exists());
     }
 }

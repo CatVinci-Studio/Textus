@@ -646,6 +646,14 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
     many: "Mover {n} itens para a lixeira? Dá para recuperá-los de lá.",
     other: "Mover {n} itens para a lixeira? Dá para recuperá-los de lá.",
   },
+  treeNoTrashConfirm:
+    "“{name}” está numa unidade sem lixeira. Excluir de vez? Não dá para desfazer.",
+  treeNoTrashManyConfirm: {
+    one: "{n} item está numa unidade sem lixeira. Excluir de vez? Não dá para desfazer.",
+    many: "{n} itens estão numa unidade sem lixeira. Excluir de vez? Não dá para desfazer.",
+    other:
+      "{n} itens estão numa unidade sem lixeira. Excluir de vez? Não dá para desfazer.",
+  },
   errorPermission:
     "O Textus não tem permissão para abrir este arquivo ou pasta. Verifique as permissões ou escolha outro local.",
   errorNotFound:

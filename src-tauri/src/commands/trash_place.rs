@@ -38,6 +38,32 @@ fn each<T>(
     (done, None)
 }
 
+/// `paths` deleted for good in turn, each first allowed by `may`, up to one
+/// that fails - for a drive with no Trash, once the user said so. Never the
+/// folder `root` or anything outside it.
+#[cfg(desktop)]
+pub(crate) fn delete_for_good(
+    paths: &[PathBuf],
+    root: &Path,
+    may: impl Fn(&Path) -> Result<(), String>,
+) -> (Vec<Option<String>>, Option<String>) {
+    let root = root.canonicalize().ok();
+    each(paths, may, |path| {
+        match &root {
+            Some(root) if path.starts_with(root) && path != root => {}
+            _ => return Err(crate::errors::error("trashShownFolder")),
+        }
+        let meta = std::fs::symlink_metadata(path).map_err(|e| e.to_string())?;
+        if meta.is_dir() {
+            std::fs::remove_dir_all(path)
+        } else {
+            std::fs::remove_file(path)
+        }
+        .map_err(|e| e.to_string())?;
+        Ok(None)
+    })
+}
+
 /// The item the Trash holds at `place` put back at `path`; refused when
 /// something is at `path` now (`exists`) or the item is no longer in the
 /// Trash (`goneFromTrash`). Never over anything.
@@ -59,7 +85,15 @@ mod platform {
         let mut went = None;
         NSFileManager::defaultManager()
             .trashItemAtURL_resultingItemURL_error(&url, Some(&mut went))
-            .map_err(|e| e.localizedDescription().to_string())?;
+            .map_err(|e| {
+                // NSFeatureUnsupportedError: the volume has no Trash (an
+                // SMB share); the tree then offers to delete for good.
+                if e.code() == 3328 {
+                    crate::errors::error("noTrash")
+                } else {
+                    e.localizedDescription().to_string()
+                }
+            })?;
         Ok(went
             .and_then(|url| url.path())
             .map(|place| place.to_string()))

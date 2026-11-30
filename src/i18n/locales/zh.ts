@@ -571,6 +571,11 @@ export default {
   treeTrashManyConfirm: {
     other: "把这 {n} 项移到废纸篓吗？之后可以从废纸篓里放回。",
   },
+  treeNoTrashConfirm:
+    "“{name}”所在的磁盘没有废纸篓。要直接删除吗？删除后无法恢复。",
+  treeNoTrashManyConfirm: {
+    other: "这 {n} 项所在的磁盘没有废纸篓。要直接删除吗？删除后无法恢复。",
+  },
   errorPermission:
     "Textus 没有权限访问这个文件或文件夹。请检查它的权限，或换一个位置。",
   errorNotFound: "文件或文件夹已经不在了，可能被移动、改名或删除。",

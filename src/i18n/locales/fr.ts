@@ -659,6 +659,14 @@ utiliser une.
     many: "Mettre {n} éléments à la corbeille ? Vous pourrez les en sortir.",
     other: "Mettre {n} éléments à la corbeille ? Vous pourrez les en sortir.",
   },
+  treeNoTrashConfirm:
+    "« {name} » est sur un disque sans corbeille. Le supprimer définitivement ? C’est irréversible.",
+  treeNoTrashManyConfirm: {
+    one: "{n} élément est sur un disque sans corbeille. Le supprimer définitivement ? C’est irréversible.",
+    many: "{n} éléments sont sur un disque sans corbeille. Les supprimer définitivement ? C’est irréversible.",
+    other:
+      "{n} éléments sont sur un disque sans corbeille. Les supprimer définitivement ? C’est irréversible.",
+  },
   errorPermission:
     "Textus n'a pas l'autorisation d'ouvrir ce fichier ou ce dossier. Vérifiez ses autorisations ou choisissez un autre emplacement.",
   errorNotFound:

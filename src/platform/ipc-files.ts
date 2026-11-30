@@ -138,10 +138,13 @@ export const fs = {
    *  refuses the tree's own root. A phone has none: there a document is
    *  deleted (the tree asks first), a folder never. Returns where the
    *  Trash keeps each that went, for `putBack`, when that is known, and
-   *  why the next didn't go. Rust side: `Trashing` (commands/tree_ops.rs). */
+   *  why the next didn't go. Rust side: `Trashing` (commands/tree_ops.rs).
+   *  `forGood`: deleted instead, after a drive with no Trash refused
+   *  (`noTrash`) and the user said so. */
   trashEntries: (
     paths: readonly string[],
     root: string,
+    forGood = false,
   ): Promise<{ places: (string | null)[]; error: unknown }> =>
     isIOSApp
       ? eachInTurn(paths, (path) => nativeFiles.trash(path).then(() => null))
@@ -151,7 +154,7 @@ export const fs = {
               .deleteEntry(path)
               .then(() => null),
           )
-        : command("tree_trash_entries", [...paths], root).then(
+        : command("tree_trash_entries", [...paths], root, forGood).then(
             ({ places, error }) => ({ places, error: error ?? undefined }),
           ),
   /** What `trashEntries` sent to the Trash (kept at `place`) back at `path`;

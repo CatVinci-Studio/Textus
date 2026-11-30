@@ -896,10 +896,23 @@ export function installDevTauriShim(): void {
           string,
           Record<string, string>
         >;
-        const places: string[] = [];
+        const places: (string | null)[] = [];
         for (const one of args.paths as string[]) {
           if (one === String(args.root))
             return Promise.resolve({ places, error: "Tree root" });
+          // A drive with no Trash (an SMB share): `__devNoTrash`.
+          if (w.__devNoTrash && !args.forGood)
+            return Promise.resolve({
+              places,
+              error: "There is no Trash here to move files to. [noTrash]",
+            });
+          if (args.forGood) {
+            for (const file of Object.keys(files))
+              if (file === one || file.startsWith(`${one}/`))
+                delete files[file];
+            places.push(null);
+            continue;
+          }
           const place = `trash:${trashed.length}`;
           bin[place] = {};
           for (const file of Object.keys(files)) {

@@ -177,7 +177,9 @@ const OWN = ["id", "role", "tabindex", "data-path", "data-flip-id"];
  *  where it stood (`was`), first in `layer`: what glides is drawn over it. */
 function fadeOutCopy(el: Element, was: DOMRect, layer: Element): void {
   const copy = el.cloneNode(true) as HTMLElement;
-  for (const name of OWN) copy.removeAttribute(name);
+  // Its rows' too: a folder's box holds its row.
+  for (const part of [copy, ...copy.querySelectorAll("*")])
+    for (const name of OWN) part.removeAttribute(name);
   copy.classList.add(GHOST);
   copy.setAttribute("aria-hidden", "true");
   copy.inert = true;
@@ -188,6 +190,8 @@ function fadeOutCopy(el: Element, was: DOMRect, layer: Element): void {
     width: `${was.width}px`,
     height: `${was.height}px`,
     pointerEvents: "none",
+    // Its own stacking (a sticky folder row's) would lift it over them.
+    zIndex: "auto",
   });
   layer.insertBefore(copy, layer.firstChild);
   // Placed in whatever box holds it, as it scrolls.

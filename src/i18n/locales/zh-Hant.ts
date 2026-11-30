@@ -572,6 +572,11 @@ export default {
   treeTrashManyConfirm: {
     other: "要把這 {n} 項移到垃圾桶嗎？之後可以從垃圾桶放回。",
   },
+  treeNoTrashConfirm:
+    "「{name}」所在的磁碟沒有垃圾桶。要直接刪除嗎？刪除後無法復原。",
+  treeNoTrashManyConfirm: {
+    other: "這 {n} 項所在的磁碟沒有垃圾桶。要直接刪除嗎？刪除後無法復原。",
+  },
   errorPermission:
     "Textus 沒有權限存取這個檔案或資料夾。請檢查它的權限，或換一個位置。",
   errorNotFound: "檔案或資料夾已經不在了，可能被移動、重新命名或刪除。",

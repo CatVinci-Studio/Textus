@@ -10,6 +10,7 @@ import {
 import { showNotice } from "../engine/controls/notices";
 import { useSettingsIfAny } from "../prefs/SettingsContext";
 import { useLatest } from "../utils/hooks/useLatest";
+import { isError } from "../utils/error-text";
 import { basename } from "../utils/path";
 import { trashEach } from "./file-undo";
 import { failureText, trashable, trashFromTree } from "./tree-shared";
@@ -36,6 +37,13 @@ function question(rows: readonly TreeRow[], t: Strings) {
   };
 }
 
+/** The question once a drive with no Trash (an SMB share) refused `rows`:
+ *  delete them for good. */
+const forGoodQuestion = (rows: readonly TreeRow[], t: Strings) =>
+  rows.length > 1
+    ? counted(t.treeNoTrashManyConfirm, rows.length)
+    : fill(t.treeNoTrashConfirm, { name: basename(rows[0]!.path) });
+
 /**
  * Rows to the Trash from the tree, after asking (Settings › General, or the
  * question's Don't Ask Again; a delete for good is always asked): one after
@@ -59,8 +67,27 @@ export function useTreeTrash(input: {
       const { trashed, known, failed } = await trashEach(rows, (paths) =>
         trashFromTree(paths, root, reload),
       );
-      if (failed)
-        await showMessage(failureText(t, failed.error, basename(failed.path)));
+      let refused = failed;
+      if (failed && isError(failed.error, "noTrash")) {
+        // Finder's way: asked once, the rest are deleted.
+        const rest = rows.slice(rows.findIndex((r) => r.path === failed.path));
+        refused = null;
+        const ok = await showConfirm(forGoodQuestion(rest, t), {
+          okLabel: t.docDeleteOk,
+          cancelLabel: t.cancel,
+          danger: true,
+        });
+        if (ok) {
+          const paths = rest.map((row) => row.path);
+          const done = await trashFromTree(paths, root, reload, true);
+          const stopped = paths[done.places.length];
+          if (stopped) refused = { path: stopped, error: done.error };
+        }
+      }
+      if (refused)
+        await showMessage(
+          failureText(t, refused.error, basename(refused.path)),
+        );
       fileUndo.show(next);
       if (!known || !trashed.length) return;
       showNotice(counted(t.treeTrashed, trashed.length), {

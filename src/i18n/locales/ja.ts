@@ -610,6 +610,12 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   treeTrashManyConfirm: {
     other: "{n} 項目をゴミ箱に入れますか？ゴミ箱から元に戻せます。",
   },
+  treeNoTrashConfirm:
+    "「{name}」があるドライブにはゴミ箱がありません。完全に削除しますか？元に戻せません。",
+  treeNoTrashManyConfirm: {
+    other:
+      "この {n} 項目があるドライブにはゴミ箱がありません。完全に削除しますか？元に戻せません。",
+  },
   errorPermission:
     "Textus にはこのファイルまたはフォルダーへのアクセス権がありません。権限を確認するか、別の場所を選んでください。",
   errorNotFound:

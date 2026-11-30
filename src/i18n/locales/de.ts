@@ -640,6 +640,13 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
     other:
       "{n} Objekte in den Papierkorb legen? Von dort lassen sie sich zurücklegen.",
   },
+  treeNoTrashConfirm:
+    "„{name}“ liegt auf einem Laufwerk ohne Papierkorb. Endgültig löschen? Das lässt sich nicht rückgängig machen.",
+  treeNoTrashManyConfirm: {
+    one: "{n} Objekt liegt auf einem Laufwerk ohne Papierkorb. Endgültig löschen? Das lässt sich nicht rückgängig machen.",
+    other:
+      "{n} Objekte liegen auf einem Laufwerk ohne Papierkorb. Endgültig löschen? Das lässt sich nicht rückgängig machen.",
+  },
   errorPermission:
     "Textus darf diese Datei oder diesen Ordner nicht öffnen. Prüfe die Zugriffsrechte oder wähle einen anderen Ort.",
   errorNotFound:

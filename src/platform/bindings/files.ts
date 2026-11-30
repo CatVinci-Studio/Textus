@@ -157,9 +157,10 @@ export const commands = {
 	 *  to one that can't go, never deleting them, and refuses the folder the
 	 *  tree is showing. Says where the Trash keeps each, for `tree_put_back`,
 	 *  when the system says. A phone has no Trash: there a document is
-	 *  deleted, a folder never.
+	 *  deleted, a folder never. `for_good`: deleted instead, inside `root`
+	 *  only - asked for after a drive with no Trash refused (`noTrash`).
 	 */
-	tree_trash_entries: (paths: string[], root: string) => __TAURI_INVOKE<Trashing_Serialize>("tree_trash_entries", { paths, root }),
+	tree_trash_entries: (paths: string[], root: string, forGood: boolean) => __TAURI_INVOKE<Trashing_Serialize>("tree_trash_entries", { paths, root, forGood }),
 	/**
 	 *  What `tree_trash_entries` sent to the Trash (kept at `place`) put back at
 	 *  `path`, never over anything there.

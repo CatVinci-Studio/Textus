@@ -99,7 +99,6 @@ export function typeColumn(column: HTMLElement): ColumnType {
     written = size;
     column.style.setProperty("--doc-auto-size", size);
   };
-  const stopZoom = watchContentZoom(write, column);
   const stopLook = onAppearance(() => {
     remPx = null;
     write();
@@ -116,6 +115,14 @@ export function typeColumn(column: HTMLElement): ColumnType {
       else shares.get(column)?.delete(el);
     }
   };
+  // The gutter grows with the zoom: the width it leaves is read now, or
+  // the type changed again a frame later, once the observer told it,
+  // under a scroll already held still (a pinch's landing bounced).
+  const stopZoom = watchContentZoom(() => {
+    const now = width === null ? 0 : contentWidth(column);
+    if (now > 0) resized(now);
+    else write();
+  }, column);
   return {
     resized,
     ensure: () => {

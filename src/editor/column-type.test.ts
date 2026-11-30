@@ -86,6 +86,13 @@ describe("the document's type by its column", () => {
     typed.ensure();
     typed.resized(1000);
     expect(writes).toHaveLength(1);
+    // Zoomed, its gutter grows: sized at once by the width it leaves, not
+    // again a frame later when the observer reports it.
+    column.style.boxSizing = "border-box";
+    column.style.paddingLeft = column.style.paddingRight = "50px";
+    setWindowZoom(1.1);
+    expect(writes.at(-1)).toBe(autoTypeSize(900, 1.1, 16));
+    expect(writes.at(-1)).toMatch(/^calc\(/);
     typed.stop();
     column.remove();
   });
