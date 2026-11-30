@@ -73,6 +73,19 @@ pub(crate) fn script_pairs() -> impl Iterator<Item = &'static (char, char, Pair)
         .chain(TRAD_ONLY)
 }
 
+/// How many of `chars` are written so in Simplified text, and how many so
+/// in Traditional: which script a text is in, and so which strays.
+pub(crate) fn script_counts(chars: &[char]) -> (usize, usize) {
+    let (mut hans, mut hant) = (0, 0);
+    for p in script_pairs() {
+        let count =
+            |form: char, not: Pair| chars.iter().filter(|&&c| c == form && p.2 != not).count();
+        hans += count(p.0, Pair::TradOnly);
+        hant += count(p.1, Pair::SimpOnly);
+    }
+    (hans, hant)
+}
+
 /// The Simplified form of a Traditional-only character.
 pub(crate) fn to_simplified(c: char) -> Option<char> {
     script_pairs()

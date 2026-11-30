@@ -1,4 +1,5 @@
 {
+  "pluginDocuments": ["qmd"],
   "files": [
     "Note.md",
     "a/Note.md",
@@ -11,7 +12,8 @@
     "img/image.png",
     "b/Guide.md",
     "near/Plan.markdown",
-    "docs/Intro.mdx"
+    "docs/Intro.mdx",
+    "talks/Report.qmd"
   ],
   "cases": [
     {
@@ -139,6 +141,13 @@
       "note": "Intro",
       "wiki": true,
       "expect": "docs/Intro.mdx"
+    },
+    {
+      "name": "a plugin's document type, named without its extension",
+      "from": "a/Other.md",
+      "note": "Report",
+      "wiki": true,
+      "expect": "talks/Report.qmd"
     }
   ]
 }

@@ -27,10 +27,6 @@ const IGNORE = [
 /** Copies there today, as "a | b" (sorted, from src/ or src-tauri/src/):
  *  how many each pair of files has. */
 const COPIES_NOW = {
-  "ai/rules/en/spelling.rs | ai/rules/shared.rs": 1,
-  "ai/rules/ja/notation.rs | ai/rules/zh/spacing.rs": 1,
-  "ai/rules/ru.rs | ai/rules/tw.rs": 1,
-  "ai/rules/tw.rs | ai/rules/zh/wording.rs": 1,
   "editor/marks/enclosure-moves.ts | editor/marks/enclosure-moves.ts": 1,
 };
 

@@ -12,6 +12,7 @@ import type {
 } from "../../platform/bindings/ai-paper";
 import type { PaperSources } from "./paper-document";
 import { createSubscribers } from "../../utils/store";
+import UNSPACED_LANGUAGES from "./unspaced-languages.json";
 
 /** The name a paper card's turns go by in the conversation; Rust keeps
  *  them from the model. */
@@ -332,6 +333,15 @@ export function paperWrittenTurns(reply: string): AgentTurn[] {
   return [{ kind: "Assistant", text: reply }];
 }
 
+/** Whether `language` (a tag such as "zh-Hant") is written without spaces,
+ *  so a paper's length is counted in characters, not words. The list is
+ *  Rust's too (`counts_characters` in `ai/paper/checks.rs`), which measures
+ *  the paper by it: the card's unit can't say otherwise. */
+export function countsCharacters(language: string): boolean {
+  const tag = language.toLowerCase();
+  return UNSPACED_LANGUAGES.some((l) => tag.startsWith(l));
+}
+
 /** The language a paper on `topic` is written in: Chinese for a topic in
  *  Chinese characters when the UI isn't Chinese or Japanese, else the UI's. */
 export function paperLanguage(topic: string, uiLanguage: string): string {
@@ -341,7 +351,7 @@ export function paperLanguage(topic: string, uiLanguage: string): string {
   if (kana) return "ja";
   if (hangul) return "ko";
   if (han && !/^(zh|ja)/.test(uiLanguage)) return "zh";
-  if (!han && /^(zh|ja|ko)/.test(uiLanguage) && /[a-z]{3}/i.test(topic))
+  if (!han && countsCharacters(uiLanguage) && /[a-z]{3}/i.test(topic))
     return "en";
   return uiLanguage;
 }

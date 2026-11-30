@@ -206,21 +206,8 @@ pub(crate) fn width_alnum(t: &Text, ctx: &Ctx, out: &mut Out) {
         "全角字母和数字应改为半角。",
         "全形字母和數字應改為半形。",
     );
-    let n = t.len();
-    let mut i = 0;
-    while i < n {
-        if !fw(t.chars[i]) {
-            i += 1;
-            continue;
-        }
-        let a = i;
-        while i < n && fw(t.chars[i]) {
-            i += 1;
-        }
-        let half: String = t.chars[a..i]
-            .iter()
-            .map(|&c| char::from_u32(c as u32 - 0xFEE0).unwrap_or(c))
-            .collect();
-        out.fix("zh.width.alnum", a, i, half, msg.clone());
+    for (a, b) in t.runs(fw) {
+        let half = to_halfwidth(&t.chars[a..b]);
+        out.fix("zh.width.alnum", a, b, half, msg.clone());
     }
 }

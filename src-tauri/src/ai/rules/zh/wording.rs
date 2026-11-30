@@ -45,19 +45,7 @@ pub(crate) fn variant(t: &Text, _ctx: &Ctx, out: &mut Out) {
 /// zh.script.mixed: a Traditional character in Simplified text - only a
 /// stray one (the text is clearly Simplified), never inside a quotation.
 pub(crate) fn script_mixed(t: &Text, _ctx: &Ctx, out: &mut Out) {
-    let (mut hans, mut hant) = (0, 0);
-    for p in zhdata::script_pairs() {
-        hans += t
-            .chars
-            .iter()
-            .filter(|&&c| c == p.0 && p.2 != zhdata::Pair::TradOnly)
-            .count();
-        hant += t
-            .chars
-            .iter()
-            .filter(|&&c| c == p.1 && p.2 != zhdata::Pair::SimpOnly)
-            .count();
-    }
+    let (hans, hant) = zhdata::script_counts(&t.chars);
     if hans < 2 * hant.max(1) {
         return;
     }

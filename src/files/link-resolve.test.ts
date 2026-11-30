@@ -1,6 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import cases from "./link-resolve.cases.json";
 import { noteIndex, noteLinkIn, pickNote, resolveNoteIn } from "./link-resolve";
+
+// The table's plugin document types, on as a running plugin's.
+vi.mock("../plugins/store/plugin-records", async () => {
+  const table = (await import("./link-resolve.cases.json")).default;
+  return {
+    pluginsSnapshot: () => [],
+    runningPlugins: () => [
+      {
+        manifest: {
+          contributes: {
+            documentTypes: [{ extensions: table.pluginDocuments, keep: null }],
+          },
+        },
+      },
+    ],
+  };
+});
 
 const index = noteIndex(cases.files);
 

@@ -95,6 +95,7 @@ macro_rules! with_plugin_commands {
             $crate::plugins::access::plugin_fs_write,
             $crate::plugins::http::plugin_http,
             $crate::plugins::http::plugin_http_cancel,
+            $crate::plugins::http::plugin_url_allowed,
             $crate::plugins::dev::plugin_dev_stamp,
             $crate::plugins::ai_tools::plugin_ai_tools_set,
             $crate::plugins::ai_tools::plugin_ai_tool_result,

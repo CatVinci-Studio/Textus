@@ -115,6 +115,12 @@ export const commands = {
 	 *  connection is dropped and `plugin_http` answers "cancelled".
 	 */
 	plugin_http_cancel: (id: string, cancelId: string) => __TAURI_INVOKE<void>("plugin_http_cancel", { id, cancelId }),
+	/**
+	 *  Whether the plugin may open `url` as a web page in a tab: the rule its
+	 *  requests are held to, so a page reaches the hosts a fetch does and no
+	 *  others. The window asks here rather than keep a copy of the rule.
+	 */
+	plugin_url_allowed: (id: string, url: string) => __TAURI_INVOKE<boolean>("plugin_url_allowed", { id, url }),
 	/**  What the plugin kept under `key`, or null. */
 	plugin_store_get: (id: string, scope: StoreScope, root: string | null, key: string) => __TAURI_INVOKE<Value | null>("plugin_store_get", { id, scope, root, key }),
 	/**  Keeps `value` under `key`; null takes the key away. */
