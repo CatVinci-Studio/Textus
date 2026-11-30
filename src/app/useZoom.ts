@@ -209,13 +209,19 @@ export function useZoom(
       // let the other follow it.
       if (!pane.scroller.closest(".split-view")) return;
       const step = ++followStep;
+      let waited = 0;
       const follow = () => {
         // A later step follows instead: this one's position is stale.
         if (step !== followStep || !pane.scroller.isConnected) return;
         // A source pane reaches its held line only in CodeMirror's measure,
         // a frame or so on: read before it, the step's own put-back below
         // took the pane back to where it was before the zoom.
-        if (pane.kind === "source" && !sourceMeasured(pane.scroller)) {
+        // A pane hidden meanwhile is never measured: a few frames at most.
+        if (
+          pane.kind === "source" &&
+          !sourceMeasured(pane.scroller) &&
+          ++waited < 10
+        ) {
           requestAnimationFrame(follow);
           return;
         }
