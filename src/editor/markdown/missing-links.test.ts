@@ -16,11 +16,10 @@ afterEach(async () => {
 
 it("dims only the links to missing notes, and sends nothing when that stays the same", async () => {
   const asked = vi
-    .spyOn(fs, "resolveNoteLink")
-    .mockImplementation(async (_doc, note) => ({
-      path: `/v/${note}.md`,
-      exists: note !== "Gone",
-    }));
+    .spyOn(fs, "resolveNoteLinks")
+    .mockImplementation(async (_doc, notes) =>
+      notes.map((note) => ({ path: `/v/${note}.md`, exists: note !== "Gone" })),
+    );
   const editor = await createTestEditor(
     "See [[Here]] and [[Gone]].\n\nend\n",
     {},
@@ -33,8 +32,9 @@ it("dims only the links to missing notes, and sends nothing when that stays the 
   view.dispatch(view.state.tr.insertText("x", view.state.doc.content.size - 2));
   await new Promise((r) => setTimeout(r, 400));
   // The typing only: the same link stays dimmed, nothing more is sent,
-  // and the names already asked aren't asked again.
+  // and the names, asked in one call, aren't asked again.
   expect(sent).toHaveBeenCalledTimes(1);
-  expect(asked).toHaveBeenCalledTimes(2);
+  expect(asked).toHaveBeenCalledTimes(1);
+  expect(asked.mock.calls[0][1]).toEqual(["Here", "Gone"]);
   expect(dimmed(view.dom)).toEqual(["[[Gone]]"]);
 });

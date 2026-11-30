@@ -84,6 +84,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::fs::drag_out::start_file_drag_out,
         commands::vault::resolve_vault_image,
         commands::vault::resolve_note_link,
+        commands::vault::resolve_note_links,
         commands::link_root::document_link_root,
         conventions::folder_conventions,
         conventions::project_settings_read,

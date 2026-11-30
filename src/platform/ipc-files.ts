@@ -266,6 +266,13 @@ export const fs = {
     folder: string | null,
     wiki: boolean,
   ) => command("resolve_note_link", docPath, link, folder, wiki),
+  /** `resolveNoteLink` for each of `links`, in one call. */
+  resolveNoteLinks: (
+    docPath: string,
+    links: string[],
+    folder: string | null,
+    wiki: boolean,
+  ) => command("resolve_note_links", docPath, links, folder, wiki),
   /** The folder a link from `/` is read from (typora-root-url, the git
    *  repository, the vault, the open folder); null for the disk's root. */
   documentLinkRoot: (docPath: string, folder: string | null) =>

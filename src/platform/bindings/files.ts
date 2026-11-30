@@ -194,6 +194,11 @@ export const commands = {
 	 */
 	resolve_note_link: (docPath: string, link: string, folder: string | null, wiki: boolean) => __TAURI_INVOKE<NoteLinkTarget | null>("resolve_note_link", { docPath, link, folder, wiki }),
 	/**
+	 *  `resolve_note_link` for each of `links`, in one call: a note's
+	 *  wikilinks, thousands of them, asked one by one cost a round trip each.
+	 */
+	resolve_note_links: (docPath: string, links: string[], folder: string | null, wiki: boolean) => __TAURI_INVOKE<(NoteLinkTarget | null)[]>("resolve_note_links", { docPath, links, folder, wiki }),
+	/**
 	 *  `link_root` for the window: where `/img/a.png` and `[a](/docs/a.md)` are
 	 *  read from.
 	 */

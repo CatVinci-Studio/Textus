@@ -37,17 +37,26 @@ function forgetOnChange() {
   onDocumentOpened(forget);
 }
 
-function exists(docPath: string, note: string): Promise<boolean> {
-  const id = `${docPath}\n${note}`;
-  let found = known.get(id);
-  if (!found) {
-    found = fs.resolveNoteLink(docPath, note, windowFolder(), true).then(
-      (t) => t?.exists ?? true,
-      () => true,
+/** Whether each note exists. The names not yet known are asked in one
+ *  call: a note of thousands of links asked them one call each. */
+function exist(docPath: string, notes: string[]): Promise<boolean[]> {
+  const id = (note: string) => `${docPath}\n${note}`;
+  const ask = [...new Set(notes.filter((note) => !known.has(id(note))))];
+  if (ask.length) {
+    const answers = fs
+      .resolveNoteLinks(docPath, ask, windowFolder(), true)
+      .then(
+        (targets) => targets.map((t) => t?.exists ?? true),
+        () => ask.map(() => true),
+      );
+    ask.forEach((note, i) =>
+      known.set(
+        id(note),
+        answers.then((found) => found[i]),
+      ),
     );
-    known.set(id, found);
   }
-  return found;
+  return Promise.all(notes.map((note) => known.get(id(note))!));
 }
 
 async function missingIn(view: EditorView, docPath: string) {
@@ -59,7 +68,10 @@ async function missingIn(view: EditorView, docPath: string) {
     return false;
   });
   const doc = view.state.doc;
-  const found = await Promise.all(links.map((l) => exists(docPath, l.note)));
+  const found = await exist(
+    docPath,
+    links.map((l) => l.note),
+  );
   if (view.state.doc !== doc) return null;
   const missing = links.filter((_, i) => !found[i]);
   // The same links dimmed as now: nothing to send.

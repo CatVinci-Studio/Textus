@@ -38,13 +38,13 @@ fn touch(root: &Path, rel: &str) -> PathBuf {
 
 fn resolve(doc: &Path, link: &str) -> Option<PathBuf> {
     resolve_with(doc, None, link, LinkKind::Image, true, &mut |root, _| {
-        Arc::new(index_vault(root))
+        Arc::new(index_vault(root).into())
     })
 }
 
 fn resolve_note(doc: &Path, link: &str) -> Option<PathBuf> {
     resolve_with(doc, None, link, LinkKind::Note, true, &mut |root, _| {
-        Arc::new(index_vault(root))
+        Arc::new(index_vault(root).into())
     })
 }
 
@@ -117,7 +117,7 @@ fn links_resolve_as_the_shared_case_table_says() {
             &case.note,
             LinkKind::Note,
             case.wiki,
-            &mut |root, _| Arc::new(index_vault(root)),
+            &mut |root, _| Arc::new(index_vault(root).into()),
         );
         let want = case.expect.as_ref().map(|rel| dir.path().join(rel));
         assert_eq!(found, want, "{}", case.name);
@@ -172,7 +172,7 @@ fn a_link_from_slash_is_read_from_the_repository() {
         "/docs/b",
         LinkKind::Note,
         false,
-        &mut |root, _| Arc::new(index_vault(root)),
+        &mut |root, _| Arc::new(index_vault(root).into()),
     );
     assert_eq!(found, Some(note));
 }
@@ -208,7 +208,7 @@ fn without_dot_obsidian_the_open_folder_holding_the_document_is_the_vault() {
         "Ann",
         LinkKind::Note,
         true,
-        &mut |root, _| Arc::new(index_vault(root)),
+        &mut |root, _| Arc::new(index_vault(root).into()),
     );
     assert_eq!(found, Some(other));
     // A folder the document isn't in is no vault for it.
@@ -351,7 +351,7 @@ fn a_new_file_is_found_after_a_miss_rebuilds_the_index() {
     let dir = tempdir("a_new_file_is_found_after_a_miss_rebuilds_the_index");
     fs::create_dir_all(dir.path().join(".obsidian")).unwrap();
     let doc = touch(dir.path(), "a.md");
-    let stale = Arc::new(Vec::new());
+    let stale: Arc<VaultIndex> = Arc::new(Vec::new().into());
     let mut asked_fresh = false;
     let image = touch(dir.path(), "late/new.png");
     let found = resolve_with(
@@ -363,7 +363,7 @@ fn a_new_file_is_found_after_a_miss_rebuilds_the_index() {
         &mut |root, fresh| {
             if fresh {
                 asked_fresh = true;
-                Arc::new(index_vault(root))
+                Arc::new(index_vault(root).into())
             } else {
                 stale.clone()
             }
@@ -378,7 +378,7 @@ fn only_the_most_recently_used_vaults_stay_cached() {
     let entry = |name: &str| CachedIndex {
         root: PathBuf::from(name),
         built: Instant::now(),
-        files: Arc::new(Vec::new()),
+        files: Arc::new(Vec::new().into()),
         cut: false,
         network: false,
     };
