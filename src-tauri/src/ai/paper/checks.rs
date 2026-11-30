@@ -114,11 +114,22 @@ pub(super) fn prose(markdown: &str) -> String {
     out
 }
 
+/// The languages written without spaces: one list with the paper card's
+/// unit (`countsCharacters` in `src/ai/paper/paper-store.ts`).
+static UNSPACED_LANGUAGES: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!(
+        "../../../../src/ai/paper/unspaced-languages.json"
+    ))
+    .expect("unspaced-languages.json")
+});
+
 /// Whether `language` is written without spaces, so its length is counted
 /// in characters rather than words.
 pub(crate) fn counts_characters(language: &str) -> bool {
     let language = language.to_lowercase();
-    ["zh", "ja", "ko"].iter().any(|l| language.starts_with(l))
+    UNSPACED_LANGUAGES
+        .iter()
+        .any(|l| language.starts_with(l.as_str()))
 }
 
 /// `text`'s length: its characters (not spaces) for a language written
