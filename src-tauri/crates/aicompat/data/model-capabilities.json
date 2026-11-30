@@ -6,28 +6,13 @@
       "chatgpt-image-latest": {
         "reasoning": false
       },
-      "gpt-3.5-turbo": {
-        "reasoning": false
-      },
-      "gpt-4": {
-        "reasoning": false
-      },
-      "gpt-4-turbo": {
-        "reasoning": false
-      },
       "gpt-4.1": {
         "reasoning": false
       },
       "gpt-4.1-mini": {
         "reasoning": false
       },
-      "gpt-4.1-nano": {
-        "reasoning": false
-      },
       "gpt-4o": {
-        "reasoning": false
-      },
-      "gpt-4o-2024-05-13": {
         "reasoning": false
       },
       "gpt-4o-2024-08-06": {
@@ -107,17 +92,6 @@
         }
       },
       "gpt-5.3-codex": {
-        "reasoning": {
-          "effort": [
-            "none",
-            "low",
-            "medium",
-            "high",
-            "xhigh"
-          ]
-        }
-      },
-      "gpt-5.3-codex-spark": {
         "reasoning": {
           "effort": [
             "none",
@@ -249,6 +223,17 @@
           ]
         }
       },
+      "gpt-6-astra-healthcare": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      },
       "gpt-6-luna": {
         "reasoning": {
           "effort": [
@@ -284,6 +269,17 @@
           ]
         }
       },
+      "gpt-6.1-sol-healthcare": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      },
       "gpt-6.1-terra": {
         "reasoning": {
           "effort": [
@@ -307,7 +303,29 @@
           ]
         }
       },
+      "gpt-6.2-astra-healthcare": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      },
       "gpt-6.2-sol": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      },
+      "gpt-6.2-sol-healthcare": {
         "reasoning": {
           "effort": [
             "low",
@@ -348,35 +366,6 @@
       "gpt-image-1.5": {
         "reasoning": false
       },
-      "gpt-realtime-2.1": {
-        "reasoning": {
-          "effort": [
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh"
-          ]
-        }
-      },
-      "o1": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        }
-      },
-      "o1-pro": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        }
-      },
       "o3": {
         "reasoning": {
           "effort": [
@@ -386,25 +375,7 @@
           ]
         }
       },
-      "o3-mini": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        }
-      },
       "o3-pro": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        }
-      },
-      "o4-mini": {
         "reasoning": {
           "effort": [
             "low",
@@ -459,11 +430,13 @@
       },
       "claude-haiku-4-5": {
         "reasoning": {
+          "toggle": true,
           "budget": true
         }
       },
       "claude-haiku-4-5-20251001": {
         "reasoning": {
+          "toggle": true,
           "budget": true
         }
       },
@@ -481,6 +454,7 @@
       },
       "claude-opus-4-5": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -491,6 +465,7 @@
       },
       "claude-opus-4-5-20251101": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -501,6 +476,7 @@
       },
       "claude-opus-4-6": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -512,6 +488,7 @@
       },
       "claude-opus-4-7": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -523,6 +500,7 @@
       },
       "claude-opus-4-8": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -534,6 +512,7 @@
       },
       "claude-opus-5": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -556,16 +535,19 @@
       },
       "claude-sonnet-4-5": {
         "reasoning": {
+          "toggle": true,
           "budget": true
         }
       },
       "claude-sonnet-4-5-20250929": {
         "reasoning": {
+          "toggle": true,
           "budget": true
         }
       },
       "claude-sonnet-4-6": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -604,9 +586,6 @@
         "reasoning": true
       },
       "deep-research-preview-04-2026": {
-        "reasoning": true
-      },
-      "gemini-2.5-computer-use-preview-10-2025": {
         "reasoning": true
       },
       "gemini-2.5-flash": {
@@ -669,16 +648,6 @@
         "reasoning": {
           "effort": [
             "minimal",
-            "high"
-          ]
-        }
-      },
-      "gemini-3.1-flash-lite-preview": {
-        "reasoning": {
-          "effort": [
-            "minimal",
-            "low",
-            "medium",
             "high"
           ]
         }
@@ -969,32 +938,12 @@
           ]
         }
       },
-      "devstral-2512": {
-        "reasoning": false
-      },
-      "devstral-latest": {
-        "reasoning": false
-      },
-      "devstral-medium-latest": {
-        "reasoning": false
-      },
       "glm-5-2": {
         "reasoning": {
           "effort": [
             "none",
             "high",
             "max"
-          ]
-        }
-      },
-      "labs-devstral-small-2512": {
-        "reasoning": false
-      },
-      "labs-leanstral-1-5-1": {
-        "reasoning": {
-          "effort": [
-            "none",
-            "high"
           ]
         }
       },
@@ -1007,6 +956,9 @@
         }
       },
       "ministral-14b-2512": {
+        "reasoning": false
+      },
+      "ministral-14b-latest": {
         "reasoning": false
       },
       "ministral-3b-2512": {
@@ -1036,15 +988,6 @@
           ]
         }
       },
-      "mistral-large-4-0-8": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        }
-      },
       "mistral-large-latest": {
         "reasoning": {
           "effort": [
@@ -1053,12 +996,6 @@
             "high"
           ]
         }
-      },
-      "mistral-medium-2505": {
-        "reasoning": false
-      },
-      "mistral-medium-2508": {
-        "reasoning": false
       },
       "mistral-medium-2604": {
         "reasoning": {
@@ -1076,9 +1013,6 @@
           ]
         }
       },
-      "mistral-small-2506": {
-        "reasoning": false
-      },
       "mistral-small-2603": {
         "reasoning": {
           "effort": [
@@ -1094,12 +1028,6 @@
             "high"
           ]
         }
-      },
-      "open-mistral-nemo": {
-        "reasoning": false
-      },
-      "pixtral-12b": {
-        "reasoning": false
       },
       "voxtral-mini-latest": {
         "reasoning": false
@@ -1344,6 +1272,15 @@
           ]
         }
       },
+      "glm-5.3-flashx-legal": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        }
+      },
       "glm-5v-turbo": {
         "reasoning": {
           "toggle": true
@@ -1356,6 +1293,11 @@
       },
       "MiniMax/MiniMax-M2.7": {
         "reasoning": true
+      },
+      "antdigital/Ling-3.1-flash": {
+        "reasoning": {
+          "toggle": true
+        }
       },
       "deepseek-r1": {
         "reasoning": true
@@ -1390,10 +1332,25 @@
       "deepseek-v3-2-exp": {
         "reasoning": false
       },
+      "deepseek-v3.2": {
+        "reasoning": {
+          "toggle": true
+        }
+      },
       "deepseek-v4-flash": {
         "reasoning": {
           "toggle": true,
           "effort": [
+            "high",
+            "max"
+          ]
+        }
+      },
+      "deepseek-v4-flash-0731": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
+            "low",
             "high",
             "max"
           ]
@@ -1448,6 +1405,15 @@
           ]
         }
       },
+      "glm-5.3-prime": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        }
+      },
       "kimi-k2-thinking": {
         "reasoning": {
           "budget": true
@@ -1475,6 +1441,28 @@
           ]
         }
       },
+      "kimi-k3.1-pro": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ]
+        }
+      },
+      "kimi-k3.1-pro-prime": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ]
+        }
+      },
       "kimi/kimi-k2.5": {
         "reasoning": {
           "toggle": true
@@ -1482,9 +1470,6 @@
       },
       "moonshot-kimi-k2-instruct": {
         "reasoning": false
-      },
-      "qvq-max": {
-        "reasoning": true
       },
       "qwen-deep-research": {
         "reasoning": false
@@ -1501,9 +1486,6 @@
       "qwen-long": {
         "reasoning": false
       },
-      "qwen-math-plus": {
-        "reasoning": false
-      },
       "qwen-math-turbo": {
         "reasoning": false
       },
@@ -1511,15 +1493,6 @@
         "reasoning": false
       },
       "qwen-mt-plus": {
-        "reasoning": false
-      },
-      "qwen-mt-turbo": {
-        "reasoning": false
-      },
-      "qwen-omni-turbo": {
-        "reasoning": false
-      },
-      "qwen-omni-turbo-realtime": {
         "reasoning": false
       },
       "qwen-plus": {
@@ -1531,92 +1504,42 @@
       "qwen-plus-character": {
         "reasoning": false
       },
-      "qwen-turbo": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 38912
-        }
-      },
-      "qwen-vl-max": {
-        "reasoning": false
-      },
       "qwen-vl-ocr": {
         "reasoning": false
-      },
-      "qwen-vl-plus": {
-        "reasoning": false
-      },
-      "qwen2-5-omni-7b": {
-        "reasoning": false
-      },
-      "qwen3-14b": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 38912
-        }
-      },
-      "qwen3-235b-a22b": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 38912
-        }
-      },
-      "qwen3-32b": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 38912
-        }
-      },
-      "qwen3-8b": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 38912
-        }
       },
       "qwen3-asr-flash": {
         "reasoning": false
       },
-      "qwen3-coder-30b-a3b-instruct": {
-        "reasoning": false
-      },
-      "qwen3-coder-480b-a35b-instruct": {
-        "reasoning": false
-      },
       "qwen3-coder-flash": {
         "reasoning": false
-      },
-      "qwen3-coder-plus": {
-        "reasoning": false
-      },
-      "qwen3-max": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 81920
-        }
-      },
-      "qwen3-next-80b-a3b-instruct": {
-        "reasoning": false
-      },
-      "qwen3-next-80b-a3b-thinking": {
-        "reasoning": {
-          "budget": true
-        }
       },
       "qwen3-omni-flash": {
         "reasoning": {
           "toggle": true
         }
       },
-      "qwen3-omni-flash-realtime": {
-        "reasoning": false
-      },
-      "qwen3-vl-235b-a22b": {
-        "reasoning": true
-      },
       "qwen3-vl-30b-a3b": {
         "reasoning": true
       },
       "qwen3-vl-plus": {
+        "reasoning": {
+          "toggle": true,
+          "budget": 81920
+        }
+      },
+      "qwen3.5-122b-a10b": {
+        "reasoning": {
+          "toggle": true,
+          "budget": 81920
+        }
+      },
+      "qwen3.5-27b": {
+        "reasoning": {
+          "toggle": true,
+          "budget": 81920
+        }
+      },
+      "qwen3.5-35b-a3b": {
         "reasoning": {
           "toggle": true,
           "budget": 81920
@@ -1640,13 +1563,19 @@
           "budget": 81920
         }
       },
-      "qwen3.6-flash": {
+      "qwen3.6-27b": {
+        "reasoning": {
+          "toggle": true,
+          "budget": true
+        }
+      },
+      "qwen3.6-35b-a3b": {
         "reasoning": {
           "toggle": true,
           "budget": 131072
         }
       },
-      "qwen3.6-max-preview": {
+      "qwen3.6-flash": {
         "reasoning": {
           "toggle": true,
           "budget": 131072
@@ -1708,8 +1637,16 @@
           ]
         }
       },
-      "qwq-plus": {
-        "reasoning": true
+      "qwen4-max": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "xhigh"
+          ],
+          "budget": 262144
+        }
       },
       "siliconflow/deepseek-r1-0528": {
         "reasoning": true
@@ -1732,71 +1669,52 @@
       }
     },
     "doubao": {
+      "deepseek-v4-1-flash-260910": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        }
+      },
+      "deepseek-v4-1-flash-261017": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        }
+      },
+      "deepseek-v4-1-flash-economy-261017": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        }
+      },
       "deepseek-v4-flash-ga-260731": {
         "reasoning": {
-          "toggle": true,
           "effort": [
-            "minimal",
+            "none",
             "low",
-            "medium",
-            "high"
+            "high",
+            "max"
           ]
         }
       },
       "deepseek-v4-pro-ga-260813": {
         "reasoning": {
-          "toggle": true,
-          "effort": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ]
-        }
-      },
-      "doubao-seed-1-6-251015": {
-        "reasoning": {
-          "toggle": true,
-          "effort": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ]
-        }
-      },
-      "doubao-seed-1-6-flash-250828": {
-        "reasoning": {
-          "toggle": true
-        }
-      },
-      "doubao-seed-1-6-vision-250815": {
-        "reasoning": {
-          "toggle": true
-        }
-      },
-      "doubao-seed-1-8-251228": {
-        "reasoning": {
           "effort": [
             "none",
-            "minimal",
             "low",
-            "medium",
             "high",
-            "xhigh",
-            "max"
-          ]
-        }
-      },
-      "doubao-seed-2-0-code-preview-260215": {
-        "reasoning": {
-          "effort": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
             "max"
           ]
         }
@@ -1805,12 +1723,9 @@
         "reasoning": {
           "effort": [
             "none",
-            "minimal",
             "low",
             "medium",
-            "high",
-            "xhigh",
-            "max"
+            "high"
           ]
         }
       },
@@ -1818,12 +1733,9 @@
         "reasoning": {
           "effort": [
             "none",
-            "minimal",
             "low",
             "medium",
-            "high",
-            "xhigh",
-            "max"
+            "high"
           ]
         }
       },
@@ -1831,12 +1743,19 @@
         "reasoning": {
           "effort": [
             "none",
-            "minimal",
             "low",
             "medium",
-            "high",
-            "xhigh",
-            "max"
+            "high"
+          ]
+        }
+      },
+      "doubao-seed-2-1-lite-260915": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "medium",
+            "high"
           ]
         }
       },
@@ -1844,12 +1763,19 @@
         "reasoning": {
           "effort": [
             "none",
-            "minimal",
             "low",
             "medium",
-            "high",
-            "xhigh",
-            "max"
+            "high"
+          ]
+        }
+      },
+      "doubao-seed-2-1-pro-260915": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "medium",
+            "high"
           ]
         }
       },
@@ -1857,21 +1783,18 @@
         "reasoning": {
           "effort": [
             "none",
-            "minimal",
             "low",
             "medium",
-            "high",
-            "xhigh",
-            "max"
+            "high"
           ]
         }
       },
       "doubao-seed-character-260628": {
         "reasoning": {
-          "toggle": true,
           "effort": [
-            "minimal",
+            "none",
             "low",
+            "medium",
             "high"
           ]
         }
@@ -1880,27 +1803,34 @@
         "reasoning": {
           "effort": [
             "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ]
-        }
-      },
-      "glm-5-2-260617": {
-        "reasoning": {
-          "toggle": true,
-          "effort": [
-            "minimal",
             "low",
             "medium",
             "high"
           ]
         }
       },
+      "doubao-seed-translation-250915": {
+        "reasoning": false
+      },
+      "glm-5-2-260617": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "high",
+            "max"
+          ]
+        }
+      },
       "glm-5-3-flash-260828": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        }
+      },
+      "kimi-k3-1-pro-261024": {
         "reasoning": {
           "effort": [
             "low",
