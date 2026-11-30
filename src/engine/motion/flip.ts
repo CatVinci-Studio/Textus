@@ -37,24 +37,17 @@ export function stopFlips(elements: Iterable<Element>): void {
 type Timing = { duration?: DurationToken | number; easing?: EasingToken };
 
 /** Slides every element of `before` that moved from its old place to its new
- *  one. `timingFor` gives one element its own timing. */
+ *  one. */
 export function play(
   before: Snapshot,
   {
     duration = "--dur-settle",
     easing = "--ease-settle",
-    timingFor,
     prepare,
-    resizes,
     onTranslate = false,
     arrived,
     departIn,
   }: Timing & {
-    timingFor?: (el: Element) => Timing | undefined;
-    /** Ones that change size as they move and are only a box (an island's
-     *  sheet): their size eases too, on the same clock - moved alone, an
-     *  edge jumped while the rest slid. */
-    resizes?: (el: Element) => boolean;
     /** Lays out what follows the change (measured lengths set as styles)
      *  before the new places are read: settled later, it jumped. */
     prepare?: () => void;
@@ -93,13 +86,7 @@ export function play(
       if (!up) discloseIn(el);
     }
   }
-  type Move = {
-    el: Element;
-    dx: number;
-    dy: number;
-    size?: [DOMRect, DOMRect];
-  };
-  const moves: Move[] = [];
+  const moves: { el: Element; dx: number; dy: number }[] = [];
   for (const el of targets) {
     const was = before.get(el)!;
     const now = el.getBoundingClientRect();
@@ -108,12 +95,7 @@ export function play(
     if (unplaced(was) || unplaced(now)) continue;
     const dx = was.left - now.left;
     const dy = was.top - now.top;
-    const resized =
-      !!resizes?.(el) &&
-      (Math.abs(was.width - now.width) >= 0.5 ||
-        Math.abs(was.height - now.height) >= 0.5);
-    if (resized || Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5)
-      moves.push({ el, dx, dy, size: resized ? [was, now] : undefined });
+    if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) moves.push({ el, dx, dy });
   }
   // One inside another that slides too moves with it: only its own share
   // is its to play, or it would travel twice.
@@ -126,32 +108,16 @@ export function play(
     }
     return move;
   });
-  for (const { el, dx, dy, size } of own) {
-    if (!size && Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-    const timing = timingFor?.(el);
+  for (const { el, dx, dy } of own) {
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
     // Measured on screen; moved in its own units, which a zoom it is drawn
     // at (the document's) scales.
     const k = drawnScale(el);
-    const box = (r: DOMRect) => ({
-      width: `${r.width / k}px`,
-      height: `${r.height / k}px`,
-    });
     const from = onTranslate
       ? { translate: `${dx / k}px ${dy / k}px` }
       : { transform: `translate(${dx / k}px, ${dy / k}px)` };
     const to = onTranslate ? { translate: "0px 0px" } : { transform: "none" };
-    animate(
-      el,
-      [
-        { ...from, ...(size && box(size[0])) },
-        { ...to, ...(size && box(size[1])) },
-      ],
-      {
-        duration: timing?.duration ?? duration,
-        easing: timing?.easing ?? easing,
-        id: FLIP_ID,
-      },
-    );
+    animate(el, [from, to], { duration, easing, id: FLIP_ID });
   }
 }
 
@@ -321,10 +287,6 @@ export class FlipOnChange extends Component<{
   easing?: EasingToken;
   /** True while the change follows the pointer itself: no slide. */
   still?: () => boolean;
-  /** See play's `prepare`. */
-  prepare?: () => void;
-  /** See play's `resizes`. */
-  resizes?: (el: Element) => boolean;
   /** New targets after the change come in (play's `arrived`). */
   enters?: boolean;
   /** Where targets the change took away fade out (play's `departIn`). */
@@ -344,12 +306,10 @@ export class FlipOnChange extends Component<{
     if (!before) return;
     // After the commit's other layout effects (a parent's may be what moves the
     // layout), but before the frame is painted.
-    const { duration, easing, prepare, resizes, enters, targets } = this.props;
+    const { duration, easing, enters, targets } = this.props;
     const arrived = enters ? targets : undefined;
     const departIn = this.props.departIn?.();
-    queueMicrotask(() =>
-      play(before, { duration, easing, prepare, resizes, arrived, departIn }),
-    );
+    queueMicrotask(() => play(before, { duration, easing, arrived, departIn }));
   }
 
   render(): ReactNode {
