@@ -299,3 +299,26 @@ for (const animations of [false, true])
     });
     expect(Math.max(...apart)).toBeLessThan(2);
   });
+
+// Obsidian's folded callout: a picture on the title's own paragraph (the
+// line right under it) folds away with the rest of the body. Not first in
+// the document: the caret starts there, which shows the title as source.
+test("a folded callout hides a picture under its title, and shows it opened", async ({
+  page,
+}) => {
+  await page.addInitScript((png) => {
+    (window as unknown as { __devFiles: Record<string, string> }).__devFiles = {
+      "/work/c.md": `Intro\n\n> [!check]- Answer\n> ![graph](data:image/png;base64,${png})\n> More body.\n\nAfter\n`,
+    };
+  }, PNG);
+  await openApp(page);
+  await openPath(page, "/work/c.md");
+  const doc = page.locator('[data-active-tab="true"] .ProseMirror');
+  await expect(doc).toContainText("After");
+  const quote = doc.locator("blockquote.md-alert");
+  await expect(quote).toHaveClass(/md-alert-folded/);
+  await expect(quote.locator(".image-view")).toBeHidden();
+  await quote.locator(".md-alert-fold").click();
+  await expect(quote).not.toHaveClass(/md-alert-folded/);
+  await expect(quote.locator(".image-view")).toBeVisible();
+});

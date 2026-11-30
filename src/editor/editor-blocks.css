@@ -46,7 +46,10 @@
   flex-shrink: 0;
 }
 
-.md-alert-marker-hidden {
+/* Over any inline view's own display (a picture's, a formula's): folded,
+   a picture on the title's paragraph stayed in sight. */
+.md-alert-marker-hidden,
+.milkdown blockquote.md-alert .md-alert-marker-hidden {
   display: none;
 }
 
