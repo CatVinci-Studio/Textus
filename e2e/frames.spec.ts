@@ -306,13 +306,17 @@ test("resizing the window from 1200 to 900 wide, every row stays on its sheet @p
   expect.soft(told(between), "the islands keep their gap").toBe("none");
 });
 
+/** The notes' module as the page loads it from the dev server. */
+type Notices = typeof import("../src/engine/controls/notices");
+
 test("a note going, its copy sinks out where it stood, even the last @perf", async ({
   page,
 }) => {
   await open(page);
   // The notes' own module, as the app loaded it (the dev server's).
   const ids = await page.evaluate(async () => {
-    const m = await import("/src/engine/controls/notices.tsx");
+    const url = "/src/engine/controls/notices.tsx";
+    const m = (await import(/* @vite-ignore */ url)) as Notices;
     return [m.startProgress("First"), m.startProgress("Second")];
   });
   await expect(page.locator(".notice")).toHaveCount(2);
@@ -324,7 +328,8 @@ test("a note going, its copy sinks out where it stood, even the last @perf", asy
       async ({ id, index }) => {
         const note = document.querySelectorAll(".notice")[index]!;
         const was = note.getBoundingClientRect();
-        const m = await import("/src/engine/controls/notices.tsx");
+        const url = "/src/engine/controls/notices.tsx";
+        const m = (await import(/* @vite-ignore */ url)) as Notices;
         m.endProgress(id);
         await new Promise(requestAnimationFrame);
         const copy = document.querySelector(".notice-leaving")!;
