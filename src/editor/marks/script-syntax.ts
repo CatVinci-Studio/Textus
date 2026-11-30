@@ -17,11 +17,8 @@ import type {
   Extension as FromMarkdownExtension,
   Handle as FromMarkdownHandle,
 } from "mdast-util-from-markdown";
-import type {
-  ConstructName,
-  Handle as ToMarkdownHandle,
-  Options as ToMarkdownExtension,
-} from "mdast-util-to-markdown";
+import type { Options as ToMarkdownExtension } from "mdast-util-to-markdown";
+import { CONSTRUCTS_WITHOUT_SPANS, wrappedSpan } from "./span-to-markdown";
 import type { Parent, PhrasingContent } from "mdast";
 
 declare module "micromark-util-types" {
@@ -214,15 +211,6 @@ const exitScript: FromMarkdownHandle = function (token) {
   this.exit(token);
 };
 
-const CONSTRUCTS_WITHOUT_SCRIPTS: ConstructName[] = [
-  "autolink",
-  "destinationLiteral",
-  "destinationRaw",
-  "reference",
-  "titleQuote",
-  "titleApostrophe",
-];
-
 export function scriptsToMarkdown(): ToMarkdownExtension {
   return {
     unsafe: [
@@ -232,32 +220,12 @@ export function scriptsToMarkdown(): ToMarkdownExtension {
         character: "^",
         after: "(?:[+-]?[A-Za-z0-9]+[+-]?|[+-]+)\\^|[^\\s^]+\\^(?![A-Za-z0-9])",
         inConstruct: "phrasing",
-        notInConstruct: CONSTRUCTS_WITHOUT_SCRIPTS,
+        notInConstruct: CONSTRUCTS_WITHOUT_SPANS,
       },
       // Inside one, any caret would end it.
       { character: "^", inConstruct: "superscript" },
     ],
     // A subscript is written as a one-tilde strikethrough is (md-span-schema).
-    handlers: { superscript: scriptHandler("superscript", "^") },
+    handlers: { superscript: wrappedSpan("superscript", "^") },
   };
-}
-
-type HandleWithPeek = ToMarkdownHandle & { peek?: ToMarkdownHandle };
-
-function scriptHandler(name: "superscript", mark: string): HandleWithPeek {
-  const handle: HandleWithPeek = function (node, _parent, state, info) {
-    const tracker = state.createTracker(info);
-    const exit = state.enter(name);
-    let value = tracker.move(mark);
-    value += state.containerPhrasing(node as Script<typeof name>, {
-      ...tracker.current(),
-      before: value,
-      after: mark,
-    });
-    value += tracker.move(mark);
-    exit();
-    return value;
-  };
-  handle.peek = () => mark;
-  return handle;
 }
