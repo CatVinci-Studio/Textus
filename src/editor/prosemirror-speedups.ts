@@ -1,5 +1,5 @@
 import { Fragment, type Node as ProseNode } from "@milkdown/kit/prose/model";
-import { DecorationSet } from "@milkdown/kit/prose/view";
+import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 
 /**
  * Two of ProseMirror's lookups made logarithmic, with the same
@@ -13,6 +13,9 @@ import { DecorationSet } from "@milkdown/kit/prose/view";
  * - `DecorationSet.forChild` scanned every top-level decoration for each
  *   child the view redraws, though only inline ones pass to a child, and
  *   found the child's own set by a linear walk.
+ * - `DecorationSet.create` scanned every decoration for each child to find
+ *   those inside it: the find bar's 35,000 highlights over 5,000 blocks
+ *   cost 165 ms a keystroke of its query.
  *
  * Measured by `npm run bench:large-doc`. Installed once, from
  * editor-extensions.ts.
@@ -102,6 +105,95 @@ export function fastForChild(
     : DecorationSet.empty;
 }
 
+type DecorationInternals = Decoration & {
+  type: { valid: (node: ProseNode, span: Decoration) => boolean };
+};
+const makeSet = DecorationSet as unknown as new (
+  local: Decoration[],
+  children: (number | DecorationSet)[],
+) => DecorationSet;
+const makeDecoration = Decoration as unknown as new (
+  from: number,
+  to: number,
+  type: unknown,
+) => Decoration;
+
+/** ProseMirror's buildTree, each decoration put into the child holding it
+ *  by binary search: the same tree, the same order within it. */
+function buildTree(
+  spans: readonly Decoration[],
+  node: ProseNode,
+  offset: number,
+): DecorationSet {
+  const count = node.childCount;
+  const starts = new Array<number>(count);
+  for (let i = 0, pos = offset; i < count; i++) {
+    starts[i] = pos;
+    pos += node.child(i).nodeSize;
+  }
+  const inside = new Array<Decoration[] | undefined>(count);
+  const rest: Decoration[] = [];
+  for (const span of spans) {
+    // Only the last child starting before it can hold it strictly inside.
+    let lo = 0;
+    let hi = count;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (starts[mid] < span.from) lo = mid + 1;
+      else hi = mid;
+    }
+    const at = lo - 1;
+    const child = at >= 0 ? node.child(at) : null;
+    if (child && !child.isLeaf && span.to < starts[at] + child.nodeSize)
+      (inside[at] ??= []).push(span);
+    else rest.push(span);
+  }
+  const children: (number | DecorationSet)[] = [];
+  for (let i = 0; i < count; i++) {
+    const found = inside[i];
+    if (!found) continue;
+    const child = node.child(i);
+    const subtree = buildTree(found, child, starts[i] + 1);
+    if (subtree !== DecorationSet.empty)
+      children.push(
+        starts[i] - offset,
+        starts[i] - offset + child.nodeSize,
+        subtree,
+      );
+  }
+  const locals = (
+    offset
+      ? rest.map(
+          (span) =>
+            new makeDecoration(
+              span.from - offset,
+              span.to - offset,
+              (span as DecorationInternals).type,
+            ),
+        )
+      : rest
+  )
+    .sort((a, b) => a.from - b.from || a.to - b.to)
+    .filter((span) => (span as DecorationInternals).type.valid(node, span));
+  return locals.length || children.length
+    ? new makeSet(locals, children)
+    : DecorationSet.empty;
+}
+
+/** DecorationSet.create with buildTree's search for each child's
+ *  decorations made logarithmic. */
+export function fastCreate(
+  doc: ProseNode,
+  decorations: readonly Decoration[],
+  original: (doc: ProseNode, decorations: Decoration[]) => DecorationSet,
+): DecorationSet {
+  if (doc.childCount < SMALL)
+    return original.call(DecorationSet, doc, decorations as Decoration[]);
+  return decorations.length
+    ? buildTree(decorations, doc, 0)
+    : DecorationSet.empty;
+}
+
 let installed = false;
 
 export function installProseMirrorSpeedups() {
@@ -125,4 +217,10 @@ export function installProseMirrorSpeedups() {
   ) {
     return fastForChild(this, offset, node, forChild);
   };
+  const sets = DecorationSet as unknown as {
+    create: (doc: ProseNode, decorations: Decoration[]) => DecorationSet;
+  };
+  const create = sets.create;
+  sets.create = (doc: ProseNode, decorations: Decoration[]) =>
+    fastCreate(doc, decorations, create);
 }
