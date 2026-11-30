@@ -242,10 +242,18 @@ export function useZoom(
       apply();
     };
 
+    // A pinch drawn as a preview (zoom-preview.ts) until it ends: then the
+    // real zoom, at once, holding the line the preview held.
+    let preview: ZoomPreview | null = null;
+    let pinchRest: ReturnType<typeof setTimeout> | undefined;
+
     // Saves a pending zoom, from the timer or when the window closes: the
     // zoom new tabs start at. Tabs on the old default keep it.
     const persistNow = () => {
-      if (persistTimer === undefined) return;
+      // Mid-pinch the zoom is a half-way one, drawn over the old layout:
+      // set on the window, it would be laid out under the drawn scale. The
+      // pinch's landing asks for the save again.
+      if (persistTimer === undefined || preview) return;
       clearTimeout(persistTimer);
       persistTimer = undefined;
       // Each on its own: the tabs on the old default keep it. Together, the
@@ -265,6 +273,9 @@ export function useZoom(
       point: { clientX: number; clientY: number } | null = null,
       tab = zoomTab(point?.clientX ?? null, point?.clientY ?? null),
     ): boolean => {
+      // A pinch still drawn lands first: any other zoom would be laid out
+      // under its scale and take over the zoom it was to land at.
+      commitPreview();
       // Not a document (the start page, Settings, a conversation): no zoom.
       if (!tab) return false;
       // Steps that come before the next frame build on each other.
@@ -280,10 +291,6 @@ export function useZoom(
       return true;
     };
 
-    // A pinch drawn as a preview (zoom-preview.ts) until it ends: then the
-    // real zoom, at once, holding the line the preview held.
-    let preview: ZoomPreview | null = null;
-    let pinchRest: ReturnType<typeof setTimeout> | undefined;
     const commitPreview = () => {
       const shown = preview;
       if (!shown) return;
@@ -361,12 +368,26 @@ export function useZoom(
         lastScroll = e.timeStamp;
         return;
       }
-      const pinch = e.ctrlKey && !Number.isInteger(e.deltaY);
+      // Mid-pinch, a step that happens to be whole is still the pinch's.
+      const pinch =
+        e.ctrlKey && (!Number.isInteger(e.deltaY) || preview !== null);
       if (!pinch && e.timeStamp - lastScroll < SCROLL_GESTURE_MS) return;
       if (pinch && pinchPreview(e)) return;
       // A pinch moves in small steps: snapped, each would fall back.
-      if (setZoom((z) => z * Math.exp(-e.deltaY * 0.0015), !pinch, e))
-        e.preventDefault();
+      if (!setZoom((z) => z * Math.exp(-e.deltaY * 0.0015), !pinch, e)) return;
+      e.preventDefault();
+      if (pinch) settleWhenStill(e, target);
+    };
+
+    // A pinch with no preview (Source, split view) zooms live, unsnapped:
+    // once it rests, it lands snapped, as a gesture's end has it.
+    const settleWhenStill = (at: WheelEvent, tab: HTMLElement | null) => {
+      const point = { clientX: at.clientX, clientY: at.clientY };
+      clearTimeout(pinchRest);
+      pinchRest = setTimeout(
+        () => setZoom((z) => z, true, point, tab),
+        PINCH_REST_MS,
+      );
     };
 
     // Chromium's pinch, as a preview until it rests.
@@ -389,6 +410,9 @@ export function useZoom(
     window.addEventListener("gesturechange", onGestureChange);
     window.addEventListener("gestureend", onGestureEnd);
     window.addEventListener("wheel", onWheel, { passive: false });
+    // A pinch whose end the window never hears (it lost the focus) lands
+    // as it is, rather than staying drawn over the old layout.
+    window.addEventListener("blur", commitPreview);
 
     const unlistenMenu = unlistenAll(
       listenToThisWindow("menu-zoom-in", () => setZoom((z) => z * MENU_STEP)),
@@ -401,6 +425,7 @@ export function useZoom(
       window.removeEventListener("gesturechange", onGestureChange);
       window.removeEventListener("gestureend", onGestureEnd);
       window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("blur", commitPreview);
       unlistenTouchPinch();
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(pinchRest);

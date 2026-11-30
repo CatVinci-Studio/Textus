@@ -441,3 +441,129 @@ test("in split view, a zoom over the source keeps the line under the pointer", a
   expect(await zoomOf(page, 0)).toBeGreaterThan(1.1);
   expect(await lineAt()).toBe(before);
 });
+
+test("zoomed together, a pinch begun just after another keeps the zoom the first landed at until it lands itself", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await openApp(page, {
+    settings: { menuBarShown: false, zoomTogether: true },
+  });
+  const editor = page.locator(".ProseMirror:visible");
+  const zooms = await editor.evaluate(async (pm) => {
+    const box = pm.getBoundingClientRect();
+    const at = { clientX: box.left + 40, clientY: box.top + 40 };
+    const pinch = (type: string, scale: number) =>
+      window.dispatchEvent(
+        Object.assign(new Event(type, { cancelable: true }), at, { scale }),
+      );
+    const zoom = () =>
+      document.body.style.getPropertyValue("--content-zoom") || "1";
+    pinch("gesturestart", 1);
+    pinch("gesturechange", 1.5);
+    pinch("gestureend", 1.5);
+    const landed = zoom();
+    // The second pinch outlasts the first one's save (useZoom's 400 ms).
+    pinch("gesturestart", 1);
+    pinch("gesturechange", 1.2);
+    await new Promise((r) => setTimeout(r, 600));
+    const midPinch = zoom();
+    pinch("gestureend", 1.2);
+    return { landed, midPinch, end: zoom() };
+  });
+  // Saved half way, every document was laid out under the drawn zoom.
+  expect(zooms.landed).toBe("1.5");
+  expect(zooms.midPinch).toBe("1.5");
+  expect(parseFloat(zooms.end)).toBeCloseTo(1.8, 2);
+});
+
+test("a zoom from the menu mid pinch, or the window losing the pinch's end, lands the pinch first", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await openApp(page, { settings: { menuBarShown: false } });
+  const editor = page.locator(".ProseMirror:visible");
+  const column = page.locator(".editor-content:visible").first();
+  const pinchTo = (scale: number) =>
+    editor.evaluate((pm, scale) => {
+      const box = pm.getBoundingClientRect();
+      const at = { clientX: box.left + 40, clientY: box.top + 40 };
+      for (const [type, s] of [
+        ["gesturestart", 1],
+        ["gesturechange", scale],
+      ] as const)
+        window.dispatchEvent(
+          Object.assign(new Event(type, { cancelable: true }), at, {
+            scale: s,
+          }),
+        );
+    }, scale);
+  const landedWhole = async () => {
+    await expect(column).toHaveCSS("transform", "none");
+    await expect(
+      page.locator('.editor-content[aria-hidden="true"]'),
+    ).toHaveCount(0);
+  };
+  await pinchTo(1.5);
+  await emit(page, "menu-zoom-in");
+  await expect.poll(() => zoomOf(page, 0)).toBeCloseTo(1.65, 2);
+  await landedWhole();
+  // No gesture end: the window lost the fingers' pinch.
+  await pinchTo(1.2);
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await expect.poll(() => zoomOf(page, 0)).toBeCloseTo(1.98, 2);
+  await landedWhole();
+});
+
+test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
+  const pinchBy = (page: Page, deltas: number[]) =>
+    page.evaluate((deltas) => {
+      const scroller = [
+        ...document.querySelectorAll<HTMLElement>(
+          ".editor-scroll, .cm-scroller",
+        ),
+      ].find((el) => el.offsetWidth > 0)!;
+      const box = scroller.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      const target = document.elementFromPoint(x, y)!;
+      for (const deltaY of deltas)
+        target.dispatchEvent(
+          new WheelEvent("wheel", {
+            deltaY,
+            ctrlKey: true,
+            clientX: x,
+            clientY: y,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+    }, deltas);
+
+  test("in Source mode settles on 100% once it rests, not a hair off it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 760 });
+    await openApp(page, { settings: { menuBarShown: false } });
+    await emit(page, "menu-toggle-source-mode");
+    await expect(page.locator(".cm-scroller:visible")).toBeVisible();
+    await pinchBy(page, [-8.5]);
+    await expect.poll(() => zoomOf(page, 0)).not.toBe(1);
+    // Left at 101%, the text stayed a little blurred.
+    await expect.poll(() => zoomOf(page, 0)).toBe(1);
+  });
+
+  test("keeps its drawn zoom through a step that happens to be whole", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 760 });
+    await openApp(page, { settings: { menuBarShown: false } });
+    // In one task: the pinch rests 150 ms after its last step.
+    await pinchBy(page, [...Array(12).fill(-8.5), -1, -8.5]);
+    await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(1.1);
+    await expect(page.locator(".editor-content:visible").first()).toHaveCSS(
+      "transform",
+      "none",
+    );
+  });
+});
