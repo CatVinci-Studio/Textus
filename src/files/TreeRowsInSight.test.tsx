@@ -107,6 +107,54 @@ it("scrolled far down a folder of 2,000, only the rows in sight are mounted", ()
   expect(paths.length).toBeLessThanOrEqual(2 * ROWS_AT_ONCE);
 });
 
+it("counts an open folder's height, looking the drawn rows over once a frame", () => {
+  const folders = Array.from(
+    { length: 2000 },
+    (_, i) =>
+      ({ name: `d${i}`, path: `/v/d${i}`, is_dir: true }) as DirEntryInfo,
+  );
+  // Rows 20 px tall, the first folder open and 2,000 px tall; the folder's
+  // top 20,000 px above a 400 px view: row 901 is at its top.
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: Element) {
+      const top = this.classList.contains("tree-rows-top") ? -20_000 : 0;
+      const height = this.classList.contains("dir-node")
+        ? 2000
+        : this.classList.contains("row")
+          ? 20
+          : 0;
+      return { top, height, bottom: top + height } as DOMRect;
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+  const looks = vi.spyOn(DOMTokenList.prototype, "contains");
+  const { container } = render(
+    <div className="sidebar-body">
+      <TreeRowsInSight
+        dir="/v"
+        entries={folders}
+        needed={(e) => e.path === "/v/d0"}
+        row={(e) =>
+          e.path === "/v/d0" ? (
+            <div key={e.path} className="dir-node" data-drop-dir={e.path}>
+              <div className="dir-children" />
+            </div>
+          ) : (
+            <div key={e.path} className="row tree-row" data-path={e.path} />
+          )
+        }
+      />
+    </div>,
+  );
+  const paths = [...container.querySelectorAll<HTMLElement>(".row")].map(
+    (r) => r.dataset.path,
+  );
+  expect(paths).toContain("/v/d901");
+  expect(paths).toContain("/v/d920");
+  // Each folder entry looked up among the drawn rows took 57,000 looks.
+  expect(looks.mock.calls.length).toBeLessThan(5000);
+});
+
 it("End reaches a big folder's last row, through the tree's own keys", async () => {
   // jsdom lays nothing out: every row counts as shown.
   vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([
