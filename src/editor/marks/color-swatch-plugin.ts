@@ -143,7 +143,7 @@ function redrawAround(
   return redrawBlocks(
     set,
     doc,
-    touchedBlocks(doc, ranges),
+    touchedBlocks(doc, ranges, isSwatchBlock),
     isSwatchBlock,
     (n, p) => swatches(mode, n, p),
   );

@@ -41,24 +41,59 @@ export function changedRangesOf(
   return ranges;
 }
 
-/** The top-level blocks of `doc` that the ranges touch (or end beside),
- *  as [from, to], in document order and each once. */
+/** The blocks of `doc` that the ranges touch (or end beside), as [from,
+ *  to], in document order and each once. Without `match` they are top-level
+ *  blocks; with it, the walk goes down to the first node `match` accepts or
+ *  the textblock, whichever comes first, so a key typed in one cell of a
+ *  2,000-row table redraws that cell, not the table's 10,000. */
 export function touchedBlocks(
   doc: ProseNode,
   ranges: readonly (readonly [number, number])[],
+  match: (node: ProseNode) => boolean = () => true,
 ): [number, number][] {
   const size = doc.content.size;
   const blocks = new Map<number, number>();
   for (const [from, to] of ranges)
-    doc.nodesBetween(
+    unitsIn(
+      doc,
+      0,
       Math.max(0, Math.min(from, to) - 1),
       Math.min(size, Math.max(from, to) + 1),
-      (node, pos) => {
-        blocks.set(pos, pos + node.nodeSize);
-        return false;
-      },
+      match,
+      blocks,
     );
   return [...blocks].sort((a, b) => a[0] - b[0]);
+}
+
+/** Records in `out` the units of `node` (content starting at `start`) that
+ *  [from, to] overlaps, as nodesBetween would visit them; whether any. A
+ *  container the range only grazes (its opening, an attribute) counts
+ *  whole, so nothing it draws is left stale. */
+function unitsIn(
+  node: ProseNode,
+  start: number,
+  from: number,
+  to: number,
+  match: (node: ProseNode) => boolean,
+  out: Map<number, number>,
+): boolean {
+  let found = false;
+  for (let i = 0, pos = start; i < node.childCount && pos < to; i++) {
+    const child = node.child(i);
+    const end = pos + child.nodeSize;
+    if (end > from) {
+      found = true;
+      if (
+        match(child) ||
+        child.isTextblock ||
+        child.isLeaf ||
+        !unitsIn(child, pos + 1, from, to, match, out)
+      )
+        out.set(pos, end);
+    }
+    pos = end;
+  }
+  return found;
 }
 
 /** Whether the blocks `tr` touched hold a node that `match`es, before or
@@ -76,7 +111,7 @@ export function touchesNode(
     doc: ProseNode,
     ranges: readonly (readonly [number, number])[],
   ) =>
-    touchedBlocks(doc, ranges).some(([from, to]) => {
+    touchedBlocks(doc, ranges, match).some(([from, to]) => {
       let found = false;
       doc.nodesBetween(from, to, (node) => {
         if (found || match(node)) found = true;
@@ -87,16 +122,42 @@ export function touchesNode(
   return holds(tr.doc, after) || holds(tr.before, before);
 }
 
-/** Whether `deco` is one of those drawn for the node at [from, to]: they
- *  lie inside it, but a widget at its very start is the node before's (a
- *  node's widget sits at its end, side -1 or 1). */
+/** Whether `deco` is one of those drawn for the node at [from, to], or
+ *  stale with it: they lie inside it, but a widget at its very start is the
+ *  node before's (a node's widget sits at its end, side -1 or 1). One that
+ *  reaches past the node was stretched by the edit - a word's mark mapped
+ *  over a paragraph split by Enter - as no node draws outside itself. */
 export function drawnFor(deco: Decoration, from: number, to: number): boolean {
-  return deco.from >= from && deco.to <= to && deco.to > from;
+  return deco.to > from && (deco.from < to || deco.to === to);
+}
+
+// DecorationSet.remove compares each decoration it is given with every one
+// the node holds: dropping a 2,000-line code block's 20,000 tokens took
+// 3.7 s. Past this many, the set is built again instead, which is linear.
+const REMOVE_AT_MOST = 256;
+
+/** `set` without what it draws for each of `blocks` (drawnFor), and with
+ *  `fresh` added. */
+export function replaceDrawn(
+  set: DecorationSet,
+  doc: ProseNode,
+  blocks: readonly [number, number][],
+  fresh: Decoration[],
+): DecorationSet {
+  const stale: Decoration[] = [];
+  for (const [from, to] of blocks)
+    for (const deco of set.find(from, to))
+      if (drawnFor(deco, from, to)) stale.push(deco);
+  if (stale.length <= REMOVE_AT_MOST) return set.remove(stale).add(doc, fresh);
+  const kept = set
+    .find()
+    .filter((deco) => !blocks.some(([from, to]) => drawnFor(deco, from, to)));
+  return DecorationSet.create(doc, [...kept, ...fresh]);
 }
 
 /**
- * `set`, with what it holds in each of `blocks` (top-level blocks, as
- * touchedBlocks gives them) drawn again: every node in them `match`es,
+ * `set`, with what it holds in each of `blocks` (as touchedBlocks gives
+ * them for the same `match`) drawn again: every node in them `match`es,
  * through `decorate`, which has to draw inside the node.
  */
 export function redrawBlocks(
@@ -107,23 +168,19 @@ export function redrawBlocks(
   decorate: (node: ProseNode, pos: number) => Decoration[],
 ): DecorationSet {
   if (blocks.length === 0) return set;
-  const stale: Decoration[] = [];
   const fresh: Decoration[] = [];
-  for (const [from, to] of blocks) {
-    for (const deco of set.find(from, to))
-      if (drawnFor(deco, from, to)) stale.push(deco);
+  for (const [from, to] of blocks)
     doc.nodesBetween(from, to, (node, pos) => {
       if (!match(node)) return true;
       fresh.push(...decorate(node, pos));
       return false;
     });
-  }
-  return set.remove(stale).add(doc, fresh);
+  return replaceDrawn(set, doc, blocks, fresh);
 }
 
 /**
  * Keeps per-node decorations in step with an edit for the cost of what it
- * touched. Whole top-level blocks are redrawn, so a code block turned into a
+ * touched. Whole touched blocks are redrawn, so a code block turned into a
  * paragraph drops its token decorations.
  */
 export function redecorateChanged(
@@ -136,7 +193,7 @@ export function redecorateChanged(
   return redrawBlocks(
     set.map(tr.mapping, tr.doc),
     tr.doc,
-    touchedBlocks(tr.doc, changedRanges(tr)),
+    touchedBlocks(tr.doc, changedRanges(tr), match),
     match,
     decorate,
   );

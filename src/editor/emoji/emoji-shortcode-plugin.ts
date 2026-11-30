@@ -120,8 +120,12 @@ export const emojiShortcodePlugin = $prose(
           const names = emojiNames.peek();
           if (!names) {
             if (prev.wanted) return prev;
-            const wanted = touchedBlocks(tr.doc, changedRanges(tr)).some(
-              ([from, to]) => mayHold(tr.doc.textBetween(from, to, "\n", " ")),
+            const wanted = touchedBlocks(
+              tr.doc,
+              changedRanges(tr),
+              isEmojiBlock,
+            ).some(([from, to]) =>
+              mayHold(tr.doc.textBetween(from, to, "\n", " ")),
             );
             return wanted ? { ...prev, wanted } : prev;
           }
