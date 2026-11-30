@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
-import { holdToDrag } from "./hold-drag";
+import { holdStill, holdToDrag } from "./hold-drag";
 import { trackDrag } from "./pointer-drag";
 import { passedCount, shiftAt } from "./row";
 
@@ -180,5 +180,38 @@ it("lets a second finger landing during a hold take the touch back", () => {
   vi.advanceTimersByTime(600);
   expect(lift).toHaveBeenCalledTimes(1);
   finger("pointerup", 1);
+  vi.useRealTimers();
+});
+
+it("reads a finger let go before the hold as a tap, and a rest at its own length", () => {
+  vi.useFakeTimers();
+  const touch = (type: string, x = 0) =>
+    Object.assign(new MouseEvent(type, { clientX: x, buttons: 1 }), {
+      pointerId: 1,
+      pointerType: "touch",
+    }) as unknown as PointerEvent;
+  const held = vi.fn();
+  const tapped = vi.fn();
+  holdStill(touch("pointerdown"), { held, tapped }, 450);
+  window.dispatchEvent(touch("pointerup"));
+  expect(tapped).toHaveBeenCalledTimes(1);
+  expect(held).not.toHaveBeenCalled();
+
+  // Moved past the slop: neither, the page has it.
+  holdStill(touch("pointerdown"), { held, tapped }, 450);
+  window.dispatchEvent(touch("pointermove", 20));
+  window.dispatchEvent(touch("pointerup", 20));
+  vi.advanceTimersByTime(600);
+  expect(tapped).toHaveBeenCalledTimes(1);
+  expect(held).not.toHaveBeenCalled();
+
+  // Held still: not before its own length, and no tap after.
+  holdStill(touch("pointerdown"), { held, tapped }, 450);
+  vi.advanceTimersByTime(400);
+  expect(held).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(50);
+  expect(held).toHaveBeenCalledTimes(1);
+  window.dispatchEvent(touch("pointerup"));
+  expect(tapped).toHaveBeenCalledTimes(1);
   vi.useRealTimers();
 });

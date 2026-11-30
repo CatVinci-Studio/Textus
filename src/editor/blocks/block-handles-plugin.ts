@@ -13,9 +13,7 @@ import { boxIn, handlePlace } from "./block-handle-place";
 import { GRIP_ICON_HTML } from "../../engine/controls/icons";
 import { foldCaret, labelFoldCaret } from "../fold/block-fold";
 import { headingFold } from "../fold/heading-fold";
-import { TOUCH_SLOP_PX } from "../../utils/gesture";
-import { canHaptic } from "../../platform/capabilities";
-import { nativeFiles } from "../../platform/native-files";
+import { holdStill } from "../../engine/drag/hold-drag";
 import { taskBoxReach } from "../markdown/task-box";
 import "./block-handles.css";
 
@@ -307,29 +305,11 @@ class BlockHandles {
     // A finger: a tap is the menu, a rest lifts the block. The tap is
     // read from the finger itself: the click a web view makes of it may
     // land on the text instead.
-    const from = { x: e.clientX, y: e.clientY };
-    const stop = () => {
-      clearTimeout(timer);
-      window.removeEventListener("pointermove", moved);
-      window.removeEventListener("pointerup", tapped);
-      window.removeEventListener("pointercancel", stop);
-    };
-    const tapped = () => {
-      stop();
-      this.openMenu();
-    };
-    const moved = (m: PointerEvent) => {
-      if (Math.hypot(m.clientX - from.x, m.clientY - from.y) > TOUCH_SLOP_PX)
-        stop();
-    };
-    const timer = setTimeout(() => {
-      stop();
-      if (canHaptic) nativeFiles.haptic();
-      drag(true);
-    }, HOLD_MS);
-    window.addEventListener("pointermove", moved);
-    window.addEventListener("pointerup", tapped);
-    window.addEventListener("pointercancel", stop);
+    holdStill(
+      e,
+      { held: () => drag(true), tapped: () => this.openMenu() },
+      HOLD_MS,
+    );
   };
 
   update() {
