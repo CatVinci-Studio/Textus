@@ -123,12 +123,14 @@ fn write_via_temp(
         let _ = secret;
         let mut file = options.open(&tmp)?;
         file.write_all(contents)?;
+        let existed = permissions.is_some();
         if let Some(permissions) = permissions {
             file.set_permissions(permissions)?;
+            keep_meta::carry_over(target, &file);
         }
         file.sync_all()?;
         drop(file);
-        std::fs::rename(&tmp, target)
+        keep_meta::replace(&tmp, target, existed)
     })();
     match result {
         Ok(()) => {
@@ -305,6 +307,7 @@ impl Drop for TempDir {
     }
 }
 
+mod keep_meta;
 mod rename;
 pub(crate) use rename::{rename_new, rename_or_respell, respelled, same_file};
 

@@ -105,7 +105,7 @@ fn exclusive(from: &Path, to: &Path) -> Option<io::Result<()>> {
 /// (AlreadyExists, CrossesDevices): windows' own conversion keeps the
 /// HRESULT, which no kind matches.
 #[cfg(windows)]
-pub(super) fn win32_error(error: windows::core::Error) -> io::Error {
+fn win32_error(error: windows::core::Error) -> io::Error {
     let code = error.code().0 as u32;
     if code & 0xFFFF_0000 == 0x8007_0000 {
         io::Error::from_raw_os_error((code & 0xFFFF) as i32)

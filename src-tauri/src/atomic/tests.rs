@@ -310,3 +310,50 @@ fn two_files_are_never_the_same_file() {
     assert!(same_file(&dir, &dir));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A save keeps what Finder holds on the file - its tags, an xattr - and
+/// its creation date, while its modification time moves on.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_save_keeps_tags_and_creation_date() {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let dir = scratch_dir("keep-meta");
+    let path = dir.join("tagged.md");
+    std::fs::write(&path, "one").unwrap();
+    let c = CString::new(path.as_os_str().as_bytes()).unwrap();
+    let name = CString::new("com.apple.metadata:_kMDItemUserTags").unwrap();
+    let tags = b"bplist00\xa1\x01UBlue\n4\x08\x0a\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x12";
+    let set = unsafe {
+        libc::setxattr(
+            c.as_ptr(),
+            name.as_ptr(),
+            tags.as_ptr().cast(),
+            tags.len(),
+            0,
+            0,
+        )
+    };
+    assert_eq!(set, 0);
+    let before = std::fs::metadata(&path).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    write_sync(&path, "two").unwrap();
+    let after = std::fs::metadata(&path).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
+    let mut buf = [0u8; 256];
+    let got = unsafe {
+        libc::getxattr(
+            c.as_ptr(),
+            name.as_ptr(),
+            buf.as_mut_ptr().cast(),
+            buf.len(),
+            0,
+            0,
+        )
+    };
+    assert_eq!(got, tags.len() as isize, "the tags are gone");
+    assert_eq!(&buf[..tags.len()], tags);
+    assert_eq!(after.created().unwrap(), before.created().unwrap());
+    assert!(after.modified().unwrap() > before.modified().unwrap());
+    let _ = std::fs::remove_dir_all(&dir);
+}
