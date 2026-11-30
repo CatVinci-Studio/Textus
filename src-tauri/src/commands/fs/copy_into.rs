@@ -79,18 +79,31 @@ fn copy_entry(
     naming: &CopyNaming,
     secret: &dyn Fn(&Path) -> bool,
 ) -> Result<String, String> {
-    let from = std::fs::canonicalize(from).map_err(|e| e.to_string())?;
+    // Only the folder is resolved: a link keeps its own name and stays a link.
+    let name = from.file_name().ok_or("No file name")?;
+    let folder = from.parent().ok_or("No folder")?;
+    let from = std::fs::canonicalize(folder)
+        .map_err(|e| e.to_string())?
+        .join(name);
+    let name = name.to_string_lossy().to_string();
     let into = std::fs::canonicalize(into).map_err(|e| e.to_string())?;
     if !into.is_dir() {
         return Err(crate::errors::error("notFolder"));
     }
-    let name = from
-        .file_name()
-        .ok_or("No file name")?
-        .to_string_lossy()
-        .to_string();
     if matches!(naming, CopyNaming::Own) && std::fs::symlink_metadata(into.join(&name)).is_ok() {
         return Err(crate::errors::error("exists"));
+    }
+    let link = std::fs::symlink_metadata(&from)
+        .map_err(|e| e.to_string())?
+        .is_symlink();
+    if link {
+        return into_free_name(
+            &into,
+            names_for(naming, &name, from.is_dir()),
+            |to| crate::atomic::copy_entry(&from, to),
+            |_| false,
+        )
+        .map_err(crate::errors::exists_or);
     }
     if from.is_dir() {
         if into.starts_with(&from) {
@@ -317,6 +330,24 @@ mod tests {
         copy_entry(&source, &into, &CopyNaming::Numbered, &secret).unwrap();
         assert!(into.join("source/note.md").is_file());
         assert!(!into.join("source/keys").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_link_is_copied_as_a_link_under_its_own_name() {
+        let root = scratch("link");
+        std::fs::write(root.join("target.md"), b"t").unwrap();
+        std::os::unix::fs::symlink("target.md", root.join("alias.md")).unwrap();
+        let copy = CopyNaming::Beside("{name} copy".into());
+        assert_eq!(
+            copy_entry(&root.join("alias.md"), &root, &copy, NOTHING_SECRET).unwrap(),
+            "alias copy.md"
+        );
+        let made = root.join("alias copy.md");
+        assert!(std::fs::symlink_metadata(&made).unwrap().is_symlink());
+        assert_eq!(std::fs::read_link(&made).unwrap(), Path::new("target.md"));
+        assert!(!root.join("target copy.md").exists());
         let _ = std::fs::remove_dir_all(&root);
     }
 
