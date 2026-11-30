@@ -136,7 +136,8 @@ async fn move_entry(
         .map_err(|e| e.to_string())?;
     let mut to = move_target(&from, &into, name.as_deref())?;
     let case_only = crate::atomic::respelled(&from, &to);
-    if !case_only && fs::try_exists(&to).await.unwrap_or(true) {
+    // A link to nothing is taken too, though `exists` doesn't see it.
+    if !case_only && fs::symlink_metadata(&to).await.is_ok() {
         if !keep_both {
             return Err(crate::errors::error("exists"));
         }
@@ -148,7 +149,7 @@ async fn move_entry(
     tokio::task::spawn_blocking(move || crate::atomic::move_entry(&a, &b))
         .await
         .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::errors::exists_or)?;
     // In the window's spelling of the folder, not the canonical one (on
     // Windows `\\?\C:\…`), so its tabs and links still match.
     Ok(spelled_as(&given, &to))
@@ -205,14 +206,13 @@ async fn rename_entry(path: String, name: String) -> Result<String, String> {
     if to == from {
         return Ok(path);
     }
-    // A change of case only (notes.md -> Notes.md), or of Unicode form, is
-    // the same file on macOS and Windows, so it can't be checked for as
-    // taken - but on a disk that tells case apart the other name is another file.
-    let case_only = crate::atomic::respelled(&from, &to);
-    if !case_only && fs::try_exists(&to).await.unwrap_or(true) {
-        return Err(crate::errors::error("exists"));
-    }
-    fs::rename(&from, &to).await.map_err(|e| e.to_string())?;
+    // Never over what is there, however late it came; a change of case
+    // only (notes.md -> Notes.md), or of Unicode form, is the file's own name.
+    let (a, b) = (from.clone(), to.clone());
+    tokio::task::spawn_blocking(move || crate::atomic::rename_or_respell(&a, &b))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(crate::errors::exists_or)?;
     Ok(to.to_string_lossy().to_string())
 }
 
@@ -463,6 +463,19 @@ mod tests {
         let gone = trash_entries(vec![itself(&folder)], &root, true);
         assert_eq!(gone.places, vec![None]);
         assert!(gone.error.is_none() && !Path::new(&folder).exists());
+    }
+
+    /// A link to nothing at the new name is there: `exists`, kept.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_rename_never_goes_over_a_dangling_link() {
+        let dir = tempfile::tempdir().unwrap();
+        let (doc, link) = (dir.path().join("a.md"), dir.path().join("b.md"));
+        std::fs::write(&doc, "a").unwrap();
+        std::os::unix::fs::symlink("nowhere.md", &link).unwrap();
+        let err = rename_entry(doc.to_string_lossy().into(), "b".into()).await;
+        assert!(crate::errors::is(&err.unwrap_err(), "exists"));
+        assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink() && doc.exists());
     }
 
     /// macOS keeps a name as it was typed (café in decomposed form, as a

@@ -273,7 +273,8 @@ pub async fn plugin_fs_rename(
     // A change of case only is the same file on macOS and Windows.
     let case_only = to.to_string_lossy().to_lowercase() == from.to_string_lossy().to_lowercase()
         && crate::atomic::same_file(&from, &to);
-    if to.exists() && !case_only {
+    // Not `exists`, which follows a link: one to nothing is still there.
+    if std::fs::symlink_metadata(&to).is_ok() && !case_only {
         return Err(format!("{} is already there.", to.display()));
     }
     if let Some(parent) = to.parent() {

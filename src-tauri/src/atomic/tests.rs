@@ -216,6 +216,45 @@ fn a_move_renames_and_never_goes_over_what_is_there() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A file there, or a link to nothing (which `exists` doesn't see), is never
+/// moved over, even when it appeared after the caller looked.
+#[cfg(unix)]
+#[test]
+fn a_move_never_replaces_a_file_or_a_dangling_link() {
+    let dir = scratch_dir("move-over");
+    let from = dir.join("a.md");
+    std::fs::write(&from, "a").unwrap();
+    let file = dir.join("b.md");
+    std::fs::write(&file, "b").unwrap();
+    let err = move_entry(&from, &file).unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists, "{err}");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "b");
+    let link = dir.join("link.md");
+    std::os::unix::fs::symlink("nowhere.md", &link).unwrap();
+    let err = move_entry(&from, &link).unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists, "{err}");
+    assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink());
+    assert_eq!(std::fs::read_to_string(&from).unwrap(), "a");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A new case, or Unicode form, of its own name is a rename over itself
+/// where the disk finds names either way; elsewhere it is a new name.
+#[test]
+fn a_move_to_another_spelling_of_its_own_name_goes_through() {
+    let dir = scratch_dir("move-respell");
+    let from = dir.join("notes.md");
+    std::fs::write(&from, "n").unwrap();
+    let to = dir.join("Notes.md");
+    move_entry(&from, &to).unwrap();
+    let names: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(names, vec![std::ffi::OsString::from("Notes.md")]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A move to another disk whose original can't go to the Trash (tests have
 /// none, like a share) says so as `noTrash`, not the system's "Cross-device
 /// link"; the copy is taken back. Runs where the temp folder and the build
@@ -254,5 +293,20 @@ fn a_copy_across_disks_keeps_links_as_links() {
     // A copy over something already there is refused, and that is kept.
     assert!(copy_whole(&dir.join("gone"), &to).is_err());
     assert_eq!(std::fs::read_to_string(to.join("a.md")).unwrap(), "a");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Windows reads a file's identity too: two files are never one, so a
+/// case-only rename in a folder that tells case apart can't replace another.
+#[cfg(windows)]
+#[test]
+fn two_files_are_never_the_same_file() {
+    let dir = scratch_dir("same-file");
+    let (a, b) = (dir.join("a.md"), dir.join("b.md"));
+    std::fs::write(&a, "a").unwrap();
+    std::fs::write(&b, "b").unwrap();
+    assert!(!same_file(&a, &b));
+    assert!(same_file(&a, &dir.join("A.md")));
+    assert!(same_file(&dir, &dir));
     let _ = std::fs::remove_dir_all(&dir);
 }

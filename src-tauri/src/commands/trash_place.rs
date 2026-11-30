@@ -275,7 +275,8 @@ fn rename_back(place: &Path, path: &Path) -> Result<(), String> {
     if std::fs::symlink_metadata(place).is_err() {
         return Err(crate::errors::error("goneFromTrash"));
     }
-    std::fs::rename(place, path).map_err(|e| e.to_string())
+    // Never over something put there since `put_back` looked.
+    crate::atomic::rename_new(place, path).map_err(crate::errors::exists_or)
 }
 
 #[cfg(test)]
@@ -368,6 +369,12 @@ mod tests {
             put_back(held.to_str().unwrap(), &home).unwrap_err(),
             crate::errors::error("exists")
         );
+        // Taken after put_back looked: still never put over it.
+        assert_eq!(
+            rename_back(&held, &home).unwrap_err(),
+            crate::errors::error("exists")
+        );
+        assert_eq!(std::fs::read_to_string(&home).unwrap(), "another");
         std::fs::remove_file(&home).unwrap();
         rename_back(&held, &home).unwrap();
         assert_eq!(std::fs::read_to_string(&home).unwrap(), "plan");
