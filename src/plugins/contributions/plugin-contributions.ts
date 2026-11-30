@@ -7,7 +7,7 @@ import { registerEditorMenuItems } from "../../editor/editor-menu-items";
 import { showMessage } from "../../engine/controls/app-dialog";
 import { currentStrings } from "../../i18n/current";
 import { explainError } from "../../utils/error-explain";
-import { extname } from "../../utils/path";
+import { basename, extname } from "../../utils/path";
 import { getActiveDocument, getWindowAccess } from "../app-bridge";
 import {
   registerContextItems,
@@ -69,7 +69,7 @@ function whenContext(extra: WhenContext = {}): WhenContext {
     editorHasSelection: !!doc && doc.selection().text.length > 0,
     folderOpen: !!getWindowAccess()?.rootPath(),
     fileExtension: path ? extname(path).toLowerCase() : undefined,
-    resourceFilename: path ? path.split(/[\\/]/).pop() : undefined,
+    resourceFilename: path ? basename(path) : undefined,
     // As plugins are told the system (an iPad reports itself as a Mac).
     isMac: pluginPlatform() === "macos",
     ...pluginWhenKeys(),

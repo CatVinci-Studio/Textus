@@ -2,6 +2,7 @@ import { Plugin, TextSelection } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { edgeScroll } from "../../engine/drag/edge-scroll";
+import { clamp } from "../../utils/clamp";
 
 /**
  * Dragging a selection past the document's top or bottom scrolls it and
@@ -68,11 +69,9 @@ function extendTo(
   pointer: { x: number; y: number },
   rect: DOMRect,
 ) {
-  const clamp = (v: number, lo: number, hi: number) =>
-    Math.min(Math.max(v, lo + 2), hi - 2);
   const at = view.posAtCoords({
-    left: clamp(pointer.x, rect.left, rect.right),
-    top: clamp(pointer.y, rect.top, rect.bottom),
+    left: clamp(pointer.x, rect.left + 2, rect.right - 2),
+    top: clamp(pointer.y, rect.top + 2, rect.bottom - 2),
   });
   const { doc, selection } = view.state;
   // A cell selection across a table, or a picture picked: scrolled, kept.

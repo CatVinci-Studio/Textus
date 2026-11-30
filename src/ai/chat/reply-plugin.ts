@@ -1,5 +1,6 @@
 import type { PluginFile } from "../../platform/ipc";
 import { replyFiles } from "./reply-files";
+import { errorText } from "../../utils/error-text";
 import { parseManifest } from "../../plugins/store/manifest";
 import { type PluginManifest } from "../../plugins/store/manifest-types";
 
@@ -33,7 +34,7 @@ export function pluginsInReply(text: string): ReplyPlugin[] {
     try {
       plugin.manifest = parseManifest(plugin.files[0].text);
     } catch (err) {
-      plugin.error = err instanceof Error ? err.message : String(err);
+      plugin.error = errorText(err);
     }
   }
   return plugins;

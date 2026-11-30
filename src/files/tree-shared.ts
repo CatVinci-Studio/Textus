@@ -11,7 +11,7 @@ import type { Trashing } from "./file-undo";
 import type { Strings } from "../i18n/strings";
 import { isInside, isWithin, parentDir } from "../utils/path";
 import { explainError } from "../utils/error-explain";
-import { errorCode } from "../utils/error-text";
+import { isError } from "../utils/error-text";
 import { fs } from "../platform/ipc";
 import { canTrashFiles } from "../platform/capabilities";
 import { farEntries } from "../platform/far-files";
@@ -177,8 +177,7 @@ export async function trashFromTree(
 
 /** The backend's refusal in the user's words. */
 export function failureText(t: Strings, err: unknown, name: string): string {
-  const reason = err instanceof Error ? err.message : String(err);
-  if (errorCode(reason) === "exists") return fill(t.treeNameTaken, { name });
+  if (isError(err, "exists")) return fill(t.treeNameTaken, { name });
   return fill(t.treeActionFailed, { reason: explainError(err, t) });
 }
 

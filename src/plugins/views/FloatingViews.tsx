@@ -26,6 +26,7 @@ import {
   touchFloating,
   type FloatingView,
 } from "./floating-views";
+import { clamp } from "../../utils/clamp";
 
 /** Kept this far inside the window's edges, so a view can't be lost. */
 const MARGIN = 18;
@@ -70,12 +71,9 @@ export function FloatingViews() {
   );
 }
 
-function clamp(value: number, size: number, room: number) {
+function inRoom(value: number, size: number, room: number) {
   const margin = scaledPx(MARGIN);
-  return Math.min(
-    Math.max(value, margin),
-    Math.max(margin, room - size - margin),
-  );
+  return clamp(value, margin, room - size - margin);
 }
 
 function snap(value: number, size: number, room: number) {
@@ -92,7 +90,7 @@ function position(view: FloatingView, width: number, height: number) {
   const h = window.innerHeight;
   const x = view.x === null ? w : view.x * w;
   const y = view.y === null ? h : view.y * h;
-  return { left: clamp(x, width, w), top: clamp(y, height, h) };
+  return { left: inRoom(x, width, w), top: inRoom(y, height, h) };
 }
 
 function FloatingBox({
@@ -134,8 +132,8 @@ function FloatingBox({
     const was = position(view, w, h);
     const left = side === "left" ? was.left : was.left + w - toW;
     return {
-      left: clamp(left, toW, window.innerWidth),
-      top: clamp(was.top + h - toH, toH, window.innerHeight),
+      left: inRoom(left, toW, window.innerWidth),
+      top: inRoom(was.top + h - toH, toH, window.innerHeight),
     };
   }
 
@@ -148,8 +146,8 @@ function FloatingBox({
     trackDrag(event.nativeEvent, {
       move: (x, y) => {
         to = {
-          left: clamp(x - dx, width, window.innerWidth),
-          top: clamp(y - dy, height, window.innerHeight),
+          left: inRoom(x - dx, width, window.innerWidth),
+          top: inRoom(y - dy, height, window.innerHeight),
         };
         setLive(to);
       },

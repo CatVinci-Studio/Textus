@@ -1,4 +1,5 @@
 import type { Permission } from "./store/manifest";
+import { escapeRegExp } from "../utils/regexp";
 
 /**
  * Which permission each plugin API call needs: one table, which the broker
@@ -214,14 +215,12 @@ export const PERMISSION_TABLE = API_PERMISSIONS.map(
 /** Every method the table names, for the test that holds it to the broker. */
 export const PERMISSION_METHODS: readonly string[] = [...BY_METHOD.keys()];
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /** What a plugin's code writes for each permission's calls: `textus.<call>`,
  *  or `.<call>` on a context (`ctx.storage.project`). */
 export const PERMISSION_CALLS: readonly [RegExp, Permission][] =
   API_PERMISSIONS.map(({ permission, methods, calls = [] }) => {
     const names = [...methods, ...calls].map(
-      (name) => escape(name) + (name.endsWith(".") ? "" : "\\b"),
+      (name) => escapeRegExp(name) + (name.endsWith(".") ? "" : "\\b"),
     );
     return [new RegExp(`\\.(?:${names.join("|")})`), permission];
   });

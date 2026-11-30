@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import "./size-grid.css";
+import { clamp } from "../../utils/clamp";
 
 export interface GridSize {
   rows: number;
@@ -20,9 +21,6 @@ interface SizeGridProps {
   losesText?: string;
   onPick: (size: GridSize) => void;
 }
-
-const clamp = (n: number, low: number, high: number) =>
-  Math.min(high, Math.max(low, n));
 
 /** How far a press moves before it is a drag, in px. */
 const SLOP = 6;

@@ -1,6 +1,7 @@
 /** Where the tour's lit hole and its card go: plain geometry, no page. */
 
 import { scaledPx } from "../engine/tokens/chrome-scale";
+import { clamp } from "../utils/clamp";
 
 export interface Box {
   left: number;
@@ -35,9 +36,6 @@ export function holeAround(target: Box, view: Size): Box {
     height: Math.max(0, bottom - top),
   };
 }
-
-const clamp = (value: number, low: number, high: number) =>
-  Math.max(low, Math.min(value, Math.max(low, high)));
 
 /** Whether a card at `at` would cover any of `box`. */
 function covers(at: { left: number; top: number }, card: Size, box: Box) {

@@ -5,13 +5,13 @@ import { resolveNoteLinks } from "./note-links";
 import { lightDiagrams } from "./diagram-images";
 import { markDrawnPictures } from "./drawn-blocks";
 import { finishExportPage } from "./export-step";
+import { nextFrame } from "../utils/next-frame";
 import {
   WIKILINK_SELECTOR,
   cloneEditorContent,
   inlineImages,
   pageRelativeImages,
   linkRenderer,
-  nextFrame,
   type ExportImages,
 } from "./standalone-html";
 

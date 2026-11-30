@@ -1,5 +1,6 @@
 import type { ImageAttachment } from "../types";
 import type { ContentBlock } from "./acp-client";
+import { basename } from "../../utils/path";
 
 /** A message as an agent's prompt: its text, a link to the document it is
  *  about, and the pictures attached (for an agent that reads them). */
@@ -13,7 +14,7 @@ export function promptBlocks(o: {
     prompt.push({
       type: "resource_link",
       uri: fileUri(o.docPath),
-      name: o.docPath.split(/[\\/]/).pop() ?? o.docPath,
+      name: basename(o.docPath),
       mimeType: "text/markdown",
     });
   for (const image of o.images)

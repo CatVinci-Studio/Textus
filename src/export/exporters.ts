@@ -35,11 +35,8 @@ import {
   type PageGeometry,
   type PdfLayout,
 } from "./pdf-page";
-import {
-  buildStandaloneHtml,
-  nextFrame,
-  type ExportImages,
-} from "./standalone-html";
+import { buildStandaloneHtml, type ExportImages } from "./standalone-html";
+import { nextFrame } from "../utils/next-frame";
 import { explainError } from "../utils/error-explain";
 import { pandocFormat } from "../registry/export-formats";
 // File > Export: HTML serializes the live editor DOM, PDF prints a themed
