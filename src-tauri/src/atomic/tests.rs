@@ -226,8 +226,8 @@ fn a_move_across_disks_with_no_trash_says_so() {
     use std::os::unix::fs::MetadataExt;
     let here = scratch_dir("cross-from");
     let there = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
-    let dev = |p: &Path| std::fs::metadata(p).unwrap().dev();
-    if dev(&here) != dev(&there) {
+    let dev = |p: &Path| std::fs::metadata(p).ok().map(|m| m.dev());
+    if dev(&there).is_some_and(|there| Some(there) != dev(&here)) {
         let from = here.join("a.md");
         std::fs::write(&from, "a").unwrap();
         let to = there.join(format!("textus-cross-{}.md", std::process::id()));

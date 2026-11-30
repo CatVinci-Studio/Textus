@@ -308,7 +308,10 @@ mod tests {
     /// a local one keeps the system's own words.
     #[test]
     fn a_network_drive_refusing_the_trash_has_none() {
-        assert!(crate::errors::is(&refusal(true, "Os error".into()), "noTrash"));
+        assert!(crate::errors::is(
+            &refusal(true, "Os error".into()),
+            "noTrash"
+        ));
         assert_eq!(refusal(false, "Os error".into()), "Os error");
     }
 

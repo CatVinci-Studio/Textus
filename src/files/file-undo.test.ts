@@ -333,6 +333,21 @@ describe("trashOrDeleteRefused", () => {
     expect(result.failed).toBeNull();
   });
 
+  it("leaves no refusal behind when the last row refused goes for good", async () => {
+    const shareOnly = async (paths: readonly string[], forGood: boolean) =>
+      forGood
+        ? { places: paths.map(() => null), error: null }
+        : { places: [], error: noTrash };
+    for (const some of [rows.slice(0, 1), rows.slice(2, 3)]) {
+      const result = await trashOrDeleteRefused(
+        some,
+        shareOnly,
+        async () => true,
+      );
+      expect(result.failed).toBeNull();
+    }
+  });
+
   it("deletes nothing when the user says no", async () => {
     const result = await trashOrDeleteRefused(
       rows,

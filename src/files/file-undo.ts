@@ -170,6 +170,8 @@ export async function trashOrDeleteRefused(
     if (!done.places.length)
       return { trashed, known, failed: { path: refused, error: done.error } };
     rest = rest.slice(1);
+    // Gone for good, as asked: no refusal left to tell.
+    failed = null;
     if (!rest.length) break;
     const next = await trashEach(rest, (paths) => trash(paths, false));
     trashed = [...trashed, ...next.trashed];

@@ -296,6 +296,25 @@ describe("autosaveTab", () => {
     });
   });
 
+  it("is not called saved until written where the tree moved it during the write", async () => {
+    const hook: { result?: ReturnType<typeof setup> } = {};
+    vi.mocked(fs.fileMtimeMs).mockResolvedValue(1);
+    vi.mocked(fs.writeTextFile).mockImplementationOnce(async () => {
+      hook.result!.current.tabState.setTabs((tabs) =>
+        tabs.map((tab) => ({ ...tab, path: "/notes/b.md" })),
+      );
+    });
+    const result = (hook.result = setup(doc));
+    await act(async () => {
+      expect(await result.current.autosaveTab("a")).toBe("saved");
+    });
+    expect(vi.mocked(fs.writeTextFile).mock.calls.map(([p]) => p)).toEqual([
+      "/notes/a.md",
+      "/notes/b.md",
+    ]);
+    expect(result.current.tabState.tabs[0].savedContent).toBe(doc.content);
+  });
+
   it("reports a failed write as the save error", async () => {
     vi.mocked(fs.fileMtimeMs).mockResolvedValue(1);
     vi.mocked(fs.writeTextFile).mockRejectedValue("Permission denied");
