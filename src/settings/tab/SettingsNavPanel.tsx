@@ -1,5 +1,4 @@
 import type { Strings } from "../../i18n/strings";
-import { SettingsIndexing } from "../indexing";
 import { isImeKeydown } from "../../utils/ime";
 import {
   Fragment,
@@ -9,7 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { RowsMakeRoom } from "../../engine/motion/RowsMakeRoom";
-import { pageComponent } from "../builtin-pages";
+import { searchablePages } from "../builtin-pages";
 import {
   ChevronIcon,
   GoToIcon,
@@ -26,7 +25,7 @@ import {
   settingsPage,
   settingsPages,
 } from "../settings-pages";
-import { SettingsSearchIndex, type SearchablePage } from "../SettingsSearch";
+import { SettingsSearchIndex } from "../SettingsSearch";
 import { useSettingsSearch } from "../useSettingsSearch";
 import {
   onSettingsPageShown,
@@ -83,18 +82,10 @@ export function SettingsNavPanel() {
     });
   // The pages read for the search: rendered out of sight, never used.
   const indexProps = pageProps({ t, settings, setSettings, marginAvailable });
-  const searchPages: SearchablePage[] = pages.map((p) => {
-    const Page = pageComponent(p);
-    return {
-      key: p.id,
-      name: p.label(t),
-      render: () => (
-        <SettingsIndexing.Provider value>
-          <Page {...indexProps} indexing />
-        </SettingsIndexing.Provider>
-      ),
-    };
-  });
+  const searchPages = searchablePages(
+    (p) => p.label(t),
+    () => indexProps,
+  );
   // Plugins' own settings are in their panel: the way there, before
   // Shortcuts.
   const pluginsItem = !isPhoneLayout() && (
