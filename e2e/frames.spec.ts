@@ -305,3 +305,52 @@ test("resizing the window from 1200 to 900 wide, every row stays on its sheet @p
   expect.soft(told(rows), "each row stays on its sheet").toBe("none");
   expect.soft(told(between), "the islands keep their gap").toBe("none");
 });
+
+test("a note going, its copy sinks out where it stood, even the last @perf", async ({
+  page,
+}) => {
+  await open(page);
+  // The notes' own module, as the app loaded it (the dev server's).
+  const ids = await page.evaluate(async () => {
+    const m = await import("/src/engine/controls/notices.tsx");
+    return [m.startProgress("First"), m.startProgress("Second")];
+  });
+  await expect(page.locator(".notice")).toHaveCount(2);
+  await settled(page);
+  // Each note ended in turn: where it stood, and where its copy is drawn
+  // in the frame after, and whether the stack's clip still holds it.
+  const goes = async (id: number, index: number) =>
+    page.evaluate(
+      async ({ id, index }) => {
+        const note = document.querySelectorAll(".notice")[index]!;
+        const was = note.getBoundingClientRect();
+        const m = await import("/src/engine/controls/notices.tsx");
+        m.endProgress(id);
+        await new Promise(requestAnimationFrame);
+        const copy = document.querySelector(".notice-leaving")!;
+        const stack = document.querySelector(".notice-stack")!;
+        // Where it was placed, before the exit sinks it.
+        for (const run of copy.getAnimations()) {
+          run.pause();
+          run.currentTime = 0;
+        }
+        const now = copy.getBoundingClientRect();
+        for (const run of copy.getAnimations()) run.play();
+        const box = stack.getBoundingClientRect();
+        // The stack clips above its top, and below its foot too where it
+        // hides all overflow.
+        const below =
+          getComputedStyle(stack).overflow === "hidden" &&
+          now.bottom > box.bottom + 1;
+        return {
+          off: Math.round(Math.abs(now.top - was.top)),
+          clipped: now.top < box.top - 1 || below,
+        };
+      },
+      { id, index },
+    );
+  // The top one first: the stack shrinks down under it.
+  expect(await goes(ids[0]!, 0)).toEqual({ off: 0, clipped: false });
+  await settled(page);
+  expect(await goes(ids[1]!, 0)).toEqual({ off: 0, clipped: false });
+});

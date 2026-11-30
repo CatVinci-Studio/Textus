@@ -194,11 +194,7 @@ function fadeOutCopy(el: Element, was: DOMRect, layer: Element): void {
     zIndex: "auto",
   });
   layer.insertBefore(copy, layer.firstChild);
-  // Placed in whatever box holds it, as it scrolls.
-  const box = (copy.offsetParent as HTMLElement | null) ?? document.body;
-  const at = box.getBoundingClientRect();
-  copy.style.left = `${was.left - at.left - box.clientLeft + box.scrollLeft}px`;
-  copy.style.top = `${was.top - at.top - box.clientTop + box.scrollTop}px`;
+  placeAt(copy, was);
   const run = animate(copy, [{ opacity: 1 }, { opacity: 0 }], {
     duration: "--dur-instant",
     easing: "--ease-in",
@@ -210,6 +206,17 @@ function fadeOutCopy(el: Element, was: DOMRect, layer: Element): void {
       () => copy.remove(),
       () => copy.remove(),
     );
+}
+
+/** Puts `copy`, absolutely placed and in the page, where `was` is on
+ *  screen: measured against the box that holds it as that box is after the
+ *  change, which may have moved or shrunk (a stack held to the window's
+ *  foot), and as it scrolls. */
+function placeAt(copy: HTMLElement, was: DOMRect): void {
+  const box = (copy.offsetParent as HTMLElement | null) ?? document.body;
+  const at = box.getBoundingClientRect();
+  copy.style.left = `${was.left - at.left - box.clientLeft + box.scrollLeft}px`;
+  copy.style.top = `${was.top - at.top - box.clientTop + box.scrollTop}px`;
 }
 
 /** Something disclosed under what opened it: it settles down a short way
@@ -241,14 +248,16 @@ function drawnScale(el: Element): number {
  *  commit that removes it. */
 interface Ghost {
   node: HTMLElement;
-  left: number;
-  top: number;
+  /** Where it was on screen. */
+  was: DOMRect;
   width: number;
   height: number;
 }
 
-/** A copy of `el` and its place in its offset parent, for an exit played
- *  after React has removed the original. */
+/** A copy of `el` and its place on screen, for an exit played after React
+ *  has removed the original. Not its place in its offset parent: that
+ *  parent may move as the original goes (the notes' stack, held to the
+ *  window's foot, shrinks down to it), and the copy landed that much off. */
 function captureGhost(el: HTMLElement): Ghost {
   const node = el.cloneNode(true) as HTMLElement;
   // Not one of the list's own items: later measurements must not see it.
@@ -256,16 +265,15 @@ function captureGhost(el: HTMLElement): Ghost {
   node.removeAttribute("id");
   return {
     node,
-    left: el.offsetLeft,
-    top: el.offsetTop,
+    was: el.getBoundingClientRect(),
     width: el.offsetWidth,
     height: el.offsetHeight,
   };
 }
 
 /** Puts a captured copy back where its original was, out of the layout, until
- *  `className`'s animation ends or `exitMs`. `parent` must be the original's
- *  positioned offset parent; `under` puts the copy beneath the survivors. */
+ *  `className`'s animation ends or `exitMs`. `parent` must be positioned;
+ *  `under` puts the copy beneath the survivors. */
 function releaseGhost(
   ghost: Ghost,
   parent: HTMLElement,
@@ -279,14 +287,13 @@ function releaseGhost(
   node.inert = true;
   Object.assign(node.style, {
     position: "absolute",
-    left: `${ghost.left}px`,
-    top: `${ghost.top}px`,
     width: `${ghost.width}px`,
     height: `${ghost.height}px`,
     margin: "0",
     pointerEvents: "none",
   });
   parent.insertBefore(node, under ? parent.firstChild : null);
+  placeAt(node, ghost.was);
   removeWhenGone(node, exitMs);
 }
 
