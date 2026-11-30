@@ -307,7 +307,10 @@ test("resizing the window from 1200 to 900 wide, every row stays on its sheet @p
 });
 
 /** The notes' module as the page loads it from the dev server. */
-type Notices = typeof import("../src/engine/controls/notices");
+interface Notices {
+  startProgress(message: string): number;
+  endProgress(id: number): void;
+}
 
 test("a note going, its copy sinks out where it stood, even the last @perf", async ({
   page,
