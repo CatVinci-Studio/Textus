@@ -4,3 +4,4 @@
 - Each document's own zoom comes back when Textus opens again, instead of every document opening at the last zoom used.
 - On iPhone and iPad, pinching a document or a picture zooms about your fingers, instead of the zoom's preview and landing losing their place.
 - On Android, pinching a picture or a diagram in its viewer zooms the picture, instead of the document behind it.
+- Folding a folder just after opening it no longer flashes its files back in before they fade out; the same in the outline and Settings' list.
