@@ -236,7 +236,7 @@ export function touchesNode(
  *  node before's (a node's widget sits at its end, side -1 or 1). One that
  *  reaches past the node was stretched by the edit - a word's mark mapped
  *  over a paragraph split by Enter - as no node draws outside itself. */
-export function drawnFor(deco: Decoration, from: number, to: number): boolean {
+function drawnFor(deco: Decoration, from: number, to: number): boolean {
   return deco.to > from && (deco.from < to || deco.to === to);
 }
 
