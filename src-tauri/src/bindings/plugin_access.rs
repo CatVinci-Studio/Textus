@@ -44,6 +44,7 @@ pub(super) fn group() -> Group {
             crate::plugins::git::git_trust_repository,
             crate::plugins::http::plugin_http,
             crate::plugins::http::plugin_http_cancel,
+            crate::plugins::http::plugin_url_allowed,
             crate::plugins::store::plugin_store_get,
             crate::plugins::store::plugin_store_set,
             crate::plugins::store::plugin_store_keys,

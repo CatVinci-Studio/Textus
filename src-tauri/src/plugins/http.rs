@@ -113,6 +113,22 @@ pub async fn plugin_http(
     cancellable(&id, cancel_id, send(&id, &granted, request)).await
 }
 
+/// Whether the plugin may open `url` as a web page in a tab: the rule its
+/// requests are held to, so a page reaches the hosts a fetch does and no
+/// others. The window asks here rather than keep a copy of the rule.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub fn plugin_url_allowed(app: tauri::AppHandle, id: String, url: String) -> bool {
+    let Ok(url) = reqwest::Url::parse(&url) else {
+        return false;
+    };
+    let state = state::read(&app);
+    state
+        .plugins
+        .get(&id)
+        .is_some_and(|p| url_allowed(&p.granted, &url))
+}
+
 /// `work`, or "cancelled" as soon as the plugin cancels `cancel_id`
 /// (plugin_http_cancel): a request, or a call to the AI model.
 pub(super) async fn cancellable<T>(

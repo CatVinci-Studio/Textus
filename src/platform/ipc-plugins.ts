@@ -281,6 +281,9 @@ export const plugins = {
   ) => command("plugin_http", id, request),
   httpCancel: (id: string, cancelId: string) =>
     command("plugin_http_cancel", id, cancelId),
+  /** Whether the plugin's network grants cover `url` (Rust's rule). */
+  urlAllowed: (id: string, url: string) =>
+    command("plugin_url_allowed", id, url),
   // A plugin's two stores: `root` is the open folder, for the project's.
   storeGet: (id: string, scope: StoreScope, root: string | null, key: string) =>
     command("plugin_store_get", id, scope, root, key) as Promise<unknown>,

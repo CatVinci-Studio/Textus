@@ -46,6 +46,14 @@ fn hosts_match_their_grants() {
         "example.com",
         Some(443)
     ));
+    // Case aside; a grant that isn't a network one is none.
+    let mixed = grants(&["network:*.Example.com", "files.read"]);
+    assert!(host_allowed(&mixed, "Docs.EXAMPLE.com", Some(443)));
+    assert!(!host_allowed(
+        &grants(&["files.read"]),
+        "any.where",
+        Some(443)
+    ));
 }
 
 #[test]
