@@ -292,6 +292,16 @@ function dense(run: Pair[]): Pair[] {
  *  order; the whole table made 600 sentences a second's work, 2,000 ten. */
 const ALIGN_BAND = 32;
 
+/** A sentence alignment's steps: a pair, a split either way, a sentence dropped
+ *  or added. */
+export const ALIGN_MOVES: readonly (readonly [number, number])[] = [
+  [1, 1],
+  [1, 2],
+  [2, 1],
+  [1, 0],
+  [0, 1],
+];
+
 /** A table of m + 1 rows by n + 1 columns that keeps only the cells
  *  within `reach` of the diagonal, the only ones an alignment in order
  *  reaches: row i holds columns first(i) to last(i), at at(i, j). */
@@ -334,18 +344,11 @@ export function alignRun(
   score[at(0, 0)] = 0;
   const olds = sentencePieces(before);
   const news = sentencePieces(after);
-  const moves: [number, number][] = [
-    [1, 1],
-    [1, 2],
-    [2, 1],
-    [1, 0],
-    [0, 1],
-  ];
   for (let i = 0; i <= m; i++)
     for (let j = first(i); j <= last(i); j++) {
       const here = score[at(i, j)];
       if (here === -Infinity) continue;
-      for (const [di, dj] of moves) {
+      for (const [di, dj] of ALIGN_MOVES) {
         const ni = i + di;
         const nj = j + dj;
         if (ni > m || nj > n || Math.abs(ni - nj) > reach) continue;

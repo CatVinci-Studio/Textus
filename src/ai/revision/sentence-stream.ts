@@ -1,6 +1,7 @@
 import { isWide } from "../../utils/cjk";
 import {
   alignRun,
+  ALIGN_MOVES,
   bandTable,
   ENDS_PARAGRAPH,
   sentencePieces,
@@ -68,18 +69,11 @@ export function reachedPrefix(before: string[], after: string[]): number {
   best[at(0, 0)] = 0;
   const olds = sentencePieces(before.slice(0, m));
   const news = sentencePieces(after);
-  const moves: [number, number][] = [
-    [1, 1],
-    [1, 2],
-    [2, 1],
-    [1, 0],
-    [0, 1],
-  ];
   for (let i = 0; i <= m; i++)
     for (let j = first(i); j <= last(i); j++) {
       const here = best[at(i, j)];
       if (here === -Infinity) continue;
-      for (const [di, dj] of moves) {
+      for (const [di, dj] of ALIGN_MOVES) {
         const ni = i + di;
         const nj = j + dj;
         if (ni > m || nj > n || Math.abs(ni - nj) > BAND) continue;
