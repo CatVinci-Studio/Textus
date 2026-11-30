@@ -361,3 +361,37 @@ test.describe("a pinch on an Android phone", () => {
     await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(1);
   });
 });
+
+test("a trackpad's pinch over text as wide as the pane lands where the pinch drew it, across too", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await openApp(page, {
+    settings: { menuBarShown: false, contentWidth: "full" },
+  });
+  const editor = page.locator(".ProseMirror:visible");
+  await editor.click();
+  await pasteMarkdown(page, Array(30).fill("Words ".repeat(60)).join("\n\n"));
+  // The column can't grow past the pane: its text starts at its gutter,
+  // so a preview grown from the column's middle went off to the left and
+  // jumped back as it landed.
+  const edges = await editor.evaluate(async (pm) => {
+    const at = {
+      clientX: pm.getBoundingClientRect().left + 40,
+      clientY: innerHeight / 2,
+    };
+    const pinch = (type: string, scale: number) =>
+      window.dispatchEvent(
+        Object.assign(new Event(type, { cancelable: true }), at, { scale }),
+      );
+    pinch("gesturestart", 1);
+    for (let step = 1; step <= 5; step++)
+      pinch("gesturechange", 1 + (step * 0.3) / 5);
+    await new Promise((r) => requestAnimationFrame(r));
+    const drawn = pm.getBoundingClientRect().left;
+    pinch("gestureend", 1.3);
+    return { drawn, landed: pm.getBoundingClientRect().left };
+  });
+  expect(await zoomOf(page, 0)).toBeCloseTo(1.3, 2);
+  expect(Math.abs(edges.landed - edges.drawn)).toBeLessThan(2);
+});

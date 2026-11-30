@@ -362,8 +362,7 @@ export function useZoom(
       if (!shown) return;
       preview = null;
       clearTimeout(pinchRest);
-      const box = shown.column.getBoundingClientRect();
-      const point = { clientX: box.left + box.width / 2, clientY: shown.line };
+      const point = { clientX: shown.x, clientY: shown.line };
       // Read while still drawn scaled: what the fingers see, panned or not.
       previewText = textAt(shown.column, point.clientX, point.clientY);
       endPreview(shown);
@@ -391,7 +390,7 @@ export function useZoom(
       pinchTab = zoomTab(clientX, clientY);
       pinchBase = pinchTab ? contentZoom(pinchTab) : 1;
       commitPreview();
-      preview = pinchTab && startPreview(pinchTab, pinchBase, clientY);
+      preview = pinchTab && startPreview(pinchTab, pinchBase, clientX, clientY);
       return pinchTab !== null;
     };
     const pinchChange = (at: PinchAt) => {
@@ -448,7 +447,7 @@ export function useZoom(
       if (!preview) {
         const tab = zoomTab(e.clientX, e.clientY);
         const base = tab ? contentZoom(tab) : 1;
-        preview = tab && startPreview(tab, base, e.clientY);
+        preview = tab && startPreview(tab, base, e.clientX, e.clientY);
         if (!preview) return false;
         zoomRef.current = base;
       }
