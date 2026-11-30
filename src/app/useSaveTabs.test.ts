@@ -246,6 +246,35 @@ describe("autosaveTab", () => {
     expect(focusCancel).toEqual([true, false]);
   });
 
+  it("writes where the tab is now when the tree renames its file during the save", async () => {
+    const hook: { result?: ReturnType<typeof setup> } = {};
+    const moveTo = (path: string) =>
+      hook.result!.current.tabState.setTabs((tabs) =>
+        tabs.map((tab) => ({ ...tab, path })),
+      );
+    // The tree renames the file while the save stats it, and again while
+    // it asks whether to recreate it: the old names must not come back.
+    vi.mocked(fs.fileMtimeMs).mockImplementation(async (p) => {
+      if (p === "/notes/a.md") moveTo("/notes/b.md");
+      return p === "/notes/c.md" ? 1 : null;
+    });
+    vi.mocked(showConfirm).mockImplementation(async () => {
+      moveTo("/notes/c.md");
+      return true;
+    });
+    const result = (hook.result = setup(doc));
+    await act(async () => {
+      expect(await result.current.saveTab("a")).toBe(true);
+    });
+    expect(vi.mocked(fs.writeTextFile).mock.calls.map(([p]) => p)).toEqual([
+      "/notes/c.md",
+    ]);
+    expect(result.current.tabState.tabs[0]).toMatchObject({
+      path: "/notes/c.md",
+      savedContent: doc.content,
+    });
+  });
+
   it("reports a failed write as the save error", async () => {
     vi.mocked(fs.fileMtimeMs).mockResolvedValue(1);
     vi.mocked(fs.writeTextFile).mockRejectedValue("Permission denied");

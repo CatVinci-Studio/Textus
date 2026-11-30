@@ -194,58 +194,76 @@ export function useSaveToPath({
   // `auto`: the prompt starts on Cancel, since the user didn't ask to save.
   const saveToPath = useCallback(
     async (tabId: string, auto: boolean): Promise<SaveOutcome> => {
-      const tab = liveTabs().find((tb) => tb.id === tabId);
-      if (!tab?.path) return "skipped";
-      // Changed, moved or deleted on disk since it was read: ask before
-      // writing, so a file renamed elsewhere isn't recreated under its old name.
-      if (tab.diskMtime !== null) {
-        const current = await statMtime(tab.path);
-        if (current !== tab.diskMtime) {
-          if (current === null) {
-            const recreate = await showConfirm(t.fileGoneOnDiskMessage, {
-              title: t.fileGoneOnDiskTitle,
-              okLabel: t.fileGoneOnDiskRecreate,
-              cancelLabel: t.cancel,
-              focusCancel: auto,
-            });
-            if (!recreate) return "conflict";
-          } else {
-            // Overwrite it with this text, or take the other text instead.
-            const choice = await showChoice(t.fileChangedOnDiskMessage, {
-              title: t.fileChangedOnDiskTitle,
-              okLabel: t.fileChangedOnDiskOverwrite,
-              altLabel: t.fileChangedOnDiskReload,
-              cancelLabel: t.cancel,
-              focusCancel: auto,
-            });
-            if (choice === "alt") {
-              const disk = await readDocText(tab.path).catch(() => null);
-              const live = liveTabs().find((tb) => tb.id === tabId);
-              if (disk !== null && live)
-                takeDiskText(live, disk, current, liveTabs, updateTab);
+      const save = async (): Promise<SaveOutcome> => {
+        const tab = liveTabs().find((tb) => tb.id === tabId);
+        if (!tab?.path) return "skipped";
+        const path = tab.path;
+        // The tree renamed or moved the file while this waited (on the disk,
+        // a prompt, a plugin): writing `path` would bring the old name back
+        // beside the moved file and call the tab saved. Saved where the tab
+        // is now instead, checked there afresh.
+        const moved = () =>
+          liveTabs().find((tb) => tb.id === tabId)?.path !== path;
+        // Changed, moved or deleted on disk since it was read: ask before
+        // writing, so a file renamed elsewhere isn't recreated under its old name.
+        if (tab.diskMtime !== null) {
+          const current = await statMtime(path);
+          if (moved()) return save();
+          if (current !== tab.diskMtime) {
+            if (current === null) {
+              const recreate = await showConfirm(t.fileGoneOnDiskMessage, {
+                title: t.fileGoneOnDiskTitle,
+                okLabel: t.fileGoneOnDiskRecreate,
+                cancelLabel: t.cancel,
+                focusCancel: auto,
+              });
+              if (moved()) return save();
+              if (!recreate) return "conflict";
+            } else {
+              // Overwrite it with this text, or take the other text instead.
+              const choice = await showChoice(t.fileChangedOnDiskMessage, {
+                title: t.fileChangedOnDiskTitle,
+                okLabel: t.fileChangedOnDiskOverwrite,
+                altLabel: t.fileChangedOnDiskReload,
+                cancelLabel: t.cancel,
+                focusCancel: auto,
+              });
+              if (moved()) return save();
+              if (choice === "alt") {
+                const disk = await readDocText(path).catch(() => null);
+                const live = liveTabs().find((tb) => tb.id === tabId);
+                if (disk !== null && live)
+                  takeDiskText(live, disk, current, liveTabs, updateTab);
+              }
+              if (choice !== "ok") return "conflict";
             }
-            if (choice !== "ok") return "conflict";
           }
         }
-      }
-      // Changed by a plugin: what the editor now holds, as it writes files;
-      // with no rendered editor (source mode), the plugin's text, which the
-      // tab takes too.
-      const changed = await beforeSave(
-        tab.path,
-        tab.content,
-        auto ? "auto" : "manual",
-      );
-      const content =
-        changed === null
-          ? tab.content
-          : changed.inEditor
-            ? (liveTabs().find((tb) => tb.id === tabId)?.content ?? tab.content)
-            : changed.text;
-      if (changed && !changed.inEditor) updateTab(tabId, { content });
-      if (!(await writeOrReport(tab.path, content))) return "failed";
-      await commitSaved(tabId, tab.path, content, auto);
-      return "saved";
+        // Changed by a plugin: what the editor now holds, as it writes files;
+        // with no rendered editor (source mode), the plugin's text, which the
+        // tab takes too.
+        const changed = await beforeSave(
+          path,
+          tab.content,
+          auto ? "auto" : "manual",
+        );
+        if (moved()) return save();
+        const content =
+          changed === null
+            ? tab.content
+            : changed.inEditor
+              ? (liveTabs().find((tb) => tb.id === tabId)?.content ??
+                tab.content)
+              : changed.text;
+        if (changed && !changed.inEditor) updateTab(tabId, { content });
+        if (!(await writeOrReport(path, content))) return "failed";
+        // Moved while it wrote: what moved may be the file from before this
+        // write, so the tab isn't called saved until it is written there.
+        if (moved()) return save();
+        await commitSaved(tabId, path, content, auto);
+        return "saved";
+      };
+      return save();
     },
     [liveTabs, updateTab, t, writeOrReport, commitSaved],
   );
