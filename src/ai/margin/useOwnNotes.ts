@@ -14,6 +14,7 @@ import {
 import { holdNotes, newNoteId, notesChanged } from "./notes-by-path";
 import {
   locateOwnNote,
+  locateOwnNotes,
   parseOwnNotes,
   storedOwnNote,
   type StoredOwnNote,
@@ -83,8 +84,9 @@ export function useOwnNotes({
           const view = ctx.get(editorViewCtx);
           const current = reviewNotesKey.getState(view.state)?.notes ?? [];
           unplaced.current = [];
-          const placed = kept.flatMap((note) => {
-            const range = locateOwnNote(view.state.doc, note);
+          const ranges = locateOwnNotes(view.state.doc, kept);
+          const placed = kept.flatMap((note, i) => {
+            const range = ranges[i];
             if (!range) unplaced.current.push(note);
             return range
               ? [

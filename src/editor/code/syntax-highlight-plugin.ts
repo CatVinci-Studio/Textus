@@ -1,10 +1,15 @@
 import { $prose } from "@milkdown/kit/utils";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
-import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
+import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
 import { Decoration, type DecorationSet } from "@milkdown/kit/prose/view";
 import { createParser } from "prosemirror-highlight/refractor";
 import { refractor } from "refractor";
-import { decorateAll, redecorateChanged } from "../changed-ranges";
+import {
+  changedRanges,
+  decorateAll,
+  redrawBlocks,
+  touchedBlocks,
+} from "../changed-ranges";
 import { TOKEN_TYPES, tokenizeBlock } from "./code-grammar";
 import {
   addedLanguage,
@@ -55,11 +60,21 @@ interface Highlights {
   set: DecorationSet;
   /** addedLanguagesVersion() when the blocks were last all coloured. */
   version: number;
+  /** Where long blocks edited since they were coloured start: their colours
+   *  only moved with the text until the writer pauses. */
+  pending: number[];
 }
+
+/** A block this long (characters) is coloured again only after a pause in
+ *  typing: refractor reads it whole, which takes 20-40 ms for 85 KB. */
+export const LONG_BLOCK = 20_000;
+/** The pause, in ms. */
+export const COLOUR_AFTER = 400;
 
 const all = (doc: ProseNode): Highlights => ({
   version: addedLanguagesVersion(),
   set: decorateAll(doc, isCodeBlock, tokens),
+  pending: [],
 });
 
 /** Whether `doc` has a block refractor leaves to the added languages:
@@ -77,42 +92,97 @@ function hasAddedLanguageBlock(doc: ProseNode): boolean {
 }
 
 const key = new PluginKey<Highlights>("syntax-highlight");
+const LATER = "pending";
 
-/**
- * Code blocks' syntax colours. Not prosemirror-highlight's own plugin, which
- * retokenized every block on every edit; only touched blocks are redone here.
- */
-export const syntaxHighlightPlugin = $prose(
-  () =>
-    new Plugin<Highlights>({
-      key,
-      state: {
-        init: (_config, state) => all(state.doc),
-        apply: (tr, prev, _old, state) =>
-          tr.getMeta(key)
-            ? all(state.doc)
-            : tr.docChanged
-              ? {
-                  ...prev,
-                  set: redecorateChanged(prev.set, tr, isCodeBlock, tokens),
-                }
-              : prev,
+const isLong = (node: ProseNode | null | undefined) =>
+  !!node && isCodeBlock(node) && node.content.size > LONG_BLOCK;
+
+/** `prev` after an edit: short blocks it touched coloured again now, long
+ *  ones left to the pause, their tokens mapped with the text. */
+function edited(prev: Highlights, tr: Transaction): Highlights {
+  const doc = tr.doc;
+  const mapped = prev.pending.map((pos) => tr.mapping.map(pos));
+  const now: [number, number][] = [];
+  for (const [from, to] of touchedBlocks(doc, changedRanges(tr), isCodeBlock))
+    if (isLong(doc.nodeAt(from))) mapped.push(from);
+    else now.push([from, to]);
+  const pending = [...new Set(mapped)].filter((pos) => isLong(doc.nodeAt(pos)));
+  return {
+    ...prev,
+    set: redrawBlocks(
+      prev.set.map(tr.mapping, doc),
+      doc,
+      now,
+      isCodeBlock,
+      tokens,
+    ),
+    pending,
+  };
+}
+
+/** `prev` with the long blocks waiting coloured again. */
+function caughtUp(prev: Highlights, doc: ProseNode): Highlights {
+  const blocks = prev.pending.map((pos): [number, number] => [
+    pos,
+    pos + doc.nodeAt(pos)!.nodeSize,
+  ]);
+  return {
+    ...prev,
+    set: redrawBlocks(prev.set, doc, blocks, isCodeBlock, tokens),
+    pending: [],
+  };
+}
+
+/** The plugin itself, for tests; the editor uses syntaxHighlightPlugin.
+ *  Not prosemirror-highlight's own plugin, which retokenized every block on
+ *  every edit; only touched blocks are redone here. */
+export function highlightPlugin(): Plugin<Highlights> {
+  return new Plugin<Highlights>({
+    key,
+    state: {
+      init: (_config, state) => all(state.doc),
+      apply: (tr, prev, _old, state) => {
+        const meta = tr.getMeta(key) as true | typeof LATER | undefined;
+        if (meta === true) return all(state.doc);
+        const next = tr.docChanged ? edited(prev, tr) : prev;
+        return meta === LATER ? caughtUp(next, state.doc) : next;
       },
-      props: {
-        decorations: (state) => key.getState(state)?.set,
-      },
-      // A language added or gone, or its grammar read (maybe before this
-      // view was made): every block again, as the blocks haven't changed.
-      view: (view) => {
-        const refresh = () => {
-          if (view.isDestroyed) return;
-          if (key.getState(view.state)?.version === addedLanguagesVersion())
-            return;
-          if (!hasAddedLanguageBlock(view.state.doc)) return;
-          view.dispatch(view.state.tr.setMeta(key, true));
-        };
-        queueMicrotask(refresh);
-        return { destroy: onAddedLanguages(refresh) };
-      },
-    }),
-);
+    },
+    props: {
+      decorations: (state) => key.getState(state)?.set,
+    },
+    // A language added or gone, or its grammar read (maybe before this
+    // view was made): every block again, as the blocks haven't changed.
+    view: (view) => {
+      const refresh = () => {
+        if (view.isDestroyed) return;
+        if (key.getState(view.state)?.version === addedLanguagesVersion())
+          return;
+        if (!hasAddedLanguageBlock(view.state.doc)) return;
+        view.dispatch(view.state.tr.setMeta(key, true));
+      };
+      queueMicrotask(refresh);
+      const stop = onAddedLanguages(refresh);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      return {
+        update(_view, prevState) {
+          const pending = key.getState(view.state)?.pending;
+          // Each edit puts the colouring off again, until a pause.
+          if (!pending?.length || view.state.doc === prevState.doc) return;
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            if (!view.isDestroyed && key.getState(view.state)?.pending.length)
+              view.dispatch(view.state.tr.setMeta(key, LATER));
+          }, COLOUR_AFTER);
+        },
+        destroy() {
+          clearTimeout(timer);
+          stop();
+        },
+      };
+    },
+  });
+}
+
+/** Code blocks' syntax colours. */
+export const syntaxHighlightPlugin = $prose(() => highlightPlugin());
