@@ -172,8 +172,8 @@ export function putBack(scroller: HTMLElement, top: number, then?: () => void) {
 
 /** `scroller` kept at `top` on the next frame: a scroll the engine makes
  *  meanwhile (WebKit putting its own selection back as an editor takes
- *  the focus, a pane re-measured after a zoom) is taken back. */
-export function keepNextFrame(
+ *  the focus) is taken back. */
+function keepNextFrame(
   scroller: HTMLElement,
   top: number,
   then?: () => void,

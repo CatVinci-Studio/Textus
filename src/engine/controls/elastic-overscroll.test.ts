@@ -166,6 +166,21 @@ describe("the Mac's give at a document's end", () => {
     stop();
   });
 
+  it("leaves a zoom's wheel alone at the top, Cmd's as Ctrl's", () => {
+    const { scroller, content, stop } = page();
+    for (const key of [{ metaKey: true }, { ctrlKey: true }])
+      for (let i = 0; i < 5; i++) {
+        scroller.dispatchEvent(
+          new WheelEvent("wheel", { deltaY: -8, deltaMode: 0, ...key }),
+        );
+        vi.advanceTimersByTime(16);
+      }
+    // Stretched, the box would lose the zoom's hold on its text.
+    expect(content.style.translate).toBe("");
+    expect(scroller.hasAttribute("data-stretched")).toBe(false);
+    stop();
+  });
+
   it("bounces once when a swipe's momentum runs into the top", () => {
     const { scroller, content, springs, stop } = page();
     let top = 300;

@@ -9,16 +9,9 @@ import {
   pinchFromTouches,
 } from "../platform/capabilities";
 import { listenToTouchPinch, type PinchAt } from "./touch-pinch";
-import {
-  blockAt,
-  holdBlock,
-  holdText,
-  keepNextFrame,
-  textAt,
-  type HeldText,
-} from "../engine/controls/scroll-hold";
+import { putBack, textAt, type HeldText } from "../engine/controls/scroll-hold";
+import { holdRendered, holdSource, sourceMeasured } from "./zoom-hold";
 import { listenToThisWindow, unlistenAll } from "../platform/events";
-import type { EditorView } from "@codemirror/view";
 import { zoomPanesOf, type ZoomPane } from "../engine/zoom/zoom-panes";
 import { contentZoom } from "../engine/zoom/tab-zoom";
 import {
@@ -105,84 +98,6 @@ function zoomPane(
   );
 }
 
-/// Keeps the line at viewport y `line` in place: the character at `x` on
-/// it (or `held`, read off a pinch's preview), else the block under it
-/// keeps its share of its height. Scaling the offset alone drifts as text
-/// rewraps.
-function holdRendered(
-  scroller: HTMLElement,
-  content: Element,
-  x: number,
-  line: number,
-  prev: number,
-  next: number,
-  setZoomVar: () => void,
-  held = textAt(content, x, line),
-) {
-  if (held) {
-    holdText(scroller, held, setZoomVar);
-    return;
-  }
-  const blocks = content.querySelector(".ProseMirror");
-  const block = blocks && blockAt(blocks, line);
-  if (block) {
-    holdBlock(scroller, block, line, setZoomVar);
-    return;
-  }
-  // Below the last block: the column's padding is outside the zoomed node,
-  // so only the distance INTO the content scales.
-  const top = scroller.getBoundingClientRect().top;
-  const anchor = line - top;
-  const contentTop = () =>
-    content.getBoundingClientRect().top - top + scroller.scrollTop;
-  const before = contentTop();
-  const into = Math.max(0, scroller.scrollTop + anchor - before);
-  setZoomVar();
-  scroller.scrollTop = contentTop() + (into * next) / prev - anchor;
-}
-
-/// The same for the source editor's scroller, whose text grows by its font
-/// size (the pane isn't zoomed). CodeMirror keeps a line of its own still
-/// while heights change and only knows the new ones once it measures, so
-/// the line under the pointer is handed to it to put back.
-function holdSource(
-  source: HTMLElement,
-  cm: EditorView,
-  line: number,
-  prev: number,
-  next: number,
-  setZoomVar: () => void,
-) {
-  // Steps that come before CodeMirror has measured keep the first one's
-  // anchor: until then its heights are the old zoom's.
-  let held = heldSource.get(source);
-  if (!held) {
-    const block = cm.lineBlockAtHeight(line - cm.documentTop);
-    held = {
-      pos: block.from,
-      into: line - cm.documentTop - block.top,
-      line,
-      zoom: prev,
-    };
-    heldSource.set(source, held);
-    cm.requestMeasure({
-      read: () => null,
-      write: () => heldSource.delete(source),
-    });
-  }
-  setZoomVar();
-  const scroll = (cm.constructor as typeof EditorView).scrollIntoView;
-  cm.dispatch({
-    effects: scroll(held.pos, {
-      y: "start",
-      yMargin:
-        held.line -
-        source.getBoundingClientRect().top -
-        (held.into * next) / held.zoom,
-    }),
-  });
-}
-
 /** A phone's WebKit places its own caret only as the selection changes:
  *  the text zoomed and scrolled under it, the caret stayed where the text
  *  was. The same selection set again has it placed anew. */
@@ -209,12 +124,6 @@ export function caretAgain(tab: HTMLElement) {
     focusOffset!,
   );
 }
-
-/** A source pane's anchor while a zoom waits for CodeMirror's measure. */
-const heldSource = new WeakMap<
-  HTMLElement,
-  { pos: number; into: number; line: number; zoom: number }
->();
 
 /**
  * Applies `initialZoom` on mount and owns every zoom input for this window.
@@ -251,6 +160,8 @@ export function useZoom(
 
     // The character a pinch's preview showed at its line, held as it lands.
     let previewText: HeldText | null = null;
+    // The latest zoom step in split view, the one whose place the panes keep.
+    let followStep = 0;
 
     const apply = () => {
       const tab = target;
@@ -297,17 +208,39 @@ export function useZoom(
       // Split panes sync on scroll, and the held pane may not have moved:
       // let the other follow it.
       if (!pane.scroller.closest(".split-view")) return;
-      const held = pane.scroller.scrollTop;
-      pane.scroller.dispatchEvent(new Event("scroll"));
-      // The follower writes back through the same handler when its own
-      // reflow moves it - CodeMirror re-measures after a resize and shifts
-      // its scrollTop, so the position the sync expects is not the one it
-      // finds and the pane under the pointer gets pulled with it. One frame
-      // later, put that pane back where the step left it and let the other
-      // follow again.
-      keepNextFrame(pane.scroller, held, () =>
-        pane.scroller.dispatchEvent(new Event("scroll")),
-      );
+      const step = ++followStep;
+      let waited = 0;
+      const follow = () => {
+        // A later step follows instead: this one's position is stale.
+        if (step !== followStep || !pane.scroller.isConnected) return;
+        // A source pane reaches its held line only in CodeMirror's measure,
+        // a frame or so on: read before it, the step's own put-back below
+        // took the pane back to where it was before the zoom.
+        // A pane hidden meanwhile is never measured: a few frames at most.
+        if (
+          pane.kind === "source" &&
+          !sourceMeasured(pane.scroller) &&
+          ++waited < 10
+        ) {
+          requestAnimationFrame(follow);
+          return;
+        }
+        const held = pane.scroller.scrollTop;
+        pane.scroller.dispatchEvent(new Event("scroll"));
+        // The follower writes back through the same handler when its own
+        // reflow moves it - CodeMirror re-measures after a resize and shifts
+        // its scrollTop, so the position the sync expects is not the one it
+        // finds and the pane under the pointer gets pulled with it. One
+        // frame later, put that pane back where the step left it and let
+        // the other follow again.
+        requestAnimationFrame(() => {
+          if (step === followStep)
+            putBack(pane.scroller, held, () =>
+              pane.scroller.dispatchEvent(new Event("scroll")),
+            );
+        });
+      };
+      follow();
     };
 
     const applyFrame = () => {
@@ -315,10 +248,18 @@ export function useZoom(
       apply();
     };
 
+    // A pinch drawn as a preview (zoom-preview.ts) until it ends: then the
+    // real zoom, at once, holding the line the preview held.
+    let preview: ZoomPreview | null = null;
+    let pinchRest: ReturnType<typeof setTimeout> | undefined;
+
     // Saves a pending zoom, from the timer or when the window closes: the
     // zoom new tabs start at. Tabs on the old default keep it.
     const persistNow = () => {
-      if (persistTimer === undefined) return;
+      // Mid-pinch the zoom is a half-way one, drawn over the old layout:
+      // set on the window, it would be laid out under the drawn scale. The
+      // pinch's landing asks for the save again.
+      if (persistTimer === undefined || preview) return;
       clearTimeout(persistTimer);
       persistTimer = undefined;
       // Each on its own: the tabs on the old default keep it. Together, the
@@ -338,6 +279,9 @@ export function useZoom(
       point: { clientX: number; clientY: number } | null = null,
       tab = zoomTab(point?.clientX ?? null, point?.clientY ?? null),
     ): boolean => {
+      // A pinch still drawn lands first: any other zoom would be laid out
+      // under its scale and take over the zoom it was to land at.
+      commitPreview();
       // Not a document (the start page, Settings, a conversation): no zoom.
       if (!tab) return false;
       // Steps that come before the next frame build on each other.
@@ -353,10 +297,6 @@ export function useZoom(
       return true;
     };
 
-    // A pinch drawn as a preview (zoom-preview.ts) until it ends: then the
-    // real zoom, at once, holding the line the preview held.
-    let preview: ZoomPreview | null = null;
-    let pinchRest: ReturnType<typeof setTimeout> | undefined;
     const commitPreview = () => {
       const shown = preview;
       if (!shown) return;
@@ -434,12 +374,26 @@ export function useZoom(
         lastScroll = e.timeStamp;
         return;
       }
-      const pinch = e.ctrlKey && !Number.isInteger(e.deltaY);
+      // Mid-pinch, a step that happens to be whole is still the pinch's.
+      const pinch =
+        e.ctrlKey && (!Number.isInteger(e.deltaY) || preview !== null);
       if (!pinch && e.timeStamp - lastScroll < SCROLL_GESTURE_MS) return;
       if (pinch && pinchPreview(e)) return;
       // A pinch moves in small steps: snapped, each would fall back.
-      if (setZoom((z) => z * Math.exp(-e.deltaY * 0.0015), !pinch, e))
-        e.preventDefault();
+      if (!setZoom((z) => z * Math.exp(-e.deltaY * 0.0015), !pinch, e)) return;
+      e.preventDefault();
+      if (pinch) settleWhenStill(e, target);
+    };
+
+    // A pinch with no preview (Source, split view) zooms live, unsnapped:
+    // once it rests, it lands snapped, as a gesture's end has it.
+    const settleWhenStill = (at: WheelEvent, tab: HTMLElement | null) => {
+      const point = { clientX: at.clientX, clientY: at.clientY };
+      clearTimeout(pinchRest);
+      pinchRest = setTimeout(
+        () => setZoom((z) => z, true, point, tab),
+        PINCH_REST_MS,
+      );
     };
 
     // Chromium's pinch, as a preview until it rests.
@@ -462,6 +416,9 @@ export function useZoom(
     window.addEventListener("gesturechange", onGestureChange);
     window.addEventListener("gestureend", onGestureEnd);
     window.addEventListener("wheel", onWheel, { passive: false });
+    // A pinch whose end the window never hears (it lost the focus) lands
+    // as it is, rather than staying drawn over the old layout.
+    window.addEventListener("blur", commitPreview);
 
     const unlistenMenu = unlistenAll(
       listenToThisWindow("menu-zoom-in", () => setZoom((z) => z * MENU_STEP)),
@@ -474,6 +431,7 @@ export function useZoom(
       window.removeEventListener("gesturechange", onGestureChange);
       window.removeEventListener("gestureend", onGestureEnd);
       window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("blur", commitPreview);
       unlistenTouchPinch();
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(pinchRest);
