@@ -81,37 +81,51 @@ function positionsIn(
   return { from, to };
 }
 
+type Found = { from: number; to: number; score: number };
+
 /** Where a kept note is in `doc` now: its words where the text before them
  *  matches most, else their first occurrence; null when absent. */
 export function locateOwnNote(
   doc: ProseNode,
   note: StoredOwnNote,
 ): { from: number; to: number } | null {
-  let best: { from: number; to: number; score: number } | null = null;
+  return locateOwnNotes(doc, [note])[0];
+}
+
+/** locateOwnNote for each of `notes`, in one walk over the document: a
+ *  file's notes are placed together when it opens. */
+export function locateOwnNotes(
+  doc: ProseNode,
+  notes: readonly StoredOwnNote[],
+): ({ from: number; to: number } | null)[] {
+  const best: (Found | null)[] = notes.map(() => null);
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
     const text = node.textBetween(0, node.content.size, "\n", "\n");
-    for (
-      let at = text.indexOf(note.anchor);
-      at !== -1;
-      at = text.indexOf(note.anchor, at + 1)
-    ) {
-      const before = text.slice(Math.max(0, at - note.before.length), at);
-      let score = 0;
-      while (
-        score < before.length &&
-        before[before.length - 1 - score] ===
-          note.before[note.before.length - 1 - score]
-      )
-        score++;
-      if (!best || score > best.score)
-        best = {
-          ...positionsIn(node, pos + 1, at, at + note.anchor.length),
-          score,
-        };
-    }
+    notes.forEach((note, i) => {
+      for (
+        let at = text.indexOf(note.anchor);
+        at !== -1;
+        at = text.indexOf(note.anchor, at + 1)
+      ) {
+        const before = text.slice(Math.max(0, at - note.before.length), at);
+        let score = 0;
+        while (
+          score < before.length &&
+          before[before.length - 1 - score] ===
+            note.before[note.before.length - 1 - score]
+        )
+          score++;
+        if (!best[i] || score > best[i].score)
+          best[i] = {
+            ...positionsIn(node, pos + 1, at, at + note.anchor.length),
+            score,
+          };
+      }
+    });
     return false;
   });
-  const found = best as { from: number; to: number; score: number } | null;
-  return found ? { from: found.from, to: found.to } : null;
+  return best.map((found) =>
+    found ? { from: found.from, to: found.to } : null,
+  );
 }
