@@ -216,6 +216,28 @@ fn a_move_renames_and_never_goes_over_what_is_there() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A move to another disk whose original can't go to the Trash (tests have
+/// none, like a share) says so as `noTrash`, not the system's "Cross-device
+/// link"; the copy is taken back. Runs where the temp folder and the build
+/// folder are on two disks.
+#[cfg(unix)]
+#[test]
+fn a_move_across_disks_with_no_trash_says_so() {
+    use std::os::unix::fs::MetadataExt;
+    let here = scratch_dir("cross-from");
+    let there = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+    let dev = |p: &Path| std::fs::metadata(p).unwrap().dev();
+    if dev(&here) != dev(&there) {
+        let from = here.join("a.md");
+        std::fs::write(&from, "a").unwrap();
+        let to = there.join(format!("textus-cross-{}.md", std::process::id()));
+        let why = move_entry(&from, &to).unwrap_err().to_string();
+        assert!(crate::errors::is(&why, "noTrash"), "{why}");
+        assert!(from.exists() && !to.exists());
+    }
+    let _ = std::fs::remove_dir_all(&here);
+}
+
 #[cfg(unix)]
 #[test]
 fn a_copy_across_disks_keeps_links_as_links() {

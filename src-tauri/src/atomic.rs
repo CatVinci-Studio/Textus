@@ -372,11 +372,13 @@ pub(crate) fn move_entry(from: &std::path::Path, to: &std::path::Path) -> std::i
         return Err(error);
     }
     copy_whole(from, to)?;
-    if try_trash(from) {
+    let Err(why) = try_trash(from) else {
         return Ok(());
-    }
+    };
     take_back(to);
-    Err(error)
+    // Why the original couldn't go (a share with no Trash: `noTrash`), not
+    // the rename's "Cross-device link", which says nothing to the user.
+    Err(std::io::Error::other(why))
 }
 
 /// `from` copied to `to` as it is: a folder with all inside, a link as a link.
@@ -425,15 +427,15 @@ fn take_back(copy: &std::path::Path) {
     };
 }
 
-/// Whether `path` went to the Trash; false where there is none (and in
+/// `path` to the Trash, or why not: `noTrash` where there is none (and in
 /// tests, whose files aren't the user's).
-pub(crate) fn try_trash(path: &std::path::Path) -> bool {
+pub(crate) fn try_trash(path: &std::path::Path) -> Result<(), String> {
     #[cfg(all(desktop, not(test)))]
-    return trash::delete(path).is_ok();
+    return crate::commands::trash_place::trash_one(path).map(drop);
     #[cfg(any(not(desktop), test))]
     {
         let _ = path;
-        false
+        Err(crate::errors::error("noTrash"))
     }
 }
 
@@ -480,8 +482,9 @@ pub(crate) fn user_file_to_trash(
     shown: Option<&std::path::Path>,
 ) -> Result<(), String> {
     may_trash(path, shown)?;
+    // The tree's way, so a drive with no Trash says `noTrash` here too.
     #[cfg(desktop)]
-    return trash::delete(path).map_err(|e| e.to_string());
+    return crate::commands::trash_place::trash_one(path).map(drop);
     #[cfg(not(desktop))]
     Err(crate::errors::error("noTrash"))
 }

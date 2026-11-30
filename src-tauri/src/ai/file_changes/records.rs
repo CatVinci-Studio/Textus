@@ -91,7 +91,7 @@ pub(super) fn set(record: &Path, change: &mut FileChange, on: bool) -> Result<()
         // back; set aside in the record where there is none.
         (false, None) => {
             // Tests' files, and a phone's, go aside in the record.
-            if !crate::atomic::try_trash(file) {
+            if crate::atomic::try_trash(file).is_err() {
                 crate::atomic::move_or_copy(file, &record.join(format!("{}.removed", change.id)))
                     .map_err(|e| e.to_string())?
             }

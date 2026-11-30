@@ -7,6 +7,7 @@ import {
 } from "../registry/open-documents";
 import {
   stampOf,
+  trashOrDeleteRefused,
   undoStep,
   type FileStep,
   type MadeEntry,
@@ -290,5 +291,58 @@ describe("undoing and redoing the tree's moves, renames and deletes", () => {
     );
     expect(did).toEqual(["move /n/a.md /x/b.md", "back bin:1 /n/b.md"]);
     expect(result.done).toBe(true);
+  });
+});
+
+describe("trashOrDeleteRefused", () => {
+  const rows = ["/smb/a.md", "/local/b.md", "/smb/c.md", "/local/d.md"].map(
+    (path) => ({ path, isDir: false }),
+  );
+  const noTrash = "There is no Trash here to move files to. [noTrash]";
+
+  it("deletes for good only the rows a drive with no Trash refused, once asked", async () => {
+    const calls: { paths: readonly string[]; forGood: boolean }[] = [];
+    let asked = 0;
+    const result = await trashOrDeleteRefused(
+      rows,
+      async (paths, forGood) => {
+        calls.push({ paths, forGood });
+        const places: (string | null)[] = [];
+        for (const path of paths) {
+          if (forGood) places.push(null);
+          else if (path.startsWith("/smb/")) return { places, error: noTrash };
+          else places.push(`trash:${path}`);
+        }
+        return { places, error: null };
+      },
+      async () => {
+        asked++;
+        return true;
+      },
+    );
+    expect(asked).toBe(1);
+    expect(calls.filter((c) => c.forGood).map((c) => c.paths)).toEqual([
+      ["/smb/a.md"],
+      ["/smb/c.md"],
+    ]);
+    // What went to the Trash can still come back.
+    expect(result.trashed.map((e) => e.path)).toEqual([
+      "/local/b.md",
+      "/local/d.md",
+    ]);
+    expect(result.failed).toBeNull();
+  });
+
+  it("deletes nothing when the user says no", async () => {
+    const result = await trashOrDeleteRefused(
+      rows,
+      async (_paths, forGood) => {
+        if (forGood) throw new Error("deleted");
+        return { places: [], error: noTrash };
+      },
+      async () => false,
+    );
+    expect(result.trashed).toEqual([]);
+    expect(result.failed).toBeNull();
   });
 });
