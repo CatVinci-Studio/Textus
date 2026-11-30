@@ -253,7 +253,9 @@ export interface LinkToOptions {
 }
 
 /** How a link from `from` names `to` (both from the root): the name alone
- *  when it finds `to` and no other file has it, else the path. */
+ *  when it finds `to` and no other file has it, else the path. Rust's
+ *  `wiki_embed` (conventions) writes a pasted picture's `![[name]]` by the
+ *  same rule: for a picture, a name no other file has always leads back. */
 function namedAs(
   index: NoteIndex,
   to: string,
