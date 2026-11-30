@@ -181,6 +181,36 @@ describe("the search follows edits", () => {
     }
   });
 
+  it("matches a fresh search after an edit changing hundreds of matches, and its undo", () => {
+    let state = searched(
+      EditorState.create({
+        doc: nested.node(
+          "doc",
+          null,
+          Array.from({ length: 200 }, () => p("cat a cat b cat")),
+        ),
+        plugins: [findReplace()],
+      }),
+      "cat",
+    );
+    const original = state.doc;
+    // Every match replaced, last first, in one transaction; then put back.
+    const matches = findReplaceKey.getState(state)!.matches;
+    const tr = state.tr;
+    for (const m of [...matches].reverse()) tr.insertText("dog", m.from, m.to);
+    state = state.apply(tr);
+    expect(fresh(state).matches).toHaveLength(0);
+    expect(findReplaceKey.getState(state)!.matches).toEqual([]);
+    expect(shown(state)).toEqual([]);
+    state = state.apply(
+      state.tr.replaceWith(0, state.doc.content.size, original.content),
+    );
+    const now = fresh(state);
+    expect(now.matches).toHaveLength(600);
+    expect(findReplaceKey.getState(state)!.matches).toEqual(now.matches);
+    expect(shown(state)).toEqual(now.shown);
+  });
+
   it("keeps the highlights of the blocks an edit didn't touch", () => {
     let state = searched(start(), "cat");
     // The last block's: the current match is the first, drawn anew.

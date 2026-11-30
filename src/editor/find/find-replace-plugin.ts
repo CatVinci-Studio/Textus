@@ -74,6 +74,9 @@ const drawn = (match: FindReplaceMatch, active = false) =>
     class: active ? "find-match find-match-active" : "find-match",
   });
 
+/** When an edit changes more highlights than this, all are drawn anew. */
+const MANY_CHANGED = 500;
+
 /** Where a position's textblock starts (or ends): matches never cross one,
  *  so an edit is searched again a whole textblock at a time. */
 const blockEdge = (doc: ProseNode, pos: number, end: boolean) => {
@@ -112,9 +115,23 @@ function followEdit(
       .filter((m) => m.from >= toBefore)
       .map((m) => ({ ...m, from: m.from + shift, to: m.to + shift })),
   ];
+  // Adding to a set and taking from it look for each highlight's block
+  // among all the blocks: a Replace All taking 35,000 away, or its undo
+  // bringing them back, cost a quarter to half a second that way, against
+  // a few milliseconds built whole.
+  const stale = prev.plain.find(from, toBefore);
+  if (found.length + stale.length > MANY_CHANGED)
+    return {
+      matches,
+      error: false,
+      plain: DecorationSet.create(
+        doc,
+        matches.map((m) => drawn(m)),
+      ),
+    };
   const moved = new Mapping([new StepMap([from, toBefore - from, to - from])]);
   const plain = prev.plain
-    .remove(prev.plain.find(from, toBefore))
+    .remove(stale)
     .map(moved, doc)
     .add(
       doc,

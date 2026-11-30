@@ -146,8 +146,11 @@ function TextMatches({
   const groups = useMemo(() => {
     const byPath = new Map<string, TextHit[]>();
     if (state.kind === "ready")
-      for (const hit of state.hits)
-        byPath.set(hit.path, [...(byPath.get(hit.path) ?? []), hit]);
+      for (const hit of state.hits) {
+        const group = byPath.get(hit.path);
+        if (group) group.push(hit);
+        else byPath.set(hit.path, [hit]);
+      }
     return [...byPath.values()];
   }, [state]);
   // Marked with what they were found for, not what is typed since.

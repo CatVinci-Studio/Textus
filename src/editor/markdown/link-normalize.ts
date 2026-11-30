@@ -11,6 +11,7 @@ import {
 } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import { changedRanges } from "../changed-ranges";
+import { nodesBetween } from "../top-level-blocks";
 import { cursorTouches } from "../marks/enclosure-runs";
 import { definedLabels, definitionsIn } from "./link-reveal";
 import { LINK } from "./link-source";
@@ -153,7 +154,7 @@ function tracked(
   }
   if (tr.docChanged && !tr.getMeta(key))
     for (const [from, to] of changedRanges(tr))
-      tr.doc.nodesBetween(from, to, (node, pos) => {
+      nodesBetween(tr.doc, from, to, (node, pos) => {
         if (node.type.name === LINK) found.add(pos);
         return node.isBlock || node.type.name === LINK;
       });

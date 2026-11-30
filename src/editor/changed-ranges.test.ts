@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { Schema, type Node as ProseNode } from "@milkdown/kit/prose/model";
-import { EditorState } from "@milkdown/kit/prose/state";
+import { EditorState, type Transaction } from "@milkdown/kit/prose/state";
+import { AttrStep } from "@milkdown/kit/prose/transform";
 import { Decoration, type DecorationSet } from "@milkdown/kit/prose/view";
 import {
+  changedRanges,
   changedRangesOf,
   decorateAll,
+  touchedBlocks,
   redecorateChanged,
   touchesNode,
 } from "./changed-ranges";
@@ -160,6 +163,31 @@ describe("touchesNode", () => {
   });
 });
 
+describe("touchesNode, a change of many steps", () => {
+  // A code block, then paragraphs; each replacement one letter, last first.
+  const doc = schema.node("doc", null, [
+    schema.node("code_block", null, [schema.text("a\nb")]),
+    ...Array.from({ length: 30 }, () =>
+      schema.node("paragraph", null, [schema.text("abcdefgh")]),
+    ),
+  ]);
+  const replaceAll = (stop: number) => {
+    const tr = EditorState.create({ doc }).tr;
+    for (let at = doc.content.size - 2; at > stop; at -= 3)
+      tr.insertText("xy", at, at + 1);
+    return tr;
+  };
+
+  it("tells replacements away from a code block from ones reaching it", () => {
+    const far = replaceAll(40);
+    expect(far.steps.length).toBeGreaterThan(64);
+    expect(touchesNode(far, isCode)).toBe(false);
+    const reaching = replaceAll(0);
+    reaching.delete(1, 2);
+    expect(touchesNode(reaching, isCode)).toBe(true);
+  });
+});
+
 describe("changedRangesOf", () => {
   it("maps each transaction's writes into the last document, only those asked", () => {
     const { state } = start();
@@ -171,5 +199,112 @@ describe("changedRangesOf", () => {
       [1, 2],
     ]);
     expect(changedRangesOf([first, second], [first])).toEqual([[1, 4]]);
+  });
+});
+
+describe("changedRanges", () => {
+  // Each step's ranges mapped through every step after it, one by one: what
+  // the fast paths have to give.
+  const reference = (tr: Transaction) => {
+    const ranges: [number, number][] = [];
+    tr.mapping.maps.forEach((map, i) => {
+      const after = tr.mapping.slice(i + 1);
+      map.forEach((_a, _b, newStart, newEnd) =>
+        ranges.push([after.map(newStart, -1), after.map(newEnd, 1)]),
+      );
+      const step = tr.steps[i];
+      if (step instanceof AttrStep)
+        ranges.push([after.map(step.pos, 1), after.map(step.pos + 1, -1)]);
+    });
+    return ranges;
+  };
+  const line = "abcdefghijklmnopqrstuvwxyz";
+
+  it("gives what mapping step by step gives, in any order of edits", () => {
+    let seed = 11;
+    const random = (n: number) => {
+      seed = (seed * 16807) % 2147483647;
+      return seed % n;
+    };
+    const doc = schema.node(
+      "doc",
+      null,
+      [0, 1, 2, 3].map(() => schema.node("paragraph", null, schema.text(line))),
+    );
+    const state = EditorState.create({ doc });
+    // Replacements, deletions and insertions (the side matters there),
+    // written forward, last first, side by side, or anywhere.
+    const orders = ["forward", "backward", "anywhere"] as const;
+    for (let round = 0; round < 300; round++) {
+      const order = orders[round % 3];
+      const tr = state.tr;
+      let at = order === "backward" ? tr.doc.content.size - 1 : 1;
+      for (let k = 2 + random(30); k > 0; k--) {
+        const size = tr.doc.content.size;
+        const pos =
+          order === "anywhere" ? 1 + random(size - 1) : Math.max(1, at);
+        if (pos >= size) break;
+        const $pos = tr.doc.resolve(pos);
+        const end = Math.min($pos.end(), pos + random(3));
+        const text = ["", "x", "yz"][random(3)];
+        if (text) tr.insertText(text, pos, end);
+        else if (end > pos) tr.delete(pos, end);
+        else continue;
+        const gap = random(3);
+        at =
+          order === "backward"
+            ? pos - 1 - gap
+            : pos + text.length + gap + (random(2) ? 0 : 1);
+      }
+      expect(changedRanges(tr)).toEqual(reference(tr));
+    }
+  });
+
+  it("maps an attribute step's node, and steps around it", () => {
+    const { state } = start();
+    const codeAt = state.doc.child(0).nodeSize;
+    const tr = state.tr
+      .insertText("zz", codeAt + 2)
+      .setNodeAttribute(codeAt, "language", "x")
+      .insertText("q", 1);
+    expect(changedRanges(tr)).toEqual(reference(tr));
+  });
+});
+
+describe("touchedBlocks", () => {
+  it("gives the blocks a walk over each range meets, edges and all", () => {
+    const { state } = start();
+    const doc = state.doc;
+    const size = doc.content.size;
+    const walked = (ranges: [number, number][]) => {
+      const blocks = new Map<number, number>();
+      for (const [from, to] of ranges)
+        doc.nodesBetween(
+          Math.max(0, Math.min(from, to) - 1),
+          Math.min(size, Math.max(from, to) + 1),
+          (node, pos) => {
+            blocks.set(pos, pos + node.nodeSize);
+            return false;
+          },
+        );
+      return [...blocks].sort((a, b) => a[0] - b[0]);
+    };
+    for (let from = 0; from <= size; from++)
+      for (let to = 0; to <= size; to++)
+        expect(touchedBlocks(doc, [[from, to]])).toEqual(walked([[from, to]]));
+    expect(touchedBlocks(doc, [])).toEqual([]);
+    expect(
+      touchedBlocks(doc, [
+        [size, size],
+        [0, 1],
+        [6, 6],
+      ]),
+    ).toEqual(
+      walked([
+        [size, size],
+        [0, 1],
+        [6, 6],
+      ]),
+    );
   });
 });
