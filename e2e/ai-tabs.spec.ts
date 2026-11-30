@@ -263,6 +263,15 @@ test("Zen shows the tab in use alone, and the split comes back after", async ({
   await emit(page, "menu-toggle-zen-mode");
   await expect(islands(page)).toHaveCount(1);
   await expect(page.locator(".ai-tab:visible")).toHaveCount(0);
+  // The format bar is the sheet's top, as with tabs: no second window
+  // bar's height of blank paper over it.
+  const bar = page.locator(".format-bar:visible").first();
+  const pane = page.locator('.split-pane[data-active-tab="true"]');
+  await expect
+    .poll(
+      async () => (await bar.boundingBox())!.y - (await pane.boundingBox())!.y,
+    )
+    .toBeLessThan(2);
   await emit(page, "menu-toggle-zen-mode");
   await expect(islands(page)).toHaveCount(2);
 });

@@ -94,16 +94,6 @@
   color: var(--ui-text);
 }
 
-/* With no row of tabs the sheet reaches up under the window bar: the bar
-   sits below it. */
-.app-shell:not([data-tabs="bar"]) .split-pane > .format-bar {
-  top: var(--window-bar-height);
-  border-radius: 0;
-}
-.app-shell:not([data-tabs="bar"]) .split-pane:has(> .format-bar) {
-  --format-bar-top: calc(var(--window-bar-height) + var(--format-bar-height));
-}
-
 /* Below the bar the page needn't clear the window bar a second time. */
 .main-pane
   .split-pane:has(> .format-bar)
@@ -139,12 +129,6 @@
   left: auto;
   border-left: 1px solid var(--ui-border);
   border-radius: 0 var(--island-radius) var(--island-radius) 0;
-}
-.app-shell:not([data-tabs="bar"]) .split-pane > .format-bar[data-side="left"] {
-  border-radius: 0 0 0 var(--island-radius);
-}
-.app-shell:not([data-tabs="bar"]) .split-pane > .format-bar[data-side="right"] {
-  border-radius: 0 0 var(--island-radius) 0;
 }
 
 /* The page's readouts (DocumentCorner) keep clear of a bar on the right. */
