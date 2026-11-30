@@ -56,3 +56,25 @@ describe("a change to a file not open, as revisions", () => {
     expect(placesChanged(many("a"), many("b"))).toBe(1);
   });
 });
+
+describe("blockHunks on a long document", () => {
+  it("diffs a single edit block by block however long the document", () => {
+    const base = Array.from({ length: 5000 }, (_, i) => `Block ${i}.`);
+    const now = base.map((b, i) => (i === 2500 ? "Changed." : b));
+    expect(blockHunks(base, now)).toEqual([
+      { from: 2500, to: 2501, baseFrom: 2500, baseTo: 2501 },
+    ]);
+  });
+
+  it("anchored, finds each of edits far apart, and repeated blocks between", () => {
+    const base = Array.from({ length: 5000 }, (_, i) => `Block ${i}.`);
+    const now = base.map((b, i) => (i === 10 ? "Changed." : b));
+    now.splice(4000, 0, "Added.");
+    // Blocks that repeat are no anchors, but the gaps around them diff.
+    base[3000] = base[3001] = now[3000] = now[3001] = "---";
+    expect(blockHunks(base, now, { anchored: true })).toEqual([
+      { from: 10, to: 11, baseFrom: 10, baseTo: 11 },
+      { from: 4000, to: 4001, baseFrom: 4000, baseTo: 4000 },
+    ]);
+  });
+});
