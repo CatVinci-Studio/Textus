@@ -409,3 +409,35 @@ test("a trackpad's pinch over text as wide as the pane lands where the pinch dre
   // Chromium rounds a zoomed letter's box to whole pixels: within one.
   expect(Math.abs(edges.landedTall - edges.tall)).toBeLessThan(0.9);
 });
+
+test("in split view, a zoom over the source keeps the line under the pointer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await openApp(page, { settings: { menuBarShown: false } });
+  await page.locator(".ProseMirror:visible").click();
+  await pasteMarkdown(
+    page,
+    Array.from({ length: 300 }, (_, i) => `Line ${i}`).join("\n"),
+  );
+  await emit(page, "menu-toggle-split-view");
+  const scroller = page.locator(".split-source .cm-scroller");
+  await expect(scroller).toBeVisible();
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight / 3));
+  const box = (await scroller.boundingBox())!;
+  const x = box.x + 60;
+  const y = box.y + box.height * 0.7;
+  const lineAt = () =>
+    page.evaluate(
+      ({ x, y }) =>
+        document.elementFromPoint(x, y)?.closest(".cm-line")?.textContent,
+      { x, y },
+    );
+  await expect.poll(lineAt).toMatch(/^Line \d+/);
+  const before = await lineAt();
+  // CodeMirror scrolls its pane to the held line in its own next measure:
+  // the split's follow must not put back where the pane was before it.
+  await zoomIn(page, x, y);
+  expect(await zoomOf(page, 0)).toBeGreaterThan(1.1);
+  expect(await lineAt()).toBe(before);
+});

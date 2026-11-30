@@ -15,6 +15,10 @@ const heldSource = new WeakMap<
   { pos: number; into: number; line: number; zoom: number }
 >();
 
+/** Whether CodeMirror has measured since a zoom step, and so scrolled
+ *  `source` to the line the step held. */
+export const sourceMeasured = (source: HTMLElement) => !heldSource.has(source);
+
 /// Keeps the line at viewport y `line` in place: the character at `x` on
 /// it (or `held`, read off a pinch's preview), else the block under it
 /// keeps its share of its height. Scaling the offset alone drifts as text

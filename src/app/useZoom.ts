@@ -9,12 +9,8 @@ import {
   pinchFromTouches,
 } from "../platform/capabilities";
 import { listenToTouchPinch, type PinchAt } from "./touch-pinch";
-import {
-  keepNextFrame,
-  textAt,
-  type HeldText,
-} from "../engine/controls/scroll-hold";
-import { holdRendered, holdSource } from "./zoom-hold";
+import { putBack, textAt, type HeldText } from "../engine/controls/scroll-hold";
+import { holdRendered, holdSource, sourceMeasured } from "./zoom-hold";
 import { listenToThisWindow, unlistenAll } from "../platform/events";
 import { zoomPanesOf, type ZoomPane } from "../engine/zoom/zoom-panes";
 import { contentZoom } from "../engine/zoom/tab-zoom";
@@ -164,6 +160,8 @@ export function useZoom(
 
     // The character a pinch's preview showed at its line, held as it lands.
     let previewText: HeldText | null = null;
+    // The latest zoom step in split view, the one whose place the panes keep.
+    let followStep = 0;
 
     const apply = () => {
       const tab = target;
@@ -210,17 +208,33 @@ export function useZoom(
       // Split panes sync on scroll, and the held pane may not have moved:
       // let the other follow it.
       if (!pane.scroller.closest(".split-view")) return;
-      const held = pane.scroller.scrollTop;
-      pane.scroller.dispatchEvent(new Event("scroll"));
-      // The follower writes back through the same handler when its own
-      // reflow moves it - CodeMirror re-measures after a resize and shifts
-      // its scrollTop, so the position the sync expects is not the one it
-      // finds and the pane under the pointer gets pulled with it. One frame
-      // later, put that pane back where the step left it and let the other
-      // follow again.
-      keepNextFrame(pane.scroller, held, () =>
-        pane.scroller.dispatchEvent(new Event("scroll")),
-      );
+      const step = ++followStep;
+      const follow = () => {
+        // A later step follows instead: this one's position is stale.
+        if (step !== followStep || !pane.scroller.isConnected) return;
+        // A source pane reaches its held line only in CodeMirror's measure,
+        // a frame or so on: read before it, the step's own put-back below
+        // took the pane back to where it was before the zoom.
+        if (pane.kind === "source" && !sourceMeasured(pane.scroller)) {
+          requestAnimationFrame(follow);
+          return;
+        }
+        const held = pane.scroller.scrollTop;
+        pane.scroller.dispatchEvent(new Event("scroll"));
+        // The follower writes back through the same handler when its own
+        // reflow moves it - CodeMirror re-measures after a resize and shifts
+        // its scrollTop, so the position the sync expects is not the one it
+        // finds and the pane under the pointer gets pulled with it. One
+        // frame later, put that pane back where the step left it and let
+        // the other follow again.
+        requestAnimationFrame(() => {
+          if (step === followStep)
+            putBack(pane.scroller, held, () =>
+              pane.scroller.dispatchEvent(new Event("scroll")),
+            );
+        });
+      };
+      follow();
     };
 
     const applyFrame = () => {
