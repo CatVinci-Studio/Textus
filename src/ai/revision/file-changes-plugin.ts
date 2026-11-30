@@ -30,8 +30,6 @@ import { metaDecorations } from "../../editor/meta-decorations";
  */
 
 const key = new PluginKey<DecorationSet>("ai-file-changes");
-/** Past this many block pairs, no diff: too slow for a keystroke. */
-const MOST_PAIRS = 4_000_000;
 
 interface Review {
   blocks: MarkdownBlock[];
@@ -40,15 +38,34 @@ interface Review {
   hunks: Hunk[];
 }
 
-function reviewOf(ctx: Ctx, doc: ProseNode, base: string): Review | null {
-  const baseDoc = parseMarkdownSource(ctx, base);
+/** Each editor's earlier text, parsed once: it stays the same for as long
+ *  as there are changes to review (across restarts too), while the review
+ *  runs on every change to the document. Parsed afresh, its blocks would
+ *  be new nodes each time and miss blockMarkdown's cache. */
+const parsedBase = new WeakMap<
+  Ctx,
+  { text: string; baseDoc: ProseNode; baseBlocks: MarkdownBlock[] }
+>();
+
+function earlierText(ctx: Ctx, text: string) {
+  const known = parsedBase.get(ctx);
+  if (known?.text === text) return known;
+  const baseDoc = parseMarkdownSource(ctx, text);
   if (!baseDoc || typeof baseDoc === "string") return null;
+  const parsed = { text, baseDoc, baseBlocks: serializeBlocks(ctx, baseDoc) };
+  parsedBase.set(ctx, parsed);
+  return parsed;
+}
+
+function reviewOf(ctx: Ctx, doc: ProseNode, base: string): Review | null {
+  const earlier = earlierText(ctx, base);
+  if (!earlier) return null;
+  const { baseDoc, baseBlocks } = earlier;
   const blocks = serializeBlocks(ctx, doc);
-  const baseBlocks = serializeBlocks(ctx, baseDoc);
-  if (blocks.length * baseBlocks.length > MOST_PAIRS) return null;
   const hunks = blockHunks(
     baseBlocks.map((b) => b.markdown),
     blocks.map((b) => b.markdown),
+    { anchored: true },
   );
   return { blocks, baseDoc, baseBlocks, hunks };
 }
