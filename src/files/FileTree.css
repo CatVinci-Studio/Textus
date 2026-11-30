@@ -1,6 +1,10 @@
 /* The whole height of the sidebar, so a right-click or drop on the empty
    space below the tree goes to its root. */
 .file-tree {
+  /* What its rows' fading copies are placed in (flip.ts): clipped with it
+     by the box it scrolls in. Placed in the sidebar past that box, the
+     copies of rows scrolled up past its top showed over the sidebar's head. */
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100%;

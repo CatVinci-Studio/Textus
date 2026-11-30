@@ -2,6 +2,9 @@
    pages under it in line with its name. */
 .settings-nav-list,
 .settings-nav-results {
+  /* Where the list's fading copies are placed (RowsMakeRoom), clipped with
+     it by the sidebar's scrolling box rather than drawn over its head. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
