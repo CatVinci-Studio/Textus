@@ -6,9 +6,9 @@ import {
   flipOf,
   isBlockDrawn,
   lazyBlocksKey,
-  topLevelIndex,
   type LazyBlocksMeta,
 } from "./lazy-blocks-state";
+import { topLevelIndex } from "../top-level-blocks";
 
 const schema = new Schema({
   nodes: {

@@ -13,6 +13,11 @@ import {
 } from "@milkdown/kit/prose/view";
 import { drawsLazily, keepsDrawingLazily } from "./lazy-rules";
 import { changedRanges } from "../changed-ranges";
+import {
+  nodesBetween,
+  topLevelIndex,
+  topLevelStarts,
+} from "../top-level-blocks";
 
 // Which top-level blocks of a long document are drawn. The document itself
 // is always whole - saving, find, the outline and undo read it - but only
@@ -82,36 +87,6 @@ export function isBlockDrawn(
   return isDrawnAt(state.drawn, from, node);
 }
 
-/** The starts of a document's top-level blocks, built the first time a
- *  document is asked about (every edit makes a new one): finding a block by
- *  position is then a binary search, not ProseMirror's walk over them. */
-const startsOf = new WeakMap<ProseNode, number[]>();
-
-export function topLevelStarts(doc: ProseNode): number[] {
-  let starts = startsOf.get(doc);
-  if (!starts) {
-    const built: number[] = [];
-    doc.forEach((_node, pos) => built.push(pos));
-    startsOf.set(doc, built);
-    starts = built;
-  }
-  return starts;
-}
-
-/** The index of the top-level block holding `pos` (the last one starting
- *  at or before it). */
-export function topLevelIndex(doc: ProseNode, pos: number): number {
-  const starts = topLevelStarts(doc);
-  let low = 0;
-  let high = starts.length - 1;
-  while (low < high) {
-    const mid = (low + high + 1) >> 1;
-    if (starts[mid] <= pos) low = mid;
-    else high = mid - 1;
-  }
-  return low;
-}
-
 function topLevelBlock(doc: ProseNode, pos: number) {
   const index = topLevelIndex(doc, pos);
   return { from: topLevelStarts(doc)[index], node: doc.child(index) };
@@ -146,23 +121,21 @@ function isDrawnAt(drawn: DecorationSet, from: number, node: ProseNode) {
   );
 }
 
-/** Marks the top-level blocks overlapping `from`-`to` drawn, replacing any
- *  decoration a split or join left spanning the wrong range. */
-function drawRange(
+/** `blocks` (top-level, by start) marked drawn, in one change of the set,
+ *  replacing any decoration a split or join left spanning the wrong range:
+ *  one per block cost a Replace All touching thousands of them a second. */
+function drawBlocks(
   drawn: DecorationSet,
   doc: ProseNode,
-  from: number,
-  to: number,
+  blocks: ReadonlyMap<number, ProseNode>,
 ): DecorationSet {
   const add: Decoration[] = [];
-  let stale: Decoration[] = [];
-  doc.nodesBetween(from, Math.max(from, to), (node, pos) => {
+  const stale: Decoration[] = [];
+  for (const [pos, node] of blocks)
     if (!isDrawnAt(drawn, pos, node)) {
-      stale = stale.concat(drawnAt(drawn, pos, node));
+      stale.push(...drawnAt(drawn, pos, node));
       add.push(Decoration.node(pos, pos + node.nodeSize, {}, SPEC));
     }
-    return false;
-  });
   if (add.length === 0) return drawn;
   return drawn.remove(stale).add(doc, add);
 }
@@ -173,7 +146,7 @@ function drawBlock(
   block: { from: number; node: ProseNode } | null,
 ): DecorationSet {
   if (!block || isDrawnAt(drawn, block.from, block.node)) return drawn;
-  return drawRange(drawn, doc, block.from, block.from + block.node.nodeSize);
+  return drawBlocks(drawn, doc, new Map([[block.from, block.node]]));
 }
 
 /** The blocks the selection's two ends are in stay drawn, so the caret
@@ -263,14 +236,22 @@ function apply(
   if (meta) drawn = applyMeta(drawn, meta, tr);
   // What was just written or pasted is drawn, wherever it lands; of a
   // large change (the file reloaded) only its two ends.
-  if (tr.docChanged)
+  if (tr.docChanged) {
+    const blocks = new Map<number, ProseNode>();
     for (const [from, to] of changedRanges(tr)) {
       if (to - from <= LARGE_CHANGE)
-        drawn = drawRange(drawn, state.doc, from, to);
+        nodesBetween(state.doc, from, Math.max(from, to), (node, pos) => {
+          blocks.set(pos, node);
+          return false;
+        });
       else
-        for (const end of [from, to])
-          drawn = drawBlock(drawn, state.doc, blockAt(state.doc.resolve(end)));
+        for (const end of [from, to]) {
+          const block = blockAt(state.doc.resolve(end));
+          if (block) blocks.set(block.from, block.node);
+        }
     }
+    drawn = drawBlocks(drawn, state.doc, blocks);
+  }
   if (tr.docChanged || tr.selectionSet || meta)
     drawn = drawSelection(drawn, state);
   const flips =
