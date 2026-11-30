@@ -39,7 +39,7 @@
   right: var(--safe-right);
 }
 
-/* Android's pinch is the app's own (app/touch-pinch.ts), read from
+/* Android's pinch is the app's own (engine/controls/touch-pinch.ts), read from
    passive touches: the page still pans under a finger but never zooms. */
 :root[data-platform="android"] {
   touch-action: pan-x pan-y;

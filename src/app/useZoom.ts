@@ -8,7 +8,12 @@ import {
   caretStaysWhereTextWas,
   pinchFromTouches,
 } from "../platform/capabilities";
-import { listenToTouchPinch, type PinchAt } from "./touch-pinch";
+import {
+  gesturePoint,
+  listenToTouchPinch,
+  watchFingers,
+  type PinchAt,
+} from "../engine/controls/touch-pinch";
 import { putBack, textAt, type HeldText } from "../engine/controls/scroll-hold";
 import { holdRendered, holdSource, sourceMeasured } from "./zoom-hold";
 import { listenToThisWindow, unlistenAll } from "../platform/events";
@@ -342,9 +347,28 @@ export function useZoom(
       else if (pinchTab) setZoom(() => zoomRef.current, true, at, pinchTab);
       pinchTab = null;
     };
+    // iOS's gesture events carry no point: the fingers' middle, as their
+    // touches say, else the middle of the pane pinched.
+    const fingers = watchFingers(window);
+    const middleOfPane = () => {
+      const tab = pinchTab ?? zoomTab(null, null);
+      const box = (
+        (tab && zoomPane(tab, null, null)?.scroller) ??
+        document.documentElement
+      ).getBoundingClientRect();
+      return {
+        clientX: box.left + box.width / 2,
+        clientY: box.top + box.height / 2,
+      };
+    };
     const gesture = (handle: (at: PinchAt) => void) => (e: Event) => {
       e.preventDefault();
-      handle(e as Event & PinchAt);
+      const { scale } = e as Event & PinchAt;
+      const point = gesturePoint(
+        e as Event & Partial<PinchAt>,
+        () => fingers.middle() ?? middleOfPane(),
+      );
+      handle({ scale, ...point });
     };
     const onGestureStart = gesture(pinchStart);
     const onGestureChange = gesture(pinchChange);
@@ -431,6 +455,7 @@ export function useZoom(
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("blur", commitPreview);
       unlistenTouchPinch();
+      fingers.stop();
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(pinchRest);
       if (preview) endPreview(preview);

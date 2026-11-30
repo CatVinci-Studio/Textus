@@ -615,12 +615,68 @@ test("each document's own zoom is kept with the window's session and comes back 
         cmd: string;
         session: { layout: { zooms?: Record<string, number> } | null };
       }[];
-      return calls
-        .filter((c) => c.cmd === "update_window_session")
-        .at(-1)?.session.layout?.zooms;
+      return calls.filter((c) => c.cmd === "update_window_session").at(-1)
+        ?.session.layout?.zooms;
     });
   await expect.poll(kept).toMatchObject({
     "/w/a.md": expect.any(Number),
     "/w/b.md": 1.5,
+  });
+});
+
+test.describe("a pinch on an iPhone, whose gesture events carry no point", () => {
+  test.use(PHONE);
+
+  test("zooms about the pane's middle, its preview and its landing alike", async ({
+    page,
+  }) => {
+    await openApp(page);
+    const editor = page.locator(".ProseMirror:visible");
+    await editor.tap();
+    await pasteMarkdown(
+      page,
+      Array(40).fill("Words to read, line after line. ".repeat(6)).join("\n\n"),
+    );
+    const result = await editor.evaluate(async (pm) => {
+      const scroller = pm.closest<HTMLElement>(".editor-scroll")!;
+      scroller.scrollTop = scroller.scrollHeight / 2;
+      await new Promise((r) => setTimeout(r, 300));
+      const pane = scroller.getBoundingClientRect();
+      const middle = pane.top + pane.height / 2;
+      const charAt = () => {
+        const hit = document.caretRangeFromPoint(
+          pane.left + pane.width / 2,
+          middle,
+        )!;
+        const char = document.createRange();
+        char.setStart(hit.startContainer, hit.startOffset);
+        char.setEnd(hit.startContainer, hit.startOffset + 1);
+        return char;
+      };
+      // iOS's GestureEvent: a scale, and no clientX or clientY.
+      const pinch = (type: string, scale: number) =>
+        window.dispatchEvent(
+          Object.assign(new Event(type, { cancelable: true }), { scale }),
+        );
+      pinch("gesturestart", 1);
+      pinch("gesturechange", 1.5);
+      await new Promise((r) => requestAnimationFrame(r));
+      const origin =
+        pm.closest<HTMLElement>(".editor-content")!.style.transformOrigin;
+      // The text the preview drew at the pane's middle stays there.
+      const char = charAt();
+      const before = char.getBoundingClientRect().top;
+      pinch("gestureend", 1.5);
+      return {
+        origin,
+        top: scroller.scrollTop,
+        by: Math.abs(char.getBoundingClientRect().top - before),
+      };
+    });
+    expect(await zoomOf(page, 0)).toBe(1.5);
+    // Drawn growing from a point, not from nowhere.
+    expect(result.origin).toMatch(/^-?[\d.]+px -?[\d.]+px$/);
+    expect(Number.isFinite(result.top)).toBe(true);
+    expect(result.by).toBeLessThan(4);
   });
 });

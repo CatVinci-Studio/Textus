@@ -63,3 +63,22 @@ it("listens to touchmove passively, so a one-finger scroll never waits on it", (
   added.mockRestore();
   stop();
 });
+
+it("tells a gesture event's point, else the middle of the fingers last down", async () => {
+  const { gesturePoint, watchFingers } = await import("./touch-pinch");
+  const fingersOn = watchFingers(window);
+  const away = () => ({ clientX: -1, clientY: -1 });
+  // Nothing seen yet: the fallback's.
+  expect(gesturePoint({}, () => fingersOn.middle() ?? away())).toEqual(away());
+  fingers("touchstart", 100);
+  // A Mac's trackpad says where; an iPhone's says nothing.
+  expect(gesturePoint({ clientX: 5, clientY: 6 }, away)).toEqual({
+    clientX: 5,
+    clientY: 6,
+  });
+  expect(gesturePoint({}, () => fingersOn.middle() ?? away())).toEqual({
+    clientX: 150,
+    clientY: 200,
+  });
+  fingersOn.stop();
+});
