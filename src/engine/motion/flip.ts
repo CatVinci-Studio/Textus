@@ -14,16 +14,37 @@ import {
  * `play` in a layout effect after React commits.
  */
 
-type Snapshot = Map<Element, DOMRect>;
+/** An element's place on screen, and how opaque it was drawn there when
+ *  that was asked for. */
+type Measured = DOMRect & { opacity?: number };
+type Snapshot = Map<Element, Measured>;
 
 const FLIP_ID = "flip";
 
 /** Where each element is on screen now, any slide in flight included -
- *  so a second change mid-slide continues from where things are. */
-export function measure(elements: Iterable<Element>): Snapshot {
+ *  so a second change mid-slide continues from where things are. With
+ *  `fadesIn`, where copies of the ones taken away will fade out: how far
+ *  each had faded in by then, inside it (`play`'s departIn). */
+export function measure(
+  elements: Iterable<Element>,
+  fadesIn?: Element | null,
+): Snapshot {
   const rects: Snapshot = new Map();
-  for (const el of elements) rects.set(el, el.getBoundingClientRect());
+  for (const el of elements) {
+    const rect: Measured = el.getBoundingClientRect();
+    if (fadesIn) rect.opacity = opacityIn(el, fadesIn);
+    rects.set(el, rect);
+  }
   return rects;
+}
+
+/** How opaque `el` is drawn, its own opacity and its boxes' up to `layer`:
+ *  rows a folder opened a moment ago are still fading in. */
+function opacityIn(el: Element, layer: Element): number {
+  let opacity = 1;
+  for (let at: Element | null = el; at && at !== layer; at = at.parentElement)
+    opacity *= parseFloat(getComputedStyle(at).opacity) || 0;
+  return Number.isFinite(opacity) ? opacity : 1;
 }
 
 /** The slides `play` started on `elements` stopped: each drawn at once
@@ -117,8 +138,57 @@ export function play(
       ? { translate: `${dx / k}px ${dy / k}px` }
       : { transform: `translate(${dx / k}px, ${dy / k}px)` };
     const to = onTranslate ? { translate: "0px 0px" } : { transform: "none" };
-    animate(el, [from, to], { duration, easing, id: FLIP_ID });
+    // Drawn off its place by its own slide and its boxes' together.
+    const off = shift.get(el)!;
+    const fill = fixedFill(el, off.dx, off.dy, k);
+    const run = animate(
+      el,
+      [
+        { ...from, ...fill?.[0] },
+        { ...to, ...fill?.[1] },
+      ],
+      { duration, easing, id: FLIP_ID },
+    );
+    if (run && fill) markGliding(el, run);
   }
+}
+
+/** On an element with a `fixed` background (the frame's gradient) while a
+ *  slide moves it: on a transformed element fixed is drawn as scroll, the
+ *  whole gradient squeezed into its box. Its styles size the background to
+ *  the window instead, and the slide places it against the window's corner
+ *  as the element moves (fixedFill). */
+const GLIDING = "data-gliding";
+const glides = new WeakMap<Element, Animation>();
+
+/** The background positions that keep `el`'s fixed background where the
+ *  window has it, as it slides from `dx`, `dy` (on screen) off its place to
+ *  it; none for an element without one. */
+function fixedFill(
+  el: Element,
+  dx: number,
+  dy: number,
+  k: number,
+): [Keyframe, Keyframe] | null {
+  if (!getComputedStyle(el).backgroundAttachment.includes("fixed")) return null;
+  const at = el.getBoundingClientRect();
+  const corner = (x: number, y: number) => ({
+    backgroundPosition: `${-x / k}px ${-y / k}px`,
+  });
+  return [corner(at.left + dx, at.top + dy), corner(at.left, at.top)];
+}
+
+function markGliding(el: Element, run: Animation): void {
+  el.setAttribute(GLIDING, "");
+  glides.set(el, run);
+  // A slide cancelled by the next one ends after that one began: only the
+  // element's latest slide takes the mark away.
+  const done = () => {
+    if (glides.get(el) !== run) return;
+    glides.delete(el);
+    el.removeAttribute(GLIDING);
+  };
+  run.finished.then(done, done);
 }
 
 const unplaced = (box: DOMRect) => box.width === 0 && box.height === 0;
@@ -141,7 +211,7 @@ const OWN = ["id", "role", "tabindex", "data-path", "data-flip-id"];
 
 /** A copy of `el`, taken away or hidden, fading out over `--dur-instant`
  *  where it stood (`was`), first in `layer`: what glides is drawn over it. */
-function fadeOutCopy(el: Element, was: DOMRect, layer: Element): void {
+function fadeOutCopy(el: Element, was: Measured, layer: Element): void {
   const copy = el.cloneNode(true) as HTMLElement;
   // Its rows' too: a folder's box holds its row.
   for (const part of [copy, ...copy.querySelectorAll("*")])
@@ -161,7 +231,9 @@ function fadeOutCopy(el: Element, was: DOMRect, layer: Element): void {
   });
   layer.insertBefore(copy, layer.firstChild);
   placeAt(copy, was);
-  const run = animate(copy, [{ opacity: 1 }, { opacity: 0 }], {
+  // From where the row's own fade in had got to: folded just after it
+  // opened, from 1 it flashed back before it faded.
+  const run = animate(copy, [{ opacity: was.opacity ?? 1 }, { opacity: 0 }], {
     duration: "--dur-instant",
     easing: "--ease-in",
     fill: "forwards",
@@ -299,7 +371,7 @@ export class FlipOnChange extends Component<{
       this.props.still?.()
     )
       return null;
-    return measure(this.props.targets());
+    return measure(this.props.targets(), this.props.departIn?.());
   }
 
   componentDidUpdate(_: unknown, __: unknown, before: Snapshot | null) {

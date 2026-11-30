@@ -8,12 +8,17 @@ import {
   caretStaysWhereTextWas,
   pinchFromTouches,
 } from "../platform/capabilities";
-import { listenToTouchPinch, type PinchAt } from "./touch-pinch";
+import {
+  gesturePoint,
+  listenToTouchPinch,
+  watchFingers,
+  type PinchAt,
+} from "../engine/controls/touch-pinch";
 import { putBack, textAt, type HeldText } from "../engine/controls/scroll-hold";
 import { holdRendered, holdSource, sourceMeasured } from "./zoom-hold";
 import { listenToThisWindow, unlistenAll } from "../platform/events";
 import { zoomPanesOf, type ZoomPane } from "../engine/zoom/zoom-panes";
-import { contentZoom } from "../engine/zoom/tab-zoom";
+import { contentZoom, MAX_ZOOM, MIN_ZOOM } from "../engine/zoom/tab-zoom";
 import {
   clearTabZooms,
   keepWindowZoomIn,
@@ -34,8 +39,6 @@ import {
 /// Fed by trackpad pinch, mod+wheel and the View menu; a tab that shows no
 /// document (Settings, an AI conversation, a plugin's page) isn't zoomed.
 
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 3;
 /// Multiplicative step for the menu/keyboard Zoom In/Out items.
 const MENU_STEP = 1.1;
 /// Wheel events this close together are one gesture: a scroll's own carry
@@ -344,9 +347,28 @@ export function useZoom(
       else if (pinchTab) setZoom(() => zoomRef.current, true, at, pinchTab);
       pinchTab = null;
     };
+    // iOS's gesture events carry no point: the fingers' middle, as their
+    // touches say, else the middle of the pane pinched.
+    const fingers = watchFingers(window);
+    const middleOfPane = () => {
+      const tab = pinchTab ?? zoomTab(null, null);
+      const box = (
+        (tab && zoomPane(tab, null, null)?.scroller) ??
+        document.documentElement
+      ).getBoundingClientRect();
+      return {
+        clientX: box.left + box.width / 2,
+        clientY: box.top + box.height / 2,
+      };
+    };
     const gesture = (handle: (at: PinchAt) => void) => (e: Event) => {
       e.preventDefault();
-      handle(e as Event & PinchAt);
+      const { scale } = e as Event & PinchAt;
+      const point = gesturePoint(
+        e as Event & Partial<PinchAt>,
+        () => fingers.middle() ?? middleOfPane(),
+      );
+      handle({ scale, ...point });
     };
     const onGestureStart = gesture(pinchStart);
     const onGestureChange = gesture(pinchChange);
@@ -433,6 +455,7 @@ export function useZoom(
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("blur", commitPreview);
       unlistenTouchPinch();
+      fingers.stop();
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(pinchRest);
       if (preview) endPreview(preview);

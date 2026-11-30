@@ -84,7 +84,7 @@ export function makeRoomFor(
   rows: string,
   change: () => void,
 ): void {
-  const before = measure(rowsInSight(root, rows));
+  const before = measure(rowsInSight(root, rows), root);
   for (const el of [...before.keys()]) if (!drawn(el)) before.delete(el);
   change();
   play(before, {

@@ -2,6 +2,7 @@ import type { EditorState } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { boxIn, handlePlace } from "../blocks/block-handle-place";
 import { foldCaret, labelFoldCaret } from "./block-fold";
+import { rideWithFolds } from "./fold-glide";
 
 /**
  * A folded heading's caret, standing in the margin while it is folded, where
@@ -16,6 +17,9 @@ export class HeadingFoldMarks {
   private away: HTMLElement[] = [];
   private frame = 0;
   private readonly resized = new ResizeObserver(() => this.place());
+  /** A fold, a heading's or a drawn block's, glides the marks with their
+   *  headings (fold-glide.ts). */
+  private readonly stopRiding: () => void;
 
   constructor(
     private readonly view: EditorView,
@@ -24,6 +28,7 @@ export class HeadingFoldMarks {
   ) {
     this.root = view.dom.parentElement as HTMLElement;
     this.resized.observe(view.dom);
+    this.stopRiding = rideWithFolds(view.dom, this);
     this.hideWidgets();
     this.place();
   }
@@ -65,7 +70,7 @@ export class HeadingFoldMarks {
     this.frame = requestAnimationFrame(() => this.draw());
   }
 
-  /** The marks drawn: a fold glides them with their headings (heading-fold.ts). */
+  /** The marks drawn: a fold glides them with their headings. */
   shown(): HTMLElement[] {
     return this.marks.filter((mark) => !mark.hidden);
   }
@@ -141,6 +146,7 @@ export class HeadingFoldMarks {
   destroy() {
     cancelAnimationFrame(this.frame);
     this.resized.disconnect();
+    this.stopRiding();
     for (const mark of this.marks) mark.remove();
     for (const widget of this.away) delete widget.dataset.foldedAway;
   }

@@ -124,6 +124,14 @@
   background: var(--ui-frame-fill) fixed;
 }
 
+/* Sliding by transform (flip.ts marks it), where fixed is drawn as scroll
+   and the frame's whole gradient was squeezed into the row: sized to the
+   window, the slide placing it against the window's corner as it goes. */
+:root:not([data-window-chrome="mobile"]) .tree-head-sticky[data-gliding] {
+  background-attachment: scroll;
+  background-size: 100vw 100vh;
+}
+
 /* Shown by the keyboard or a reveal: below the tools and the folders'
    rows that stay above it (at most --tree-sticky-levels, TreeNodes'
    STICKY_LEVELS). */

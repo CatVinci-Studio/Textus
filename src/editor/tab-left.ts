@@ -26,12 +26,15 @@ export interface TabLeft {
   history: LeftHistory | null;
 }
 
-/** Where a document is read: its scroll at a pane width, and the block at
- *  the top for another width. */
+/** Where a document is read: its scroll at a pane width and a zoom, and
+ *  the block at the top for another width or zoom. */
 export interface Reading {
   top: number;
   width: number;
   place: ScrollPlace | null;
+  /** The zoom it was read at (zoomed together, a document out of sight
+   *  is zoomed too); none, the one it is drawn at. */
+  zoom?: number;
 }
 
 /** The find bar as its tab's editor left it. */

@@ -110,6 +110,17 @@ describe("RowsMakeRoom", () => {
     }
   });
 
+  it("folded while its rows still fade in, their copies fade out from where the fade had got to", async () => {
+    const { rerender, container } = render(<List open />);
+    // Opened a moment ago: its rows part way in.
+    for (const li of container.querySelectorAll("li"))
+      if (li.textContent!.startsWith("inside")) li.style.opacity = "0.4";
+    rerender(<List open={false} />);
+    await act(async () => {});
+    const copy = moves.find((m) => m.el.textContent === "inside a");
+    expect(copy?.frames).toEqual([{ opacity: 0.4 }, { opacity: 0 }]);
+  });
+
   it("folded, a row scrolled up past the list's box leaves no copy over what is above it", async () => {
     // The list scrolls in a box whose top is at 45: "inside a" (20 to 40)
     // is past it, "inside b" (40 to 60) still shows.

@@ -12,7 +12,7 @@ import {
 } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { HeadingFoldMarks } from "./heading-fold-marks";
-import { flip } from "../../engine/motion/flip";
+import { glideFold } from "./fold-glide";
 import { movingBlocks } from "../blocks/block-lift";
 import { keepInList, uiList } from "../../storage/ui-state";
 import { modIsMeta } from "../../platform/os";
@@ -26,9 +26,6 @@ import "./block-fold.css";
  * that lands in a folded section (a search, the outline) opens it. Folds
  * are kept on this machine by the document and the heading.
  */
-
-/** Each editor's folded-heading marks, for a fold to glide them. */
-const marksOf = new WeakMap<EditorView, HeadingFoldMarks>();
 
 /** Folds remembered at most, with the drawn blocks'; the oldest goes. */
 const KEPT = 300;
@@ -164,28 +161,17 @@ export const createHeadingFoldPlugin = (path: () => string | null) =>
         tr.setSelection(TextSelection.create(tr.doc, pos + node.nodeSize - 1));
       // The blocks below glide up into the folded section's room, or down
       // as it opens and its blocks come in under the heading; drawn at
-      // once, they jumped by its height. The folded headings' marks glide
-      // with their headings, laid out before the new places are read.
-      const marks = marksOf.get(view);
-      flip(
-        [...movingBlocks(view), ...(marks?.shown() ?? [])],
+      // once, they jumped by its height.
+      glideFold(
+        view.dom,
         () => view.dispatch(tr),
-        {
-          duration: "--dur-base",
-          easing: "--ease-out",
-          prepare: () => marks?.drawNow(),
-          arrived: () => movingBlocks(view),
-        },
+        () => movingBlocks(view),
       );
     };
     return new Plugin<Folds>({
       key: foldKey,
       toggle,
-      view: (view) => {
-        const marks = new HeadingFoldMarks(view, foldedAt, toggle);
-        marksOf.set(view, marks);
-        return marks;
-      },
+      view: (view) => new HeadingFoldMarks(view, foldedAt, toggle),
       state: {
         init: (_config, state) => {
           const where = path();
