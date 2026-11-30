@@ -65,11 +65,32 @@ export class HeadingFoldMarks {
     this.frame = requestAnimationFrame(() => this.draw());
   }
 
+  /** The marks drawn: a fold glides them with their headings (heading-fold.ts). */
+  shown(): HTMLElement[] {
+    return this.marks.filter((mark) => !mark.hidden);
+  }
+
+  /** Laid out now, for a fold that glides the blocks: placed a frame
+   *  later, a mark jumped to its new place while its heading glided. */
+  drawNow() {
+    cancelAnimationFrame(this.frame);
+    this.draw();
+  }
+
   private draw() {
     const { view } = this;
     const at = this.foldedAt(view.state);
-    while (this.marks.length > at.length) this.marks.pop()!.remove();
-    while (this.marks.length < at.length) this.marks.push(this.mark());
+    // Each heading keeps its own mark where it can: given another's (one
+    // above opened), a mark would glide from that heading to this one.
+    const free = new Map(this.marks.map((mark) => [mark.dataset.pos, mark]));
+    const kept = at.map((pos) => {
+      const mark = free.get(String(pos));
+      free.delete(String(pos));
+      return mark;
+    });
+    const spare = [...free.values()];
+    this.marks = kept.map((mark) => mark ?? spare.shift() ?? this.mark());
+    for (const mark of spare) mark.remove();
     at.forEach((pos, i) => {
       const mark = this.marks[i]!;
       const heading = view.nodeDOM(pos);
