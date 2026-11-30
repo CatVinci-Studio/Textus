@@ -25,11 +25,23 @@ pub(crate) fn real_path(path: &Path) -> Option<PathBuf> {
     })
 }
 
+/// Bytes of the target's name kept in its temp file's: the stamp, counter
+/// and dots add up to ~36 more, and a name may be at most 255 (bytes on
+/// ext4, characters on APFS, UTF-16 units on NTFS - none more than bytes).
+const TMP_NAME_KEEP: usize = 200;
+
 fn tmp_path(target: &Path) -> PathBuf {
     let name = target
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("file");
+    // A name near the limit would leave no room for the temp file's own:
+    // cut, on a character, so the save of a long name still goes through.
+    let mut keep = name.len().min(TMP_NAME_KEEP);
+    while !name.is_char_boundary(keep) {
+        keep -= 1;
+    }
+    let name = &name[..keep];
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())

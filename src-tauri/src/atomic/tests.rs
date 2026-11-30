@@ -96,6 +96,26 @@ fn replaces_the_target_and_leaves_no_temp_file() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A name near the system's 255-byte limit still saves: its temp file's
+/// name is kept within the limit too, cut on a character, not mid-letter.
+#[test]
+fn a_name_near_the_length_limit_still_saves() {
+    let dir = scratch_dir("long");
+    // Counted in bytes (ext4, NTFS's UTF-16 units) or in characters (APFS):
+    // the longest either way.
+    for name in [
+        format!("{}.md", "n".repeat(250)),
+        format!("{}.md", "\u{6587}".repeat(83)),
+    ] {
+        let path = dir.join(&name);
+        write_sync(&path, "long").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "long");
+        assert!(leftovers(&dir).is_empty());
+        assert!(is_temp_name(&tmp_path(&path)));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn a_failed_write_cleans_up_its_temp_file() {
     let dir = scratch_dir("fail");
