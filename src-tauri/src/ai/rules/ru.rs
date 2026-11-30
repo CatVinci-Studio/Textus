@@ -27,18 +27,10 @@ pub(crate) fn run(t: &Text, ctx: &Ctx, out: &mut Out) {
 /// inside «…» -> „…“.
 fn quote_style(t: &Text, _ctx: &Ctx, out: &mut Out) {
     let msg = "В русском тексте кавычки «ёлочки», внутренние — „лапки“.";
-    let marks: Vec<usize> = (0..t.len())
-        .filter(|&i| t.chars[i] == '"' && !t.protected[i])
-        .collect();
-    if marks.len().is_multiple_of(2) {
-        for pair in marks.chunks(2) {
-            if t.chars[pair[0] + 1..pair[1]]
-                .iter()
-                .any(|&c| is_cyrillic(c))
-            {
-                out.fix("ru.quote.style", pair[0], pair[0] + 1, "«", msg);
-                out.fix("ru.quote.style", pair[1], pair[1] + 1, "»", msg);
-            }
+    for (a, b) in t.straight_quote_pairs() {
+        if t.chars[a + 1..b].iter().any(|&c| is_cyrillic(c)) {
+            out.fix("ru.quote.style", a, a + 1, "«", msg);
+            out.fix("ru.quote.style", b, b + 1, "»", msg);
         }
     }
     let mut i = 0;

@@ -30,19 +30,7 @@ pub(crate) fn run(t: &Text, ctx: &Ctx, out: &mut Out) {
 /// text, never inside a quotation. One with several Traditional forms (发:
 /// 發/髮) gets no single suggestion.
 fn script_simplified(t: &Text, _ctx: &Ctx, out: &mut Out) {
-    let (mut hans, mut hant) = (0, 0);
-    for p in zhdata::script_pairs() {
-        hans += t
-            .chars
-            .iter()
-            .filter(|&&c| c == p.0 && p.2 != zhdata::Pair::TradOnly)
-            .count();
-        hant += t
-            .chars
-            .iter()
-            .filter(|&&c| c == p.1 && p.2 != zhdata::Pair::SimpOnly)
-            .count();
-    }
+    let (hans, hant) = zhdata::script_counts(&t.chars);
     if hant < 2 * hans.max(1) {
         return;
     }
@@ -102,15 +90,10 @@ fn quote_corner(t: &Text, ctx: &Ctx, out: &mut Out) {
             i = j + 1;
         }
     }
-    let marks: Vec<usize> = (0..t.len())
-        .filter(|&i| t.chars[i] == '"' && !t.protected[i])
-        .collect();
-    if marks.len().is_multiple_of(2) {
-        for pair in marks.chunks(2) {
-            if t.chars[pair[0] + 1..pair[1]].iter().any(|&c| is_cjk(c)) {
-                out.fix("tw.quote.corner", pair[0], pair[0] + 1, "「", msg);
-                out.fix("tw.quote.corner", pair[1], pair[1] + 1, "」", msg);
-            }
+    for (a, b) in t.straight_quote_pairs() {
+        if t.chars[a + 1..b].iter().any(|&c| is_cjk(c)) {
+            out.fix("tw.quote.corner", a, a + 1, "「", msg);
+            out.fix("tw.quote.corner", b, b + 1, "」", msg);
         }
     }
 }

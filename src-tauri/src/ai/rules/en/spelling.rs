@@ -210,12 +210,7 @@ pub(crate) const A_WORDS: &[&str] = &[
 /// en.word.article: a/an by sound, from closed lists and the first letter.
 /// Acronyms are skipped (their pronunciation varies: "a SQL", "an SQL").
 pub(crate) fn article(t: &Text, _ctx: &Ctx, out: &mut Out) {
-    let words = t.words();
-    for pair in words.windows(2) {
-        let ((a1, b1), (a2, b2)) = (pair[0], pair[1]);
-        if !t.chars[b1..a2].iter().all(|&c| c == ' ') || a2 == b1 {
-            continue;
-        }
+    for ((a1, b1), (a2, b2)) in t.spaced_word_pairs() {
         let art = t.slice(a1, b1);
         if !matches!(art.as_str(), "a" | "an" | "A" | "An") {
             continue;

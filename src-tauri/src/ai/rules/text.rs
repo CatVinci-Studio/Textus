@@ -277,6 +277,58 @@ impl Text {
         }
         out
     }
+
+    /// Neighbouring words with only spaces between them: where a doubled
+    /// word, or an article and its word, is looked for.
+    pub fn spaced_word_pairs(&self) -> Vec<((usize, usize), (usize, usize))> {
+        self.words()
+            .windows(2)
+            .map(|pair| (pair[0], pair[1]))
+            .filter(|&((_, b1), (a2, _))| a2 != b1 && self.chars[b1..a2].iter().all(|&c| c == ' '))
+            .collect()
+    }
+
+    /// The straight double quotes outside code, paired in order; none when
+    /// there is an odd number, as which one closes which can't be told.
+    pub fn straight_quote_pairs(&self) -> Vec<(usize, usize)> {
+        let marks: Vec<usize> = (0..self.len())
+            .filter(|&i| self.chars[i] == '"' && !self.protected[i])
+            .collect();
+        if !marks.len().is_multiple_of(2) {
+            return Vec::new();
+        }
+        marks.chunks(2).map(|pair| (pair[0], pair[1])).collect()
+    }
+
+    /// Each longest run of characters `fits` takes, as (start, end).
+    pub fn runs(&self, fits: impl Fn(char) -> bool) -> Vec<(usize, usize)> {
+        let mut out = Vec::new();
+        let mut i = 0;
+        while i < self.len() {
+            if !fits(self.chars[i]) {
+                i += 1;
+                continue;
+            }
+            let a = i;
+            while i < self.len() && fits(self.chars[i]) {
+                i += 1;
+            }
+            out.push((a, i));
+        }
+        out
+    }
+}
+
+/// Full-width ASCII forms (Ａ１) as their half-width ones (A1); the rest as
+/// they are.
+pub(crate) fn to_halfwidth(chars: &[char]) -> String {
+    chars
+        .iter()
+        .map(|&c| match c {
+            '！'..='～' => char::from_u32(c as u32 - 0xFEE0).unwrap_or(c),
+            _ => c,
+        })
+        .collect()
 }
 
 /// Every occurrence of `word` in `t` as a whole word (no word character on
