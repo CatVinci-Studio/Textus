@@ -67,6 +67,13 @@ export const commands = {
 	read_binary_file_base64: (path: string) => __TAURI_INVOKE<string>("read_binary_file_base64", { path }),
 	write_text_file: (path: string, contents: string) => __TAURI_INVOKE<null>("write_text_file", { path, contents }),
 	/**
+	 *  Writes `contents` to a new file at `path`, never over one: a name taken,
+	 *  even by a file that can't be read, is refused with `exists`. How an
+	 *  untitled draft's autosave claims its name - a check and then a write
+	 *  could replace a file the check couldn't see or another app made between.
+	 */
+	create_text_file: (path: string, contents: string) => __TAURI_INVOKE<null>("create_text_file", { path, contents }),
+	/**
 	 *  A file's bytes, sent as base64: what a plugin's export format made, at
 	 *  the place the user picked in the save dialog.
 	 */

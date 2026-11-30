@@ -312,6 +312,20 @@ export const fs = {
     isFarUrl(path)
       ? farFiles(path).writeText(path, contents).finally(contentWritten)
       : command("write_text_file", path, contents),
+  /** `contents` in a new file at `path`, never over one: a taken name is
+   *  refused with `exists`. A far folder has no such create; there a file
+   *  that reads counts as taken. */
+  createTextFile: async (path: string, contents: string): Promise<void> => {
+    if (!isFarUrl(path)) return command("create_text_file", path, contents);
+    const there = await farFiles(path)
+      .readText(path)
+      .then(
+        () => true,
+        () => false,
+      );
+    if (there) throw new Error(ownError("exists"));
+    return farFiles(path).writeText(path, contents).finally(contentWritten);
+  },
 };
 
 /** A document saved in a far folder: plugins' view of it read again. */

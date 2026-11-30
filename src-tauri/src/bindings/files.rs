@@ -20,6 +20,7 @@ pub(super) fn group() -> Group {
                 crate::commands::fs::read_text_file,
                 crate::commands::fs::read_binary_file_base64,
                 crate::commands::fs::write_text_file,
+                crate::commands::fs::create_text_file,
                 crate::commands::fs::write_base64_file,
                 crate::commands::fs::save_pasted_image,
                 crate::commands::fs::dropped::save_dropped_file,

@@ -135,8 +135,7 @@ async fn move_entry(
         .canonicalize()
         .map_err(|e| e.to_string())?;
     let mut to = move_target(&from, &into, name.as_deref())?;
-    let case_only = to.to_string_lossy().to_lowercase() == from.to_string_lossy().to_lowercase()
-        && crate::atomic::same_file(&from, &to);
+    let case_only = crate::atomic::respelled(&from, &to);
     if !case_only && fs::try_exists(&to).await.unwrap_or(true) {
         if !keep_both {
             return Err(crate::errors::error("exists"));
@@ -206,11 +205,10 @@ async fn rename_entry(path: String, name: String) -> Result<String, String> {
     if to == from {
         return Ok(path);
     }
-    // A change of case only (notes.md -> Notes.md) is the same file on
-    // macOS and Windows, so it can't be checked for as taken - but on a
-    // disk that tells case apart the other name is another file.
-    let case_only = to.to_string_lossy().to_lowercase() == path.to_lowercase()
-        && crate::atomic::same_file(&from, &to);
+    // A change of case only (notes.md -> Notes.md), or of Unicode form, is
+    // the same file on macOS and Windows, so it can't be checked for as
+    // taken - but on a disk that tells case apart the other name is another file.
+    let case_only = crate::atomic::respelled(&from, &to);
     if !case_only && fs::try_exists(&to).await.unwrap_or(true) {
         return Err(crate::errors::error("exists"));
     }
@@ -465,5 +463,23 @@ mod tests {
         let gone = trash_entries(vec![itself(&folder)], &root, true);
         assert_eq!(gone.places, vec![None]);
         assert!(gone.error.is_none() && !Path::new(&folder).exists());
+    }
+
+    /// macOS keeps a name as it was typed (café in decomposed form, as a
+    /// Mac keyboard or a zip writes it) but finds it in either form: the
+    /// other spelling, with a capital, is the same file, not a taken name.
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn a_rename_to_another_spelling_of_the_same_name_is_not_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let nfd = dir.path().join("cafe\u{301}.md");
+        std::fs::write(&nfd, "x").unwrap();
+        let to = rename_entry(nfd.to_string_lossy().into(), "Caf\u{e9}".into())
+            .await
+            .unwrap();
+        assert!(to.ends_with("Caf\u{e9}.md"));
+        // Another file in the way still is.
+        std::fs::write(dir.path().join("other.md"), "y").unwrap();
+        assert!(rename_entry(to, "other".into()).await.is_err());
     }
 }

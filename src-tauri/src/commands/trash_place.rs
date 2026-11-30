@@ -8,6 +8,25 @@ use std::path::Path;
 #[cfg(desktop)]
 use std::path::PathBuf;
 
+/// `path` to the Trash: where it keeps it, when the system says, or why
+/// not - `noTrash` for a drive with none.
+#[cfg(desktop)]
+pub(crate) fn trash_one(path: &Path) -> Result<Option<String>, String> {
+    platform::trash(path)
+}
+
+/// Why `path` didn't go to the Trash: on a network drive, that there is
+/// none there (`noTrash`, which the tree asks about) - Windows and Linux
+/// name no reason of their own for it - else the system's words.
+#[cfg_attr(not(any(windows, target_os = "linux", test)), allow(dead_code))]
+fn refusal(on_network: bool, why: String) -> String {
+    if on_network {
+        crate::errors::error("noTrash")
+    } else {
+        why
+    }
+}
+
 /// `paths` to the Trash in turn, each first allowed by `may`, up to one
 /// that fails: where the Trash keeps each that went (the place an undo puts
 /// it back from, None when the system doesn't say), and why the next one
@@ -79,7 +98,7 @@ mod platform {
     use objc2_foundation::{NSFileManager, NSString, NSURL};
     use std::path::{Path, PathBuf};
 
-    fn trash(path: &Path) -> Result<Option<String>, String> {
+    pub(super) fn trash(path: &Path) -> Result<Option<String>, String> {
         let text = path.to_str().ok_or("Not a UTF-8 path")?;
         let url = NSURL::fileURLWithPath(&NSString::from_str(text));
         let mut went = None;
@@ -123,14 +142,18 @@ mod platform {
         list().unwrap_or_default()
     }
 
+    pub(super) fn trash(path: &Path) -> Result<Option<String>, String> {
+        ::trash::delete(path)
+            .map(|()| None)
+            .map_err(|e| super::refusal(crate::network_fs::is_network(path), e.to_string()))
+    }
+
     pub(super) fn trash_all(
         paths: &[PathBuf],
         may: impl Fn(&Path) -> Result<(), String>,
     ) -> (Vec<Option<String>>, Option<String>) {
         let before: HashSet<_> = held().into_iter().map(|item| item.id).collect();
-        let (done, error) = super::each(paths, may, |path| {
-            trash::delete(path).map_err(|e| e.to_string())
-        });
+        let (done, error) = super::each(paths, may, trash);
         let new = held()
             .into_iter()
             .filter(|item| !before.contains(&item.id))
@@ -167,13 +190,18 @@ mod platform {
     use std::path::Path;
 
     #[cfg(desktop)]
+    pub(super) fn trash(path: &Path) -> Result<Option<String>, String> {
+        ::trash::delete(path)
+            .map(|()| None)
+            .map_err(|e| super::refusal(crate::network_fs::is_network(path), e.to_string()))
+    }
+
+    #[cfg(desktop)]
     pub(super) fn trash_all(
         paths: &[std::path::PathBuf],
         may: impl Fn(&Path) -> Result<(), String>,
     ) -> (Vec<Option<String>>, Option<String>) {
-        super::each(paths, may, |path| {
-            crate::atomic::user_file_to_trash(path, None).map(|()| None)
-        })
+        super::each(paths, may, trash)
     }
 
     pub(super) fn put_back(_place: &str, _path: &Path) -> Result<(), String> {
@@ -274,6 +302,17 @@ mod tests {
             assert_eq!(std::fs::read_to_string(&file).unwrap(), "back");
             std::fs::remove_file(&file).unwrap();
         }
+    }
+
+    /// A network drive's refusal is the missing Trash the tree asks about;
+    /// a local one keeps the system's own words.
+    #[test]
+    fn a_network_drive_refusing_the_trash_has_none() {
+        assert!(crate::errors::is(
+            &refusal(true, "Os error".into()),
+            "noTrash"
+        ));
+        assert_eq!(refusal(false, "Os error".into()), "Os error");
     }
 
     fn held(id: &str, parent: &str, name: &str, time: i64) -> Held {

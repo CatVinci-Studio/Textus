@@ -96,6 +96,26 @@ fn replaces_the_target_and_leaves_no_temp_file() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A name near the system's 255-byte limit still saves: its temp file's
+/// name is kept within the limit too, cut on a character, not mid-letter.
+#[test]
+fn a_name_near_the_length_limit_still_saves() {
+    let dir = scratch_dir("long");
+    // Counted in bytes (ext4, NTFS's UTF-16 units) or in characters (APFS):
+    // the longest either way.
+    for name in [
+        format!("{}.md", "n".repeat(250)),
+        format!("{}.md", "\u{6587}".repeat(83)),
+    ] {
+        let path = dir.join(&name);
+        write_sync(&path, "long").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "long");
+        assert!(leftovers(&dir).is_empty());
+        assert!(is_temp_name(&tmp_path(&path)));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn a_failed_write_cleans_up_its_temp_file() {
     let dir = scratch_dir("fail");
@@ -194,6 +214,28 @@ fn a_move_renames_and_never_goes_over_what_is_there() {
     assert_eq!(std::fs::read_to_string(to.join("inner/a.md")).unwrap(), "a");
     assert!(!from.exists());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A move to another disk whose original can't go to the Trash (tests have
+/// none, like a share) says so as `noTrash`, not the system's "Cross-device
+/// link"; the copy is taken back. Runs where the temp folder and the build
+/// folder are on two disks.
+#[cfg(unix)]
+#[test]
+fn a_move_across_disks_with_no_trash_says_so() {
+    use std::os::unix::fs::MetadataExt;
+    let here = scratch_dir("cross-from");
+    let there = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+    let dev = |p: &Path| std::fs::metadata(p).ok().map(|m| m.dev());
+    if dev(&there).is_some_and(|there| Some(there) != dev(&here)) {
+        let from = here.join("a.md");
+        std::fs::write(&from, "a").unwrap();
+        let to = there.join(format!("textus-cross-{}.md", std::process::id()));
+        let why = move_entry(&from, &to).unwrap_err().to_string();
+        assert!(crate::errors::is(&why, "noTrash"), "{why}");
+        assert!(from.exists() && !to.exists());
+    }
+    let _ = std::fs::remove_dir_all(&here);
 }
 
 #[cfg(unix)]

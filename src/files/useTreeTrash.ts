@@ -10,9 +10,8 @@ import {
 import { showNotice } from "../engine/controls/notices";
 import { useSettingsIfAny } from "../prefs/SettingsContext";
 import { useLatest } from "../utils/hooks/useLatest";
-import { isError } from "../utils/error-text";
 import { basename } from "../utils/path";
-import { trashEach } from "./file-undo";
+import { trashOrDeleteRefused } from "./file-undo";
 import { failureText, trashable, trashFromTree } from "./tree-shared";
 import { outermost, type TreeRow, type TreeSelection } from "./tree-selection";
 import type { FileUndo } from "./useFileUndo";
@@ -64,30 +63,20 @@ export function useTreeTrash(input: {
     const trashAll = async (rows: readonly TreeRow[]) => {
       const { root, t, reload, fileUndo } = latest.current;
       const next = fileUndo.rowBeside(rows.map((row) => row.path));
-      const { trashed, known, failed } = await trashEach(rows, (paths) =>
-        trashFromTree(paths, root, reload),
+      // Finder's way: asked once; only what a drive with no Trash refused
+      // is deleted.
+      const { trashed, known, failed } = await trashOrDeleteRefused(
+        rows,
+        (paths, forGood) => trashFromTree(paths, root, reload, forGood),
+        (rest) =>
+          showConfirm(forGoodQuestion(rest, t), {
+            okLabel: t.docDeleteOk,
+            cancelLabel: t.cancel,
+            danger: true,
+          }),
       );
-      let refused = failed;
-      if (failed && isError(failed.error, "noTrash")) {
-        // Finder's way: asked once, the rest are deleted.
-        const rest = rows.slice(rows.findIndex((r) => r.path === failed.path));
-        refused = null;
-        const ok = await showConfirm(forGoodQuestion(rest, t), {
-          okLabel: t.docDeleteOk,
-          cancelLabel: t.cancel,
-          danger: true,
-        });
-        if (ok) {
-          const paths = rest.map((row) => row.path);
-          const done = await trashFromTree(paths, root, reload, true);
-          const stopped = paths[done.places.length];
-          if (stopped) refused = { path: stopped, error: done.error };
-        }
-      }
-      if (refused)
-        await showMessage(
-          failureText(t, refused.error, basename(refused.path)),
-        );
+      if (failed)
+        await showMessage(failureText(t, failed.error, basename(failed.path)));
       fileUndo.show(next);
       if (!known || !trashed.length) return;
       showNotice(counted(t.treeTrashed, trashed.length), {

@@ -314,6 +314,44 @@ pub async fn write_text_file(
         .map_err(|e| e.to_string())
 }
 
+/// Writes `contents` to a new file at `path`, never over one: a name taken,
+/// even by a file that can't be read, is refused with `exists`. How an
+/// untitled draft's autosave claims its name - a check and then a write
+/// could replace a file the check couldn't see or another app made between.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn create_text_file(
+    app: tauri::AppHandle,
+    path: String,
+    contents: String,
+) -> Result<(), String> {
+    require_non_empty(&path)?;
+    not_a_secret(&app, &path)?;
+    create_new_text(Path::new(&path), contents.as_bytes()).await
+}
+
+async fn create_new_text(path: &Path, contents: &[u8]) -> Result<(), String> {
+    use tokio::io::AsyncWriteExt;
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .await
+        .map_err(crate::errors::exists_or)?;
+    let written = async {
+        file.write_all(contents).await?;
+        file.sync_all().await
+    }
+    .await;
+    if let Err(e) = written {
+        drop(file);
+        // Made here a moment ago, so no one else's file goes.
+        let _ = fs::remove_file(path).await;
+        return Err(e.to_string());
+    }
+    Ok(())
+}
+
 /// A file's bytes, sent as base64: what a plugin's export format made, at
 /// the place the user picked in the save dialog.
 #[tauri::command]
