@@ -24,6 +24,9 @@ export interface PreparedList<T extends Filterable = Filterable> {
   pinyin: (string[][] | null)[];
   /** The first letters of every reading, to pass over most labels at once. */
   initials: string[];
+  /** The first letter of each word of the folded label ("pln" for "Plan
+   *  Notes"), worked out here rather than per item on every key. */
+  words: string[];
 }
 
 export function prepareList<T extends Filterable>(
@@ -31,12 +34,14 @@ export function prepareList<T extends Filterable>(
 ): PreparedList<T> {
   const labels: string[] = [];
   const all: string[] = [];
+  const words: string[] = [];
   for (const item of items) {
     const label = searchFold(item.label);
     labels.push(label);
     all.push(item.keywords ? `${label} ${searchFold(item.keywords)}` : label);
+    words.push(initialsOf(label));
   }
-  return { items, labels, all, pinyin: [], initials: [] };
+  return { items, labels, all, pinyin: [], initials: [], words };
 }
 
 /** Works out the pinyin keys, the slow part, until `deadline`
@@ -61,6 +66,40 @@ export function preparePinyin(list: PreparedList, deadline: number): boolean {
       return pinyin.length === items.length;
   }
   return true;
+}
+
+/**
+ * Works out the pinyin keys of `lists()` a few ms at a time between tasks,
+ * so a long list (a folder's 20,000 files: ~40 ms) never holds up a key;
+ * `done` once they all have them. `start` again after a list is added;
+ * `stop` when the lists are gone.
+ */
+export function pinyinInSlices(
+  lists: () => readonly PreparedList[],
+  done: () => void,
+): { start: () => void; stop: () => void } {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let stopped = false;
+  const start = () => {
+    if (timer || stopped) return;
+    if (!pinyinEngine.peek()) {
+      void pinyinEngine.load().then(start, () => {});
+      return;
+    }
+    timer = setTimeout(() => {
+      timer = null;
+      let all = true;
+      for (const list of lists())
+        if (!preparePinyin(list, performance.now() + 4)) all = false;
+      if (!all) start();
+      else done();
+    }, 0);
+  };
+  const stop = () => {
+    stopped = true;
+    if (timer) clearTimeout(timer);
+  };
+  return { start, stop };
 }
 
 /** Where a word may start: after a space or a separator in a name. */
@@ -102,7 +141,7 @@ function score(
   if (query.length < 2) return -1;
   // The first letters of its words ("pln" for "Plan Notes"), then its
   // letters in order with others between ("pln" for "plan.md").
-  if (initialsOf(label).startsWith(query.replace(/\s+/g, ""))) return 5;
+  if (list.words[i].startsWith(query.replace(/\s+/g, ""))) return 5;
   return spanOf(label, query) >= 0 ? 6 : -1;
 }
 

@@ -1,6 +1,7 @@
 import { isDocumentName } from "./document-name";
 import type { IndexedFile } from "../platform/ipc";
 import {
+  pinyinInSlices,
   preparePinyin,
   prepareList,
   rankList,
@@ -50,17 +51,22 @@ export function searchEntries(
 }
 
 const prepared = new WeakMap<SearchEntry[], PreparedList<SearchEntry>>();
+/** The lists whose pinyin keys are being worked out between keys. */
+const slicing = new WeakSet<PreparedList<SearchEntry>>();
 
 /**
  * The files whose name `query` finds, by the filter the / panel uses (case,
  * accents and pinyin aside): documents first, each group best first. At
- * most `limit`; an empty query matches nothing.
+ * most `limit`; an empty query matches nothing. A large index's pinyin keys
+ * are worked out a slice at a time after the first query, and
+ * `onPinyinReady` is called once they all are: the query is asked again.
  */
 export function matchFiles(
   entries: SearchEntry[],
   query: string,
   scope: SearchScope = "all",
   limit = MAX_SHOWN_MATCHES,
+  onPinyinReady?: () => void,
 ): SearchEntry[] {
   if (!query.trim()) return [];
   let list = prepared.get(entries);
@@ -68,7 +74,12 @@ export function matchFiles(
     list = prepareList(entries);
     prepared.set(entries, list);
   }
-  preparePinyin(list, Infinity);
+  if (!onPinyinReady) preparePinyin(list, Infinity);
+  else if (!preparePinyin(list, performance.now() + 4) && !slicing.has(list)) {
+    const sliced = list;
+    slicing.add(sliced);
+    pinyinInSlices(() => [sliced], onPinyinReady).start();
+  }
   const found = rankList(list, query, Infinity);
   const documents = found.filter((entry) => entry.isDocument);
   const others = scope === "all" ? found.filter((e) => !e.isDocument) : [];

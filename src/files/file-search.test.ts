@@ -136,3 +136,21 @@ describe("isDocumentName", () => {
     publish({ records: [] });
   });
 });
+
+describe("a large folder's pinyin", () => {
+  it("is worked out between keys, and the query asked again once it is in", async () => {
+    const files = Array.from({ length: 20_000 }, (_, i) => ({
+      path: `/w/${i}`,
+      rel: i === 19_999 ? "城市更新.md" : `note 访谈记录 ${i}.md`,
+    }));
+    const big = searchEntries(files, nameCollator("en"));
+    let ready: () => void = () => {};
+    const asked = new Promise<void>((resolve) => (ready = resolve));
+    const find = () =>
+      matchFiles(big, "chengshi", "all", undefined, ready).map((e) => e.name);
+    // The first key isn't held up for every name's readings.
+    expect(find()).toEqual([]);
+    await asked;
+    expect(find()).toEqual(["城市更新.md"]);
+  });
+});

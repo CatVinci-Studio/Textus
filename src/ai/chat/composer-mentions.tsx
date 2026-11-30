@@ -10,7 +10,11 @@ import {
 } from "react";
 import type { ChatAttachment } from "../types";
 import { basename } from "../../utils/path";
-import { prepareList, rankList } from "../../utils/list-filter";
+import {
+  prepareList,
+  rankList,
+  type PreparedList,
+} from "../../utils/list-filter";
 import { MENTION_TRIGGER } from "./skill-syntax";
 import { useProjectFiles } from "./useComposerState";
 import { FILE_LIMIT } from "./composer-types";
@@ -158,12 +162,20 @@ function useMentions(
   return { paths, add, onKeyDown };
 }
 
+type PathEntry = { label: string; keywords: string; path: string };
+/** Each project listing prepared once, not on every key typed after "@". */
+const prepared = new WeakMap<string[], PreparedList<PathEntry>>();
+
 /** The project's files `query` finds by the shared list filter: by name
  *  first, then anywhere in the path. */
 function matchFiles(paths: string[], query: string): string[] {
-  const list = prepareList(
-    paths.map((path) => ({ label: basename(path), keywords: path, path })),
-  );
+  let list = prepared.get(paths);
+  if (!list) {
+    list = prepareList(
+      paths.map((path) => ({ label: basename(path), keywords: path, path })),
+    );
+    prepared.set(paths, list);
+  }
   return rankList(list, query, Infinity).map((entry) => entry.path);
 }
 
