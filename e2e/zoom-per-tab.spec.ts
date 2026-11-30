@@ -362,7 +362,7 @@ test.describe("a pinch on an Android phone", () => {
   });
 });
 
-test("a trackpad's pinch over text as wide as the pane lands where the pinch drew it, across too", async ({
+test("a trackpad's pinch over text as wide as the pane lands where the pinch drew it, across too and at the same size", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 800 });
@@ -388,10 +388,24 @@ test("a trackpad's pinch over text as wide as the pane lands where the pinch dre
     for (let step = 1; step <= 5; step++)
       pinch("gesturechange", 1 + (step * 0.3) / 5);
     await new Promise((r) => requestAnimationFrame(r));
+    // A letter's height: the type's size over the zoom (column-type.ts)
+    // is drawn as it will land, not shrunk a little as it does.
+    const letter = document.createRange();
+    const first = pm.querySelector("p")!.firstChild!;
+    letter.setStart(first, 0);
+    letter.setEnd(first, 1);
     const drawn = pm.getBoundingClientRect().left;
+    const tall = letter.getBoundingClientRect().height;
     pinch("gestureend", 1.3);
-    return { drawn, landed: pm.getBoundingClientRect().left };
+    return {
+      drawn,
+      landed: pm.getBoundingClientRect().left,
+      tall,
+      landedTall: letter.getBoundingClientRect().height,
+    };
   });
   expect(await zoomOf(page, 0)).toBeCloseTo(1.3, 2);
   expect(Math.abs(edges.landed - edges.drawn)).toBeLessThan(2);
+  // Chromium rounds a zoomed letter's box to whole pixels: within one.
+  expect(Math.abs(edges.landedTall - edges.tall)).toBeLessThan(0.9);
 });
