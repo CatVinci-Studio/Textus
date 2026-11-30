@@ -27,6 +27,9 @@ import "./block-fold.css";
  * are kept on this machine by the document and the heading.
  */
 
+/** Each editor's folded-heading marks, for a fold to glide them. */
+const marksOf = new WeakMap<EditorView, HeadingFoldMarks>();
+
 /** Folds remembered at most, with the drawn blocks'; the oldest goes. */
 const KEPT = 300;
 
@@ -161,17 +164,28 @@ export const createHeadingFoldPlugin = (path: () => string | null) =>
         tr.setSelection(TextSelection.create(tr.doc, pos + node.nodeSize - 1));
       // The blocks below glide up into the folded section's room, or down
       // as it opens and its blocks come in under the heading; drawn at
-      // once, they jumped by its height.
-      flip(movingBlocks(view), () => view.dispatch(tr), {
-        duration: "--dur-base",
-        easing: "--ease-out",
-        arrived: () => movingBlocks(view),
-      });
+      // once, they jumped by its height. The folded headings' marks glide
+      // with their headings, laid out before the new places are read.
+      const marks = marksOf.get(view);
+      flip(
+        [...movingBlocks(view), ...(marks?.shown() ?? [])],
+        () => view.dispatch(tr),
+        {
+          duration: "--dur-base",
+          easing: "--ease-out",
+          prepare: () => marks?.drawNow(),
+          arrived: () => movingBlocks(view),
+        },
+      );
     };
     return new Plugin<Folds>({
       key: foldKey,
       toggle,
-      view: (view) => new HeadingFoldMarks(view, foldedAt, toggle),
+      view: (view) => {
+        const marks = new HeadingFoldMarks(view, foldedAt, toggle);
+        marksOf.set(view, marks);
+        return marks;
+      },
       state: {
         init: (_config, state) => {
           const where = path();

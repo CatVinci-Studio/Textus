@@ -20,6 +20,12 @@ const { RowsMakeRoom, makeRoomFor } = await import("./RowsMakeRoom");
 beforeEach(() => {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
+      // The box a list scrolls in, as a test sets it.
+      const sight = (this as HTMLElement).dataset?.box;
+      if (sight) {
+        const [top, bottom] = sight.split(" ").map(Number) as [number, number];
+        return { top, bottom, left: 0, right: 100, width: 100 } as DOMRect;
+      }
       const rows = [...document.querySelectorAll("li")].filter(
         (li) => !li.closest("[hidden]"),
       );
@@ -102,6 +108,26 @@ describe("RowsMakeRoom", () => {
       expect(copy?.frames).toEqual([{ opacity: 1 }, { opacity: 0 }]);
       expect((copy!.el as HTMLElement).inert).toBe(true);
     }
+  });
+
+  it("folded, a row scrolled up past the list's box leaves no copy over what is above it", async () => {
+    // The list scrolls in a box whose top is at 45: "inside a" (20 to 40)
+    // is past it, "inside b" (40 to 60) still shows.
+    const { rerender } = render(
+      <div data-box="45 1000" style={{ overflowY: "auto" }}>
+        <List open />
+      </div>,
+    );
+    rerender(
+      <div data-box="45 1000" style={{ overflowY: "auto" }}>
+        <List open={false} />
+      </div>,
+    );
+    await act(async () => {});
+    const copies = moves
+      .filter((m) => (m.el as HTMLElement).inert)
+      .map((m) => m.el.textContent);
+    expect(copies).toEqual(["inside b"]);
   });
 
   it("a list filling for the first time just appears", async () => {

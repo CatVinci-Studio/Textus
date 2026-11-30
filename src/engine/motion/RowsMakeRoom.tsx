@@ -2,10 +2,12 @@ import { useEffect, useRef } from "react";
 import { FlipOnChange, drawn, measure, play } from "./flip";
 
 /** The rows matching `selector` in `root` that are on screen, top first:
- *  a long tree measures only what can be seen. */
+ *  a long tree measures only what can be seen. On screen is inside the box
+ *  `root` scrolls in: a row scrolled up past its top, under the sidebar's
+ *  head, faded out there over that head. */
 function rowsInSight(root: Element | null, selector: string): Element[] {
   if (!root) return [];
-  const bottom = window.innerHeight;
+  const { top, bottom } = sightOf(root);
   const rows: Element[] = [];
   for (const row of root.querySelectorAll(
     `:is(${selector}):not(.motion-ghost)`,
@@ -13,9 +15,24 @@ function rowsInSight(root: Element | null, selector: string): Element[] {
     const box = row.getBoundingClientRect();
     if (box.top > bottom) break;
     // Hidden rows (a closed <details>) count too: they are what arrives.
-    if (box.bottom >= 0 || box.height === 0) rows.push(row);
+    if (box.bottom >= top || box.height === 0) rows.push(row);
   }
   return rows;
+}
+
+/** Where on screen `el` can be seen: the window, cut to the nearest box it
+ *  scrolls in. */
+function sightOf(el: Element): { top: number; bottom: number } {
+  let top = 0;
+  let bottom = window.innerHeight;
+  for (let up = el.parentElement; up; up = up.parentElement) {
+    if (!/auto|scroll|hidden/.test(getComputedStyle(up).overflowY)) continue;
+    const box = up.getBoundingClientRect();
+    top = Math.max(top, box.top);
+    bottom = Math.min(bottom, box.bottom);
+    break;
+  }
+  return { top, bottom };
 }
 
 /**
