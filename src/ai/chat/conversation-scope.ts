@@ -5,7 +5,12 @@
  * storage event tells the other windows; an unsaved draft has no scope and
  * keeps its own.
  */
-import { LOCAL_KEYS } from "../../storage/local";
+import {
+  LOCAL_KEYS,
+  readLocal,
+  readLocalJson,
+  writeLocal,
+} from "../../storage/local";
 import { createSubscribers } from "../../utils/store";
 const PREFIX = LOCAL_KEYS.liveConversation;
 
@@ -17,22 +22,14 @@ const live = createSubscribers<Parameters<Listener>>();
 
 /** The scope's live conversation, if one was ever started there. */
 export function liveConversation(scope: string): string | null {
-  try {
-    return localStorage.getItem(PREFIX + scope);
-  } catch {
-    return null;
-  }
+  return readLocal(PREFIX + scope);
 }
 
 /** Makes `id` the scope's live conversation, in every window. */
 export function setLiveConversation(scope: string, id: string) {
   noteOpen(scope, id);
-  try {
-    if (localStorage.getItem(PREFIX + scope) === id) return;
-    localStorage.setItem(PREFIX + scope, id);
-  } catch {
-    return;
-  }
+  if (readLocal(PREFIX + scope) === id) return;
+  writeLocal(PREFIX + scope, id);
   live.publish(scope, id);
 }
 
@@ -79,29 +76,19 @@ if (typeof window !== "undefined")
 export function openConversations(scope: string): string[] {
   const cached = openCache.get(scope);
   if (cached) return cached;
-  let ids: string[] = [];
-  try {
-    const raw = JSON.parse(localStorage.getItem(OPEN + scope) ?? "[]");
-    // Ids only: 1.4.0 could keep its draft tab ("\0draft") here too.
-    if (Array.isArray(raw))
-      ids = raw.filter(
-        (x): x is string =>
-          typeof x === "string" && x !== DRAFT && !x.startsWith("\0"),
-      );
-  } catch {
-    // None kept, or unreadable: none open.
-  }
+  // None kept, or unreadable: none open.
+  const raw = readLocalJson(OPEN + scope);
+  const ids = Array.isArray(raw)
+    ? raw.filter((x): x is string => typeof x === "string" && x !== DRAFT)
+    : [];
   openCache.set(scope, ids);
   return ids;
 }
 
 function setOpen(scope: string, ids: string[]) {
+  // Storage full or off: kept for this window.
   openCache.set(scope, ids);
-  try {
-    localStorage.setItem(OPEN + scope, JSON.stringify(ids));
-  } catch {
-    // Storage full or off: kept for this window.
-  }
+  writeLocal(OPEN + scope, JSON.stringify(ids));
   opened.publish();
 }
 

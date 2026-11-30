@@ -18,6 +18,8 @@ export const LOCAL_KEYS = {
   openConversations: "textus-ai-open:",
   /** By conversation: who answers in it ("" Textus AI). */
   conversationAgent: "textus-ai-agent:",
+  /** The window's tabs in order, past the app's end (tab-order.ts). */
+  tabOrder: "textus-tab-order",
 } as const;
 
 /** The value under `key`, or null when it is absent or can't be read. */

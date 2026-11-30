@@ -6,13 +6,14 @@
  * by its id, its draft's.
  */
 
+import { LOCAL_KEYS, readLocalJson, writeLocal } from "../storage/local";
 import {
   knownDocumentsDir,
   ownFolderMoved,
   storedDocumentPath,
 } from "../platform/documents-path";
 
-const KEY = "textus-tab-order";
+const KEY = LOCAL_KEYS.tabOrder;
 
 export interface TabOrder {
   keys: string[];
@@ -50,42 +51,25 @@ const resolved = (key: string, docs: string | null) =>
     ? `path:${ownFolderMoved(key.slice(5), docs)}`
     : key;
 
+/** Without storage the tabs come back in the order found. */
 export function writeTabOrder(tabs: readonly Keyed[], active: number): void {
-  try {
-    localStorage.setItem(
-      KEY,
-      JSON.stringify({
-        keys: tabs.map(orderKey),
-        active: tabs[active] ? orderKey(tabs[active]) : "",
-      }),
-    );
-  } catch {
-    // Without storage the tabs come back in the order found.
-  }
+  writeLocal(
+    KEY,
+    JSON.stringify({
+      keys: tabs.map(orderKey),
+      active: tabs[active] ? orderKey(tabs[active]) : "",
+    }),
+  );
 }
 
 export function readTabOrder(docs: string | null = null): TabOrder {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as {
-      keys?: unknown;
-      ids?: unknown;
-      active?: unknown;
-    } | null;
-    const active = typeof raw?.active === "string" ? raw.active : "";
-    if (Array.isArray(raw?.keys))
-      return {
-        keys: raw.keys.map((k) => resolved(String(k), docs)),
-        active: resolved(active, docs),
-      };
-    // 1.4.3's first builds kept the ids alone.
-    const ids = Array.isArray(raw?.ids) ? raw.ids.map(String) : [];
-    return {
-      keys: ids.map((id) => `id:${id}`),
-      active: active && `id:${active}`,
-    };
-  } catch {
-    return { keys: [], active: "" };
-  }
+  const raw = readLocalJson(KEY) as { keys?: unknown; active?: unknown } | null;
+  if (!Array.isArray(raw?.keys)) return { keys: [], active: "" };
+  const active = typeof raw.active === "string" ? raw.active : "";
+  return {
+    keys: raw.keys.map((k) => resolved(String(k), docs)),
+    active: resolved(active, docs),
+  };
 }
 
 /** The documents the order had saved and open. */
