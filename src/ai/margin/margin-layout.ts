@@ -325,8 +325,9 @@ export function useMarginRoom(
     ro.observe(contentEl);
     ro.observe(view.dom);
     // A column held to a width for cards keeps its size through a zoom, so
-    // no resize says the zoom changed.
-    const stopZoom = watchContentZoom(check);
+    // no resize says the zoom changed. Its own tab's zoom: zoom not
+    // together moves that, not the window's.
+    const stopZoom = watchContentZoom(check, contentEl);
     return () => {
       ro.disconnect();
       stopZoom();
