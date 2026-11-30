@@ -91,7 +91,9 @@ when the document reached disk.
   the write, plugins hear `didSave`.
 - **The write** keeps the file's line endings and byte-order mark
   (`writeDocFile`, `document/file-format.ts`) and goes through Rust's
-  write-then-rename. A tracked document's file gets its original, the
+  write-then-rename, which keeps the replaced file's tags, extended
+  attributes, ACL and creation date (`atomic/keep_meta.rs`). Android's
+  picked files are written over in place, cut after, and read back. A tracked document's file gets its original, the
   changes going beside it (`document/tracked-file.ts`). A failed write says
   why, and the tab stays dirty.
 - **A first save** (Save As, or an untitled draft's autosave) moves

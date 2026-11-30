@@ -123,12 +123,14 @@ fn write_via_temp(
         let _ = secret;
         let mut file = options.open(&tmp)?;
         file.write_all(contents)?;
+        let existed = permissions.is_some();
         if let Some(permissions) = permissions {
             file.set_permissions(permissions)?;
+            keep_meta::carry_over(target, &file);
         }
         file.sync_all()?;
         drop(file);
-        std::fs::rename(&tmp, target)
+        keep_meta::replace(&tmp, target, existed)
     })();
     match result {
         Ok(()) => {
@@ -305,6 +307,10 @@ impl Drop for TempDir {
     }
 }
 
+mod keep_meta;
+mod rename;
+pub(crate) use rename::{rename_new, rename_or_respell, respelled, same_file};
+
 #[cfg(test)]
 mod tests;
 
@@ -329,42 +335,11 @@ pub(crate) fn move_or_copy(from: &std::path::Path, to: &std::path::Path) -> std:
     }
 }
 
-/// Whether `a` and `b` are one file (one name differing only in case on a
-/// disk that doesn't tell case apart).
-pub(crate) fn same_file(a: &std::path::Path, b: &std::path::Path) -> bool {
-    let (Ok(a), Ok(b)) = (std::fs::symlink_metadata(a), std::fs::symlink_metadata(b)) else {
-        // The other name isn't there at all: nothing to overwrite.
-        return true;
-    };
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        a.dev() == b.dev() && a.ino() == b.ino()
-    }
-    // Windows' disks don't tell case apart.
-    #[cfg(not(unix))]
-    {
-        let _ = (a, b);
-        true
-    }
-}
-
-/// Whether moving `from` to `to` only respells its name: a change of case
-/// on a disk that doesn't tell case apart, or (macOS) of Unicode form, as
-/// `café` typed decomposed and composed - the name taken is its own.
-pub(crate) fn respelled(from: &std::path::Path, to: &std::path::Path) -> bool {
-    let lower = |p: &std::path::Path| p.to_string_lossy().to_lowercase();
-    // Only where a file's identity can be read: elsewhere same_file says
-    // yes to anything, and a rename would replace what is there.
-    let other_form = cfg!(unix) && std::fs::symlink_metadata(to).is_ok();
-    (lower(from) == lower(to) || other_form) && same_file(from, to)
-}
-
 /// A user's file or folder moved to `to`: renamed, or onto another disk
 /// copied (links as links) with the original then put in the Trash. With no
 /// Trash the copy is taken back and the original stays.
 pub(crate) fn move_entry(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
-    let Err(error) = std::fs::rename(from, to) else {
+    let Err(error) = rename_or_respell(from, to) else {
         return Ok(());
     };
     // Something already at `to` is never copied over, nor taken back.

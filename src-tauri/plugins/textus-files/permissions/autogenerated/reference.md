@@ -8,6 +8,7 @@ Everything Textus's iOS and Android document access needs.
 - `allow-pick-folder`
 - `allow-create-document`
 - `allow-read-text`
+- `allow-modified`
 - `allow-read-data`
 - `allow-write-text`
 - `allow-list-folder`
@@ -209,6 +210,32 @@ Enables the list_folder command without any pre-configured scope.
 <td>
 
 Denies the list_folder command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`textus-files:allow-modified`
+
+</td>
+<td>
+
+Enables the modified command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`textus-files:deny-modified`
+
+</td>
+<td>
+
+Denies the modified command without any pre-configured scope.
 
 </td>
 </tr>
