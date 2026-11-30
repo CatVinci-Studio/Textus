@@ -116,9 +116,11 @@ export function elasticOverscroll(
   };
 
   const onWheel = (e: WheelEvent) => {
+    // Ctrl and Cmd turn the wheel into a zoom (useZoom.ts), not a scroll.
     if (
       e.deltaMode !== 0 ||
       e.ctrlKey ||
+      e.metaKey ||
       (e.deltaX !== 0 && Math.abs(e.deltaX) > Math.abs(e.deltaY))
     )
       return;
