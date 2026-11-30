@@ -13,7 +13,7 @@ import { putBack, textAt, type HeldText } from "../engine/controls/scroll-hold";
 import { holdRendered, holdSource, sourceMeasured } from "./zoom-hold";
 import { listenToThisWindow, unlistenAll } from "../platform/events";
 import { zoomPanesOf, type ZoomPane } from "../engine/zoom/zoom-panes";
-import { contentZoom } from "../engine/zoom/tab-zoom";
+import { contentZoom, MAX_ZOOM, MIN_ZOOM } from "../engine/zoom/tab-zoom";
 import {
   clearTabZooms,
   keepWindowZoomIn,
@@ -34,8 +34,6 @@ import {
 /// Fed by trackpad pinch, mod+wheel and the View menu; a tab that shows no
 /// document (Settings, an AI conversation, a plugin's page) isn't zoomed.
 
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 3;
 /// Multiplicative step for the menu/keyboard Zoom In/Out items.
 const MENU_STEP = 1.1;
 /// Wheel events this close together are one gesture: a scroll's own carry

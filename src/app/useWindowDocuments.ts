@@ -99,7 +99,7 @@ function useWindowKeeping(
     tabs.map((tab) => tab.path),
     activePath,
   );
-  useWindowSession(tabs, folder, setActiveTabId);
+  useWindowSession(tabs, folder, setActiveTabId, settings.zoomTogether);
   useLastPlaces(tabs, settings.restoreSessionOnStartup);
 }
 

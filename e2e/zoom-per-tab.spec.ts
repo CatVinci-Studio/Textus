@@ -574,3 +574,53 @@ test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
     );
   });
 });
+
+test("each document's own zoom is kept with the window's session and comes back at launch", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.__devFs = { "/w/a.md": "# A\n", "/w/b.md": "# B\n" };
+    // The last session: a beside b, b zoomed on its own.
+    w.__devInvokeResults = {
+      update_window_session: null,
+      take_pending_window: {
+        paths: ["/w/a.md", "/w/b.md"],
+        layout: {
+          tree: {
+            direction: "row",
+            sizes: [0.5, 0.5],
+            children: [
+              { paths: ["/w/a.md"], front: "/w/a.md" },
+              { paths: ["/w/b.md"], front: "/w/b.md" },
+            ],
+          },
+          zooms: { "/w/b.md": 1.5 },
+        },
+      },
+    };
+  });
+  await openApp(page, { settings: { menuBarShown: false } });
+  const sheets = page.locator("section.island");
+  await expect(sheets).toHaveCount(2);
+  await expect.poll(() => zoomOf(page, 1)).toBe(1.5);
+  expect(await zoomOf(page, 0)).toBe(1);
+  // Zoomed again, the session written keeps it, by the document's path.
+  await emit(page, "menu-zoom-in");
+  const kept = () =>
+    page.evaluate(() => {
+      const calls = ((window as unknown as { __devInvokeCalls?: unknown[] })
+        .__devInvokeCalls ?? []) as {
+        cmd: string;
+        session: { layout: { zooms?: Record<string, number> } | null };
+      }[];
+      return calls
+        .filter((c) => c.cmd === "update_window_session")
+        .at(-1)?.session.layout?.zooms;
+    });
+  await expect.poll(kept).toMatchObject({
+    "/w/a.md": expect.any(Number),
+    "/w/b.md": 1.5,
+  });
+});
