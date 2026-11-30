@@ -349,6 +349,17 @@ pub(crate) fn same_file(a: &std::path::Path, b: &std::path::Path) -> bool {
     }
 }
 
+/// Whether moving `from` to `to` only respells its name: a change of case
+/// on a disk that doesn't tell case apart, or (macOS) of Unicode form, as
+/// `café` typed decomposed and composed - the name taken is its own.
+pub(crate) fn respelled(from: &std::path::Path, to: &std::path::Path) -> bool {
+    let lower = |p: &std::path::Path| p.to_string_lossy().to_lowercase();
+    // Only where a file's identity can be read: elsewhere same_file says
+    // yes to anything, and a rename would replace what is there.
+    let other_form = cfg!(unix) && std::fs::symlink_metadata(to).is_ok();
+    (lower(from) == lower(to) || other_form) && same_file(from, to)
+}
+
 /// A user's file or folder moved to `to`: renamed, or onto another disk
 /// copied (links as links) with the original then put in the Trash. With no
 /// Trash the copy is taken back and the original stays.
