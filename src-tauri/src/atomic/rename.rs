@@ -38,6 +38,12 @@ fn c_path(path: &Path) -> io::Result<std::ffi::CString> {
         .map_err(|_| io::ErrorKind::InvalidInput.into())
 }
 
+/// Both paths as the system takes them.
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux"))]
+fn c_paths(from: &Path, to: &Path) -> io::Result<(std::ffi::CString, std::ffi::CString)> {
+    Ok((c_path(from)?, c_path(to)?))
+}
+
 /// The system's answer for `done`, or None when it says the disk can't
 /// rename exclusively (`unsupported`).
 #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux"))]
@@ -54,9 +60,9 @@ fn answer(done: libc::c_int, unsupported: &[i32]) -> Option<io::Result<()>> {
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 fn exclusive(from: &Path, to: &Path) -> Option<io::Result<()>> {
-    let (from, to) = match (c_path(from), c_path(to)) {
-        (Ok(from), Ok(to)) => (from, to),
-        (Err(e), _) | (_, Err(e)) => return Some(Err(e)),
+    let (from, to) = match c_paths(from, to) {
+        Ok(both) => both,
+        Err(e) => return Some(Err(e)),
     };
     let done = unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_EXCL) };
     answer(done, &[libc::ENOTSUP, libc::EINVAL])
@@ -64,9 +70,9 @@ fn exclusive(from: &Path, to: &Path) -> Option<io::Result<()>> {
 
 #[cfg(target_os = "linux")]
 fn exclusive(from: &Path, to: &Path) -> Option<io::Result<()>> {
-    let (from, to) = match (c_path(from), c_path(to)) {
-        (Ok(from), Ok(to)) => (from, to),
-        (Err(e), _) | (_, Err(e)) => return Some(Err(e)),
+    let (from, to) = match c_paths(from, to) {
+        Ok(both) => both,
+        Err(e) => return Some(Err(e)),
     };
     const RENAME_NOREPLACE: libc::c_uint = 1;
     // The syscall, not glibc's wrapper, which older glibc lacks.
