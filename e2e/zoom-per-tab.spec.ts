@@ -516,8 +516,9 @@ test("a zoom from the menu mid pinch, or the window losing the pinch's end, land
 });
 
 test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
+  /** Sends the steps; the zoom drawn a frame later. */
   const pinchBy = (page: Page, deltas: number[]) =>
-    page.evaluate((deltas) => {
+    page.evaluate(async (deltas) => {
       const scroller = [
         ...document.querySelectorAll<HTMLElement>(
           ".editor-scroll, .cm-scroller",
@@ -538,6 +539,11 @@ test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
             cancelable: true,
           }),
         );
+      await new Promise((r) => requestAnimationFrame(r));
+      const tab = scroller.closest<HTMLElement>("[data-tab-id]")!;
+      return parseFloat(
+        getComputedStyle(tab).getPropertyValue("--content-zoom"),
+      );
     }, deltas);
 
   test("in Source mode settles on 100% once it rests, not a hair off it", async ({
@@ -547,8 +553,9 @@ test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
     await openApp(page, { settings: { menuBarShown: false } });
     await emit(page, "menu-toggle-source-mode");
     await expect(page.locator(".cm-scroller:visible")).toBeVisible();
-    await pinchBy(page, [-8.5]);
-    await expect.poll(() => zoomOf(page, 0)).not.toBe(1);
+    // Read in the same task: it rests (and lands) 150 ms after its step.
+    const midPinch = await pinchBy(page, [-8.5]);
+    expect(midPinch).toBeGreaterThan(1.01);
     // Left at 101%, the text stayed a little blurred.
     await expect.poll(() => zoomOf(page, 0)).toBe(1);
   });
