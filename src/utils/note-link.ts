@@ -96,10 +96,19 @@ export function parseNoteLink(written: string): NoteLink | null {
 /**
  * The file names a link's note may be, in the order they are tried: a
  * Markdown note first (`[[Note v1.2]]` is `Note v1.2.md`, not a ".2" file),
- * then the name as written (`[[file.pdf]]`).
+ * then one of `documents` (the plugins' document types, lower case, no dot),
+ * then the name as written (`[[file.pdf]]`). Rust's `file_names` in
+ * `commands/vault.rs` tries the same, in the same order.
  */
-export function noteFileNames(note: string): string[] {
-  return isNoteFile(note)
-    ? [note]
-    : [...MARKDOWN_EXTENSIONS.map((ext) => `${note}.${ext}`), note];
+export function noteFileNames(
+  note: string,
+  documents: readonly string[] = [],
+): string[] {
+  const dot = note.lastIndexOf(".");
+  const ext = dot < 0 ? "" : note.slice(dot + 1).toLowerCase();
+  if (isNoteFile(note) || (ext && documents.includes(ext))) return [note];
+  return [
+    ...[...MARKDOWN_EXTENSIONS, ...documents].map((e) => `${note}.${e}`),
+    note,
+  ];
 }

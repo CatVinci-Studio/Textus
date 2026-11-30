@@ -1,4 +1,5 @@
 import { noteLinkSource } from "../editor/markdown/link-syntax";
+import { pluginDocumentExtensions } from "./document-name";
 import {
   noteFileNames,
   parseNoteLink,
@@ -41,6 +42,11 @@ export function noteIndex(paths: readonly string[]): NoteIndex {
   return { byPath, byName };
 }
 
+/** The file names `note` may be: a plugin's document type is Markdown in
+ *  another dress, so `[[Talk]]` finds `Talk.qmd` here as a click does. */
+const spellings = (note: string) =>
+  noteFileNames(note, pluginDocumentExtensions());
+
 /** `link` from the folder `dir`, "." and ".." folded; null above the root. */
 function joined(dir: string, link: string): string | null {
   const parts = dir ? dir.split("/") : [];
@@ -74,7 +80,7 @@ function distance(from: string, to: string): number {
 /** The file at `path` from the root in any of `note`'s spellings. */
 function direct(index: NoteIndex, path: string | null): string | null {
   if (path === null) return null;
-  for (const name of noteFileNames(path)) {
+  for (const name of spellings(path)) {
     const found = index.byPath.get(name.toLowerCase());
     if (found) return found;
   }
@@ -88,7 +94,7 @@ function byName(
   note: string,
   fromDir: string,
 ): string | null {
-  const names = noteFileNames(note);
+  const names = spellings(note);
   // A note's spellings (.md, .markdown) compete as one; a name as written
   // is only tried after them.
   const groups =
@@ -172,7 +178,7 @@ export function resolveNoteIn(
       parsed.wiki && note.includes("/") && !note.startsWith(".")
         ? ""
         : folderOf(from),
-      noteFileNames(note)[0],
+      spellings(note)[0],
     );
   if (path === null) return null;
   const heading = parsed.headings.at(-1);

@@ -86,6 +86,8 @@ fn a_wikilink_to_a_picture_or_a_pdf_finds_the_file() {
 
 #[derive(serde::Deserialize)]
 struct CaseTable {
+    #[serde(rename = "pluginDocuments")]
+    plugin_documents: Vec<String>,
     files: Vec<String>,
     cases: Vec<Case>,
 }
@@ -105,6 +107,7 @@ fn links_resolve_as_the_shared_case_table_says() {
         "../../../../src/files/link-resolve.cases.json"
     ))
     .unwrap();
+    crate::plugins::document_types::set_for_tests(&table.plugin_documents);
     let dir = tempdir("links_resolve_as_the_shared_case_table_says");
     fs::create_dir_all(dir.path().join(".obsidian")).unwrap();
     for file in &table.files {

@@ -175,8 +175,9 @@ fn folder_distance(from: &[&str], to: &[&str]) -> usize {
 }
 
 /// The file names a link may mean, in the order tried: a note in each of
-/// its spellings, `.md` first (`[[Note v1.2]]` is `Note v1.2.md`), then
-/// the name as written.
+/// its spellings, `.md` first (`[[Note v1.2]]` is `Note v1.2.md`), then a
+/// plugin's document types, then the name as written. `noteFileNames` in
+/// `src/utils/note-link.ts` tries the same.
 fn file_names(link: &str, kind: LinkKind) -> Vec<String> {
     match kind {
         LinkKind::Note if !is_note(Path::new(link)) => {
