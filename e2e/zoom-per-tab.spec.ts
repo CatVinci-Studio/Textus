@@ -680,3 +680,82 @@ test.describe("a pinch on an iPhone, whose gesture events carry no point", () =>
     expect(result.by).toBeLessThan(4);
   });
 });
+
+test("zoomed together, the other documents, beside or kept behind, stay at the place they were read at", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await page.addInitScript(() => {
+    const doc = (name: string) =>
+      Array.from(
+        { length: 60 },
+        (_, i) => `${name} ${i}: ${"words to read on and on ".repeat(8)}`,
+      ).join("\n\n");
+    const w = window as unknown as Record<string, unknown>;
+    w.__devFs = {
+      "/w/a.md": doc("A"),
+      "/w/b.md": doc("B"),
+      "/w/c.md": doc("C"),
+    };
+    // a on the left; b and c on the right, b in front.
+    w.__devInvokeResults = {
+      update_window_session: null,
+      take_pending_window: {
+        paths: ["/w/a.md", "/w/b.md", "/w/c.md"],
+        layout: {
+          tree: {
+            direction: "row",
+            sizes: [0.5, 0.5],
+            children: [
+              { paths: ["/w/a.md"], front: "/w/a.md" },
+              { paths: ["/w/b.md", "/w/c.md"], front: "/w/b.md" },
+            ],
+          },
+        },
+      },
+    };
+  });
+  await openApp(page, {
+    settings: { menuBarShown: false, zoomTogether: true },
+  });
+  const sheets = page.locator("section.island");
+  await expect(sheets).toHaveCount(2);
+  const pane = (name: string) =>
+    page
+      .locator(".editor-scroll", { has: page.getByText(`${name} 0:`) })
+      .first();
+  const tab = (name: string) =>
+    page.locator('[role="tab"]').filter({
+      has: page.locator(".tab-pill-title", { hasText: new RegExp(`^${name}`) }),
+    });
+  // The paragraph at the top of a document's pane.
+  const atTop = (name: string) =>
+    pane(name).evaluate((scroller) => {
+      const top = scroller.getBoundingClientRect().top;
+      const block = [...scroller.querySelectorAll(".ProseMirror > p")].find(
+        (p) => p.getBoundingClientRect().bottom > top,
+      );
+      return block?.textContent?.split(":")[0];
+    });
+  const scrollTo = (name: string) =>
+    pane(name).evaluate(async (scroller) => {
+      scroller.scrollTop = scroller.scrollHeight / 2;
+      await new Promise((r) => setTimeout(r, 500));
+    });
+  await expect(pane("B")).toBeVisible();
+  await scrollTo("B");
+  const b = await atTop("B");
+  await tab("c").click();
+  await expect(pane("C")).toBeVisible();
+  await scrollTo("A");
+  const a = await atTop("A");
+  const right = (await sheets.nth(1).boundingBox())!;
+  await zoomIn(page, right.x + right.width / 2, right.y + right.height / 2);
+  expect(await zoomOf(page, 0)).toBeGreaterThan(1.1);
+  // Beside: where it was read.
+  expect(await atTop("A")).toBe(a);
+  // Kept behind, and shown again: the same.
+  await tab("b").click();
+  await expect(pane("B")).toBeVisible();
+  expect(await atTop("B")).toBe(b);
+});

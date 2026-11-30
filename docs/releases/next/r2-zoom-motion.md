@@ -6,3 +6,4 @@
 - On Android, pinching a picture or a diagram in its viewer zooms the picture, instead of the document behind it.
 - Folding a folder just after opening it no longer flashes its files back in before they fade out; the same in the outline and Settings' list.
 - Folding a diagram or another drawn block keeps the arrow of a folded heading below it beside its heading, instead of leaving it where the heading was.
+- With documents zoomed together, the other documents, beside the one you zoom or in tabs behind it, stay at the place you were reading instead of moving elsewhere in the text.
