@@ -161,11 +161,14 @@ export function play(
       ? { translate: `${dx / k}px ${dy / k}px` }
       : { transform: `translate(${dx / k}px, ${dy / k}px)` };
     const to = onTranslate ? { translate: "0px 0px" } : { transform: "none" };
-    animate(
+    // Drawn off its place by its own slide and its boxes' together.
+    const off = shift.get(el)!;
+    const fill = fixedFill(el, off.dx, off.dy, k);
+    const run = animate(
       el,
       [
-        { ...from, ...(size && box(size[0])) },
-        { ...to, ...(size && box(size[1])) },
+        { ...from, ...(size && box(size[0])), ...fill?.[0] },
+        { ...to, ...(size && box(size[1])), ...fill?.[1] },
       ],
       {
         duration: timing?.duration ?? duration,
@@ -173,7 +176,46 @@ export function play(
         id: FLIP_ID,
       },
     );
+    if (run && fill) markGliding(el, run);
   }
+}
+
+/** On an element with a `fixed` background (the frame's gradient) while a
+ *  slide moves it: on a transformed element fixed is drawn as scroll, the
+ *  whole gradient squeezed into its box. Its styles size the background to
+ *  the window instead, and the slide places it against the window's corner
+ *  as the element moves (fixedFill). */
+const GLIDING = "data-gliding";
+const glides = new WeakMap<Element, Animation>();
+
+/** The background positions that keep `el`'s fixed background where the
+ *  window has it, as it slides from `dx`, `dy` (on screen) off its place to
+ *  it; none for an element without one. */
+function fixedFill(
+  el: Element,
+  dx: number,
+  dy: number,
+  k: number,
+): [Keyframe, Keyframe] | null {
+  if (!getComputedStyle(el).backgroundAttachment.includes("fixed")) return null;
+  const at = el.getBoundingClientRect();
+  const corner = (x: number, y: number) => ({
+    backgroundPosition: `${-x / k}px ${-y / k}px`,
+  });
+  return [corner(at.left + dx, at.top + dy), corner(at.left, at.top)];
+}
+
+function markGliding(el: Element, run: Animation): void {
+  el.setAttribute(GLIDING, "");
+  glides.set(el, run);
+  // A slide cancelled by the next one ends after that one began: only the
+  // element's latest slide takes the mark away.
+  const done = () => {
+    if (glides.get(el) !== run) return;
+    glides.delete(el);
+    el.removeAttribute(GLIDING);
+  };
+  run.finished.then(done, done);
 }
 
 const unplaced = (box: DOMRect) => box.width === 0 && box.height === 0;
