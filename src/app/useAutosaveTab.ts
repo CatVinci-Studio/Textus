@@ -1,5 +1,6 @@
 import { basename, parentDir } from "../utils/path";
 import { fileExists, tabIsDirty, type DocTab } from "../document/doc-tabs";
+import { isError } from "../utils/error-text";
 import {
   freeFilePath,
   untitledAutosavable,
@@ -68,7 +69,12 @@ export function useAutosaveTab({
   tabState: TabState;
   folder: string | null;
   suggestedName: (tab: DocTab) => string;
-  adoptFile: (tab: DocTab, picked: string, auto: boolean) => Promise<boolean>;
+  adoptFile: (
+    tab: DocTab,
+    picked: string,
+    auto: boolean,
+    claimed?: boolean,
+  ) => Promise<boolean>;
   saveToPath: (tabId: string, auto: boolean) => Promise<SaveOutcome>;
   serialized: Serialized;
   autoNamed: AutoNamed;
@@ -82,9 +88,18 @@ export function useAutosaveTab({
     (tab: DocTab): Promise<SaveOutcome> =>
       serialized(UNTITLED_QUEUE, async () => {
         if (!folder) return "skipped";
-        const path = await freeFilePath(folder, suggestedName(tab), fileExists);
+        // Each name claimed by making the file, not looked at first: a file
+        // that can't be read (or one another app makes meanwhile) looks
+        // free, and the write would replace it. Any other refusal (a folder
+        // that can't be written) is left to the write below to report.
+        const path = await freeFilePath(folder, suggestedName(tab), (p) =>
+          fs.createTextFile(p, tab.content).then(
+            () => false,
+            (err: unknown) => isError(err, "exists"),
+          ),
+        );
         if (!path) return "skipped";
-        if (!(await adoptFile(tab, path, true))) return "failed";
+        if (!(await adoptFile(tab, path, true, true))) return "failed";
         autoNamed.set(tab.id, path);
         return "saved";
       }),

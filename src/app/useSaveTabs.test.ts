@@ -6,6 +6,7 @@ import { movedPictures } from "./useSaveWrites";
 import { setUiState } from "../storage/ui-state";
 import { useTabState } from "./tabs/useTabState";
 import { fs } from "../platform/ipc";
+import { ownError } from "../utils/error-text";
 import {
   showChoice,
   showConfirm,
@@ -20,6 +21,7 @@ vi.mock("../platform/ipc", () => ({
     fileMtimeMs: vi.fn(),
     readTextFile: vi.fn(),
     writeTextFile: vi.fn(),
+    createTextFile: vi.fn(),
     saveFileDialog: vi.fn(),
     migrateDraftImages: vi.fn(),
     renameEntry: vi.fn(),
@@ -46,6 +48,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fs.readTextFile).mockResolvedValue("original\r\n");
   vi.mocked(fs.writeTextFile).mockResolvedValue(undefined);
+  vi.mocked(fs.createTextFile).mockResolvedValue(undefined);
 });
 afterEach(cleanup);
 
@@ -98,10 +101,14 @@ describe("autosaveTab", () => {
       savedContent: "",
       diskMtime: null,
     };
-    const onDisk = (taken: string[]) =>
-      vi
-        .mocked(fs.fileMtimeMs)
-        .mockImplementation(async (p) => (taken.includes(p) ? 7 : null));
+    const onDisk = (taken: string[]) => {
+      vi.mocked(fs.fileMtimeMs).mockImplementation(async (p) =>
+        taken.includes(p) ? 7 : null,
+      );
+      vi.mocked(fs.createTextFile).mockImplementation(async (p) => {
+        if (taken.includes(p)) throw new Error(ownError("exists"));
+      });
+    };
     // A new file: written with the editor's own line endings.
     beforeEach(() => {
       vi.mocked(fs.readTextFile).mockRejectedValue(new Error("not found"));
@@ -186,12 +193,26 @@ describe("autosaveTab", () => {
       expect(result.current.tabState.tabs[0].path).toBe("/work/Mine.md");
     });
 
+    it("never writes over a file there that can't be read", async () => {
+      // Locked or not downloaded: no time read, yet the name is taken.
+      vi.mocked(fs.fileMtimeMs).mockResolvedValue(null);
+      vi.mocked(fs.createTextFile).mockImplementation(async (p) => {
+        if (p === "/work/Trip plan.md") throw new Error(ownError("exists"));
+      });
+      const result = setup(draft, "/work");
+      await act(async () => {
+        expect(await result.current.autosaveTab("a")).toBe("saved");
+      });
+      const written = vi.mocked(fs.writeTextFile).mock.calls.map(([p]) => p);
+      expect(written).not.toContain("/work/Trip plan.md");
+      expect(result.current.tabState.tabs[0].path).toBe("/work/Trip plan 2.md");
+    });
+
     it("takes the next number when two drafts of one name save together", async () => {
       const written: string[] = [];
-      vi.mocked(fs.fileMtimeMs).mockImplementation(async (p) =>
-        written.includes(p) ? 7 : null,
-      );
-      vi.mocked(fs.writeTextFile).mockImplementation(async (p) => {
+      onDisk(written);
+      vi.mocked(fs.createTextFile).mockImplementation(async (p) => {
+        if (written.includes(p)) throw new Error(ownError("exists"));
         written.push(p);
       });
       const result = setup(draft, "/work");

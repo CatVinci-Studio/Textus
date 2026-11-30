@@ -202,3 +202,18 @@ async fn a_drafts_pasted_image_moves_into_the_image_folder() {
     let b = new.parent().unwrap();
     assert_eq!(std::fs::read(b.join("image-1.png")).unwrap(), b"pasted");
 }
+
+#[tokio::test]
+async fn a_new_file_is_never_written_over_one_there() {
+    let dir = tempfile::tempdir().unwrap();
+    let taken = dir.path().join("Trip plan.md");
+    std::fs::write(&taken, "theirs").unwrap();
+    assert_eq!(
+        create_new_text(&taken, b"mine").await.unwrap_err(),
+        crate::errors::error("exists")
+    );
+    assert_eq!(std::fs::read_to_string(&taken).unwrap(), "theirs");
+    let free = dir.path().join("Trip plan 2.md");
+    create_new_text(&free, b"mine").await.unwrap();
+    assert_eq!(std::fs::read_to_string(&free).unwrap(), "mine");
+}

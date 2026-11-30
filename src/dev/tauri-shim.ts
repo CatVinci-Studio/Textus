@@ -750,6 +750,11 @@ export function installDevTauriShim(): void {
         files[path] = String(args.contents);
         times[path] = (times[path] ?? 1) + 1;
         return Promise.resolve(null);
+      // A new file, never over one there.
+      case "create_text_file":
+        if (path in files) return Promise.reject("Already exists. [exists]");
+        files[path] = String(args.contents);
+        return Promise.resolve(null);
       case "file_mtime_ms":
         // A folder is there while a file is under it.
         return Promise.resolve(
@@ -1637,6 +1642,9 @@ export function installDevTauriShim(): void {
         files[filePath] = String((args as { contents?: unknown }).contents);
         return Promise.resolve(null);
       }
+      // A new file is never made over one of them.
+      if (files && filePath in files && cmd === "create_text_file")
+        return Promise.reject("Already exists. [exists]");
       if (files && filePath in files) {
         if (cmd === "read_text_file") return Promise.resolve(files[filePath]);
         if (cmd === "file_mtime_ms")

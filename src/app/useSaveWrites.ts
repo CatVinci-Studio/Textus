@@ -89,10 +89,16 @@ export function useFileWrites({
   // A draft's first file, or a document's new one: written, its images
   // brought along, and the tab pointed at it. The model has the path at
   // once, so an autosave right behind this one doesn't save it again.
+  // `claimed`: `picked` was just made for it (createTextFile), so it is new.
   const adoptFile = useCallback(
-    async (tab: DocTab, picked: string, auto: boolean): Promise<boolean> => {
+    async (
+      tab: DocTab,
+      picked: string,
+      auto: boolean,
+      claimed = false,
+    ): Promise<boolean> => {
       // Saved over a file already there: not a new one to plugins.
-      const existed = await fileExists(picked);
+      const existed = !claimed && (await fileExists(picked));
       if (!(await writeOrReport(picked, tab.content, tab.path))) return false;
       void session.addRecentFile(picked);
       if (!existed) announceFileCreated(picked);
