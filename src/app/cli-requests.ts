@@ -1,4 +1,7 @@
 import { tabElement } from "../engine/layout/tab-element";
+import { tabInUse, windowTabs } from "../engine/layout/store";
+import { editorBuilt } from "../editor/tab-editor";
+import type { DocTab } from "../document/doc-tabs";
 import { currentStrings } from "../i18n/current";
 import type { Settings } from "../prefs/SettingsContext";
 import { BUILTIN_CONTENT_THEMES } from "../prefs/builtin-themes";
@@ -37,7 +40,6 @@ export interface CliAnswer {
 /** What the window gives the commands, read when they run. */
 export interface CliWindow {
   openPath: (path: string) => Promise<void>;
-  activePath: string | null;
   settings: Settings;
   setSettings: (patch: Partial<Settings>) => void;
 }
@@ -173,15 +175,19 @@ const EDITOR_WITHIN_MS = 15_000;
 const exportDocument: Handler = async (request, window) => {
   const [path, format] = request.args;
   await window().openPath(path);
-  const deadline = Date.now() + EDITOR_WITHIN_MS;
-  while (
-    window().activePath !== path ||
-    !tabElement()?.querySelector(".milkdown")
-  ) {
-    if (Date.now() > deadline)
-      return fail(`${path} didn't open in Textus's editor.`);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
+  // The opening has put the document in front, or another document there.
+  const tabId = tabInUse();
+  const opened = windowTabs<DocTab>().find((tab) => tab.id === tabId);
+  const failed = fail(`${path} didn't open in Textus's editor.`);
+  if (opened?.path !== path) return failed;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), EDITOR_WITHIN_MS);
+  });
+  const built = await Promise.race([editorBuilt(tabId).then(() => true), late]);
+  clearTimeout(timer);
+  // Built as source text, there is no page to export from.
+  if (!built || !tabElement(tabId)?.querySelector(".milkdown")) return failed;
   const [event, payload] =
     format === "pdf" || format === "html"
       ? [`menu-export-${format}`, undefined]

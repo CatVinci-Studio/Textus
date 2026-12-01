@@ -2,6 +2,7 @@ import { frameLayout } from "../frame/frame-store";
 import { panesOf } from "./tree";
 import { splitLayout } from "./store";
 import { createSubscribers } from "../../utils/store";
+import { onInput } from "../../utils/keys/input-modality";
 
 /**
  * The islands' numbers: with ⌘ (Ctrl) held alone for a moment and two or
@@ -127,20 +128,17 @@ export function watchIslandNumbers(
       repeat: e.repeat,
     });
   };
-  const up = (e: KeyboardEvent) => {
-    if (e.key === name) step({ type: "end" });
-  };
   const end = () => step({ type: "end" });
-  window.addEventListener("keydown", down, true);
-  window.addEventListener("keyup", up, true);
-  window.addEventListener("blur", end);
-  window.addEventListener("pointerdown", end, true);
+  // What the key router hears (utils/keys/input-modality.ts).
+  const stop = onInput((input) => {
+    if (input.kind === "keydown") down(input.event);
+    else if (input.kind === "keyup") {
+      if (input.event.key === name) end();
+    } else end();
+  });
   return () => {
     end();
     go = null;
-    window.removeEventListener("keydown", down, true);
-    window.removeEventListener("keyup", up, true);
-    window.removeEventListener("blur", end);
-    window.removeEventListener("pointerdown", end, true);
+    stop();
   };
 }

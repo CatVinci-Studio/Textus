@@ -63,3 +63,29 @@ fn keys_reach_muda_as_it_reads_them() {
     assert_eq!(super::table::accelerator("ctrl+`"), "Ctrl+`");
     assert_eq!(super::table::accelerator("mod+="), "CmdOrCtrl+=");
 }
+
+/// Only a Mac's bar carries keys; elsewhere the page answers every one, so
+/// none can run twice.
+#[test]
+fn only_a_mac_bar_has_accelerators() {
+    let save = super::table::find_item("save-file").expect("save-file");
+    assert_eq!(save.accelerator().is_some(), cfg!(target_os = "macos"));
+}
+
+/// Behind a dialog nothing but Quit and a Mac's own Edit items answers; in a
+/// text field outside the document, nothing that writes into the document.
+#[test]
+fn the_key_scope_turns_off_what_would_act_behind() {
+    use super::scope::{answers, MenuKeyScope as S, Needs as N};
+    for needs in [N::Text, N::Window, N::Nothing] {
+        assert!(answers(needs, S::Document));
+    }
+    assert!(!answers(N::Text, S::Field));
+    assert!(answers(N::Window, S::Field));
+    assert!(!answers(N::Window, S::Modal));
+    assert!(answers(N::Nothing, S::Modal));
+    let quit = super::table::find_item("quit").expect("quit");
+    assert!(quit.always);
+    let bold = super::table::find_item("toggle-mark:bold").expect("bold");
+    assert!(bold.editor);
+}

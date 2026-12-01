@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { isImeKeydown } from "../ime";
+import { pushKeyScope, type KeyPress } from "../keys/key-router";
 
 /// "Click outside (or press Escape) to close" for menus and popovers - the
 /// one way every overlay closes; attach the ref to the element holding both
@@ -16,30 +16,23 @@ export function useCloseOnOutsideClick<T extends HTMLElement>(
   const ref = useRef<T>(null);
 
   // Escape from the commit that shows it: a key pressed the moment it
-  // opens is already its.
+  // opens is already its. A layer over the window's keys (key-router.ts):
+  // one Escape closes the innermost overlay only. Pressed outside it (the
+  // editor keeps focus under its context menu) it is taken first, before
+  // the editor's own Escape; inside, a field in the overlay keeps it.
   useLayoutEffect(() => {
     if (!open || !closeOnEscape) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (isImeKeydown(e)) return;
-      if (e.key !== "Escape") return;
-      // One Escape closes one thing: the overlay, not also the find bar.
-      e.stopPropagation();
+    const escape = (press: KeyPress) => {
+      if (press.combo !== "escape") return false;
       onClose();
-    }
-    // An Escape outside the overlay (the editor keeps focus under its context
-    // menu) is taken in capture, before the editor's own Escape; one inside still
-    // bubbles so a field in the overlay keeps it.
-    function onKeyDownOutside(e: KeyboardEvent) {
-      const target = e.target as Node;
-      if (ref.current?.contains(target) || isInside(target, inside)) return;
-      onKeyDown(e);
-    }
-    document.addEventListener("keydown", onKeyDownOutside, true);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDownOutside, true);
-      document.removeEventListener("keydown", onKeyDown);
+      return true;
     };
+    const outside = (target: Node | null) =>
+      !target || (!ref.current?.contains(target) && !isInside(target, inside));
+    return pushKeyScope({
+      key: (press) => outside(press.target) && escape(press),
+      keyLeft: escape,
+    });
   }, [onClose, closeOnEscape, open, inside]);
 
   useEffect(() => {

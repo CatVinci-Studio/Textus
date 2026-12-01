@@ -30,3 +30,19 @@ it("closes on a press outside the elements named inside, and on Escape unless co
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
   expect(onClose).toHaveBeenCalledTimes(2);
 });
+
+it("closes only the innermost overlay on one Escape", () => {
+  const under = vi.fn();
+  const over = vi.fn();
+  const { unmount } = render(<Probe onClose={under} />);
+  const top = render(<Probe onClose={over} />);
+  act(() => {
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+  });
+  expect(over).toHaveBeenCalledTimes(1);
+  expect(under).not.toHaveBeenCalled();
+  top.unmount();
+  unmount();
+});

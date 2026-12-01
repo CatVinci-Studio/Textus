@@ -46,6 +46,7 @@ pub(super) fn group() -> Group {
                 crate::menu::list_recent_folders,
                 crate::menu::set_menu_labels,
                 crate::menu::set_menu_checks,
+                crate::menu::set_menu_key_scope,
                 crate::menu::set_menu_accelerators,
                 crate::commands::links::open_community_page,
                 crate::commands::links::open_sponsor_page,

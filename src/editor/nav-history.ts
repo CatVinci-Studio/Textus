@@ -69,3 +69,19 @@ export function noteJump(): void {
   const here = frontPlace();
   if (here) navHistory.leave(here);
 }
+
+/** Where a tab Back or Forward brings to the front is to be shown, until
+ *  its pane puts its scroll back as it is shown (EditorPane.tsx) - in
+ *  place of where it was left. */
+const arrivals = new Map<string, number>();
+
+export function arriveAt(tabId: string, top: number): void {
+  arrivals.set(tabId, top);
+}
+
+/** The place `tabId` is arriving at, taken once. */
+export function takeArrival(tabId: string): number | undefined {
+  const top = arrivals.get(tabId);
+  arrivals.delete(tabId);
+  return top;
+}

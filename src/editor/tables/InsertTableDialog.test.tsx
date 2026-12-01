@@ -55,13 +55,13 @@ describe("the new table's size grid", () => {
     expect(lostCells(now, { rows: 4, cols: 4 }, filled)).toBe(0);
   });
   it("a finger's tap picks the cell it went down on, though the grid grew under it", () => {
-    vi.useFakeTimers();
-    const { onInsert } = setup();
+    const { onInsert, onClose } = setup();
     Element.prototype.setPointerCapture = () => {};
     const cell = (r: number, c: number) =>
       grid().querySelector(`[data-cell="${r},${c}"]`);
     // Down on 5 × 5; grown, the lift is over a gap, then over 6 × 5.
-    const under = vi.fn().mockReturnValueOnce(cell(4, 4)).mockReturnValue(null);
+    const down = cell(4, 4)!;
+    const under = vi.fn().mockReturnValueOnce(down).mockReturnValue(null);
     document.elementFromPoint = under;
     const touch = {
       pointerType: "touch",
@@ -69,17 +69,20 @@ describe("the new table's size grid", () => {
       clientX: 50,
       clientY: 50,
     };
+    const listened = vi.spyOn(window, "addEventListener");
     fireEvent.pointerDown(grid(), touch);
     fireEvent.pointerUp(grid(), { ...touch, clientX: 52 });
     expect(onInsert).toHaveBeenCalledExactlyOnceWith(5, 5);
-    // The click the lift makes doesn't reach the page under the grid.
-    const page = vi.fn();
-    document.body.addEventListener("mousedown", page);
-    fireEvent.mouseDown(document.body);
-    expect(page).not.toHaveBeenCalled();
-    document.body.removeEventListener("mousedown", page);
-    vi.runAllTimers();
-    vi.useRealTimers();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    cleanup();
+    // The touch ends on its first target, the grid gone by then: cancelled,
+    // so the browser makes no mouse events or click on the page under it -
+    // and nothing listens on the window for them.
+    const end = new Event("touchend", { bubbles: true, cancelable: true });
+    down.dispatchEvent(end);
+    expect(end.defaultPrevented).toBe(true);
+    expect(listened).not.toHaveBeenCalled();
+    listened.mockRestore();
   });
   it("Cancel closes it with nothing inserted", () => {
     const { onInsert, onClose } = setup();

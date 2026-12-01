@@ -34,6 +34,7 @@ pub(crate) struct BuiltMenu {
     pub(crate) open_recent: Submenu<Wry>,
     pub(crate) plugins: Option<Submenu<Wry>>,
     pub(crate) check_items: Vec<CheckMenuItem<Wry>>,
+    pub(crate) gated: Vec<Gated>,
 }
 
 /// The label for `key`, or `english` when none was sent, as menu text (a lone

@@ -164,6 +164,11 @@ export const commands = {
 	 */
 	set_menu_checks: (checks: { [key in string]: boolean }) => __TAURI_INVOKE<void>("set_menu_checks", { checks }),
 	/**
+	 *  Where the keys are in the front window, sent as they move. macOS only:
+	 *  elsewhere the page's key router asks its own scopes.
+	 */
+	set_menu_key_scope: (scope: MenuKeyScope) => __TAURI_INVOKE<void>("set_menu_key_scope", { scope }),
+	/**
 	 *  The Format menu's heading keys, keyed by menu id, following Settings ›
 	 *  Shortcuts so a rebound key doesn't keep firing. macOS only: on Windows a
 	 *  native key would fire twice beside the frontend's.
@@ -505,6 +510,15 @@ export type MemoryState = {
 	totalMb: number,
 	pressure: number,
 };
+
+/**  Where the keys are, as the frontend reports it. */
+export type MenuKeyScope = 
+/**  The document, or the window's own controls. */
+"document" | 
+/**  A text field outside the document (a search box, the AI's). */
+"field" | 
+/**  A modal dialog. */
+"modal";
 
 export type NativeEdit = "paste" | "undo" | "redo" | "select-all";
 

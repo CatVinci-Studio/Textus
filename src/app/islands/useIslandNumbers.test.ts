@@ -2,6 +2,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { useIslandNumbers } from "./useIslandNumbers";
+import { tabsDrawn } from "./focus-tab";
 import {
   activateTab,
   resetWindowModelForTests,
@@ -14,14 +15,27 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const frame = () => new Promise((done) => requestAnimationFrame(done));
-
 it("puts the focus in a tab brought to the front when it would be lost (Ctrl+Tab, a close)", async () => {
   document.body.innerHTML = `<div class="main-pane"><div data-tab-id="a"></div><div data-tab-id="b"><textarea></textarea></div></div>`;
   startWindowTabs([{ id: "a" }, { id: "b" }], () => ({ id: "blank" }));
   renderHook(() => useIslandNumbers(() => {}));
   act(() => activateTab("b"));
-  await act(frame);
-  await act(frame);
+  // Once the islands have drawn it - not a number of frames later.
+  expect(document.activeElement?.tagName).toBe("BODY");
+  act(() => tabsDrawn());
+  expect(document.activeElement?.tagName).toBe("TEXTAREA");
+});
+
+it("holds the keys on a tab's pill until a field to type in is drawn in it", async () => {
+  document.body.innerHTML = `<div class="tab-pill" data-tab="b" tabindex="0"></div><div class="main-pane"><div data-tab-id="a"></div><div data-tab-id="b"></div></div>`;
+  startWindowTabs([{ id: "a" }, { id: "b" }], () => ({ id: "blank" }));
+  renderHook(() => useIslandNumbers(() => {}));
+  act(() => activateTab("b"));
+  act(() => tabsDrawn());
+  expect(document.activeElement?.className).toBe("tab-pill");
+  document
+    .querySelector('[data-tab-id="b"]')!
+    .append(document.createElement("textarea"));
+  await act(async () => {});
   expect(document.activeElement?.tagName).toBe("TEXTAREA");
 });

@@ -167,6 +167,10 @@ export const menuIpc = {
   /** Sets the native (macOS) View items' check marks, keyed by menu id. */
   setMenuChecks: (checks: Record<string, boolean>) =>
     desktopQueryCommand("set_menu_checks", undefined, checks),
+  /** Where the keys are in the front window: the native (macOS) bar
+   *  turns off what would act behind it (menu/scope.rs). */
+  setMenuKeyScope: (scope: Generated.MenuKeyScope) =>
+    desktopQueryCommand("set_menu_key_scope", undefined, scope),
   /** Sets the native (macOS) Format items' keys, keyed by menu id. */
   setMenuAccelerators: (accelerators: Record<string, string>) =>
     desktopQueryCommand("set_menu_accelerators", undefined, accelerators),

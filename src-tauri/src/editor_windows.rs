@@ -232,8 +232,8 @@ pub(crate) fn detect_wayland() {
 }
 
 /// Takes the native menu bar off a window without detaching its menu. Keep the
-/// cfg in step with `appDrawsWindowFrame`. Hiding, not removing, keeps the
-/// accelerators on Windows; GTK drops them, so the frontend handles those keys.
+/// cfg in step with `appDrawsWindowFrame`. It carries no accelerators there
+/// (menu/table.rs): the page's key router answers every key.
 #[cfg(desktop)]
 pub(crate) fn hide_native_menu_bar(window: &tauri::WebviewWindow) {
     #[cfg(any(windows, target_os = "linux"))]

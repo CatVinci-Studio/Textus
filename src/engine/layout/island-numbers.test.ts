@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installKeyRouter } from "../../utils/keys/key-router";
+
 import {
   HOLD_MS,
   holdStep,
@@ -17,6 +19,9 @@ import {
 import { pairLayout } from "./ops";
 import { panesOf } from "./tree";
 import { setFrameLayout } from "../frame/frame-store";
+
+// The window's keys reach the hold through the router's listeners.
+installKeyRouter(false);
 
 const mod = { type: "key", mod: true, digit: false, repeat: false } as const;
 const other = { type: "key", mod: false, digit: false, repeat: false } as const;

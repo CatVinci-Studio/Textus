@@ -56,11 +56,21 @@ export function registerTabEditor<K extends keyof TabEditor>(
 
 const awaited = new Map<string, Set<() => void>>();
 
-/** Gives `tabId`'s editor the keys; false while it isn't built. */
+/** Gives `tabId`'s editor the keys; false while it isn't built, or the
+ *  one registered is going with a view being rebuilt (the keys landed
+ *  nowhere). */
 export function focusTabEditor(tabId: string): boolean {
   const focus = editors.get(tabId)?.focus;
-  focus?.();
-  return !!focus;
+  if (!focus) return false;
+  focus();
+  const at = document.activeElement;
+  return !!at && at !== document.body && at.isConnected;
+}
+
+/** Resolves once `tabId`'s editor is built: at once when it is. */
+export function editorBuilt(tabId: string): Promise<void> {
+  if (editors.get(tabId)?.focus) return Promise.resolve();
+  return new Promise((ready) => whenEditorBuilt(tabId, ready));
 }
 
 /** Calls `ready` once `tabId`'s editor is built; returns the cancel. */

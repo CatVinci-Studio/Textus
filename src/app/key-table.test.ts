@@ -1,37 +1,47 @@
 // @vitest-environment jsdom
 //
 // Every fixed keyboard shortcut in one table, with who answers it on each
-// platform, checked against the places that claim keys: the native menu
-// (src-tauri/src/menu.rs, menu/build.rs), the window's handler
-// (useGlobalShortcuts.ts, and the configurable defaults) and the editor's
-// keymaps (a real editor, asked key by key).
+// platform, checked against the places that claim keys: the menu table
+// (src/registry/menu/menu.json, which the native bar and the page both
+// read), the window's bindings in the key router (useGlobalShortcuts.ts,
+// and the configurable defaults) and the editor's keymaps (a real editor,
+// asked key by key).
 //
-// Who gets a key first differs by platform. macOS: the native menu, before
-// the page sees it. Windows: the page; a key it doesn't take goes on to the
-// hidden menu's accelerators. Linux: the page only, as GTK's hidden menu bar
-// fires none.
+// A Mac's native menu bar answers the menu's keys. Elsewhere (Windows,
+// Linux, an iPad's keyboard) no native accelerator is built and the page's
+// router runs the same items; an item the editor answers itself runs only
+// for a key nothing on the page took.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeViews, openView } from "../editor/editor-view-kit";
 import { defaultShortcuts } from "../prefs/shortcut-defaults";
+import { DEFAULT_SETTINGS } from "../prefs/settings-types";
 import {
-  eventOf,
-  nativeAccelerators,
-  predefinedOnMac,
-  type Platform,
-} from "./native-menu-keys";
+  MENU_TABLE,
+  isMenu,
+  type TableNode,
+} from "../registry/menu/menu-table";
 import {
-  FIND_KEYS,
-  LINUX_MENU_ACCELERATORS,
-  WEBVIEW_FILE_COMMANDS,
-} from "./useGlobalShortcuts";
+  menuKeys,
+  pageCombo,
+  type MenuPlatform,
+} from "../registry/menu/menu-keys";
+import { menuEventOf } from "../platform/menu-events";
+import { windowBindings, type WindowKeyContext } from "./useGlobalShortcuts";
+
+type Platform = "macos" | "windows" | "linux";
+const TABLE_PLATFORM: Record<Platform, MenuPlatform> = {
+  macos: "mac",
+  windows: "windows",
+  linux: "linux",
+};
 
 const PLATFORMS: Platform[] = ["macos", "windows", "linux"];
 
-/** Who answers a key: a native menu item (by id), the window's handler,
- *  the editor, or the webview itself (the clipboard's keys). */
+/** Who answers a key: a menu item (by id), the window's bindings, the
+ *  editor, or the webview itself (the clipboard's keys). */
 type Owner = `menu:${string}` | "window" | "editor" | "webview";
 
 interface Key {
@@ -47,22 +57,10 @@ const everywhere = (owner: Owner) => ({
   windows: owner,
   linux: owner,
 });
-/** A native item's key, which the window's handler takes where the page
- *  sees keys first: on Windows before the hidden menu, on Linux instead. */
-const menuThenWindow = (id: string) => ({
-  macos: `menu:${id}` as Owner,
-  windows: "window" as Owner,
-  linux: "window" as Owner,
-});
-/** A native item's key that Windows' hidden menu answers; on Linux the
- *  window's handler runs the item. */
-const menuOrLinuxWindow = (id: string) => ({
-  macos: `menu:${id}` as Owner,
-  windows: `menu:${id}` as Owner,
-  linux: "window" as Owner,
-});
-/** The editor's on Windows and Linux; on a Mac the menu item, which hands
- *  it to the editor in focus. */
+/** A menu item's key: the native bar's on a Mac, the page's elsewhere. */
+const menu = (id: string) => everywhere(`menu:${id}` as Owner);
+/** The editor's on Windows and Linux, its item's for a key it left; on a
+ *  Mac the menu item, which hands it to the editor in focus. */
 const menuThenEditor = (id: string) => ({
   macos: `menu:${id}` as Owner,
   windows: "editor" as Owner,
@@ -72,28 +70,28 @@ const menuThenEditor = (id: string) => ({
 /** Every fixed combo. The configurable ones are the settings' defaults. */
 const KEYS: Record<string, Key> = {
   // File
-  "mod+n": { does: "New File", ...menuThenWindow("new-file") },
+  "mod+n": { does: "New File", ...menu("new-file") },
   // No menu item carries it: the window runs New File.
   "mod+t": { does: "New File", ...everywhere("window") },
-  "mod+shift+n": { does: "New Window", ...menuThenWindow("new-window") },
-  "mod+o": { does: "Open…", ...menuThenWindow("open-file") },
-  "mod+s": { does: "Save", ...menuThenWindow("save-file") },
-  "mod+shift+s": { does: "Save As…", ...menuOrLinuxWindow("save-file-as") },
-  "mod+p": { does: "Export › PDF…", ...menuThenWindow("export-pdf") },
-  "mod+w": { does: "Close Tab", ...menuThenWindow("close-tab") },
+  "mod+shift+n": { does: "New Window", ...menu("new-window") },
+  "mod+o": { does: "Open…", ...menu("open-file") },
+  "mod+s": { does: "Save", ...menu("save-file") },
+  "mod+shift+s": { does: "Save As…", ...menu("save-file-as") },
+  "mod+p": { does: "Export › PDF…", ...menu("export-pdf") },
+  "mod+w": { does: "Close Tab", ...menu("close-tab") },
   "mod+shift+t": {
     does: "Reopen Closed Tab",
-    ...menuThenWindow("reopen-closed-tab"),
+    ...menu("reopen-closed-tab"),
   },
   "mod+shift+w": {
     does: "Close Window",
-    ...menuOrLinuxWindow("close-window"),
+    ...menu("close-window"),
   },
-  "mod+,": { does: "Settings…", ...menuThenWindow("settings") },
-  "mod+alt+f": { does: "Replace…", ...menuThenWindow("replace") },
-  "mod+g": { does: "Find Next", ...menuThenWindow("find-next") },
+  "mod+,": { does: "Settings…", ...menu("settings") },
+  "mod+alt+f": { does: "Replace…", ...menu("replace") },
+  "mod+g": { does: "Find Next", ...menu("find-next") },
   // Windows quits with Alt+F4, the system's.
-  "mod+q": { does: "Quit", macos: "menu:quit", linux: "window" },
+  "mod+q": { does: "Quit", macos: "menu:quit", linux: "menu:quit" },
   // Edit. On a Mac the app's own items, so the editor's history runs.
   "mod+z": { does: "Undo", ...menuThenEditor("undo") },
   "mod+shift+z": { does: "Redo", ...menuThenEditor("redo") },
@@ -110,9 +108,9 @@ const KEYS: Record<string, Key> = {
     ...menuThenEditor("paste-as-plain-text"),
   },
   // View
-  "mod+=": { does: "Zoom In", ...menuOrLinuxWindow("zoom-in") },
-  "mod+-": { does: "Zoom Out", ...menuOrLinuxWindow("zoom-out") },
-  "mod+0": { does: "Actual Size", ...menuOrLinuxWindow("zoom-reset") },
+  "mod+=": { does: "Zoom In", ...menu("zoom-in") },
+  "mod+-": { does: "Zoom Out", ...menu("zoom-out") },
+  "mod+0": { does: "Actual Size", ...menu("zoom-reset") },
   // A Mac's full screen key is the system's own.
   f11: { does: "Full Screen", windows: "window", linux: "window" },
   // The window's own keys.
@@ -138,22 +136,48 @@ const KEYS: Record<string, Key> = {
   "shift+tab": { does: "Outdent", ...everywhere("editor") },
 };
 
-/** The window's handler's fixed keys, per platform: its own, the file
- *  commands where the app draws the frame, and Linux's menu keys. */
-function windowKeys(platform: Platform): Set<string> {
-  return new Set([
-    "mod+s",
-    "mod+w",
-    "mod+t",
-    "f6",
-    "shift+f6",
-    ...Object.keys(FIND_KEYS),
-    ...(platform === "macos"
-      ? []
-      : ["f11", ...Object.keys(WEBVIEW_FILE_COMMANDS)]),
-    ...(platform === "linux" ? Object.keys(LINUX_MENU_ACCELERATORS) : []),
-  ]);
+const context = (): WindowKeyContext => ({
+  settings: DEFAULT_SETTINGS,
+  tabs: [],
+  activeTabId: "",
+  setActiveTabId: () => {},
+  actions: {} as WindowKeyContext["actions"],
+  searchFiles: () => {},
+  showSidebarTab: () => {},
+});
+
+/** What the window's bindings run for `combo` on `platform`: a menu item,
+ *  the window's own, or nothing; `afterPage`, only for a key the page left. */
+function windowTakes(
+  platform: Platform,
+  combo: string,
+  afterPage = false,
+): Owner | null {
+  const press = {
+    combo,
+    event: new KeyboardEvent("keydown"),
+    target: null,
+  };
+  const binding = windowBindings(
+    context,
+    TABLE_PLATFORM[platform],
+    platform !== "macos",
+  ).find((b) => !!b.afterPage === afterPage && b.test(press));
+  if (!binding) return null;
+  return binding.name?.startsWith("menu:") ? (binding.name as Owner) : "window";
 }
+
+const MAC_OWN = ["menu:undo", "menu:redo", "menu:select-all"];
+
+/** A key as KEYS spells it: Ctrl, where the page reads it as `mod`. */
+const spelled = (combo: string) =>
+  ({ "mod+`": "ctrl+`", "mod+shift+`": "ctrl+shift+`" })[combo] ?? combo;
+
+/** The menu's keys on `platform`, as the table spells them. */
+const tableKeys = (platform: Platform) =>
+  menuKeys(TABLE_PLATFORM[platform]).filter(
+    (key) => !["mod++", "mod+shift++"].includes(key.combo),
+  );
 
 /** The configurable shortcuts, as they ship: the window's handler. */
 function configurable(mac: boolean): Record<string, string> {
@@ -229,77 +253,83 @@ async function probeEditor() {
 
 describe("the key table", () => {
   it.each(PLATFORMS)(
-    "names every native accelerator on %s, answered as the table says",
+    "names every menu key on %s, answered as the table says",
     (platform) => {
-      const native = nativeAccelerators(platform);
-      expect(native.get("mod+shift+t")).toBe("reopen-closed-tab");
-      for (const [key, id] of native) {
-        const owner = KEYS[key]?.[platform];
-        expect(owner, `${key} (${id}) is in no row`).toBeDefined();
-        // Only a Mac's menu is sure to get its keys.
-        if (platform === "macos") expect(owner, key).toBe(`menu:${id}`);
+      const keys = tableKeys(platform);
+      expect(keys.find((key) => key.combo === "mod+shift+t")?.id).toBe(
+        "reopen-closed-tab",
+      );
+      for (const key of keys) {
+        const owner = KEYS[spelled(key.combo)]?.[platform];
+        expect(owner, `${key.combo} (${key.id}) is in no row`).toBeDefined();
+        if (owner !== `menu:${key.id}`)
+          expect(key.editor && owner, key.combo).toBe("editor");
       }
-      for (const [key, row] of Object.entries(KEYS)) {
+      for (const [combo, row] of Object.entries(KEYS)) {
         const owner = row[platform];
-        if (owner?.startsWith("menu:"))
-          expect(native.get(key), `${key} on ${platform}`).toBe(
-            owner.slice("menu:".length),
-          );
+        // A Mac's own Undo, Redo and Select All are its native bar's.
+        if (owner?.startsWith("menu:") && !MAC_OWN.includes(owner))
+          expect(
+            keys.find((key) => spelled(key.combo) === combo)?.id,
+            `${combo} on ${platform}`,
+          ).toBe(owner.slice("menu:".length));
       }
     },
   );
 
   it.each(PLATFORMS)(
-    "has the window's handler take the keys the table gives it on %s",
+    "has the window's bindings take the keys the table gives them on %s",
     (platform) => {
-      const handled = windowKeys(platform);
-      for (const [key, row] of Object.entries(KEYS))
-        if (row[platform] === "window")
-          expect(handled.has(key) || key === "mod+q", key).toBe(true);
+      for (const [combo, row] of Object.entries(KEYS)) {
+        const owner = row[platform];
+        const read = platform === "macos" ? combo : pageCombo(combo, "linux");
+        const page = windowTakes(platform, read);
+        if (owner === "window") expect(page, combo).toBe("window");
+        // The page runs a menu item only where no native bar does.
+        else if (owner?.startsWith("menu:"))
+          expect(page, combo).toBe(
+            platform === "macos" || MAC_OWN.includes(owner) ? null : owner,
+          );
+        else expect(page, `${combo} on ${platform}`).toBeNull();
+      }
     },
   );
 
-  it("runs on Linux the menu item a key stands for, as a Mac's menu would", () => {
-    const mac = nativeAccelerators("macos");
-    const linux = nativeAccelerators("linux");
-    const ids = new Set(mac.values());
-    for (const [key, id] of Object.entries(LINUX_MENU_ACCELERATORS))
-      // Another spelling of a key is fine (mod++ for mod+=), another item not.
-      if (linux.has(key)) expect(linux.get(key), key).toBe(id);
-      else expect(ids, key).toContain(id);
-    for (const [key, id] of Object.entries(WEBVIEW_FILE_COMMANDS))
-      expect(mac.get(key), key).toBe(id);
-  });
+  it.each(["windows", "linux"] as Platform[])(
+    "runs on %s the item of an editor's key the page left",
+    (platform) => {
+      for (const key of tableKeys(platform).filter((k) => k.editor))
+        expect(windowTakes(platform, key.combo, true), key.combo).toBe(
+          `menu:${key.id}`,
+        );
+    },
+  );
 
-  it("leaves no Linux menu key unanswered: GTK's hidden menu bar fires none", async () => {
-    const takes = await probeEditor();
-    const handled = windowKeys("linux");
-    for (const key of nativeAccelerators("linux").keys())
-      expect(
-        handled.has(key) ||
-          takes.has(key) ||
-          KEYS[key]?.linux === "webview" ||
-          key === "mod+q",
-        key,
-      ).toBe(true);
-  });
-
-  it("sends every macOS menu key to something that listens for it", () => {
+  it("sends every menu key to something that listens for it", () => {
     const events = frontendEvents();
-    for (const [key, id] of nativeAccelerators("macos")) {
-      const event = eventOf(id);
-      // The backend acts itself: quit, close and open windows.
-      if (!event) {
-        expect(["quit", "close-window", "new-window"], key).toContain(id);
-        continue;
+    for (const platform of PLATFORMS)
+      for (const key of menuKeys(TABLE_PLATFORM[platform])) {
+        // The backend acts itself: quit, close and open windows.
+        if (["quit", "close-window", "new-window"].includes(key.id)) continue;
+        const [event] = menuEventOf(key.id);
+        expect(events.has(event), `${key.combo}: ${event}`).toBe(true);
       }
-      expect(events.has(event), `${key}: ${event}`).toBe(true);
-    }
   });
 
   it("builds no predefined Undo, Redo or Select All on a Mac, which would bypass the editor's history", () => {
-    expect(predefinedOnMac()).toEqual([]);
-    expect(nativeAccelerators("macos").get("mod+z")).toBe("undo");
+    const edits = (nodes: readonly TableNode[]): unknown[] =>
+      nodes.flatMap((node) =>
+        typeof node !== "object" || "sep" in node || "section" in node
+          ? []
+          : isMenu(node)
+            ? edits(node.items)
+            : ["undo", "redo", "select-all"].includes(node.predefined ?? "")
+              ? [node]
+              : [],
+      );
+    const all = MENU_TABLE.bar.flatMap((m) => edits(m.items));
+    expect(all).toHaveLength(3);
+    for (const item of all) expect(item).toMatchObject({ macOwn: true });
   });
 
   it("has the configurable shortcuts on keys no fixed one has", () => {
@@ -316,15 +346,15 @@ describe("the key table", () => {
     }
   });
 
-  it("has the window's handler take no key the editor needs", async () => {
+  it("has the window's bindings take no key the editor needs before it", async () => {
     const takes = await probeEditor();
-    for (const platform of PLATFORMS) {
-      const window = new Set([
-        ...windowKeys(platform),
-        ...Object.keys(configurable(platform === "macos")),
-      ]);
-      for (const key of takes.keys())
-        expect(window.has(key), `${key} on ${platform}`).toBe(false);
-    }
+    for (const platform of PLATFORMS)
+      for (const key of takes.keys()) {
+        expect(windowTakes(platform, key), `${key} on ${platform}`).toBeNull();
+        expect(
+          Object.keys(configurable(platform === "macos")),
+          `${key} on ${platform}`,
+        ).not.toContain(key);
+      }
   });
 });

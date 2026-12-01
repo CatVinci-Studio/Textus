@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react";
+import { focusLost, focusQuietly } from "./focus-return";
 import { createPortal } from "react-dom";
 import { useCloseOnOutsideClick } from "../../utils/hooks/useCloseOnOutsideClick";
 import { usePlacement } from "./usePlacement";
@@ -108,9 +109,7 @@ function PointerMenu({
   const [typing] = useState(() => (inline && !keyboard ? typingIn() : null));
   const close = useCallback(() => {
     onClose();
-    const at = document.activeElement;
-    if (typing?.isConnected && (!at || at === document.body))
-      typing.focus({ preventScroll: true });
+    if (typing?.isConnected && focusLost()) focusQuietly(typing);
   }, [onClose, typing]);
   const ref = useCloseOnOutsideClick<HTMLDivElement>(
     close,
@@ -180,11 +179,8 @@ function useFocusReturn(
   );
   const giveBack = useCallback(() => {
     const at = document.activeElement;
-    if (
-      opener?.isConnected &&
-      (!at || at === document.body || ref.current?.contains(at))
-    )
-      opener.focus({ preventScroll: true });
+    if (opener?.isConnected && (focusLost() || ref.current?.contains(at)))
+      focusQuietly(opener);
   }, [opener, ref]);
   useEffect(() => {
     if (!opener) return;

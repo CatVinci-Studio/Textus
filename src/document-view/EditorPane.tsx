@@ -21,6 +21,7 @@ import {
   type Reading,
 } from "../editor/tab-left";
 import { whenEditorBuilt } from "../editor/tab-editor";
+import { takeArrival } from "../editor/nav-history";
 import { lastScroll, rememberScroll } from "../document/last-places";
 import { windowTabs } from "../engine/layout/store";
 import type { DocTab } from "../document/doc-tabs";
@@ -168,6 +169,18 @@ function useKeptScroll(
     if (!scroller || (!isActive && scroller.clientHeight === 0)) return;
     // Mounted out of sight and shown now: its type first.
     typed.current?.ensure();
+    // Brought to the front by Back or Forward: shown where that place was.
+    const arrived = takeArrival(tabId);
+    if (arrived !== undefined) {
+      const at = {
+        top: arrived,
+        width: scroller.clientWidth,
+        zoom: contentZoom(scroller),
+        place: null,
+      };
+      if (pending.current) pending.current = at;
+      else reading.current = at;
+    }
     const goBack = () => {
       const to = pending.current;
       const root = scroller.querySelector(".ProseMirror");

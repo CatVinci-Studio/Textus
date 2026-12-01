@@ -10,7 +10,7 @@ import {
 } from "../prefs/SettingsContext";
 import { isBindableCombo, isReservedCombo } from "../utils/shortcuts";
 import { buildAppMenu, NO_RECENTS, type MenuNode } from "./menu/app-menu-model";
-import { nativeAccelerators } from "../app/native-menu-keys";
+import { menuKeys } from "./menu/menu-keys";
 import {
   fixedShortcutGroups,
   macTabStep,
@@ -64,14 +64,22 @@ describe("the fixed shortcuts in Settings", () => {
     expect(fixedCombos("windows")).toEqual(expect.arrayContaining(fromMenu));
   });
 
-  it("match the macOS menu bar's accelerators in menu.rs", () => {
-    const native = [...nativeAccelerators("macos").keys()];
+  it("match the macOS menu bar's accelerators in menu.json", () => {
+    // Its keys as the table spells them, not a keyboard's other spellings.
+    const also = new Set(["mod++", "mod+shift++"]);
+    const native = menuKeys("mac")
+      .map((key) => key.combo)
+      .filter((combo) => !also.has(combo));
     expect(native).toContain("mod+shift+t");
     const mac = fixedCombos("macos");
     // Both ways. The rest are muda's predefined Edit items, the editor's own
     // keys and the tab keys.
     expect(mac).toEqual(expect.arrayContaining(native));
     const outsideMenuRs = new Set([
+      // A Mac's own Undo, Redo and Select All: the editor's in focus.
+      "mod+z",
+      "mod+shift+z",
+      "mod+a",
       "mod+x",
       "mod+c",
       "mod+v",

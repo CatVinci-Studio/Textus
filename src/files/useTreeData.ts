@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from "react";
 
+import { useRevealAsked } from "./tree-reveal";
 import { absoluteIn, isInside, parentDir } from "../utils/path";
 import { FILE_CREATED_EVENT, FILE_WRITTEN_EVENT } from "../utils/events";
 import { type SearchScope } from "./file-search";
@@ -161,6 +162,8 @@ function useTreeMemory(
     scroller.addEventListener("scroll", keep, { passive: true });
     return () => scroller.removeEventListener("scroll", keep);
   }, [root, treeRef]);
+  // Then a row asked for from outside (a tab's Reveal in File Tree).
+  useRevealAsked(treeRef);
   return {
     session: `${mount}.${generation}`,
     openMemory: treeListings.openIn(root),

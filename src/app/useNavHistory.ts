@@ -2,7 +2,13 @@ import { useEffect, useRef } from "react";
 import type { DocTab } from "../document/doc-tabs";
 import { modIsMeta } from "../platform/os";
 import { comboFromEvent } from "../utils/shortcuts";
-import { frontPlace, navHistory, tabScroller } from "../editor/nav-history";
+import { bindKeys } from "../utils/keys/key-router";
+import {
+  arriveAt,
+  frontPlace,
+  navHistory,
+  tabScroller,
+} from "../editor/nav-history";
 
 /** Back: Ctrl+- on a Mac, as in Xcode and VS Code (⌘[ outdents a list item
  *  there); Alt+Left elsewhere. Forward adds Shift, or is Alt+Right. */
@@ -59,35 +65,34 @@ export function useNavHistory(opts: {
       const alive = (id: string) => tabsRef.current.some((t) => t.id === id);
       const place = navHistory.step(direction, frontPlace(), alive);
       if (!place) return;
-      if (place.tabId !== shown.current) {
-        arriving.current = place.tabId;
-        setActiveTabId(place.tabId);
+      const scroller = tabScroller(place.tabId);
+      if (place.tabId === shown.current) {
+        if (scroller) scroller.scrollTop = place.top;
+        return;
       }
-      // After the tab is shown and has put back its own scroll.
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          const scroller = tabScroller(place.tabId);
-          if (scroller) scroller.scrollTop = place.top;
-        }),
-      );
+      // Its pane shows it there as it comes to the front, in place of
+      // where it was left.
+      if (scroller) arriveAt(place.tabId, place.top);
+      arriving.current = place.tabId;
+      setActiveTabId(place.tabId);
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      const step = stepOf(e);
-      if (step === null) return;
-      e.preventDefault();
-      go(step);
-    };
+    // A key the page left alone: a field's own Alt+arrows come first.
+    const unbind = bindKeys([
+      {
+        test: (press) => stepOf(press.event) !== null,
+        run: (press) => go(stepOf(press.event)!),
+        afterPage: true,
+      },
+    ]);
     // The mouse's back (3) and forward (4) buttons.
     const onMouseUp = (e: MouseEvent) => {
       if (e.button !== 3 && e.button !== 4) return;
       e.preventDefault();
       go(e.button === 3 ? -1 : 1);
     };
-    window.addEventListener("keydown", onKeyDown);
     window.addEventListener("mouseup", onMouseUp);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
+      unbind();
       window.removeEventListener("mouseup", onMouseUp);
     };
   }, [tabsRef, setActiveTabId]);

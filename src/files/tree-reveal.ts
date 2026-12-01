@@ -1,6 +1,8 @@
 import { visibleItems } from "../engine/controls/useTreeKeys";
 import { isWithin } from "../utils/path";
 import { rowAt } from "./tree-selection";
+import { useEffect, type RefObject } from "react";
+import { createSubscribers } from "../utils/store";
 
 /** How long a row just made has to be drawn before it is given up: its
  *  folder reads its entries again first. */
@@ -71,4 +73,31 @@ export function rowBeside(
     .reverse()
     .find((el) => !going(el.dataset.path!));
   return (after ?? before)?.dataset.path ?? null;
+}
+
+/** The row asked for from outside the tree (a tab's Reveal in File Tree),
+ *  until the tree takes it: drawn now, or as its panel is shown. */
+let asked: string | null = null;
+const askedNow = createSubscribers();
+
+/** Shows the row of `path` in the window's file tree, once its folders
+ *  have opened down to it. */
+export function revealInFileTree(path: string): void {
+  asked = path;
+  askedNow.publish();
+}
+
+/** The tree drawn in `tree` takes a row asked for: as it mounts, and
+ *  while it is drawn. */
+export function useRevealAsked(tree: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const take = () => {
+      if (asked === null || !tree.current) return;
+      const path = asked;
+      asked = null;
+      scrollRowIntoView(tree.current, path);
+    };
+    take();
+    return askedNow.subscribe(take);
+  }, [tree]);
 }

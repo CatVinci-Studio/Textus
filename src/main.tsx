@@ -18,6 +18,7 @@ import { windowTabs } from "./engine/layout/store";
 import { startPageModule } from "./app/start-page-module";
 import { WindowEdges, WindowOutline } from "./app/frame/WindowEdges";
 import { installWebviewGuards } from "./engine/controls/webview-guards";
+import { installKeyRouter } from "./utils/keys/key-router";
 import { installLinkGuard } from "./app/link-guard";
 import { installTextFieldMenu } from "./engine/controls/text-field-menu";
 import { installScrollReveal } from "./engine/controls/scroll-reveal";
@@ -39,6 +40,9 @@ if (import.meta.env.DEV) {
   installScrollWriteCounter();
   installMemoryTable();
 }
+// First of the window's listeners: the keys go through the router before
+// anything else hears them.
+installKeyRouter(!import.meta.env.DEV);
 installWebviewGuards();
 installLinkGuard();
 installTextFieldMenu();

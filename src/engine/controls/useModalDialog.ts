@@ -2,24 +2,14 @@ import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { usePhoneLayout } from "./usePhoneLayout";
 import { usePresenceState } from "../motion/usePresence";
 import { isImeKeydown } from "../../utils/ime";
+import { onInput } from "../../utils/keys/input-modality";
+import { giveFocusBack, noteFocus } from "./focus-return";
+import { openModal } from "./modal-stack";
 
 // `summary` is a <details> toggle: without it Settings' folded Advanced
 // group can't be reached by Tab - the wrap goes back to the close button.
 const FOCUSABLE =
   ':is(button, input, select, textarea, summary, a[href], [tabindex]):not(:disabled):not([tabindex="-1"]):not([type="hidden"])';
-
-/** The open modal dialogs, innermost last - the one a key that lost its
- *  target belongs to. */
-const openDialogs: HTMLElement[] = [];
-
-/** Marks the root while a dialog is open, for the window bar to rest
- *  (window-bar.css). */
-function markOpen() {
-  document.documentElement.toggleAttribute(
-    "data-modal-open",
-    openDialogs.length > 0,
-  );
-}
 
 /** Shared focus lifecycle for modal dialogs; callers provide role and label.
  *  `refocusEditorOnPhone: false` leaves the phone keyboard down on close.
@@ -47,17 +37,7 @@ export function useModalDialog(
     if (!active) return;
     const dialog = ref.current;
     if (!dialog) return;
-    const previous = document.activeElement;
-    // focus() alone puts a contenteditable's caret at its start, so a plugin's
-    // dialog would write at the top of the document.
-    const selection = window.getSelection();
-    const caret =
-      previous instanceof HTMLElement &&
-      previous.isContentEditable &&
-      selection &&
-      selection.rangeCount > 0
-        ? selection.getRangeAt(0).cloneRange()
-        : null;
+    const previous = noteFocus();
     let first =
       (initialFocusSelector
         ? dialog.querySelector<HTMLElement>(initialFocusSelector)
@@ -72,49 +52,28 @@ export function useModalDialog(
     const quiet =
       target === document.activeElement && !target.matches("input, textarea");
     const speak = () => target.removeAttribute("data-quiet-focus");
+    const unheard = quiet
+      ? onInput((input) => input.kind === "keydown" && speak())
+      : () => {};
     if (quiet) {
       target.setAttribute("data-quiet-focus", "");
-      window.addEventListener("keydown", speak, { capture: true, once: true });
       target.addEventListener("blur", speak, { once: true });
     }
-    // A control removed under the focus drops it to <body>, outside the dialog.
-    // A key arriving there belongs to the innermost open dialog, which takes the
-    // focus back.
-    openDialogs.push(dialog);
-    markOpen();
-    const strayKey = (event: globalThis.KeyboardEvent) => {
-      if (openDialogs[openDialogs.length - 1] !== dialog) return;
-      const focused = document.activeElement;
-      if (focused && focused !== document.body) return;
-      if (isImeKeydown(event)) return;
-      dialog.focus();
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener("keydown", strayKey, { capture: true });
+    const close = openModal(dialog);
     return () => {
-      window.removeEventListener("keydown", strayKey, { capture: true });
-      openDialogs.splice(openDialogs.indexOf(dialog), 1);
-      markOpen();
-      window.removeEventListener("keydown", speak, { capture: true });
+      close();
+      unheard();
       target.removeEventListener("blur", speak);
       speak();
-      if (!(previous instanceof HTMLElement) || !previous.isConnected) return;
+      if (!previous) return;
       // The dialog's action already put the focus there (a table inserted):
       // the old caret would undo where it went.
-      if (previous.contains(document.activeElement)) return;
+      if (previous.el.contains(document.activeElement)) return;
       // On a phone, refocusing the editor brings the keyboard back up, which only
       // the caller knows is wanted.
-      if (phone && !refocusEditorOnPhone && previous.isContentEditable) return;
-      previous.focus({ preventScroll: true });
-      if (caret && previous.contains(caret.startContainer)) {
-        const now = window.getSelection();
-        now?.removeAllRanges();
-        now?.addRange(caret);
-      }
+      if (phone && !refocusEditorOnPhone && previous.el.isContentEditable)
+        return;
+      giveFocusBack(previous);
     };
   }, [active, initialFocusSelector, phone, refocusEditorOnPhone, showing]);
 

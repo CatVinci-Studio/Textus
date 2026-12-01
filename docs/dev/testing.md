@@ -57,9 +57,10 @@ the bug was found in one: write it as an editor integration test, and
 check that it fails without the fix.
 
 `src/app/key-table.test.ts` holds one table of every shortcut, with who
-answers it on each platform: the native menu (read from
-`src-tauri/src/menu.rs` and `menu/build.rs`), the window's handler
-(`useGlobalShortcuts.ts`) or the editor (asked key by key). A new shortcut
+answers it on each platform: a menu item (`menu.json`, the native bar's
+on a Mac, the key router's elsewhere), the window's bindings
+(`windowBindings` in `useGlobalShortcuts.ts`) or the editor (asked key by
+key). A new shortcut
 goes into that table; the test fails if two features claim one key, or if
 a key the macOS menu takes reaches nothing.
 

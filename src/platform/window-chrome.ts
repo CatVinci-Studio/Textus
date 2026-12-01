@@ -22,13 +22,6 @@ export const appDrawsWindowFrame =
   hasAppMenu && (isWindowsPlatform() || isLinuxPlatform());
 
 /**
- * Whether the frontend must handle the native menu's accelerators. Linux
- * only: GTK fires them only while the menu bar is drawable, and Windows still
- * fires them with it hidden, so handling them there would run each twice.
- */
-export const ownsMenuAccelerators = isLinuxPlatform();
-
-/**
  * Whether the app draws inner resize edges. Linux only: GTK's frame resizes
  * only from outside the window, Windows from its own edge.
  */

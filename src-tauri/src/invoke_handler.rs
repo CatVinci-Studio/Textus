@@ -250,6 +250,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         menu::set_menu_labels,
         #[cfg(desktop)]
         menu::set_menu_checks,
+        menu::set_menu_key_scope,
         #[cfg(desktop)]
         menu::set_menu_accelerators,
         #[cfg(desktop)]

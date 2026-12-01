@@ -219,6 +219,9 @@ const LEFT_OUT: Record<string, boolean> = {
   fullscreen: !canToggleFullscreen,
 };
 
+/** Whether the item `id` is left out of this platform's menu. */
+export const leftOutOfMenu = (id: string): boolean => !!LEFT_OUT[id];
+
 /** Entries that stay off unless something is open or on. */
 const DISABLED: Record<string, (checks: MenuChecks) => boolean> = {
   "close-folder": (checks) => !checks.folderOpen,

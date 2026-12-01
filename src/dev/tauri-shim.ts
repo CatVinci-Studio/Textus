@@ -32,6 +32,7 @@ import { pathIndex, resolveTarget } from "../files/link-resolve";
 /** The backend's "too broad a folder", as errors.rs words it. */
 const TOO_BROAD = "This folder is too broad to open. [tooBroad]";
 import { ownError } from "../utils/error-text";
+import { menuEventOf } from "../platform/menu-events";
 
 /** The built-in skills as `list_skills` reports them (descriptions abridged). */
 const DEV_BUILTIN_SKILLS: [string, string, string, string, string][] = [
@@ -1759,6 +1760,19 @@ export function installDevTauriShim(): void {
         // Without a real id every unlisten is a no-op and stale StrictMode handlers
         // double-fire.
         return Promise.resolve(args.handler);
+      }
+      // A menu item run from this window (its keys, its drawn menu): the
+      // backend sends the item's event back to it.
+      const menuId = (args as { id?: unknown } | undefined)?.id;
+      if (cmd === "trigger_menu_item" && typeof menuId === "string") {
+        const [event, payload] = menuEventOf(menuId);
+        queueMicrotask(() =>
+          (w.__devEmitTauriEvent as (e: string, p?: unknown) => void)(
+            event,
+            payload,
+          ),
+        );
+        return Promise.resolve(null);
       }
       // The phone menu sends its commands to this same window.
       if (cmd === "plugin:event|emit_to" && args?.event) {

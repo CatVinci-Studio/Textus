@@ -1,6 +1,7 @@
 import { canLinkSponsor } from "../platform/capabilities";
 import { useEntriesFromOtherWindows } from "./useEntriesFromOtherWindows";
 import { holdOnReturn } from "./hold-on-return";
+import { useMenuKeyScope } from "./menu/menu-key-scope";
 import { useEffect } from "react";
 import { links } from "../platform/ipc";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
@@ -71,8 +72,6 @@ function useKeysAndCommands(input: WiringInput) {
     tabsRef,
     activeTabId,
     setActiveTabId,
-    saveTab: docs.saveTab,
-    requestCloseTab: docs.requestCloseTab,
     actions: appActions,
     searchFiles: docs.searchFiles,
     showSidebarTab: panels.showSidebarTab,
@@ -106,7 +105,7 @@ function useWhatOpens(input: WiringInput) {
   const { shell, docs, settings, setSettings } = input;
   const { tabState, tutorial } = shell;
   const { activeTabId, setTabs } = tabState;
-  const { activeTab, openFolder, openFile, openPathInTab } = docs;
+  const { openFolder, openFile, openPathInTab } = docs;
   // What opens at launch (OS-opened files, recovered drafts, a dragged-in
   // tab, a Help doc). Runs only once, at mount.
   useStartupRestore({
@@ -131,7 +130,6 @@ function useWhatOpens(input: WiringInput) {
   useOpenPathsPush(openPathInTab);
   useCliRequests({
     openPath: openPathInTab,
-    activePath: activeTab.path,
     settings,
     setSettings,
   });
@@ -203,6 +201,7 @@ function useNativeMenu(input: WiringInput) {
   };
   useNativeMenuChecks(menuChecks);
   useNativeMenuAccelerators(settings.shortcuts);
+  useMenuKeyScope();
   return menuChecks;
 }
 

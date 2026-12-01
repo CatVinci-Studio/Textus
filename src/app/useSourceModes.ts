@@ -16,7 +16,7 @@ import {
 import { keepReadOnly, tabReadOnly } from "../document/read-only";
 import { textFileOf } from "../files/document-name";
 import { useSettings } from "../prefs/SettingsContext";
-import { focusTab } from "./islands/useIslandNumbers";
+import { afterTabsDrawn, focusTab } from "./islands/focus-tab";
 /** View › Mode's four. */
 type ViewModeChoice = "default" | "source" | "split" | "read-only";
 import type { TabState } from "./tabs/useTabState";
@@ -137,6 +137,8 @@ function useKeysAcrossModes(mode: string, activeTabId: string): void {
   useEffect(() => {
     if (modeWas.current === mode) return;
     modeWas.current = mode;
-    focusTab(front.current, false, true);
+    // Once the islands draw the view in its new mode: the old one's focus
+    // is gone with it then.
+    return afterTabsDrawn(() => focusTab(front.current, false, true));
   }, [mode]);
 }

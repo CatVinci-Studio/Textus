@@ -45,10 +45,12 @@ the same menu in HTML, and the phone has its own.
    (`const VIEW_MODE_DEFAULT_ID: &str = "view-mode-default";`) and a branch
    in `dispatch` that emits `menu-<id>` to the focused window. The
    app-drawn menu reaches the same `dispatch` through `trigger_menu_item`.
-2. **The native item**: build it in `src-tauri/src/menu/build.rs` with
-   `item(...)` or, for an on/off item, `check(...)`, with an English
-   label; a fixed, OS-convention key is its `.accelerator(...)`. Put it in
-   its submenu.
+2. **The item**: add it to `src/registry/menu/menu.json`, which the
+   native bar (`src-tauri/src/menu/build.rs`) and the page both read, with
+   an English label; a fixed, OS-convention key is its `keys`. Only a
+   Mac's bar builds the key; on Windows, Linux and an iPad's keyboard the
+   key router runs the item (`src/registry/menu/menu-keys.ts`). A key the
+   document's editor answers itself (Bold) is marked `editor`.
 3. **The menu model**: in `src/registry/menu/app-menu-model.ts`, add the id to
    `NativeMenuId` and an entry `{ label: t.…, action: { native: "…" } }`
    (with `checked` or `accel` as needed) to `buildAppMenu`, and to
@@ -62,13 +64,14 @@ the same menu in HTML, and the phone has its own.
    On iOS the phone menu turns the id into the same event
    (`emitMenuEvent`, `src/platform/menu-events.ts`).
 5. **A key the user can change**: add the action to `ShortcutAction` and
-   its defaults per platform in `src/prefs/shortcut-defaults.ts`, handle
-   it in `src/app/useGlobalShortcuts.ts`, show it on the item (`accel`),
+   its defaults per platform in `src/prefs/shortcut-defaults.ts`, bind
+   it in `windowBindings` (`src/app/useGlobalShortcuts.ts`, the key
+   router's table: its order is the precedence), show it on the item (`accel`),
    and give it a row in **Settings › Shortcuts**
    (`src/settings/pages/ShortcutsPage.tsx`).
 6. **The key table**: `src/app/key-table.test.ts` lists every shortcut with
-   who answers it on each platform (the native menu on macOS takes a key
-   before the page does). Add a row; the test fails when two features claim
+   who answers it on each platform (the native menu on macOS; the page's
+   key router elsewhere). Add a row; the test fails when two features claim
    one key, or a key the macOS menu takes reaches nothing. Check `Cmd` keys
    in the built app on a Mac.
 7. **The command palette** lists every menu item from the model, so it
