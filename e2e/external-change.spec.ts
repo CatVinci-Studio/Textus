@@ -178,8 +178,12 @@ test("a narrower window keeps the paragraph that was at the top, not the offset"
       );
       return p?.textContent?.split(" ")[0];
     });
-  await scroller.hover();
-  await page.mouse.wheel(0, 4000);
+  // One scroll that lands at once: a wheel is delivered over several
+  // frames, and on a loaded machine its last steps came after the
+  // paragraph at the top was read.
+  await scroller.evaluate((el) => {
+    el.scrollTop = 4000;
+  });
   await expect.poll(atTop).not.toBe("P0");
   await settled(page);
   // The paragraph at the top is taken a pause after the scroll stops
