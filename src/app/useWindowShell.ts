@@ -8,7 +8,6 @@ import { useDraftAutosave } from "../document/draft-autosave";
 import { useTextusAi, useTextusAiResume } from "../ai/TextusAiSwitch";
 import { useTabState } from "./tabs/useTabState";
 import { useSidePanels } from "./frame/useSidePanels";
-import { useWordImported } from "./AppNotices";
 import type { PendingClose } from "./close-flow";
 import { useKeepTabs } from "../document/reload-tabs";
 import type { Settings, useSettings } from "../prefs/SettingsContext";
@@ -77,7 +76,6 @@ export function useWindowShell({
   );
   const { cancelDraftFlushes, draftsRestoredCount, setDraftsRestoredCount } =
     useDraftKeeping(tabState, settings.enableDraftRecovery);
-  const wordImported = useWordImported();
   return {
     tabState,
     pendingClose,
@@ -90,7 +88,6 @@ export function useWindowShell({
     cancelDraftFlushes,
     draftsRestoredCount,
     setDraftsRestoredCount,
-    wordImported,
   };
 }
 

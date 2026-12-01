@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { layerRoot } from "../tokens/layers";
 import { pushKeyScope } from "../../utils/keys/key-router";
 import { usePresenceProps } from "../motion/usePresence";
 import "./sheet.css";
@@ -62,6 +63,6 @@ export function Sheet({
         {children}
       </div>
     </div>,
-    document.body,
+    layerRoot("sheet"),
   );
 }

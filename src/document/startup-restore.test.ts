@@ -140,6 +140,7 @@ async function restore(
       openFile,
       replaceTabWithFile,
       restoreCarets,
+      zoomTogether: false,
       launchStartPage,
       startTutorial: vi.fn(),
       stopTutorial: vi.fn(),
@@ -671,5 +672,104 @@ describe("startup restore into the initial tab", () => {
     ]);
     localStorage.clear();
     lastIOSDocument.mockImplementation(last ?? (async () => null));
+  });
+});
+
+/** A window saved with two islands, a.md beside b.md. */
+const TWO_ISLANDS = {
+  tree: {
+    direction: "row",
+    sizes: [1, 1],
+    children: [
+      { paths: ["/docs/a.md"], front: "/docs/a.md" },
+      { paths: ["/docs/b.md"], front: "/docs/b.md" },
+    ],
+  },
+};
+
+/** The islands, by their documents' paths, as the restore is said done. */
+async function islandsWhenDone(tabs: () => DocTab[]) {
+  const { afterStartupRestore } = await import("./reload-tabs");
+  const model = await import("../engine/layout/store");
+  const { panesOf } = await import("../engine/layout/tree");
+  return new Promise<string[][]>((done) =>
+    afterStartupRestore(() => {
+      const byId = new Map(tabs().map((tab) => [tab.id, tab.path]));
+      const layout = model.splitLayout();
+      done(
+        layout
+          ? panesOf(layout.root).map((p) => p.tabs.map((id) => byId.get(id)!))
+          : [],
+      );
+    }),
+  );
+}
+
+describe("a window's islands, restored with its documents in one run", () => {
+  it("are back by the time the restore is done: no frame, no timer later", async () => {
+    ipc.takePendingWindow.mockResolvedValue({
+      paths: ["/docs/a.md", "/docs/b.md"],
+      layout: TWO_ISLANDS,
+    });
+    const { tabs } = await restore(true, false, true);
+    expect(await islandsWhenDone(tabs)).toEqual([
+      ["/docs/a.md"],
+      ["/docs/b.md"],
+    ]);
+  });
+
+  it("come back on a reload, over the tabs it kept", async () => {
+    sessionStorage.setItem("textus-window-started", "1");
+    sessionStorage.setItem(
+      "textus-reload-tabs",
+      JSON.stringify({
+        active: 0,
+        tabs: [
+          { id: "old-a", path: "/docs/a.md" },
+          { id: "old-b", path: "/docs/b.md" },
+        ],
+      }),
+    );
+    ipc.currentWindowSession.mockResolvedValue({
+      paths: ["/docs/a.md", "/docs/b.md"],
+      layout: TWO_ISLANDS,
+    });
+    const { tabs } = await restore(true, false, true);
+    expect(await islandsWhenDone(tabs)).toEqual([
+      ["/docs/a.md"],
+      ["/docs/b.md"],
+    ]);
+  });
+
+  it("after a crash, keep a document's recovered edits in its island", async () => {
+    ipc.takePendingWindow.mockResolvedValue({
+      paths: ["/docs/a.md", "/docs/b.md"],
+      layout: TWO_ISLANDS,
+    });
+    ipc.takeDraftSnapshots.mockResolvedValue([
+      { tabId: "old-b", path: "/docs/b.md", content: "b, unsaved" },
+    ]);
+    const { tabs } = await restore(true, false, true);
+    expect(await islandsWhenDone(tabs)).toEqual([
+      ["/docs/a.md"],
+      ["/docs/b.md"],
+    ]);
+    expect(tabs().find((tab) => tab.path === "/docs/b.md")?.content).toBe(
+      "b, unsaved",
+    );
+  });
+
+  it("put a document handed over as the window opened in front, in its island", async () => {
+    ipc.takePendingWindow.mockResolvedValue({
+      paths: ["/docs/a.md", "/docs/b.md"],
+      layout: TWO_ISLANDS,
+      opened: ["/docs/b.md"],
+    });
+    const { tabs } = await restore(true, false, true);
+    await islandsWhenDone(tabs);
+    const model = await import("../engine/layout/store");
+    expect(tabs().find((t) => t.id === model.tabInUse())?.path).toBe(
+      "/docs/b.md",
+    );
   });
 });

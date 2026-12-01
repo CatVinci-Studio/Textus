@@ -20,6 +20,7 @@ import { fileExists, readDocument } from "./tab-disk";
 import { lastCaret, lastScroll } from "./last-places";
 import { keptTabsRestored, readKeptTabs, type KeptTab } from "./reload-tabs";
 import { takeWindowSession } from "./launch-window";
+import { restoreWindowLayout } from "./window-restore";
 import { bootDetachedTab } from "./first-tab";
 import { savedFront } from "../engine/layout/saved";
 import { readTabOrder } from "./tab-order";
@@ -68,6 +69,8 @@ interface StartupRestoreOptions {
   ) => Promise<void>;
   /** Reopened documents come back at the caret they were left at. */
   restoreCarets: boolean;
+  /** Every document zoomed together: none gets a zoom of its own back. */
+  zoomTogether: boolean;
   /** Nothing to open: the start page instead of a blank document. */
   launchStartPage: boolean;
   startTutorial: (tabId: string) => void;
@@ -435,7 +438,14 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
           ),
         );
       }
-    })().finally(keptTabsRestored);
+    })()
+      // Then its islands, in the same run, over the tabs just opened: from
+      // the one session record the launch took.
+      .then(async () =>
+        restoreWindowLayout(await takeWindowSession(), opts.zoomTogether),
+      )
+      .catch((err: unknown) => console.error("[restore] window:", err))
+      .finally(keptTabsRestored);
   }, [latest]);
 }
 

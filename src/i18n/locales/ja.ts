@@ -1512,7 +1512,6 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   draftRestoredDismiss: "OK",
   wordImportNotice:
     "{name} を新しい Markdown 文書として開きました。一部の書式は Word と異なって見える場合があります。元の Word ファイルは変更されません。",
-  wordImportDismiss: "OK",
   openFileFailed:
     "{name} を開けません。テキスト文書ではなく、この種類のファイルを開けるプラグインもありません。",
   openFileMuted:

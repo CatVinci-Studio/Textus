@@ -1,3 +1,4 @@
+import { Overlay } from "./Overlay";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { CloseIcon } from "./icons";
 import { Tooltip } from "./Tooltip";
@@ -120,13 +121,15 @@ export function CornerStacks({
   end: ReactNode;
 }) {
   return (
-    <div className="corner-stacks">
-      <div className="corner-stack" data-corner="start">
-        {start}
+    <Overlay layer="toast">
+      <div className="corner-stacks">
+        <div className="corner-stack" data-corner="start">
+          {start}
+        </div>
+        <div className="corner-stack" data-corner="end">
+          {end}
+        </div>
       </div>
-      <div className="corner-stack" data-corner="end">
-        {end}
-      </div>
-    </div>
+    </Overlay>
   );
 }

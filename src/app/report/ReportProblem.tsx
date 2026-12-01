@@ -1,3 +1,4 @@
+import { Overlay } from "../../engine/controls/Overlay";
 import { isError } from "../../utils/error-text";
 import { fill } from "../../i18n/fill";
 import { useEffect, useState } from "react";
@@ -82,26 +83,28 @@ export function ReportProblemDialog({
   const dialog = useModalDialog(close, open, ".report-problem-text");
   if (!presence.mounted) return null;
   return (
-    <div
-      ref={presence.ref}
-      data-state={presence.state}
-      inert={presence.state === "closing" || undefined}
-      className="tx-backdrop"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-    >
+    <Overlay layer="alert">
       <div
-        className="close-prompt app-dialog report-problem"
-        {...dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t.reportTitle}
+        ref={presence.ref}
+        data-state={presence.state}
+        inert={presence.state === "closing" || undefined}
+        className="tx-backdrop"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) close();
+        }}
       >
-        <h2 className="app-dialog-title app-dialog-info">{t.reportTitle}</h2>
-        <ReportForm t={t} facts={facts} close={close} crash={crash} />
+        <div
+          className="close-prompt app-dialog report-problem"
+          {...dialog}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.reportTitle}
+        >
+          <h2 className="app-dialog-title app-dialog-info">{t.reportTitle}</h2>
+          <ReportForm t={t} facts={facts} close={close} crash={crash} />
+        </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 

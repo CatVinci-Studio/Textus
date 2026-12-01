@@ -4,7 +4,6 @@
 .sheet-scrim {
   position: fixed;
   inset: 0;
-  z-index: var(--z-sheet-menu, var(--z-sheet));
   display: flex;
   flex-direction: column;
   justify-content: flex-end;

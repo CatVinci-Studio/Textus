@@ -10,6 +10,12 @@ body {
   background: var(--ui-bg);
 }
 
+/* What stacks inside the app stays inside it: the window's layers
+   (engine/tokens/layers.ts) are over all of it, in their own order. */
+#root {
+  isolation: isolate;
+}
+
 /* The window never scrolls as a whole. `clip`, not `hidden`: a hidden box
    still scrolls to focused content. No rubber band either. */
 html,

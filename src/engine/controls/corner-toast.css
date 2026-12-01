@@ -7,7 +7,6 @@
   bottom: calc(18px + var(--safe-bottom, 0px));
   left: var(--corner-from);
   right: calc(18px + var(--safe-right, 0px));
-  z-index: var(--z-toast);
   display: flex;
   flex-wrap: wrap-reverse;
   /* Reversed, the line's start is its foot: the stacks stand on it. */

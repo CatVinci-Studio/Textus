@@ -1597,7 +1597,6 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   draftRestoredDismiss: "Verstanden",
   wordImportNotice:
     "{name} wurde als neues Markdown-Dokument geöffnet. Manche Formatierung kann anders aussehen als in Word; die Word-Datei selbst bleibt unverändert.",
-  wordImportDismiss: "Verstanden",
   openFileFailed:
     "{name} lässt sich nicht öffnen: Es ist kein Textdokument, und kein Plugin öffnet solche Dateien.",
   openFileMuted:

@@ -1,3 +1,4 @@
+import { Overlay } from "./Overlay";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   answer,
@@ -28,16 +29,18 @@ export function QuickPickHost({
   // Answered, it plays the dialogs' exit; one queued after it takes its
   // place at once.
   return (
-    <Presence show={!!current}>
-      {current && (
-        <QuickPick
-          key={current.id}
-          request={current}
-          emptyLabel={emptyLabel}
-          okLabel={okLabel}
-        />
-      )}
-    </Presence>
+    <Overlay layer="alert">
+      <Presence show={!!current}>
+        {current && (
+          <QuickPick
+            key={current.id}
+            request={current}
+            emptyLabel={emptyLabel}
+            okLabel={okLabel}
+          />
+        )}
+      </Presence>
+    </Overlay>
   );
 }
 

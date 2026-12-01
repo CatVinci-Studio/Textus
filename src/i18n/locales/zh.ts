@@ -1431,7 +1431,6 @@ export default {
   draftRestoredDismiss: "知道了",
   wordImportNotice:
     "已将 {name} 转换为新的 Markdown 文档。部分格式可能与 Word 中不同，原 Word 文件不会被改动。",
-  wordImportDismiss: "知道了",
   openFileFailed: "无法打开 {name}：它不是文本文档，也没有插件能打开这类文件。",
   openFileMuted:
     "Textus 本身打不开 {name}。能打开它的插件建议已被你关闭。重新显示：{where}。",

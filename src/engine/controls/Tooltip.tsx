@@ -13,6 +13,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { layerRoot } from "../tokens/layers";
 import { Bubble, type BubbleSide } from "./Bubble";
 import { Presence } from "../motion/usePresence";
 import { formatCombo } from "../../utils/shortcuts";
@@ -187,7 +188,7 @@ export function Tooltip({
           <span id={descriptionId} hidden>
             {description}
           </span>,
-          document.body,
+          layerRoot("select"),
         )}
       <Presence show={open}>
         {open && (

@@ -1655,7 +1655,6 @@ utiliser une.
   draftRestoredDismiss: "OK",
   wordImportNotice:
     "{name} a été ouvert comme un nouveau document Markdown. Une partie de la mise en forme peut différer de Word ; le fichier Word lui-même reste inchangé.",
-  wordImportDismiss: "OK",
   openFileFailed:
     "Impossible d’ouvrir {name} : ce n’est pas un document texte, et aucun plugin n’ouvre ce type de fichier.",
   openFileMuted:

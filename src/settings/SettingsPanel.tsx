@@ -1,3 +1,4 @@
+import { Overlay } from "../engine/controls/Overlay";
 import { IconButton } from "../engine/controls/IconButton";
 import { pageComponent, searchablePages } from "./builtin-pages";
 import { useRef, useState } from "react";
@@ -228,42 +229,44 @@ export function SettingsPanel({
     </div>
   );
   return (
-    <div
-      {...presence}
-      className="tx-backdrop settings-backdrop"
-      onClick={onClose}
-    >
+    <Overlay layer="modal">
       <div
-        {...modal}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t.settingsTitle}
-        className="settings-panel"
-        onClick={(e) => e.stopPropagation()}
+        {...presence}
+        className="tx-backdrop settings-backdrop"
+        onClick={onClose}
       >
-        <div className="settings-header">
-          {pushed && (
+        <div
+          {...modal}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.settingsTitle}
+          className="settings-panel"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="settings-header">
+            {pushed && (
+              <IconButton
+                className="tx-icon-button settings-bar-back"
+                label={backLabel ?? t.settingsTitle}
+                onClick={nav.back}
+              >
+                <ChevronIcon className="settings-back-chevron" />
+              </IconButton>
+            )}
+            <span>{pushed ? categoryLabel : t.settingsTitle}</span>
             <IconButton
-              className="tx-icon-button settings-bar-back"
-              label={backLabel ?? t.settingsTitle}
-              onClick={nav.back}
+              className="tx-icon-button settings-close-button"
+              label={t.windowClose}
+              onClick={onClose}
             >
-              <ChevronIcon className="settings-back-chevron" />
+              <CloseIcon />
             </IconButton>
-          )}
-          <span>{pushed ? categoryLabel : t.settingsTitle}</span>
-          <IconButton
-            className="tx-icon-button settings-close-button"
-            label={t.windowClose}
-            onClick={onClose}
-          >
-            <CloseIcon />
-          </IconButton>
-        </div>
+          </div>
 
-        {layout}
+          {layout}
+        </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 

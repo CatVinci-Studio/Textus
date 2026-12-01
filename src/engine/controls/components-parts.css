@@ -208,7 +208,6 @@
   position: fixed;
   top: 0;
   left: 0;
-  z-index: var(--z-popover);
   max-width: 242px;
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--ui-border);
@@ -257,7 +256,6 @@
    the place the item will land, kept as an empty outline. */
 .tx-drag-ghost {
   position: fixed;
-  z-index: var(--z-select);
   margin: 0;
   pointer-events: none;
 }

@@ -17,6 +17,7 @@ import { showsStartPage, type DocTab } from "./document/doc-tabs";
 import { windowTabs } from "./engine/layout/store";
 import { startPageModule } from "./app/start-page-module";
 import { WindowEdges, WindowOutline } from "./app/frame/WindowEdges";
+import { Overlay } from "./engine/controls/Overlay";
 import { installWebviewGuards } from "./engine/controls/webview-guards";
 import { installKeyRouter } from "./utils/keys/key-router";
 import { installLinkGuard } from "./app/link-guard";
@@ -127,8 +128,14 @@ if (view === "background") {
             ) : (
               <App />
             )}
-            {view !== "floating" && <WindowEdges />}
-            {view !== "floating" && <WindowOutline />}
+            {/* The window's own frame, over every layer: its outline, then
+                the edges it is resized by. */}
+            {view !== "floating" && (
+              <Overlay layer="edges">
+                <WindowOutline />
+                <WindowEdges />
+              </Overlay>
+            )}
           </SettingsProvider>
         </AppErrorBoundary>
       </React.StrictMode>,

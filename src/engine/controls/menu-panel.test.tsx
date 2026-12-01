@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { menuHost } from "./menu-panel";
+import { layerRoot } from "../tokens/layers";
 import { ContextMenu, type ContextMenuEntry } from "./ContextMenu";
 import { Presence } from "../motion/usePresence";
 
@@ -29,7 +30,7 @@ it("a menu goes where its opener is, not into a floating view open elsewhere", (
   const pet = dialog(false);
   // Opened from the page: on the page, not in the pet's view.
   settings.el.remove();
-  expect(menuHost()).toBe(document.body);
+  expect(menuHost()).toBe(layerRoot("menu"));
   // Opened in Settings while the pet is up: in Settings.
   document.body.prepend(settings.el);
   settings.button.focus();

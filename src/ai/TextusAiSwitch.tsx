@@ -2,6 +2,7 @@ import { externalAgent } from "../plugins/contributions/agents";
 import { fill } from "../i18n/fill";
 import { useEffect, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { layerRoot } from "../engine/tokens/layers";
 import { hasTextusAi } from "../platform/capabilities";
 import { useSettings } from "../prefs/SettingsContext";
 import { announce } from "../engine/controls/announce";
@@ -163,7 +164,7 @@ export function TextusAiButton({
             />
           )}
         </Presence>,
-        document.body,
+        layerRoot("menu"),
       )}
     </>
   );

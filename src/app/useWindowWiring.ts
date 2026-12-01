@@ -1,7 +1,7 @@
 import { canLinkSponsor } from "../platform/capabilities";
 import { useEntriesFromOtherWindows } from "./useEntriesFromOtherWindows";
 import { holdOnReturn } from "./hold-on-return";
-import { useMenuKeyScope } from "./menu/menu-key-scope";
+import { useFrontWindowMenu } from "./menu/front-window-menu";
 import { useEffect } from "react";
 import { links } from "../platform/ipc";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
@@ -10,11 +10,7 @@ import { useIslandNumbers } from "./islands/useIslandNumbers";
 import { useNavHistory } from "./useNavHistory";
 import { useExternalChangeReload } from "../document/useExternalChangeReload";
 import { tabReadOnly } from "../document/read-only";
-import {
-  useMenuBridge,
-  useNativeMenuAccelerators,
-  useNativeMenuChecks,
-} from "./menu/menu-bridge";
+import { useMenuBridge, useNativeMenuAccelerators } from "./menu/menu-bridge";
 import { useStartupRestore } from "../document/startup-restore";
 import { launchesStartPage } from "../document/first-tab";
 import { useOpenPathsPush } from "./window-file-events";
@@ -121,6 +117,7 @@ function useWhatOpens(input: WiringInput) {
     openFile,
     replaceTabWithFile: docs.replaceTabWithFile,
     restoreCarets: settings.restoreSessionOnStartup,
+    zoomTogether: settings.zoomTogether,
     launchStartPage: launchesStartPage(settings),
     startTutorial: tutorial.start,
     stopTutorial: tutorial.exit,
@@ -199,9 +196,8 @@ function useNativeMenu(input: WiringInput) {
     folderOpen: openFolder.folder !== null,
     noDocument: pageOf(activeTab) !== null,
   };
-  useNativeMenuChecks(menuChecks);
+  useFrontWindowMenu(menuChecks);
   useNativeMenuAccelerators(settings.shortcuts);
-  useMenuKeyScope();
   return menuChecks;
 }
 

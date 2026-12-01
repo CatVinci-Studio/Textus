@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { layerRoot } from "../tokens/layers";
 import { scaledPx } from "../tokens/chrome-scale";
 import { usePlacement } from "./usePlacement";
 import { sideThatFits, type PopupSide } from "./placement";
@@ -123,6 +124,6 @@ export function Bubble({
     >
       {children}
     </div>,
-    document.body,
+    layerRoot("select"),
   );
 }

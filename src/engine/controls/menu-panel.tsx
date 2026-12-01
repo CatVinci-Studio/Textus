@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { layerRoot } from "../tokens/layers";
 import { createPortal } from "react-dom";
 import { Tooltip } from "./Tooltip";
 import {
@@ -44,7 +45,7 @@ function isMenuGroup(entry: ContextMenuEntry): entry is ContextMenuGroup {
 
 /** Where a menu is drawn: in the dialog its opener (its anchor, else what
  *  has the focus) is in, else in a modal one over the window, else on the
- *  page itself - never inside its opener, whose clip (a tab row's) would
+ *  window's menu layer - never inside its opener, whose clip (a tab row's) would
  *  cut it. A floating plugin view is a dialog too, but not every menu's. */
 export function menuHost(opener?: Element | null): Element {
   return (
@@ -52,7 +53,7 @@ export function menuHost(opener?: Element | null): Element {
     [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].at(
       -1,
     ) ??
-    document.body
+    layerRoot("menu")
   );
 }
 

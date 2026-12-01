@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { DocTab } from "../../document/doc-tabs";
-import { pane, panesOf, type LayoutNode } from "../../engine/layout/tree";
-import { withDraftInFront, withTabInFront } from "./window-session";
+import type { DocTab } from "./doc-tabs";
+import { pane, panesOf, type LayoutNode } from "../engine/layout/tree";
+import { withDraftInFront, withTabInFront } from "./window-restore";
 
 const tabs = [
   { id: "a", path: "/n/Ideas.md" },

@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { layerRoot } from "../../engine/tokens/layers";
 import { useModalDialog } from "../../engine/controls/useModalDialog";
 import { Presence, usePresenceProps } from "../../engine/motion/usePresence";
 import { DialogActions } from "../../engine/controls/DialogActions";
@@ -69,7 +70,7 @@ export function useCustomCssDialog(t: Strings): {
       <Presence show={shown}>
         {shown && <CustomCssBox t={t} onClose={() => setShown(false)} />}
       </Presence>,
-      document.body,
+      layerRoot("modal"),
     ),
   };
 }

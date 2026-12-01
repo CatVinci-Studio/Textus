@@ -1642,7 +1642,6 @@ para usar una.
   draftRestoredDismiss: "Entendido",
   wordImportNotice:
     "{name} se abrió como un documento Markdown nuevo. Parte del formato puede verse distinto que en Word; el archivo de Word no cambia.",
-  wordImportDismiss: "Entendido",
   openFileFailed:
     "No se puede abrir {name}: no es un documento de texto y ningún complemento abre archivos de este tipo.",
   openFileMuted:

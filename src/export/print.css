@@ -116,11 +116,6 @@
   }
 }
 
-/* "Preparing PDF…" overlay while the offscreen render runs. */
-.pdf-export-overlay {
-  z-index: var(--z-modal);
-}
-
 .pdf-export-card {
   display: flex;
   flex-direction: column;

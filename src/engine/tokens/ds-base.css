@@ -26,7 +26,10 @@
      a row's own padding is the rest, so every line starts level - a plugin's
      sidebar page's too. */
   --pane-row-inset: calc(var(--pane-inset) - var(--pane-edge));
-  /* Layers, low to high, so an entrance and an exit stack predictably. */
+  /* Stacking inside the app, low to high. What stacks over the window
+     (dialogs, menus, notes, tooltips, sheets, its edges) is drawn in the
+     window's layers, ordered by their mount points (tokens/layers.ts), not
+     by numbers here. */
   /* The phone's own stack under its title row: its pages, Quick Ask docked
      over them. */
   --z-phone-page: 40;
@@ -36,16 +39,11 @@
   --z-dock: 46;
   /* Over the frame while it moves: a lifted island, Zen's way out. */
   --z-lift: 60;
+  /* Over the documents: floating views, a document's popovers, its find
+     and review bars. */
   --z-floating: 200;
   --z-popover: 250;
   --z-toast: 300;
-  --z-menu: 310;
-  --z-modal: 400;
-  --z-alert: 450;
-  --z-sheet: 500;
-  --z-select: 1000;
-  /* The window's resize edges, over everything. */
-  --z-edges: 2100;
   /* Layout sizes the shared controls and plugin pages take (5.6): a tab
      view's bar, the room a document block leaves its source button, a
      board's list, a find field, a slider, a progress ring, a bubble. */

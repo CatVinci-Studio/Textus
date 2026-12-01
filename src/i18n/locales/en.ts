@@ -1557,7 +1557,6 @@ type /name in a conversation to use one.
   /** A Word document was opened as a new Markdown one. */
   wordImportNotice:
     "Opened {name} as a new Markdown document. Some formatting may look different than in Word; the Word file itself is unchanged.",
-  wordImportDismiss: "Got it",
   openFileFailed:
     "Textus can't open {name}: it isn't a text document, and no plugin opens files like it.",
   openFileMuted:

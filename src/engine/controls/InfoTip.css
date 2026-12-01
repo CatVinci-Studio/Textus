@@ -44,7 +44,6 @@
 /* Over the dialog it is opened from (Settings), as a Select's list is. */
 .info-tip-card {
   position: fixed;
-  z-index: var(--z-select);
   max-width: min(330px, calc(100vw - 18px));
   padding: var(--space-2) var(--space-3);
   color: var(--ui-text);

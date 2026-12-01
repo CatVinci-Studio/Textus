@@ -15,7 +15,9 @@ vi.mock("./ghost-text-plugin", () => ({
 }));
 
 it("clears the working note once the continuation is in", async () => {
-  const { container } = render(<NoticeHost />);
+  render(<NoticeHost />);
+  // Notes are drawn in the window's toast layer, on <body>.
+  const container = document.body;
   const settings = {
     completionTone: "",
     writingModels: {},

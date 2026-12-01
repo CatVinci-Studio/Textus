@@ -1,5 +1,6 @@
 import type { TabDisk } from "./tab-disk";
 import { useEffect, useRef } from "react";
+import { createSubscribers } from "../utils/store";
 import { pageRemadeInPlace } from "../platform/capabilities";
 import { drafts } from "../platform/ipc";
 import { tabIsDirty, type DocTab, type HelpDoc } from "./doc-tabs";
@@ -186,12 +187,20 @@ function withItsText(listed: KeptTab & { textKept?: boolean }): KeptTab {
 // tabs are its blank start, not something to write over them.
 let restored = false;
 const whenRestored = new Set<() => void>();
+const restoredNow = createSubscribers();
 
+/** The launch's restore is done: the window's documents and islands are
+ *  back (startup-restore.ts). */
 export function keptTabsRestored(): void {
   restored = true;
   for (const done of whenRestored) done();
   whenRestored.clear();
+  restoredNow.publish();
 }
+
+/** Whether the launch's restore is done, kept current in a component. */
+export const startupRestored = (): boolean => restored;
+export const subscribeStartupRestored = restoredNow.subscribe;
 
 /** Calls `done` once the launch-time restore has opened everything it
  *  opens (at once if it has); returns the cancel. */

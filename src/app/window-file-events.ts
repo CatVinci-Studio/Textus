@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { listenToThisWindow, unlistenAll } from "../platform/events";
 import { fs } from "../platform/ipc";
 import { openDocument } from "../utils/open-document";
+import { afterStartupRestore } from "../document/reload-tabs";
 import type { OpenOptions } from "./useFileOpening";
 
 /**
@@ -15,6 +16,10 @@ export function useOpenPathsPush(
     const unlisten = listenToThisWindow<string[]>(
       "open-paths-as-tabs",
       async (event) => {
+        // Sent while the window is still putting its session back: opened
+        // after that, in front of the islands restored - not into a
+        // window whose islands are then rebuilt without it.
+        await new Promise<void>((done) => afterStartupRestore(done));
         // Open Recent from a non-empty window arrives this way too. In
         // order: the last one in front.
         for (const p of event.payload)

@@ -1,3 +1,4 @@
+import { layerRoot } from "../tokens/layers";
 import { createRoot, type Root } from "react-dom/client";
 import { heldByFinger } from "../../utils/gesture";
 import { createElement } from "react";
@@ -6,7 +7,6 @@ import { currentStrings } from "../../i18n/current";
 import { clipboardIpc } from "../../platform/ipc";
 import { editIpc } from "../../platform/ipc-app";
 import type { Strings } from "../../i18n/strings";
-import "./text-field-menu.css";
 
 /**
  * Textus's own menu for a text field - undo, cut, copy, paste, select all -
@@ -97,7 +97,7 @@ function show(x: number, y: number, field: Field): void {
   if (!root) {
     const host = document.createElement("div");
     host.className = "text-field-menu";
-    document.body.append(host);
+    layerRoot("select").append(host);
     root = createRoot(host);
   }
   const close = () => root?.render(null);

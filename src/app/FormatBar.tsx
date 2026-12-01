@@ -1,14 +1,13 @@
 import { focusTabEditor } from "../editor/tab-editor";
 import { tabElement } from "../engine/layout/tab-element";
-import { tabInUse } from "../engine/layout/store";
-import { useEffect, useRef, useState } from "react";
+import { subscribeSplit, tabInUse } from "../engine/layout/store";
+import { useRef, useSyncExternalStore } from "react";
 import type { Strings } from "../i18n/strings";
+import { NO_BLOCK, type CaretBlock } from "../editor/caret-block";
 import {
-  caretBlock,
-  NO_BLOCK,
-  sameCaretBlock,
-  type CaretBlock,
-} from "../editor/caret-block";
+  caretBlockOf,
+  subscribeCaretBlocks,
+} from "../editor/caret-block-store";
 import { IconButton } from "../engine/controls/IconButton";
 import { useFitItems } from "../engine/controls/fit-steps";
 import { useMenuButton } from "../engine/controls/useMenuButton";
@@ -79,31 +78,16 @@ function headingItems(
 }
 
 /** What is on at the caret of one document, kept current: nothing while
- *  the caret is in another. */
+ *  another document is in use. */
 function useCaretBlock(tabId: string): CaretBlock {
-  const [block, setBlock] = useState<CaretBlock>(NO_BLOCK);
-  useEffect(() => {
-    let frame = 0;
-    // The DOM settles after ProseMirror's update; read it a frame later.
-    const read = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const next = caretBlock(
-          tabInUse() === tabId ? tabElement(tabId) : null,
-        );
-        setBlock((prev) => (sameCaretBlock(prev, next) ? prev : next));
-      });
-    };
-    read();
-    document.addEventListener("selectionchange", read);
-    document.addEventListener("input", read);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("selectionchange", read);
-      document.removeEventListener("input", read);
-    };
-  }, [tabId]);
-  return block;
+  const block = useSyncExternalStore(subscribeCaretBlocks, () =>
+    caretBlockOf(tabId),
+  );
+  const inUse = useSyncExternalStore(
+    subscribeSplit,
+    () => tabInUse() === tabId,
+  );
+  return inUse ? block : NO_BLOCK;
 }
 
 /** Another island's bar: its document takes the keys first, at the

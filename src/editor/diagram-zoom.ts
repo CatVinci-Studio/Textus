@@ -1,3 +1,4 @@
+import { layerRoot } from "../engine/tokens/layers";
 import { currentStrings } from "../i18n/current";
 import { duration } from "../engine/motion/motion";
 import { removeWhenGone } from "../engine/motion/leave";
@@ -337,7 +338,7 @@ export function openDiagramViewer(
     if (event.target === layer) dismiss();
   });
   document.addEventListener("keydown", onKey, true);
-  document.body.append(layer);
+  layerRoot("modal").append(layer);
   fit();
   // The copy loaded later than it opened: fitted again, unless moved since.
   if (drawing instanceof HTMLImageElement && !drawing.complete) {

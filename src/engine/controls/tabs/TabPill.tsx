@@ -172,6 +172,10 @@ export function TabPill({
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return;
+    // A control in the tab (its ×, its padlock) is pressed, not the tab:
+    // no drag, no tab brought to the front as it is let go.
+    if (e.target instanceof Element && e.target.closest("[data-own-press]"))
+      return;
     const touch = e.pointerType === "touch";
     lifted.current = false;
     gesture.current = {
@@ -311,12 +315,8 @@ export function TabPill({
             className="tab-pill-lock"
             role="img"
             aria-label={labels.readOnly}
-            onPointerDown={(e) => onUnlock && e.stopPropagation()}
-            onClick={(e) => {
-              if (!onUnlock) return;
-              e.stopPropagation();
-              onUnlock(tab.id);
-            }}
+            data-own-press={onUnlock ? "" : undefined}
+            onClick={() => onUnlock?.(tab.id)}
           >
             <LockIcon />
           </span>
@@ -360,11 +360,8 @@ export function TabPill({
           <span
             className="tab-pill-close"
             aria-hidden="true"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onClose(tab.id);
-            }}
+            data-own-press=""
+            onClick={() => onClose(tab.id)}
           >
             <CloseIcon />
           </span>

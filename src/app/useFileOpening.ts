@@ -16,6 +16,7 @@ import { lastCaret, lastScroll } from "../document/last-places";
 import { lastViewMode } from "../editor/modes/view-mode";
 import { isWordDocument, wordDocumentTab } from "../document/word-import";
 import { showMessage } from "../engine/controls/app-dialog";
+import { showNotice } from "../engine/controls/notices";
 import { loadPlugins, revealInPluginTab } from "../plugins/manager";
 import type { DocumentPlace } from "../plugins/app-bridge";
 import type { Where } from "../plugins/app-bridge";
@@ -141,11 +142,8 @@ export function useFileOpening(opts: {
   /** Whether reopening a document goes to its last caret. */
   restoreCarets: boolean;
   t: Strings;
-  /** A Word document was opened as a new document. */
-  onWordDocumentOpened: (path: string) => void;
 }) {
-  const { tabState, dialogFilters, restoreCarets, t, onWordDocumentOpened } =
-    opts;
+  const { tabState, dialogFilters, restoreCarets, t } = opts;
   const { tabsRef, liveTabs, setTabs, activeTabId, setActiveTabId, updateTab } =
     tabState;
 
@@ -167,7 +165,8 @@ export function useFileOpening(opts: {
       if (isWordDocument(path)) {
         try {
           const doc = await wordDocumentTab(path);
-          onWordDocumentOpened(path);
+          // Said like any other note: it may look different as Markdown.
+          showNotice(fill(t.wordImportNotice, { name: basename(path) }));
           return { ...doc, view: undefined };
         } catch (err) {
           void showMessage(
@@ -235,7 +234,7 @@ export function useFileOpening(opts: {
           : {}),
       };
     },
-    [t, onWordDocumentOpened],
+    [t],
   );
 
   const { opened, justOpened } = useJustOpened(tabsRef);

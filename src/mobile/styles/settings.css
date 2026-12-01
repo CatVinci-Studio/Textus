@@ -6,7 +6,6 @@
    indicator and, on its side, the camera's cutout. */
 :root[data-window-chrome="mobile"] .settings-backdrop {
   top: 0;
-  z-index: var(--z-phone-page);
   padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 8px)
     calc(var(--safe-bottom) + 8px) calc(var(--safe-left) + 8px);
 }

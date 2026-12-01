@@ -2,7 +2,6 @@
    nothing to take away, and never takes the pointer. */
 .tooltip {
   position: fixed;
-  z-index: var(--z-select);
   max-width: min(308px, calc(100vw - 18px));
   padding: var(--space-1) var(--space-2);
   border-radius: var(--shape-s);

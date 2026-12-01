@@ -22,6 +22,7 @@ import {
 } from "../../engine/controls/text-field-menu";
 import { passInput, type PageInput } from "./frame-input";
 import { createPortal } from "react-dom";
+import { layerRoot } from "../../engine/tokens/layers";
 import { logPluginMessage } from "../store/plugin-log";
 import {
   ContextMenu,
@@ -313,7 +314,7 @@ export function PluginWebview({
             />
           )}
         </Presence>,
-        document.body,
+        layerRoot("menu"),
       )}
     </>
   );
