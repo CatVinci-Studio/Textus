@@ -84,6 +84,12 @@ export const commands = {
 	 */
 	save_pasted_image: (docPath: string | null, dataBase64: string, ext: string, folder: string) => __TAURI_INVOKE<SavedImage_Serialize>("save_pasted_image", { docPath, dataBase64, ext, folder }),
 	/**
+	 *  `save_pasted_image` of a picture file on disk (dropped or picked from a
+	 *  file manager), copied there by the backend: its bytes never cross to the
+	 *  webview and back as base64. Its TypeScript side is `fs.saveImageFile`.
+	 */
+	save_image_file: (docPath: string | null, source: string, ext: string, folder: string) => __TAURI_INVOKE<SavedImage_Serialize>("save_image_file", { docPath, source, ext, folder }),
+	/**
 	 *  Copies `source` into the folder a pasted picture of `doc_path` would go
 	 *  to (a vault's attachment folder, else Settings > Images > Folder), under
 	 *  its own name - numbered when another file has it, the same one if it is
@@ -852,15 +858,17 @@ export type Value = null | boolean | number | string | Value[] | { [key in strin
 
 /**
  *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out (the frontend's own shape, by path), and the
- *  folder it had open. Untitled tabs are not kept.
+ *  its islands were laid out and each document's own zoom (the frontend's
+ *  own shape, by path: app/islands/window-session.ts), and the folder it
+ *  had open. Untitled tabs are not kept.
  */
 export type WindowSession = WindowSession_Serialize | WindowSession_Deserialize;
 
 /**
  *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out (the frontend's own shape, by path), and the
- *  folder it had open. Untitled tabs are not kept.
+ *  its islands were laid out and each document's own zoom (the frontend's
+ *  own shape, by path: app/islands/window-session.ts), and the folder it
+ *  had open. Untitled tabs are not kept.
  */
 export type WindowSession_Deserialize = {
 	paths: string[],
@@ -875,8 +883,9 @@ export type WindowSession_Deserialize = {
 
 /**
  *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out (the frontend's own shape, by path), and the
- *  folder it had open. Untitled tabs are not kept.
+ *  its islands were laid out and each document's own zoom (the frontend's
+ *  own shape, by path: app/islands/window-session.ts), and the folder it
+ *  had open. Untitled tabs are not kept.
  */
 export type WindowSession_Serialize = {
 	paths: string[],

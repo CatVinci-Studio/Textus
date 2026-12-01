@@ -6,6 +6,7 @@ import { resolveStrings } from "../../i18n/strings";
 import { showMessage } from "../../engine/controls/app-dialog";
 import { fs } from "../../platform/ipc";
 import { nativeFiles, isScopedUrl } from "../../platform/native-files";
+import { isFarUrl } from "../../platform/far-files";
 import type { Settings, ImageNamingMode } from "../../prefs/SettingsContext";
 import { IMAGE_FILE_EXTENSIONS, imageMimeForPath } from "./pasted-files";
 import { unwrittenImageSrcs } from "../markdown/markdown-output";
@@ -59,6 +60,8 @@ interface PastedImage {
   name: string;
   type: string;
   base64: () => Promise<string>;
+  /** A file the backend reads itself: then copied there, never read here. */
+  path?: string;
 }
 
 export interface ImageStore {
@@ -124,20 +127,19 @@ function saveToImageFolder(
   ext: string,
   store: Pick<ImageStore, "docPath" | "settings">,
 ): Promise<StoredImage> {
-  return image
-    .base64()
-    .then((data) =>
-      fs.savePastedImage(
-        store.docPath(),
-        data,
-        ext,
-        store.settings().imageFolder,
-      ),
-    )
-    .then((saved) => {
-      if (saved.path) announceFileCreated(saved.path);
-      return saved;
-    });
+  const docPath = store.docPath();
+  const folder = store.settings().imageFolder;
+  const { path } = image;
+  return (
+    path
+      ? fs.saveImageFile(docPath, path, ext, folder)
+      : image
+          .base64()
+          .then((data) => fs.savePastedImage(docPath, data, ext, folder))
+  ).then((saved) => {
+    if (saved.path) announceFileCreated(saved.path);
+    return saved;
+  });
 }
 
 /** Copies an image file into the image folder whatever the storage mode,
@@ -303,6 +305,7 @@ export function fileImage(path: string): PastedImage {
     type: imageMimeForPath(path) ?? "",
     base64: () =>
       picked ? nativeFiles.readBase64(path) : fs.readBinaryFileBase64(path),
+    ...(!picked && !isFarUrl(path) && { path }),
   };
 }
 

@@ -146,6 +146,33 @@ async fn a_taken_name_is_numbered_unless_it_holds_the_same_picture() {
     assert_eq!(std::fs::read(dir.path().join("a-1.png")).unwrap(), b"two");
 }
 
+#[test]
+fn a_picture_file_is_copied_in_whole_under_a_free_name_with_nothing_left_beside_it() {
+    let from = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    // Larger than any one buffer of the copy.
+    let bytes: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
+    let source = from.path().join("photo.jpg");
+    std::fs::write(&source, &bytes).unwrap();
+    std::fs::write(dir.path().join("image-1.jpg"), b"taken").unwrap();
+    let name = copy_new_file_sync(dir.path(), "image-1.jpg", &source).unwrap();
+    assert_eq!(name, "image-1-1.jpg");
+    assert_eq!(std::fs::read(dir.path().join(&name)).unwrap(), bytes);
+    assert_eq!(
+        std::fs::read(dir.path().join("image-1.jpg")).unwrap(),
+        b"taken"
+    );
+    let mut left: Vec<_> = std::fs::read_dir(dir.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+        .collect();
+    left.sort();
+    assert_eq!(left, ["image-1-1.jpg", "image-1.jpg"]);
+    // A source that isn't there leaves no claimed name behind.
+    assert!(copy_new_file_sync(dir.path(), "image-2.jpg", &from.path().join("gone.jpg")).is_err());
+    assert!(!dir.path().join("image-2.jpg").exists());
+}
+
 /// Two folders under one root, a document "A/a.md" and its picture.
 fn two_folders() -> (tempfile::TempDir, PathBuf, PathBuf) {
     let root = tempfile::tempdir().unwrap();

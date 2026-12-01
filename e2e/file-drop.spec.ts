@@ -348,8 +348,7 @@ test("a picture from a file manager goes in where it is let go, stored as a past
 }) => {
   await openFolder(page);
   await mockInvoke(page, {
-    read_binary_file_base64: "AAAA",
-    save_pasted_image: {
+    save_image_file: {
       src: "assets/boat%201.png",
       embed: null,
       path: "/trip/assets/boat 1.png",
@@ -366,6 +365,17 @@ test("a picture from a file manager goes in where it is let go, stored as a past
   expect(await sourceOf(page)).toMatch(
     /^# Trip\n\nFirst day\.\n\n!\[\]\(<?assets\/boat(%20| )1\.png>?\)\n\nSecond day\.$/,
   );
+  // Copied by the backend from where it is, never read into the page.
+  const copied = await page.evaluate(() =>
+    (
+      (
+        window as unknown as {
+          __devInvokeCalls?: { cmd: string; source?: string }[];
+        }
+      ).__devInvokeCalls ?? []
+    ).filter((call) => call.cmd === "save_image_file"),
+  );
+  expect(copied.map((call) => call.source)).toEqual(["/downloads/boat 1.png"]);
 });
 
 test("a note from a file manager let go on another island opens there, the draft in front left be", async ({

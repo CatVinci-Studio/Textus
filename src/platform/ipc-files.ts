@@ -225,6 +225,17 @@ export const fs = {
     docPath && isFarUrl(docPath)
       ? Promise.reject(new Error(ownError("farPictures")))
       : command("save_pasted_image", docPath, dataBase64, ext, folder),
+  /** A picture file on disk, copied by the backend where a pasted one
+   *  would be saved. */
+  saveImageFile: (
+    docPath: string | null,
+    source: string,
+    ext: string,
+    folder: string,
+  ) =>
+    docPath && isFarUrl(docPath)
+      ? Promise.reject(new Error(ownError("farPictures")))
+      : command("save_image_file", docPath, source, ext, folder),
   /** A file dropped from a file manager, copied where the document's
    *  pictures go, to link to. */
   saveDroppedFile: (docPath: string, source: string, folder: string) =>

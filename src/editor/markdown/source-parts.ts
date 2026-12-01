@@ -26,6 +26,14 @@ export interface SourceBlocks {
   memo: SaveMemo;
 }
 
+/** `SourceBlocks` without its nodes: how many top-level blocks each unit
+ *  holds. Kept past its editor (tab-left.ts), it pairs the same text with
+ *  an equal document - the next editor's - without parsing it again. */
+export interface SourceStretches {
+  text: string;
+  units: { count: number; start: number | null; end: number | null }[];
+}
+
 /** A parse that knows which top-level blocks each child of the mdast root
  *  became, and where in the text that child was. */
 interface BlockParse {
