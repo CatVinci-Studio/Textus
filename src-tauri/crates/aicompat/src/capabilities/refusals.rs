@@ -38,13 +38,13 @@ pub fn remember_refusal(provider_id: &str, model: &str, feature: Feature) {
     }
 }
 
-/// Whether a failed request was refused as it was made: a 4xx the error
-/// table has no kind for. A key, a rate, a balance, a context too long or a
+/// Whether a failed request was refused as it was made: a 4xx not marked
+/// with a kind (error_kind). A key, a rate, a balance, a context too long or a
 /// model not found is something else, and a smaller request would not get
 /// past it.
 pub fn refused_as_made(error: &str) -> bool {
     matches!(crate::http::status_of(error), Some(400..=499))
-        && crate::error_kind::kind(error).is_none()
+        && crate::error_kind::of(error).is_none()
 }
 
 /// Runs `attempt` with nothing dropped; while the request is refused as

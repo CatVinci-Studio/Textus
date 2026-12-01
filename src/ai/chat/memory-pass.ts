@@ -4,10 +4,14 @@ import { OFFER_SKILL } from "./SkillOfferChip";
 import type { AgentTurn } from "../types";
 import type { RememberedChange } from "../../platform/ipc";
 import { parseUserMessage } from "./user-message";
+import SIDE_REQUESTS from "../side-requests.json";
 
-/** How many of the user's messages the pass reads, newest last. Keep in step
- *  with the backend's RECENT_MESSAGES. */
-const RECENT_MESSAGES = 6;
+/** As many of the user's messages, newest last, as the side request that
+ *  reads the most of them takes (side-requests.json, read by the backend's
+ *  side_budget.rs). */
+const RECENT_MESSAGES = Math.max(
+  ...Object.values(SIDE_REQUESTS).map((side) => side.messages),
+);
 
 /** What the memory pass reads of a conversation after an exchange: the
  *  user's messages as they typed them (no document, no selection), and the

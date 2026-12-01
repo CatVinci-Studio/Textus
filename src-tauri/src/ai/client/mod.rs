@@ -1,5 +1,5 @@
 use crate::ai::catalog;
-use crate::ai::route::{self, OpenaiAuth, NOT_CONFIGURED};
+use crate::ai::route::{self, OpenaiAuth};
 use aicompat::providers::{anthropic, custom, openai_api_key, openai_codex};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
@@ -48,7 +48,7 @@ pub(crate) async fn call(
             let model = model
                 .map(str::to_string)
                 .or(server.default_model.clone())
-                .ok_or_else(|| NOT_CONFIGURED.to_string())?;
+                .ok_or_else(route::not_configured)?;
             custom::call_completion(
                 &server.base_url,
                 server.api_key.as_deref(),
@@ -115,7 +115,7 @@ pub async fn fetch_agent_models(app: AppHandle, provider: String) -> Result<Vec<
         // only the API-key path can list.
         "openai-responses" => {
             let key = crate::auth::keys::load_provider_key(&app, "openai")?
-                .ok_or_else(|| NOT_CONFIGURED.to_string())?;
+                .ok_or_else(route::not_configured)?;
             custom::list_models("https://api.openai.com/v1", Some(&key)).await
         }
         "openai-chat-completions" if entry.base_url.is_some() => {

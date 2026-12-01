@@ -36,7 +36,7 @@ pub async fn agent_step(
     if let Some(key) = api_key {
         req = req.bearer_auth(key);
     }
-    let res = req.send().await.map_err(|e| e.to_string())?;
+    let res = req.send().await.map_err(crate::http::unsent)?;
     let res = crate::http::succeeded(res, "Responses API request failed").await?;
 
     let parsed: serde_json::Value = res.json().await.map_err(|e| e.to_string())?;

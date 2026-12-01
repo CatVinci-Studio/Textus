@@ -1,4 +1,5 @@
 use super::*;
+use crate::ai::side_budget::{Side, SideBudget};
 
 fn folders(tag: &str) -> (PathBuf, MemoryDirs) {
     let base = std::env::temp_dir().join(format!(
@@ -121,6 +122,7 @@ fn the_pass_is_shown_what_is_remembered_and_the_entries_named() {
             messages: vec!["续写一段。".into(), "林晚其实话多。".into()],
             reply: "改好了。".into(),
         },
+        SideBudget::least(Side::Memory),
     );
     assert!(
         input.contains("\n- [personal/memory/Reply-briefly] (personal, preference) Reply briefly.")
@@ -146,6 +148,7 @@ fn the_pass_is_shown_what_is_remembered_and_the_entries_named() {
             messages: vec!["阿青来了。".into()],
             reply: String::new(),
         },
+        SideBudget::least(Side::Memory),
     );
     assert!(
         input.contains("- 阿青 [project/library/阿青]: 林晚的妹妹。"),

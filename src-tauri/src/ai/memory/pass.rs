@@ -3,14 +3,7 @@
 //! changes. A remember tool in the main request was too often forgotten.
 
 use super::*;
-
-/// How much of each message and of the reply the pass is shown: what is
-/// worth remembering is said in a sentence, not in a pasted chapter.
-const CLIP_CHARS: usize = 1_500;
-
-/// The user's messages shown, newest last: enough for a correction to be
-/// read with what it corrects.
-const RECENT_MESSAGES: usize = 6;
+use crate::ai::side_budget::SideBudget;
 
 /// What the pass is told - the same for every provider.
 const PASS_INSTRUCTIONS: &str = r#"You keep the memory of Textus AI, a writing assistant: what should still hold in the user's later conversations. You are shown the newest exchange of a conversation - the user's messages (the last one is new) and the assistant's reply - and what is already remembered. Answer with the changes to make, as JSON only.
@@ -62,7 +55,11 @@ pub(super) fn listed(m: &Memory) -> String {
 
 /// What the pass is shown: what is remembered (with ids), the library
 /// entries the exchange names, whether there is a project, the exchange.
-pub(crate) fn pass_input(dirs: &MemoryDirs, exchange: &Exchange) -> String {
+/// What the pass is shown, within `budget` (side_budget.rs): of each
+/// message, entry and the reply what says a thing worth remembering, which
+/// is said in a sentence, not a pasted chapter; enough of the user's
+/// messages for a correction to be read with what it corrects.
+pub(crate) fn pass_input(dirs: &MemoryDirs, exchange: &Exchange, budget: SideBudget) -> String {
     let memories = dirs.load();
     let remembered: Vec<String> = memories.items.iter().map(listed).collect();
     let said = format!("{}\n{}", exchange.messages.join("\n"), exchange.reply);
@@ -95,15 +92,15 @@ pub(crate) fn pass_input(dirs: &MemoryDirs, exchange: &Exchange) -> String {
             format!(
                 "- {}{aliases}{whose}: {}",
                 e.name,
-                crate::ai::clip(&e.body, CLIP_CHARS)
+                crate::ai::clip(&e.body, budget.chars("entry"))
             )
         })
         .collect();
-    let recent = exchange.messages.len().saturating_sub(RECENT_MESSAGES);
+    let recent = exchange.messages.len().saturating_sub(budget.messages());
     let messages: Vec<String> = exchange.messages[recent..]
         .iter()
         .enumerate()
-        .map(|(i, m)| format!("{}. {}", i + 1, crate::ai::clip(m, CLIP_CHARS)))
+        .map(|(i, m)| format!("{}. {}", i + 1, crate::ai::clip(m, budget.chars("message"))))
         .collect();
     let none = || "(none)".to_string();
     let join = |lines: Vec<String>| {
@@ -119,7 +116,7 @@ pub(crate) fn pass_input(dirs: &MemoryDirs, exchange: &Exchange) -> String {
         join(library),
         if dirs.project.is_some() { "yes" } else { "none - keep only what is personal" },
         join(messages),
-        crate::ai::clip(&exchange.reply, CLIP_CHARS),
+        crate::ai::clip(&exchange.reply, budget.chars("reply")),
     )
 }
 
@@ -264,13 +261,18 @@ pub async fn run_pass<F, Fut>(
     dirs: &MemoryDirs,
     exchange: &Exchange,
     source: &Source,
+    budget: SideBudget,
     call: F,
 ) -> Result<Vec<Remembering>, String>
 where
     F: Fn(String, String) -> Fut,
     Fut: std::future::Future<Output = Result<String, String>>,
 {
-    let answer = call(pass_instructions().to_string(), pass_input(dirs, exchange)).await?;
+    let answer = call(
+        pass_instructions().to_string(),
+        pass_input(dirs, exchange, budget),
+    )
+    .await?;
     Ok(dirs.apply_changes(parse_changes(&answer), source, &now()))
 }
 

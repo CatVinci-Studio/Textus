@@ -790,7 +790,7 @@ fn the_prompt_names_things_exactly_as_the_ui_does() {
         "Settings > {AI_NAME} > Memory & projects > Project folder"
     )));
     // The backend's own pointer to Settings names the same page.
-    assert!(crate::ai::route::NOT_CONFIGURED.contains(&format!("Settings > {AI_NAME}.")));
+    assert!(crate::ai::route::not_configured().contains(&format!("Settings > {AI_NAME}.")));
 }
 
 #[test]

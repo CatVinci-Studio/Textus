@@ -1,6 +1,6 @@
 import { explainError } from "../../utils/error-explain";
 import { currentStrings } from "../../i18n/current";
-import { classifyAiError, type AiErrorKind } from "../error-messages";
+import { readAiError, type AiErrorKind } from "../error-messages";
 
 /** The error row, with a retry button when the failed send is resendable
  *  (`onRetry` null otherwise). */
@@ -16,7 +16,7 @@ export function ErrorRow({
   /** What to do, per recognized kind of failure. */
   explanations?: Partial<Record<AiErrorKind, string>>;
 }) {
-  const kind = classifyAiError(error);
+  const { message, kind } = readAiError(error);
   const explanation = kind ? explanations?.[kind] : undefined;
   return (
     <div className="agent-error">
@@ -26,7 +26,7 @@ export function ErrorRow({
       <div className={explanation ? "agent-error-detail" : undefined}>
         {/* Not a service's: Textus's own or the system's, in the UI's
             language where it is known. */}
-        {explanation ? error : explainError(error, currentStrings())}
+        {explanation ? message : explainError(message, currentStrings())}
       </div>
       {onRetry && (
         <button

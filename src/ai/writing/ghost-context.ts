@@ -1,15 +1,17 @@
 import type { CompletionHints } from "../../platform/ipc";
 import { cjkChunk, isCjk, isCjkLetter } from "../../utils/cjk";
 import { headingTrail } from "../../editor/markdown/doc-markdown";
+import SIDE_REQUESTS from "../side-requests.json";
 import type { Node as ProseNode, ResolvedPos } from "@milkdown/kit/prose/model";
 
 /** What a completion is asked with and how its reply is tidied and split:
  *  pure functions of the document. */
 
-// More context costs on every request and barely changes the suggestion.
-const MAX_CONTEXT_CHARS = 1500;
-// Enough to lead into what follows mid-document without dominating the prompt.
-const MAX_AFTER_CONTEXT_CHARS = 300;
+// As much as the backend ever reads (side-requests.json; side_budget.rs
+// cuts it to the model): more costs on every request and barely changes
+// the suggestion; after the caret, enough to lead into what follows.
+const MAX_CONTEXT_CHARS = SIDE_REQUESTS.completion.chars.before;
+const MAX_AFTER_CONTEXT_CHARS = SIDE_REQUESTS.completion.chars.after;
 
 /** Strips the leading space models often add after CJK text, which doesn't
  *  separate words with spaces. After Latin text the space is kept. */

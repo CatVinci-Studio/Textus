@@ -120,7 +120,7 @@ pub async fn agent_step(
             // header of the same name is joined to it.
             req = req.header("anthropic-beta", THINKING_BINDING_BETA);
         }
-        let res = req.json(&body).send().await.map_err(|e| e.to_string())?;
+        let res = req.json(&body).send().await.map_err(crate::http::unsent)?;
 
         let mut acc = StreamAccumulator::default();
         crate::http::read_sse(res, "Claude", |data| acc.apply(data, on_event)).await?;

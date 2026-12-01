@@ -59,7 +59,10 @@ fn failures_are_told_apart() {
         ImageError::Refused(_)
     ));
     assert!(matches!(
-        image_failure("ChatGPT request failed (429): usage limit reached".into()),
+        image_failure(crate::error_kind::tagged(
+            "ChatGPT request failed (429): usage limit reached",
+            Some(crate::error_kind::ErrorKind::RateLimit)
+        )),
         ImageError::Quota(_)
     ));
     assert!(matches!(

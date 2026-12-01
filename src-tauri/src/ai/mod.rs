@@ -20,6 +20,7 @@ pub(crate) mod project_data;
 pub mod route;
 pub mod rules;
 pub(crate) mod scratch;
+pub(crate) mod side_budget;
 pub mod steer;
 pub(crate) mod structured;
 pub mod tools;

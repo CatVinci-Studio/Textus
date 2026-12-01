@@ -3,6 +3,7 @@
 //! the revision choices kept beside memory.
 
 use super::*;
+use crate::ai::side_budget::{Side, SideBudget};
 
 /// memory_pass's inputs, the keys of `ai.memoryPass`'s invoke.
 #[derive(Deserialize)]
@@ -54,7 +55,8 @@ pub async fn memory_pass(
             &shape,
         )
     };
-    let mut made = run_pass(&dirs, &exchange, &source, call).await?;
+    let budget = SideBudget::for_model(&app, Side::Memory, &provider, model.as_deref());
+    let mut made = run_pass(&dirs, &exchange, &source, budget, call).await?;
     // Now and then, the whole memory tidied. Its failing takes nothing from the
     // exchange's own changes.
     made.extend(tidy_if_due(&dirs, &source, call).await.unwrap_or_default());

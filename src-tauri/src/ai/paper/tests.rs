@@ -692,28 +692,37 @@ fn a_section_is_checked_for_length_citations_and_figures() {
         "{} cool [3](https://wrong.example/) and [4](https://x.example/) and [3] alone.\n\n```chart\n{{\"type\": \"radar\", \"series\": []}}\n```",
         "Green ".repeat(20)
     );
+    // A source's number is the citation: its address is the source's,
+    // however it was written, and alone it is linked too.
+    let bad = checks::linked(&bad, &sources);
+    assert!(
+        bad.contains("cool [3](https://example.org/study) and [4](https://x.example/) and [3](https://example.org/study) alone."),
+        "{bad}"
+    );
     let found = checks::problems(&bad, &section, &sources, "en").join("\n");
     assert!(
-        found.contains("Far too short: 25 against about 100"),
-        "{found}"
-    );
-    assert!(
-        found.contains(
-            "[3] links to https://wrong.example/ but source 3 is https://example.org/study"
-        ),
+        found.contains("Far too short: 24 against about 100"),
         "{found}"
     );
     assert!(
         found.contains("[4] isn't one of this section's sources"),
         "{found}"
     );
-    assert!(found.contains("written as [n] alone"), "{found}");
     assert!(found.contains("Chart 1: \"type\" \"radar\""), "{found}");
     assert!(
         found.contains("1 planned diagram(s), 0 ```mermaid"),
         "{found}"
     );
+    let uncited = format!("{} cool.", "Green ".repeat(97));
+    let found = checks::problems(&uncited, &section, &sources, "en").join("\n");
     assert!(found.contains("Nothing is cited"), "{found}");
+    let alone = checks::linked("Cool [9] and [3].", &sources);
+    assert_eq!(alone, "Cool [9] and [3](https://example.org/study).");
+    let found = checks::problems(&alone, &section, &sources, "en").join("\n");
+    assert!(
+        found.contains("[9] isn't one of this section's sources"),
+        "{found}"
+    );
 }
 
 #[test]
@@ -1940,6 +1949,74 @@ fn a_section_that_never_holds_is_repaired_to_keep() {
     assert_eq!(
         draft::repaired(text, &sources),
         "Cool [3](https://example.org/study) and , as [3](https://example.org/study) said.\n\n```chart\n{\"series\": [{\"data\": [1]}]}\n```\n\nEnd."
+    );
+}
+
+/// Hands its section over citing its source by number, the address
+/// mistyped once and left off once, as writers do; counts its hand-overs.
+#[derive(Default)]
+struct Mistypes(std::sync::atomic::AtomicUsize);
+
+impl crate::ai::agent::Model for Mistypes {
+    fn step<'a>(
+        &'a self,
+        _instructions: &'a str,
+        turns: &'a [aicompat::agent::AgentTurn],
+        _tools: &'a [aicompat::agent::ToolSpec],
+    ) -> futures_util::future::BoxFuture<'a, Result<aicompat::agent::StepResult, String>> {
+        use aicompat::agent::{AgentTurn, StepResult};
+        if matches!(turns.last(), Some(AgentTurn::ToolResult { output, .. }) if output.starts_with("Kept"))
+        {
+            return Box::pin(async { Ok(StepResult::Done("Done.".into())) });
+        }
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let body = format!(
+            "{} roofs cool [3](https://example.org/study/), as [3] found.\n\n```chart\n{{\"series\": [{{\"data\": [1]}}]}}\n```",
+            "Green ".repeat(95)
+        );
+        let step = StepResult::ToolCalls(vec![AgentTurn::ToolCall {
+            call_id: format!("c{}", turns.len()),
+            name: draft::SUBMIT_SECTION_TOOL.into(),
+            arguments: json!({ "markdown": body }).to_string(),
+            reasoning: None,
+        }]);
+        Box::pin(async move { Ok(step) })
+    }
+}
+
+#[tokio::test]
+async fn a_citation_holds_by_its_number_whatever_address_was_written() {
+    let plan = outline_of(1, 100);
+    let english = Paper {
+        language: "en".into(),
+        ..paper()
+    };
+    let writer = Mistypes::default();
+    let mut handed = Vec::new();
+    draft::draft(
+        &writer,
+        &english,
+        &plan,
+        &drafting_dossier(),
+        &[],
+        &|_| {},
+        &mut |_, md: &str| {
+            handed.push(md.to_string());
+            Ok(())
+        },
+        &|_| {},
+        None,
+    )
+    .await
+    .unwrap();
+    // Kept on the first hand-over, not sent back for its addresses.
+    assert_eq!(writer.0.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(
+        handed[0].contains(
+            "cool [3](https://example.org/study), as [3](https://example.org/study) found."
+        ),
+        "{}",
+        handed[0]
     );
 }
 

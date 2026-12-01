@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isPlainDraft, type DocTab } from "../document/doc-tabs";
 import { ai } from "../platform/ipc";
+import SIDE_REQUESTS from "./side-requests.json";
 import { createTabIdleTimers } from "../document/tab-idle-timers";
 import {
   firstContentLine,
   firstLevelOneHeading,
 } from "../document/save-default-name";
 
-/** The start of a document is enough to name it, and keeps the request
- *  small; Rust (ai/doc_title.rs) cuts anything longer too. */
-export const TITLE_EXCERPT_CHARS = 3000;
+/** The start of a document is enough to name it: as much as the backend
+ *  ever reads (side-requests.json; side_budget.rs cuts it to the model). */
+export const TITLE_EXCERPT_CHARS = SIDE_REQUESTS.title.chars.excerpt;
 
 /** How long typing rests before an untitled draft is named, in the
  *  background, so Save As and autosave never wait on the AI. */

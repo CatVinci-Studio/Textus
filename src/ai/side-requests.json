@@ -1,0 +1,12 @@
+{
+  "title": { "messages": 0, "chars": { "excerpt": 4000 } },
+  "nextMessage": {
+    "messages": 4,
+    "chars": { "message": 600, "reply": 1500 }
+  },
+  "memory": {
+    "messages": 6,
+    "chars": { "message": 1500, "reply": 1500, "entry": 1500 }
+  },
+  "completion": { "messages": 0, "chars": { "before": 1500, "after": 300 } }
+}

@@ -87,7 +87,7 @@ pub async fn call_completion(
         req = with_key(req, base_url, key);
     }
 
-    let res = req.send().await.map_err(|e| e.to_string())?;
+    let res = req.send().await.map_err(crate::http::unsent)?;
     let res = crate::http::succeeded(res, "Custom endpoint request failed").await?;
 
     let parsed: ChatResponse = res.json().await.map_err(|e| e.to_string())?;
@@ -122,12 +122,8 @@ pub async fn list_models(base_url: &str, api_key: Option<&str>) -> Result<Vec<St
         req = with_key(req, base_url, key);
     }
 
-    let res = req.send().await.map_err(|e| e.to_string())?;
-    if !res.status().is_success() {
-        let status = res.status();
-        let text = res.text().await.unwrap_or_default();
-        return Err(format!("Could not list models ({status}): {text}"));
-    }
+    let res = req.send().await.map_err(crate::http::unsent)?;
+    let res = crate::http::succeeded(res, "Could not list models").await?;
 
     let parsed: ModelListResponse = res.json().await.map_err(|e| e.to_string())?;
     Ok(crate::models::tidy(

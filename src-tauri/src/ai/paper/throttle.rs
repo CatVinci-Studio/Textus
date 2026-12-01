@@ -17,13 +17,11 @@ const TRIES: u32 = 5;
 /// The first wait; each one after is twice the last.
 const FIRST_WAIT: Duration = Duration::from_secs(2);
 
-/// Whether `error` reads as the service being busy rather than the request
-/// being wrong: a rate limit or an overload, or the server failing.
+/// Whether `error` was marked as the service being busy rather than the
+/// request being wrong: a rate limit or an overload, or the server failing.
 pub(crate) fn is_busy(error: &str) -> bool {
-    matches!(
-        aicompat::error_kind::kind(error),
-        Some("rateLimit" | "server")
-    )
+    use aicompat::error_kind::{of, ErrorKind};
+    matches!(of(error), Some(ErrorKind::RateLimit | ErrorKind::Server))
 }
 
 /// The wait before try `n` (1 for the first retry): doubling, with up to a
@@ -213,10 +211,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_busy_step_waits_and_goes_again() {
         let slow = Slow::default();
-        *slow.errors.lock().unwrap() = vec![
-            "Claude request failed (429 Too Many Requests): rate limited".into(),
-            "{\"type\":\"overloaded_error\"}".into(),
-        ];
+        *slow.errors.lock().unwrap() = vec![failed(429, "rate limited"), failed(529, "overloaded")];
         let throttled = Throttled::new(&slow, 2);
         let started = tokio::time::Instant::now();
         assert!(throttled.step("", &[], &[]).await.is_ok());
@@ -228,7 +223,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_step_wrong_in_itself_is_not_tried_again() {
         let slow = Slow::default();
-        *slow.errors.lock().unwrap() = vec!["request failed (400): bad tool schema".into()];
+        *slow.errors.lock().unwrap() = vec![failed(400, "bad tool schema")];
         let throttled = Throttled::new(&slow, 2);
         assert!(throttled.step("", &[], &[]).await.is_err());
         assert_eq!(slow.calls.load(Ordering::SeqCst), 1);
@@ -237,7 +232,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_service_busy_every_time_gives_up_after_its_tries() {
         let slow = Slow::default();
-        *slow.errors.lock().unwrap() = vec!["request failed (429): slow down".into(); 10];
+        *slow.errors.lock().unwrap() = vec![failed(429, "slow down"); 10];
         let throttled = Throttled::new(&slow, 1);
         let error = throttled.step("", &[], &[]).await.err().unwrap();
         assert!(error.contains("429"));
@@ -258,7 +253,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_busy_answer_asks_for_one_fewer_at_once() {
         let slow = Slow::default();
-        *slow.errors.lock().unwrap() = vec!["request failed (429): slow down".into()];
+        *slow.errors.lock().unwrap() = vec![failed(429, "slow down")];
         let throttled = Throttled::new(&slow, 3);
         assert!(throttled.step("", &[], &[]).await.is_ok());
         assert_eq!(throttled.at_once(), 2);
@@ -270,7 +265,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_busy_answer_with_every_slot_taken_still_asks_for_fewer() {
         let slow = Slow::default();
-        *slow.errors.lock().unwrap() = vec!["request failed (429): slow down".into()];
+        *slow.errors.lock().unwrap() = vec![failed(429, "slow down")];
         let throttled = Throttled::new(&slow, 3);
         let full = (0..3).map(|_| throttled.step("", &[], &[]));
         futures_util::future::join_all(full).await;
@@ -304,7 +299,7 @@ mod tests {
         ) -> BoxFuture<'a, Result<StepResult, String>> {
             self.0.fetch_add(1, Ordering::SeqCst);
             watch(aicompat::agent::ProviderEvent::Text("Half a"));
-            Box::pin(async { Err("stream error: overloaded".into()) })
+            Box::pin(async { Err(failed(529, "overloaded")) })
         }
     }
 
@@ -323,22 +318,23 @@ mod tests {
         assert_eq!(*shown.lock().unwrap(), "Half a");
     }
 
+    /// A failed answer as aicompat's `http::succeeded` gives it.
+    fn failed(status: u16, body: &str) -> String {
+        aicompat::error_kind::tagged(
+            format!("request failed ({status}): {body}"),
+            aicompat::error_kind::from_response(status, body),
+        )
+    }
+
     #[test]
-    fn busy_is_read_from_the_status_or_the_body() {
-        assert!(is_busy("OpenAI request failed (429 Too Many Requests): {}"));
-        assert!(is_busy(
-            "Claude request failed (529 <unknown status code>): overloaded"
-        ));
-        assert!(is_busy("stream error: rate_limit_error"));
-        assert!(!is_busy(
-            "Claude request failed (401 Unauthorized): bad key"
-        ));
-        assert!(!is_busy(
-            "Claude request failed (400 Bad Request): too long"
-        ));
-        assert!(!is_busy(
-            "request failed (400): see docs (429 is our limit)"
-        ));
+    fn busy_is_read_from_the_mark() {
+        assert!(is_busy(&failed(429, "{}")));
+        assert!(is_busy(&failed(529, "overloaded")));
+        assert!(!is_busy(&failed(401, "bad key")));
+        assert!(!is_busy(&failed(400, "too long")));
+        assert!(!is_busy(&failed(400, "see docs (429 is our limit)")));
+        // The words alone are not a mark.
+        assert!(!is_busy("stream error: rate_limit_error"));
     }
 
     #[test]

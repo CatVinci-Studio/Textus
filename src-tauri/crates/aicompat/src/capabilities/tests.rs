@@ -272,28 +272,36 @@ fn qwen_search_endpoint_tracks_model_generation() {
     );
 }
 
+/// A failed answer as `http::succeeded` gives it.
+fn failed(status: u16, body: &str) -> String {
+    crate::error_kind::tagged(
+        format!("Custom endpoint request failed ({status}): {body}"),
+        crate::error_kind::from_response(status, body),
+    )
+}
+
 #[test]
 fn only_a_request_refused_as_made_is_tried_again() {
     for refused in [
-        "Custom endpoint request failed (400 Bad Request): stream not supported",
-        "Custom endpoint request failed (422 Unprocessable Entity): bad field",
+        failed(400, "stream not supported"),
+        failed(422, "bad field"),
         // Its words don't matter: a 400 that names no thinking field.
-        "Claude request failed (400 Bad Request): something about a summary",
+        failed(400, "something about a summary"),
     ] {
-        assert!(refused_as_made(refused), "{refused}");
+        assert!(refused_as_made(&refused), "{refused}");
     }
     for kept in [
-        "Custom endpoint request failed (401 Unauthorized): bad key",
-        "Custom endpoint request failed (403 Forbidden): not allowed",
-        "Custom endpoint request failed (429 Too Many Requests): slow down",
-        "Custom endpoint request failed (402 Payment Required): payment required",
-        "Custom endpoint request failed (500 Internal Server Error): oops",
-        "Claude request failed (400 Bad Request): prompt is too long",
-        "Custom endpoint request failed (404 Not Found): model_not_found",
-        "The model hit its output limit in the middle of an edit.",
-        "The connection ended in the middle of the reply. Try again.",
+        failed(401, "bad key"),
+        failed(403, "not allowed"),
+        failed(429, "slow down"),
+        failed(402, "payment required"),
+        failed(500, "oops"),
+        failed(400, "prompt is too long"),
+        failed(404, r#"{"error":{"code":"model_not_found"}}"#),
+        "The model hit its output limit in the middle of an edit.".into(),
+        "The connection ended in the middle of the reply. Try again.".into(),
     ] {
-        assert!(!refused_as_made(kept), "{kept}");
+        assert!(!refused_as_made(&kept), "{kept}");
     }
 }
 

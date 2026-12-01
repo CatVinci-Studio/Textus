@@ -1153,6 +1153,7 @@ pub fn run_conversation(
                 dirs,
                 &exchange,
                 &Default::default(),
+                crate::ai::side_budget::SideBudget::least(crate::ai::side_budget::Side::Memory),
                 |instructions, input| async move {
                     let turn = [AgentTurn::user(input)];
                     let (step, used) = agent.step(&instructions, &turn, &[], &|_| {}).await?;

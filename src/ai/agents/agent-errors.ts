@@ -2,6 +2,7 @@ import { fill } from "../../i18n/fill";
 import { currentStrings } from "../../i18n/current";
 import type { ExternalAgent } from "../../plugins/contributions/agents";
 import { AcpError, AUTH_REQUIRED } from "./acp-client";
+import { reasonOf } from "./agent-protocol";
 
 /** What an agent's failure says to the user: why it stopped, and what to do. */
 
@@ -31,7 +32,7 @@ export function explain(
         .join("\n\n"),
     );
   const message =
-    reasonIn(err) ??
+    (err instanceof AcpError ? reasonOf(err.data) : undefined) ??
     (err instanceof Error ? err.message : String(err)).replace(
       /^Internal error: /,
       "",
@@ -41,19 +42,4 @@ export function explain(
       ? `${message}\n\n${agent.setup}`
       : message,
   );
-}
-
-/** Where agents put why they stopped: Codex in `message`, Claude and
- *  Qwen in `details`, a server's body in `error.message`. */
-function reasonIn(err: unknown): string | undefined {
-  if (!(err instanceof AcpError) || typeof err.data !== "object") return;
-  const data = err.data as {
-    message?: unknown;
-    details?: unknown;
-    error?: { message?: unknown };
-  } | null;
-  const reason = data?.message ?? data?.details ?? data?.error?.message;
-  return typeof reason === "string" && reason.trim()
-    ? reason.trim()
-    : undefined;
 }

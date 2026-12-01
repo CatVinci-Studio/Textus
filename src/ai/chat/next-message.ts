@@ -1,7 +1,6 @@
 import { ai } from "../../platform/ipc";
 import type { AgentTurn } from "../types";
 import { passExchange } from "./memory-pass";
-import { followUps } from "./follow-ups";
 
 const NONE: string[] = [];
 
@@ -34,7 +33,7 @@ export class NextMessage {
         exchange: passExchange(conversation),
       })
       .then((next) => {
-        if (ask === this.asked) this.show(followUps(next));
+        if (ask === this.asked) this.show(next);
       })
       .catch(() => {});
   }

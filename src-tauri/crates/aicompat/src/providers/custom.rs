@@ -111,7 +111,7 @@ pub async fn agent_step_streaming(
     if let Some(key) = api_key {
         req = with_key(req, base_url, key);
     }
-    let res = req.send().await.map_err(|e| e.to_string())?;
+    let res = req.send().await.map_err(crate::http::unsent)?;
 
     let mut acc = ChatStreamAccumulator {
         ids: CallIds::from_history(history),
@@ -155,7 +155,7 @@ pub async fn agent_step(
     if let Some(key) = api_key {
         req = with_key(req, base_url, key);
     }
-    let res = req.send().await.map_err(|e| e.to_string())?;
+    let res = req.send().await.map_err(crate::http::unsent)?;
     let res = crate::http::succeeded(res, "Custom endpoint request failed").await?;
 
     let parsed: Value = res.json().await.map_err(|e| e.to_string())?;

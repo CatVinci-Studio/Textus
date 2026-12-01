@@ -7,8 +7,13 @@ use aicompat::providers::anthropic::{self, AnthropicAuth};
 use aicompat::providers::{openai_api_key, openai_codex, AgentProvider, Endpoint};
 use tauri::AppHandle;
 
-pub(crate) const NOT_CONFIGURED: &str =
-    "This provider isn't set up yet - configure it in Settings > Textus AI.";
+/// What a request to a provider with no key or sign-in says.
+pub(crate) fn not_configured() -> String {
+    aicompat::error_kind::tagged(
+        "This provider isn't set up yet - configure it in Settings > Textus AI.",
+        Some(aicompat::error_kind::ErrorKind::NotConfigured),
+    )
+}
 
 pub enum OpenaiAuth {
     /// Browser "sign in with ChatGPT": talks to the ChatGPT backend, not the
@@ -38,8 +43,7 @@ pub async fn resolve_openai_auth(app: &AppHandle) -> Result<OpenaiAuth, String> 
         Err(e) if e != NOT_LOGGED_IN => return Err(format!("ChatGPT sign-in: {e}")),
         Err(_) => {}
     }
-    let key = crate::auth::keys::load_provider_key(app, "openai")?
-        .ok_or_else(|| NOT_CONFIGURED.to_string())?;
+    let key = crate::auth::keys::load_provider_key(app, "openai")?.ok_or_else(not_configured)?;
     Ok(OpenaiAuth::ApiKey(key))
 }
 
@@ -51,8 +55,7 @@ pub async fn resolve_anthropic_auth(app: &AppHandle) -> Result<AnthropicAuth, St
         Err(e) if e != NOT_LOGGED_IN => return Err(format!("Claude sign-in: {e}")),
         Err(_) => {}
     }
-    let key = crate::auth::keys::load_provider_key(app, "anthropic")?
-        .ok_or_else(|| NOT_CONFIGURED.to_string())?;
+    let key = crate::auth::keys::load_provider_key(app, "anthropic")?.ok_or_else(not_configured)?;
     Ok(AnthropicAuth::ApiKey(key))
 }
 
@@ -124,7 +127,7 @@ pub async fn resolve_chat_completions(
 ) -> Result<ChatServer, String> {
     let Some(base_url) = entry.base_url else {
         let config = crate::auth::custom_endpoint::load_custom_endpoint(app, provider)?
-            .ok_or_else(|| NOT_CONFIGURED.to_string())?;
+            .ok_or_else(not_configured)?;
         return Ok(ChatServer {
             profile: custom_profile(config.behaves_like.as_deref()),
             base_url: config.base_url,
@@ -135,7 +138,7 @@ pub async fn resolve_chat_completions(
     let base_url = address(app, entry.id, base_url);
     let api_key = crate::auth::keys::load_provider_key(app, entry.id)?;
     if api_key.is_none() && !entry.key_optional {
-        return Err(NOT_CONFIGURED.to_string());
+        return Err(not_configured());
     }
     Ok(ChatServer {
         base_url,
@@ -204,7 +207,7 @@ pub async fn agent_provider(
             let model = model
                 .or_else(|| entry.agent_default_model.map(str::to_string))
                 .or(server.default_model.clone())
-                .ok_or_else(|| NOT_CONFIGURED.to_string())?;
+                .ok_or_else(not_configured)?;
             let caps = server.caps();
             profile = server.profile;
             (

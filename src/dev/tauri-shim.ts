@@ -1863,6 +1863,8 @@ export function installDevTauriShim(): void {
         if (inbox && message) inbox.push(message);
         return Promise.resolve(!!inbox);
       }
+      // No next message to suggest: the command's answer is a list.
+      if (cmd === "suggest_next_message") return Promise.resolve([]);
       if (cmd === "ai_agent_message") {
         const { request, onEvent } =
           (args as unknown as {

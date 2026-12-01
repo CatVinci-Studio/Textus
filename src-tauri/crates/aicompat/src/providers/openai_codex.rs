@@ -112,7 +112,7 @@ pub async fn exchange_code(code: &str, verifier: &str) -> Result<CodexCredential
         ])
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::http::unsent)?;
 
     let res = crate::http::succeeded(res, "token exchange failed").await?;
 
@@ -130,7 +130,7 @@ pub async fn refresh(refresh_token: &str) -> Result<CodexCredential, String> {
         ])
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::http::unsent)?;
 
     let res = crate::http::succeeded(res, "token refresh failed").await?;
 
@@ -162,7 +162,7 @@ pub async fn call_completion(
         .json(&body)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::http::unsent)?;
 
     let output = read_streamed_output(res, "Codex", &|_| {}).await?;
     Ok(text_from_streamed_output(&output))
@@ -204,7 +204,7 @@ pub async fn agent_step(
         .json(&body)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::http::unsent)?;
 
     let (output, usage) = responses_api::read_streamed_response(res, "Codex", on_event).await?;
     Ok((responses_api::parse_agent_output(&output, on_event), usage))
@@ -274,15 +274,16 @@ fn image_from_output(output: &[Value]) -> Result<Vec<u8>, ImageError> {
 }
 
 /// A failed request's words, as one of the three kinds the user can act on:
-/// a limit or a balance as every provider's error reads (error_kind).
+/// a limit or a balance as the request's error was marked (error_kind).
 fn image_failure(message: String) -> ImageError {
+    use crate::error_kind::ErrorKind;
     let lower = message.to_lowercase();
     if lower.contains("moderation") || lower.contains("safety") || lower.contains("content policy")
     {
         ImageError::Refused(message)
     } else if matches!(
-        crate::error_kind::kind(&message),
-        Some("rateLimit" | "balance")
+        crate::error_kind::of(&message),
+        Some(ErrorKind::RateLimit | ErrorKind::Balance)
     ) {
         ImageError::Quota(message)
     } else {

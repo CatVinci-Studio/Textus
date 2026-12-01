@@ -1,4 +1,10 @@
-import { optionsOf, setOption, type Opened } from "./agent-legacy";
+import {
+  capabilitiesOf,
+  optionsOf,
+  setOption,
+  type Initialized,
+  type Opened,
+} from "./agent-protocol";
 import { fill } from "../../i18n/fill";
 import { IpcError } from "../../platform/ipc-call";
 import { AI_CANCELLED } from "../../platform/ipc-ai-types";
@@ -82,7 +88,7 @@ interface Session {
   retired?: boolean;
   /** It reads images in a prompt (ACP's promptCapabilities.image). */
   images?: boolean;
-  /** Its mode and model are set the older way (agent-legacy.ts). */
+  /** Its mode and model are set the older way (agent-protocol.ts). */
   older?: boolean;
   /** Its steps as heard, by id, for the permissions that name only that. */
   steps: Map<string, StepFacts>;
@@ -273,15 +279,13 @@ async function start(
   });
   try {
     await handle;
-    const init = await session.connection.request<{
-      authMethods?: { id: string; type?: string }[];
-      agentCapabilities?: { promptCapabilities?: { image?: boolean } };
-    }>("initialize", {
+    const init = await session.connection.request<Initialized>("initialize", {
       protocolVersion: PROTOCOL_VERSION,
       clientCapabilities: CLIENT_CAPABILITIES,
       clientInfo: { name: "Textus", version: await appVersion() },
     });
-    session.images = !!init?.agentCapabilities?.promptCapabilities?.image;
+    const can = capabilitiesOf(init, agent);
+    session.images = can.images;
     const open = () =>
       session.connection.request<Opened>("session/new", {
         cwd,
@@ -291,17 +295,15 @@ async function start(
     try {
       opened = await open();
     } catch (err) {
-      // A sign-in the agent runs itself (a browser opens), the one its
-      // plugin names if it does; one it wants run in a terminal is the
-      // user's, as its setup says.
-      const own = init?.authMethods?.find((m) =>
-        agent.signIn === undefined
-          ? !m.type || m.type === "agent"
-          : m.id === agent.signIn,
-      );
-      if (!(err instanceof AcpError && err.code === AUTH_REQUIRED && own))
+      if (!(
+        err instanceof AcpError &&
+        err.code === AUTH_REQUIRED &&
+        can.signIn
+      ))
         throw err;
-      await session.connection.request("authenticate", { methodId: own.id });
+      await session.connection.request("authenticate", {
+        methodId: can.signIn,
+      });
       opened = await open();
     }
     session.sessionId = opened.sessionId;
