@@ -1,5 +1,6 @@
 import { eachLine } from "./markdown-lines";
 import { onMemoryIdle } from "./memory-idle";
+import { holdsMemory, mapSize } from "./memory-table";
 
 interface WordCount {
   words: number;
@@ -50,6 +51,7 @@ function countText(text: string): number {
 // count, switching back from another tab recounted it whole.)
 const PARAGRAPHS_KEPT = 50_000;
 const paragraphCounts = new Map<string, readonly [number, number]>();
+holdsMemory("word count: paragraphs", () => mapSize(paragraphCounts));
 onMemoryIdle(() => paragraphCounts.clear());
 
 /** An image's turn or width kept in its title (`{textus-rotate=90}`,

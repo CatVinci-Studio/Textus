@@ -1,11 +1,13 @@
 import { fs } from "../../platform/ipc";
 import { imageLocation } from "./missing-image";
 import { keepFresh } from "../../utils/keep-fresh";
+import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 /** Each picture's size, by document and src: known once it has loaded, or
  *  read ahead from its file's header. Drawn, a picture takes its room before
  *  it loads, so nothing below it moves when it arrives. */
 const sizes = new Map<string, { width: number; height: number }>();
+holdsMemory("pictures: sizes", () => mapSize(sizes, () => 0));
 const SIZES_KEPT = 500;
 
 /** A picture written into the document (`data:`): its key would hold all

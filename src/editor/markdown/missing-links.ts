@@ -12,6 +12,7 @@ import { windowFolder } from "../../platform/window-folder";
 import { FILE_WRITTEN_EVENT } from "../../utils/events";
 import { parseNoteLink } from "../../utils/note-link";
 import { metaDecorations } from "../meta-decorations";
+import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 /**
  * Wikilinks to notes that don't exist yet, dimmed as Obsidian dims them; a
@@ -27,6 +28,7 @@ let known = new Map<string, Promise<boolean>>();
 const forget = () => {
   known = new Map();
 };
+holdsMemory("note links: known", () => mapSize(known, () => 0));
 // One forgetting for the window, before any editor asks again.
 const AGAIN_EVENTS = [FILE_WRITTEN_EVENT, "focus"];
 let forgetting = false;

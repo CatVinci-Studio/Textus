@@ -19,6 +19,7 @@ import { viewsWaitForScreen } from "../lazy/lazy-rules";
 import { katexNow, mathSourceHtml, onKatexReady } from "./katex-loader";
 import { renderFormula } from "./matrix-rows";
 import { revealSelection } from "../pointer-hold";
+import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 const mathPreviewKey = new PluginKey("math-preview");
 const KATEX_READY = "katex-ready";
@@ -27,6 +28,7 @@ const KATEX_READY = "katex-ready";
 // the expensive part; renders are pure in (source, mode), so they're cached.
 const RENDER_CACHE_LIMIT = 1000;
 const renderCache = new Map<string, string>();
+holdsMemory("math: rendered formulas", () => mapSize(renderCache));
 onMemoryIdle(() => renderCache.clear());
 
 const cacheKeyOf = (value: string, displayMode: boolean) =>

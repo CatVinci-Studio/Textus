@@ -7,12 +7,16 @@ import { ALLOWED_TAGS, INLINE_TAGS, sanitizeNodes } from "./html-policy";
 import { drawHtmlMath, mayHaveHtmlMath } from "./html-math";
 import { loadKatex } from "../math/katex-loader";
 import { onMemoryIdle } from "../../utils/memory-idle";
+import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 type RenderedHtml = { html: string; inline: boolean } | null;
 
 // The preview re-renders every fragment on each edit, and the output
 // depends on the text alone. Bounded.
 const renderCache = new Map<string, RenderedHtml>();
+holdsMemory("html: sanitized fragments", () =>
+  mapSize(renderCache, (shown) => shown?.html.length ?? 0),
+);
 const RENDER_CACHE_MAX = 500;
 onMemoryIdle(() => renderCache.clear());
 

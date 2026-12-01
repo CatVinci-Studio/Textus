@@ -2,6 +2,7 @@ import type { Endpoint } from "../host/rpc";
 import { createSubscribers } from "../../utils/store";
 import { keepFresh } from "../../utils/keep-fresh";
 import { DEADLINES } from "../deadlines";
+import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 /**
  * The webviews plugins have open, by id. A webview's state is kept by its
@@ -33,6 +34,9 @@ const states = new Map<string, unknown>();
  *  none of which a tab's closing forgets. */
 const blockStates = new Map<string, unknown>();
 const BLOCK_STATES_KEPT = 500;
+holdsMemory("plugin views: records", () => mapSize(records, () => 0));
+holdsMemory("plugin views: states", () => mapSize(states, () => 0));
+holdsMemory("plugin views: block states", () => mapSize(blockStates, () => 0));
 const subscribers = createSubscribers();
 
 function changed() {

@@ -10,6 +10,7 @@ import {
 import { explainAiError } from "../error-messages";
 import { currentStrings } from "../../i18n/current";
 import { createSubscribers } from "../../utils/store";
+import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 /** Proposed pictures: kept in the backend's memory until Accept saves them.
  *  Until then the Markdown names each by a placeholder src, and only the
@@ -145,6 +146,10 @@ const loading = new Map<string, Promise<boolean>>();
 const failed = new Map<string, string>();
 /** The size each picture was asked for: its frame's shape meanwhile. */
 const sizes = new Map<string, { width: number; height: number }>();
+holdsMemory("AI pictures: loaded", () =>
+  mapSize(loaded, (picture) => picture.dataBase64?.length ?? 0),
+);
+holdsMemory("AI pictures: saved", () => mapSize(saved));
 
 /** Asks again for a picture that wasn't made, leaving the proposal's
  *  others alone; resolves as loadGeneratedImage does for the new try. */

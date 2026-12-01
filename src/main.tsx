@@ -7,6 +7,8 @@ import { AppearanceSync } from "./theme/apply-appearance";
 import { loadLocale } from "./i18n/strings";
 import { lazyModule, startWarming } from "./lazy/lazy-module";
 import { installDevTauriShim } from "./dev/tauri-shim";
+import { installScrollWriteCounter } from "./dev/scroll-writes";
+import { installMemoryTable } from "./utils/memory-table";
 import { installPolyfills } from "./utils/polyfills";
 import { watchMemory } from "./app/watch-memory";
 import { publishWindowChrome } from "./platform/window-chrome";
@@ -33,6 +35,10 @@ import { AppErrorBoundary } from "./app/report/AppErrorBoundary";
 
 installPolyfills();
 installDevTauriShim();
+if (import.meta.env.DEV) {
+  installScrollWriteCounter();
+  installMemoryTable();
+}
 installWebviewGuards();
 installLinkGuard();
 installTextFieldMenu();

@@ -143,8 +143,11 @@ function elapsed(etime: string): number {
 /** Resident memory of the processes that render this run's pages (MB):
  *  Chromium's renderers below this process; WebKit's WebContent processes,
  *  which launchd starts, those started within a minute after this run's
- *  browser (another WebKit started meanwhile would be counted too). */
-export function renderers(): { pid: number; rss: number }[] {
+ *  browser, or within `window` seconds (another WebKit started meanwhile
+ *  would be counted too). `age` in seconds. */
+export function renderers(
+  window = 60,
+): { pid: number; rss: number; age: number }[] {
   const rows = execFileSync("ps", ["-axo", "pid=,ppid=,rss=,etime=,command="], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
@@ -180,7 +183,7 @@ export function renderers(): { pid: number; rss: number }[] {
       browser &&
       r.cmd.includes("WebKit.WebContent") &&
       r.age <= browser.age &&
-      r.age >= browser.age - 60,
+      r.age >= browser.age - window,
   );
 }
 

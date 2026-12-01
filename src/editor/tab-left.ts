@@ -3,6 +3,7 @@ import type { LeftHistory } from "./left-history";
 import { windowTabs } from "../engine/layout/store";
 import type { SingleTildeMode } from "../prefs/settings-values";
 import type { SourceStretches } from "./markdown/source-parts";
+import { holdsMemory, mapSize } from "../utils/memory-table";
 
 /** Kept only for a tab still open: an editor going because its tab closed
  *  leaves nothing behind (the window's model drops the tab first). */
@@ -65,6 +66,15 @@ interface SourceLeft {
   scroll: unknown;
 }
 const sources = new Map<string, SourceLeft>();
+// The document is kept as JSON too: counted as its text.
+holdsMemory("tabs left: editors", () =>
+  mapSize(left, (kept) => kept.markdown.length),
+);
+holdsMemory("tabs left: readings", () => mapSize(readings, () => 0));
+holdsMemory("tabs left: find bars", () => mapSize(finds, () => 0));
+holdsMemory("tabs left: source views", () =>
+  mapSize(sources, (kept) => kept.text.length),
+);
 
 export function leaveSource(tabId: string, left: SourceLeft): void {
   if (open(tabId)) sources.set(tabId, left);

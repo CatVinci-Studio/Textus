@@ -1,4 +1,5 @@
 /** How alike two sentences are, the same way for CJK and for spaced scripts. */
+import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 /** Character bigrams (single characters for one-character text), for a
  *  similarity that works the same for CJK and for spaced scripts. */
@@ -19,6 +20,9 @@ function bigrams(text: string): Map<string, number> {
 
 const BIGRAM_CACHE = 4096;
 const bigramCache = new Map<string, Map<string, number>>();
+holdsMemory("AI: sentence bigrams", () =>
+  mapSize(bigramCache, (grams) => grams.size * 2),
+);
 
 /** Dice similarity of two texts' bigrams, 0..1. */
 export function similarity(a: string, b: string): number {

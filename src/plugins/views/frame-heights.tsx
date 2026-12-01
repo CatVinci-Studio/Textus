@@ -1,4 +1,5 @@
 import { keepFresh } from "../../utils/keep-fresh";
+import { holdsMemory, mapSize } from "../../utils/memory-table";
 // How tall each plugin block's page last said it was, by the block's widget
 // key: the block made again (its tab reopened, scrolled back to) starts at
 // that height instead of growing from nothing, then 120px, to it.
@@ -7,6 +8,7 @@ import { keepFresh } from "../../utils/keep-fresh";
 const HEIGHTS_KEPT = 500;
 
 const heights = new Map<string, number>();
+holdsMemory("plugin frames: heights", () => mapSize(heights, () => 0));
 
 export function rememberFrameHeight(key: string, height: number): void {
   keepFresh(heights, key, height, HEIGHTS_KEPT);

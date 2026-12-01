@@ -30,11 +30,13 @@ import {
   type Reveal,
   type RevealState,
 } from "../reveal-state";
+import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 const key = new PluginKey<RevealState>("note-embed");
 
 /** What each embed showed last, so a redraw starts from it, not empty. */
 const lastShown = new Map<string, string>();
+holdsMemory("embeds: last shown", () => mapSize(lastShown));
 /** Embeds remembered at most; the oldest goes first. */
 const SHOWN_KEPT = 200;
 onMemoryIdle(() => lastShown.clear());
