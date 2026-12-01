@@ -61,34 +61,10 @@
     "Microsoft YaHei", "WenQuanYi Micro Hei";
   --font-cjk-serif-sc:
     "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", SimSun;
-  --font-cjk-sans: var(--font-cjk-sans-sc);
-  --font-cjk-serif: var(--font-cjk-serif-sc);
   /* The system's own face, by its two generic names. iOS 26 WebKit stops at
      either, drawing CJK as boxes, so there both are the face's own name. */
   --font-apple-system: -apple-system;
   --font-system-ui: system-ui;
-  /* Without -apple-system, the CJK face leads for a CJK UI so punctuation is
-     full-width; elsewhere a Latin face leads, or ’ “ ” go full-width too. */
-  --font-text-sans: Inter, var(--font-system-ui), var(--font-cjk-sans);
-  /* A family that doesn't exist: outside a Chinese or Japanese UI the
-     punctuation faces above stay out of the stacks. */
-  --font-cjk-punct: "Textus No Punct";
-  --font-cjk-punct-serif: "Textus No Punct";
-  --font-sans:
-    var(--font-cjk-punct), var(--font-apple-system), "SF Pro Text",
-    var(--font-text-sans), sans-serif;
-  /* A mono face every platform has comes before the CJK faces, or Latin would
-     be drawn proportional; the CJK faces come before the generic, which a
-     Chinese Windows resolves to NSimSun. */
-  /* The name "Textus" where the app shows it as a mark: a serif, as
-     CatVinci's own type (macOS's New York via ui-serif first). */
-  --font-brand:
-    ui-serif, "Iowan Old Style", Georgia, "Times New Roman",
-    var(--font-cjk-serif), serif;
-  --font-mono:
-    "Fira Code", "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas,
-    "DejaVu Sans Mono", "Noto Sans Mono", "Liberation Mono",
-    var(--font-cjk-sans), monospace;
 
   color-scheme: light;
   /* The document's colours: what a theme sets. */
@@ -167,9 +143,42 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* The stacks, made again on every element that names its language (the
+   interface's on the root, a document's text on its editor, text-lang.ts),
+   from that language's CJK faces below. One order everywhere: the
+   punctuation face of a Chinese or Japanese text, Latin faces, then the
+   CJK face, so Latin letters and their combining marks (H̄) are one face's,
+   and “ ” — … are full-width only in Chinese or Japanese text. */
+:root,
+[lang] {
+  --font-cjk-sans: var(--font-cjk-sans-sc);
+  --font-cjk-serif: var(--font-cjk-serif-sc);
+  /* A family that doesn't exist: outside Chinese or Japanese text the
+     punctuation faces above stay out of the stacks. */
+  --font-cjk-punct: "Textus No Punct";
+  --font-cjk-punct-serif: "Textus No Punct";
+  --font-text-sans: Inter, var(--font-system-ui), var(--font-cjk-sans);
+  --font-sans:
+    var(--font-cjk-punct), var(--font-apple-system), "SF Pro Text",
+    var(--font-text-sans), sans-serif;
+  /* The name "Textus" where the app shows it as a mark: a serif, as
+     CatVinci's own type (macOS's New York via ui-serif first). */
+  --font-brand:
+    ui-serif, "Iowan Old Style", Georgia, "Times New Roman",
+    var(--font-cjk-serif), serif;
+  /* A mono face every platform has comes before the CJK faces, or Latin would
+     be drawn proportional; the CJK faces come before the generic, which a
+     Chinese Windows resolves to NSimSun. */
+  --font-mono:
+    "Fira Code", "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas,
+    "DejaVu Sans Mono", "Noto Sans Mono", "Liberation Mono",
+    var(--font-cjk-sans), monospace;
+}
+
 /* Per-language CJK faces: macOS, then Linux, then Windows, then the
-   Simplified Chinese faces as a last resort, which beat no CJK face at all. */
-:root:lang(ja) {
+   Simplified Chinese faces as a last resort, which beat no CJK face at all.
+   Only where a language is named: the stacks above are made there. */
+[lang]:lang(ja) {
   --font-cjk-sans:
     "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP",
     "Noto Sans JP", "Source Han Sans JP", "Yu Gothic UI", "Yu Gothic", Meiryo,
@@ -179,7 +188,7 @@
     "Yu Mincho", "MS Mincho", var(--font-cjk-serif-sc);
 }
 
-:root:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO)) {
+[lang]:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO)) {
   --font-cjk-sans:
     "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", "Source Han Sans TC",
     "Microsoft JhengHei", var(--font-cjk-sans-sc);
@@ -188,7 +197,7 @@
     var(--font-cjk-serif-sc);
 }
 
-:root:lang(ko) {
+[lang]:lang(ko) {
   --font-cjk-sans:
     "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR",
     "Source Han Sans KR", "Malgun Gothic", var(--font-cjk-sans-sc);
@@ -198,40 +207,37 @@
 }
 
 /* Korean is written with spaces, but browsers break it between any two
-   syllables; keep-all breaks only at spaces. Inherited from the root; a
-   component that sets running text's break asks var(--text-break). Not in
-   table cells, where it made a Chinese cell one unbreakable run that
-   outgrew the page. */
-:root:lang(ko) {
+   syllables; keep-all breaks only at spaces. Inherited from where Korean is
+   named (the interface, or a document's text); a component that sets
+   running text's break asks var(--text-break). Not in table cells, where
+   it made a Chinese cell one unbreakable run that outgrew the page. */
+[lang]:lang(ko) {
   --text-break: keep-all;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 
-:root:lang(ko) :is(.editor-content, .source-view .cm-content) :is(td, th) {
+/* Text named another language in a Korean interface breaks as its own. */
+:root:lang(ko) [lang]:not(:lang(ko)) {
+  --text-break: normal;
   word-break: normal;
 }
 
-/* Windows's Latin face before the CJK ones: Chromium (WebView2) puts a
-   combining mark (the bar of H̄) beside the letter in Microsoft YaHei and
-   PingFang, not over it. YaHei's Latin is drawn from Segoe UI, so letters
-   look as they did; the punctuation faces above still take ’ “ ”. */
-:root:is(:lang(zh), :lang(ja), :lang(ko)) {
-  --font-text-sans:
-    "Segoe UI", var(--font-cjk-sans), Inter, var(--font-system-ui);
+:is(.editor-content, .source-view .cm-content) :is(td, th):lang(ko) {
+  word-break: normal;
 }
 
-:root:lang(zh) {
+[lang]:lang(zh) {
   --font-cjk-punct: "Textus Punct SC";
   --font-cjk-punct-serif: "Textus Punct Serif SC";
 }
 
-:root:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO)) {
+[lang]:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO)) {
   --font-cjk-punct: "Textus Punct TC";
   --font-cjk-punct-serif: "Textus Punct Serif TC";
 }
 
-:root:lang(ja) {
+[lang]:lang(ja) {
   --font-cjk-punct: "Textus Punct JP";
   --font-cjk-punct-serif: "Textus Punct Serif JP";
 }

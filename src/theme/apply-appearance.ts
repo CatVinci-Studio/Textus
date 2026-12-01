@@ -117,10 +117,9 @@ function usePageAttributes(settings: Settings): void {
       root.setAttribute("data-doc-leading", "");
     }
     if (settings.docFont) {
-      // The theme's stack after it covers what the chosen font lacks.
       root.style.setProperty(
         "--doc-chosen-font",
-        `${JSON.stringify(settings.docFont)}, var(--doc-font)`,
+        JSON.stringify(settings.docFont),
       );
       root.setAttribute("data-doc-font", "");
     } else {

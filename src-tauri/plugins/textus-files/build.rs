@@ -1,7 +1,7 @@
 // The command list is also the permission list (permissions/default.toml
 // allows them all). Each one is a method of TextusFilesPlugin.swift and
-// TextusFilesPlugin.kt (create_document, the *_entry ones and edge_swipe:
-// Android only; trash: iOS only).
+// TextusFilesPlugin.kt (create_document, the *_entry ones, edge_swipe and
+// to_background: Android only; trash: iOS only).
 const COMMANDS: &[&str] = &[
     "pick_document",
     "pick_folder",
@@ -23,6 +23,7 @@ const COMMANDS: &[&str] = &[
     "appearance",
     "edge_swipe",
     "view_state",
+    "to_background",
 ];
 
 fn main() {

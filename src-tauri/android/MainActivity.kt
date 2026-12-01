@@ -6,7 +6,6 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.view.View
 import android.webkit.WebView
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -42,23 +41,11 @@ class MainActivity : TauriActivity(), PageChrome {
    *  changes. */
   private var startScript: ScriptHandler? = null
 
+  // Back is Tauri's back-button event, which the page answers
+  // (src/mobile/back.ts).
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
-    // Back closes what the page has open first (a menu, a sheet, the
-    // sidebar); with nothing left it puts Textus in the background rather
-    // than ending it, which tore its runtime down mid-use.
-    onBackPressedDispatcher.addCallback(
-      this,
-      object : OnBackPressedCallback(true) {
-        override fun handleOnBackPressed() {
-          val view = page ?: return run { moveTaskToBack(true) }
-          view.evaluateJavascript("window.textusBack?.() === true") { closed ->
-            if (closed != "true") moveTaskToBack(true)
-          }
-        }
-      },
-    )
   }
 
   override fun onConfigurationChanged(newConfig: Configuration) {

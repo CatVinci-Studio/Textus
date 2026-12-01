@@ -17,8 +17,11 @@
 :root[data-doc-leading] :is(.milkdown, #write) {
   line-height: var(--doc-line-height) !important;
 }
+/* The theme's stack after it covers what the chosen font lacks, made where
+   the text names its language. */
 :root[data-doc-font] :is(.milkdown, #write) {
-  font-family: var(--doc-chosen-font) !important;
+  font-family:
+    var(--doc-chosen-font), var(--doc-font, var(--font-sans)) !important;
 }
 /* A width the reader chose: the column alone sets it, not a theme's
    #write measure. */

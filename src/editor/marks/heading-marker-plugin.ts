@@ -7,7 +7,7 @@ import {
 import { $prose } from "@milkdown/kit/utils";
 import type { EditorState } from "@milkdown/kit/prose/state";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKey } from "../../utils/ime";
+import { afterComposition, isImeKey } from "../../utils/ime";
 import { revealMoved, revealSelection } from "../pointer-hold";
 
 const headingMarkerKey = new PluginKey("heading-marker");
@@ -53,7 +53,7 @@ function buildDecorations(state: EditorState): DecorationSet {
  *  to sit before it, the caret drawn again after it. The marker is the
  *  widget's own element; the document is unchanged. */
 export function redrawMisplaced(view: EditorView): void {
-  if (view.isDestroyed || view.composing) return;
+  if (view.isDestroyed) return;
   const { $from } = view.state.selection;
   if ($from.parent.type.name !== "heading") return;
   const dom = view.nodeDOM($from.before());
@@ -85,7 +85,7 @@ export const headingMarkerPlugin = $prose(
           // An IME committing into an empty heading (WebKit deletes the
           // preedit, then inserts) can leave its text in front of "# ".
           compositionend(view) {
-            setTimeout(() => redrawMisplaced(view));
+            afterComposition(() => redrawMisplaced(view));
             return false;
           },
         },

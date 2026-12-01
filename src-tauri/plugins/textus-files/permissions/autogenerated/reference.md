@@ -24,6 +24,7 @@ Everything Textus's iOS and Android document access needs.
 - `allow-appearance`
 - `allow-edge-swipe`
 - `allow-view-state`
+- `allow-to-background`
 
 ## Permission Table
 
@@ -472,6 +473,32 @@ Enables the share command without any pre-configured scope.
 <td>
 
 Denies the share command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`textus-files:allow-to-background`
+
+</td>
+<td>
+
+Enables the to_background command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`textus-files:deny-to-background`
+
+</td>
+<td>
+
+Denies the to_background command without any pre-configured scope.
 
 </td>
 </tr>

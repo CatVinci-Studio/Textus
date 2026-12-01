@@ -425,6 +425,16 @@ class TextusFilesPlugin(private val activity: Activity) : Plugin(activity) {
     invoke.resolve()
   }
 
+  /** Back with nothing left open in the page: Textus to the background,
+   *  not ended, which tore its runtime down mid-use. */
+  @Command
+  fun toBackground(invoke: Invoke) {
+    activity.runOnUiThread {
+      activity.moveTaskToBack(true)
+      invoke.resolve()
+    }
+  }
+
   /** What the activity last told the page, asked for again. */
   @Command
   fun viewState(invoke: Invoke) {

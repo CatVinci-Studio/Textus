@@ -1,3 +1,4 @@
+import { onBackButtonPress } from "@tauri-apps/api/app";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { join, tempDir } from "@tauri-apps/api/path";
@@ -96,6 +97,10 @@ export const nativeFiles = {
    *  from there opens the sidebar). Never fails. */
   edgeSwipe: (on: boolean): void =>
     void call<void>("edge_swipe", { on }).catch(() => {}),
+  /** Android: Back (Tauri's back-button event) answered by `then`. */
+  onBack: (then: () => void): void => void onBackButtonPress(then),
+  /** Android: Textus to the background, as Back does with nothing open. */
+  toBackground: (): void => void call<void>("to_background").catch(() => {}),
   /** What the app last told the page (window.__textusNative), asked for
    *  again. */
   viewState: () => call<NativeViewport>("view_state"),

@@ -23,4 +23,5 @@ permissions = [
   "allow-appearance",
   "allow-edge-swipe",
   "allow-view-state",
+  "allow-to-background",
 ]

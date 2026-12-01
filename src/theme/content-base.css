@@ -28,6 +28,12 @@
     color: var(--doc-text);
   }
 
+  /* Text that names its language (text-lang.ts) takes the stack made for
+     it; an imported theme's own face stays. */
+  :root:not([data-user-theme]) .milkdown [lang] {
+    font-family: var(--doc-font, var(--font-sans));
+  }
+
   /* In a document's column on screen, the same size from the column's
      width as its observer writes it (--doc-col-w, editor/column-type.ts),
      before its first layout: measured by a container, WebKit restyled the

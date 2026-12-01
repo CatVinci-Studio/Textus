@@ -1,3 +1,4 @@
+import { afterComposition } from "../../utils/ime";
 import { numberRepeats } from "./link-target";
 import {
   ParserReady,
@@ -140,9 +141,11 @@ export const headingIdPlugin = $prose(() => {
           if (view.isDestroyed) return;
           // Not mid-composition: the attr change would redraw the heading under the
           // input method.
-          if (view.composing) return later();
-          synced = key.getState(view.state);
-          sync(view);
+          afterComposition(() => {
+            if (view.isDestroyed) return;
+            synced = key.getState(view.state);
+            sync(view);
+          });
         }, SYNC_DELAY_MS);
       };
       sync(view);

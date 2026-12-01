@@ -6,7 +6,7 @@ import {
 } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
-import { isImeKey } from "../../utils/ime";
+import { afterComposition, isImeKey } from "../../utils/ime";
 import { wikilinksIn } from "../markdown/wikilink";
 import { LINK } from "../markdown/link-source";
 import {
@@ -126,10 +126,9 @@ export function createCompletionPlugin(docPath: () => string | null) {
             },
             // What an input method committed is matched once it is in.
             compositionend(view) {
-              setTimeout(() => {
-                if (!view.isDestroyed && !view.composing)
-                  completionViews.get(view)?.refresh();
-              }, 0);
+              afterComposition(() => {
+                if (!view.isDestroyed) completionViews.get(view)?.refresh();
+              });
               return false;
             },
           },

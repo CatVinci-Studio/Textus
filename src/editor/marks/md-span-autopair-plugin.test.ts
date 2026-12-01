@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
 import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
 import { TextSelection } from "@milkdown/kit/prose/state";
@@ -7,7 +7,6 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import type { Settings } from "../../prefs/SettingsContext";
 import { createTestEditor } from "../editor-test-kit";
 import { convertRunClosedBeforeCaret } from "./md-span-blocks";
-import { COMPOSE_RELOCATE_DELAY_MS } from "./enclosure-caret";
 
 const editors: Editor[] = [];
 afterEach(async () => {
@@ -129,15 +128,10 @@ describe("delimiters committed by an IME (#134)", () => {
     const { view, save } = await openView();
     caretToEndOfFirstBlock(view);
     commit(view, "**加粗文本**");
-    vi.useFakeTimers();
-    try {
-      view.dom.dispatchEvent(
-        new CompositionEvent("compositionend", { data: "*" }),
-      );
-      vi.advanceTimersByTime(COMPOSE_RELOCATE_DELAY_MS + 10);
-    } finally {
-      vi.useRealTimers();
-    }
+    view.dom.dispatchEvent(
+      new CompositionEvent("compositionend", { data: "*", bubbles: true }),
+    );
+    await Promise.resolve();
     expect(view.state.doc.firstChild?.firstChild?.type.name).toBe("md_span");
     expect(save()).toBe("**加粗文本**\n");
   });
@@ -270,20 +264,15 @@ describe("code inside bold, italic, strikethrough and highlight", () => {
         TextSelection.create(view.state.doc, afterCode),
       ),
     );
-    vi.useFakeTimers();
-    try {
-      view.dom.dispatchEvent(new CompositionEvent("compositionstart"));
-      const tr = view.state.tr.insertText("代码", afterCode - 1);
-      view.dispatch(
-        tr.setSelection(TextSelection.create(tr.doc, afterCode + 1)),
-      );
-      view.dom.dispatchEvent(
-        new CompositionEvent("compositionend", { data: "代码" }),
-      );
-      vi.advanceTimersByTime(COMPOSE_RELOCATE_DELAY_MS + 20);
-    } finally {
-      vi.useRealTimers();
-    }
+    view.dom.dispatchEvent(
+      new CompositionEvent("compositionstart", { bubbles: true }),
+    );
+    const tr = view.state.tr.insertText("代码", afterCode - 1);
+    view.dispatch(tr.setSelection(TextSelection.create(tr.doc, afterCode + 1)));
+    view.dom.dispatchEvent(
+      new CompositionEvent("compositionend", { data: "代码", bubbles: true }),
+    );
+    await Promise.resolve();
     expect(save()).toBe("**a `b`代码**\n");
   });
 

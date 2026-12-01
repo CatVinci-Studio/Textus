@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { back, onBack } from "./back";
+import { back, installBack, onBack } from "./back";
+
+const pressed = vi.hoisted(() => ({ handler: null as null | (() => void) }));
+const toBackground = vi.hoisted(() => vi.fn());
+vi.mock("../platform/capabilities", () => ({ hasSystemBack: true }));
+vi.mock("../platform/native-files", () => ({
+  nativeFiles: {
+    toBackground,
+    onBack: (handler: () => void) => (pressed.handler = handler),
+  },
+}));
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -49,5 +59,17 @@ describe("Android's Back", () => {
     expect(escape).toHaveBeenCalled();
     expect(step).not.toHaveBeenCalled();
     off();
+  });
+
+  it("answers Tauri's back-button event: the app to the background only with nothing open", () => {
+    installBack();
+    const close = vi.fn(() => true);
+    const off = onBack(close);
+    pressed.handler!();
+    expect(close).toHaveBeenCalled();
+    expect(toBackground).not.toHaveBeenCalled();
+    off();
+    pressed.handler!();
+    expect(toBackground).toHaveBeenCalledTimes(1);
   });
 });

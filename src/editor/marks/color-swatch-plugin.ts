@@ -1,3 +1,4 @@
+import { afterComposition } from "../../utils/ime";
 import { configChanged } from "../config-channel";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
@@ -17,7 +18,6 @@ import {
   COLOR_SWATCH_CLASS,
   COLOR_SWATCH_TEXT_CLASS,
 } from "./color-swatch-classes";
-import { COMPOSE_RELOCATE_DELAY_MS } from "./enclosure-caret";
 
 interface SwatchState {
   mode: ColorSwatchMode;
@@ -189,12 +189,11 @@ export function colorSwatchPlugin(mode: () => ColorSwatchMode): Plugin {
       decorations: (state) => key.getState(state)?.set,
       handleDOMEvents: {
         compositionend(view) {
-          // Once prosemirror-view has read the committed text back in.
-          setTimeout(() => {
-            if (view.composing || view.isDestroyed) return;
+          afterComposition(() => {
+            if (view.isDestroyed) return;
             if (key.getState(view.state)?.pending.length)
               view.dispatch(view.state.tr.setMeta(key, "flush"));
-          }, COMPOSE_RELOCATE_DELAY_MS + 10);
+          });
           return false;
         },
       },

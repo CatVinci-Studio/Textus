@@ -22,7 +22,6 @@ import {
   pastNestedEdge,
 } from "./enclosure-moves";
 import {
-  COMPOSE_RELOCATE_DELAY_MS,
   type CompositionAnchor,
   applyDeleteAction,
   pinDomCaretForComposition,
@@ -30,7 +29,7 @@ import {
   snapshotAdjacentEnclosures,
 } from "./enclosure-caret";
 import { caretAt, setCaret, stateWithLiveSelection } from "../live-selection";
-import { isImeKey } from "../../utils/ime";
+import { afterComposition, isImeKey } from "../../utils/ime";
 import { revealMoved, revealSelection } from "../pointer-hold";
 import { LINK } from "../markdown/link-source";
 /**
@@ -292,12 +291,9 @@ export const enclosurePlugin = $prose(() => {
           const anchors = compositionAnchors;
           compositionAnchors = [];
           if (anchors.length === 0) return false;
-          // prosemirror-view flushes the composition a little after this event;
-          // relocate once the committed text is in the state.
-          setTimeout(
-            () => relocateComposedText(view, anchors),
-            COMPOSE_RELOCATE_DELAY_MS,
-          );
+          afterComposition(() => {
+            if (!view.isDestroyed) relocateComposedText(view, anchors);
+          }, "repair");
           return false;
         },
       },

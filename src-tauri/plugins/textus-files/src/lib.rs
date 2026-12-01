@@ -71,6 +71,7 @@ mod native {
         appearance => "appearance",
         edge_swipe => "edgeSwipe",
         view_state => "viewState",
+        to_background => "toBackground",
     }
 
     /// File > Export as PDF, drawn by the Swift plugin (iOS only): `args` as
@@ -102,7 +103,8 @@ mod native {
                 haptic,
                 appearance,
                 edge_swipe,
-                view_state
+                view_state,
+                to_background
             ])
             .setup(|app, api| {
                 #[cfg(target_os = "ios")]
@@ -158,7 +160,9 @@ mod tests {
         assert!(!activity.contains("addJavascriptInterface"));
         assert!(!activity.contains("@JavascriptInterface"));
         assert!(activity.contains("PageChrome"));
-        for method in ["appearance", "edgeSwipe", "viewState"] {
+        // Back is Tauri's back-button event, answered by the page.
+        assert!(!activity.contains("evaluateJavascript(\"window.textusBack"));
+        for method in ["appearance", "edgeSwipe", "viewState", "toBackground"] {
             assert!(
                 plugin.contains(&format!("@Command\n  fun {method}(")),
                 "{method} isn't a command"

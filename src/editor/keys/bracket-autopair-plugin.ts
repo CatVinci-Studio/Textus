@@ -12,9 +12,8 @@ import type {
 } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
-import { COMPOSE_RELOCATE_DELAY_MS } from "../marks/enclosure-caret";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKey } from "../../utils/ime";
+import { afterComposition, isImeKey } from "../../utils/ime";
 import { typedLinkEndingAt } from "../markdown/link-input-rule";
 
 /** Each opening bracket or quote and its partner. The full-width ones are
@@ -33,10 +32,6 @@ export const BRACKET_PAIRS: Readonly<Record<string, string>> = {
   "“": "”",
   "‘": "’",
 };
-
-/** How long after compositionend a committed bracket is paired: once the
- *  commit has been read back in and moved out of an adjacent node. */
-export const BRACKET_COMPOSITION_DELAY_MS = COMPOSE_RELOCATE_DELAY_MS + 10;
 
 const WORD_CHAR = /^[\p{L}\p{N}_]$/u;
 /** The text before the caret ends in a web address being typed. */
@@ -360,12 +355,10 @@ export const createBracketAutopairPlugin = (options: {
             const committed = event.data ?? "";
             const pending = wrapped;
             wrapped = undefined;
-            // prosemirror-view reads the committed text in a moment after this event.
-            setTimeout(() => {
-              if (view.composing || view.isDestroyed || !options.enabled())
-                return;
+            afterComposition(() => {
+              if (view.isDestroyed || !options.enabled()) return;
               pairAfterComposition(view, committed, pending);
-            }, BRACKET_COMPOSITION_DELAY_MS);
+            });
             return false;
           },
         },

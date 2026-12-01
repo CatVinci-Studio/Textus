@@ -1,4 +1,5 @@
 import { hasSystemBack } from "../platform/capabilities";
+import { nativeFiles } from "../platform/native-files";
 
 /** Layers that close on Escape: sheets, modal dialogs, menus, and the find
  *  bar (its own Escape listener, outside the modal markup). */
@@ -19,8 +20,7 @@ export function onBack(close: () => boolean): () => void {
 
 /**
  * Android's Back: the open layer closes, as with Escape, else the newest
- * closer's part; false when there was nothing (MainActivity then puts the
- * app in the background).
+ * closer's part; false when there was nothing.
  */
 export function back(): boolean {
   // The Escape belongs to the layer: its handler is on it (a dialog's, a
@@ -41,7 +41,11 @@ export function back(): boolean {
   return [...closers].reverse().some((close) => close());
 }
 
+/** Tauri's back-button event, on Android: with nothing left open, Textus
+ *  goes to the background. */
 export function installBack(): void {
-  if (hasSystemBack)
-    (window as { textusBack?: () => boolean }).textusBack = back;
+  if (!hasSystemBack) return;
+  nativeFiles.onBack(() => {
+    if (!back()) nativeFiles.toBackground();
+  });
 }

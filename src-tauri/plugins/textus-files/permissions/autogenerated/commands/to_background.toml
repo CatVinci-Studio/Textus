@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-to-background"
+description = "Enables the to_background command without any pre-configured scope."
+commands.allow = ["to_background"]
+
+[[permission]]
+identifier = "deny-to-background"
+description = "Denies the to_background command without any pre-configured scope."
+commands.deny = ["to_background"]
