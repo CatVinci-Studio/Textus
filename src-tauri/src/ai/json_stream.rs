@@ -179,6 +179,12 @@ fn unicode(rest: &str) -> Escape {
 impl JsonStream {
     /// Reads `fragment`, the next part of the JSON; returns what arrived of
     /// each string value it reached, in order.
+    /// Whether the top value has closed (or the JSON broke): nothing more
+    /// of it is to come.
+    pub(crate) fn finished(&self) -> bool {
+        self.at == At::Done
+    }
+
     pub(crate) fn push(&mut self, fragment: &str) -> Vec<Piece> {
         let mut pieces = Vec::new();
         for c in fragment.chars() {

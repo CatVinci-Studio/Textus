@@ -41,7 +41,7 @@ fn rule(action: &str) -> Option<&'static EditRule> {
     EDIT_RULES.iter().find(|r| r.action == action)
 }
 
-pub(super) fn needs_anchor(action: &str) -> bool {
+pub(crate) fn needs_anchor(action: &str) -> bool {
     rule(action).is_none_or(|r| r.anchored)
 }
 
@@ -78,7 +78,7 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> Result<String,
     // written) go into that proposal.
     let mut quote_joins = false;
     if needs_anchor(action) && parsed.get("block").is_some() {
-        if let Err(problem) = crate::ai::doc_blocks::check_target(ctx.document, &parsed) {
+        if let Err(problem) = crate::ai::doc_blocks::check_edit(ctx.document, &parsed) {
             let block = parsed.get("block").and_then(|v| v.as_str()).unwrap_or("");
             let last = parsed.get("last_block").and_then(|v| v.as_str());
             let in_run = ctx.document.run(block, last).is_some();
@@ -109,7 +109,7 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> Result<String,
                 return Err(crate::ai::doc_blocks::NO_BLOCK.to_string());
             }
             joins = true;
-        } else if let Err(problem) = crate::ai::doc_blocks::check_target(ctx.document, &parsed) {
+        } else if let Err(problem) = crate::ai::doc_blocks::check_edit(ctx.document, &parsed) {
             return Err(problem);
         } else if let Some(rewrite) = ctx
             .undecided

@@ -1,14 +1,24 @@
 import type { Page } from "@playwright/test";
 
+/** A rewrite by sentences as the backend resolves one: the run's units (as
+ *  its segmenter cut them) and the changes, each replacing units
+ *  [from, to) - an insertion where they are equal. */
+export interface ReviseOps {
+  units: string[];
+  ops: { from: number; to: number; text: string }[];
+}
+
 /**
- * The backend streaming propose_edit `calls` in `chunk`-sized fragments
- * every `every` ms. `hold`: stop after this many fragments, or once the
- * arguments streamed so far have this text, and wait for ai_cancel - or
- * for `releaseRevise(page)`, which streams the rest.
+ * The backend streaming propose_edit `calls` as it tells them to the window
+ * (agent/drafts.rs): each placed, then its text - or, for a rewrite by
+ * sentences (`ops`), each change after the units it replaces - in
+ * `chunk`-sized fragments every `every` ms. `hold`: stop after this many
+ * fragments, or once the text streamed so far has this in it, and wait for
+ * ai_cancel - or for `releaseRevise(page)`, which streams the rest.
  */
 export async function streamRevise(
   page: Page,
-  calls: { id: string; args: object }[],
+  calls: { id: string; args: object; ops?: ReviseOps }[],
   options: { chunk?: number; every?: number; hold?: number | string } = {},
 ) {
   await page.evaluate(
@@ -40,36 +50,119 @@ export async function streamRevise(
         const turns: unknown[] = [];
         let fragments = 0;
         let streamed = "";
-        // The fragment `hold` stops at, in the named arguments: as far into
-        // them as `hold` fragments reach into the first call's own.
-        let holdAt = hold;
+        const pieces = (text: string) => {
+          const out: string[] = [];
+          for (let from = 0; from < text.length; from += chunk)
+            out.push(text.slice(from, from + chunk));
+          return out.length ? out : [""];
+        };
+        const fragment = (delta: string, event: object) =>
+          steps.push(() => {
+            fragments++;
+            streamed += delta;
+            send(event);
+          });
         for (const call of calls) {
-          const json = JSON.stringify(w.__devNameCall(blocks, call.args));
-          if (typeof hold === "number" && call === calls[0])
-            holdAt = Math.ceil(
-              (hold * chunk + json.length - JSON.stringify(call.args).length) /
-                chunk,
-            );
+          const callId = call.id;
+          const named = w.__devNameCall(blocks, call.args);
+          const settled = JSON.parse(
+            w.__devSettle(blocks, "propose_edit", JSON.stringify(named)),
+          ) as Record<string, unknown>;
+          let final: Record<string, unknown> = settled;
           steps.push(() =>
-            send({ type: "toolStart", callId: call.id, name: "propose_edit" }),
+            send({ type: "toolStart", callId, name: "propose_edit" }),
           );
-          for (let from = 0; from < json.length; from += chunk) {
-            const delta = json.slice(from, from + chunk);
-            steps.push(() => {
-              fragments++;
-              streamed += delta;
-              send({ type: "toolArgsDelta", callId: call.id, delta });
+          if (call.ops) {
+            const { units, ops } = call.ops;
+            // The backend's composition: each change's text, with the space
+            // or break its last original had after it.
+            const gap = (to: number) => units[to - 1]?.match(/\s*$/)?.[0] ?? "";
+            const after = (op: (typeof ops)[number]) =>
+              op.text ? op.text.trim() + gap(op.to) : "";
+            const hunks: object[] = [];
+            let at = 0;
+            for (const op of ops) {
+              for (const u of units.slice(at, op.from))
+                hunks.push({ kind: "same", text: u });
+              hunks.push({
+                kind: "change",
+                before: units.slice(op.from, op.to).join(""),
+                after: after(op),
+              });
+              at = op.to;
+            }
+            for (const u of units.slice(at))
+              hunks.push({ kind: "same", text: u });
+            const text = hunks
+              .map((h) =>
+                "text" in h ? h.text : (h as { after: string }).after,
+              )
+              .join("");
+            final = {
+              ...settled,
+              action: "replace",
+              anchor: units.join(""),
+              text: text.trimEnd(),
+              hunks,
+              units,
+            };
+            steps.push(() =>
+              send({
+                type: "editPlace",
+                callId,
+                action: "replace",
+                block: settled.block,
+                lastBlock: settled.last_block ?? null,
+                anchor: units.join(""),
+                units,
+              }),
+            );
+            ops.forEach((op, index) => {
+              const parts = pieces(op.text);
+              parts.forEach((delta, k) =>
+                fragment(delta, {
+                  type: "editOp",
+                  callId,
+                  index,
+                  from: op.from,
+                  to: op.to,
+                  delta,
+                  done: k === parts.length - 1,
+                }),
+              );
             });
+          } else {
+            steps.push(() =>
+              send({
+                type: "editPlace",
+                callId,
+                action: settled.action,
+                block: settled.block ?? null,
+                lastBlock: settled.last_block ?? null,
+                anchor: settled.anchor ?? null,
+                units: null,
+              }),
+            );
+            const parts = pieces(String(settled.text ?? ""));
+            parts.forEach((delta, k) =>
+              fragment(delta, {
+                type: "editText",
+                callId,
+                delta,
+                done: k === parts.length - 1,
+              }),
+            );
           }
+          steps.push(() => send({ type: "editDone", callId }));
           const turn = {
             kind: "ToolCall",
-            call_id: call.id,
+            call_id: callId,
             name: "propose_edit",
-            arguments: w.__devSettle(blocks, "propose_edit", json),
+            arguments: JSON.stringify(final),
           };
           const result = {
             kind: "ToolResult",
-            call_id: call.id,
+            call_id: callId,
             output: "Edit proposed",
             refused: false,
           };
@@ -89,9 +182,9 @@ export async function streamRevise(
           const next = () => {
             if (
               !(window as { __reviseGo?: boolean }).__reviseGo &&
-              (typeof holdAt === "string"
-                ? streamed.includes(holdAt)
-                : holdAt !== null && fragments >= holdAt)
+              (typeof hold === "string"
+                ? streamed.includes(hold)
+                : hold !== null && fragments >= hold)
             ) {
               timer = window.setTimeout(next, every);
               return;

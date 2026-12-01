@@ -42,7 +42,8 @@ fn scripted_agent_reads_then_proposes_through_the_real_tools() {
     };
     // The block "We sampled ten sites." is.
     let methods = document.blocks[2].id.clone();
-    let bad = serde_json::json!({"action": "replace", "block": methods, "anchor": "We sampled 10 sites.", "text": "x"});
+    let bad =
+        serde_json::json!({"action": "replace", "block": format!("{methods}.4"), "text": "x"});
     let ok = serde_json::json!({"action": "replace", "block": methods, "text": "We sampled ten coastal sites."});
     let script = RefCell::new(VecDeque::from(vec![
         StepResult::ToolCalls(vec![call("r", "read_document", r#"{"heading":"Methods"}"#)]),
@@ -77,7 +78,7 @@ fn scripted_agent_reads_then_proposes_through_the_real_tools() {
     };
     assert!(result("r").contains("We sampled ten sites."));
     assert!(!result("r").contains("All good."));
-    assert!(result("bad").contains("exactly once"), "{}", result("bad"));
+    assert!(result("bad").contains("names none"), "{}", result("bad"));
     assert!(
         result("ok").starts_with("Edit proposed"),
         "{}",

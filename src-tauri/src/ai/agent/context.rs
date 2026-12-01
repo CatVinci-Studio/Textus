@@ -145,8 +145,8 @@ pub(crate) fn document_section(
     format!(
         "---document (truncated, {len} chars, {} lines total)---\n{note}\n\n[outline]\n{outline_block}{focus}\n\n[start]\n{}\n\n[end]\n{}",
         document.lines().count(),
-        doc_blocks::annotate(document, 0, head),
-        doc_blocks::annotate(document, tail, document.len()),
+        doc_blocks::annotate_blocks(document, 0, head),
+        doc_blocks::annotate_blocks(document, tail, document.len()),
     )
 }
 

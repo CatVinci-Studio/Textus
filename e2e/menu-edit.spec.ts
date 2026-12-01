@@ -583,6 +583,11 @@ test("a look at the source and back keeps the document's undo and its caret", as
   await expect(line).toHaveText("The first line. ONE!");
 });
 
+/** A line of STORY, and the rewrite the reader's jump test streams in. */
+const LINE = "林阿姨把那台旧收音机搬到窗边，打开了工具盒。";
+const REWRITTEN_LINE =
+  "林阿姨把那台旧收音机移至窗边，又寻来一盏台灯照着，慢慢地拆开了工具盒。";
+
 test("Find Next from the menu reaches its match while the AI writes, and the page stays there", async ({
   page,
 }) => {
@@ -601,10 +606,10 @@ test("Find Next from the menu reaches its match while the AI writes, and the pag
     [
       {
         id: "s1",
-        args: {
-          action: "replace",
-          anchor: "搬到窗边",
-          text: "移至窗边，又寻来一盏台灯照着，慢慢地拆",
+        args: { action: "replace", anchor: LINE, text: REWRITTEN_LINE },
+        ops: {
+          units: [LINE],
+          ops: [{ from: 0, to: 1, text: REWRITTEN_LINE }],
         },
       },
     ],
@@ -613,7 +618,10 @@ test("Find Next from the menu reaches its match while the AI writes, and the pag
   const composer = page.locator(".agent-panel-view textarea");
   await composer.fill("Classical Chinese, please");
   await composer.press("Enter");
-  await expect(page.locator(".pending-reading").first()).toBeAttached();
+  // The sentence being rewritten is marked in its place as it streams.
+  await expect(
+    page.locator('.ProseMirror [data-call="s1"]').first(),
+  ).toBeAttached();
   await docs(page).first().locator("p", { hasText: "Filler line 0." }).click();
   await emit(page, "menu-find-replace");
   await page.keyboard.type("needle");

@@ -40,36 +40,15 @@ export function splitUnits(text: string): string[] {
   return units;
 }
 
-/** Aligns the run of changed units that ends what a stream has reached:
- *  `before` are originals from `start` on. */
-type AlignTail = (
-  before: string[],
-  after: string[],
-  start: number,
-) => { before: string; after: string }[];
-
 /** The hunks of `a`'s units against `b`'s, whole blocks being where the two
- *  sides meet. `tail`: `b` is a stream so far, and originals not reached yet
- *  aren't called deleted. */
-export function diffUnits(
-  a: string[],
-  b: string[],
-  tail?: AlignTail,
-): SentenceHunk[] {
+ *  sides meet. */
+function diffUnits(a: string[], b: string[]): SentenceHunk[] {
   const kinds = (units: string[]) =>
     units.map(wholeBlockKind).filter((k) => k !== null);
   const blocksA = kinds(a);
   const blocksB = kinds(b);
-  const lined =
-    blocksA.slice(0, tail ? blocksB.length : undefined).join() ===
-    blocksB.join();
-  if (!lined && !tail) return diffByBlocks(a, b);
-  if (blocksA.length === 0 || !lined)
-    return diffSentenceLists(
-      a,
-      b,
-      tail && ((x, y) => tail(x, y, a.length - x.length)),
-    );
+  if (blocksA.join() !== blocksB.join()) return diffByBlocks(a, b);
+  if (blocksA.length === 0) return diffSentenceLists(a, b);
   const hunks: SentenceHunk[] = [];
   let i = 0;
   let j = 0;
@@ -82,15 +61,6 @@ export function diffUnits(
     const from = j;
     while (j < b.length && !wholeBlockKind(b[j])) j++;
     const sentencesB = b.slice(from, j);
-    if (tail && j >= b.length) {
-      // Where the stream is: the originals after these are still to come.
-      hunks.push(
-        ...diffSentenceLists(sentencesA, sentencesB, (x, y) =>
-          tail(x, y, i - x.length),
-        ),
-      );
-      return hunks;
-    }
     if (sentencesA.length || sentencesB.length)
       hunks.push(...diffSentenceLists(sentencesA, sentencesB));
     if (i >= a.length || j >= b.length) return hunks;

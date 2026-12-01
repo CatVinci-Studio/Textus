@@ -1,15 +1,3 @@
-import { withoutCitationMarkers } from "../citation-markers";
-import {
-  resolveBlockEdit,
-  type SentBlock,
-} from "../../editor/markdown/doc-blocks";
-import type { EditProposal } from "../types";
-import {
-  EDIT_ACTIONS,
-  needsAnchor,
-  type EditAction,
-} from "../../editor/markdown/edit-actions";
-
 /** A string field scanned out of an incomplete JSON fragment: what has
  *  arrived of its value, and whether the closing quote has been seen. */
 export interface PartialString {
@@ -18,8 +6,8 @@ export interface PartialString {
 }
 
 /**
- * Best-effort scanner for a propose_edit `arguments` string still streaming
- * in: returns every flat string field whose value has started, however the
+ * Best-effort scanner for a generate_image or add_comment `arguments`
+ * string still streaming in: returns every flat string field whose value has started, however the
  * fragment ends. Display only; parseProposal on the complete arguments wins.
  */
 export function parsePartialToolArgs(
@@ -102,75 +90,4 @@ export function parsePartialToolArgs(
       while (i < n && fragment[i] !== "," && fragment[i] !== "}") i++;
     }
   }
-}
-
-/** A streaming proposal that already knows where it lands: `proposal.text`
- *  holds what has arrived of the text so far (possibly empty). */
-interface DraftProposal {
-  proposal: EditProposal;
-  /** True once the `text` value's closing quote arrived. */
-  textComplete: boolean;
-}
-
-/**
- * The earliest point a streaming propose_edit can be placed: the action is
- * known and any anchor is quoted in full. Null until then.
- */
-export function draftProposal(
-  fragment: string,
-  /** The document's blocks as they are now, for an edit that names its
-   *  block. */
-  blocks?: SentBlock[],
-): DraftProposal | null {
-  const fields = parsePartialToolArgs(fragment);
-  const action = fields.action;
-  if (!action?.complete) return null;
-  if (!EDIT_ACTIONS.includes(action.value as EditAction)) return null;
-  const anchored = needsAnchor(action.value as EditAction);
-  const anchor = fields.anchor;
-  // Named by its block: placed once the run's end is known too - its own
-  // `last_block`, or a field written after it (schema order: block,
-  // context, last_block, reason, text).
-  if (fields.block?.value && blocks !== undefined) {
-    if (!fields.block.complete) return null;
-    const runKnown =
-      fields.last_block?.complete || !!fields.reason || !!fields.text;
-    if (!runKnown) return null;
-    const text = withoutCitationMarkers(
-      fields.text?.value ?? "",
-      !fields.text?.complete,
-    );
-    const resolved = resolveBlockEdit(blocks, {
-      action: action.value,
-      block: fields.block.value,
-      lastBlock: fields.last_block?.value || undefined,
-      anchor: anchor?.complete && anchor.value ? anchor.value : undefined,
-      text,
-    });
-    if (!resolved) return null;
-    return {
-      proposal: { ...resolved, action: resolved.action as EditAction },
-      textComplete: fields.text?.complete ?? false,
-    };
-  }
-  if (anchored && !anchor?.complete) return null;
-  // Quoted without a block - text proposed and not decided yet - only
-  // once the text begins: a `block` the model writes after its quote
-  // comes before that, and the draft would otherwise be placed by the
-  // quote alone, nowhere.
-  if (anchored && action.value !== "delete" && !fields.text) return null;
-
-  return {
-    proposal: {
-      action: action.value as EditAction,
-      anchor: anchored ? anchor?.value : undefined,
-      // Without the citation markers an OpenAI model may put in: the anchor
-      // quotes the document.
-      text: withoutCitationMarkers(
-        fields.text?.value ?? "",
-        !fields.text?.complete,
-      ),
-    },
-    textComplete: fields.text?.complete ?? false,
-  };
 }

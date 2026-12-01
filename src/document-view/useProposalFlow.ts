@@ -236,6 +236,11 @@ export function useDocumentPort({
       proposalStream.toolStart(event.callId, event.name);
     else if (event.type === "toolArgsDelta")
       proposalStream.argsDelta(event.callId, event.delta);
+    else if (event.type === "editPlace") proposalStream.place(event);
+    else if (event.type === "editText")
+      proposalStream.text(event.callId, event.delta, event.done);
+    else if (event.type === "editOp") proposalStream.op(event.callId, event);
+    else if (event.type === "editDone") proposalStream.done(event.callId);
     else if (
       event.type === "turn" &&
       event.turn.kind === "ToolCall" &&

@@ -24,12 +24,6 @@ const any = (...names: (keyof typeof MARKS)[]) =>
 /** What follows a stop before the sentence is over: its closers. */
 const CLOSE = `${any("closers")}*`;
 
-/** A sentence ended: any script's full stop, a question or exclamation
- *  mark, a semicolon or an ellipsis, then its closing quotes. */
-export const SENTENCE_END = new RegExp(
-  `${any("closed", "spaced", "dot", "wide")}${CLOSE}\\s*$`,
-);
-
 /** Ended for certain, whatever follows (unit-reveal's streaming). */
 export const CLOSED_END = new RegExp(`${any("closed")}${CLOSE}$`);
 

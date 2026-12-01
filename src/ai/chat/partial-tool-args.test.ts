@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftProposal, parsePartialToolArgs } from "./partial-tool-args";
+import { parsePartialToolArgs } from "./partial-tool-args";
 
 describe("parsePartialToolArgs", () => {
   it("reads complete flat string fields", () => {
@@ -42,43 +42,5 @@ describe("parsePartialToolArgs", () => {
   it("returns nothing for a fragment that is not yet an object", () => {
     expect(parsePartialToolArgs("")).toEqual({});
     expect(parsePartialToolArgs("   ")).toEqual({});
-  });
-});
-
-describe("draftProposal", () => {
-  it("is null until the action (and anchor, when needed) are complete", () => {
-    expect(draftProposal('{"action":"repl')).toBeNull();
-    expect(draftProposal('{"action":"replace","anchor":"tar')).toBeNull();
-    expect(draftProposal('{"action":"not_an_action","text":"x"}')).toBeNull();
-  });
-
-  it("places an anchored action once the anchor closes, text still growing", () => {
-    const draft = draftProposal(
-      '{"action":"insert_after","anchor":"## Intro","text":"New paragr',
-    );
-    expect(draft).not.toBeNull();
-    expect(draft?.proposal).toEqual({
-      action: "insert_after",
-      anchor: "## Intro",
-      text: "New paragr",
-    });
-    expect(draft?.textComplete).toBe(false);
-  });
-
-  it("places append, replace_selection and insert_at_cursor without an anchor", () => {
-    for (const action of ["append", "replace_selection", "insert_at_cursor"]) {
-      const draft = draftProposal(`{"action":"${action}","text":"tail`);
-      expect(draft?.proposal.action).toBe(action);
-      expect(draft?.proposal.anchor).toBeUndefined();
-    }
-  });
-
-  it("places a delete as soon as its anchor is known", () => {
-    const draft = draftProposal('{"action":"delete","anchor":"stale line"}');
-    expect(draft?.proposal).toEqual({
-      action: "delete",
-      anchor: "stale line",
-      text: "",
-    });
   });
 });

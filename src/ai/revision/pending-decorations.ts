@@ -115,15 +115,15 @@ function streamFor(p: PendingPreview, animate: boolean): StreamState | null {
     return null;
   }
   if (!anim) {
-    anim = newAnimation(p.callId, p.proposal.text ?? "", false);
+    // A rewrite by sentences types out its changes, none come yet.
+    anim = newAnimation(p.callId, "", false);
     animations.set(p.callId, anim);
   }
   if (!anim.stream) {
     anim.stream = {
       sentences: originals,
       layout: { pieces: [], reached: 0, partial: null },
-      reached: 0,
-      alignedFor: null,
+      landed: 0,
       drawn: "",
       relayoutQueued: false,
       shown: new Map(),

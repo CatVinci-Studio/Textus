@@ -18,6 +18,7 @@ use tauri::AppHandle;
 
 mod events;
 pub(crate) use events::*;
+mod drafts;
 mod settle;
 pub(crate) use settle::*;
 
@@ -288,8 +289,14 @@ pub(super) async fn ai_agent_message_inner(
                 async move {
                     // Edits and comments as lists to the model, one call per item past it.
                     let lists = lists::ListStream::default();
-                    let sink =
-                        |e: ProviderEvent<'_>| lists.feed(e, &|e| forward(channel, web, inline, e));
+                    // Each edit item told to the window as the edit it is.
+                    let drafts = drafts::DraftStream::new(document);
+                    let send = |e: StreamEvent| channel.send(e);
+                    let sink = |e: ProviderEvent<'_>| {
+                        lists.feed(e, &|e| {
+                            drafts.feed(e, &send, &|e| forward(channel, web, inline, e))
+                        })
+                    };
                     let turns = lists::join_calls(&turns);
                     let result = agent
                         .step_watched(instructions, &turns, tool_specs, &sink)

@@ -92,57 +92,6 @@ fn a_block_is_its_whole_text_and_keeps_its_id() {
 }
 
 #[test]
-fn words_in_a_block_become_the_block_with_them_changed() {
-    let doc = Document::from_markdown("One cat.\n\nThe cat sat on the mat.");
-    let id = &doc.blocks[1].id;
-    let v = resolved(
-        &doc,
-        json!({"action": "replace", "block": format!("#{id}"), "anchor": "cat", "text": "dog"}),
-    );
-    assert_eq!(v["anchor"], "The cat sat on the mat.");
-    assert_eq!(v["text"], "The dog sat on the mat.");
-    assert_eq!(v["block"], *id);
-    let v = resolved(
-        &doc,
-        json!({"action": "delete", "block": id, "anchor": " on the mat"}),
-    );
-    assert_eq!(v["action"], "replace");
-    assert_eq!(v["text"], "The cat sat.");
-}
-
-#[test]
-fn words_not_in_the_block_once_are_refused() {
-    let doc = Document::from_markdown("The cat and the cat.\n\nA dog.");
-    let id = &doc.blocks[0].id;
-    for quote in ["cat", "dog"] {
-        let v = resolved(
-            &doc,
-            json!({"action": "replace", "block": id, "anchor": quote, "text": "x"}),
-        );
-        assert!(check_target(&doc, &v).is_err(), "{quote}");
-    }
-}
-
-#[test]
-fn an_insertion_next_to_words_in_a_block_stays_next_to_them() {
-    let doc = editor(&[
-        ("list", "- one\n- two\n- three"),
-        ("paragraph", "And two more."),
-    ]);
-    let id = &doc.blocks[0].id;
-    let v = resolved(
-        &doc,
-        json!({"action": "insert_after", "block": id, "anchor": "two", "text": " and a half"}),
-    );
-    // "two" is in the next paragraph too; the block says which is meant.
-    assert_eq!(v["anchor"], "two");
-    assert_eq!(v["block"], *id);
-    let span = doc.target_span(&v).unwrap();
-    assert_eq!(&doc.text[span.0..span.1], "two");
-    assert!(span.1 < doc.blocks[0].end);
-}
-
-#[test]
 fn a_repeated_block_has_an_id_of_its_own() {
     let doc = Document::from_markdown("First.\n\n---\n\nSecond.\n\n---");
     let b = &doc.blocks;
@@ -176,21 +125,6 @@ fn a_run_of_blocks_is_their_text_from_first_to_last() {
     assert!(check_target(&doc, &back).is_err());
 }
 
-#[test]
-fn a_call_without_a_block_is_left_for_the_tool() {
-    let doc = Document::from_markdown("One.");
-    let v = resolved(
-        &doc,
-        json!({"action": "replace", "anchor": "[#ab12] One.", "text": "[#ab12] Two. [#] stays"}),
-    );
-    // Markers copied into the words come out all the same.
-    assert_eq!(v["anchor"], "One.");
-    assert_eq!(v["text"], "Two. [#] stays");
-    assert_eq!(check_target(&doc, &v), Err(NO_BLOCK.to_string()));
-}
-
-/// The shared cases the frontend checks too: a rewrite run through
-/// keep_pictures comes out the same both sides.
 #[test]
 fn keeps_pictures_as_the_shared_cases_say() {
     let raw = include_str!("../../../../src/ai/keep-pictures-cases.json");

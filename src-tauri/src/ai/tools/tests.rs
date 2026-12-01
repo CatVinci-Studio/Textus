@@ -202,17 +202,8 @@ fn md(text: &str) -> &'static Document {
 /// A call as the model sends it, naming the block its `anchor` is in, resolved
 /// as the agent does before the tool sees it. Words in no block stay a quote.
 fn named(document: &Document, args: &str) -> String {
-    let mut v: serde_json::Value = serde_json::from_str(args).unwrap();
-    if let Some(anchor) = v.get("anchor").and_then(|a| a.as_str()) {
-        let holding: Vec<&crate::ai::doc_blocks::Block> = document
-            .blocks
-            .iter()
-            .filter(|b| document.block_text(b).contains(anchor))
-            .collect();
-        if v.get("block").is_none() && holding.len() == 1 {
-            v["block"] = json!(holding[0].id);
-        }
-    }
+    let v: serde_json::Value = serde_json::from_str(args).unwrap();
+    let v = crate::ai::doc_blocks::edit::by_ids(document, v);
     crate::ai::doc_blocks::resolve_edit_arguments(document, &v.to_string())
 }
 
@@ -717,26 +708,29 @@ fn the_size_note_counts_like_measure_text() {
 }
 
 #[test]
-fn a_repeated_word_is_told_apart_by_its_block() {
-    let doc = ctx("Textus is great.\n\nTextus is fast.");
-    let fast = doc.document.blocks[1].id.clone();
+fn words_inside_a_block_are_named_by_their_sentence_not_quoted() {
+    let doc = ctx("Textus is great. Textus is fast.\n\nTextus is new.");
+    let first = doc.document.blocks[0].id.clone();
+    // Quoted, even once in the block, they are asked for by id.
     let out = said(propose_edit(
         &doc,
-        &json!({"action": "replace", "block": fast, "anchor": "Textus", "text": "It"}).to_string(),
+        &json!({"action": "replace", "block": first, "anchor": "fast", "text": "quick"})
+            .to_string(),
     ));
+    assert_eq!(out, crate::ai::doc_blocks::edit::QUOTE_IN_BLOCK);
+    // By the sentence's id, the sentence changes and its neighbour stays.
+    let args = named(
+        doc.document,
+        &json!({"action": "replace", "block": first, "sentences": [{"id": format!("{first}.2"), "text": "It is fast."}]}).to_string(),
+    );
+    let out = said(propose_edit(&doc, &args));
     assert!(out.starts_with("Edit proposed"), "{out}");
-    // Twice in its block, it needs more words.
-    let twice = ctx("Textus is great, Textus is fast.");
-    let id = twice.document.blocks[0].id.clone();
-    let out = said(propose_edit(
-        &twice,
-        &json!({"action": "replace", "block": id, "anchor": "Textus", "text": "It"}).to_string(),
-    ));
-    assert!(out.contains("exactly once"), "{out}");
+    let v: serde_json::Value = serde_json::from_str(&args).unwrap();
+    assert_eq!(v["text"], "Textus is great. It is fast.");
     // Without a block, document text isn't edited.
     let out = said(propose_edit(
-        &twice,
-        r#"{"action":"replace","anchor":"great","text":"good"}"#,
+        &doc,
+        r#"{"action":"replace","anchor":"new","text":"young"}"#,
     ));
     assert_eq!(out, crate::ai::doc_blocks::NO_BLOCK);
 }
@@ -793,5 +787,5 @@ fn words_of_an_undecided_rewrite_quoted_by_its_block_go_into_the_rewrite() {
         &json!({"action": "replace", "block": block, "anchor": "a dragon", "text": "x"})
             .to_string(),
     ));
-    assert!(out.contains("exactly once"), "{out}");
+    assert!(out.contains("by its id"), "{out}");
 }

@@ -493,6 +493,24 @@ export type StreamEvent_Deserialize =
  */
 { type: "forgot" } | 
 /**
+ *  A streaming propose_edit is placed (agent::drafts): the run it changes
+ *  (`anchor`, its text) and, for an edit by sentences, the run's units -
+ *  joined, `anchor` - that its ops name by index. Without `block`, an
+ *  edit of undecided text by its quote, or one at the end, the cursor or
+ *  the selection.
+ */
+{ type: "editPlace"; callId: string; action: string; block?: string | null; lastBlock?: string | null; anchor?: string | null; units?: string[] | null } | 
+/**  More of a placed edit's whole new text; `done` once it is all in. */
+{ type: "editText"; callId: string; delta: string; done: boolean } | 
+/**
+ *  More of an edit by sentences: op `index` replaces units `[from, to)`
+ *  (an insertion where they are equal) with text of which `delta` came
+ *  now; `done` once that text is all in. Ops come in document order.
+ */
+{ type: "editOp"; callId: string; index: number; from: number; to: number; delta: string; done: boolean } | 
+/**  The edit's arguments are all in: it may land before the step ends. */
+{ type: "editDone"; callId: string } | 
+/**
  *  A picture written into a propose_edit's text (images::inline) is
  *  being made: its `line` there stands for picture `id` from now on.
  *  Sent before the fragment that completes the line.
@@ -528,6 +546,24 @@ export type StreamEvent_Serialize =
  *  left out of this one: the model no longer sees its start.
  */
 { type: "forgot" } | 
+/**
+ *  A streaming propose_edit is placed (agent::drafts): the run it changes
+ *  (`anchor`, its text) and, for an edit by sentences, the run's units -
+ *  joined, `anchor` - that its ops name by index. Without `block`, an
+ *  edit of undecided text by its quote, or one at the end, the cursor or
+ *  the selection.
+ */
+{ type: "editPlace"; callId: string; action: string; block: string | null; lastBlock: string | null; anchor: string | null; units: string[] | null } | 
+/**  More of a placed edit's whole new text; `done` once it is all in. */
+{ type: "editText"; callId: string; delta: string; done: boolean } | 
+/**
+ *  More of an edit by sentences: op `index` replaces units `[from, to)`
+ *  (an insertion where they are equal) with text of which `delta` came
+ *  now; `done` once that text is all in. Ops come in document order.
+ */
+{ type: "editOp"; callId: string; index: number; from: number; to: number; delta: string; done: boolean } | 
+/**  The edit's arguments are all in: it may land before the step ends. */
+{ type: "editDone"; callId: string } | 
 /**
  *  A picture written into a propose_edit's text (images::inline) is
  *  being made: its `line` there stands for picture `id` from now on.

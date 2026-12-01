@@ -27,7 +27,6 @@ function streamChanges(
   const { ranges } = source;
   const at = (i: number) => (i > 0 ? ranges[i - 1].to : ranges[0].from);
   return s.layout.pieces.flatMap((piece): PendingSentence[] => {
-    if (piece.kind === "same") return [];
     const struck = piece.end > piece.start;
     const from = struck ? ranges[piece.start].from : at(piece.start);
     const to = struck ? ranges[piece.end - 1].to : from;

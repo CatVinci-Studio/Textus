@@ -325,6 +325,34 @@ impl Timeline {
     }
 }
 
+/// TEXTUS_EVAL_STREAM_LOG: every tool call's argument fragments, one JSON
+/// line each with the message it answers, to replay how a proposal streamed
+/// in (where it showed while arriving).
+fn log_stream(message: &str, event: &ProviderEvent<'_>) {
+    static LOG: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
+    let log = LOG.get_or_init(|| {
+        let path = std::env::var("TEXTUS_EVAL_STREAM_LOG").ok()?;
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .ok()?;
+        Some(Mutex::new(file))
+    });
+    let Some(log) = log else { return };
+    let line = match event {
+        ProviderEvent::ToolStart { call_id, name } => {
+            json!({ "message": message, "call": call_id, "name": name })
+        }
+        ProviderEvent::ToolArgs { call_id, delta } => {
+            json!({ "message": message, "call": call_id, "delta": delta })
+        }
+        _ => return,
+    };
+    use std::io::Write;
+    let _ = writeln!(log.lock().unwrap(), "{line}");
+}
+
 impl Drop for Timeline {
     fn drop(&mut self) {
         let s = self.state.lock().unwrap();
@@ -882,6 +910,7 @@ pub fn run_conversation(
         let timeline = Timeline::from_env();
         let sink = |event: ProviderEvent<'_>| {
             timeline.observe(&event);
+            log_stream(&message_sent, &event);
             if let Some(inline) = &inline {
                 inline.observe(&event);
             }

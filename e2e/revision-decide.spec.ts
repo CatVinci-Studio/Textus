@@ -145,10 +145,25 @@ test("an edit while a rewrite streams in is kept, and the rewrite still lands ar
     storage: { "textus-agent-panel-open": "1" },
   });
   await pasteMarkdown(page, `# 笔记\n\n${NOTE}`);
+  // By sentences, as the backend streams a polish: two changes, each
+  // named before its text.
+  const units = NOTE.split(/(?<=。)/);
   await streamRevise(
     page,
-    [{ id: "s1", args: { action: "replace", anchor: NOTE, text: REWRITE } }],
-    { chunk: 8, every: 10, hold: "眼熟" },
+    [
+      {
+        id: "s1",
+        args: { action: "replace", anchor: NOTE, text: REWRITE },
+        ops: {
+          units,
+          ops: [
+            { from: 0, to: 1, text: "这一句呼应第一回，是一个起点。" },
+            { from: 1, to: 2, text: "宝玉初见黛玉便觉眼熟。" },
+          ],
+        },
+      },
+    ],
+    { chunk: 8, every: 10, hold: "便觉眼熟。" },
   );
   const composer = page.locator(".agent-panel-view textarea");
   await composer.fill("Polish this");
