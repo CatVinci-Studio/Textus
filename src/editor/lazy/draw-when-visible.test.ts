@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { ownScroller } from "../../engine/scroll/scroll-owner";
+import { ownerOf, ownScroller } from "../../engine/scroll/scroll-owner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   drawEverything,
@@ -7,7 +7,8 @@ import {
   registerDrawAll,
 } from "./draw-when-visible";
 import { Scope } from "../../utils/scope";
-import { PENDING_ATTR, SETTLE_MS } from "./lazy-rules";
+import { PENDING_ATTR } from "./lazy-rules";
+import { SCROLL_REST_MS } from "../../utils/timing";
 import { standIn } from "../../utils/stand-in";
 
 // A stand-in IntersectionObserver the test drives by hand.
@@ -136,7 +137,7 @@ describe("drawWhileNear", () => {
     placeAt(el, 99_999);
     scrolled(editor);
     expect(undraw).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(SETTLE_MS);
+    vi.advanceTimersByTime(SCROLL_REST_MS);
     frame();
     expect(undraw).toHaveBeenCalledOnce();
     expect(el.hasAttribute(PENDING_ATTR)).toBe(true);
@@ -194,7 +195,7 @@ describe("drawWhileNear", () => {
     frame();
     expect(draw).not.toHaveBeenCalled();
     scroller.removeAttribute("data-stretched");
-    scroller.dispatchEvent(new Event("scroll"));
+    ownerOf(scroller)!.stretchEnded();
     frame();
     expect(draw).toHaveBeenCalledOnce();
     stop();
@@ -214,7 +215,7 @@ describe("drawWhileNear", () => {
     expect(draw).toHaveBeenCalledOnce();
     placeAt(el, -99_999);
     scrolled(editor);
-    vi.advanceTimersByTime(SETTLE_MS);
+    vi.advanceTimersByTime(SCROLL_REST_MS);
     frame();
     expect(undraw).toHaveBeenCalledOnce();
     vi.useRealTimers();
@@ -229,7 +230,7 @@ describe("drawWhileNear", () => {
     drawWhileNear(el, widget, editor, vi.fn(), undraw, true);
     placeAt(el, -99_999);
     scrolled(editor);
-    vi.advanceTimersByTime(SETTLE_MS);
+    vi.advanceTimersByTime(SCROLL_REST_MS);
     frame();
     expect(undraw).not.toHaveBeenCalled();
     vi.useRealTimers();

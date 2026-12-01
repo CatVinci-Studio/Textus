@@ -74,6 +74,24 @@ describe("the lazy blocks' drawer in the page's frame", () => {
     stop();
   });
 
+  it("reads its editor's click before any of the frame's jobs measure", () => {
+    const { view, scroller } = drawer();
+    const stop = ownScroller(scroller, { blocks: () => view.dom });
+    const d = new LazyBlocksDrawer(view);
+    frame();
+    reads.count = 0;
+    // Another view's job, asked for before the drawer's.
+    let seen = -1;
+    ownerOf(scroller)!.ask(() => {
+      seen = reads.count;
+    });
+    scroller.dispatchEvent(new Event("scroll"));
+    frame();
+    expect(seen).toBe(1);
+    d.destroy();
+    stop();
+  });
+
   it("is read once in a frame however often asked", () => {
     const { view, scroller } = drawer();
     const stop = ownScroller(scroller, { blocks: () => view.dom });
@@ -87,6 +105,32 @@ describe("the lazy blocks' drawer in the page's frame", () => {
     expect(reads.count).toBe(1);
     d.destroy();
     stop();
+  });
+});
+
+describe("the drawer's width", () => {
+  it("is heard with the owners' one observer, not one of its own", () => {
+    let made = 0;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor() {
+          made++;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const a = drawer();
+    const b = drawer();
+    const stops = [a, b].map(({ view, scroller }) =>
+      ownScroller(scroller, { blocks: () => view.dom }),
+    );
+    const drawers = [a, b].map(({ view }) => new LazyBlocksDrawer(view));
+    expect(made).toBeLessThanOrEqual(1);
+    for (const d of drawers) d.destroy();
+    for (const stop of stops) stop();
   });
 });
 

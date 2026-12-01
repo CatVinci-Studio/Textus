@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { changeAll } from "./owner-changes";
 import {
-  changeAll,
   ownerOf,
   ownScroller,
   watchSize,
@@ -61,6 +61,14 @@ function page(heights: number[], top = 0, shown = true) {
     scroller.dispatchEvent(new Event("scroll"));
   };
   return { scroller, blocks, els, state, owner, stop, scrollTo };
+}
+
+/** The focus put in block `i` (an editor's caret there), at its top. */
+function focusIn(p: ReturnType<typeof page>, i: number) {
+  const input = p.els[i]!.appendChild(document.createElement("input"));
+  input.getBoundingClientRect = () =>
+    ({ top: i * 100 - p.state.top, height: 20 }) as DOMRect;
+  input.focus();
 }
 
 /** Where block `i` is drawn, from the scroller's top. */
@@ -328,6 +336,7 @@ describe("the engine's own scroll as an editor takes the focus", () => {
   it("is taken back until the reader's next input", () => {
     const p = page(Array(20).fill(100));
     p.scrollTo(1000);
+    focusIn(p, 15);
     p.owner.guard(() => (p.state.top = 1500));
     expect(p.scroller.scrollTop).toBe(1000);
     // A frame later, as WebKit does.
@@ -361,5 +370,156 @@ describe("its own writes", () => {
     expect(p.owner.ownScroll("move")).toBe(false);
     p.scrollTo(800);
     expect(p.owner.ownScroll()).toBe(false);
+  });
+});
+
+/** Frames run by hand, 16 ms apart. */
+function frames() {
+  const queue: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) =>
+    queue.push(cb),
+  );
+  vi.stubGlobal("cancelAnimationFrame", () => {});
+  let now = 0;
+  return () => {
+    for (const frame of queue.splice(0)) frame((now += 16));
+    return queue.length > 0;
+  };
+}
+
+describe("a glide to a box measured once", () => {
+  it("goes as far as the box was past the edge, not that again each frame", () => {
+    const tick = frames();
+    const p = page(Array(40).fill(100));
+    // The caret's line, 120 px below the bottom (ProseMirror's follow).
+    p.owner.goTo({ top: 600, bottom: 620 }, "nearest", {
+      glide: "--dur-fast",
+    });
+    while (tick());
+    expect(p.scroller.scrollTop).toBe(120);
+  });
+});
+
+describe("a size change during a glide", () => {
+  it("holds where the glide has got to, not where it started", () => {
+    fakeObserver();
+    const tick = frames();
+    const p = page(Array(40).fill(100));
+    const picture = p.els[39];
+    watchSize(picture);
+    p.scrollTo(200);
+    p.owner.goTo(() => p.els[25].getBoundingClientRect(), "top", {
+      glide: "--dur-sheet",
+    });
+    tick();
+    tick();
+    const at = p.scroller.scrollTop;
+    expect(at).toBeGreaterThan(200);
+    p.state.heights[39] = 300;
+    round(picture);
+    expect(p.scroller.scrollTop).toBe(at);
+    while (tick());
+    expect(topOf(p, 25)).toBe(0);
+  });
+});
+
+describe("a picture resized by hand", () => {
+  it("leaves the page where the hand took it for the next hold", () => {
+    fakeObserver();
+    const p = page(Array(20).fill(100));
+    watchSize(p.els[2], { byHand: () => true });
+    watchSize(p.els[15]);
+    p.scrollTo(1000);
+    p.state.heights[2] = 340;
+    round(p.els[2]);
+    const read = topOf(p, 10);
+    // Another box below changes size meanwhile: nothing above moved.
+    p.state.heights[15] = 200;
+    round(p.els[15]);
+    expect(topOf(p, 10)).toBe(read);
+  });
+});
+
+describe("a guard and a move made right after it", () => {
+  it("still takes back the engine's late reveal, at the moved place", () => {
+    const p = page(Array(20).fill(100));
+    focusIn(p, 15);
+    p.owner.guard(() => {});
+    p.owner.moveTo(600);
+    p.scrollTo(1400);
+    expect(p.scroller.scrollTop).toBe(600);
+  });
+});
+
+describe("a scroll made while guarded that reveals nothing", () => {
+  it("is someone's own: kept, and the guard ends", () => {
+    const p = page(Array(20).fill(100));
+    // The focus at the top, in sight where the page is.
+    focusIn(p, 1);
+    p.owner.guard(() => {});
+    // Moved by an assistive tool (or a test's driver) far from the focus.
+    p.scrollTo(1200);
+    expect(p.scroller.scrollTop).toBe(1200);
+    p.scrollTo(1300);
+    expect(p.scroller.scrollTop).toBe(1300);
+  });
+
+  it("is kept where the focus is not in the page (a phone that kept its keyboard down)", () => {
+    const p = page(Array(20).fill(100));
+    p.owner.guard(() => {});
+    p.scrollTo(1200);
+    expect(p.scroller.scrollTop).toBe(1200);
+  });
+
+  it("is taken back all the same as a window comes back", () => {
+    const p = page(Array(20).fill(100));
+    p.scrollTo(600);
+    p.owner.guard(() => {}, 600, true);
+    p.scrollTo(1200);
+    expect(p.scroller.scrollTop).toBe(600);
+  });
+
+  it("takes back one that brings the focus into sight", () => {
+    const p = page(Array(20).fill(100));
+    focusIn(p, 15);
+    p.owner.guard(() => {});
+    p.scrollTo(1200);
+    expect(p.scroller.scrollTop).toBe(0);
+  });
+});
+
+describe("a change asked for twice in a session", () => {
+  it("runs once at its end", () => {
+    const tick = frames();
+    const p = page(Array(20).fill(100));
+    const end = p.owner.begin();
+    const drawn = vi.fn();
+    p.owner.change("draw", drawn);
+    p.owner.change("draw", drawn);
+    end();
+    tick();
+    expect(drawn).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the page at rest", () => {
+  it("runs what waits for it once nothing has moved for a while", () => {
+    vi.useFakeTimers();
+    const tick = frames();
+    const p = page(Array(20).fill(100));
+    const job = vi.fn(() => null);
+    p.scrollTo(100);
+    p.owner.atRest(job);
+    vi.advanceTimersByTime(150);
+    p.scrollTo(200);
+    expect(p.owner.moving()).toBe(true);
+    vi.advanceTimersByTime(150);
+    tick();
+    expect(job).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
+    tick();
+    expect(job).toHaveBeenCalledOnce();
+    expect(p.owner.moving()).toBe(false);
+    vi.useRealTimers();
   });
 });

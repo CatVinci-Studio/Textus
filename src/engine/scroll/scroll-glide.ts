@@ -19,7 +19,6 @@ export function glide(
   el: HTMLElement,
   target: number | (() => number),
   write: (top: number) => void,
-  done: () => void,
   token: DurationToken,
 ): void {
   stopGlide(el);
@@ -27,7 +26,6 @@ export function glide(
   const to = typeof target === "number" ? () => target : target;
   if (!motionAllowed() || Math.abs(to() - from) < 2) {
     write(to());
-    done();
     return;
   }
   const input = userInputs();
@@ -41,14 +39,10 @@ export function glide(
     (p) => {
       if (userInputs() !== input) {
         stop();
-        done();
         return;
       }
       write(from + (to() - from) * p);
-      if (p >= 1) {
-        stop();
-        done();
-      }
+      if (p >= 1) stop();
     },
   );
   gliding.set(el, stop);

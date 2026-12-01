@@ -113,4 +113,18 @@ describe("a live pinch", () => {
     expect(made.get(anew)?.keyframes[0]!["--content-zoom"]).toBe("1.2");
     pinch.end(() => {});
   });
+
+  it("ending in a window just hidden, lands at once, not in a frame that never comes", () => {
+    const { tab } = page(200);
+    // The page's frame never comes: a landing waits for it.
+    owner.begin.mockImplementationOnce(() => () => {});
+    const pinch = startLivePinch(tab, 1, 300, 150, () => {})!;
+    pinch.to(1.2);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    const land = vi.fn();
+    pinch.end(land);
+    expect(land).toHaveBeenCalledOnce();
+    expect(owner.change).toHaveBeenCalled();
+    hidden.mockRestore();
+  });
 });

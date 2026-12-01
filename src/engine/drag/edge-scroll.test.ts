@@ -1,4 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+// A document's page and its scroll owner, as owners.ts finds them.
+const owned = vi.hoisted(() => ({
+  scroller: null as unknown,
+  moveBy: (by: number) => void by,
+}));
+vi.mock("../scroll/owners", () => ({
+  ownerOf: (el: unknown) => (el && el === owned.scroller ? owned : null),
+}));
+
 import { edgeScroll, edgeStep } from "./edge-scroll";
 
 describe("edgeStep", () => {
@@ -90,5 +100,40 @@ describe("edgeScroll", () => {
     for (let now = 16; now <= 160; now += 16) queued!(now);
     expect(el.scrollLeft).toBeGreaterThan(0);
     expect(el.scrollTop).toBe(0);
+  });
+});
+
+describe("edgeScroll on a document's page", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("moves it through its scroll owner, never by writing it", () => {
+    let top = 0;
+    const el = {
+      get scrollTop() {
+        return top;
+      },
+      set scrollTop(_v: number) {
+        throw new Error("written past its owner");
+      },
+      getBoundingClientRect: () => ({ top: 100, bottom: 700 }) as DOMRect,
+    } as HTMLElement;
+    owned.scroller = el;
+    const moveBy = vi.spyOn(owned, "moveBy").mockImplementation((by) => {
+      top += by;
+    });
+    let queued: ((now: number) => void) | null = null;
+    vi.stubGlobal("requestAnimationFrame", (run: (now: number) => void) => {
+      queued = run;
+      return 1;
+    });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    edgeScroll(
+      () => el,
+      () => {},
+    ).at(5000);
+    for (let now = 16; now < 200; now += 16) queued!(now);
+    expect(moveBy).toHaveBeenCalled();
+    expect(top).toBeGreaterThan(0);
+    owned.scroller = null;
   });
 });

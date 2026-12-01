@@ -33,6 +33,9 @@ export interface Watched {
   /** Its size reflows the text (the scroller's and column's width): the
    *  anchor block keeps its share of its new height. */
   rewraps?: boolean;
+  /** False: only told (`resized`), the page not held for it - a box whose
+   *  every change some other watch already holds. */
+  holds?: boolean;
 }
 
 const watched = new Map<Element, Set<Watched>>();

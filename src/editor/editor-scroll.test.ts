@@ -5,7 +5,7 @@ import { Schema } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 
 import { ownScroller, ScrollOwner } from "../engine/scroll/scroll-owner";
-import { scrollOptions } from "./editor-scroll";
+import { editorScrollPlugin, scrollOptions } from "./editor-scroll";
 import { standIn } from "../utils/stand-in";
 
 const moveTo = vi.spyOn(ScrollOwner.prototype, "moveTo");
@@ -38,10 +38,13 @@ function page(caretTop: number, asked: number) {
   const doc = schema.node("doc", null, [
     schema.node("paragraph", null, [schema.text("words")]),
   ]);
-  const state = Object.assign(
-    EditorState.create({ doc, selection: TextSelection.create(doc, 2) }),
-    { scrollToSelection: asked },
-  );
+  let state = EditorState.create({
+    doc,
+    selection: TextSelection.create(doc, 2),
+    plugins: [editorScrollPlugin()],
+  });
+  for (let i = 0; i < asked; i++)
+    state = state.apply(state.tr.scrollIntoView());
   const view = standIn<EditorView>({
     dom,
     state,

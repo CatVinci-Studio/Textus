@@ -216,6 +216,14 @@ describe("what is on screen decides what is drawn", () => {
     expect(next.release[0]).toBe(startOf(view, 25));
   });
 
+  it("keeps a document its first drawing affords whole drawn, however far", () => {
+    // 200 blocks of 100 characters: well within a first drawing.
+    const view = open(200);
+    layOut(view);
+    expect(placeholders(view)).toBe(0);
+    expect(plan(view, view.dom.parentElement!)).toBeNull();
+  });
+
   it("draws nothing while all within a screen is drawn, then two screens' worth at once", () => {
     const view = open(2000);
     view.dispatch(

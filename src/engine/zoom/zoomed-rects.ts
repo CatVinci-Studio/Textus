@@ -38,7 +38,7 @@ export function forgetZoomProbe(): void {
 }
 
 /** The zoom `el` is drawn at: its tab's inside the document, 1 outside. */
-function zoomAround(el: Element): number {
+export function zoomAround(el: Element): number {
   return el.closest(ZOOMED) ? contentZoom(el) : 1;
 }
 

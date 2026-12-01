@@ -1,7 +1,7 @@
 import type { Plural } from "../../i18n/plural";
 import { scaledPx } from "../../engine/tokens/chrome-scale";
 import { onZoomLayout } from "../../engine/zoom/tab-zoom";
-import { ownerOf } from "../../engine/scroll/scroll-owner";
+import { ownerOf, watchSize } from "../../engine/scroll/scroll-owner";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useCloseOnOutsideClick } from "../../utils/hooks/useCloseOnOutsideClick";
 import type { EditorView } from "@milkdown/kit/prose/view";
@@ -328,7 +328,7 @@ export function useMarginRoom(
     else check();
     const how = { resized: check, rewraps: true };
     const unwatch = owner
-      ? [scrollEl, contentEl, view.dom].map((el) => owner.watch(el, how))
+      ? [scrollEl, contentEl, view.dom].map((el) => watchSize(el, how))
       : [];
     // A column held to a width for cards keeps its size through a zoom, so
     // no resize says the zoom changed: checked inside the zoom, before the

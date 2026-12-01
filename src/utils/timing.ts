@@ -94,6 +94,10 @@ export const PLUGIN_CODE_REST_MS = 300;
 
 // Saving and writing down.
 
+/** A page is at rest once it hasn't scrolled for this long: what is drawn
+ *  far away is let go then (ScrollOwner.atRest), not while the reader
+ *  scrolls past it. */
+export const SCROLL_REST_MS = 200;
 /** A document's scroll place is remembered once scrolling rests this long,
  *  not at every frame of a fling. */
 export const SCROLL_PLACE_REST_MS = 300;

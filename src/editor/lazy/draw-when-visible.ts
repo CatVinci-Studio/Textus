@@ -2,12 +2,7 @@ import { ownerOf } from "../../engine/scroll/scroll-owner";
 import type { Scope } from "../../utils/scope";
 import { rectsPerCssPx } from "../../engine/zoom/zoomed-rects";
 import { drawAllBlocks } from "./lazy-blocks-drawer";
-import {
-  DRAW_SCREENS,
-  KEEP_SCREENS,
-  PENDING_ATTR,
-  SETTLE_MS,
-} from "./lazy-rules";
+import { DRAW_SCREENS, KEEP_SCREENS, PENDING_ATTR } from "./lazy-rules";
 
 // Heavy views (formulas, a plugin's frame) drawn only near the screen and
 // let go far from it, so a document's DOM stays the size of a few screens
@@ -50,14 +45,13 @@ interface Kept {
   drawn: boolean;
 }
 
-/** One scroller's views: an observer that draws them as they come near,
- *  and a timer that lets go of the far ones once scrolling rests. */
+/** One scroller's views: an observer that draws them as they come near;
+ *  the far ones are let go once the page rests (ScrollOwner.atRest). */
 interface Watchers {
   near: IntersectionObserver;
   views: Set<Element>;
-  /** The scroller's owner's scope: the observer, the listener, the rest. */
+  /** The scroller's owner's scope: the observer, the listener. */
   scope: Scope;
-  rest: (() => void) | undefined;
   /** The frame job letting go of what is far (letGoFar). */
   letGo: () => (() => void) | null;
 }
@@ -176,15 +170,10 @@ function letGoFar(scroller: Element, watching: Watchers) {
   };
 }
 
-/** Lets go of what is far once nothing has scrolled for a while. */
+/** Lets go of what is far once the page rests. */
 function letGoAtRest(scroller: Element) {
   const watching = watchers.get(scroller);
-  if (!watching) return;
-  watching.rest?.();
-  watching.rest = watching.scope.timeout(
-    () => ownerOf(scroller)?.ask(watching.letGo),
-    SETTLE_MS,
-  );
+  if (watching) ownerOf(scroller)?.atRest(watching.letGo);
 }
 
 /** The scroller's watchers, owned by its scroll owner's scope: gone with
@@ -201,7 +190,6 @@ function watchersOf(scroller: HTMLElement, scope: Scope): Watchers {
       ),
       views: new Set(),
       scope,
-      rest: undefined,
       letGo: () => letGoFar(scroller, watching),
     };
     scope.listen(scroller, "scroll", () => letGoAtRest(scroller), {

@@ -26,9 +26,8 @@ export function useModeSwitchCaret(
     const caret = takePendingCaret();
     if (!caret) return;
     const { run, initialValue } = mounted.current;
-    // After layout, so coordinates for the scroll correction exist.
-    requestAnimationFrame(() =>
-      run((ctx) => applyEditorCaret(ctx, initialValue, caret)),
-    );
+    // The one place the page goes as it comes back in this mode: the pane
+    // put no reading place back for it (EditorPane, hasPendingCaret).
+    run((ctx) => applyEditorCaret(ctx, initialValue, caret));
   }, [isActive, runReady, mounted]);
 }

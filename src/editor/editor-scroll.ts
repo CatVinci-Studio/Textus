@@ -1,10 +1,11 @@
-import { Plugin } from "@milkdown/kit/prose/state";
+import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import { NodeSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { ownerOf } from "../engine/scroll/scroll-owner";
 import { isPhoneLayout } from "../platform/phone-layout";
 import { keyboardUp } from "../platform/native-viewport";
+import { centresCaret } from "./modes/typewriter-plugin";
 
 /**
  * Where the caret's line is kept when the view brings it into sight: below
@@ -50,6 +51,9 @@ function footRoom(root: HTMLElement): number {
   return isPhoneLayout() && bar ? bar.offsetHeight + 8 : 5;
 }
 
+/** How many transactions have asked for the caret to be brought into
+ *  sight (Transaction.scrolledIntoView), counted by the editor's state. */
+const askedKey = new PluginKey<number>("scroll-asked");
 const scrolled = new WeakMap<EditorView, number>();
 
 /**
@@ -59,9 +63,7 @@ const scrolled = new WeakMap<EditorView, number>();
  * and scrolls to it - away from where the page was being read.
  */
 function asked(view: EditorView): boolean {
-  // Counted by the state: one more for each transaction that asked.
-  const count =
-    (view.state as { scrollToSelection?: number }).scrollToSelection ?? 0;
+  const count = askedKey.getState(view.state) ?? 0;
   if (count === (scrolled.get(view) ?? 0)) return false;
   scrolled.set(view, count);
   return true;
@@ -112,6 +114,8 @@ function glideToCaret(view: EditorView, top: number, foot: number): boolean {
   const owner = ownerOf(view.dom);
   if (!owner) return false;
   revealSideways(view, view.state.selection.head, selectionBox(view));
+  // Typewriter mode puts the caret's line at the middle itself.
+  if (centresCaret(view)) return true;
   owner.goTo(selectionBox(view), "nearest", {
     margin: top,
     foot,
@@ -122,14 +126,20 @@ function glideToCaret(view: EditorView, top: number, foot: number): boolean {
 
 /** The document edited: the page's scroll owner takes its reading anchor
  *  again once laid out, so a later size change above holds the text as it
- *  is now, not as it was before the edit. */
-export const anchorAfterEdits = $prose(
-  () =>
-    new Plugin({
-      view: () => ({
-        update(view, prev) {
-          if (view.state.doc !== prev.doc) ownerOf(view.dom)?.edited();
-        },
-      }),
+ *  is now, not as it was before the edit. Its state counts the
+ *  transactions that asked to bring the caret into sight (`asked`). */
+export const editorScrollPlugin = () =>
+  new Plugin<number>({
+    key: askedKey,
+    state: {
+      init: () => 0,
+      apply: (tr, count) => (tr.scrolledIntoView ? count + 1 : count),
+    },
+    view: () => ({
+      update(view, prev) {
+        if (view.state.doc !== prev.doc) ownerOf(view.dom)?.edited();
+      },
     }),
-);
+  });
+
+export const anchorAfterEdits = $prose(editorScrollPlugin);

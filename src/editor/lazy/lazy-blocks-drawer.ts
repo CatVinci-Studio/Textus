@@ -2,7 +2,7 @@ import { onInput } from "../../utils/keys/input-modality";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorState, PluginView } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { ownerOf } from "../../engine/scroll/scroll-owner";
+import { ownerOf, watchSize } from "../../engine/scroll/scroll-owner";
 import { FrameLoop } from "../../engine/scroll/frame-loop";
 import { rectsPerCssPx } from "../../engine/zoom/zoomed-rects";
 import { firstBelow } from "../../engine/scroll/anchor";
@@ -12,7 +12,7 @@ import {
   DRAW_SCREENS,
   KEEP_SCREENS,
   PLACEHOLDER_CLASS,
-  SETTLE_MS,
+  releasesFarBlocks,
 } from "./lazy-rules";
 import { blockNodes, forgetHeights, rememberHeight } from "./lazy-block-views";
 import { lazyBlocksKey } from "./lazy-blocks-state";
@@ -201,7 +201,8 @@ export function plan(
   const caret = new Set([topLevelIndex(doc, anchor), topLevelIndex(doc, head)]);
   const going: { from: number; el: Element; rect: DOMRect; node: ProseNode }[] =
     [];
-  for (const decoration of releasing ? state.drawn.find() : []) {
+  const letsGo = releasing && releasesFarBlocks(doc);
+  for (const decoration of letsGo ? state.drawn.find() : []) {
     const index = topLevelIndex(doc, decoration.from);
     if (caret.has(index)) continue;
     const el = blocks.elementOf[index];
@@ -263,38 +264,51 @@ export function drawAllBlocks(editorDom: Element): void {
 const SCROLLERS = ".editor-scroll, .split-preview";
 
 export class LazyBlocksDrawer implements PluginView {
-  private scrolledAt = -Infinity;
-  private settle: ReturnType<typeof setTimeout> | undefined;
   /** Set by drawAll: blocks are drawn, never released, until user input. */
   private holding = false;
   private readonly unheard: () => void;
   private readonly scroller: Element | null;
-  private readonly resize: ResizeObserver | null;
+  private readonly unwatch: () => void;
   private width = 0;
-  /** A frame of its own where no owner holds the scroller (a test's). */
+  /** A frame of its own where no owner holds the scroller: a preview's
+   *  (a hover card, an embedded note shown apart, the settings' sample). */
   private readonly loop = new FrameLoop({
     paused: () => false,
     held: (write) => write(),
+    prologue: () => this.readCaret(),
   });
+  /** Its editor's click read before the frame's jobs measure (the
+   *  owner's frame prologue). */
+  private readonly unprologue: () => void;
 
   constructor(readonly view: EditorView) {
     this.scroller = view.dom.closest(SCROLLERS) ?? view.dom.parentElement;
     this.scroller?.addEventListener("scroll", this.onScroll, {
       passive: true,
     });
-    this.resize =
+    // Told with the owners' one observer; the page's own watches hold it.
+    this.unwatch =
       typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(this.onResize);
-    this.resize?.observe(view.dom);
+        ? () => {}
+        : watchSize(view.dom, { resized: this.onResize, holds: false });
     // Input on its page means the user is back at it, not an export.
     this.unheard = onInput((input) => {
       const at = "event" in input ? input.event.target : null;
       if (at instanceof Node && this.scroller?.contains(at)) this.letGo();
     });
     drawers.set(view.dom, this);
+    this.unprologue = this.scroller
+      ? (ownerOf(this.scroller)?.beforeEachFrame(this.readCaret) ?? (() => {}))
+      : () => {};
     this.ask();
   }
+
+  /** A click's caret not yet read (a busy page hears its selectionchange
+   *  late) would be overwritten by the old one as blocks redraw; read
+   *  before anything is measured, as it may open a block's source. */
+  private readonly readCaret = () => {
+    if (!this.view.isDestroyed) flushDomSelection(this.view);
+  };
 
   update(): void {
     this.ask();
@@ -302,10 +316,10 @@ export class LazyBlocksDrawer implements PluginView {
 
   destroy(): void {
     this.loop.stop();
+    this.unprologue();
     this.scroller?.removeEventListener("scroll", this.onScroll);
-    clearTimeout(this.settle);
     this.unheard();
-    this.resize?.disconnect();
+    this.unwatch();
     drawers.delete(this.view.dom);
   }
 
@@ -327,12 +341,8 @@ export class LazyBlocksDrawer implements PluginView {
    *  itself; nothing is decided here about either. */
   readonly drawNow = (): (() => void) | null => {
     if (this.view.isDestroyed || !this.scroller || this.holding) return null;
-    // A click's caret not yet read (a busy page hears its selectionchange
-    // late) would be overwritten by the old one as the blocks redraw; read
-    // before anything is measured, as it may open a block's source.
-    flushDomSelection(this.view);
-    const scrolling = performance.now() - this.scrolledAt < SETTLE_MS;
-    const next = plan(this.view, this.scroller, !scrolling);
+    const owner = ownerOf(this.scroller);
+    const next = plan(this.view, this.scroller, !owner?.moving());
     if (!next) return null;
     return () => {
       if (!this.view.isDestroyed) this.change(next);
@@ -353,8 +363,8 @@ export class LazyBlocksDrawer implements PluginView {
     this.ask();
   };
 
-  private readonly onResize = (entries: ResizeObserverEntry[]) => {
-    const width = entries[0]?.contentRect.width ?? 0;
+  private readonly onResize = (entry: ResizeObserverEntry) => {
+    const width = entry.contentRect.width;
     // Hidden (a tab in the back) changes nothing it measured.
     if (width === 0 || width === this.width) return;
     if (this.width) forgetHeights(this.view);
@@ -364,10 +374,8 @@ export class LazyBlocksDrawer implements PluginView {
 
   /** Scrolled: drawn in the next frame, released once it rests. */
   private readonly onScroll = () => {
-    this.scrolledAt = performance.now();
-    clearTimeout(this.settle);
-    this.settle = setTimeout(this.ask, SETTLE_MS);
     this.ask();
+    if (this.scroller) ownerOf(this.scroller)?.atRest(this.drawNow);
   };
 
   /** Read in the page's next frame, by its owner (or alone, unowned). */

@@ -16,6 +16,17 @@ describe("a motion copy", () => {
     expect(copy.classList.contains(GHOST)).toBe(true);
   });
 
+  it("shallow, is the element alone: a layer styled as it is", () => {
+    const el = document.createElement("div");
+    el.className = "editor";
+    el.setAttribute("contenteditable", "true");
+    el.innerHTML = "<p>text</p>";
+    const copy = copyOf(el, { shallow: true, strip: ["contenteditable"] });
+    expect(copy.childNodes).toHaveLength(0);
+    expect(copy.className).toBe(`editor ${GHOST}`);
+    expect(copy.hasAttribute("contenteditable")).toBe(false);
+  });
+
   it("plain, plays its own animations and is styled as it was, less what is named", () => {
     const el = document.createElement("div");
     el.className = "tab is-drag-lifted";

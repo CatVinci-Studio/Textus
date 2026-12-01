@@ -7,7 +7,7 @@ import {
   type EasingToken,
 } from "../motion/motion";
 import { measure, play, slide } from "../motion/flip";
-import { copyOf, GHOST } from "../motion/copy";
+import { copyOf } from "../motion/copy";
 import { rectsPerCssPx } from "../zoom/zoomed-rects";
 import { BEAT_KEPT_MS } from "../../utils/timing";
 
@@ -243,27 +243,24 @@ export function crossfade(
   play(below, { duration: "--dur-slow", easing: "--ease-out" });
 }
 
+/** What makes an editor a textbox with a name, kept off its copies. */
+const NAMES_A_TEXTBOX = [
+  "contenteditable",
+  "role",
+  "aria-label",
+  "aria-multiline",
+  "aria-describedby",
+  "tabindex",
+];
+
 /** Where the fading copies are laid: an empty copy of `root` beside it, out
  *  of its DOM (ProseMirror reads any change there as an edit) but styled alike. */
 function ghostLayer(root: HTMLElement): HTMLElement | null {
   const parent = root.parentElement;
   if (!parent) return null;
-  const layer = root.cloneNode(false) as HTMLElement;
   // Styled as the editor is - its classes, its data- attributes - but no
   // second textbox named Document: nothing that names it comes along.
-  for (const name of [
-    "contenteditable",
-    "id",
-    "role",
-    "aria-label",
-    "aria-multiline",
-    "aria-describedby",
-    "tabindex",
-  ])
-    layer.removeAttribute(name);
-  layer.setAttribute("aria-hidden", "true");
-  layer.classList.add(GHOST);
-  layer.inert = true;
+  const layer = copyOf(root, { shallow: true, strip: NAMES_A_TEXTBOX });
   Object.assign(layer.style, {
     position: "absolute",
     left: "0",

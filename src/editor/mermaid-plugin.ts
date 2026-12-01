@@ -22,7 +22,7 @@ import {
   mermaidTheme,
 } from "./diagram-engine";
 import { drawingFor, keepDrawing, lastDrawing } from "./drawn-diagrams";
-import { drawInFrame } from "../engine/scroll/scroll-owner";
+import { drawInFrame } from "../engine/scroll/owner-changes";
 import { ownKind, renders } from "./render-cache";
 import { Scope } from "../utils/scope";
 import {

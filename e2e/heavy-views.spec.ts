@@ -280,7 +280,7 @@ test("a long document read upward through blocks out of sight: what is on screen
   // At rest, nothing drawn or let go, frame after frame, once those far
   // away are let go.
   await settled(page);
-  // They go once the scroll has rested (draw-when-visible's SETTLE_MS).
+  // They go once the scroll has rested (the owner's SCROLL_REST_MS).
   await page.clock.fastForward(400);
   const changes = await page.evaluate(async () => {
     const seen: string[] = [];
@@ -409,7 +409,7 @@ test("zoomed in, blocks let go far above keep the room they took, not the zoom's
   expect(drawn.every(([placeholder]) => !placeholder)).toBe(true);
   await scroller.evaluate((s) => s.scrollTo(0, s.scrollHeight));
   await settled(page);
-  // Real time: far blocks go a moment after the last scroll (SETTLE_MS).
+  // Real time: far blocks go a moment after the last scroll (SCROLL_REST_MS).
   await expect
     .poll(async () => (await tops()).every(([placeholder]) => placeholder))
     .toBe(true);

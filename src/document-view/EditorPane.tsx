@@ -11,17 +11,14 @@ import {
 import { useSettings, type AgentMode } from "../prefs/SettingsContext";
 import { KatexFirst } from "../editor/math/KatexFirst";
 import { elasticOverscroll } from "../engine/controls/elastic-overscroll";
-import { drawingChanges, goToPlace, placeOf } from "../editor/reading-place";
+import { goToPlace, placeOf } from "../editor/reading-place";
 import type { ScrollPlace } from "../document/last-places";
 import { leaveReading, leftBy, readingLeft } from "../editor/tab-left";
-import {
-  ownerOf,
-  ownScroller,
-  type ScrollOwner,
-} from "../engine/scroll/scroll-owner";
-import { STRETCHED_ATTR } from "../engine/controls/elastic-overscroll";
+import { ownerOf, type ScrollOwner } from "../engine/scroll/scroll-owner";
+import { ownDocumentScroller } from "../editor/document-scroller";
 import { whenEditorBuilt } from "../editor/tab-editor";
 import { takeArrival } from "../editor/nav-history";
+import { hasPendingCaret } from "../editor/modes/mode-caret";
 import { lastScroll, rememberScroll } from "../document/last-places";
 import { windowTabs } from "../engine/layout/store";
 import type { DocTab } from "../document/doc-tabs";
@@ -98,27 +95,12 @@ function useOwnedScroller(
       ":scope > [data-frame-column]",
     );
     if (!scroller || !column) return;
-    const stop = ownScroller(scroller, {
-      blocks: () => scroller.querySelector(".ProseMirror"),
-      changing: drawingChanges,
-      stretched: () => scroller.hasAttribute(STRETCHED_ATTR),
-    });
-    const owner = ownerOf(scroller)!;
     const type = typeColumn(column);
+    const stop = ownDocumentScroller(scroller, column, type.resized);
+    const owner = ownerOf(scroller)!;
     type.ensure();
     owned.current = { owner, type };
-    const unwatch = [
-      owner.watch(scroller, { rewraps: true }),
-      owner.watch(column, {
-        rewraps: true,
-        resized: (entry) =>
-          type.resized(
-            entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width,
-          ),
-      }),
-    ];
     return () => {
-      for (const off of unwatch) off();
       type.stop();
       // Kept on the ref: the reading it holds is left for the tab's next
       // editor as the pane goes, after this.
@@ -181,6 +163,9 @@ function useKeptScroll(
     };
     // Brought to the front by Back or Forward: read where that place was.
     pending.current = takeArrival(tabId) ?? pending.current;
+    // Shown again in another mode, its caret goes where it was in the
+    // last one (useModeSwitchCaret): that is the one place to go.
+    if (isActive && hasPendingCaret()) pending.current = null;
     // Its cleanup runs while the pane is still drawn, before it is hidden.
     const leaving = () => saveNow.current();
     // Mounted out of sight and shown now: its type first, then the place

@@ -1,4 +1,5 @@
-import { zoomedRectScale } from "../zoom/zoomed-rects";
+import { rectsPerCssPx, zoomedRectScale } from "../zoom/zoomed-rects";
+import { slideLeft } from "../motion/flip";
 
 /**
  * What a scroller holds still through a change (scroll-owner.ts): one
@@ -28,11 +29,16 @@ export type Anchor =
   | { kind: "top" };
 
 /** Where an element's box is drawn: boxes inside the document's zoom on
- *  an engine that reports them as laid out are scaled (zoomed-rects.ts). */
+ *  an engine that reports them as laid out are scaled (zoomed-rects.ts).
+ *  At its laid-out place, a slide still running on it (blocks making room
+ *  for an accepted change) taken off: an anchor taken mid-slide and read
+ *  again after it would read the rest of the slide as a move. */
 function drawnBox(el: Element): { top: number; height: number } {
   const box = el.getBoundingClientRect();
+  const { dy } = slideLeft(el);
+  const top = dy ? box.top - dy * rectsPerCssPx(el) : box.top;
   const scale = zoomedRectScale(el);
-  return { top: box.top * scale, height: box.height * scale };
+  return { top: top * scale, height: box.height * scale };
 }
 
 /** The first child of `children` whose bottom is below `y`, by binary

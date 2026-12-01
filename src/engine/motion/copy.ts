@@ -20,6 +20,8 @@ export interface CopyOptions {
   styles?: readonly string[];
   /** Every `data-` attribute too. */
   data?: boolean;
+  /** The element alone, none of its contents (a layer styled as it is). */
+  shallow?: boolean;
   /** Not marked a ghost, nor inert (a drag's copy, an island lifted:
    *  styled as lifted, its own animations playing; a list item's exit,
    *  played by its class). */
@@ -27,7 +29,7 @@ export interface CopyOptions {
 }
 
 export function copyOf<T extends Element>(el: T, options: CopyOptions = {}): T {
-  const copy = el.cloneNode(true) as T;
+  const copy = el.cloneNode(!options.shallow) as T;
   const { strip = [], classes = [], styles = [], data = false } = options;
   for (const node of [copy, ...copy.querySelectorAll("*")]) {
     node.removeAttribute("id");

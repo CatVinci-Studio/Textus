@@ -3,15 +3,12 @@ import { onFlush } from "../storage/pending-writes";
 import { caretStaysWhereTextWas } from "../platform/capabilities";
 import { listenToPinch, type PinchAt } from "../engine/controls/pinch-input";
 import { textAnchor, type Anchor } from "../engine/scroll/anchor";
-import {
-  changeAll,
-  ownerOf,
-  type ScrollOwner,
-} from "../engine/scroll/scroll-owner";
+import { ownerOf, type ScrollOwner } from "../engine/scroll/scroll-owner";
+import { changeAll } from "../engine/scroll/owner-changes";
 import { holdSource, zoomAnchor } from "./zoom-hold";
 import { startLivePinch, type LivePinch } from "./live-pinch";
 import { listenToThisWindow, unlistenAll } from "../platform/events";
-import { allZoomPanes, zoomPanesOf } from "../engine/zoom/zoom-panes";
+import { allZoomPanes, zoomHeld, zoomPanesOf } from "../engine/zoom/zoom-panes";
 import { caretAgain, zoomPane, zoomTab } from "./zoom-target";
 import { contentZoom, MAX_ZOOM, MIN_ZOOM } from "../engine/zoom/tab-zoom";
 import {
@@ -125,6 +122,7 @@ export function useZoom(
       const anchors = new Map<ScrollOwner, Anchor>();
       let mutate = setZoomVar;
       if (pane) {
+        zoomHeld(tab.dataset.tabId!, pane);
         const box = pane.scroller.getBoundingClientRect();
         const line = Math.min(
           box.bottom,

@@ -25,6 +25,7 @@ const DOCUMENT_CODE = [
   "engine/motion",
   "engine/zoom",
   "engine/frame",
+  "engine/drag",
 ];
 
 /** Scrollers in that code that are not a document's, and why. */
@@ -32,10 +33,25 @@ const NOT_A_DOCUMENT: Record<string, string> = {
   "engine/motion/copy.ts":
     "a motion copy (a lifted island), given its original's scroll",
   "app/tabs/tab-menu-items.ts": "the tab bar, to the tab a menu picked",
+  "engine/drag/edge-scroll.ts":
+    "a list's or the tree's scroller near its edge; a document's page goes through its owner (scrollAlong)",
 };
 
+// An element's scrollIntoView() with no argument reads as a transaction's
+// (ProseMirror's, which the owner answers), so it is told by its argument.
 const WRITE =
-  /\.scroll(Top|Left)?\s*(\+|-)?=[^=]|\.scrollTo\(|\.scrollBy\(|\.scrollIntoView\(\{/;
+  /\.scroll(Top|Left)?\s*(\+|-)?=[^=]|\.scrollTo\(|\.scrollBy\(|\.scrollIntoView\(\s*(\{|true|false)|\.scrollIntoViewIfNeeded\(/;
+
+/** A write through a computed key: `el[key] += n` where the file names
+ *  "scrollTop" as a key. */
+function computedWrites(text: string): RegExp | null {
+  const keys = [...text.matchAll(/(\w+)\s*=[^;\n]*"scrollTop"/g)].map(
+    (m) => m[1],
+  );
+  return keys.length
+    ? new RegExp(`\\[\\s*(${keys.join("|")})\\s*\\]\\s*(\\+|-)?=[^=]`)
+    : null;
+}
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -52,13 +68,14 @@ describe("a document's scroll position", () => {
       for (const path of files(join(SRC, dir))) {
         const file = relative(SRC, path);
         if (file in NOT_A_DOCUMENT) continue;
-        readFileSync(path, "utf8")
-          .split("\n")
-          .forEach((line, i) => {
-            // Sideways in a wide table is the table's own scroller.
-            if (WRITE.test(line) && !/scrollLeft/.test(line))
-              writers.push(`${file}:${i + 1}: ${line.trim()}`);
-          });
+        const text = readFileSync(path, "utf8");
+        const computed = computedWrites(text);
+        text.split("\n").forEach((line, i) => {
+          // Sideways in a wide table is the table's own scroller.
+          const direct = WRITE.test(line) && !/scrollLeft/.test(line);
+          if (direct || computed?.test(line))
+            writers.push(`${file}:${i + 1}: ${line.trim()}`);
+        });
       }
     expect(writers).toEqual([]);
   });

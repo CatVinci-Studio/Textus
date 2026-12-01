@@ -1,14 +1,17 @@
 import { useDeferredValue, useEffect, useRef } from "react";
 import { SplitPreview } from "./SplitPreview";
 import { DocSourceEditor } from "./lazy-doc-source-editor";
-import {
-  elasticOverscroll,
-  STRETCHED_ATTR,
-} from "../../engine/controls/elastic-overscroll";
-import { ownerOf, ownScroller } from "../../engine/scroll/scroll-owner";
+import { elasticOverscroll } from "../../engine/controls/elastic-overscroll";
+import { ownerOf } from "../../engine/scroll/scroll-owner";
 import { watchContentZoom } from "../../engine/zoom/tab-zoom";
 import "./SplitView.css";
-import { registerZoomPane } from "../../engine/zoom/zoom-panes";
+import { heldInZoom, registerZoomPane } from "../../engine/zoom/zoom-panes";
+import { ownDocumentScroller } from "../document-scroller";
+
+type Side = "source" | "preview";
+
+/** The reader's inputs that say which side they are at. */
+const READER_INPUTS = ["wheel", "pointerdown", "keydown", "touchstart"];
 
 /**
  * Split view: editable markdown source on the left, the document as the
@@ -40,11 +43,11 @@ export function SplitView({
   const deferred = useDeferredValue(content);
   useEffect(() => {
     const scroller = previewRef.current;
-    if (!scroller) return;
-    const stopOwner = ownScroller(scroller, {
-      blocks: () => scroller.querySelector(".ProseMirror"),
-      stretched: () => scroller.hasAttribute(STRETCHED_ATTR),
-    });
+    const column = scroller?.firstElementChild;
+    if (!scroller || !column) return;
+    // Held as the tab's page is: never at a block about to be drawn, and
+    // through the divider or the window changing its width.
+    const stopOwner = ownDocumentScroller(scroller, column);
     const stopPane = registerZoomPane(tabId, {
       kind: "rendered",
       scroller,
@@ -63,17 +66,37 @@ export function SplitView({
     return elasticOverscroll(preview, content);
   }, []);
 
-  // The side the reader last scrolled leads; the other follows by
-  // proportion. A side moved to follow is known by its owner, so its own
-  // scroll event (frames later on WebKitGTK) never steers the leader back.
-  const leader = useRef<"source" | "preview">("source");
-  function follow(
-    from: HTMLElement,
-    to: HTMLElement,
-    side: "source" | "preview",
-  ) {
-    if (ownerOf(from)?.ownScroll("link")) return;
-    leader.current = side;
+  // The side the reader last used leads (a wheel, a press, a key in it);
+  // the other follows by proportion. Its scroll events alone don't say so:
+  // the preview's owner holds its place through a zoom, a block drawn or a
+  // picture, and CodeMirror puts its own place back as it measures - none
+  // of them the reader's, none to be followed. With the reader's last input
+  // outside both (the outline, a menu), either side's own move leads.
+  const leader = useRef<Side | null>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const heard = (e: Event) => {
+      const at = e.target instanceof Element ? e.target : null;
+      leader.current = at?.closest(".split-preview")
+        ? "preview"
+        : at?.closest(".split-source")
+          ? "source"
+          : null;
+    };
+    for (const kind of READER_INPUTS)
+      window.addEventListener(kind, heard, { capture: true, passive: true });
+    return () => {
+      for (const kind of READER_INPUTS)
+        window.removeEventListener(kind, heard, { capture: true });
+    };
+  }, []);
+  function follow(from: HTMLElement, to: HTMLElement, side: Side) {
+    if (ownerOf(from)?.ownScroll()) return;
+    if (leader.current && leader.current !== side) return;
+    lead(from, to);
+  }
+  function lead(from: HTMLElement, to: HTMLElement) {
     const range = from.scrollHeight - from.clientHeight;
     const ratio = range > 0 ? from.scrollTop / range : 0;
     const target = Math.round(ratio * (to.scrollHeight - to.clientHeight));
@@ -81,17 +104,25 @@ export function SplitView({
     ownerOf(to)?.moveTo(target, undefined, "link");
   }
   // A zoom holds the pane under the pointer, which may not move at all:
-  // the other follows it once the zoom is laid out.
+  // that one leads, and the other follows once the zoom is laid out (the
+  // side last used, where the zoom held another tab's).
   useEffect(() => {
     const preview = previewRef.current;
     if (!preview) return;
     return watchContentZoom(() => {
       const source = sourceScroller();
       if (!source) return;
-      if (leader.current === "source") follow(source, preview, "source");
-      else follow(preview, source, "preview");
+      const held = heldInZoom(tabId)?.scroller;
+      leader.current =
+        held === preview
+          ? "preview"
+          : held === source
+            ? "source"
+            : leader.current;
+      if (leader.current === "preview") lead(preview, source);
+      else lead(source, preview);
     }, preview);
-  });
+  }, [tabId]);
 
   return (
     <div ref={rootRef} className="split-view">

@@ -1,4 +1,5 @@
 import { scaledPx } from "../tokens/chrome-scale";
+import { ownerOf } from "../scroll/owners";
 
 /** How near a scroller's top or bottom edge the pointer starts it
  *  scrolling, in pixels, and the fastest it goes, in pixels a 60 Hz frame. */
@@ -17,6 +18,16 @@ export function edgeStep(y: number, top: number, bottom: number): number {
   if (below > 0) return ramp(below);
   if (above > 0) return -ramp(above);
   return 0;
+}
+
+/** Moves `el` by `by` along `axis`: a document's page through its scroll
+ *  owner, the one writer of its position; any other scroller (a list, the
+ *  file tree, a wide table sideways) itself. */
+function scrollAlong(el: HTMLElement, axis: "x" | "y", by: number): void {
+  const owner = axis === "y" ? ownerOf(el) : null;
+  if (owner?.scroller === el) owner.moveBy(by);
+  else if (axis === "y") el.scrollTop += by;
+  else el.scrollLeft += by;
 }
 
 /** edgeStep's pace is per frame at 60 Hz; the scroll goes by time, so a
@@ -62,7 +73,7 @@ export function edgeScroll(
       if (topUp && Math.sign(own) === Math.sign(pace)) want -= own;
       const whole = Math.sign(want) === Math.sign(pace) ? Math.trunc(want) : 0;
       carry = whole || Math.sign(want) === Math.sign(pace) ? want - whole : 0;
-      if (whole) el[key] += whole;
+      if (whole) scrollAlong(el, axis, whole);
       then = now;
     } else {
       then = 0;

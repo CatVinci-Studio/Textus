@@ -24,9 +24,9 @@ import {
 // blocks near the screen get DOM; every other one is a placeholder of its
 // height. This module only decides which; the view draws them. Every
 // document, whatever its size: a short one is drawn whole at first
-// (FIRST_DRAW_WEIGHT) and keeps what is near the screen drawn after, so
-// there is no size where it turns on, and no redrawing of every block as
-// a document grows past one.
+// (FIRST_DRAW_WEIGHT) and stays so (releasesFarBlocks); a longer one lets
+// go of what is far once the page rests. No block is redrawn as a document
+// grows past that weight.
 
 interface LazyBlocksState {
   /** The top-level blocks drawn in full, each a node decoration; every

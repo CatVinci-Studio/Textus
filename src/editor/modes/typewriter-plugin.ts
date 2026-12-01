@@ -1,6 +1,7 @@
 import { onInput } from "../../utils/keys/input-modality";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
+import type { EditorView } from "@milkdown/kit/prose/view";
 import { ownerOf } from "../../engine/scroll/scroll-owner";
 
 /**
@@ -10,6 +11,15 @@ import { ownerOf } from "../../engine/scroll/scroll-owner";
 export const TYPEWRITER_HOLD = "typewriterHold";
 
 const typewriterKey = new PluginKey<boolean>("typewriter");
+
+/** Each view's typewriter, while on: it puts the caret's line at the
+ *  middle, so the view's own following (editor-scroll.ts) stands aside. */
+const centring = new WeakMap<EditorView, () => boolean>();
+
+/** Whether `view`'s caret is kept at the middle by typewriter mode. */
+export function centresCaret(view: EditorView): boolean {
+  return centring.get(view)?.() ?? false;
+}
 
 /**
  * Typewriter scrolling: keeps the cursor's line near the vertical centre of
@@ -35,6 +45,7 @@ export function createTypewriterPlugin(options: { enabled: () => boolean }) {
               glide: "--dur-base",
             });
           };
+          centring.set(editorView, options.enabled);
           let wasEnabled = options.enabled();
           // A resized window moves the middle; turning the mode on centres
           // straight away instead of waiting for the next keystroke.
@@ -75,6 +86,7 @@ export function createTypewriterPlugin(options: { enabled: () => boolean }) {
               center(view);
             },
             destroy() {
+              centring.delete(editorView);
               window.removeEventListener("resize", onResize);
               unheard();
               editorView.dom.removeEventListener("beforeinput", onKey);

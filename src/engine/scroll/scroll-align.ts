@@ -36,6 +36,20 @@ function deltaFor(
 /** A box on screen, as goTo is given it. */
 export type Box = { top: number; bottom: number };
 
+/** A box measured once, as the page scrolls on: its place in the content
+ *  is taken now, and read back on screen as the scroller moves (a glide's
+ *  own writes move it, and its target with them). */
+function fixed(scroller: HTMLElement, at: Box): () => Box {
+  const top0 = scroller.getBoundingClientRect().top;
+  const into = at.top - top0 + scroller.scrollTop;
+  const height = at.bottom - at.top;
+  return () => {
+    const top =
+      into - scroller.scrollTop + scroller.getBoundingClientRect().top;
+    return { top, bottom: top + height };
+  };
+}
+
 /** The scroll position that puts `at` at `align` in `scroller`, as a
  *  function read again each frame of a glide (what is drawn on the way
  *  moves it); null where nothing is to move. */
@@ -46,7 +60,7 @@ export function alignedTarget(
   opts: { margin?: number; foot?: number; ifHidden?: boolean },
 ): (() => number) | null {
   const { margin = 0, foot = 0 } = opts;
-  const read = typeof at === "function" ? at : () => at;
+  const read = typeof at === "function" ? at : fixed(scroller, at);
   const first = read();
   if (!first) return null;
   const box = scroller.getBoundingClientRect();

@@ -22,6 +22,12 @@ export function setPendingCaret(caret: ModeSwitchCaret | null): void {
   pending = caret;
 }
 
+/** Whether a switch has left a caret for the editor mounting next: its
+ *  place, not the reading one kept, is where the page goes. */
+export function hasPendingCaret(): boolean {
+  return pending !== null;
+}
+
 export function takePendingCaret(): ModeSwitchCaret | null {
   const caret = pending;
   pending = null;

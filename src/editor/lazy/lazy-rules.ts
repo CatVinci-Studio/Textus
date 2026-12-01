@@ -12,9 +12,6 @@ export const DRAW_AHEAD_SCREENS = 2;
 /** How far drawn things stay drawn, in screens: the gap keeps one scrolled
  *  just past the edge from being drawn and let go over and over. */
 export const KEEP_SCREENS = 4;
-/** How long after the last scroll the page is at rest: what is far is let
- *  go then, not while the reader scrolls. */
-export const SETTLE_MS = 200;
 
 /** Marks a heavy view not drawn now: not yet, or let go far from the screen. */
 export const PENDING_ATTR = "data-draw-pending";
@@ -78,4 +75,13 @@ const VIEWS_WAIT_WEIGHT = 100_000;
 
 export function viewsWaitForScreen(doc: ProseNode): boolean {
   return docWeight(doc) > VIEWS_WAIT_WEIGHT;
+}
+
+/** Whether a document's blocks far from the screen are let go: not one
+ *  its first drawing affords whole. Letting go of them would save nothing
+ *  worth a restyle, and would put estimated heights where measured ones
+ *  were. Crossing it redraws nothing: what is drawn stays drawn until the
+ *  page rests far from it. */
+export function releasesFarBlocks(doc: ProseNode): boolean {
+  return docWeight(doc) > FIRST_DRAW_WEIGHT;
 }

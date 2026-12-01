@@ -83,6 +83,13 @@ describe("RowsMakeRoom", () => {
     expect(moves).toEqual([]);
   });
 
+  it("growing past a screenful in the very commit that opens it, it shows at once", async () => {
+    const { rerender } = render(<List open={false} />);
+    rerender(<List open quiet />);
+    await act(async () => {});
+    expect(moves).toEqual([]);
+  });
+
   it("opened, the rows below glide down from where they were and the new rows come in", async () => {
     const { rerender } = render(<List open={false} />);
     rerender(<List open />);

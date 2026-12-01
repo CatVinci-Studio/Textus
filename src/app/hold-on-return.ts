@@ -31,7 +31,7 @@ export function holdOnReturn(scrollers: string): () => void {
   const back = () => {
     unfollow();
     for (const [el, top] of kept)
-      if (el.isConnected) ownerOf(el)?.guard(() => {}, top);
+      if (el.isConnected) ownerOf(el)?.guard(() => {}, top, true);
     kept = new Map();
   };
   // Back as the page's focus comes back, in the DOM's own focus event:

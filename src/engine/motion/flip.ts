@@ -82,6 +82,19 @@ export function slide(
   return run;
 }
 
+/** How far `el` is drawn off its laid-out place by a slide still running,
+ *  in its own px: none once it has landed. */
+export function slideLeft(el: Element): { dx: number; dy: number } {
+  const last = slides.get(el);
+  if (!last) return { dx: 0, dy: 0 };
+  const running = el
+    .getAnimations?.()
+    .find((a) => a.id === SLIDE_ID && a.playState === "running");
+  if (!running) return { dx: 0, dy: 0 };
+  const left = 1 - (running.effect?.getComputedTiming().progress ?? 1);
+  return { dx: last.dx * left, dy: last.dy * left };
+}
+
 /** Where each element is on screen now, any slide in flight included -
  *  so a second change mid-slide continues from where things are. With
  *  `fadesIn`, where copies of the ones taken away will fade out: how far
@@ -388,8 +401,10 @@ export class FlipOnChange extends Component<{
   targets: () => Iterable<Element>;
   duration?: DurationToken | number;
   easing?: EasingToken;
-  /** True while the change follows the pointer itself: no slide. */
-  still?: () => boolean;
+  /** True where the change is not to slide (it follows the pointer
+   *  itself, it is too long to): read as the change commits, with the
+   *  `watch` it changes from. */
+  still?: (from: unknown) => boolean;
   /** New targets after the change come in (play's `arrived`). */
   enters?: boolean;
   /** Where targets the change took away fade out (play's `departIn`). */
@@ -399,7 +414,7 @@ export class FlipOnChange extends Component<{
     if (
       Object.is(previous.watch, this.props.watch) ||
       !motionAllowed() ||
-      this.props.still?.()
+      this.props.still?.(previous.watch)
     )
       return null;
     return measure(this.props.targets(), this.props.departIn?.());

@@ -25,6 +25,9 @@ export type FrameJob = () => (() => void) | null | undefined | void;
 export interface FrameHost {
   /** Why nothing may be measured or drawn now, if anything. */
   paused(): boolean;
+  /** Run before the frame's jobs read anything (an editor's click read
+   *  into its state, so every job measures the caret it will have). */
+  prologue?(): void;
   /** Runs `write` as one held change of the page. */
   held(write: () => void): void;
   /** The frame begun: runs `pass` (the jobs), or a change of its own
@@ -101,6 +104,7 @@ export class FrameLoop {
   private run(): void {
     if (this.running) return;
     if (!this.asked.size || frameClock.moving() || this.host.paused()) return;
+    this.host.prologue?.();
     const jobs = [...this.asked];
     this.asked.clear();
     const writes: (() => void)[] = [];

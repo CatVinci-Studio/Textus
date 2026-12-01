@@ -154,7 +154,9 @@ export function startLivePinch(
         drop(column, was);
         land();
       };
-      if (now) {
+      // A hidden window draws no next frame: landed at once, so the zoom's
+      // readers (persistence, the caret, plugin frames) aren't kept quiet.
+      if (now || document.hidden) {
         endHold();
         owner.change("zoom", mutate, anchor);
         quiet();

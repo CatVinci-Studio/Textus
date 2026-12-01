@@ -17,6 +17,7 @@ interface Window {
   __watch: boolean;
   __copies: string[];
   __read: number;
+  __typed: Element;
   __done: Promise<number>;
   __hold: boolean;
   __reject: unknown;

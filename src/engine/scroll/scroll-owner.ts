@@ -5,6 +5,7 @@ import { glide, stopGlide } from "./scroll-glide";
 import type { DurationToken } from "../motion/motion";
 import { alignedTarget, type Align, type Box } from "./scroll-align";
 import { FrameLoop, type FrameJob } from "./frame-loop";
+import { revealsFocus } from "./focus-spot";
 import {
   forgetOwner,
   ownerOf,
@@ -12,6 +13,9 @@ import {
   watchSize,
   type Watched,
 } from "./owners";
+import { ScrollRest } from "./scroll-rest";
+import { createSubscribers } from "../../utils/store";
+import { jobOf } from "./owner-changes";
 
 export type { Align, FrameJob, Watched };
 export { ownerOf, watchSize };
@@ -37,14 +41,13 @@ export { ownerOf, watchSize };
  * (the reading place, a split view's other pane) can tell them apart.
  */
 
-export type ChangeReason =
-  "zoom" | "width" | "margin" | "draw" | "media" | "mode" | "show";
+export type ChangeReason = "zoom" | "margin" | "draw" | "show";
 
 /** Changes that come of the page's own drawing (a diagram or formula
  *  rendered, blocks drawn as they come near): in a session (`begin`) they
  *  wait for its end in the frame loop - a live pinch lays out the blocks
  *  it was given, by their places among the editor's children. */
-const WAITS_FOR_SESSION: ReadonlySet<ChangeReason> = new Set(["draw", "media"]);
+const WAITS_FOR_SESSION: ReadonlySet<ChangeReason> = new Set(["draw"]);
 
 /** How a session lands (`begin`'s end): `mutate` (the zoom set, the
  *  pinch's rule taken off) run in the page's next frame, with `anchor`
@@ -66,7 +69,8 @@ export interface OwnedScroller {
   /** The editor in it scrolls itself as it takes the focus, and only as
    *  asked (CodeMirror): a guard has nothing to take back. */
   ownFocus?: boolean;
-  /** Pulled past an end (an elastic stretch drawn by the page). */
+  /** Pulled past an end (an elastic stretch drawn by the page); its end
+   *  is told with `stretchEnded`. */
   stretched?: () => boolean;
 }
 
@@ -86,6 +90,8 @@ export class ScrollOwner {
   private sessions = 0;
   private guardTop: number | null = null;
   private guardInput = 0;
+  /** The guard takes back every scroll, not just a reveal of the focus. */
+  private guardAll = false;
   /** Sessions ended with a landing, waiting for the frame. */
   private readonly landings: Landing[] = [];
   /** The page's one frame of drawing by what is on screen. */
@@ -94,7 +100,11 @@ export class ScrollOwner {
       this.sessions > 0 || !!this.shape.stretched?.() || this.stretched(),
     held: (write) => this.change("draw", write),
     frame: (pass) => this.framed(pass),
+    prologue: () => this.prologues.publish(),
   });
+  /** What runs before each frame's jobs read (beforeEachFrame). */
+  private readonly prologues = createSubscribers();
+  private readonly rest = new ScrollRest((job) => this.loop.ask(job));
 
   constructor(scroller: HTMLElement, shape: OwnedScroller) {
     this.scroller = scroller;
@@ -103,6 +113,7 @@ export class ScrollOwner {
   }
 
   stop(): void {
+    this.rest.stop();
     this.scope.dispose();
     this.scroller.removeEventListener("scroll", this.scrolled);
     this.loop.stop();
@@ -169,15 +180,25 @@ export class ScrollOwner {
     this.loop.ask(job);
   }
 
+  /** `before` run at the start of each of the page's frames of drawing,
+   *  before any job reads: what the jobs rely on being current (an
+   *  editor's selection read from the DOM). Returns the stop. */
+  beforeEachFrame(before: () => void): () => void {
+    return this.prologues.subscribe(before);
+  }
+
   private scrolled = () => {
-    // A stretch springing back, heard as it ends: what waited draws.
-    this.loop.resume();
+    this.rest.moved();
     if (this.depth) return;
     if (this.own !== null && this.scroller.scrollTop === this.own) return;
     // The engine's own scroll while guarded (a focus revealing the caret):
     // taken back until the reader does something.
     if (this.guardTop !== null) {
-      if (userInputs() === this.guardInput) {
+      // A reveal of the focus, with no input of the reader's since.
+      if (
+        userInputs() === this.guardInput &&
+        (this.guardAll || revealsFocus(this.scroller, this.guardTop))
+      ) {
         this.write(this.guardTop);
         this.take();
         return;
@@ -187,6 +208,24 @@ export class ScrollOwner {
     this.own = null;
     this.take();
   };
+
+  /** Whether the page moved within the last little while (ScrollRest). */
+  moving(): boolean {
+    return this.rest.moving();
+  }
+
+  /** `job` run in the page's frame once it rests: the one rest signal for
+   *  what lets go of what is drawn far away. */
+  atRest(job: FrameJob): void {
+    this.rest.atRest(job);
+  }
+
+  /** A stretch past an end sprang back (elastic-overscroll.ts): what waited
+   *  for it draws, and the page rests from now. */
+  stretchEnded(): void {
+    this.rest.moved();
+    this.loop.resume();
+  }
 
   /** Writes `top` (whole pixels, within the scroll range); the only
    *  assignment to a document scroller's position. */
@@ -199,6 +238,9 @@ export class ScrollOwner {
     this.own = s.scrollTop;
     // A guard keeps the page where the owner last put it.
     if (this.guardTop !== null) this.guardTop = this.own;
+    // Moved on purpose: what is read from here is held from here, frame by
+    // frame of a glide, so a size change meanwhile holds this place.
+    if (why !== "hold") this.take();
   }
 
   /** Puts `held` back at its line, in one write. */
@@ -228,7 +270,7 @@ export class ScrollOwner {
    */
   change(reason: ChangeReason, mutate: () => void, anchor?: Anchor): void {
     if (this.sessions && WAITS_FOR_SESSION.has(reason)) {
-      this.loop.ask(() => mutate);
+      this.loop.ask(jobOf(mutate));
       return;
     }
     if (this.depth) {
@@ -318,28 +360,31 @@ export class ScrollOwner {
     this.settle(anchor, false);
   }
 
-  /** Keeps the page still while `el` changes size (see `watchSize`). */
-  watch(el: Element, how: Watched = {}): () => void {
-    return watchSize(el, how);
-  }
-
   /** One round of size changes in this scroller: whatever derives from
    *  the sizes first, then the page held once. */
   heard(told: ReadonlyMap<Watched, ResizeObserverEntry>): void {
     let hold = false;
     let rewrap = false;
+    let byHand = false;
     this.depth++;
     try {
       for (const [how, entry] of told) {
         how.resized?.(entry);
-        if (how.byHand?.()) continue;
+        if (how.holds === false) continue;
+        if (how.byHand?.()) {
+          byHand = true;
+          continue;
+        }
         hold = true;
         rewrap ||= !!how.rewraps;
       }
     } finally {
       this.depth--;
     }
-    if (hold && !this.depth) this.settle(this.held, rewrap);
+    if (this.depth) return;
+    if (hold) this.settle(this.held, rewrap);
+    // The page moves with a hand resizing: what is read is where it went.
+    if (byHand) this.take();
   }
 
   /** Scrolls to `top`, at once or in one eased glide of `glideFor`;
@@ -350,19 +395,13 @@ export class ScrollOwner {
     glideFor?: DurationToken,
     why: WriteReason = "move",
   ): void {
-    this.guardTop = null;
+    // A guard set just before (the keys taken, then a jump) stays: write
+    // moves it to where this lands.
     if (glideFor)
-      glide(
-        this.scroller,
-        top,
-        (to) => this.write(to, why),
-        this.after,
-        glideFor,
-      );
+      glide(this.scroller, top, (to) => this.write(to, why), glideFor);
     else {
       stopGlide(this.scroller);
       this.write(typeof top === "number" ? top : top(), why);
-      this.take();
     }
   }
 
@@ -399,15 +438,17 @@ export class ScrollOwner {
     if (target) this.moveTo(target, opts.glide);
   }
 
-  private after = () => this.take();
-
   /** Runs `focus` with the page where the reader has it: a scroll the
    *  engine makes for it (WebKit revealing an editor's selection as it
    *  takes the focus, now or a frame on) is taken back until the reader's
-   *  next input. `top`: where the reader had it, if not where it is. */
-  guard(focus: () => void, top = this.scroller.scrollTop): void {
+   *  next input. `top`: where the reader had it, if not where it is.
+   *  `all`: every scroll until then is the engine's (a window coming back,
+   *  whose web view restores and reveals as it likes), not only one that
+   *  brings the focus into sight. */
+  guard(focus: () => void, top = this.scroller.scrollTop, all = false): void {
     focus();
     if (this.shape.ownFocus) return;
+    this.guardAll = all;
     this.guardTop = top;
     this.guardInput = userInputs();
     if (this.scroller.scrollTop !== top) this.write(top);
@@ -427,46 +468,4 @@ export function ownScroller(
     owner.stop();
     forgetOwner(scroller, owner);
   };
-}
-
-/** One change for several scrollers (panes zoomed together): each holds
- *  its own anchor (`anchors`, else its reading one), `mutate` runs once,
- *  then all are read and written. */
-export function changeAll(
-  holders: readonly ScrollOwner[],
-  reason: ChangeReason,
-  mutate: () => void,
-  anchors: ReadonlyMap<ScrollOwner, Anchor> = new Map(),
-): void {
-  const [first, ...rest] = holders;
-  if (!first) {
-    mutate();
-    return;
-  }
-  // Nested: each takes its anchor before the next one's change starts.
-  const run = rest.reduceRight<() => void>(
-    (inner, owner) => () => owner.change(reason, inner, anchors.get(owner)),
-    mutate,
-  );
-  first.change(reason, run, anchors.get(first));
-}
-
-const asJob = new WeakMap<() => void, FrameJob>();
-
-/** Runs `mutate` (views drawn, let go, made anew) in the page's next
- *  frame (frame-loop.ts), with the frame's other drawing, the page around
- *  `el` held still by its owner; at once outside one. The same `mutate`
- *  asked for again before then runs once. */
-export function drawInFrame(
-  el: Element | null | undefined,
-  mutate: () => void,
-): void {
-  const owner = ownerOf(el);
-  if (!owner) {
-    mutate();
-    return;
-  }
-  let job = asJob.get(mutate);
-  if (!job) asJob.set(mutate, (job = () => mutate));
-  owner.ask(job);
 }
