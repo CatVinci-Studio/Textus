@@ -13,6 +13,7 @@ import {
   type FindState,
 } from "./find-query";
 import { textWithPositions } from "../text-positions";
+import { tellFind } from "./find-follow";
 
 interface FindReplaceState extends FindState {
   /** Every match drawn alike, kept through edits: rebuilt whole, a long
@@ -202,6 +203,17 @@ export function findReplace(): Plugin<FindReplaceState> {
         return findReplaceKey.getState(state)?.decorations;
       },
     },
+    view: () => ({
+      update(view, before) {
+        const find = findReplaceKey.getState(view.state);
+        if (
+          find &&
+          view.state.doc !== before.doc &&
+          find !== findReplaceKey.getState(before)
+        )
+          tellFind(view, find);
+      },
+    }),
   });
 }
 

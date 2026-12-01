@@ -17,6 +17,7 @@ import {
   type FindState,
 } from "./find-query";
 import type { FindBackend } from "./find-backend";
+import { followFind, tellFind } from "./find-follow";
 
 const findStep = StateEffect.define<FindMeta>();
 
@@ -166,8 +167,20 @@ const findField = StateField.define<SourceFind>({
   provide: (field) => EditorView.decorations.from(field, (find) => find.shown),
 });
 
-/** What a source editor needs for the find bar. */
-export const sourceFind: Extension = findField;
+/** What a source editor needs for the find bar: its search, and the bar
+ *  told when an edit changes it. */
+export const sourceFind: Extension = [
+  findField,
+  EditorView.updateListener.of((update) => {
+    const find = update.state.field(findField, false);
+    if (
+      find &&
+      update.docChanged &&
+      find !== update.startState.field(findField, false)
+    )
+      tellFind(update.view, find);
+  }),
+];
 
 /** The find bar on a document's source; `viewOf` gives its view once
  *  made (null before, and nothing is done then). */
@@ -222,5 +235,6 @@ export function cmFind(viewOf: () => EditorView | null): FindBackend {
       ),
     focus: () => on((view) => view.focus()),
     contains: (el) => !!viewOf()?.dom.contains(el),
+    follow: (listener) => followFind(viewOf, listener),
   };
 }

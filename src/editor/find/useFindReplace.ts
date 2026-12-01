@@ -167,6 +167,19 @@ function useSearching(
   return { status, setStatus, stepped, step, next, prev };
 }
 
+/** An edit (typing, an undo, a Replace All) moves, adds and removes
+ *  matches: while the bar is open, its count and buttons follow it. */
+function useFollowedStatus(
+  editor: FindBackend,
+  open: boolean,
+  setStatus: (status: FindReplaceStatus) => void,
+) {
+  useEffect(() => {
+    if (!open) return;
+    return editor.follow((find) => setStatus(statusOf(find)));
+  }, [open, editor, setStatus]);
+}
+
 /** Replace and Replace All. */
 function useReplacing(
   editor: FindBackend,
@@ -287,6 +300,7 @@ export function useFindReplace(editor: FindBackend, keptBy?: KeptBy) {
     ...bar,
     ready: keptBy?.ready ?? true,
   });
+  useFollowedStatus(editor, bar.open, search.setStatus);
   const { replaceOne, replaceAll } = useReplacing(
     editor,
     bar.useRegex,

@@ -5,6 +5,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { findReplaceKey } from "./find-replace-plugin";
 import { NO_FIND, type FindState } from "./find-query";
 import { replaceEachTr } from "./replace-each";
+import { followFind } from "./find-follow";
 import type { FindBackend } from "./find-backend";
 import type { EditorRunner } from "../useEditorRunner";
 import { duration, glideScroll } from "../../engine/motion/motion";
@@ -79,5 +80,7 @@ function makePmFind(run: EditorRunner): FindBackend {
       }),
     focus: () => withView((view) => view.focus()),
     contains: (el) => withView((view) => view.dom.contains(el)) ?? false,
+    follow: (listener) =>
+      followFind(() => withView((view) => view) ?? null, listener),
   };
 }

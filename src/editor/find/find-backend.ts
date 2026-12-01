@@ -21,4 +21,7 @@ export interface FindBackend {
   focus(): void;
   /** Whether `el` is in this editor's text. */
   contains(el: Element): boolean;
+  /** `listener` hears the search after each edit that changed it, until
+   *  the returned function is called. */
+  follow(listener: (find: FindState) => void): () => void;
 }
