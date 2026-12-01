@@ -1,5 +1,6 @@
 import { basename, parentDir } from "../utils/path";
-import { fileExists, tabIsDirty, type DocTab } from "../document/doc-tabs";
+import { tabIsDirty, type DocTab } from "../document/doc-tabs";
+import { fileExists } from "../document/tab-disk";
 import { isError } from "../utils/error-text";
 import {
   freeFilePath,

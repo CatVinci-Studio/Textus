@@ -83,7 +83,7 @@ export function FileTree({
   const { t, setSettings } = useSettings();
   const { treeRef, onTreeKey, selection, picking, onRowPick } =
     useTreeSelection(root, activePath);
-  const view = useTreeView(folder ?? root, root, treeRef);
+  const view = useTreeView(root, treeRef);
   const { generation, setGeneration } = view;
   const { sort, setSort, scope, setScope, versions, reload } = view;
   const { showHidden } = view;

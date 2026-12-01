@@ -9,25 +9,32 @@ import type { IndexedFile } from "../platform/ipc";
 import { linkToTarget, pathIndex, type LinkStyle } from "./link-resolve";
 import { linkStyleAt } from "./link-style";
 import { windowFolder } from "../platform/window-folder";
+import { entriesChangedUnder, onDiskChanged } from "../platform/disk-changes";
 
 /**
  * `[[` lists the folder's notes - the core's fallback, gone as soon as a
  * plugin (Two-way Links) completes `[[` itself.
  */
 
-/** An index older than this is read again on the next `[[`. */
-const FRESH_MS = 10_000;
-
 interface Notes {
   /** Root, the document and its link style: what the links depend on. */
   key: string;
-  at: number;
+  root: string;
   /** Without and with the "]]" already after the caret replaced. */
   lists: Promise<[PanelItem[], PanelItem[]]>;
 }
 
 let notes: Notes | null = null;
 onMemoryIdle(() => (notes = null));
+let hearing = false;
+/** Read again on the next `[[` once a note under the folder came or went. */
+function hear(): void {
+  if (hearing) return;
+  hearing = true;
+  onDiskChanged((changed) => {
+    if (notes && entriesChangedUnder(changed, notes.root)) notes = null;
+  });
+}
 
 /** Each note, linked from `from` (an unsaved document: the folder's top)
  *  as `metadata.linkTo` writes a wiki link there. */
@@ -64,7 +71,7 @@ function load(folder: string, from: string, key: string): Notes {
       ];
     },
   );
-  return { key, at: Date.now(), lists };
+  return { key, root: folder, lists };
 }
 
 export function registerNoteCompletion(title: () => string): () => void {
@@ -81,8 +88,8 @@ export function registerNoteCompletion(title: () => string): () => void {
       if (!root) return null;
       const from = path ?? `${root.replace(/[\\/]+$/, "")}/Untitled.md`;
       const key = `${root}\n${from}`;
-      if (!notes || notes.key !== key || Date.now() - notes.at > FRESH_MS)
-        notes = load(root, from, key);
+      hear();
+      if (!notes || notes.key !== key) notes = load(root, from, key);
       const paired = after.startsWith("]]");
       return notes.lists.then(
         (lists) => ({ items: lists[paired ? 1 : 0], complete: true }),

@@ -12,6 +12,7 @@ mod cache;
 mod lookup;
 pub(crate) use cache::cached_index;
 use cache::index_cut;
+pub(crate) use cache::{forget_all as forget_all_indexes, forget_under as forget_index_under};
 #[cfg(test)]
 use cache::{touch_cached, CachedIndex};
 use lookup::VaultIndex;
@@ -290,15 +291,15 @@ fn pick_from_index<'a>(
 }
 
 /// The file of `kind` that `link` names for the document, if it is inside the
-/// vault. `index` is asked again, fresh, when the first answer misses. A
-/// link from `/` is read from the project's root (`link_root`).
+/// vault, looked up in `index` (kept until the disk hub says an entry
+/// changed). A link from `/` is read from the project's root (`link_root`).
 fn resolve_with(
     doc_path: &Path,
     folder: Option<&Path>,
     link: &str,
     kind: LinkKind,
     wiki: bool,
-    index: &mut dyn FnMut(&Path, bool) -> Arc<VaultIndex>,
+    index: &mut dyn FnMut(&Path) -> Arc<VaultIndex>,
 ) -> Option<PathBuf> {
     let link = link.trim();
     if link.is_empty() || (Path::new(link).is_absolute() && !link.starts_with('/')) {
@@ -327,13 +328,9 @@ fn resolve_with(
         .ok()?
         .to_string_lossy()
         .replace('\\', "/");
-    for fresh in [false, true] {
-        let files = index(&root, fresh);
-        if let Some(rel) = pick_from_index(&files, link, wiki, &from, kind) {
-            return join_within(&root, &root, rel).and_then(inside);
-        }
-    }
-    None
+    let files = index(&root);
+    let rel = pick_from_index(&files, link, wiki, &from, kind)?;
+    join_within(&root, &root, rel).and_then(inside)
 }
 
 /// Where an Obsidian image embed's file is, as an absolute path for the asset

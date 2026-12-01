@@ -15,7 +15,7 @@ Every tab is a `DocTab` (`src/document/doc-tabs.ts`), held by
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `path`                                  | The file, or `null` for an untitled draft.                                                                  |
 | `content`, `savedContent`               | What the editor holds, and what is on disk. A tab is dirty while they differ (`tabIsDirty`).                |
-| `diskMtime`                             | The file's modification time at the last read or write; a different one on disk is an outside change.       |
+| `disk`                                  | The file's version and line endings as last read or written (`document/tab-disk.ts`); `null` for a draft.   |
 | `sourceMode`, `splitView`               | **View › Mode**: rich, source, or source with a preview beside it (`src/editor/modes/view-mode.ts`).        |
 | `reloadKey`                             | Raised to remount the editor on new text (a reload, a file replacing a draft).                              |
 | `preview`                               | Opened by a single click, to look. Its title is in italics; it is kept once written in or double-clicked.   |
@@ -83,14 +83,20 @@ when the document reached disk.
 - **Save** on a tab with a path writes it; on an untitled one it is Save
   As. Saves of one tab run one at a time, so a second never mistakes the
   first's write for an outside change.
-- **Before writing**, the file's modification time is read again. If it
-  changed or the file is gone, the user is asked whether to overwrite (or
-  recreate) it; a no leaves the tab dirty.
+- **The write is guarded by the tab's version** (`write_document`,
+  `src-tauri/src/disk/`): the backend writes the new text beside the file,
+  then, right before renaming it into place, compares the file's version
+  with the tab's. Changed by another app or gone, nothing is written and
+  the user is asked whether to overwrite (or recreate) it; a no leaves the
+  tab dirty. A file the app itself moved meanwhile (the tree, a plugin) is
+  written at its new place, the tab following. The tab takes the version
+  the write returns, so a save right behind it never sees its own write.
 - **Plugins' `onWillSave`** may change the text first; the change goes
   into the editor as one undo step, so what is saved is what shows. After
   the write, plugins hear `didSave`.
-- **The write** keeps the file's line endings and byte-order mark
-  (`writeDocFile`, `document/file-format.ts`) and goes through Rust's
+- **The write** keeps the file's line endings and byte-order mark, kept
+  on the tab since it was read (`document/tab-disk.ts`,
+  `document/file-format.ts`; nothing is read to save) and goes through Rust's
   write-then-rename, which keeps the replaced file's tags, extended
   attributes, ACL and creation date (`atomic/keep_meta.rs`). Android's
   picked files are written over in place, cut after, and read back. A tracked document's file gets its original, the
@@ -138,13 +144,21 @@ launch.
 
 ## Changes made outside Textus
 
-`src/document/useExternalChangeReload.ts` compares each tab's `diskMtime`
-with the file: when the window gains focus, when something in the window
-wrote a file, and every 1.5 seconds for the documents on screen while the
-window shows.
+The backend's disk hub (`src-tauri/src/disk/hub.rs`) owns what the app
+follows on disk: each window says, in one call holding the whole set, which
+folders its tree shows open and which files its tabs hold
+(`src/platform/disk-changes.ts`), and every window hears `disk-changed`:
+the folders whose entries changed and each changed file with its new
+version, and the window whose write it was. The system's watcher reports
+what it can; where it can't (another machine's change on a network drive,
+a phone) the hub looks itself, as often as the looks' own cost allows; the
+app's own writes, moves and trashes are told where they happen, and their
+watcher echo, finding the file as the app left it, says nothing. The
+window keeps no timer. `src/document/useExternalChangeReload.ts` compares
+a changed file's version with its tab's:
 
 - A clean tab whose file changed reloads (its `reloadKey` moves); a file
-  touched but not changed (iCloud re-stamps files) only updates the time.
+  touched but not changed (iCloud re-stamps files) only updates the version.
 - A dirty tab is left alone: the next save asks before overwriting.
 - A deleted file leaves the tab as it is; saving asks before recreating it.
 

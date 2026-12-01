@@ -20,10 +20,6 @@ vi.mock("../engine/controls/app-dialog", () => ({
   showMessage: vi.fn(),
 }));
 vi.mock("../registry/open-documents", () => ({ unsavedDocumentAt: vi.fn() }));
-vi.mock("../utils/events", () => ({
-  FILE_WRITTEN_EVENT: "file-written",
-  sendAppEvent: vi.fn(),
-}));
 
 const t = resolveStrings("en");
 // After /w/plan.md became /w/archive/plan.md; CRLF and a BOM must survive.

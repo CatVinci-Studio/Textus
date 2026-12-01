@@ -3,6 +3,7 @@
  * browser. Commands resolve to null; `window.__devEmitTauriEvent(name,
  * payload)` fires tracked listeners.
  */
+import { documentCommand } from "./shim-documents";
 import { agentShim } from "./agent-shim";
 import { manifestAsRead } from "../plugins/store/manifest-as-read";
 import { fill } from "../i18n/fill";
@@ -745,6 +746,15 @@ export function installDevTauriShim(): void {
     switch (cmd) {
       case "read_text_file":
         return path in files ? Promise.resolve(files[path]) : null;
+      // As base64, a text file's bytes (UTF-8).
+      case "read_binary_file_base64":
+        return path in files
+          ? Promise.resolve(
+              btoa(
+                String.fromCharCode(...new TextEncoder().encode(files[path])),
+              ),
+            )
+          : null;
       // A save into the folder lands in it, so a test reads it back there.
       // Each write moves the file's time on, as a disk's does, so an open
       // tab of it sees the change.
@@ -1605,6 +1615,17 @@ export function installDevTauriShim(): void {
       args?: { event?: string; handler?: number; target?: { kind?: string } },
     ) => {
       log(cmd);
+      const self = (
+        w.__TAURI_INTERNALS__ as {
+          invoke: (cmd: string, args: unknown) => unknown;
+        }
+      ).invoke;
+      const document = documentCommand(
+        cmd,
+        args as Record<string, unknown> | undefined,
+        self,
+      );
+      if (document) return document;
       // Several folders at once: each listed as `list_dir` lists it, its
       // answer sent through the command's Channel.
       if (cmd === "list_dirs") {

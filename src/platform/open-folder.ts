@@ -1,5 +1,6 @@
 import { createSubscribers } from "../utils/store";
 import { isProviderUrl } from "./far-files";
+import { followOpenFolder } from "./disk-changes";
 
 /**
  * The folder open in this window's sidebar, as useOpenFolder sets it. An
@@ -14,6 +15,7 @@ const changed = createSubscribers();
 export function setOpenFolder(path: string | null): void {
   if (path === open) return;
   open = path;
+  followOpenFolder(openFolderOnDisk());
   changed.publish();
 }
 

@@ -66,13 +66,17 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         save_file_dialog,
         list_dir,
         list_dirs,
-        crate::network_fs::on_network_drive,
         commands::folder::index_folder,
         commands::folder::search_folder_text,
         commands::folder::folder_documents,
         read_text_file,
         commands::word_import::open_word_document,
         file_mtime_ms,
+        crate::disk::read_document,
+        crate::disk::write_document,
+        crate::disk::disk_state,
+        crate::disk::hub::disk_follow,
+        crate::disk::hub::disk_look_again,
         commands::picture_size::picture_size,
         read_binary_file_base64,
         write_text_file,
@@ -229,7 +233,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::tree_ops::tree_trash_entries,
         commands::tree_ops::tree_put_back,
         #[cfg(desktop)]
-        commands::fs::watch::tree_watch,
         #[cfg(desktop)]
         commands::recents::add_recent_folder,
         #[cfg(desktop)]

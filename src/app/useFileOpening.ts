@@ -1,9 +1,9 @@
+import { readDocument as readDiskDocument } from "../document/tab-disk";
 import { fill } from "../i18n/fill";
 import { wasClosed } from "./close-flow";
 import { useCallback, useRef } from "react";
 import {
   makeBlankTab,
-  readDocFromDisk,
   tabIsUntouchedDraft,
   windowIsUntouched,
   type DocTab,
@@ -68,16 +68,16 @@ export interface OpenOptions {
 function openingJump(
   open: OpenOptions,
   path: string,
-  diskMtime: number | null,
+  version: string | null,
   restoreCarets: boolean,
 ): TabJump | null {
   if (open.place)
     return { kind: "place", place: open.place, found: open.found };
   if (open.anchor) return { kind: "heading", anchor: open.anchor };
   const at =
-    open.restoreCaret && restoreCarets ? lastCaret(path, diskMtime) : null;
+    open.restoreCaret && restoreCarets ? lastCaret(path, version) : null;
   // Where it was read, if kept, decides the page; the caret only goes back.
-  return at && { kind: "caret", at, stay: !!lastScroll(path, diskMtime) };
+  return at && { kind: "caret", at, stay: !!lastScroll(path, version) };
 }
 
 /** Tabs made for a path, until they are among the window's tabs: an open
@@ -177,15 +177,15 @@ export function useFileOpening(opts: {
           return null;
         }
       }
-      let disk: { content: string; diskMtime: number | null };
+      let read: Awaited<ReturnType<typeof readDiskDocument>>;
       try {
-        disk = await readDocFromDisk(path);
+        read = await readDiskDocument(path);
       } catch (err) {
         // Not text. A folder is the caller's to open.
         if (asDocument || (await isFolder(path))) throw err;
         return openUnreadable(path, err, { reopening, place, t });
       }
-      const { content, diskMtime } = disk;
+      const { content, disk } = read;
       if (!asDocument && isBinaryContent(content))
         return openUnreadable(path, new Error("not text"), {
           reopening,
@@ -223,7 +223,7 @@ export function useFileOpening(opts: {
         path,
         content,
         savedContent: content,
-        diskMtime,
+        disk,
         importedFrom: undefined,
         view: undefined,
         // Text that isn't Markdown (YAML, a web page) shows as plain text,
@@ -313,7 +313,8 @@ export function useFileOpening(opts: {
         ...(open.preview ? { preview: true } : {}),
       };
       const jump =
-        newTab.path && openingJump(open, path, newTab.diskMtime, restoreCarets);
+        newTab.path &&
+        openingJump(open, path, newTab.disk?.version ?? null, restoreCarets);
       if (jump) setTabJump(newTab.id, jump);
       opened.current.set(path, { id: newTab.id, at: Date.now() });
       setTabs((prev) => [...prev, newTab]);
@@ -351,7 +352,7 @@ export function useFileOpening(opts: {
           openingJump(
             { restoreCaret: true },
             paths[i],
-            tab.diskMtime,
+            tab.disk?.version ?? null,
             restoreCarets,
           );
         if (jump) setTabJump(tab.id, jump);
@@ -375,7 +376,7 @@ export function useFileOpening(opts: {
       // Taken by the editor the new reloadKey mounts.
       const jump =
         doc.path &&
-        openingJump(open, path, doc.diskMtime ?? null, restoreCarets);
+        openingJump(open, path, doc.disk?.version ?? null, restoreCarets);
       if (jump) setTabJump(tabId, jump);
       const reloadKey =
         (tabsRef.current.find((tb) => tb.id === tabId)?.reloadKey ?? 0) + 1;

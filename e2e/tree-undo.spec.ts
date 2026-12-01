@@ -139,7 +139,13 @@ test("rows picked or being renamed let go once another app removes them", async 
       .__devFs;
     for (const f of ["/proj/a.md", "/proj/b.md", "/proj/c.md"]) delete fs[f];
   });
-  await emit(page, "tree-dirs-changed", { dirs: ["/proj"], all: false });
+  await emit(page, "disk-changed", {
+    dirs: ["/proj"],
+    files: [],
+    trees: [],
+    all: false,
+    origin: null,
+  });
   await expect(page.locator(".file-tree-picking")).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "New name" })).toHaveCount(0);
 });

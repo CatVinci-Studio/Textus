@@ -1,11 +1,7 @@
 import { fs } from "../platform/ipc";
 import { isError } from "../utils/error-text";
 import type { CopyNaming } from "../platform/bindings/files";
-import {
-  announceFileCreated,
-  FILE_WRITTEN_EVENT,
-  sendAppEvent,
-} from "../utils/events";
+import { announceFileCreated } from "../utils/events";
 import { farEntries } from "../platform/far-files";
 import { unsavedAtOrUnder } from "../registry/open-documents";
 import type { TextEdit } from "./move-links";
@@ -59,7 +55,7 @@ type UndoOutcome =
   | { done: false; reason: UndoRefusal; paths: string[] };
 
 /** What a stamp reads from the disk. */
-export type StampFiles = Pick<typeof fs, "fileMtimeMs" | "listDir">;
+export type StampFiles = Pick<typeof fs, "diskState" | "listDir">;
 
 /** What undoing reaches: the disk, the Trash, the open tabs. */
 interface UndoContext {
@@ -88,8 +84,9 @@ export async function stampOf(
   files: StampFiles = fs,
 ): Promise<string | null> {
   if (!isDir) {
-    const ms = await files.fileMtimeMs(path);
-    return ms === null ? null : `${ms}`;
+    // Its version: the same file, unwritten since.
+    const state = await files.diskState(path);
+    return state.kind === "present" ? state.version : null;
   }
   const lines: string[] = [];
   const walk = async (dir: string, rel: string) => {
@@ -110,7 +107,7 @@ export async function stampOf(
 
 /** Whether something is at `path`. */
 export const exists = async (path: string, files: StampFiles = fs) =>
-  (await files.fileMtimeMs(path).catch(() => null)) !== null;
+  (await files.diskState(path).catch(() => null))?.kind === "present";
 
 /** What sending paths to the Trash did: where the Trash keeps each that
  *  went (null when it doesn't say), and why the next one didn't go. */
@@ -194,8 +191,7 @@ export async function copyIn(
 ): Promise<{ copy: string; made: MadeEntry | null }> {
   const copy = await fs.copyEntry(path, into, naming);
   reload(into);
-  if (isDir) sendAppEvent(FILE_WRITTEN_EVENT, copy);
-  else announceFileCreated(copy);
+  if (!isDir) announceFileCreated(copy);
   const stamp = await stampOf(copy, isDir).catch(() => null);
   return { copy, made: stamp === null ? null : { path: copy, isDir, stamp } };
 }

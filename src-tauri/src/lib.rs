@@ -10,6 +10,7 @@ mod background;
 #[cfg(desktop)]
 pub mod cli;
 mod dialogs;
+mod disk;
 mod errors;
 mod excerpt;
 // Checks src/platform/bindings/; desktop builds hold every command it lists.
@@ -103,7 +104,6 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         .manage(mcp::McpHub::default())
         .manage(agents::Agents::default())
         .manage(cli::app::CliBridge::default())
-        .manage(commands::fs::watch::TreeWatches::default())
         .plugin(tauri_plugin_deep_link::init())
         .on_window_event(|window, event| {
             let app = window.app_handle();
@@ -138,8 +138,7 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
                 agents::stop_for_window(app, window.label());
                 #[cfg(desktop)]
                 cli::app::window_gone(app, window.label());
-                #[cfg(desktop)]
-                commands::fs::watch::window_gone(app, window.label());
+                disk::hub::window_gone(app, window.label());
                 #[cfg(desktop)]
                 launch::window_gone(window.label());
                 // File > Quit closes every window so dirty editors can cancel; macOS would
@@ -270,6 +269,7 @@ pub fn run() {
         .manage(plugins::uri::PendingUris::default())
         .manage(plugins::ai_tools::PluginAiTools::default())
         .manage(plugins::metadata::MetadataIndex::default())
+        .manage(disk::hub::Hub::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingOpenPaths(Mutex::new(Vec::new())));
@@ -282,6 +282,7 @@ pub fn run() {
         .setup(|app| {
             // Before any window: every window's boot script is made from it.
             settings::init(app.handle());
+            disk::hub::start(app.handle());
             // Where the AI's file changes and revisions are kept, known at once.
             crate::ai::kept_proposals::know_app_data(app.handle());
             if let Some(data) = crate::ai::kept_proposals::app_data_dir() {

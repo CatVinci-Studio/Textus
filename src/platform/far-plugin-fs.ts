@@ -1,7 +1,9 @@
-import { farFiles, farRelative } from "./far-files";
+import { farChanged } from "./disk-changes";
+import { farDocuments, farFiles, farRelative } from "./far-files";
 import { command } from "./ipc-call";
 import { scopedFolder } from "./scoped-folder";
 import type { DocumentMeta_Serialize } from "./bindings/plugin-access";
+import type { DiskState } from "./bindings/files";
 import { basename, contentJoin, isWithin, parentDir } from "../utils/path";
 import { ownError } from "../utils/error-text";
 
@@ -161,12 +163,34 @@ async function metadataAll(root: string, after: number | null) {
     : { generation, whole: true, documents, gone: [] };
 }
 
-/** `run`, which writes here: the folder's documents read again when next
- *  asked. */
-function written<A extends unknown[], T>(
+/** `run`, which writes the file `path` in the folder `root` (its first
+ *  two arguments): the folder's documents read again when next asked, and
+ *  the window told, with where the file now stands, as the backend tells
+ *  of its own. */
+function written<A extends [string, string, ...unknown[]], T>(
   run: (...args: A) => Promise<T>,
 ): (...args: A) => Promise<T> {
-  return (...args) => run(...args).finally(contentFolderChanged);
+  return (...args) =>
+    run(...args).finally(() => {
+      contentFolderChanged();
+      const [root, path] = args;
+      const url = contentPath(root, path);
+      void Promise.resolve()
+        .then(() => farDocuments.state(url))
+        .catch((error: unknown): DiskState => ({
+          kind: "unavailable",
+          error: String(error),
+        }))
+        .then((state) =>
+          farChanged({
+            dirs: [parentDir(url) ?? root],
+            files: [{ path: url, state }],
+            trees: [],
+            all: false,
+            origin: null,
+          }),
+        );
+    });
 }
 
 export const farPluginFs = {

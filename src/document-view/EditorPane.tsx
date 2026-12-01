@@ -93,9 +93,9 @@ function goBackTo(scroller: HTMLElement, root: Element, reading: Reading) {
     );
 }
 
-/** The modified time of tab `tabId`'s file as it was read, or null. */
-const mtimeOf = (tabId: string) =>
-  windowTabs<DocTab>().find((tab) => tab.id === tabId)?.diskMtime ?? null;
+/** The version of tab `tabId`'s file as it was read, or null. */
+const versionOf = (tabId: string) =>
+  windowTabs<DocTab>().find((tab) => tab.id === tabId)?.disk?.version ?? null;
 
 /** The column's type (column-type.ts), sized as the pane mounts: before
  *  its first layout is used and before any place is scrolled back to, or
@@ -139,7 +139,7 @@ function useKeptScroll(
   // Read once, as the pane mounts with its document.
   const [opened] = useState<Reading | null>(() => {
     if (leftBy(tabId, content)) return readingLeft(tabId);
-    const place = filePath ? lastScroll(filePath, mtimeOf(tabId)) : null;
+    const place = filePath ? lastScroll(filePath, versionOf(tabId)) : null;
     return place && { top: 0, width: 0, place };
   });
   // As it is read now, taken while it is shown and laid out: by the time
@@ -249,9 +249,9 @@ function useReadingFollowed(
       if (!root || scroller.clientHeight === 0) return;
       const place = placeIn(scroller, root);
       reading.current = { ...reading.current, place };
-      const mtime = mtimeOf(tabId);
-      if (place && path.current && mtime !== null)
-        rememberScroll(path.current, place, mtime);
+      const version = versionOf(tabId);
+      if (place && path.current && version !== null)
+        rememberScroll(path.current, place, version);
     };
     // Only while it is shown: a hidden one has nothing to say.
     const keep = () => {

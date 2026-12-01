@@ -177,7 +177,7 @@ export function useWindowCloseGuard(
               tab.id,
               tab.path,
               tab.content,
-              tab.diskMtime,
+              tab.disk?.version ?? null,
             ),
           ),
         );

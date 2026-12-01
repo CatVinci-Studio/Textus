@@ -1,6 +1,5 @@
 use super::*;
 use std::fs;
-use std::time::Instant;
 
 /// A throwaway folder under the system temp dir, removed when dropped.
 struct Scratch(PathBuf);
@@ -37,13 +36,13 @@ fn touch(root: &Path, rel: &str) -> PathBuf {
 }
 
 fn resolve(doc: &Path, link: &str) -> Option<PathBuf> {
-    resolve_with(doc, None, link, LinkKind::Image, true, &mut |root, _| {
+    resolve_with(doc, None, link, LinkKind::Image, true, &mut |root| {
         Arc::new(index_vault(root).into())
     })
 }
 
 fn resolve_note(doc: &Path, link: &str) -> Option<PathBuf> {
-    resolve_with(doc, None, link, LinkKind::Note, true, &mut |root, _| {
+    resolve_with(doc, None, link, LinkKind::Note, true, &mut |root| {
         Arc::new(index_vault(root).into())
     })
 }
@@ -120,7 +119,7 @@ fn links_resolve_as_the_shared_case_table_says() {
             &case.note,
             LinkKind::Note,
             case.wiki,
-            &mut |root, _| Arc::new(index_vault(root).into()),
+            &mut |root| Arc::new(index_vault(root).into()),
         );
         let want = case.expect.as_ref().map(|rel| dir.path().join(rel));
         assert_eq!(found, want, "{}", case.name);
@@ -169,14 +168,9 @@ fn a_link_from_slash_is_read_from_the_repository() {
     let image = touch(dir.path(), "assets/logo.png");
     let note = touch(dir.path(), "docs/b.md");
     assert_eq!(resolve(&doc, "/assets/logo.png"), Some(image));
-    let found = resolve_with(
-        &doc,
-        None,
-        "/docs/b",
-        LinkKind::Note,
-        false,
-        &mut |root, _| Arc::new(index_vault(root).into()),
-    );
+    let found = resolve_with(&doc, None, "/docs/b", LinkKind::Note, false, &mut |root| {
+        Arc::new(index_vault(root).into())
+    });
     assert_eq!(found, Some(note));
 }
 
@@ -211,7 +205,7 @@ fn without_dot_obsidian_the_open_folder_holding_the_document_is_the_vault() {
         "Ann",
         LinkKind::Note,
         true,
-        &mut |root, _| Arc::new(index_vault(root).into()),
+        &mut |root| Arc::new(index_vault(root).into()),
     );
     assert_eq!(found, Some(other));
     // A folder the document isn't in is no vault for it.
@@ -350,40 +344,29 @@ fn hidden_folders_and_node_modules_are_not_indexed() {
 }
 
 #[test]
-fn a_new_file_is_found_after_a_miss_rebuilds_the_index() {
-    let dir = tempdir("a_new_file_is_found_after_a_miss_rebuilds_the_index");
+fn a_new_file_is_found_once_the_hub_says_an_entry_came() {
+    let dir = tempdir("a_new_file_is_found_once_the_hub_says_an_entry_came");
     fs::create_dir_all(dir.path().join(".obsidian")).unwrap();
     let doc = touch(dir.path(), "a.md");
-    let stale: Arc<VaultIndex> = Arc::new(Vec::new().into());
-    let mut asked_fresh = false;
+    let find = || {
+        resolve_with(&doc, None, "new.png", LinkKind::Image, true, &mut |r| {
+            cached_index(r)
+        })
+    };
+    assert_eq!(find(), None);
     let image = touch(dir.path(), "late/new.png");
-    let found = resolve_with(
-        &doc,
-        None,
-        "new.png",
-        LinkKind::Image,
-        true,
-        &mut |root, fresh| {
-            if fresh {
-                asked_fresh = true;
-                Arc::new(index_vault(root).into())
-            } else {
-                stale.clone()
-            }
-        },
-    );
-    assert!(asked_fresh);
-    assert_eq!(found, Some(image));
+    // Kept as walked: nothing said a file came.
+    assert_eq!(find(), None);
+    super::cache::forget_under(&image);
+    assert_eq!(find(), Some(image));
 }
 
 #[test]
 fn only_the_most_recently_used_vaults_stay_cached() {
     let entry = |name: &str| CachedIndex {
         root: PathBuf::from(name),
-        built: Instant::now(),
         files: Arc::new(Vec::new().into()),
         cut: false,
-        network: false,
     };
     let mut cache = Vec::new();
     for name in ["a", "b", "c", "d"] {
@@ -424,7 +407,7 @@ fn the_lookups_of_many_embeds_at_once_walk_the_vault_once() {
     let reads = crate::walk::io::counted(dir.path(), || {
         std::thread::scope(|scope| {
             for _ in 0..8 {
-                scope.spawn(|| cached_index(&root, false));
+                scope.spawn(|| cached_index(&root));
             }
         });
     });

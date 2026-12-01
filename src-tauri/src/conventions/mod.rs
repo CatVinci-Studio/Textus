@@ -385,7 +385,7 @@ pub(crate) fn wiki_embed(conventions: &Conventions, doc: &Path, file: &Path) -> 
             // note's spellings.
             let name = file.file_name()?.to_string_lossy().to_lowercase();
             let tail = format!("/{name}");
-            let same = crate::commands::vault::cached_index(root, true)
+            let same = crate::commands::vault::cached_index(root)
                 .iter()
                 .filter(|rel| {
                     let rel = rel.to_lowercase();

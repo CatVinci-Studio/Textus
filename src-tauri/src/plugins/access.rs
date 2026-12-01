@@ -346,7 +346,9 @@ pub async fn plugin_fs_mkdir(
     let path = granted_path(&app, &id, "files.write", &root, &path)?;
     tokio::fs::create_dir_all(&path)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    crate::disk::hub::announce(&[&path], None);
+    Ok(())
 }
 
 /// Whether a `network:` grant covers `host` (and `port`): the host itself,

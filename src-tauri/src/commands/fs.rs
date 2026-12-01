@@ -8,11 +8,8 @@ pub(crate) mod dropped;
 pub(crate) mod listing;
 mod pictures;
 mod secrets;
-pub(crate) mod unreadable;
-#[cfg(desktop)]
-pub(crate) mod watch;
 pub(crate) use pictures::*;
-use secrets::not_a_secret;
+pub(crate) use secrets::not_a_secret;
 
 /// The file types File > Open offers: Markdown first, then text, Word and any
 /// file. None on macOS, where NSOpenPanel has no type menu, so no filter means
@@ -386,6 +383,7 @@ async fn create_new_text(path: &Path, contents: &[u8]) -> Result<(), String> {
         let _ = fs::remove_file(path).await;
         return Err(e.to_string());
     }
+    crate::disk::hub::announce(&[path], None);
     Ok(())
 }
 

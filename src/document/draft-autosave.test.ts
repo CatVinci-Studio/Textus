@@ -15,7 +15,7 @@ const tab: DocTab = {
   path: null,
   content: "draft",
   savedContent: "",
-  diskMtime: null,
+  disk: null,
   sourceMode: false,
   reloadKey: 0,
 };

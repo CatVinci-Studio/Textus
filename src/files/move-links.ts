@@ -5,7 +5,6 @@ import type { Strings } from "../i18n/strings";
 import { unsavedDocumentAt } from "../registry/open-documents";
 import { linkRewrite } from "./link-rewrite-lazy";
 import { showConfirm, showMessage } from "../engine/controls/app-dialog";
-import { FILE_WRITTEN_EVENT, sendAppEvent } from "../utils/events";
 import { basename, isWithin } from "../utils/path";
 
 /** A document's text a link update changed: where it is, and its text
@@ -98,7 +97,6 @@ async function rewrite(
         ? { before, after }
         : null;
     await fs.writeTextFile(path, after);
-    sendAppEvent(FILE_WRITTEN_EVENT, path);
     return { before, after };
   } catch {
     return null;

@@ -20,14 +20,14 @@ export const UNTITLED_IDLE_MS = 30000;
 interface AutosavePause {
   path: string | null;
   savedContent: string;
-  diskMtime: number | null;
+  version: string | null;
 }
 
 function pauseOf(tab: DocTab): AutosavePause {
   return {
     path: tab.path,
     savedContent: tab.savedContent,
-    diskMtime: tab.diskMtime,
+    version: tab.disk?.version ?? null,
   };
 }
 
@@ -36,7 +36,7 @@ function pauseResolved(tab: DocTab, pause: AutosavePause): boolean {
   return (
     tab.path !== pause.path ||
     tab.savedContent !== pause.savedContent ||
-    tab.diskMtime !== pause.diskMtime
+    (tab.disk?.version ?? null) !== pause.version
   );
 }
 

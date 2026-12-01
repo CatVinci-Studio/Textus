@@ -1,4 +1,10 @@
-import type { DirEntryInfo } from "./bindings/files";
+import type {
+  DirEntryInfo,
+  DiskState,
+  DocumentRead,
+  Version,
+  Written,
+} from "./bindings/files";
 import { nativeFiles, isScopedUrl } from "./native-files";
 import { isIOSApp } from "./capabilities";
 import { basename, contentRelative } from "../utils/path";
@@ -72,9 +78,54 @@ export const farFiles = (path: string): FarFiles =>
   providerOf(path) ?? nativeFiles;
 
 /** When a far file last changed, by its provider; null where it isn't
- *  told. A save checks it, so another device's edit isn't written over. */
+ *  told. */
 export const farModifiedMs = (path: string): Promise<number | null> =>
   farFiles(path).modifiedMs?.(path) ?? Promise.resolve(null);
+
+/** A far file's state, its version being the time its provider gives. A
+ *  provider that tells no times has one version for every file: its
+ *  files are never taken as changed by another app. */
+async function farState(path: string): Promise<DiskState> {
+  const files = farFiles(path);
+  if (!files.modifiedMs) return { kind: "present", version: "far" };
+  const ms = await files.modifiedMs(path);
+  return ms === null
+    ? { kind: "gone" }
+    : { kind: "present", version: `far:${ms}` };
+}
+
+/** The backend's document reads and guarded writes (src-tauri/src/disk),
+ *  for a far file. The look and the write are two calls to the provider:
+ *  another device's write between them is not seen. */
+export const farDocuments = {
+  state: farState,
+  read: async (path: string): Promise<DocumentRead> => {
+    const [text, state] = await Promise.all([
+      farFiles(path).readText(path),
+      farState(path),
+    ]);
+    return { text, version: state.kind === "present" ? state.version : "" };
+  },
+  write: async (
+    path: string,
+    text: string,
+    expected: Version | null,
+  ): Promise<Written> => {
+    if (expected !== null) {
+      const now = await farState(path);
+      if (now.kind === "gone") return { kind: "gone" };
+      if (now.kind === "present" && now.version !== expected)
+        return { kind: "changed", version: now.version };
+    }
+    await farFiles(path).writeText(path, text);
+    const after = await farState(path);
+    return {
+      kind: "saved",
+      path,
+      version: after.kind === "present" ? after.version : "",
+    };
+  },
+};
 
 /** Where a folder's entries are made, renamed, moved and deleted here: an
  *  Android pick or a provider's path; null for the backend's (an iOS pick
@@ -94,4 +145,10 @@ export function farRelative(root: string, url: string): string {
   return url.startsWith(`${base}/`)
     ? url.slice(base.length + 1)
     : basename(url);
+}
+
+/** A document saved in a far folder: plugins' view of it read again. */
+export function contentWritten(): void {
+  if (!isIOSApp)
+    void import("./far-plugin-fs").then((m) => m.contentFolderChanged());
 }

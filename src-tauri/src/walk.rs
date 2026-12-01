@@ -116,7 +116,8 @@ pub(crate) fn walk(root: &Path, limits: &Limits, keep: impl Fn(&Path) -> bool + 
 
 mod ignores;
 pub(crate) mod io;
-pub(crate) use ignores::{recheck_above, Found};
+pub(crate) use ignores::Found;
+pub(crate) use ignores::{forget_all as forget_all_rules, forget_at as forget_rules_at};
 
 /// Whether an entry of `dir` is one the walk would skip as ignored: by a
 /// `.gitignore` (or `.ignore`, or Git's excludes) or as one of SKIPPED_DIRS.

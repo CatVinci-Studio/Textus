@@ -9,7 +9,7 @@ import { tabInUse } from "../engine/layout/store";
 /**
  * Where each recently left document was: its caret and the place it was
  * being read at (a block and how far into it, as scrollTop moves with the
- * window's width), keyed by path with the file's mtime - a file changed
+ * window's width), keyed by path with the file's version - a file changed
  * since opens at its top. Off when session restore is off.
  */
 
@@ -35,10 +35,10 @@ const whole = (n: unknown) =>
 
 function isEntry(value: unknown): value is Entry {
   if (typeof value !== "object" || value === null) return false;
-  const { mtime, offset, pos, scroll } = value as Record<string, unknown>;
+  const { version, offset, pos, scroll } = value as Record<string, unknown>;
   const read = scroll as Record<string, unknown> | undefined;
   return (
-    typeof mtime === "number" &&
+    typeof version === "string" &&
     (whole(offset) ||
       whole(pos) ||
       (!!read && whole(read.block) && typeof read.into === "number"))
@@ -84,61 +84,61 @@ function entryOf(path: string): Entry | undefined {
   return local.get(path) ?? validEntries(getUiState("lastCarets")).get(path);
 }
 
-/** `path`, as it was at `mtime`, remembered with `part` over what was
- *  kept of it then (a different mtime keeps nothing). */
-function remember(path: string, mtime: number, part: Partial<Entry>): void {
+/** `path`, as it was at `version`, remembered with `part` over what was
+ *  kept of it then (a different version keeps nothing). */
+function remember(path: string, version: string, part: Partial<Entry>): void {
   const was = entryOf(path);
-  const kept = was && was.mtime === mtime ? was : { mtime };
+  const kept = was && was.version === version ? was : { version };
   local.delete(path);
-  local.set(path, { ...kept, ...part, mtime } as Entry);
+  local.set(path, { ...kept, ...part, version } as Entry);
   unwritten.add(path);
   writeTimer ??= setTimeout(writeCarets, WRITE_DELAY_MS);
 }
 
-/** Remembers that `path`, as it was at `mtime`, was left at `caret`. */
+/** Remembers that `path`, as it was at `version`, was left at `caret`. */
 export function rememberCaret(
   path: string,
   caret: CaretPlace,
-  mtime: number,
+  version: string,
 ): void {
   const part =
     "pos" in caret
       ? { pos: caret.pos, offset: undefined }
       : { offset: caret.offset, pos: undefined };
-  remember(path, mtime, part);
+  remember(path, version, part);
 }
 
-/** Remembers where `path`, as it was at `mtime`, was being read; its top
+/** Remembers where `path`, as it was at `version`, was being read; its top
  *  is no place to remember. */
 export function rememberScroll(
   path: string,
   place: ScrollPlace,
-  mtime: number,
+  version: string,
 ): void {
   if (!keeping) return;
   const top = place.block === 0 && place.into < 1;
-  remember(path, mtime, { scroll: top ? undefined : place });
+  remember(path, version, { scroll: top ? undefined : place });
 }
 
 /** This window wrote `path`, which was at `was`: its places hold for the
  *  file as written, now at `now`. */
 export function placesSaved(
   path: string,
-  was: number | null,
-  now: number | null,
+  was: string | null,
+  now: string | null,
 ): void {
   const entry = entryOf(path);
-  if (!entry || now === null || entry.mtime !== was) return;
-  remember(path, now, { ...entry, mtime: now });
+  if (!entry || now === null || entry.version !== was) return;
+  remember(path, now, { ...entry, version: now });
 }
 
 /** Where `path` was left, if the file is still as it was then. */
 export function lastCaret(
   path: string,
-  mtime: number | null,
+  version: string | null,
 ): CaretPlace | null {
-  const entry = mtime === null ? undefined : entryOf(path);
-  if (!entry || entry.mtime !== mtime) return null;
+  const entry = version === null ? undefined : entryOf(path);
+  if (!entry || entry.version !== version) return null;
   if (whole(entry.pos)) return { pos: entry.pos! };
   return whole(entry.offset) ? { offset: entry.offset! } : null;
 }
@@ -146,10 +146,10 @@ export function lastCaret(
 /** Where `path` was being read, if the file is still as it was then. */
 export function lastScroll(
   path: string,
-  mtime: number | null,
+  version: string | null,
 ): ScrollPlace | null {
-  const entry = mtime === null || !keeping ? undefined : entryOf(path);
-  return (entry && entry.mtime === mtime && entry.scroll) || null;
+  const entry = version === null || !keeping ? undefined : entryOf(path);
+  return (entry && entry.version === version && entry.scroll) || null;
 }
 
 /**
@@ -173,9 +173,9 @@ export function useLastPlaces(tabs: DocTab[], enabled: boolean): void {
     const remember = (tabId: string, caret: CaretPlace | null) => {
       const tab = known.current.get(tabId);
       // A Help guide is bundled, not a file the user left.
-      if (!caret || !tab?.path || tab.helpDoc || tab.diskMtime === null) return;
+      if (!caret || !tab?.path || tab.helpDoc || !tab.disk) return;
       shown.add(tabId);
-      rememberCaret(tab.path, caret, tab.diskMtime);
+      rememberCaret(tab.path, caret, tab.disk.version);
     };
     const stopSink = setTabCaretSink(remember);
     const stopFlush = onFlush(() => {

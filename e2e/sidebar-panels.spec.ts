@@ -992,7 +992,13 @@ test("New makes things in the folder last clicked, folders on the way too; Colla
     for (const f of Object.keys(fs))
       if (f.startsWith("/proj/notes/deep/")) delete fs[f];
   });
-  await emit(page, "tree-dirs-changed", { dirs: ["/proj/notes"], all: false });
+  await emit(page, "disk-changed", {
+    dirs: ["/proj/notes"],
+    files: [],
+    trees: [],
+    all: false,
+    origin: null,
+  });
   await expect(row("deep")).toHaveCount(0);
   await make("New File", "top");
   await expect.poll(files).toContain("/proj/top.md");

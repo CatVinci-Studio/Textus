@@ -1,7 +1,8 @@
 //! Whether a folder is on a network drive (SMB, NFS, AFP, WebDAV, a FUSE
-//! mount such as a cloud drive): there every disk call is a round trip, and
-//! the system's change notifications miss what other machines change, so the
-//! file tree reads its open folders again now and then instead of watching.
+//! mount such as a cloud drive): the system's change notifications there
+//! miss what other machines change, so the disk hub looks at what it
+//! follows itself (`disk::hub::poll`). Which file systems those are is a
+//! fact of the file system's kind, not something one machine can measure.
 
 use std::path::Path;
 
@@ -73,21 +74,6 @@ pub(crate) fn is_network(path: &Path) -> bool {
 #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 pub(crate) fn is_network(_path: &Path) -> bool {
     false
-}
-
-/// Whether `path` is on a network drive, for the documents open from one:
-/// their outside changes are checked less often. Off the async runtime, as
-/// asking can wait on the share.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn on_network_drive(path: String) -> bool {
-    static ASKED: std::sync::LazyLock<crate::slow_reads::SlowReads<String, bool>> =
-        std::sync::LazyLock::new(Default::default);
-    let key = path.clone();
-    ASKED
-        .read(key, move || Ok(is_network(Path::new(&path))))
-        .await
-        .unwrap_or(false)
 }
 
 #[cfg(test)]

@@ -49,14 +49,9 @@ async fn several_folders_are_listed_in_one_call_each_answer_on_its_own() {
         Ok(())
     });
     let path = |d: &str| dir.path().join(d).to_string_lossy().to_string();
-    list_dirs(
-        vec![path("a"), path("b"), path("gone")],
-        false,
-        false,
-        channel,
-    )
-    .await
-    .unwrap();
+    list_dirs(vec![path("a"), path("b"), path("gone")], false, channel)
+        .await
+        .unwrap();
     let mut got: Vec<serde_json::Value> = got
         .lock()
         .unwrap()
@@ -161,14 +156,24 @@ fn twelve_open_folders_four_deep_cost_twelve_folder_reads() {
     assert_eq!((again.dir_reads, again.stats, again.opens), (12, 1, 0));
 }
 
+#[test]
+fn a_listing_given_up_on_tells_the_windows_once_when_it_comes_back() {
+    let key = ("/share/late".to_string(), false);
+    crate::locks::locked(&GAVE_UP).push(key.clone());
+    answered_late(&key);
+    assert!(!crate::locks::locked(&GAVE_UP).contains(&key));
+    // A listing no one gave up on: nothing to tell.
+    answered_late(&("/share/other".to_string(), false));
+}
+
 #[tokio::test]
-async fn a_folder_that_never_answers_times_out_instead_of_holding_the_tree() {
-    let started = std::time::Instant::now();
-    let read = within(
-        Duration::from_millis(100),
-        std::future::pending::<Result<(), String>>(),
-    )
-    .await;
-    assert!(read.unwrap_err().contains("timed out"));
-    assert!(started.elapsed() < Duration::from_secs(2));
+async fn a_folder_gone_says_why_from_the_same_read() {
+    let dir = tempfile::tempdir().unwrap();
+    crate::disk::volumes::read_from(dir.path());
+    let gone = dir.path().join("gone").to_string_lossy().to_string();
+    let read = list_soon(gone, false).await;
+    let Err((_, why)) = read else {
+        panic!("a folder gone was read")
+    };
+    assert_eq!(why, Some(crate::disk::volumes::Unreadable::FolderGone));
 }

@@ -9,7 +9,9 @@ use std::time::Duration;
 use tauri::ipc::Channel;
 
 use super::require_non_empty;
+use crate::disk::volumes::{why_unreadable, Unreadable};
 use crate::slow_reads::SlowReads;
+use std::sync::Mutex;
 
 /// Shape shared with `src/platform/bindings/files.ts` (generated) and the
 /// tree's store (`src/files/tree-listings.ts`).
@@ -40,7 +42,7 @@ pub struct DirListing {
     error: Option<String>,
     /// With an error: why, when it is a drive gone, a drive not answering
     /// or the folder gone, for the tree to say so plainly.
-    why: Option<super::unreadable::Unreadable>,
+    why: Option<Unreadable>,
 }
 
 /// Whether Windows marks `meta` hidden or system; never elsewhere.
@@ -63,50 +65,30 @@ fn marked_hidden(_meta: &std::fs::Metadata) -> bool {
 #[cfg_attr(test, specta::specta)]
 pub async fn list_dir(path: String) -> Result<Vec<DirEntryInfo>, String> {
     require_non_empty(&path)?;
-    list_soon(path, true).await
+    list_soon(path, true).await.map_err(|(error, _)| error)
 }
 
 /// Lists each of `paths` at once, each answer sent to `on_listing` as it
 /// comes: a slow folder holds back only itself. `times`: with each entry's
 /// modification time, which costs a stat per entry outside Windows; the
-/// tree asks for them only to sort by date. `recheck`: the ignore files of
-/// the folders above looked at again (the tree reading every folder on
-/// coming to the front), however lately they were.
+/// tree asks for them only to sort by date.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn list_dirs(
     paths: Vec<String>,
     times: bool,
-    recheck: bool,
     on_listing: Channel<DirListing>,
 ) -> Result<(), String> {
-    if recheck {
-        crate::walk::recheck_above();
-    }
     let mut reads = tokio::task::JoinSet::new();
     for path in paths {
         reads.spawn(async move {
             let read = match require_non_empty(&path) {
                 Ok(()) => list_soon(path.clone(), times).await,
-                Err(e) => Err(e),
+                Err(e) => Err((e, None)),
             };
             let (entries, error, why) = match read {
                 Ok(entries) => (Some(entries), None, None),
-                Err(error) => {
-                    let timed_out = error == TIMED_OUT;
-                    let at = path.clone();
-                    // A look of its own at the drive, which may hang too.
-                    let why = within(
-                        WHY_TIMEOUT,
-                        WHYS.read(at.clone(), move || {
-                            Ok(super::unreadable::why_unreadable(Path::new(&at), timed_out))
-                        }),
-                    )
-                    .await
-                    .ok()
-                    .flatten();
-                    (None, Some(error), why)
-                }
+                Err((error, why)) => (None, Some(error), why),
             };
             DirListing {
                 path,
@@ -123,44 +105,61 @@ pub async fn list_dirs(
     Ok(())
 }
 
-/// How long a folder may take to list before the tree is told it timed out:
-/// a share gone away (sleep, a VPN dropped) can hold a read for a minute or
-/// more, and the tree should say so and offer to try again well before.
+/// How long a listing is waited for before the tree says the drive isn't
+/// answering: a share gone away (sleep, a VPN dropped) can hold a read for
+/// a minute or more. The one clock left in reading a folder, a watchdog:
+/// the read goes on, and when it comes back the tree is told to read the
+/// folder again (`answered_late`) - no retrying on a timer.
 const LIST_TIMEOUT: Duration = Duration::from_secs(15);
-
-/// How long finding out why a folder couldn't be read may take.
-const WHY_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// The error of a listing given up on after `LIST_TIMEOUT`.
 const TIMED_OUT: &str = "Listing the folder timed out";
 
+/// A listing's answer: the entries, or the error and why, found on the
+/// same thread as the read (the drive gone, or only the folder).
+type Listed = Result<Vec<DirEntryInfo>, (String, Option<Unreadable>)>;
+
 /// Listings under way, by folder and whether with times: asked again while
 /// one hangs, the tree waits on it rather than starting another.
-static LISTINGS: LazyLock<SlowReads<(String, bool), Vec<DirEntryInfo>>> =
-    LazyLock::new(SlowReads::default);
+static LISTINGS: LazyLock<SlowReads<(String, bool), Listed>> = LazyLock::new(SlowReads::default);
 
-/// Looks at why a folder couldn't be read, under way by folder.
-static WHYS: LazyLock<SlowReads<String, Option<super::unreadable::Unreadable>>> =
-    LazyLock::new(SlowReads::default);
+/// Listings a caller gave up waiting for, by folder.
+static GAVE_UP: Mutex<Vec<(String, bool)>> = Mutex::new(Vec::new());
 
-async fn list_soon(path: String, times: bool) -> Result<Vec<DirEntryInfo>, String> {
-    let key = (path.clone(), times);
-    within(
-        LIST_TIMEOUT,
-        LISTINGS.read(key, move || list_dir_now(Path::new(&path), times)),
-    )
-    .await
+/// A listing given up on came back: the drive answers again, and every
+/// window reads the folder again (the disk hub's own message).
+fn answered_late(key: &(String, bool)) {
+    let mut gave_up = crate::locks::locked(&GAVE_UP);
+    let Some(at) = gave_up.iter().position(|k| k == key) else {
+        return;
+    };
+    gave_up.swap_remove(at);
+    drop(gave_up);
+    crate::disk::hub::announce_dirs(&[&key.0]);
 }
 
-/// `read`'s answer, given up after `limit`; the read itself goes on
-/// (SlowReads), as one stuck in the system can't be cancelled.
-async fn within<T>(
-    limit: Duration,
-    read: impl std::future::Future<Output = Result<T, String>>,
-) -> Result<T, String> {
-    tokio::time::timeout(limit, read)
-        .await
-        .unwrap_or_else(|_| Err(TIMED_OUT.to_string()))
+async fn list_soon(path: String, times: bool) -> Listed {
+    let key = (path.clone(), times);
+    let read = {
+        let key = key.clone();
+        LISTINGS.read(key.clone(), move || {
+            let dir = Path::new(&path);
+            let listed = list_dir_now(dir, times).map_err(|e| (e, why_unreadable(dir)));
+            if listed.is_ok() {
+                crate::disk::volumes::read_from(dir);
+            }
+            answered_late(&key);
+            Ok(listed)
+        })
+    };
+    match tokio::time::timeout(LIST_TIMEOUT, read).await {
+        Ok(Ok(listed)) => listed,
+        Ok(Err(e)) => Err((e, None)),
+        Err(_) => {
+            crate::locks::locked(&GAVE_UP).push(key);
+            Err((TIMED_OUT.to_string(), Some(Unreadable::NotResponding)))
+        }
+    }
 }
 
 /// Whether the directory read already carries each entry's metadata

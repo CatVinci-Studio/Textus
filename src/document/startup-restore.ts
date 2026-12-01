@@ -11,13 +11,12 @@ import { lastIOSDocument } from "./ios-recents";
 import {
   helpDocContent,
   makeBlankTab,
-  readDocFromDisk,
-  fileExists,
   tabIsUntouchedDraft,
   type DocTab,
   type HelpDoc,
 } from "./doc-tabs";
 import { setTabJump } from "../editor/tab-jump";
+import { fileExists, readDocument } from "./tab-disk";
 import { lastCaret, lastScroll } from "./last-places";
 import { keptTabsRestored, readKeptTabs, type KeptTab } from "./reload-tabs";
 import { takeWindowSession } from "./launch-window";
@@ -88,15 +87,16 @@ async function keptTab(
     sourceMode: kept.sourceMode ?? false,
   };
   if (kept.view) return { ...shape, view: kept.view };
-  if (kept.text) return { ...shape, ...kept.text };
+  if (kept.text)
+    return { ...shape, ...kept.text, disk: kept.text.disk ?? null };
   if (kept.helpDoc) {
     const content = await helpDocContent(kept.helpDoc, language);
     return { ...shape, content, savedContent: content };
   }
   if (!kept.path) return null;
   try {
-    const { content, diskMtime } = await readDocFromDisk(kept.path);
-    return { ...shape, content, savedContent: content, diskMtime };
+    const { content, disk } = await readDocument(kept.path);
+    return { ...shape, content, savedContent: content, disk };
   } catch {
     return null;
   }
@@ -118,7 +118,7 @@ export async function moveDrafts(
             id,
             tab.path,
             tab.text.content,
-            tab.text.diskMtime,
+            tab.text.disk?.version ?? null,
           );
         if (tab.id) await drafts.clearDraftSnapshot(tab.id);
       } catch {
@@ -151,13 +151,13 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
         ),
       );
     // At its last caret, taken by the editor its reloadKey remounts.
-    const restoreCaret = (path: string, diskMtime: number | null) => {
-      const at = opts.restoreCarets ? lastCaret(path, diskMtime) : null;
+    const restoreCaret = (path: string, version: string | null) => {
+      const at = opts.restoreCarets ? lastCaret(path, version) : null;
       if (at)
         setTabJump(opts.activeTabId, {
           kind: "caret",
           at,
-          stay: !!lastScroll(path, diskMtime),
+          stay: !!lastScroll(path, version),
         });
     };
     void (async () => {
@@ -170,7 +170,8 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
           kept.tabs.map((tab) => keptTab(tab, opts.language)),
         );
         const active = docs[kept.active];
-        if (active?.path) restoreCaret(active.path, active.diskMtime ?? null);
+        if (active?.path)
+          restoreCaret(active.path, active.disk?.version ?? null);
         const made = docs.map((doc, i) =>
           doc && i !== kept.active ? { ...makeBlankTab(), ...doc } : null,
         );
@@ -254,7 +255,7 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
                 tab.id,
                 tab.path,
                 tab.content,
-                tab.diskMtime,
+                tab.disk?.version ?? null,
               ),
             ),
           )
@@ -296,7 +297,7 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
               opts.activeTabId,
               recovered.path,
               recovered.content,
-              recovered.diskMtime,
+              recovered.disk?.version ?? null,
             ),
           )
           .then(() => drafts.clearDraftSnapshot(recovered.id))
@@ -305,7 +306,7 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
           path: recovered.path,
           content: recovered.content,
           savedContent: recovered.savedContent,
-          diskMtime: recovered.diskMtime,
+          disk: recovered.disk,
         });
         opts.setTabs((prev) => prev.filter((tab) => tab.id !== recovered.id));
       };
@@ -396,18 +397,18 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
               return true;
             }
             try {
-              const { content: text, diskMtime } = await readDocFromDisk(path);
+              const { content: text, disk } = await readDocument(path);
               const claimed = customEditorForContent(path, text);
               if (claimed) {
                 loadIntoInitialTab(pluginTab(path, claimed));
                 return true;
               }
-              restoreCaret(path, diskMtime);
+              restoreCaret(path, disk.version);
               loadIntoInitialTab({
                 path,
                 content: text,
                 savedContent: text,
-                diskMtime,
+                disk,
               });
               return true;
             } catch {
@@ -443,7 +444,7 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
 async function recoveredTab(draft: {
   path: string | null;
   content: string;
-  diskMtime?: number | null;
+  diskVersion?: string | null;
 }): Promise<DocTab | null> {
   const untitled = {
     ...makeBlankTab(),
@@ -452,18 +453,16 @@ async function recoveredTab(draft: {
   };
   if (!draft.path) return untitled;
   try {
-    const { content: diskContent, diskMtime } = await readDocFromDisk(
-      draft.path,
-    );
+    const { content: diskContent, disk } = await readDocument(draft.path);
     if (diskContent === draft.content) return null;
     return {
       ...makeBlankTab(),
       path: draft.path,
       content: draft.content,
       savedContent: diskContent,
-      // The time its edits began from: a file changed since then asks
+      // The version its edits began from: a file changed since then asks
       // before this is saved over it.
-      diskMtime: draft.diskMtime ?? diskMtime,
+      disk: draft.diskVersion ? { ...disk, version: draft.diskVersion } : disk,
     };
   } catch {
     // Its file is gone (renamed, or on a drive not mounted): the edits

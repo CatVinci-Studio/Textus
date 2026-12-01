@@ -14,11 +14,8 @@ import {
 } from "react";
 import { fs } from "../platform/ipc";
 import { onPluginEvent } from "../plugins/app-bridge";
-import {
-  ENTRY_TRASHED_EVENT,
-  FILE_CREATED_EVENT,
-  FILE_WRITTEN_EVENT,
-} from "../utils/events";
+import { ENTRY_TRASHED_EVENT } from "../utils/events";
+import { entriesChangedUnder, onDiskChanged } from "../platform/disk-changes";
 import { useSettings } from "../prefs/SettingsContext";
 import { SearchField } from "../engine/controls/SearchField";
 import { PathText } from "../engine/controls/PathText";
@@ -31,23 +28,26 @@ import type { Strings } from "../i18n/strings";
 import { isImeKeydown } from "../utils/ime";
 import { listMove } from "../engine/controls/list-keys";
 
-/** An index is built again on the next focus of the box once files were
- *  written, made, moved or trashed, or the window was away (another app
- *  may have changed them); else once it is this old, for what goes
- *  unannounced. Building it reads the whole folder. */
-const INDEX_FRESH_MS = 30_000;
-const CHANGE_EVENTS = [
-  "focus",
-  FILE_WRITTEN_EVENT,
-  FILE_CREATED_EVENT,
-  ENTRY_TRASHED_EVENT,
-];
+/** The index is built again on the next focus of the box once a file
+ *  under the folder came or went: the disk hub follows the open folder
+ *  whole, and as the window comes back from another app tells of what it
+ *  couldn't follow. A plugin's own folder is told by its events. */
 let filesChanged = true;
+let indexedRoot: string | null = null;
 const markChanged = () => {
   filesChanged = true;
 };
+/** Heard from the first index built. */
+let hearing = false;
+function hear(): void {
+  if (hearing) return;
+  hearing = true;
+  onDiskChanged((changed) => {
+    if (indexedRoot && entriesChangedUnder(changed, indexedRoot)) markChanged();
+  });
+}
 if (typeof window !== "undefined")
-  for (const name of CHANGE_EVENTS) window.addEventListener(name, markChanged);
+  window.addEventListener(ENTRY_TRASHED_EVENT, markChanged);
 for (const name of ["fileCreate", "fileRename", "fileDelete"] as const)
   onPluginEvent(name, markChanged);
 
@@ -59,8 +59,8 @@ type IndexState =
   | { kind: "failed" };
 
 /**
- * The folder's files, indexed on first focus, on a later focus once stale,
- * or when `refreshKey` moves. Old results stay until new ones arrive.
+ * The folder's files, indexed on first focus, on a later focus once a file
+ * came or went, or when `refreshKey` moves. Old results stay until new ones arrive.
  */
 function useFolderIndex(
   root: string,
@@ -68,20 +68,22 @@ function useFolderIndex(
   collator: Intl.Collator,
 ) {
   const [index, setIndex] = useState<IndexState>({ kind: "none" });
-  const builtAt = useRef(0);
+  const builtFor = useRef<string | null>(null);
   const request = useRef(0);
 
   // Another folder, Refresh or sort order: the index no longer stands.
   useEffect(() => {
-    builtAt.current = 0;
+    builtFor.current = null;
     request.current++;
     setIndex({ kind: "none" });
   }, [root, refreshKey, collator]);
 
   const ensure = useCallback(() => {
-    if (!filesChanged && Date.now() - builtAt.current < INDEX_FRESH_MS) return;
+    if (!filesChanged && builtFor.current === root) return;
+    hear();
     filesChanged = false;
-    builtAt.current = Date.now();
+    builtFor.current = root;
+    indexedRoot = root;
     const id = ++request.current;
     setIndex((prev) => (prev.kind === "ready" ? prev : { kind: "loading" }));
     Promise.all([
@@ -98,7 +100,7 @@ function useFolderIndex(
       },
       (err: unknown) => {
         if (id !== request.current) return;
-        builtAt.current = 0;
+        builtFor.current = null;
         filesChanged = true;
         setIndex({
           kind: isError(err, "tooBroad") ? "tooBroad" : "failed",

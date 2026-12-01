@@ -27,7 +27,7 @@ const saved: DocTab = {
   path: "/notes/a.md",
   content: "edited",
   savedContent: "original",
-  diskMtime: 1,
+  disk: { version: "v1", crlf: false, bom: false },
   sourceMode: false,
   reloadKey: 0,
 };
@@ -88,10 +88,15 @@ describe("which tabs autosave writes", () => {
     );
   });
   it("stays paused until the tab is saved or reloaded some other way", () => {
-    const pause = { path: saved.path, savedContent: "original", diskMtime: 1 };
+    const pause = { path: saved.path, savedContent: "original", version: "v1" };
     expect(autosaveWants(saved, pause)).toBe(false);
     expect(autosaveWants({ ...saved, content: "more" }, pause)).toBe(false);
-    expect(autosaveWants({ ...saved, diskMtime: 2 }, pause)).toBe(true);
+    expect(
+      autosaveWants(
+        { ...saved, disk: { version: "v2", crlf: false, bom: false } },
+        pause,
+      ),
+    ).toBe(true);
     expect(autosaveWants({ ...saved, savedContent: "x" }, pause)).toBe(true);
   });
 });

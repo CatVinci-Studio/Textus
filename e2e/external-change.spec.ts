@@ -20,7 +20,7 @@ test("an open document changed on disk takes the new text in place", async ({
   await expect(editor.locator("h1")).toContainText("Rain");
   await editor.evaluate((e) => ((e as HTMLElement).dataset.mark = "kept"));
 
-  // Written elsewhere: new text, a new time.
+  // Written elsewhere: new text, a new version, which the backend tells.
   await page.evaluate(() => {
     const w = window as unknown as {
       __devFs: Record<string, string>;
@@ -28,7 +28,18 @@ test("an open document changed on disk takes the new text in place", async ({
     };
     w.__devFs["/work/rain.md"] = "# Flood\n\nThree days of rain.\n";
     w.__devFsTimes = { ...w.__devFsTimes, "/work/rain.md": 99 };
-    window.dispatchEvent(new Event("textus:file-written"));
+  });
+  await emit(page, "disk-changed", {
+    dirs: ["/work"],
+    files: [
+      {
+        path: "/work/rain.md",
+        state: { kind: "present", version: "shim:99" },
+      },
+    ],
+    trees: [],
+    all: false,
+    origin: null,
   });
   await expect(editor.locator("h1")).toContainText("Flood");
   await expect(editor).toHaveAttribute("data-mark", "kept");
@@ -440,7 +451,7 @@ test("a file made or removed on disk by another app shows in the tree", async ({
   const row = (name: string) => page.locator(".tree-row", { hasText: name });
   await row("notes").click();
   await expect(row("n.md")).toBeVisible();
-  // Written elsewhere; the disk watch names the open folders it touched.
+  // Written elsewhere; the backend names the open folders it touched.
   await page.evaluate(() => {
     const fs = (window as unknown as { __devFs: Record<string, string> })
       .__devFs;
@@ -448,9 +459,12 @@ test("a file made or removed on disk by another app shows in the tree", async ({
     delete fs["/proj/notes/n.md"];
     fs["/proj/notes/m.md"] = "# M\n";
   });
-  await emit(page, "tree-dirs-changed", {
+  await emit(page, "disk-changed", {
     dirs: ["/proj", "/proj/notes"],
+    files: [],
+    trees: [],
     all: false,
+    origin: null,
   });
   await expect(row("b.md")).toBeVisible();
   await expect(row("m.md")).toBeVisible();

@@ -1,4 +1,3 @@
-import { Channel } from "@tauri-apps/api/core";
 import { ownError } from "../utils/error-text";
 import {
   type DirEntryInfo,
@@ -8,12 +7,12 @@ import type { ImageHost } from "../prefs/SettingsContext";
 import type * as Generated from "./bindings/files";
 import { isIOSApp, isMobileApp } from "./capabilities";
 import { nativeFiles, newDocumentPath } from "./native-files";
-import { farEntries, farFiles, farModifiedMs, isFarUrl } from "./far-files";
-import { parentDir } from "../utils/path";
-import { scopedFolder } from "./scoped-folder";
+import { isFarUrl } from "./far-files";
+import { listDirs, volumeOf } from "./volume";
 import { command, desktopActionCommand, desktopQueryCommand } from "./ipc-call";
 import { onOpenFolder, openFolderOnDisk } from "./open-folder";
 import { linkCommands } from "./ipc-links";
+import { documentCommands } from "./ipc-documents";
 
 /**
  * Backend commands for files and what the app keeps on disk: documents,
@@ -64,45 +63,25 @@ export const fs = {
             async (path) => (await command("file_mtime_ms", path)) !== null,
           ),
   listDir: (path: string): Promise<DirEntryInfo[]> =>
-    isFarUrl(path)
-      ? farFiles(path).listFolder(path)
-      : command("list_dir", path),
+    volumeOf(path).listDir(path),
   /** Several folders at once, each answer going to `each` as it comes: a
    *  tree's open folders in one round trip, a slow one holding back only
    *  itself; `times` with each entry's modification time, a stat each
-   *  outside Windows; `recheck` the ignore files above looked at again.
+   *  outside Windows.
    *  Rust side: `list_dirs` (commands/fs/listing.rs). */
-  listDirs: async (
+  listDirs: (
     paths: readonly string[],
-    how: { times: boolean; recheck: boolean },
+    how: { times: boolean },
     each: (listing: Generated.DirListing_Deserialize) => void,
-  ): Promise<void> => {
-    const far = paths.filter(isFarUrl);
-    const near = paths.filter((path) => !isFarUrl(path));
-    const channel = new Channel<Generated.DirListing_Deserialize>();
-    channel.onmessage = each;
-    await Promise.all([
-      near.length
-        ? command("list_dirs", near, how.times, how.recheck, channel)
-        : null,
-      ...far.map((path) =>
-        farFiles(path)
-          .listFolder(path)
-          .then(
-            (entries) => each({ path, entries }),
-            (error: unknown) => each({ path, error: String(error) }),
-          ),
-      ),
-    ]);
-  },
+  ): Promise<void> => listDirs(paths, how.times, each),
   /** The sidebar tree's New Document and New Folder, slashes in the name
    *  making the folders on the way. Each returns the new path and the
    *  topmost entry made for it (`made`, what an undo takes away), and
    *  refuses a taken name. Rust side: `Created` (commands/tree_create.rs). */
   createDocument: (dir: string, name: string): Promise<Generated.Created> =>
-    farCreated(dir, name, false) ?? command("tree_create_document", dir, name),
+    volumeOf(dir).createEntry(dir, name, false),
   createFolder: (dir: string, name: string): Promise<Generated.Created> =>
-    farCreated(dir, name, true) ?? command("tree_create_folder", dir, name),
+    volumeOf(dir).createEntry(dir, name, true),
   /** Into the folder `into`, under its own name or exactly `name` (an
    *  undo putting it back); `keepBoth` numbers a name taken there, else it
    *  is refused. A far folder keeps the name. */
@@ -111,13 +90,8 @@ export const fs = {
     into: string,
     name?: string,
     keepBoth = false,
-  ): Promise<string> => {
-    const far = farEntries(path);
-    const from = far && parentDir(path);
-    return far && from
-      ? far.moveEntry(path, from, into)
-      : command("tree_move_entry", path, into, name ?? null, keepBoth);
-  },
+  ): Promise<string> =>
+    volumeOf(path).moveEntry(path, into, name ?? null, keepBoth),
   /** The tree's copy of `path` into the folder `into`, named as `naming`
    *  says; returns its path. Rust side: `tree_copy_entry`
    *  (commands/fs/copy_into.rs). Not in a far folder. */
@@ -133,8 +107,7 @@ export const fs = {
     command("start_file_drag_out", paths),
   /** A new name in the same folder; returns the new path. */
   renameEntry: (path: string, name: string): Promise<string> =>
-    farEntries(path)?.renameEntry(path, name) ??
-    command("tree_rename_entry", path, name),
+    volumeOf(path).renameEntry(path, name),
   /** To the system's Trash, one after another up to one that fails;
    *  refuses the tree's own root. A phone has none: there a document is
    *  deleted (the tree asks first), a folder never. Returns where the
@@ -147,27 +120,14 @@ export const fs = {
     root: string,
     forGood = false,
   ): Promise<{ places: (string | null)[]; error: unknown }> =>
-    isIOSApp
-      ? eachInTurn(paths, (path) => nativeFiles.trash(path).then(() => null))
-      : paths.some(isFarUrl)
-        ? eachInTurn(paths, (path) =>
-            farFiles(path)
-              .deleteEntry(path)
-              .then(() => null),
-          )
-        : command("tree_trash_entries", [...paths], root, forGood).then(
-            ({ places, error }) => ({ places, error: error ?? undefined }),
-          ),
+    (paths.some(isFarUrl)
+      ? volumeOf(paths.find(isFarUrl)!)
+      : volumeOf(root)
+    ).trash(paths, root, forGood),
   /** What `trashEntries` sent to the Trash (kept at `place`) back at `path`;
    *  refused when something is there now or it left the Trash. */
   putBack: (place: string, path: string): Promise<void> =>
     command("tree_put_back", place, path),
-  /** Follows `dirs`, the tree's open folders, as other apps change them,
-   *  in place of those followed before; `seq` numbers the calls, growing,
-   *  as they can arrive out of order. False where nothing watches: a
-   *  phone, or a folder past the system's limit. */
-  watchFolders: (dirs: string[], seq: number): Promise<boolean> =>
-    desktopQueryCommand("tree_watch", false, dirs, seq),
   /** File > Open Folder…'s picker. Rejects with "TOO_BROAD" for the home
    *  folder or a drive root. A phone's is the system's folder picker. */
   pickOpenFolder: (): Promise<string | null> =>
@@ -176,55 +136,36 @@ export const fs = {
       : desktopActionCommand("pick_open_folder"),
   /** Every document under `root`, for the sidebar's file-name search.
    *  Rejects with "TOO_BROAD" as the picker does. */
-  indexFolder: (root: string) =>
-    isFarUrl(root) ? scopedFolder.index(root) : command("index_folder", root),
+  indexFolder: (root: string) => volumeOf(root).index(root),
   /** The lines of the documents under `root` holding `query`, ignoring
    *  case, for the Search page. Rejects as `indexFolder` does. */
   searchFolderText: (root: string, query: string) =>
-    isFarUrl(root)
-      ? scopedFolder.search(root, query)
-      : command("search_folder_text", root, query),
+    volumeOf(root).search(root, query),
   /** Every Markdown document under `root` with its text, for the links a
    *  rename updates. Rejects as `indexFolder` does. */
-  folderDocuments: (root: string) =>
-    isFarUrl(root)
-      ? scopedFolder.documents(root)
-      : command("folder_documents", root),
+  folderDocuments: (root: string) => volumeOf(root).documents(root),
   /** A picture's size from its file's header, before it loads; null where
    *  that can't be read (SVG, a far file). */
   pictureSize: (
     path: string,
   ): Promise<{ width: number; height: number } | null> =>
-    isFarUrl(path) ? Promise.resolve(null) : command("picture_size", path),
-  /** Whether the folder `dir` is on a network drive (an SMB or NFS share,
-   *  a cloud drive): every call there is a round trip. Rust side:
-   *  `on_network_drive` (network_fs.rs). */
-  onNetworkDrive: (dir: string): Promise<boolean> =>
-    isFarUrl(dir)
-      ? Promise.resolve(true)
-      : command("on_network_drive", dir).catch(() => false),
+    volumeOf(path).pictureSize(path),
   fileMtimeMs: (path: string): Promise<number | null> =>
-    isFarUrl(path) ? farModifiedMs(path) : command("file_mtime_ms", path),
+    volumeOf(path).mtime(path),
   readTextFile: (path: string): Promise<string> =>
-    isFarUrl(path)
-      ? farFiles(path).readText(path)
-      : command("read_text_file", path),
+    volumeOf(path).readText(path),
   /** A Word document as a new document's Markdown, its pictures saved with
    *  the drafts'. Desktop only. */
   openWordDocument: (path: string) => command("open_word_document", path),
-  readBinaryFileBase64: (path: string) =>
-    isFarUrl(path)
-      ? farFiles(path).readBase64(path)
-      : command("read_binary_file_base64", path),
+  readBinaryFileBase64: (path: string) => volumeOf(path).readBase64(path),
   savePastedImage: (
     docPath: string | null,
     dataBase64: string,
     ext: string,
     folder: string,
   ) =>
-    docPath && isFarUrl(docPath)
-      ? Promise.reject(new Error(ownError("farPictures")))
-      : command("save_pasted_image", docPath, dataBase64, ext, folder),
+    picturesBeside(docPath) ??
+    command("save_pasted_image", docPath, dataBase64, ext, folder),
   /** A picture file on disk, copied by the backend where a pasted one
    *  would be saved. */
   saveImageFile: (
@@ -233,21 +174,19 @@ export const fs = {
     ext: string,
     folder: string,
   ) =>
-    docPath && isFarUrl(docPath)
-      ? Promise.reject(new Error(ownError("farPictures")))
-      : command("save_image_file", docPath, source, ext, folder),
+    picturesBeside(docPath) ??
+    command("save_image_file", docPath, source, ext, folder),
   /** A file dropped from a file manager, copied where the document's
    *  pictures go, to link to. */
   saveDroppedFile: (docPath: string, source: string, folder: string) =>
-    isFarUrl(docPath)
-      ? Promise.reject(new Error(ownError("farPictures")))
-      : command("save_dropped_file", docPath, source, folder),
+    picturesBeside(docPath) ??
+    command("save_dropped_file", docPath, source, folder),
   /** A replaced picture's file to the Trash, only from the document's folder
    *  or the drafts' images. Desktop only. */
   movePictureToTrash: (docPath: string | null, path: string) =>
-    isFarUrl(path)
-      ? Promise.resolve(null)
-      : command("move_picture_to_trash", docPath, path),
+    volumeOf(path).pictures
+      ? command("move_picture_to_trash", docPath, path)
+      : Promise.resolve(null),
   uploadImage: (
     host: ImageHost,
     dataBase64: string,
@@ -266,19 +205,14 @@ export const fs = {
       urlField,
     ),
   ...linkCommands,
+  ...documentCommands,
   /** How the folder of a document (or a folder) is written, whichever app
    *  made it: links, pictures, line breaks, templates, daily notes. Read
    *  only; a field no app sets is left to Textus's settings. */
-  folderConventions: (path: string) =>
-    isFarUrl(path)
-      ? Promise.resolve(NO_CONVENTIONS)
-      : command("folder_conventions", path),
+  folderConventions: (path: string) => volumeOf(path).conventions(path),
   /** A project's .textus/settings.json as a whole, comments allowed; {}
    *  when there is none. */
-  projectSettings: (root: string) =>
-    isFarUrl(root)
-      ? Promise.resolve({})
-      : command("project_settings_read", root),
+  projectSettings: (root: string) => volumeOf(root).projectSettings(root),
   /** The plugins' folder convention readers in this window. */
   conventionReaders: (readers: Generated.PluginReader_Deserialize[]) =>
     command("conventions_readers", readers),
@@ -303,76 +237,21 @@ export const fs = {
   writeBase64File: (path: string, data: string): Promise<void> =>
     command("write_base64_file", path, data),
   writeTextFile: (path: string, contents: string): Promise<void> =>
-    isFarUrl(path)
-      ? farFiles(path).writeText(path, contents).finally(contentWritten)
-      : command("write_text_file", path, contents),
+    volumeOf(path).writeText(path, contents),
   /** `contents` in a new file at `path`, never over one: a taken name is
    *  refused with `exists`. A far folder has no such create; there a file
    *  that reads counts as taken. */
-  createTextFile: async (path: string, contents: string): Promise<void> => {
-    if (!isFarUrl(path)) return command("create_text_file", path, contents);
-    const there = await farFiles(path)
-      .readText(path)
-      .then(
-        () => true,
-        () => false,
-      );
-    if (there) throw new Error(ownError("exists"));
-    return farFiles(path).writeText(path, contents).finally(contentWritten);
-  },
+  createTextFile: (path: string, contents: string): Promise<void> =>
+    volumeOf(path).createText(path, contents),
 };
 
-/** A document saved in a far folder: plugins' view of it read again. */
-/** A far folder's new entry, as the backend says one it made. */
-function farCreated(
-  dir: string,
-  name: string,
-  isDir: boolean,
-): Promise<Generated.Created> | undefined {
-  return farEntries(dir)
-    ?.createEntry(dir, name, isDir)
-    .then((path) => ({ path, made: path }));
+/** A document whose pictures can't be saved beside it (a far folder's):
+ *  the refusal, else undefined. */
+function picturesBeside(docPath: string | null): Promise<never> | undefined {
+  return docPath && !volumeOf(docPath).pictures
+    ? Promise.reject(new Error(ownError("farPictures")))
+    : undefined;
 }
-
-/** `paths` each given to `one` in turn, up to one that fails. */
-async function eachInTurn(
-  paths: readonly string[],
-  one: (path: string) => Promise<string | null>,
-): Promise<{ places: (string | null)[]; error: unknown }> {
-  const places: (string | null)[] = [];
-  for (const path of paths) {
-    try {
-      places.push(await one(path));
-    } catch (error) {
-      return { places, error };
-    }
-  }
-  return { places, error: undefined };
-}
-
-function contentWritten(): void {
-  if (!isIOSApp)
-    void import("./far-plugin-fs").then((m) => m.contentFolderChanged());
-}
-
-/** A folder the backend can't read sets nothing: Textus's settings apply. */
-const NO_CONVENTIONS: Generated.Conventions_Serialize = {
-  sources: [],
-  linkStyle: null,
-  linkPath: null,
-  linkRoot: null,
-  updateLinks: null,
-  attachments: null,
-  softBreaks: null,
-  templates: null,
-  templateFormats: null,
-  daily: null,
-  weekly: null,
-  monthly: null,
-  newNotes: null,
-  ignore: [],
-  detected: null,
-};
 
 // Session and recents
 
@@ -450,8 +329,8 @@ export const drafts = {
     tabId: string,
     path: string | null,
     content: string,
-    diskMtime: number | null,
-  ) => command("save_draft_snapshot", tabId, path, content, diskMtime),
+    diskVersion: Generated.Version | null,
+  ) => command("save_draft_snapshot", tabId, path, content, diskVersion),
   takeDraftSnapshots: () => command("take_draft_snapshots"),
   /** The taken drafts are back, kept again under their new tabs. */
   finishDraftRestore: () => command("finish_draft_restore"),

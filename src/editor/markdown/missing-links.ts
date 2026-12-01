@@ -9,7 +9,7 @@ import { $prose } from "@milkdown/kit/utils";
 import { fs } from "../../platform/ipc";
 import { isFarUrl } from "../../platform/far-files";
 import { windowFolder } from "../../platform/window-folder";
-import { FILE_WRITTEN_EVENT } from "../../utils/events";
+import { onDiskChanged } from "../../platform/disk-changes";
 import { parseNoteLink } from "../../utils/note-link";
 import { metaDecorations } from "../meta-decorations";
 import { holdsMemory, mapSize } from "../../utils/memory-table";
@@ -29,13 +29,14 @@ const forget = () => {
   known = new Map();
 };
 holdsMemory("note links: known", () => mapSize(known, () => 0));
-// One forgetting for the window, before any editor asks again.
-const AGAIN_EVENTS = [FILE_WRITTEN_EVENT, "focus"];
+// One forgetting for the window, before any editor asks again: a note
+// made, moved or gone, or the window back from another app.
 let forgetting = false;
 function forgetOnChange() {
   if (forgetting) return;
   forgetting = true;
-  AGAIN_EVENTS.forEach((name) => window.addEventListener(name, forget));
+  onDiskChanged(forget);
+  window.addEventListener("focus", forget);
   onDocumentOpened(forget);
 }
 
@@ -113,7 +114,8 @@ export function createMissingLinksPlugin(docPath: () => string | null) {
           };
           // A click on a missing link makes its note, then opens it.
           forgetOnChange();
-          AGAIN_EVENTS.forEach((name) => window.addEventListener(name, check));
+          window.addEventListener("focus", check);
+          const stopChanges = onDiskChanged(check);
           const stopOpened = onDocumentOpened(check);
           check();
           return {
@@ -122,9 +124,8 @@ export function createMissingLinksPlugin(docPath: () => string | null) {
             },
             destroy() {
               if (timer) clearTimeout(timer);
-              AGAIN_EVENTS.forEach((name) =>
-                window.removeEventListener(name, check),
-              );
+              window.removeEventListener("focus", check);
+              stopChanges();
               stopOpened();
             },
           };

@@ -159,7 +159,7 @@ fn a_changed_ignore_file_in_the_folder_listed_counts_at_once() {
 }
 
 #[test]
-fn an_ignore_file_above_the_folder_listed_counts_once_the_tree_reads_again() {
+fn an_ignore_file_above_the_folder_listed_counts_once_the_hub_says_it_changed() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     touch(root, "sub/a.md");
@@ -168,7 +168,10 @@ fn an_ignore_file_above_the_folder_listed_counts_once_the_tree_reads_again() {
     assert_eq!(ignored_names(root, "sub"), ["a.md"]);
     fs::write(root.join(".gitignore"), "*.txt\n# now text\n").unwrap();
     let _alone = crate::walk::io::one_at_a_time();
-    super::recheck_above();
+    // Nothing told: the rules above are the ones kept.
+    let kept = ignored_in(&root.join("sub"), Found::default());
+    assert!(kept(&root.join("sub/a.md"), false));
+    super::forget_at(&root.join(".gitignore"));
     assert_eq!(ignored_names(root, "sub"), ["b.txt"]);
 }
 

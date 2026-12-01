@@ -19,7 +19,12 @@ import type { TextEdit } from "./move-links";
 /** A disk of paths and their times; a folder is a path others are under. */
 function disk(times: Record<string, number>): StampFiles {
   return {
-    fileMtimeMs: async (path) => times[path] ?? null,
+    diskState: async (path) =>
+      path in times
+        ? { kind: "present", version: `v${times[path]}` }
+        : Object.keys(times).some((p) => p.startsWith(`${path}/`))
+          ? { kind: "present", version: "folder" }
+          : { kind: "gone" },
     listDir: async (dir) => {
       const names = new Map<string, boolean>();
       for (const p of Object.keys(times)) {

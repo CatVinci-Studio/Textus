@@ -18,11 +18,7 @@ import { updateProjectSettings } from "../../storage/project-settings";
 const SETTABLE_CONVENTIONS: Record<string, readonly string[]> = {
   linkStyle: ["markdown", "wiki"],
 };
-import {
-  ENTRY_TRASHED_EVENT,
-  FILE_WRITTEN_EVENT,
-  sendAppEvent,
-} from "../../utils/events";
+import { ENTRY_TRASHED_EVENT, sendAppEvent } from "../../utils/events";
 import { fromBase64, toBase64 } from "../store/files";
 import {
   beforePluginMove,
@@ -39,20 +35,15 @@ import { setWillSave } from "../contributions/will-save";
 import { type PluginScope } from "./broker-scope";
 import { withParams } from "./api-params";
 
-/** A plugin's write, and the window told once it is on disk: a tab of that
- *  file picks it up, and plugins hear of it. */
+/** A plugin's write, and plugins told once it is on disk (the backend
+ *  tells the windows: a tab of that file picks it up). */
 export async function written(
   path: string,
   write: Promise<unknown>,
   change: "fileCreate" | "fileChange" = "fileChange",
-  /** The plugin's folder, for a path given relative to it. */
-  root?: string,
 ): Promise<void> {
   await write;
-  // The window compares whole paths (an embed of the note); plugins hear
-  // the path as it was given.
-  const full = root ? absoluteIn(root, path) : path;
-  sendAppEvent(FILE_WRITTEN_EVENT, full);
+  // Plugins hear the path as it was given.
   emitPluginEvent(change, { path });
 }
 
@@ -88,7 +79,7 @@ export function fileHandlers(p: PluginScope) {
       return !!doc && doc.replaceText(text, token.slice(TAB_TOKEN.length));
     }
     const ok = await pluginsIpc.fsWriteIf(p.id, root, path, text, token);
-    if (ok) await written(path, Promise.resolve(), "fileChange", root);
+    if (ok) await written(path, Promise.resolve(), "fileChange");
     return ok;
   };
   const readVersion = async (path: string) => {
@@ -202,7 +193,6 @@ export function fileHandlers(p: PluginScope) {
           target,
           pluginsIpc.fsWrite(p.id, write(), target, text),
           "fileChange",
-          write(),
         ),
     ),
     "files.write": withParams(
@@ -212,7 +202,6 @@ export function fileHandlers(p: PluginScope) {
           target,
           pluginsIpc.fsWrite(p.id, write(), target, toBase64(data), true),
           "fileChange",
-          write(),
         ),
     ),
     // `unique`: never over a file - "Note 2.md", "Note 3.md" beside it, as
@@ -235,7 +224,6 @@ export function fileHandlers(p: PluginScope) {
           target,
           pluginsIpc.fsCreate(p.id, write(), target, text ?? ""),
           "fileCreate",
-          write(),
         );
         return target;
       },
@@ -269,7 +257,6 @@ export function fileHandlers(p: PluginScope) {
         const abs = (path: string) => absoluteIn(root, path);
         await beforePluginMove(abs(source));
         await pluginsIpc.fsRename(p.id, root, source, target);
-        sendAppEvent(FILE_WRITTEN_EVENT, abs(source));
         await pluginMovedPath(abs(source), abs(target));
         if (updateLinks !== true) return;
         const [{ documents }, { files }, conventions, linkRoot] =
@@ -303,7 +290,6 @@ export function fileHandlers(p: PluginScope) {
       const root = write();
       await pluginsIpc.fsTrash(p.id, root, target);
       const full = absoluteIn(root, target);
-      sendAppEvent(FILE_WRITTEN_EVENT, full);
       // Its tabs let go, as for a file trashed in the sidebar.
       sendAppEvent(ENTRY_TRASHED_EVENT, full);
       emitPluginEvent("fileDelete", { path: target });

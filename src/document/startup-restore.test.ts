@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { readDocFromDisk } from "./doc-tabs";
+import { readDocument } from "./tab-disk";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DocTab } from "./doc-tabs";
@@ -24,7 +24,10 @@ vi.mock("../platform/ipc", () => ({
     currentWindowSession: ipc.currentWindowSession,
   },
   fs: {
-    fileMtimeMs: async (path: string) => (ipc.gone.has(path) ? null : 1),
+    diskState: async (path: string) =>
+      ipc.gone.has(path)
+        ? { kind: "gone" }
+        : { kind: "present", version: "v1" },
   },
   session: { addRecentFile: async () => {} },
   drafts: {
@@ -63,11 +66,11 @@ vi.mock("../plugins/store/plugin-lookup", () => ({
       : null,
   customEditorForContent: () => null,
 }));
-vi.mock("./doc-tabs", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./doc-tabs")>()),
-  readDocFromDisk: vi.fn(async (path: string) => ({
+vi.mock("./tab-disk", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./tab-disk")>()),
+  readDocument: vi.fn(async (path: string) => ({
     content: `# ${path}\n`,
-    diskMtime: 1,
+    disk: { version: "v1", crlf: false, bom: false },
   })),
 }));
 
@@ -76,7 +79,7 @@ const INITIAL: DocTab = {
   path: null,
   content: "",
   savedContent: "",
-  diskMtime: null,
+  disk: null,
   sourceMode: false,
   reloadKey: 0,
 };
@@ -205,7 +208,11 @@ describe("startup restore into the initial tab", () => {
           {
             id: "old-draft",
             path: null,
-            text: { content: "typed", savedContent: "", diskMtime: 7 },
+            text: {
+              content: "typed",
+              savedContent: "",
+              disk: { version: "v7", crlf: false, bom: false },
+            },
           },
           { id: "old-pdf", path: null, view },
         ],
@@ -225,7 +232,7 @@ describe("startup restore into the initial tab", () => {
       tabs()[0].id,
       null,
       "typed",
-      7,
+      "v7",
     );
     expect(ipc.clearDraftSnapshot).toHaveBeenCalledWith("old-pdf");
 
@@ -238,12 +245,12 @@ describe("startup restore into the initial tab", () => {
         {
           id: "old-a",
           path: null,
-          text: { content: "a", savedContent: "", diskMtime: null },
+          text: { content: "a", savedContent: "", disk: null },
         },
         {
           id: "old-b",
           path: null,
-          text: { content: "b", savedContent: "", diskMtime: null },
+          text: { content: "b", savedContent: "", disk: null },
         },
       ],
       (i) => `new-${i}`,
@@ -319,7 +326,7 @@ describe("startup restore into the initial tab", () => {
       JSON.stringify({ keys: ["path:/docs/a.md", "id:d1"], active: "id:d1" }),
     );
     ipc.takeDraftSnapshots.mockResolvedValue([
-      { tabId: "d1", path: null, content: "draft text", diskMtime: null },
+      { tabId: "d1", path: null, content: "draft text", disk: null },
     ]);
     ipc.takePendingWindow.mockResolvedValue({
       paths: ["/docs/a.md"],
@@ -422,7 +429,7 @@ describe("startup restore into the initial tab", () => {
       path: "/docs/dragged.md",
       content: "dragged, with edits",
       savedContent: "dragged",
-      diskMtime: 5,
+      disk: { version: "v5", crlf: false, bom: false },
     });
     const { tabs } = await restore();
     await waitFor(() => expect(tabs()[0].path).toBe("/docs/dragged.md"));
@@ -438,7 +445,7 @@ describe("startup restore into the initial tab", () => {
       path: "/docs/dragged.md",
       content: "dragged, with edits",
       savedContent: "dragged",
-      diskMtime: 5,
+      disk: { version: "v5", crlf: false, bom: false },
     };
     ipc.takeDetachedTab.mockResolvedValue(dragged);
     const boot = window as Window & { __BOOT__?: unknown };
@@ -550,7 +557,7 @@ describe("startup restore into the initial tab", () => {
         tabId: "old-b",
         path: "/docs/b.md",
         content: "b, unsaved",
-        diskMtime: 5,
+        diskVersion: "v5",
       },
     ]);
     const { tabs, tabsForPaths } = await restore();
@@ -570,7 +577,7 @@ describe("startup restore into the initial tab", () => {
       expect.objectContaining({
         path: "/docs/b.md",
         content: "b, unsaved",
-        diskMtime: 5,
+        disk: { version: "v5", crlf: false, bom: false },
       }),
       expect.objectContaining({ path: "/docs/c.md" }),
     ]);
@@ -580,7 +587,7 @@ describe("startup restore into the initial tab", () => {
   // an empty "Untitled" beside it.
   it("puts the first recovered draft in the initial tab", async () => {
     // b's file is gone (a drive not mounted): its edits come back untitled.
-    vi.mocked(readDocFromDisk).mockRejectedValueOnce(new Error("gone"));
+    vi.mocked(readDocument).mockRejectedValueOnce(new Error("gone"));
     ipc.takeDraftSnapshots.mockResolvedValue([
       { tabId: "old-a", path: null, content: "draft a" },
       { tabId: "old-b", path: "/gone/b.md", content: "draft b" },

@@ -1,19 +1,24 @@
 import { fs } from "../../platform/ipc";
+import { onDiskChanged } from "../../platform/disk-changes";
 import { windowFolder } from "../../platform/window-folder";
 import { decodeUrlPath } from "../../utils/path";
 
-/** A root read this long ago is read again: the front matter may change. */
-const FRESH_MS = 3000;
-
-const roots = new Map<string, { at: number; root: Promise<string | null> }>();
+/** Each document's root, as read; read again once anything it rests on
+ *  changed on disk (its front matter, a marker file above it). */
+const roots = new Map<string, Promise<string | null>>();
+let hearing = false;
 
 /** Where `/` points for `doc`: its typora-root-url, its site's, vault's or
  *  repository's root, or the window's folder; null for the disk's root. */
 function linkRoot(doc: string): Promise<string | null> {
+  if (!hearing) {
+    hearing = true;
+    onDiskChanged(() => roots.clear());
+  }
   const known = roots.get(doc);
-  if (known && Date.now() - known.at < FRESH_MS) return known.root;
+  if (known) return known;
   const root = fs.documentLinkRoot(doc, windowFolder()).catch(() => null);
-  roots.set(doc, { at: Date.now(), root });
+  roots.set(doc, root);
   return root;
 }
 

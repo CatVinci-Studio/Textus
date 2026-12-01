@@ -9,7 +9,7 @@ import {
 
 import { onPluginEvent } from "../app-bridge";
 import { claim, claimKey, onOwnersChanged, ownerOf } from "./owners";
-import { FILE_WRITTEN_EVENT } from "../../utils/events";
+import { onDiskChanged } from "../../platform/disk-changes";
 
 /** The embed providers each running plugin registered, to take away. */
 const registered = new Map<string, Map<string, () => void>>();
@@ -23,9 +23,8 @@ function watchSaves(): void {
   setEmbedOwners((kind) => ownerOf(claimKey.embed(kind)));
   onOwnersChanged(() => refreshEmbeds());
   onPluginEvent("didSave", ({ path }) => refreshEmbeds(path));
-  window.addEventListener(FILE_WRITTEN_EVENT, (event) => {
-    const path = (event as CustomEvent<unknown>).detail;
-    if (typeof path === "string") refreshEmbeds(path);
+  onDiskChanged(({ files }) => {
+    for (const { path } of files) refreshEmbeds(path);
   });
 }
 

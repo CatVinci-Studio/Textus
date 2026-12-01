@@ -12,7 +12,9 @@ use std::path::PathBuf;
 /// not - `noTrash` for a drive with none.
 #[cfg(desktop)]
 pub(crate) fn trash_one(path: &Path) -> Result<Option<String>, String> {
-    platform::trash(path)
+    let place = platform::trash(path)?;
+    crate::disk::hub::announce(&[path], None);
+    Ok(place)
 }
 
 /// Why `path` didn't go to the Trash: on a network drive, that there is
@@ -90,7 +92,9 @@ pub(crate) fn put_back(place: &str, path: &Path) -> Result<(), String> {
     if std::fs::symlink_metadata(path).is_ok() {
         return Err(crate::errors::error("exists"));
     }
-    platform::put_back(place, path)
+    platform::put_back(place, path)?;
+    crate::disk::hub::announce(&[path], None);
+    Ok(())
 }
 
 #[cfg(target_os = "macos")]

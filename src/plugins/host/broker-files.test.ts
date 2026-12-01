@@ -89,7 +89,6 @@ vi.mock("../../storage/project-settings", () => ({
 }));
 
 import { fileHandlers, openDocument } from "./broker-files";
-import { FILE_WRITTEN_EVENT } from "../../utils/events";
 import { fileBadge } from "../contributions/file-badges";
 import type { PluginScope } from "./broker-scope";
 
@@ -217,19 +216,6 @@ describe("in an Android folder opened without access to all files", () => {
     open.add(file);
     expect(openDocument(root, "inbox/a.md")).toEqual({ path: file });
     expect(openDocument(root, "../Other/a.md")).toBeNull();
-  });
-
-  it("tells the window of a write by the file's own URL", async () => {
-    const heard: unknown[] = [];
-    const listen = (e: Event) => heard.push((e as CustomEvent).detail);
-    window.addEventListener(FILE_WRITTEN_EVENT, listen);
-    const scope = { id: "p", root: () => root } as PluginScope;
-    await fileHandlers(scope)["files.create"]({
-      path: "inbox/a.md",
-      text: "x",
-    });
-    window.removeEventListener(FILE_WRITTEN_EVENT, listen);
-    expect(heard).toEqual([file]);
   });
 });
 

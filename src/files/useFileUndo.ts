@@ -3,7 +3,6 @@ import { showMessage } from "../engine/controls/app-dialog";
 import { fs } from "../platform/ipc";
 import { useSettings } from "../prefs/SettingsContext";
 import type { Strings } from "../i18n/strings";
-import { FILE_WRITTEN_EVENT, sendAppEvent } from "../utils/events";
 import { useLatest } from "../utils/hooks/useLatest";
 import { basename, parentDir } from "../utils/path";
 import {
@@ -62,7 +61,6 @@ export function useFileUndo(
             putBack: async (place, path) => {
               await fs.putBack(place, path);
               reload(parentDir(path) ?? folder);
-              sendAppEvent(FILE_WRITTEN_EVENT, path);
             },
             move: async (from, to) => {
               const into = parentDir(to) ?? folder;

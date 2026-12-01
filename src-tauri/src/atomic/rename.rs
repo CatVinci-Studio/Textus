@@ -22,13 +22,19 @@ pub(crate) fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
 
 /// `from` renamed to `to`, a new name or another spelling of its own (a
 /// disk that finds names either way says that one is taken - by itself).
+/// Noted as the app's own move (`crate::disk::moves`), for a save on its
+/// way to the old name.
 pub(crate) fn rename_or_respell(from: &Path, to: &Path) -> io::Result<()> {
+    let _turn = crate::disk::documents::hold(&[from, to]);
     match rename_new(from, to) {
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists && same_file(from, to) => {
             std::fs::rename(from, to)
         }
         done => done,
-    }
+    }?;
+    crate::disk::moves::note(from, to);
+    crate::disk::hub::announce(&[from, to], None);
+    Ok(())
 }
 
 #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux"))]

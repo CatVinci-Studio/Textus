@@ -4,7 +4,7 @@ import {
   plugins as pluginsIpc,
   type PluginDocumentMeta,
 } from "../../platform/ipc";
-import { FILE_WRITTEN_EVENT } from "../../utils/events";
+import { onDiskChanged } from "../../platform/disk-changes";
 import {
   emitPluginEvent,
   getWindowAccess,
@@ -312,11 +312,11 @@ export function watchMetadata(plugin: string): void {
   watchers.add(plugin);
   if (stopWatching) return;
   const onWritten = () => soon();
-  window.addEventListener(FILE_WRITTEN_EVENT, onWritten);
+  const stopChanges = onDiskChanged(onWritten);
   window.addEventListener("focus", onWritten);
   const stopSave = onPluginEvent("didSave", onWritten);
   stopWatching = () => {
-    window.removeEventListener(FILE_WRITTEN_EVENT, onWritten);
+    stopChanges();
     window.removeEventListener("focus", onWritten);
     stopSave();
   };

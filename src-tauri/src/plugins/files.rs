@@ -64,7 +64,9 @@ pub async fn plugin_fs_create(
     file.write_all(text.as_bytes())
         .await
         .map_err(|e| e.to_string())?;
-    file.flush().await.map_err(|e| e.to_string())
+    file.flush().await.map_err(|e| e.to_string())?;
+    crate::disk::hub::announce(&[&path], None);
+    Ok(())
 }
 
 /// What a read for a change hands over: the text, and a token naming that

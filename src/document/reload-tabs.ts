@@ -1,3 +1,4 @@
+import type { TabDisk } from "./tab-disk";
 import { useEffect, useRef } from "react";
 import { pageRemadeInPlace } from "../platform/capabilities";
 import { drafts } from "../platform/ipc";
@@ -29,7 +30,8 @@ export interface KeptTab {
   helpDoc?: HelpDoc;
   draftTitle?: string;
   sourceMode?: boolean;
-  text?: { content: string; savedContent: string; diskMtime: number | null };
+  /** `disk` is missing in what a build before versions kept. */
+  text?: { content: string; savedContent: string; disk?: TabDisk | null };
 }
 
 interface KeptTabs {
@@ -59,7 +61,7 @@ export function keptTabs(
           text: {
             content: tab.content,
             savedContent: tab.savedContent,
-            diskMtime: tab.diskMtime,
+            disk: tab.disk,
           },
         }),
     };
@@ -103,7 +105,7 @@ const sameText = (a: KeptTab["text"], b: KeptTab["text"]) =>
   !!b &&
   a.content === b.content &&
   a.savedContent === b.savedContent &&
-  a.diskMtime === b.diskMtime;
+  a.disk?.version === b.disk?.version;
 
 function writeKept(kept: KeptTabs): void {
   if (processKeeps()) {

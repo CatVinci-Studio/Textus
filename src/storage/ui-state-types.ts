@@ -46,12 +46,12 @@ export interface UiState {
    *  Folder may change it but leaves one the user chose alone. */
   agentRootFromFolder: string;
   /** Where each recent document was left (its caret, the place it was
-   *  read at), by path, least recent first, with the file's modified time
-   *  then. */
+   *  read at), by path, least recent first, with the file's version then
+   *  (an entry from before versions, with `mtime`, is dropped). */
   lastCarets: Record<
     string,
     {
-      mtime: number;
+      version: string;
       offset?: number;
       pos?: number;
       scroll?: { block: number; into: number };

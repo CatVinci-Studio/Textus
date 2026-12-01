@@ -26,7 +26,7 @@ const tab = (over: Partial<DocTab>): DocTab => ({
   path: "/n/a.md",
   content: "same",
   savedContent: "same",
-  diskMtime: 1,
+  disk: { version: "v1", crlf: false, bom: false },
   sourceMode: false,
   reloadKey: 0,
   ...over,

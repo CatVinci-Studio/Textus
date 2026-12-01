@@ -11,7 +11,7 @@ import type { FileStep } from "./file-undo";
 
 vi.mock("../platform/ipc", () => ({
   fs: {
-    fileMtimeMs: vi.fn(),
+    diskState: vi.fn(),
     moveEntry: vi.fn(),
     copyEntry: vi.fn(),
     listDir: vi.fn(async () => []),
@@ -38,7 +38,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   recorded.length = 0;
   disk = { "/n/plan.md": 1, "/n/sub/plan.md": 2 };
-  vi.mocked(fs.fileMtimeMs).mockImplementation(async (p) => disk[p] ?? null);
+  vi.mocked(fs.diskState).mockImplementation(async (p) =>
+    p in disk ? { kind: "present", version: `v${disk[p]}` } : { kind: "gone" },
+  );
   vi.mocked(fs.moveEntry).mockImplementation(
     async (path, into, _name, keepBoth) =>
       `${into}/${keepBoth ? "plan 2.md" : path.split("/").pop()}`,
@@ -150,5 +152,5 @@ it("a Windows folder's paths are joined with its own separator", async () => {
     "C:\\n\\sub",
     "move",
   );
-  expect(fs.fileMtimeMs).toHaveBeenCalledWith("C:\\n\\sub\\plan.md");
+  expect(fs.diskState).toHaveBeenCalledWith("C:\\n\\sub\\plan.md");
 });

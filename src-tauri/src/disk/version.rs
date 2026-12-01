@@ -1,0 +1,111 @@
+//! A file's version: what changes whenever its contents may have, so a tab
+//! holding one can tell "the file as I read or wrote it" from "someone
+//! else's". The window never looks inside it; it only compares two.
+
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+/// Opaque to the window (`Version` in `src/platform/bindings/files.ts`):
+/// the modification time to the nanosecond, the size and, where the system
+/// has one, the file's number (a save renaming a new file into place
+/// changes it even within the clock's resolution).
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(specta::Type))]
+#[serde(transparent)]
+pub struct Version(String);
+
+impl Version {
+    pub(crate) fn of(meta: &std::fs::Metadata) -> Self {
+        let nanos = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_nanos());
+        Version(format!("{nanos:x}.{:x}{}", meta.len(), file_number(meta)))
+    }
+}
+
+#[cfg(unix)]
+fn file_number(meta: &std::fs::Metadata) -> String {
+    use std::os::unix::fs::MetadataExt;
+    format!(".{:x}", meta.ino())
+}
+
+/// Windows' file index needs a handle of its own; the time (100 ns) and
+/// size are what it has.
+#[cfg(not(unix))]
+fn file_number(_meta: &std::fs::Metadata) -> String {
+    String::new()
+}
+
+/// Where a file stands on disk. Shape shared with `DiskState` in
+/// `src/platform/bindings/files.ts`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(specta::Type))]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum DiskState {
+    Present {
+        version: Version,
+    },
+    /// Nothing at that path.
+    Gone,
+    /// There may be something, but it can't be looked at now (a drive not
+    /// answering, no permission): never taken for gone, so a save never
+    /// recreates a file it merely couldn't see.
+    Unavailable {
+        error: String,
+    },
+}
+
+impl DiskState {
+    pub(crate) fn of(path: &Path) -> Self {
+        match std::fs::metadata(path) {
+            Ok(meta) => DiskState::Present {
+                version: Version::of(&meta),
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => DiskState::Gone,
+            Err(e) => DiskState::Unavailable {
+                error: e.to_string(),
+            },
+        }
+    }
+
+    pub(crate) fn version(&self) -> Option<&Version> {
+        match self {
+            DiskState::Present { version } => Some(version),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_rewritten_with_the_same_size_has_another_version() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.md");
+        std::fs::write(&file, "one").unwrap();
+        let first = DiskState::of(&file);
+        // Same size, same second: only the save's own new file tells them apart.
+        crate::atomic::write_sync(&file, "two").unwrap();
+        let second = DiskState::of(&file);
+        assert!(first.version().is_some());
+        assert_ne!(first, second);
+        assert_eq!(second, DiskState::of(&file), "a version is stable");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_missing_file_is_gone_and_a_folder_in_the_way_is_unavailable() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(DiskState::of(&dir.path().join("none.md")), DiskState::Gone);
+        let blocked = dir.path().join("file.md").join("inside.md");
+        std::fs::write(dir.path().join("file.md"), "x").unwrap();
+        assert!(matches!(
+            DiskState::of(&blocked),
+            DiskState::Unavailable { .. }
+        ));
+    }
+}

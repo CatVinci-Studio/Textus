@@ -345,10 +345,10 @@ export type DetachedTab_Deserialize = {
 	content: string,
 	savedContent: string,
 	/**
-	 *  The source tab's disk-mtime snapshot, so the receiving window's
-	 *  external-change detection keeps its baseline.
+	 *  What the source tab knew of its file (its version and line endings),
+	 *  so the receiving window's saves write over the same version.
 	 */
-	diskMtime?: number | null,
+	disk?: TabDisk | null,
 	/**
 	 *  Bundled Help doc id when the dragged tab is a Help document, keeping its
 	 *  title and dedupe in the new window.
@@ -367,10 +367,10 @@ export type DetachedTab_Serialize = {
 	content: string,
 	savedContent: string,
 	/**
-	 *  The source tab's disk-mtime snapshot, so the receiving window's
-	 *  external-change detection keeps its baseline.
+	 *  What the source tab knew of its file (its version and line endings),
+	 *  so the receiving window's saves write over the same version.
 	 */
-	diskMtime: number | null,
+	disk: TabDisk | null,
 	/**
 	 *  Bundled Help doc id when the dragged tab is a Help document, keeping its
 	 *  title and dedupe in the new window.
@@ -642,6 +642,16 @@ export type SystemInfo = {
 };
 
 /**
+ *  A tab's file as it last read or wrote it. Shape shared with `TabDisk`
+ *  in `src/document/tab-disk.ts`.
+ */
+export type TabDisk = {
+	version: Version,
+	crlf: boolean,
+	bom: boolean,
+};
+
+/**
  *  The plugin's own check answer (its `Metadata`), which the JS `Update` class
  *  is built from.
  */
@@ -674,6 +684,14 @@ export type UpdateMetadata_Serialize = {
 };
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
+
+/**
+ *  Opaque to the window (`Version` in `src/platform/bindings/files.ts`):
+ *  the modification time to the nanosecond, the size and, where the system
+ *  has one, the file's number (a save renaming a new file into place
+ *  changes it even within the clock's resolution).
+ */
+export type Version = string;
 
 export type WebAssetKind = 
 /**  A stylesheet a theme `@import`s: its text. */

@@ -94,10 +94,6 @@ export function sendTourSignal(signal: TourSignal): void {
 /** Zen mode turned on/off (detail: boolean). */
 export const ZEN_MODE_EVENT = "textus:zen-mode";
 
-/** A file was written from inside the window, not by its tab's save
- *  (detail: its path); open tabs of it check the disk. */
-export const FILE_WRITTEN_EVENT = "textus:file-written";
-
 /** The app made a file of the user's: a picture pasted or dropped into a
  *  document, a new document, a draft's first file (detail: its path). */
 export const FILE_CREATED_EVENT = "textus:file-created";
@@ -157,7 +153,6 @@ interface AppEvents {
   [KEYBOARD_UP_EVENT]: undefined;
   [TOUR_SIGNAL_EVENT]: TourSignal;
   [ZEN_MODE_EVENT]: boolean;
-  [FILE_WRITTEN_EVENT]: string;
   [FILE_CREATED_EVENT]: string;
   [ENTRY_TRASHED_EVENT]: string;
   [FILE_RELOADED_EVENT]: string;

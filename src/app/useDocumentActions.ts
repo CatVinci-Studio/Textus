@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { nativeFiles } from "../platform/native-files";
 import { forgetIOSDocument } from "../document/ios-recents";
-import { makeBlankTab, statMtime, tabIsDirty } from "../document/doc-tabs";
+import { makeBlankTab, tabIsDirty } from "../document/doc-tabs";
+import { diskState } from "../document/tab-disk";
 import type { TabState } from "./tabs/useTabState";
 import { isInside, isWithin } from "../utils/path";
 import { notePathMoved, setPathMoveHooks } from "../plugins/app-bridge";
@@ -45,10 +46,15 @@ export function useDocumentActions(opts: {
       for (const tab of tabsRef.current) {
         const at = moved(tab.path);
         if (!at) continue;
-        void statMtime(at).then(
-          (diskMtime) =>
+        void diskState(at).then(
+          (state) =>
+            state.kind === "present" &&
             setTabs((prev) =>
-              prev.map((t) => (t.path === at ? { ...t, diskMtime } : t)),
+              prev.map((t) =>
+                t.path === at && t.disk
+                  ? { ...t, disk: { ...t.disk, version: state.version } }
+                  : t,
+              ),
             ),
           () => undefined,
         );
@@ -92,7 +98,7 @@ export function useDocumentActions(opts: {
       setTabs((prev) =>
         prev.map((tab) =>
           tab.path === path
-            ? { ...tab, path: null, savedContent: "", diskMtime: null }
+            ? { ...tab, path: null, savedContent: "", disk: null }
             : tab,
         ),
       );

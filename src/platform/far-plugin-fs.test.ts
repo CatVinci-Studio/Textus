@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { onDiskChanged } from "./disk-changes";
 
 // A picked Android folder as the native plugin sees it: URLs by document id.
 const TREE =
@@ -93,6 +94,18 @@ describe("a plugin's files in a content:// folder", () => {
     expect(files.get("primary:Notes/daily")).toBeNull();
     expect(files.get("primary:Notes/daily/2026/11-17.md")).toBe("today");
     await expect(fs.create(ROOT, "a.md", "")).rejects.toThrow(/exists/);
+  });
+
+  it("tells the window of a write by the file's own URL", async () => {
+    const heard: string[] = [];
+    const stop = onDiskChanged(({ files }) =>
+      heard.push(...files.map((f) => f.path)),
+    );
+    await fs.create(ROOT, "inbox/new.md", "x");
+    await vi.waitFor(() =>
+      expect(heard).toEqual([url("primary:Notes/inbox/new.md")]),
+    );
+    stop();
   });
 
   it("writes only the version read", async () => {

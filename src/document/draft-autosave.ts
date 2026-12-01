@@ -9,7 +9,7 @@ const MAX_WAIT_MS = 30000;
 interface Snapshot {
   content: string;
   path: string | null;
-  diskMtime: number | null;
+  diskVersion: string | null;
 }
 
 /**
@@ -54,9 +54,13 @@ export function useDraftAutosave(tabs: DocTab[], enabled: boolean): () => void {
       }
       timers.schedule(
         tab.id,
-        { content: tab.content, path: tab.path, diskMtime: tab.diskMtime },
-        ({ content, path, diskMtime }) =>
-          void drafts.saveDraftSnapshot(tab.id, path, content, diskMtime),
+        {
+          content: tab.content,
+          path: tab.path,
+          diskVersion: tab.disk?.version ?? null,
+        },
+        ({ content, path, diskVersion }) =>
+          void drafts.saveDraftSnapshot(tab.id, path, content, diskVersion),
       );
     }
   }, [tabs, enabled, cancel, timers]);
