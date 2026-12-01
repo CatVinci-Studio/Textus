@@ -73,6 +73,7 @@ fn agent_request_body_round_trips_every_turn_kind() {
         AgentTurn::ToolResult {
             call_id: "c1".to_string(),
             output: "no matches".to_string(),
+            refused: None,
             images: Vec::new(),
         },
     ];
@@ -132,6 +133,7 @@ fn a_new_step_only_appends_input_items() {
         AgentTurn::ToolResult {
             call_id: "c1".to_string(),
             output: "text".to_string(),
+            refused: None,
             images: Vec::new(),
         },
     ]);
@@ -189,6 +191,7 @@ fn tool_result_images_follow_the_output_as_a_user_message() {
         AgentTurn::ToolResult {
             call_id: "v".to_string(),
             output: "Here is map.png.".to_string(),
+            refused: None,
             images: vec![ImageAttachment {
                 name: "map.png".to_string(),
                 mime: "image/png".to_string(),

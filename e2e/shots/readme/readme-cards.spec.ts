@@ -554,7 +554,12 @@ for (const lang of LANGS) {
           reason: sample.reason,
         }),
       },
-      { kind: "ToolResult", call_id: "e1", output: "Edit proposed" },
+      {
+        kind: "ToolResult",
+        call_id: "e1",
+        output: "Edit proposed",
+        refused: false,
+      },
       {
         kind: "ToolCall",
         call_id: "c1",

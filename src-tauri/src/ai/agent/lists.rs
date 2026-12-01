@@ -167,6 +167,8 @@ pub(crate) fn join_calls(turns: &[AgentTurn]) -> Vec<AgentTurn> {
                     call_id: list.to_string(),
                     output: outputs.join("\n"),
                     images,
+                    // Model-facing only: the frontend keeps the items' own.
+                    refused: None,
                 });
             }
             _ => out.push(turn.clone()),

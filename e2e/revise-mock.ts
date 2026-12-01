@@ -71,6 +71,7 @@ export async function streamRevise(
             kind: "ToolResult",
             call_id: call.id,
             output: "Edit proposed",
+            refused: false,
           };
           turns.push(turn, result);
           steps.push(() => send({ type: "turn", turn }));

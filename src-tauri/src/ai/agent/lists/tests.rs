@@ -15,6 +15,7 @@ fn result(id: &str, output: &str) -> AgentTurn {
     AgentTurn::ToolResult {
         call_id: id.into(),
         output: output.into(),
+        refused: None,
         images: Vec::new(),
     }
 }

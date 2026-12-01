@@ -90,6 +90,7 @@ fn history_keeps_no_tool_images_and_says_so() {
     let shown = AgentTurn::ToolResult {
         call_id: "v".into(),
         output: "Here is `map.png` (image/png).".into(),
+        refused: None,
         images: vec![ImageAttachment {
             name: "map.png".into(),
             mime: "image/png".into(),
@@ -107,6 +108,7 @@ fn history_keeps_no_tool_images_and_says_so() {
     let plain = AgentTurn::ToolResult {
         call_id: "r".into(),
         output: "text".into(),
+        refused: None,
         images: Vec::new(),
     };
     assert!(matches!(for_history(plain), AgentTurn::ToolResult { output, .. } if output == "text"));
@@ -126,6 +128,7 @@ fn compact_history_stubs_old_reads_but_keeps_edit_results() {
         AgentTurn::ToolResult {
             call_id: "r".into(),
             output: big.clone(),
+            refused: None,
             images: Vec::new(),
         },
         AgentTurn::ToolCall {
@@ -137,6 +140,7 @@ fn compact_history_stubs_old_reads_but_keeps_edit_results() {
         AgentTurn::ToolResult {
             call_id: "e".into(),
             output: big.clone(),
+            refused: None,
             images: Vec::new(),
         },
     ];
@@ -203,6 +207,7 @@ fn exchange(n: usize, chars: usize) -> Vec<AgentTurn> {
         AgentTurn::ToolResult {
             call_id: format!("r{n}"),
             output: "z".repeat(2_000),
+            refused: None,
             images: Vec::new(),
         },
         AgentTurn::assistant("a".repeat(chars)),

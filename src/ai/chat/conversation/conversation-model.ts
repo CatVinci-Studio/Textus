@@ -81,7 +81,14 @@ export class ConversationModel {
   private state: ConversationState;
   /** The state without the reply streaming in, for readers out of sight. */
   private settled: ConversationState;
-  private readonly listeners = createSubscribers();
+  /** Whether anything draws it (a panel, a tab, a detached window). */
+  private heard = false;
+  private readonly listeners = createSubscribers(() => {
+    this.heard = true;
+    return () => {
+      this.heard = false;
+    };
+  });
   private readonly onIdentity?: (model: ConversationModel) => void;
   // Text deltas can arrive several times a frame, so a delta only marks the
   // state dirty and one change per frame picks them up.
@@ -290,6 +297,16 @@ export class ConversationModel {
     this.named = title;
     this.filed = null;
     this.save();
+  }
+
+  /** Whether it is in use: a reply streaming in, or drawn somewhere. */
+  get inUse(): boolean {
+    return this.state.busy || this.heard;
+  }
+
+  /** Roughly the bytes its turns keep. */
+  get bytes(): number {
+    return JSON.stringify(this.state.history).length * 2;
   }
 
   get isNamed(): boolean {

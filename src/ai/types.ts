@@ -76,4 +76,11 @@ export type AgentTurn =
   | { kind: "User"; text: string; images?: ImageAttachment[] }
   | { kind: "Assistant"; text: string; sources?: WebSource[] }
   | { kind: "ToolCall"; call_id: string; name: string; arguments: string }
-  | { kind: "ToolResult"; call_id: string; output: string };
+  | {
+      kind: "ToolResult";
+      call_id: string;
+      output: string;
+      /** For a proposal (an edit, a picture) or a tool not offered: whether
+       *  the backend turned it down. As `refused` on aicompat's AgentTurn. */
+      refused?: boolean;
+    };

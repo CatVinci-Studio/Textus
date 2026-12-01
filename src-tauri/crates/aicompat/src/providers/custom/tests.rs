@@ -48,6 +48,7 @@ fn result(id: &str, output: &str) -> AgentTurn {
     AgentTurn::ToolResult {
         call_id: id.to_string(),
         output: output.to_string(),
+        refused: None,
         images: Vec::new(),
     }
 }
@@ -101,6 +102,7 @@ fn tool_result_images_follow_the_tool_messages_as_a_user_message() {
         AgentTurn::ToolResult {
             call_id: "1".to_string(),
             output: "Here is map.png.".to_string(),
+            refused: None,
             images: vec![ImageAttachment {
                 name: "map.png".to_string(),
                 mime: "image/png".to_string(),

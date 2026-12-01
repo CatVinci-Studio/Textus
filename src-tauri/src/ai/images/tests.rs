@@ -200,6 +200,7 @@ fn a_picture_not_decided_yet_is_known_with_its_markdown() {
     let result = |id: &str, note: &str| AgentTurn::ToolResult {
         call_id: id.into(),
         output: format!("Image proposed. {note}"),
+        refused: None,
         images: Vec::new(),
     };
     let history = vec![
@@ -227,6 +228,7 @@ fn an_edit_that_went_into_an_undecided_one_is_read_into_it() {
     let result = |id: &str, note: &str| AgentTurn::ToolResult {
         call_id: id.into(),
         output: format!("Edit proposed.\n\n[{note}]"),
+        refused: None,
         images: Vec::new(),
     };
     let pending = "Status: the user has NOT yet accepted or rejected this proposed edit.";
@@ -265,6 +267,7 @@ fn undecided_edits_are_read_off_the_status_notes() {
     let result = |id: &str, note: &str| AgentTurn::ToolResult {
         call_id: id.into(),
         output: format!("Edit proposed.\n\n[{note}]"),
+        refused: None,
         images: Vec::new(),
     };
     let history = vec![

@@ -151,6 +151,7 @@ where
                         call_id: call_id.clone(),
                         output: output.text,
                         images: output.images,
+                        refused: output.refused,
                     };
                     on_event(LoopEvent::Turn(&result_turn));
                     new_turns.push(result_turn.clone());
@@ -283,10 +284,12 @@ pub(crate) fn with_note(turn: AgentTurn, note: &str) -> AgentTurn {
             call_id,
             output,
             images,
+            refused,
         } => AgentTurn::ToolResult {
             call_id,
             output: format!("{output}\n\n{note}"),
             images,
+            refused,
         },
         other => other,
     }

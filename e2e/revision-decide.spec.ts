@@ -82,7 +82,12 @@ async function ask(page: Page) {
           text: REWRITE,
         }),
       },
-      { kind: "ToolResult", call_id: "r1", output: "Edit proposed" },
+      {
+        kind: "ToolResult",
+        call_id: "r1",
+        output: "Edit proposed",
+        refused: false,
+      },
       { kind: "Assistant", text: "Polished." },
     ],
   });

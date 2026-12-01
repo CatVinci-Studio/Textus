@@ -22,6 +22,7 @@ import { cachedDocument } from "../editor/markdown/doc-markdown";
 import {
   generatedIdsIn,
   noteBegunPicture,
+  claimGeneratedImages,
   withBegunPictures,
 } from "../ai/revision/generated-images";
 import { useLatest } from "../utils/hooks/useLatest";
@@ -37,6 +38,7 @@ type Proposed = { callId: string; proposal: EditProposal; streaming?: boolean };
 export function useAddPreviews(
   run: EditorRunner,
   pendingEdits: ReturnType<typeof usePendingEdits>,
+  tabId: string | null,
 ) {
   const supersedePending = useRef(false);
   const earlierPreviews = useRef<Set<string>>(new Set());
@@ -95,6 +97,15 @@ export function useAddPreviews(
         }
         return [{ ...p, proposal: { ...p.proposal, text: kept } }];
       });
+      // Their pictures are this tab's while it is open.
+      if (tabId)
+        claimGeneratedImages(
+          tabId,
+          shown.flatMap((p) => [
+            ...(p.proposal.image ? [p.proposal.image.id] : []),
+            ...generatedIdsIn(p.proposal.text ?? ""),
+          ]),
+        );
       // An edit of undecided text goes into that proposal, once it is
       // whole; a streaming one has its own preview until then.
       const text = shown.filter(
@@ -129,6 +140,7 @@ export function useAddPreviews(
       withdrawPictures,
       supersededBy,
       run,
+      tabId,
     ],
   );
   /** Shown against the selection the request was sent with. */
@@ -215,7 +227,7 @@ export function useDocumentPort({
       return;
     }
     if (event.type === "turn" && event.turn.kind === "ToolResult") {
-      const refused = isRefusal(event.turn.output);
+      const refused = isRefusal(event.turn);
       // Written straight in only once the backend took it whole: never a
       // draft cut off by Stop, nor one it then refused.
       if (!refused) markSent(event.turn.call_id);

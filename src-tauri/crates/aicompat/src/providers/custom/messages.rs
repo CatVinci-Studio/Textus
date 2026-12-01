@@ -148,6 +148,7 @@ pub(crate) fn turns_to_messages(
                             call_id,
                             output,
                             images,
+                            ..
                         } => {
                             tool_results.push((call_id.clone(), output.clone()));
                             tool_images.extend(images.iter().cloned());

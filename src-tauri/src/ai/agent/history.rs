@@ -98,6 +98,7 @@ pub(crate) fn compact_history(history: Vec<AgentTurn>, budget: usize) -> Vec<Age
                 call_id,
                 output,
                 images,
+                refused,
             } if output.chars().count() > OLD_TOOL_OUTPUT_LIMIT
                     && tool_names.get(&call_id).map(String::as_str) != Some("propose_edit") =>
             {
@@ -110,6 +111,7 @@ pub(crate) fn compact_history(history: Vec<AgentTurn>, budget: usize) -> Vec<Age
                     call_id,
                     output,
                     images,
+                    refused,
                 }
             }
             turn => turn,
@@ -181,7 +183,9 @@ pub(super) fn for_history(turn: AgentTurn) -> AgentTurn {
             call_id,
             output,
             images,
+            refused,
         } if !images.is_empty() => AgentTurn::ToolResult {
+            refused,
             call_id,
             output: format!(
                 "{output}\n[The image was shown for that request only - call read_file again to look at it.]"

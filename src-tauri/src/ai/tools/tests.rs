@@ -67,7 +67,35 @@ fn a_refusal_never_settles_whatever_its_words() {
         run: Run::Proposes(refuses),
     });
     let ctx = ctx("The cat sat on the mat.");
-    assert!(!execute(&tools, &ctx, PROPOSE_EDIT_TOOL_NAME, "{}").settled);
+    let out = execute(&tools, &ctx, PROPOSE_EDIT_TOOL_NAME, "{}");
+    assert!(!out.settled);
+    // Said to the frontend too, which shows nothing of a refused proposal.
+    assert_eq!(out.refused, Some(true));
+}
+
+#[test]
+fn a_proposal_says_whether_it_was_made_and_other_calls_say_nothing() {
+    let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let ctx = ctx("The cat sat on the mat.");
+    let run = |name: &str, args: &str| execute(&tools, &ctx, name, &named(ctx.document, args));
+    assert_eq!(
+        run(
+            PROPOSE_EDIT_TOOL_NAME,
+            r#"{"action":"append","text":"The dog ran."}"#
+        )
+        .refused,
+        Some(false)
+    );
+    assert_eq!(
+        run(
+            PROPOSE_EDIT_TOOL_NAME,
+            r#"{"action":"replace","anchor":"nowhere","text":"x"}"#
+        )
+        .refused,
+        Some(true)
+    );
+    assert_eq!(run(READ_DOCUMENT_TOOL_NAME, "{}").refused, None);
+    assert_eq!(run("made_up_tool", "{}").refused, Some(true));
 }
 
 #[test]

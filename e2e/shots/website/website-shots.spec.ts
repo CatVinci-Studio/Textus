@@ -141,7 +141,12 @@ for (const lang of LANGS) {
               reason: s.reason,
             }),
           },
-          { kind: "ToolResult", call_id: "e1", output: "Edit proposed" },
+          {
+            kind: "ToolResult",
+            call_id: "e1",
+            output: "Edit proposed",
+            refused: false,
+          },
           {
             kind: "ToolCall",
             call_id: "c1",

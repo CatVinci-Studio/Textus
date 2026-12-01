@@ -147,7 +147,13 @@ reasoning?: Value | null } | { kind: "ToolResult"; call_id: string; output: stri
  *  Images the tool showed the model, for the request in flight only. Each
  *  dialect delivers them in the tool result or as a user message after it.
  */
-images?: ImageAttachment[] };
+images?: ImageAttachment[]; 
+/**
+ *  For a call that proposes (an edit, a picture) or names a tool not
+ *  offered: whether it was turned down, so nothing of it is shown.
+ *  None for every other call. As `refused` on the frontend's ToolResult (src/ai/types.ts).
+ */
+refused?: boolean | null };
 
 /**  One entry in an agent conversation, kept provider-agnostic. */
 export type AgentTurn_Serialize = { kind: "User"; text: string; 
@@ -168,7 +174,13 @@ reasoning?: Value } | { kind: "ToolResult"; call_id: string; output: string;
  *  Images the tool showed the model, for the request in flight only. Each
  *  dialect delivers them in the tool result or as a user message after it.
  */
-images?: ImageAttachment[] };
+images?: ImageAttachment[]; 
+/**
+ *  For a call that proposes (an edit, a picture) or names a tool not
+ *  offered: whether it was turned down, so nothing of it is shown.
+ *  None for every other call. As `refused` on the frontend's ToolResult (src/ai/types.ts).
+ */
+refused?: boolean };
 
 /**
  *  A chat attachment: whatever the user picked, turned into something a model

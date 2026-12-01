@@ -278,14 +278,21 @@ impl<'a> ToolRegistry<'a> {
                             .proposed_any()
                     },
                     settles_with_others: call.name == ADD_COMMENT_TOOL_NAME,
+                    refused: Some(false),
                     text,
                     ..ToolOutput::default()
                 },
-                Err(refusal) => refusal.into(),
+                Err(refusal) => ToolOutput {
+                    refused: Some(true),
+                    ..refusal.into()
+                },
             },
             Some(Run::Seeing(run)) => run(ctx, &call.arguments),
             Some(Run::Async(run)) => run(call).await,
-            None => format!("Unknown tool: {}", call.name).into(),
+            None => ToolOutput {
+                refused: Some(true),
+                ..format!("Unknown tool: {}", call.name).into()
+            },
         }
     }
 }

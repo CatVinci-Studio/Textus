@@ -381,6 +381,7 @@ impl ImageRun {
             .await;
         ToolOutput {
             text: outcome(&arguments),
+            refused: Some(!made(&arguments)),
             call_arguments: Some(arguments),
             ..ToolOutput::default()
         }
@@ -435,6 +436,12 @@ pub(crate) fn spec(limit: usize) -> ToolSpec {
             "required": ["prompt", "alt", "action"],
         }),
     }
+}
+
+/// Whether a picture was made (or is being made) for the call, by its
+/// recorded arguments.
+pub(crate) fn made(arguments: &str) -> bool {
+    serde_json::from_str::<Value>(arguments).is_ok_and(|args| args.get("image").is_some())
 }
 
 /// What the model is told came of its call, read off its recorded arguments.

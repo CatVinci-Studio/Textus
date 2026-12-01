@@ -245,7 +245,12 @@ async function proposeLongRevision(page: Page) {
           text: LONG_CLASSICAL,
         }),
       },
-      { kind: "ToolResult", call_id: "c1", output: "Edit proposed" },
+      {
+        kind: "ToolResult",
+        call_id: "c1",
+        output: "Edit proposed",
+        refused: false,
+      },
       { kind: "Assistant", text: "Done." },
     ],
   });
@@ -372,7 +377,12 @@ test("diagram build-up", async ({ page }) => {
               name: "propose_edit",
               arguments: json,
             },
-            { kind: "ToolResult", call_id: "s1", output: "Edit proposed" },
+            {
+              kind: "ToolResult",
+              call_id: "s1",
+              output: "Edit proposed",
+              refused: false,
+            },
             { kind: "Assistant", text: "Drew it." },
           ];
           for (const turn of turns) send({ type: "turn", turn });

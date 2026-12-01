@@ -13,6 +13,7 @@ const result = (id: string, output: unknown = "Edit proposed"): AgentTurn => ({
   kind: "ToolResult",
   call_id: id,
   output: typeof output === "string" ? output : JSON.stringify(output),
+  refused: false,
 });
 const edit = { action: "append", text: "More." };
 
@@ -82,7 +83,7 @@ describe("a conversation read for the panel", () => {
   it("says why a picture wasn't made, where the user has something to do", () => {
     const turns = [
       call("p", "generate_image", { prompt: "A cat" }),
-      result("p", "Not generated: no image model."),
+      { ...result("p", "Not generated: no image model."), refused: true },
     ];
     expect(kinds(turns)).toEqual(["none", "notMade"]);
   });

@@ -60,6 +60,11 @@ pub enum AgentTurn {
         /// dialect delivers them in the tool result or as a user message after it.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         images: Vec<ImageAttachment>,
+        /// For a call that proposes (an edit, a picture) or names a tool not
+        /// offered: whether it was turned down, so nothing of it is shown.
+        /// None for every other call. As `refused` on the frontend's ToolResult (src/ai/types.ts).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        refused: Option<bool>,
     },
 }
 
@@ -105,6 +110,8 @@ pub struct ToolOutput {
     /// Settled only beside other calls: a step of this call alone goes on to
     /// one more step, since a lone one means the model meant to go on.
     pub settles_with_others: bool,
+    /// See `AgentTurn::ToolResult::refused`.
+    pub refused: Option<bool>,
 }
 
 impl From<String> for ToolOutput {

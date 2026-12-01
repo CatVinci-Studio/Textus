@@ -43,6 +43,9 @@ function useCitationStyle() {
 
 type Options = {
   run: EditorRunner;
+  /** The tab the editor is in: the pictures it shows are kept while it is
+   *  open. */
+  tabId: string | null;
   pendingEditActionsRef: { current: PendingEditCallbacks };
   settingsRef: { readonly current: Settings };
   settings: Settings;
@@ -277,7 +280,7 @@ export function useEditorProposals(options: Options) {
     addPreviews,
     addRequested,
     armSupersede,
-  } = useAddPreviews(run, pendingEdits);
+  } = useAddPreviews(run, pendingEdits, options.tabId);
   const port = useDocumentPort({
     run,
     filePath,

@@ -91,6 +91,7 @@ pub(crate) fn turns_to_messages(history: &[AgentTurn]) -> Vec<Value> {
                             call_id,
                             output,
                             images,
+                            ..
                         } => {
                             // A tool_result takes image blocks next to its
                             // text, so a tool's images stay in its result.

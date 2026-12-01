@@ -1159,6 +1159,7 @@ fn a_paper_card_s_turns_are_not_sent_to_the_model() {
     let result = AgentTurn::ToolResult {
         call_id: "paper-1".into(),
         output: "{}".into(),
+        refused: None,
         images: Vec::new(),
     };
     let kept = crate::ai::agent::without_memory_turns(vec![

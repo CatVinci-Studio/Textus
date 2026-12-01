@@ -3,6 +3,7 @@ import {
   annotateProposalStatuses,
   isRefusal,
   refusedProposalIds,
+  withOutcomes,
 } from "./proposal-status";
 import { STOPPED_TOOL_RESULT } from "../chat/cancelled-turns";
 import type { AgentTurn } from "../types";
@@ -15,7 +16,12 @@ describe("refusedProposalIds", () => {
       name: "propose_edit",
       arguments: '{"action":"replace","anchor":"a","text":"b"}',
     },
-    { kind: "ToolResult", call_id: "ok", output: "Edit proposed." },
+    {
+      kind: "ToolResult",
+      call_id: "ok",
+      output: "Edit proposed.",
+      refused: false,
+    },
     {
       kind: "ToolCall",
       call_id: "cut",
@@ -26,6 +32,7 @@ describe("refusedProposalIds", () => {
       kind: "ToolResult",
       call_id: "cut",
       output: 'Not proposed: `text` is only "due".',
+      refused: true,
     },
     {
       kind: "ToolCall",
@@ -33,7 +40,12 @@ describe("refusedProposalIds", () => {
       name: "propose_edit",
       arguments: '{"action":"replace","anchor":"a","text":"b"}',
     },
-    { kind: "ToolResult", call_id: "stopped", output: STOPPED_TOOL_RESULT },
+    {
+      kind: "ToolResult",
+      call_id: "stopped",
+      output: STOPPED_TOOL_RESULT,
+      refused: false,
+    },
     {
       kind: "ToolCall",
       call_id: "read",
@@ -52,13 +64,31 @@ describe("refusedProposalIds", () => {
     expect(out[3]).toBe(turns[3]);
   });
 
-  // Its streamed preview is dropped and never offered.
-  it("treats Write mode's refusal of a replace as a refusal", () => {
-    expect(
-      isRefusal(
-        "Not proposed: Write mode only adds text, with append, insert_at_cursor, insert_after, insert_before - `replace` would change or remove text that is already there.",
-      ),
-    ).toBe(true);
+  // The backend's word, not the result's: words that read as a proposal
+  // don't make one.
+  it("reads a refusal from the result's outcome, not its words", () => {
+    const result = (output: string, refused?: boolean) => ({
+      kind: "ToolResult" as const,
+      call_id: "c",
+      output,
+      refused,
+    });
+    expect(isRefusal(result("Edit proposed - or not.", true))).toBe(true);
+    expect(isRefusal(result("Fine.", false))).toBe(false);
+    // A tool that answered without saying: nothing to show.
+    expect(isRefusal(result("Unknown tool: propose_edit"))).toBe(true);
+  });
+
+  it("gives a history saved before outcomes its proposals' outcomes once", () => {
+    const legacy = turns.map((t) =>
+      t.kind === "ToolResult" ? { ...t, refused: undefined } : t,
+    );
+    const read = withOutcomes(legacy);
+    expect([...refusedProposalIds(read)]).toEqual(["cut"]);
+    // Not a proposal: left as it was.
+    expect(read[7]).toBe(legacy[7]);
+    // Already said: untouched.
+    expect(withOutcomes(turns)).toEqual(turns);
   });
 });
 
@@ -70,7 +100,12 @@ const history: AgentTurn[] = [
     name: "propose_edit",
     arguments: '{"action":"replace","anchor":"a","text":"b"}',
   },
-  { kind: "ToolResult", call_id: "call-1", output: "Edit proposed." },
+  {
+    kind: "ToolResult",
+    call_id: "call-1",
+    output: "Edit proposed.",
+    refused: false,
+  },
   { kind: "Assistant", text: "Tightened the intro." },
 ];
 
