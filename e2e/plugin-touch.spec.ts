@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { pluginsCheckout } from "../vite.dev-plugins";
-import { PHONE, settled, TABLET } from "./helpers";
+import { PHONE, settled, TABLET, timing } from "./helpers";
 import {
   hasPlugin,
   openPath,
@@ -101,8 +101,8 @@ test.describe("on a tablet", () => {
     const y = done.y + done.height / 2;
     const from = done.x + 8;
     await touch("touchStart", from, y);
-    // A finger held still long enough to lift (page-drag's 300 ms).
-    await page.clock.fastForward(300);
+    // A finger held still long enough to lift.
+    await page.clock.fastForward(await timing(page, "HOLD_MS"));
     const to = todo.x - 20;
     for (let i = 1; i <= 10; i++)
       await touch("touchMove", from + ((to - from) * i) / 10, y);

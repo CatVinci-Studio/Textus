@@ -66,6 +66,12 @@ describe("nextLang", () => {
     ).toBeNull();
     expect(nextLang(countScripts("中文中文中 abcd"), null)).toBeNull();
     expect(nextLang(countScripts("中文中文中文 abcd"), null)).toBe("zh-Hans");
+    // Pasted into an empty document: nothing held the old lang back.
+    const pasted = countScripts(
+      "吾輩は猫である。名前はまだ無い。彼はどこで生れたかと聞いた He asked where were you born",
+    );
+    expect(nextLang(pasted, null)).toBeNull();
+    expect(nextLang(pasted, null, countScripts(""))).toBe("ja");
   });
 });
 

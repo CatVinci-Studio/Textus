@@ -132,16 +132,23 @@ const variant = (c: ScriptCounts, lang: string | null) =>
   lang === "zh-Hant" ? c.traditional : c.simplified;
 
 /**
- * The `lang` after counts change, from `current`: another script (or the
- * other Chinese) takes over only once it leads by a quarter, so a document
- * balanced between two keeps its fonts while the writer types either.
+ * The `lang` after counts change from `before` to `c`, from `current`:
+ * another script (or the other Chinese) takes over only once it leads by a
+ * quarter, so a document balanced between two keeps its fonts while the
+ * writer types either. A `lang` that had no text behind it before the
+ * change (an empty document pasted into) holds nothing back.
  */
-export function nextLang(c: ScriptCounts, current: string | null) {
+export function nextLang(
+  c: ScriptCounts,
+  current: string | null,
+  before: ScriptCounts = c,
+) {
   const next = textLang(c);
   if (next === current) return current;
   const by = isChinese(current) && isChinese(next) ? variant : weight;
   const held = by(c, current);
-  return held === 0 || by(c, next) * 4 > held * 5 ? next : current;
+  if (held === 0 || by(before, current) === 0) return next;
+  return by(c, next) * 4 > held * 5 ? next : current;
 }
 
 export interface TextLang {
@@ -172,7 +179,7 @@ export const textLangPlugin = $prose(
           const counts = tr.docChanged ? counted(tr, prev.counts) : prev.counts;
           const lang = tr.getMeta("composition")
             ? prev.lang
-            : nextLang(counts, prev.lang);
+            : nextLang(counts, prev.lang, prev.counts);
           return counts === prev.counts && lang === prev.lang
             ? prev
             : { counts, lang };

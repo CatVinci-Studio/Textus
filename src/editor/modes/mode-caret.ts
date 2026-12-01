@@ -69,28 +69,23 @@ export function readSourceCaret(view: EditorView): ModeSwitchCaret {
   return { offset, viewportY };
 }
 
-/** CodeMirror's own scroll to `pos`, `y` px below the pane's top: resolved
- *  in its measure, with its heights, not ours (the class is the view's, so
- *  this module doesn't load CodeMirror). */
-function scrollSourceTo(view: EditorView, pos: number, y: number) {
-  const { scrollIntoView } = view.constructor as typeof EditorView;
-  view.dispatch({ effects: scrollIntoView(pos, { y: "start", yMargin: y }) });
-}
-
 /** Places the source caret at a markdown offset and scrolls it to where the
- *  WYSIWYG caret was. */
+ *  WYSIWYG caret was: one transaction, which CodeMirror scrolls once its
+ *  view (maybe just built) is laid out. */
 export function applySourceCaret(
   view: EditorView,
   caret: ModeSwitchCaret,
 ): void {
   const offset = Math.max(0, Math.min(caret.offset, view.state.doc.length));
-  view.dispatch({ selection: { anchor: offset } });
+  const { scrollIntoView } = view.constructor as typeof EditorView;
+  view.dispatch({
+    selection: { anchor: offset },
+    effects: scrollIntoView(offset, {
+      y: "start",
+      yMargin: caret.viewportY ?? view.scrollDOM.clientHeight / 3,
+    }),
+  });
   view.focus();
-  // Only a caret CodeMirror has drawn (near what shows): one far off stays
-  // where the view put its scroll back.
-  if (!view.coordsAtPos(offset)) return;
-  const height = view.scrollDOM.clientHeight;
-  scrollSourceTo(view, offset, caret.viewportY ?? height / 3);
 }
 
 /** Typewriter mode: each edit or caret move centres the caret's line in

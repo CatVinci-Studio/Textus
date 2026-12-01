@@ -35,25 +35,21 @@ export function unregisterSourceView(host: HTMLElement): void {
 }
 
 /**
- * `ready` with the source editor in `root()` - at once if it is built,
- * else as it registers (CodeMirror loads with source mode's first use).
- * Returns the cancel.
+ * `ready` with the source editor in `root()` - at once if it is built, and
+ * again for each one built there after (CodeMirror loads with source
+ * mode's first use; a view torn down and built again, as React may on
+ * mount, is a new one) - until the returned stop is called.
  */
-export function whenSourceBuilt(
+export function eachSourceBuilt(
   root: () => ParentNode | null,
   ready: (view: SourceView) => void,
 ): () => void {
+  const stop = built.subscribe((source) => {
+    if (root()?.contains(source.host)) ready(source);
+  });
   const now = root();
   const there = now ? sourceViewAt(now) : null;
-  if (there) {
-    ready(there);
-    return () => {};
-  }
-  const stop = built.subscribe((source) => {
-    if (!root()?.contains(source.host)) return;
-    stop();
-    ready(source);
-  });
+  if (there) ready(there);
   return stop;
 }
 

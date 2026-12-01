@@ -7,9 +7,10 @@ import {
   setPendingCaret,
   takePendingCaret,
 } from "../editor/modes/mode-caret";
+import { onInput } from "../utils/keys/input-modality";
 import {
   sourceViewAt,
-  whenSourceBuilt,
+  eachSourceBuilt,
 } from "../editor/modes/source-view-registry";
 import {
   setCurrentViewMode,
@@ -114,11 +115,19 @@ export function useSourceModes(tabState: TabState) {
     if (!activeSourceMode) return;
     const caret = takePendingCaret();
     if (!caret) return;
-    // As the tab's source editor is built: CodeMirror loads with source
-    // mode's first use. A tab switched away from first drops the wait.
-    return whenSourceBuilt(tabElement, (source) =>
+    // As the tab's source editor is built (CodeMirror loads with source
+    // mode's first use), and again to one built anew before the reader
+    // acts (React tears a fresh view down and builds it again on mount).
+    // A tab switched away from first drops the wait.
+    const stopBuilt = eachSourceBuilt(tabElement, (source) =>
       applySourceCaret(source.view, caret),
     );
+    const stopHeard = onInput(() => stop());
+    const stop = () => {
+      stopBuilt();
+      stopHeard();
+    };
+    return stop;
   }, [activeSourceMode, activeTabId]);
 
   return { toggleSourceMode, toggleSplitView, toggleReadOnly, chooseViewMode };
