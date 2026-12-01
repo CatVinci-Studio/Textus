@@ -5,8 +5,9 @@ import { unsavedDocumentAt } from "../registry/open-documents";
 import { resolveStrings } from "../i18n/strings";
 import { revertEdits, updateLinksAfterMove } from "./move-links";
 
-vi.mock("../platform/ipc", () => ({
+vi.mock("../platform/ipc", async () => ({
   fs: {
+    ...(await import("../dev/stand-in-ipc")).standInLinks(),
     folderConventions: vi.fn(),
     documentLinkRoot: vi.fn(),
     folderDocuments: vi.fn(),

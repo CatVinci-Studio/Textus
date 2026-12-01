@@ -103,6 +103,10 @@ export class TreeListings {
   private readonly flying = new Map<string, { key: string }>();
   private queued = new Map<string, string>();
   private readonly listeners = new Map<string, Set<() => void>>();
+  /** Asked when each folder's next answer comes: whether it lists a path. */
+  private readonly answered = new Map<string, Set<() => void>>();
+  /** Rows being revealed: drawn wherever they are in their folder. */
+  private readonly revealing = new Set<string>();
   private readonly open = new Map<string, Set<string>>();
   private readonly scrolls = new Map<string, number>();
 
@@ -142,6 +146,38 @@ export class TreeListings {
     if (!this.queued.size) queueMicrotask(() => void this.flush());
     this.queued.set(path, key);
   }
+
+  /** Whether `dir`'s entries list `path`: at once when the kept answer
+   *  does, else by the folder's next answer (a row just made is listed by
+   *  the read its change brings). No clock: the folder's answer ends the
+   *  wait. */
+  whenListed(dir: string, path: string): Promise<boolean> {
+    const lists = () =>
+      !this.listings.get(dir)?.failed &&
+      (this.listings.get(dir)?.entries ?? []).some((e) => e.path === path);
+    if (lists()) return Promise.resolve(true);
+    return new Promise((answer) => {
+      let set = this.answered.get(dir);
+      if (!set) this.answered.set(dir, (set = new Set()));
+      set.add(() => answer(lists()));
+    });
+  }
+
+  /** `path`'s row drawn wherever it is in its folder until the returned
+   *  function lets it go: a row being revealed. */
+  reveal(dir: string, path: string): () => void {
+    this.revealing.add(path);
+    const redraw = () => {
+      for (const listener of [...(this.listeners.get(dir) ?? [])]) listener();
+    };
+    redraw();
+    return () => {
+      if (this.revealing.delete(path)) redraw();
+    };
+  }
+
+  /** Whether `path`'s row is being revealed. */
+  isRevealing = (path: string): boolean => this.revealing.has(path);
 
   /** Read again now, whatever it was read for: Try Again. */
   retry(path: string, base: string, times = false): void {
@@ -201,6 +237,9 @@ export class TreeListings {
       );
       this.evict();
       for (const listener of [...(this.listeners.get(path) ?? [])]) listener();
+      const waiting = this.answered.get(path);
+      this.answered.delete(path);
+      for (const told of waiting ?? []) told();
     };
     const timed = [...batch].filter(([, key]) => key.endsWith(TIMED));
     const plain = [...batch].filter(([, key]) => !key.endsWith(TIMED));

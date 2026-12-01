@@ -23,7 +23,7 @@ pub(crate) fn plugin_document_extensions() -> Vec<String> {
 }
 
 /// Sets the list for a test. Tests run at once and share it, so each sets
-/// the same list (`["qmd"]`, as `link-resolve.cases.json` has it) and none
+/// the same list (`["qmd"]`, as `commands/vault/link-cases.json` has it) and none
 /// clears it.
 #[cfg(test)]
 pub(crate) fn set_for_tests(list: &[String]) {

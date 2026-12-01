@@ -1,62 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PluginDocumentMeta } from "../../platform/ipc";
-import {
-  documentOf,
-  pathIndex,
-  resolveIn,
-  resolveTarget,
-  targetLine,
-} from "./metadata-cache";
 
-const paths = pathIndex("/v", [
-  "/v/Notes/Ann.md",
-  "/v/People/Ann.md",
-  "/v/Deep/Way/Down/Bo.md",
-  "/v/Bo.markdown",
-  "/v/Docs/guide.md",
-]);
-
-describe("resolveIn", () => {
-  it("finds a wiki link by name, its own folder's first, else the shortest", () => {
-    expect(resolveIn(paths, "Ann", "/v/People/x.md", true)).toBe(
-      "/v/People/Ann.md",
-    );
-    expect(resolveIn(paths, "ann", "/v/Other/x.md", true)).toBe(
-      "/v/Notes/Ann.md",
-    );
-    expect(resolveIn(paths, "Bo#Part|alias", "/v/Other/x.md", true)).toBe(
-      "/v/Bo.markdown",
-    );
-    expect(resolveIn(paths, "Nobody", "/v/x.md", true)).toBeNull();
-  });
-
-  it("reads anything else as a path from the linking document's folder", () => {
-    expect(resolveIn(paths, "../Docs/guide.md", "/v/Notes/x.md", false)).toBe(
-      "/v/Docs/guide.md",
-    );
-    expect(resolveIn(paths, "Docs/guide", "/v/x.md", false)).toBe(
-      "/v/Docs/guide.md",
-    );
-    expect(
-      resolveIn(paths, "https://example.com", "/v/x.md", false),
-    ).toBeNull();
-  });
-
-  it("indexes ten thousand paths for lookups that don't walk them", () => {
-    const many = Array.from(
-      { length: 10_000 },
-      (_, i) => `/v/n${i % 40}/Note ${i}.md`,
-    );
-    const index = pathIndex("/v", many);
-    const start = performance.now();
-    for (let i = 0; i < 20_000; i++)
-      expect(resolveIn(index, `Note ${i % 10_000}`, "/v/n1/x.md", true)).toBe(
-        `/v/n${i % 40}/Note ${i % 10_000}.md`,
-      );
-    // Timed for the log only: a busy runner's clock decides nothing.
-    console.info(`20000 lookups: ${Math.round(performance.now() - start)} ms`);
-  });
+const links = vi.hoisted(() => ({ calls: { count: 0 } }));
+vi.mock("../../platform/ipc", async () => {
+  const fs = (await import("../../dev/stand-in-ipc")).standInLinks();
+  links.calls = fs.calls;
+  return { fs, plugins: {} };
 });
+
+const { documentOf, targetLine } = await import("./metadata-cache");
+const { linksAmong, resolveWritten } = await import("../../files/link-targets");
 
 describe("a document's metadata", () => {
   const root = "/v";
@@ -86,34 +39,56 @@ describe("a document's metadata", () => {
       links: [{ target: "Note\\", text: "x", line: 0, wiki: true }],
     }),
   ];
-  const paths = pathIndex(
+  const among = linksAmong(
     root,
     docs.map((d) => d.path),
   );
-  const index = {
-    root,
-    documents: docs.map((d) => documentOf(d, paths)),
-    byPath: new Map(docs.map((d) => [d.path, documentOf(d, paths)])),
-    paths,
-  };
 
-  it("takes tags and aliases from front matter too", () => {
-    const x = documentOf(docs[2], paths);
+  it("takes tags and aliases from front matter too, its links resolved by the backend", async () => {
+    const x = await documentOf(docs[2], among);
     expect(x.tags).toEqual(["two", "one", "three"]);
     expect(x.aliases).toEqual(["My note", "Mine"]);
+    expect(x.links[0].resolved).toBe("/v/Note.md");
   });
 
-  it("resolves a link as a click does, to the line of its block or heading", () => {
-    const block = resolveTarget(paths, "[[Note#^abc123]]", "/v/a/y.md")!;
+  it("asks where every document's links lead in one call", async () => {
+    const many = Array.from({ length: 50 }, (_, i) =>
+      meta(`n/${i}.md`, {
+        links: [
+          { target: "Note", text: "n", line: 0, wiki: true },
+          { target: "../Note.md", text: "m", line: 1, wiki: false },
+        ],
+      }),
+    );
+    const fresh = linksAmong(
+      root,
+      [...docs, ...many].map((d) => d.path),
+    );
+    const before = links.calls.count;
+    await Promise.all(many.map((d) => documentOf(d, fresh)));
+    expect(links.calls.count - before).toBe(1);
+  });
+
+  it("resolves a link as a click does, to the line of its block or heading", async () => {
+    const documents = await Promise.all(docs.map((d) => documentOf(d, among)));
+    const index = { byPath: new Map(documents.map((d) => [d.path, d])) };
+    const block = (await resolveWritten(
+      among,
+      "[[Note#^abc123]]",
+      "/v/a/y.md",
+    ))!;
     expect(block).toMatchObject({ path: "/v/a/Note.md", block: "abc123" });
     expect(targetLine(index, block)).toBe(7);
-    const heading = resolveTarget(paths, "[[Note#Plan]]", "/v/a/y.md")!;
+    const heading = (await resolveWritten(
+      among,
+      "[[Note#Plan]]",
+      "/v/a/y.md",
+    ))!;
     expect(targetLine(index, heading)).toBe(3);
     // A heading named as a click names it: by its slug too.
     expect(targetLine(index, { ...heading, heading: "plan" })).toBe(3);
-    expect(resolveTarget(paths, "[[Note v1.2]]", "/v/a/y.md")).toMatchObject({
-      path: "/v/a/Note v1.2.md",
-      exists: false,
-    });
+    expect(
+      await resolveWritten(among, "[[Note v1.2]]", "/v/a/y.md"),
+    ).toMatchObject({ path: "/v/a/Note v1.2.md", exists: false });
   });
 });

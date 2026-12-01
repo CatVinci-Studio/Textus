@@ -90,10 +90,13 @@ export function fileHandlers(p: PluginScope) {
     return pluginsIpc.fsReadVersioned(p.id, root, path);
   };
   /** Changes `path` through its versions until a write goes through. */
-  const change = async (path: string, edit: (text: string) => string) => {
+  const change = async (
+    path: string,
+    edit: (text: string) => string | Promise<string>,
+  ) => {
     for (let attempt = 0; attempt < 4; attempt++) {
       const { text, token } = await readVersion(path);
-      const next = edit(text);
+      const next = await edit(text);
       if (next === text) return;
       if (await writeVersion(path, next, token)) return;
     }
@@ -276,12 +279,14 @@ export function fileHandlers(p: PluginScope) {
             linkRoot,
           },
         );
-        for (const doc of documents) {
-          if (!planner(doc)) continue;
+        const planned = await Promise.all(documents.map(planner));
+        for (const [i, doc] of documents.entries()) {
+          if (!planned[i]) continue;
           // Planned again on the text as it is now: it may have changed.
           await change(
             doc.path,
-            (text) => planner({ path: doc.path, text })?.text ?? text,
+            async (text) =>
+              (await planner({ path: doc.path, text }))?.text ?? text,
           );
         }
       },

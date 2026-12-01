@@ -2,12 +2,14 @@
 //! (`[[Note]]`) or a Markdown link to a note points at, inside the vault (the
 //! folder holding `.obsidian/`, else the folder open in the window when the
 //! document is in it, else the document's own folder). A wikilink with a
-//! folder is from the vault root. The rules are `link-resolve.ts`'s; both
-//! run `src/files/link-resolve.cases.json`.
+//! folder is from the vault root. The one resolver of links: the window
+//! asks it (`among.rs` for a list of files it gives); `vault/link-cases.json`
+//! holds its rules.
 
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
+pub(crate) mod among;
 mod cache;
 mod lookup;
 pub(crate) use cache::cached_index;
@@ -263,8 +265,7 @@ fn by_name<'a>(
     })
 }
 
-/// Picks the indexed file `link` means from the vault-relative file `from`,
-/// as `pickNote` in `link-resolve.ts` does.
+/// Picks the indexed file `link` means from the vault-relative file `from`.
 fn pick_from_index<'a>(
     index: &'a VaultIndex,
     link: &str,

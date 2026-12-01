@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { folderLinkStyle, linkStyleIn } from "./link-style";
-import { DEFAULT_LINK_STYLE } from "./link-resolve";
+import { DEFAULT_LINK_STYLE } from "./link-write";
 
 describe("how a link is written", () => {
   it("is a standard link by its path where nothing says otherwise", () => {

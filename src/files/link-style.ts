@@ -1,6 +1,6 @@
 import { fs } from "../platform/ipc";
 import { type Conventions } from "../platform/bindings/files";
-import { DEFAULT_LINK_STYLE, type LinkStyle } from "./link-resolve";
+import { DEFAULT_LINK_STYLE, type LinkStyle } from "./link-write";
 
 /** How links are written where `conventions` hold: the folder's own choice,
  *  else a notes app's (an Obsidian vault's); null where none says. */

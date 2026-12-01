@@ -6,7 +6,8 @@ import {
 } from "../editor/extension-points";
 import { folderIndex } from "./folder-index";
 import type { IndexedFile } from "../platform/ipc";
-import { linkToTarget, pathIndex, type LinkStyle } from "./link-resolve";
+import { linkFiles, linkToTarget, type LinkStyle } from "./link-write";
+import { linksAmong } from "./link-targets";
 import { linkStyleAt } from "./link-style";
 import { windowFolder } from "../platform/window-folder";
 import { entriesChangedUnder, onDiskChanged } from "../platform/disk-changes";
@@ -43,28 +44,29 @@ export function noteItems(
   folder: string,
   from: string,
   style: LinkStyle,
-): PanelItem[] {
-  const paths = pathIndex(
-    folder,
-    files.map((f) => f.path),
+): Promise<PanelItem[]> {
+  const all = files.map((f) => f.path);
+  const among = linkFiles(folder, all, linksAmong(folder, all));
+  // Every note's link asked at once: one call to the backend's resolver.
+  return Promise.all(
+    files
+      .filter((f) => isNoteFile(f.rel))
+      .map(async (f) => {
+        const slash = f.rel.lastIndexOf("/");
+        return {
+          label: noteStem(f.rel.slice(slash + 1)),
+          insert: await linkToTarget(among, f.path, from, style),
+          icon: "file",
+          ...(slash > 0 ? { detail: f.rel.slice(0, slash) } : {}),
+        };
+      }),
   );
-  return files
-    .filter((f) => isNoteFile(f.rel))
-    .map((f) => {
-      const slash = f.rel.lastIndexOf("/");
-      return {
-        label: noteStem(f.rel.slice(slash + 1)),
-        insert: linkToTarget(paths, f.path, from, style),
-        icon: "file",
-        ...(slash > 0 ? { detail: f.rel.slice(0, slash) } : {}),
-      };
-    });
 }
 
 function load(folder: string, from: string, key: string): Notes {
   const lists = Promise.all([folderIndex(folder), linkStyleAt(from)]).then(
-    ([index, style]) => {
-      const items = noteItems(index.files, folder, from, style);
+    async ([index, style]) => {
+      const items = await noteItems(index.files, folder, from, style);
       return [items, items.map((i) => ({ ...i, replaceAfter: 2 }))] as [
         PanelItem[],
         PanelItem[],

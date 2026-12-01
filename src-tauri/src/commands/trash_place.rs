@@ -1,8 +1,10 @@
 //! The tree's Trash with a way back: where each item went is kept, so an
 //! undo can put it back where it was. macOS through NSFileManager, which
 //! names the item in the Trash (the trash crate's Finder way names
-//! nothing); Windows and Linux through the trash crate's own list, read
-//! once before a batch and once after it.
+//! nothing); Linux through the app's own freedesktop Trash, which names
+//! the item as it puts it there (`freedesktop.rs`); Windows still through
+//! the trash crate's own list, read once before a batch and once after it,
+//! until IFileOperation's PostDeleteItem names it (needs Windows).
 
 use std::path::Path;
 #[cfg(desktop)]
@@ -20,7 +22,7 @@ pub(crate) fn trash_one(path: &Path) -> Result<Option<String>, String> {
 /// Why `path` didn't go to the Trash: on a network drive, that there is
 /// none there (`noTrash`, which the tree asks about) - Windows and Linux
 /// name no reason of their own for it - else the system's words.
-#[cfg_attr(not(any(windows, target_os = "linux", test)), allow(dead_code))]
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn refusal(on_network: bool, why: String) -> String {
     if on_network {
         crate::errors::error("noTrash")
@@ -135,7 +137,44 @@ mod platform {
     }
 }
 
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(target_os = "linux")]
+mod platform {
+    use super::freedesktop::{data_home, deletion_date, trash_for, TrashDir};
+    use std::path::{Path, PathBuf};
+
+    pub(super) fn trash(path: &Path) -> Result<Option<String>, String> {
+        let home = data_home().ok_or("No home folder for the Trash")?;
+        let top = crate::disk::volumes::mount_root;
+        let Some(trash) = trash_for(path, &home, top) else {
+            return Err(crate::errors::error("noTrash"));
+        };
+        trash
+            .put(path, &deletion_date())
+            .map(|place| Some(place.to_string_lossy().into_owned()))
+            .map_err(|e| e.to_string())
+    }
+
+    pub(super) fn trash_all(
+        paths: &[PathBuf],
+        may: impl Fn(&Path) -> Result<(), String>,
+    ) -> (Vec<Option<String>>, Option<String>) {
+        super::each(paths, may, trash)
+    }
+
+    /// Back from the Trash folder holding `place` (its `files/`).
+    pub(super) fn put_back(place: &str, path: &Path) -> Result<(), String> {
+        let place = Path::new(place);
+        let root = place.parent().and_then(Path::parent);
+        let (Some(root), true) = (root, std::fs::symlink_metadata(place).is_ok()) else {
+            return Err(crate::errors::error("goneFromTrash"));
+        };
+        TrashDir::at(root.to_path_buf())
+            .put_back(place, path)
+            .map_err(crate::errors::exists_or)
+    }
+}
+
+#[cfg(windows)]
 mod platform {
     use super::Held;
     use std::collections::HashSet;
@@ -189,6 +228,9 @@ mod platform {
     }
 }
 
+#[cfg(unix)]
+mod freedesktop;
+
 #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
 mod platform {
     use std::path::Path;
@@ -214,7 +256,7 @@ mod platform {
 }
 
 /// An item the system's Trash holds, as its list gives it.
-#[cfg_attr(not(any(windows, target_os = "linux", test)), allow(dead_code))]
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 struct Held {
     id: String,
     name: String,
@@ -225,7 +267,7 @@ struct Held {
 
 /// A path's folder and name, its folder spelled one way: no `\\?\`, "/"
 /// between parts, and on Windows in one case.
-#[cfg_attr(not(any(windows, target_os = "linux", test)), allow(dead_code))]
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn folder_and_name(path: &str) -> (String, String) {
     let path = path
         .strip_prefix(r"\\?\")
@@ -245,7 +287,7 @@ fn folder_and_name(path: &str) -> (String, String) {
 /// holds that it didn't before: the newest from its folder under its name,
 /// else under its name less the extension (a list that shows names as
 /// Explorer does); each item taken once.
-#[cfg_attr(not(any(windows, target_os = "linux", test)), allow(dead_code))]
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn places_of(went: &[String], mut new: Vec<Held>) -> Vec<Option<String>> {
     new.sort_by_key(|item| std::cmp::Reverse(item.time));
     let mut taken = vec![false; new.len()];

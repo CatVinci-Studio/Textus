@@ -87,6 +87,13 @@ fn device(path: &Path) -> Option<u64> {
     Some(hasher.finish())
 }
 
+/// Where the mount of the volume `path` is on begins (a Trash of its own
+/// goes there).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub(crate) fn mount_root(path: &Path) -> Option<PathBuf> {
+    Some(mount_of(path, device(path)?))
+}
+
 /// Where the mount of `dir`, on device `dev`, begins: the topmost folder
 /// above it on the same device.
 fn mount_of(dir: &Path, dev: u64) -> PathBuf {

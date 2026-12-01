@@ -94,16 +94,6 @@ async function newFile(root: string, url: string): Promise<string> {
   );
 }
 
-async function tokenOf(text: string): Promise<string> {
-  const hash = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(text),
-  );
-  return [...new Uint8Array(hash)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 const bytesOf = (base64: string) =>
   Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 
@@ -208,19 +198,15 @@ export const farPluginFs = {
     return (await farFiles(url).listFolder(url)).map(entryOf);
   },
   stat,
+  // Its version, as the app's own saves of a far file compare it.
   readVersioned: async (root: string, path: string) => {
-    const url = contentPath(root, path);
-    const text = await farFiles(url).readText(url);
-    return { text, token: await tokenOf(text) };
+    const { text, version } = await farDocuments.read(contentPath(root, path));
+    return { text, token: version };
   },
   writeIf: written(
-    async (root: string, path: string, text: string, token: string) => {
-      const url = contentPath(root, path);
-      const now = await farFiles(url).readText(url);
-      if ((await tokenOf(now)) !== token) return false;
-      await farFiles(url).writeText(url, text);
-      return true;
-    },
+    async (root: string, path: string, text: string, token: string) =>
+      (await farDocuments.write(contentPath(root, path), text, token)).kind ===
+      "saved",
   ),
   write: written(
     async (root: string, path: string, text: string, base64: boolean) => {

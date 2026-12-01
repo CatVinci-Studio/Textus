@@ -6,7 +6,6 @@ use super::access::{granted_path, FsEntry};
 use super::{require_id, state};
 use crate::app_dirs::AppDirs;
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use tauri::Manager;
 
@@ -70,7 +69,8 @@ pub async fn plugin_fs_create(
 }
 
 /// What a read for a change hands over: the text, and a token naming that
-/// version of the file, which the write gives back.
+/// version of the file (its `disk::version::Version`, as the app's own saves
+/// compare it), which the write gives back.
 #[derive(Serialize)]
 #[cfg_attr(test, derive(specta::Type))]
 pub struct VersionedText {
@@ -78,13 +78,11 @@ pub struct VersionedText {
     token: String,
 }
 
-fn token_of(bytes: &[u8]) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(bytes);
-    format!("{:x}", hasher.finalize())
-}
+/// The token of a file that isn't there yet: a write over it succeeds only
+/// while it still isn't.
+const ABSENT: &str = "absent";
 
-/// A text file and its version; "" and the empty file's version when it isn't
+/// A text file and its version; "" and the absent token when it isn't
 /// there yet.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
@@ -101,19 +99,29 @@ pub async fn plugin_fs_read_versioned(
     {
         return Err(crate::errors::error("fileTooBig"));
     }
-    let bytes = match tokio::fs::read(&path).await {
-        Ok(bytes) => bytes,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
-        Err(e) => return Err(e.to_string()),
-    };
-    Ok(VersionedText {
-        token: token_of(&bytes),
-        text: String::from_utf8_lossy(&bytes).into_owned(),
-    })
+    tokio::task::spawn_blocking(move || read_versioned(&path))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn read_versioned(path: &std::path::Path) -> Result<VersionedText, String> {
+    match crate::disk::documents::read_now(path) {
+        Ok(read) => Ok(VersionedText {
+            text: read.text,
+            token: read.version.as_token().to_string(),
+        }),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(VersionedText {
+            text: String::new(),
+            token: ABSENT.to_string(),
+        }),
+        Err(e) => Err(e.to_string()),
+    }
 }
 
 /// Writes `text` only if the file is still the version `token` names:
-/// false, and nothing written, when it changed since it was read.
+/// false, and nothing written, when it changed since it was read. The
+/// app's own guarded write (`disk::documents::write_now`): compared right
+/// before the rename.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_fs_write_if(
@@ -125,23 +133,49 @@ pub async fn plugin_fs_write_if(
     token: String,
 ) -> Result<bool, String> {
     let path = granted_path(&app, &id, "files.write", &root, &path)?;
-    let now = match tokio::fs::read(&path).await {
-        Ok(bytes) => bytes,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
-        Err(e) => return Err(e.to_string()),
-    };
-    if token_of(&now) != token {
-        return Ok(false);
-    }
-    if let Some(parent) = path.parent() {
-        tokio::fs::create_dir_all(parent)
-            .await
-            .map_err(|e| e.to_string())?;
-    }
-    crate::atomic::write(&path, text.into_bytes())
+    tokio::task::spawn_blocking(move || write_if(&path, &text, &token))
         .await
+        .map_err(|e| e.to_string())?
+}
+
+fn write_if(path: &std::path::Path, text: &str, token: &str) -> Result<bool, String> {
+    use crate::disk::{documents::Written, version::DiskState, version::Version};
+    let expected = if token == ABSENT {
+        if DiskState::of(path) != DiskState::Gone {
+            return Ok(false);
+        }
+        None
+    } else {
+        Some(Version::from_token(token))
+    };
+    let written = crate::disk::documents::write_now(path, text.as_bytes(), expected.as_ref(), None)
         .map_err(|e| e.to_string())?;
-    Ok(true)
+    Ok(matches!(written, Written::Saved { .. }))
+}
+
+#[cfg(test)]
+mod versioned_tests {
+    use super::*;
+
+    #[test]
+    fn a_plugin_writes_only_over_the_version_it_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.md");
+        let absent = read_versioned(&file).unwrap();
+        assert_eq!(absent.token, ABSENT);
+        assert!(write_if(&file, "one", &absent.token).unwrap());
+        // Made meanwhile: the absent token no longer holds.
+        assert!(!write_if(&file, "again", &absent.token).unwrap());
+        let read = read_versioned(&file).unwrap();
+        assert_eq!(read.text, "one");
+        // Another app writes the same length: a hash would still differ,
+        // and so does the version.
+        crate::atomic::write_sync(&file, "two").unwrap();
+        assert!(!write_if(&file, "mine", &read.token).unwrap());
+        let read = read_versioned(&file).unwrap();
+        assert!(write_if(&file, "mine", &read.token).unwrap());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "mine");
+    }
 }
 
 /// Where plugins' secrets are kept, in the app's config folder.
@@ -230,18 +264,6 @@ pub fn forget_secrets(app: &tauri::AppHandle, id: &str) -> Result<(), String> {
         write_secrets(app, &secrets)?;
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::token_of;
-
-    #[test]
-    fn a_token_names_the_bytes() {
-        assert_eq!(token_of(b"a"), token_of(b"a"));
-        assert_ne!(token_of(b"a"), token_of(b"b"));
-        assert_eq!(token_of(b"").len(), 64);
-    }
 }
 
 /// An Obsidian vault's own settings file, `<vault>/.obsidian/<name>`, as

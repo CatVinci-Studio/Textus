@@ -45,6 +45,7 @@ pub(super) fn group() -> Group {
                 crate::commands::vault::resolve_vault_image,
                 crate::commands::vault::resolve_note_link,
                 crate::commands::vault::resolve_note_links,
+                crate::commands::vault::among::resolve_links_among,
                 crate::commands::link_root::document_link_root,
                 crate::conventions::folder_conventions,
                 crate::conventions::project_settings_read,

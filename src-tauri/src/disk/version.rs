@@ -23,6 +23,16 @@ impl Version {
             .map_or(0, |d| d.as_nanos());
         Version(format!("{nanos:x}.{:x}{}", meta.len(), file_number(meta)))
     }
+
+    /// As a plugin holds it between its read and its write.
+    pub(crate) fn as_token(&self) -> &str {
+        &self.0
+    }
+
+    /// A token a plugin gave back.
+    pub(crate) fn from_token(token: &str) -> Self {
+        Version(token.to_string())
+    }
 }
 
 #[cfg(unix)]

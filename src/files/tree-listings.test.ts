@@ -115,3 +115,32 @@ it("says why a folder can't be read: the drive gone by its name, not answering, 
   );
   expect(unreadableText(failed(), t)).toBe("Permission denied");
 });
+
+it("tells whether a folder lists a path by its own answer, with no clock", async () => {
+  const { lister } = instant();
+  const store = new TreeListings(lister);
+  store.want("/d", "k");
+  // On its way: the answer decides.
+  const listed = store.whenListed("/d", "/d/a.md");
+  const missing = store.whenListed("/d", "/d/b.md");
+  expect(await listed).toBe(true);
+  expect(await missing).toBe(false);
+  // Listed already: at once.
+  expect(await store.whenListed("/d", "/d/a.md")).toBe(true);
+  // Not listed yet: the next answer decides, whatever asks for it.
+  const later = store.whenListed("/d", "/d/b.md");
+  store.retry("/d", "k");
+  expect(await later).toBe(false);
+});
+
+it("draws a row being revealed wherever it is, until let go", () => {
+  const store = new TreeListings(instant().lister);
+  let drawn = 0;
+  const stop = store.subscribe("/d", () => drawn++);
+  const release = store.reveal("/d", "/d/a.md");
+  expect(store.isRevealing("/d/a.md")).toBe(true);
+  release();
+  expect(store.isRevealing("/d/a.md")).toBe(false);
+  expect(drawn).toBe(2);
+  stop();
+});

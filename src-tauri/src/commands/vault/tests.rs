@@ -102,10 +102,7 @@ struct Case {
 
 #[test]
 fn links_resolve_as_the_shared_case_table_says() {
-    let table: CaseTable = serde_json::from_str(include_str!(
-        "../../../../src/files/link-resolve.cases.json"
-    ))
-    .unwrap();
+    let table: CaseTable = serde_json::from_str(include_str!("link-cases.json")).unwrap();
     crate::plugins::document_types::set_for_tests(&table.plugin_documents);
     let dir = tempdir("links_resolve_as_the_shared_case_table_says");
     fs::create_dir_all(dir.path().join(".obsidian")).unwrap();
@@ -123,6 +120,19 @@ fn links_resolve_as_the_shared_case_table_says() {
         );
         let want = case.expect.as_ref().map(|rel| dir.path().join(rel));
         assert_eq!(found, want, "{}", case.name);
+    }
+    // The same rules among a list of files the window gives.
+    let root = "/vault";
+    let files: Vec<String> = table.files.iter().map(|f| format!("{root}/{f}")).collect();
+    for case in &table.cases {
+        let asked: super::among::LinkAsked = serde_json::from_value(serde_json::json!({
+            "note": case.note, "wiki": case.wiki, "from": format!("{root}/{}", case.from),
+        }))
+        .unwrap();
+        let found = super::among::resolve_among(root, &files, &[asked]).remove(0);
+        let got = found.filter(|t| t.exists).map(|t| t.path);
+        let want = case.expect.as_ref().map(|rel| format!("{root}/{rel}"));
+        assert_eq!(got, want, "among: {}", case.name);
     }
 }
 

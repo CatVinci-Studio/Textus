@@ -3,12 +3,16 @@ import {
   backlinksIn,
   documentOf,
   refreshMetadataIndex,
-  resolveTarget,
   targetLine,
   tagsIn,
   tasksIn,
 } from "../workspace/metadata-cache";
-import { linkToTarget, type LinkToOptions } from "../../files/link-resolve";
+import {
+  linkFiles,
+  linkToTarget,
+  type LinkToOptions,
+} from "../../files/link-write";
+import { resolveWritten } from "../../files/link-targets";
 import { linkStyleAt } from "../../files/link-style";
 import { type PluginScope } from "./broker-scope";
 import { withParams } from "./api-params";
@@ -35,7 +39,7 @@ export function metadataHandlers(p: PluginScope) {
       const root = p.root();
       const meta = await pluginsIpc.metadataGet(p.id, root, path);
       if (!meta) return null;
-      return documentOf(meta, (await index()).paths);
+      return documentOf(meta, (await index()).links);
     }),
     "metadata.all": async () => (await index()).documents,
     "metadata.backlinks": withParams({ path: "string" }, async ({ path }) =>
@@ -44,7 +48,7 @@ export function metadataHandlers(p: PluginScope) {
     "metadata.resolveLink": withParams(
       { link: "string", from: "string" },
       async ({ link, from }) => {
-        const target = resolveTarget((await index()).paths, link, from);
+        const target = await resolveWritten((await index()).links, link, from);
         return target?.exists ? target.path : null;
       },
     ),
@@ -52,7 +56,7 @@ export function metadataHandlers(p: PluginScope) {
       { link: "string", from: "string" },
       async ({ link, from }) => {
         const folder = await index();
-        const target = resolveTarget(folder.paths, link, from);
+        const target = await resolveWritten(folder.links, link, from);
         return target && { ...target, line: targetLine(folder, target) };
       },
     ),
@@ -70,7 +74,7 @@ export function metadataHandlers(p: PluginScope) {
           embed: o?.embed === true,
         };
         return linkToTarget(
-          folder.paths,
+          linkFiles(folder.root, folder.files, folder.links),
           to,
           source,
           o?.style === "wiki" || o?.style === "markdown"

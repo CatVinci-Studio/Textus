@@ -90,6 +90,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::vault::resolve_vault_image,
         commands::vault::resolve_note_link,
         commands::vault::resolve_note_links,
+        commands::vault::among::resolve_links_among,
         commands::link_root::document_link_root,
         conventions::folder_conventions,
         conventions::project_settings_read,

@@ -21,7 +21,7 @@ import {
 import { localeOf } from "../i18n/langs";
 import { compareEntries, nameCollator } from "../utils/name-order";
 import { useTree, type TreeShared } from "./tree-shared";
-import { forgetOpen, unreadableText } from "./tree-listings";
+import { forgetOpen, treeListings, unreadableText } from "./tree-listings";
 import { useFolderListing } from "./useFolderListing";
 import { isWithin } from "../utils/path";
 import { DraftRow } from "./DraftRow";
@@ -264,7 +264,9 @@ export const DirNode = memo(function DirNode({
             dir={path}
             entries={sorted}
             needed={(entry) =>
-              onWay(entry.path) || tree.openMemory.has(entry.path)
+              onWay(entry.path) ||
+              tree.openMemory.has(entry.path) ||
+              treeListings.isRevealing(entry.path)
             }
             row={(entry) =>
               entry.is_dir && !folderDocumentOf(entry.name) ? (

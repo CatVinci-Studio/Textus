@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noteFileNames, parseNoteLink } from "./note-link";
+import { parseNoteLink } from "./note-link";
 
 const wiki = (note: string, more: object = {}) => ({
   wiki: true,
@@ -77,23 +77,5 @@ describe("parseNoteLink", () => {
     expect(parseNoteLink("[[a]] b")).toBeNull();
     expect(parseNoteLink("https://example.com/a.md")).toBeNull();
     expect(parseNoteLink("")).toBeNull();
-  });
-});
-
-describe("noteFileNames", () => {
-  it("tries a note before a dotted name's own extension", () => {
-    expect(noteFileNames("Note v1.2")).toEqual([
-      "Note v1.2.md",
-      "Note v1.2.markdown",
-      "Note v1.2.mdx",
-      "Note v1.2",
-    ]);
-    expect(noteFileNames("file.pdf")).toEqual([
-      "file.pdf.md",
-      "file.pdf.markdown",
-      "file.pdf.mdx",
-      "file.pdf",
-    ]);
-    expect(noteFileNames("a.md")).toEqual(["a.md"]);
   });
 });

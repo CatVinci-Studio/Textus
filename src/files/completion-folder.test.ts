@@ -4,6 +4,7 @@ import { fs } from "../platform/ipc";
 import { setWindowFolderSource } from "../platform/window-folder";
 import { registerNoteCompletion } from "./note-completion";
 import { registerPathCompletion } from "./path-completion";
+import { standInLinks } from "../dev/stand-in-ipc";
 
 vi.mock("./link-style", async (real) => ({
   ...(await real<typeof import("./link-style")>()),
@@ -50,6 +51,9 @@ it("[[ and a path list the folder open now, straight after another", async () =>
     ],
     truncated: false,
   }));
+  vi.spyOn(fs, "resolveLinksAmong").mockImplementation(
+    standInLinks().resolveLinksAmong,
+  );
   stops.push(
     registerNoteCompletion(() => "Notes"),
     registerPathCompletion({ image: () => "Images", link: () => "Files" }),

@@ -8,6 +8,7 @@ const TREE =
 const url = (id: string) => `${TREE}/document/${encodeURIComponent(id)}`;
 const ROOT = url("primary:Notes");
 const files = new Map<string, string | null>(); // id → text, null a folder
+const times = new Map<string, number>();
 
 const idOf = (u: string) =>
   decodeURIComponent(u.slice(u.indexOf("/document/") + 10));
@@ -33,7 +34,11 @@ vi.mock("./native-files", () => ({
     readBase64: async (u: string) => btoa(files.get(idOf(u)) ?? ""),
     writeText: async (u: string, text: string) => {
       files.set(idOf(u), text);
+      times.set(idOf(u), (times.get(idOf(u)) ?? 0) + 1);
     },
+    // As Android's provider says: each write a new time.
+    modifiedMs: async (u: string) =>
+      files.has(idOf(u)) ? (times.get(idOf(u)) ?? 0) : null,
     moveEntry: async (u: string, _from: string, into: string) => {
       const id = `${idOf(into)}/${idOf(u).split("/").pop()}`;
       files.set(id, files.get(idOf(u))!);

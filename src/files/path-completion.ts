@@ -6,7 +6,7 @@ import {
 import type { IndexedFile } from "../platform/ipc";
 import { isNoteFile, isWithin, linkPath, relativePath } from "../utils/path";
 import { folderIndex } from "./folder-index";
-import { linkFolderIn, relativeTo } from "./link-resolve";
+import { linkFolderIn, relativeTo } from "./link-write";
 import { windowFolder } from "../platform/window-folder";
 
 /**

@@ -28,7 +28,8 @@ import { namedCall, settledArguments, settledTurns } from "./settle-calls";
 import { forgetShimSecrets, pluginApiShim } from "./plugin-shim-api";
 import { webPageCommand } from "./native-web-pages";
 import { makeDevSchedule } from "./schedule-shim";
-import { pathIndex, resolveTarget } from "../files/link-resolve";
+import { standInResolveAmong } from "./link-stand-in";
+import { parseNoteLink } from "../utils/note-link";
 
 /** The backend's "too broad a folder", as errors.rs words it. */
 const TOO_BROAD = "This folder is too broad to open. [tooBroad]";
@@ -1071,23 +1072,27 @@ export function installDevTauriShim(): void {
         }
         return Promise.resolve(applied);
       }
-      // The folder's notes, by the rules Rust's vault.rs shares with
-      // link-resolve.ts.
+      // The folder's notes, by the stand-in for Rust's resolver.
       case "resolve_note_link": {
         const doc = String(args.docPath);
         const root = String(args.folder ?? doc.slice(0, doc.lastIndexOf("/")));
-        const target = resolveTarget(
-          pathIndex(
-            root,
-            Object.keys(files).filter((f) => f.startsWith(`${root}/`)),
-          ),
-          args.wiki ? `[[${String(args.link)}]]` : String(args.link),
-          doc,
+        const link = String(args.link);
+        const note = args.wiki ? link : (parseNoteLink(link)?.note ?? link);
+        const [target] = standInResolveAmong(
+          root,
+          Object.keys(files).filter((f) => f.startsWith(`${root}/`)),
+          [{ note, wiki: !!args.wiki, from: doc }],
         );
-        return Promise.resolve(
-          target && { path: target.path, exists: target.exists },
-        );
+        return Promise.resolve(target);
       }
+      case "resolve_links_among":
+        return Promise.resolve(
+          standInResolveAmong(
+            String(args.root),
+            args.files as string[],
+            args.asked as { note: string; wiki: boolean; from: string }[],
+          ),
+        );
       case "index_folder": {
         // The backend refuses these; the shim's "home" is /home/me.
         if (path === "/" || path === "/home/me")

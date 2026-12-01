@@ -47,7 +47,7 @@ export const commands = {
 	 */
 	plugin_fs_create: (id: string, root: string, path: string, text: string) => __TAURI_INVOKE<null>("plugin_fs_create", { id, root, path, text }),
 	/**
-	 *  A text file and its version; "" and the empty file's version when it isn't
+	 *  A text file and its version; "" and the absent token when it isn't
 	 *  there yet.
 	 */
 	plugin_fs_read_versioned: (id: string, root: string, path: string) => __TAURI_INVOKE<VersionedText>("plugin_fs_read_versioned", { id, root, path }),
@@ -60,7 +60,9 @@ export const commands = {
 	plugin_app_settings: (id: string, vault: string, name: string) => __TAURI_INVOKE<string | null>("plugin_app_settings", { id, vault, name }),
 	/**
 	 *  Writes `text` only if the file is still the version `token` names:
-	 *  false, and nothing written, when it changed since it was read.
+	 *  false, and nothing written, when it changed since it was read. The
+	 *  app's own guarded write (`disk::documents::write_now`): compared right
+	 *  before the rename.
 	 */
 	plugin_fs_write_if: (id: string, root: string, path: string, text: string, token: string) => __TAURI_INVOKE<boolean>("plugin_fs_write_if", { id, root, path, text, token }),
 	/**
@@ -396,7 +398,8 @@ export type Value = null | boolean | number | string | Value[] | { [key in strin
 
 /**
  *  What a read for a change hands over: the text, and a token naming that
- *  version of the file, which the write gives back.
+ *  version of the file (its `disk::version::Version`, as the app's own saves
+ *  compare it), which the write gives back.
  */
 export type VersionedText = {
 	text: string,

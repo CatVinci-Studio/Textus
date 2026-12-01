@@ -9,12 +9,12 @@ import {
   realSlashed,
   slashed,
 } from "../utils/path";
-import { pathIndex, resolveTarget, type PathIndex } from "./link-resolve";
+import { existingTarget, linksAmong, type LinksAmong } from "./link-targets";
 
 /**
  * Links to renamed or moved files, made to point at their new place. A link
  * changes only when it led to a file that moved, as a click reads it
- * (`resolveTarget`, the one resolver) - never because another note shares
+ * (the backend's one resolver, `link-targets.ts`) - never because another note shares
  * its name - and only its target's characters change; every other byte
  * stays.
  */
@@ -79,8 +79,8 @@ function codeRanges(text: string): [number, number][] {
 interface Context {
   root: string;
   linkRoot: string | null;
-  before: PathIndex;
-  after: PathIndex;
+  before: LinksAmong;
+  after: LinksAmong;
   moved: (path: string) => string | null;
 }
 
@@ -96,8 +96,8 @@ function contextOf(move: LinkMove): Context {
     root,
     linkRoot:
       linkRoot === null ? null : realSlashed(linkRoot).replace(/\/+$/, ""),
-    before: pathIndex(root, files),
-    after: pathIndex(
+    before: linksAmong(root, files),
+    after: linksAmong(
       root,
       files.map((f) => moved(f) ?? f),
     ),
@@ -107,10 +107,8 @@ function contextOf(move: LinkMove): Context {
 
 /** The existing file `link` (as written) leads to from `doc`, as a click
  *  takes it. */
-function existing(index: PathIndex, link: string, doc: string): string | null {
-  const target = resolveTarget(index, link, doc);
-  return target?.exists ? target.path : null;
-}
+const existing = (among: LinksAmong, link: string, doc: string) =>
+  existingTarget(among, link, doc).then((p) => p && realSlashed(p));
 
 /** How a link names its file, so the new link is written the same way. */
 type Form = "relative" | "name" | "path";
@@ -129,11 +127,11 @@ const MARKDOWN_LINK =
 // [[name#heading|label]] and ![[…]]; a `\|` in a table ends the name too.
 const WIKI_LINK = /\[\[([^\]|#\n]*)(?=[#|\]])/g;
 
-function rewriteWith(
+async function rewriteWith(
   text: string,
   doc: string,
   ctx: Context,
-): { text: string; count: number } {
+): Promise<{ text: string; count: number }> {
   const { before, after, moved, root } = ctx;
   const oldDoc = realSlashed(doc);
   const newDoc = moved(oldDoc) ?? oldDoc;
@@ -154,22 +152,29 @@ function rewriteWith(
       : noteStem;
 
   /** A Markdown link's new path, or null to leave it. */
-  const markdownTarget = (file: string, decoded: string): string | null => {
+  const markdownTarget = async (
+    file: string,
+    decoded: string,
+  ): Promise<string | null> => {
     if (decoded.startsWith("/") || /^[a-z]:\//i.test(decoded)) {
       const base = decoded.startsWith("/") ? ctx.linkRoot : null;
       const full = base === null ? decoded : `${base}${decoded}`;
       // Only a file of the folder is known; it is looked up as "/" from it.
       if (full !== root && !full.startsWith(`${root}/`)) return null;
-      const found = existing(before, `/${relativePath(root, full)}`, oldDoc);
+      const found = await existing(
+        before,
+        `/${relativePath(root, full)}`,
+        oldDoc,
+      );
       const target = found && moved(found);
       if (!target) return null;
       return base === null ? target : `/${relativePath(base, target)}`;
     }
     const direct = isRelative(file) ? file : `./${file}`;
-    let found = existing(before, direct, oldDoc);
+    let found = await existing(before, direct, oldDoc);
     let form: Form = "relative";
     if (!found) {
-      found = existing(before, file, oldDoc);
+      found = await existing(before, file, oldDoc);
       form = "name";
     }
     // A link to nothing still leads to the same place from a moved document.
@@ -177,20 +182,48 @@ function rewriteWith(
     found ??= join(oldDir, decoded);
     const target = moved(found) ?? found;
     if (!docMoved && target === found) return null;
-    const leads =
-      form === "relative"
-        ? existing(after, direct, newDoc)
-        : existing(after, file, newDoc);
+    const leads = await existing(
+      after,
+      form === "relative" ? direct : file,
+      newDoc,
+    );
     if (leads === target) return null;
     const ext = spelling(target, found, decoded);
     if (form === "name") {
       const bare = ext(nameOf(target));
-      if (existing(after, bare, newDoc) === target) return bare;
+      if ((await existing(after, bare, newDoc)) === target) return bare;
     }
     const path = ext(relativePath(newDir, target));
     return file.startsWith("./") && !path.startsWith(".") ? `./${path}` : path;
   };
 
+  /** A wiki link's new name, or null to leave it. */
+  const wikiTarget = async (name: string): Promise<string | null> => {
+    const found = await existing(before, `[[${name}]]`, oldDoc);
+    if (!found) return null;
+    const target = moved(found) ?? found;
+    if (!docMoved && target === found) return null;
+    if ((await existing(after, `[[${name}]]`, newDoc)) === target) return null;
+    const ext = spelling(target, found, name);
+    const form: Form = isRelative(name)
+      ? "relative"
+      : /[\\/]/.test(name)
+        ? "path"
+        : "name";
+    if (form === "relative") {
+      const path = ext(relativePath(newDir, target));
+      return path.startsWith(".") ? path : `./${path}`;
+    }
+    const short = ext(nameOf(target));
+    return form === "name" &&
+      (await existing(after, `[[${short}]]`, newDoc)) === target
+      ? short
+      : ext(relativePath(root, target));
+  };
+
+  // Every link of the document asked at once: its questions go to the
+  // resolver together, a few round trips for the whole document.
+  const asked: Promise<void>[] = [];
   for (const m of text.matchAll(MARKDOWN_LINK)) {
     const written = m[2] ?? m[4];
     const start = (m.index ?? 0) + (m[1] ?? m[3]).length;
@@ -204,15 +237,18 @@ function rewriteWith(
     const fragment = hash < 0 ? "" : bare.slice(hash);
     const decoded = slashed(decode(file));
     if (!decoded) continue;
-    const path = markdownTarget(file, decoded);
-    edit(
-      start,
-      written,
-      path === null
-        ? null
-        : angle
-          ? `<${path}${fragment}>`
-          : linkPath(path) + fragment,
+    asked.push(
+      markdownTarget(file, decoded).then((path) =>
+        edit(
+          start,
+          written,
+          path === null
+            ? null
+            : angle
+              ? `<${path}${fragment}>`
+              : linkPath(path) + fragment,
+        ),
+      ),
     );
   }
 
@@ -221,30 +257,10 @@ function rewriteWith(
     const name = raw.trim().replace(/\\$/, "");
     if (!name) continue; // [[#heading]] in the same note
     const start = (m.index ?? 0) + 2 + raw.indexOf(name);
-    const found = existing(before, `[[${name}]]`, oldDoc);
-    if (!found) continue;
-    const target = moved(found) ?? found;
-    if (!docMoved && target === found) continue;
-    if (existing(after, `[[${name}]]`, newDoc) === target) continue;
-    const ext = spelling(target, found, name);
-    const form: Form = isRelative(name)
-      ? "relative"
-      : /[\\/]/.test(name)
-        ? "path"
-        : "name";
-    let next: string;
-    if (form === "relative") {
-      const path = ext(relativePath(newDir, target));
-      next = path.startsWith(".") ? path : `./${path}`;
-    } else {
-      const short = ext(nameOf(target));
-      next =
-        form === "name" && existing(after, `[[${short}]]`, newDoc) === target
-          ? short
-          : ext(relativePath(root, target));
-    }
-    edit(start, name, next);
+    asked.push(wikiTarget(name).then((next) => edit(start, name, next)));
   }
+  await Promise.all(asked);
+
   if (edits.length === 0) return { text, count: 0 };
 
   // From the end, each piece once, joined at the end: splicing each edit
@@ -302,7 +318,7 @@ interface LinkPlan {
 export function linkPlanner(
   files: string[],
   plan: LinkPlan,
-): (doc: { path: string; text: string }) => LinkUpdate | null {
+): (doc: { path: string; text: string }) => Promise<LinkUpdate | null> {
   const back = movedBy(plan.to, plan.from);
   const oldFiles = files.map((f) => back(f) ?? realSlashed(f));
   const from = realSlashed(plan.from);
@@ -315,9 +331,9 @@ export function linkPlanner(
     moved: movedBy(plan.from, plan.to),
     linkRoot: plan.linkRoot,
   });
-  return (doc) => {
+  return async (doc) => {
     const oldPath = back(doc.path) ?? realSlashed(doc.path);
-    const { text, count } = rewriteWith(doc.text, oldPath, ctx);
+    const { text, count } = await rewriteWith(doc.text, oldPath, ctx);
     return count > 0 ? { path: doc.path, text, count } : null;
   };
 }

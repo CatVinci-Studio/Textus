@@ -4,8 +4,7 @@ import { basename, dirname } from "../../utils/path";
 import { announceFileCreated } from "../../utils/events";
 import { linkSource } from "../../editor/markdown/link-syntax";
 import { linkStyleAt } from "../../files/link-style";
-import { pathIndex } from "../../files/link-resolve";
-import { fileLinkSource } from "../../files/link-to-file";
+import { fileLinkSource, linkBetween } from "../../files/link-to-file";
 import { provideDrop } from "../../plugins/contributions/drop-handlers";
 import type { FileKind } from "./drop-route";
 
@@ -49,6 +48,10 @@ export async function droppedMarkdown(
   const from = target.docPath;
   if (!from) return null;
   const style = await linkStyleAt(from);
-  const paths = pathIndex(root ?? dirname(from), [path, from]);
-  return fileLinkSource(paths, path, from, style);
+  return fileLinkSource(
+    linkBetween(root ?? dirname(from), path, from),
+    path,
+    from,
+    style,
+  );
 }

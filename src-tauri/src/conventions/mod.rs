@@ -379,7 +379,7 @@ pub(crate) fn wiki_embed(conventions: &Conventions, doc: &Path, file: &Path) -> 
         "absolute" => from_root,
         _ => {
             // The name alone when no other file under the root ends with it.
-            // `namedAs` in `src/files/link-resolve.ts` also checks that the
+            // `namedAs` in `src/files/link-write.ts` also checks that the
             // name leads back to the file; for a picture that is the same
             // test, as an embed's name is looked up as written, never as a
             // note's spellings.

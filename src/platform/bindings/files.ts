@@ -212,6 +212,11 @@ export const commands = {
 	 */
 	resolve_note_links: (docPath: string, links: string[], folder: string | null, wiki: boolean) => __TAURI_INVOKE<(NoteLinkTarget | null)[]>("resolve_note_links", { docPath, links, folder, wiki }),
 	/**
+	 *  `resolve_among` as a command: one call for every link a rename, the
+	 *  metadata index or a list of new links asks about.
+	 */
+	resolve_links_among: (root: string, files: string[], asked: LinkAsked[]) => __TAURI_INVOKE<(LinkTarget | null)[]>("resolve_links_among", { root, files, asked }),
+	/**
 	 *  `link_root` for the window: where `/img/a.png` and `[a](/docs/a.md)` are
 	 *  read from.
 	 */
@@ -762,6 +767,28 @@ export type IndexedFile = {
 	path: string,
 	/**  From the indexed folder, `/`-separated, to show where it is. */
 	rel: string,
+};
+
+/**
+ *  One link asked about: its note part as written (`parseNoteLink`'s
+ *  `note`), whether it is a `[[wiki link]]`, and the file it is in.
+ *  Shape shared with `LinkAsked` in `src/platform/bindings/files.ts`.
+ */
+export type LinkAsked = {
+	note: string,
+	wiki: boolean,
+	from: string,
+};
+
+/**
+ *  Where a link leads: the file, or for one that isn't among the files,
+ *  where following it makes it (a wiki link's folder from the root, else
+ *  beside the linking file). Shape shared with `LinkTarget` in
+ *  `src/platform/bindings/files.ts`.
+ */
+export type LinkTarget = {
+	path: string,
+	exists: boolean,
 };
 
 /**
