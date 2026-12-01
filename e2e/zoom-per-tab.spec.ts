@@ -528,6 +528,20 @@ test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
       const x = box.left + box.width / 2;
       const y = box.top + box.height / 2;
       const target = document.elementFromPoint(x, y)!;
+      const tab = scroller.closest<HTMLElement>("[data-tab-id]")!;
+      // Every zoom the pinch draws, as it is set: on a slow machine the
+      // frame read below can come after it has rested and landed.
+      const drawn: number[] = [];
+      const seen = new MutationObserver(() =>
+        drawn.push(
+          parseFloat(getComputedStyle(tab).getPropertyValue("--content-zoom")),
+        ),
+      );
+      seen.observe(tab, { attributes: true, attributeFilter: ["style"] });
+      seen.observe(document.body, {
+        attributes: true,
+        attributeFilter: ["style"],
+      });
       for (const deltaY of deltas)
         target.dispatchEvent(
           new WheelEvent("wheel", {
@@ -540,9 +554,11 @@ test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
           }),
         );
       await new Promise((r) => requestAnimationFrame(r));
-      const tab = scroller.closest<HTMLElement>("[data-tab-id]")!;
-      return parseFloat(
-        getComputedStyle(tab).getPropertyValue("--content-zoom"),
+      await new Promise((r) => setTimeout(r, 0));
+      seen.disconnect();
+      return (
+        drawn[0] ??
+        parseFloat(getComputedStyle(tab).getPropertyValue("--content-zoom"))
       );
     }, deltas);
 

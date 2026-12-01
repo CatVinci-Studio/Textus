@@ -5,7 +5,9 @@
 //! can't tell the first from the last.
 
 use serde::Serialize;
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+use std::path::{Component, PathBuf};
 
 /// Shape shared with `src/files/tree-listings.ts` (through the generated
 /// bindings).
@@ -39,7 +41,7 @@ pub(crate) fn why_unreadable(path: &Path, timed_out: bool) -> Option<Unreadable>
 }
 
 /// Whether `a` is a mount point: on another device than its parent.
-#[cfg(unix)]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn mounted_at(a: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
     let (Ok(here), Some(Ok(above))) = (std::fs::metadata(a), a.parent().map(std::fs::metadata))
@@ -50,6 +52,7 @@ fn mounted_at(a: &Path) -> bool {
 }
 
 /// The first `depth` components of `path` below its root, as a path.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn head(path: &Path, depth: usize) -> Option<PathBuf> {
     let mut out = PathBuf::new();
     let mut names = 0;
@@ -65,6 +68,7 @@ fn head(path: &Path, depth: usize) -> Option<PathBuf> {
     None
 }
 
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn name_of(path: &Path) -> String {
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -163,6 +167,7 @@ mod tests {
         );
     }
 
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[test]
     fn the_head_of_a_path_counts_names_only() {
         assert_eq!(
