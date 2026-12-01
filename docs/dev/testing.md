@@ -361,6 +361,24 @@ scripts/bench-engine-build.mjs` first); `TYPING_CPU=4` also caps the heap
 at 1 GB, `TYPING_PROFILE` keeps a CPU profile of the cases named. Results
 land in `test-results/typing/`. Not in CI.
 
+## Find benchmark
+
+```sh
+node scripts/bench-engine-build.mjs
+npx playwright test -c playwright.perf.config.ts find.perf.ts     # WebKit, the 1.8-million-character document
+BENCH_ENGINE=chromium BENCH_CPU=4 npx playwright test -c playwright.perf.config.ts find.perf.ts
+```
+
+`e2e/perf/find.perf.ts` opens the find bar on a generated mixed document
+(`FIND_DOC=mixed-<k>k`, `FIND_QUERY`) and times typing the query, Enter and
+Shift+Enter through the matches, Replace, and Replace All with its undo and
+redo (`FIND_REPEAT` times), each from its event to the frame that shows it,
+with the renderer process's resident memory before, at its most and after;
+a renderer the engine kills for its memory is recorded as such. It runs the
+production build in WebKit by default (`BENCH_ENGINE`); `BENCH_CPU=4`
+throttles Chromium and caps the heap at 1 GB; `FIND_PROFILE=1` keeps
+Chromium CPU profiles. Results land in `test-results/find/`. Not in CI.
+
 ## Plugin benchmark
 
 ```sh
