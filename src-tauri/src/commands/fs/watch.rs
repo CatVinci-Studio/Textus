@@ -11,7 +11,7 @@
 
 use notify::event::{ModifyKind, RenameMode};
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -137,11 +137,13 @@ fn is_own_write(path: &Path, window: &str) -> bool {
 }
 
 /// What one event changed: the watched folders it touched, or `None` when
-/// the system lost track and every folder must be read again.
+/// the system lost track and every folder must be read again. `passed`:
+/// the paths that came and went within the event's batch, left out.
 fn touched(
     event: &notify::Result<Event>,
     known: &HashMap<PathBuf, String>,
     own: impl Fn(&Path) -> bool,
+    passed: impl Fn(&Path) -> bool,
 ) -> Option<Vec<String>> {
     let event = match event {
         Ok(event) if !event.need_rescan() => event,
@@ -152,7 +154,9 @@ fn touched(
     }
     let mut dirs = Vec::new();
     for (index, path) in event.paths.iter().enumerate() {
-        if crate::atomic::is_temp_name(path) || (as_written(&event.kind, index, path) && own(path))
+        if crate::atomic::is_temp_name(path)
+            || passed(path)
+            || (as_written(&event.kind, index, path) && own(path))
         {
             continue;
         }
@@ -167,40 +171,72 @@ fn touched(
     Some(dirs)
 }
 
-/// Gathers what each event touched until 150 ms pass with none (or a
-/// second in all), then `send`s it once. Ends when the watcher is dropped.
+/// Whether `event` brought `path` (its index in the event) into being: made,
+/// or renamed to.
+fn appeared(kind: &EventKind, index: usize) -> bool {
+    match kind {
+        EventKind::Create(_) | EventKind::Modify(ModifyKind::Name(RenameMode::To)) => true,
+        EventKind::Modify(ModifyKind::Name(RenameMode::Both)) => index == 1,
+        _ => false,
+    }
+}
+
+/// Gathers events until 150 ms pass with none (or a second in all), then
+/// `send`s what they touched once, if anything. A path that appeared within
+/// the batch and isn't there (`is_there`) at its end came and went: it
+/// changed nothing a folder keeps - as the name Windows' ReplaceFile moves
+/// a saved file's old text to while it puts the new one in its place, or
+/// any app's own passing file. Ends when the watcher is dropped.
 async fn coalesce(
     mut events: mpsc::UnboundedReceiver<notify::Result<Event>>,
     known: Known,
     own: impl Fn(&Path) -> bool,
+    is_there: impl Fn(&Path) -> bool,
     mut send: impl FnMut(DirsChanged),
 ) {
-    let take = |event: &notify::Result<Event>, batch: &mut (BTreeSet<String>, bool)| {
-        let known = known.lock().unwrap_or_else(|e| e.into_inner());
-        match touched(event, &known, &own) {
-            Some(dirs) => batch.0.extend(dirs),
-            None => batch.1 = true,
-        }
-    };
     loop {
-        let mut batch = (BTreeSet::new(), false);
-        while batch.0.is_empty() && !batch.1 {
-            let Some(event) = events.recv().await else {
-                return;
-            };
-            take(&event, &mut batch);
-        }
+        let Some(first) = events.recv().await else {
+            return;
+        };
+        let mut batch = vec![first];
         let started = tokio::time::Instant::now();
         loop {
             let until = (tokio::time::Instant::now() + QUIET).min(started + MOST);
             match tokio::time::timeout_at(until, events.recv()).await {
-                Ok(Some(event)) => take(&event, &mut batch),
+                Ok(Some(event)) => batch.push(event),
                 Ok(None) | Err(_) => break,
             }
         }
+        let came: HashSet<PathBuf> = batch
+            .iter()
+            .filter_map(|event| event.as_ref().ok())
+            .flat_map(|event| {
+                event
+                    .paths
+                    .iter()
+                    .enumerate()
+                    .filter(|(index, _)| appeared(&event.kind, *index))
+                    .map(|(_, path)| path.clone())
+            })
+            .collect();
+        let passed = |path: &Path| came.contains(path) && !is_there(path);
+        let mut dirs = BTreeSet::new();
+        let mut all = false;
+        {
+            let known = known.lock().unwrap_or_else(|e| e.into_inner());
+            for event in &batch {
+                match touched(event, &known, &own, passed) {
+                    Some(touched) => dirs.extend(touched),
+                    None => all = true,
+                }
+            }
+        }
+        if dirs.is_empty() && !all {
+            continue;
+        }
         send(DirsChanged {
-            dirs: batch.0.into_iter().collect(),
-            all: batch.1,
+            dirs: dirs.into_iter().collect(),
+            all,
         });
     }
 }
@@ -218,7 +254,13 @@ fn watcher(
     let known = Known::default();
     let window = window.to_string();
     let own = move |path: &Path| is_own_write(path, &window);
-    tauri::async_runtime::spawn(coalesce(rx, known.clone(), own, send));
+    tauri::async_runtime::spawn(coalesce(
+        rx,
+        known.clone(),
+        own,
+        |path: &Path| path.symlink_metadata().is_ok(),
+        send,
+    ));
     Ok(WindowWatch {
         watcher,
         known,
