@@ -42,10 +42,8 @@ pub(crate) fn why_unreadable(path: &Path, timed_out: bool) -> Option<Unreadable>
 #[cfg(unix)]
 fn mounted_at(a: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
-    let (Ok(here), Some(Ok(above))) = (
-        std::fs::metadata(a),
-        a.parent().map(std::fs::metadata),
-    ) else {
+    let (Ok(here), Some(Ok(above))) = (std::fs::metadata(a), a.parent().map(std::fs::metadata))
+    else {
         return false;
     };
     here.dev() != above.dev()
@@ -142,7 +140,10 @@ mod tests {
     #[test]
     fn a_read_given_up_on_is_a_drive_not_answering() {
         let dir = tempfile::tempdir().unwrap();
-        assert_eq!(why_unreadable(dir.path(), true), Some(Unreadable::NotResponding));
+        assert_eq!(
+            why_unreadable(dir.path(), true),
+            Some(Unreadable::NotResponding)
+        );
     }
 
     #[cfg(target_os = "macos")]
@@ -151,7 +152,9 @@ mod tests {
         let path = Path::new("/Volumes/TextusNoSuchShare/Exams/Exam2");
         assert_eq!(
             why_unreadable(path, false),
-            Some(Unreadable::DriveGone { drive: "TextusNoSuchShare".into() })
+            Some(Unreadable::DriveGone {
+                drive: "TextusNoSuchShare".into()
+            })
         );
         // The startup disk is no other drive: a folder gone from it is gone.
         assert_eq!(
