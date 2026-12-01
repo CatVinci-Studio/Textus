@@ -17,9 +17,12 @@
      fall); the CJK faces follow the text's lang. */
 }
 
-/* Made again where a text names its language, for its CJK faces. */
+/* Made again where a text names its language, for its CJK faces, on a
+   document's text and on a CJK run's marks, for their punctuation face. */
 [data-content-theme="paper"],
-[data-content-theme="paper"] [lang] {
+[data-content-theme="paper"] [lang],
+[data-content-theme="paper"] .milkdown,
+[data-content-theme="paper"] .cjk-mark {
   --doc-font:
     var(--font-cjk-punct-serif), Charter, "Bitstream Charter", Cambria,
     "Noto Serif", "DejaVu Serif", "Times New Roman", var(--font-cjk-serif),
@@ -61,7 +64,9 @@
 }
 
 [data-content-theme="slate"],
-[data-content-theme="slate"] [lang] {
+[data-content-theme="slate"] [lang],
+[data-content-theme="slate"] .milkdown,
+[data-content-theme="slate"] .cjk-mark {
   --doc-font:
     var(--font-cjk-punct), var(--font-apple-system), "Inter",
     var(--font-text-sans), sans-serif;
@@ -102,7 +107,9 @@
 }
 
 [data-content-theme="forest"],
-[data-content-theme="forest"] [lang] {
+[data-content-theme="forest"] [lang],
+[data-content-theme="forest"] .milkdown,
+[data-content-theme="forest"] .cjk-mark {
   --doc-font:
     var(--font-cjk-punct), var(--font-apple-system), "Inter",
     var(--font-text-sans), sans-serif;

@@ -172,10 +172,27 @@ export function replaceDrawn(
   for (const [from, to] of blocks)
     for (const deco of set.find(from, to))
       if (drawnFor(deco, from, to)) stale.push(deco);
+  if (sameDrawing(stale, fresh)) return set;
   if (stale.length <= REMOVE_AT_MOST) return set.remove(stale).add(doc, fresh);
   const sorted = [...blocks].sort((a, b) => a[0] - b[0]);
   const kept = set.find().filter((deco) => !inBlocks(deco, sorted));
   return DecorationSet.create(doc, [...kept, ...fresh]);
+}
+
+/** Decoration.eq: place, kind and attributes alike. ProseMirror's own,
+ *  which its view diffs by, though its typings leave it out. */
+type Comparable = Decoration & { eq(other: Decoration): boolean };
+
+const byPlace = (a: Decoration, b: Decoration) =>
+  a.from - b.from || a.to - b.to;
+
+/** Whether the mapped decorations draw what fresh ones would: most keys
+ *  change none, and a remove and add walk every top-level block's set. */
+function sameDrawing(stale: Decoration[], fresh: Decoration[]): boolean {
+  if (stale.length !== fresh.length) return false;
+  const a = [...stale].sort(byPlace);
+  const b = [...fresh].sort(byPlace);
+  return a.every((deco, i) => (deco as Comparable).eq(b[i]));
 }
 
 /** Whether `deco` is drawnFor one of `blocks` (sorted, apart):

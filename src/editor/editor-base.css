@@ -19,7 +19,8 @@
 }
 /* The theme's stack after it covers what the chosen font lacks, made where
    the text names its language. */
-:root[data-doc-font] :is(.milkdown, #write) {
+:root[data-doc-font]
+  :is(.milkdown, #write, .milkdown [lang], .milkdown .cjk-mark) {
   font-family:
     var(--doc-chosen-font), var(--doc-font, var(--font-sans)) !important;
 }

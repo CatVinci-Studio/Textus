@@ -16,6 +16,7 @@ import {
   touchedBlocks,
   redecorateChanged,
   redrawBlocks,
+  replaceDrawn,
   touchesNode,
 } from "./changed-ranges";
 import { ReplaceEachStep } from "./find/replace-each";
@@ -111,6 +112,27 @@ describe("redecorateChanged", () => {
     );
     expect(drawn).toBe(0);
     expect(ranges(next)).toEqual(ranges(set));
+  });
+});
+
+describe("replaceDrawn", () => {
+  it("keeps the mapped set when a block draws what it drew", () => {
+    const { state, set } = start();
+    const at = state.doc.child(0).nodeSize;
+    const tr = state.tr.insertText("c", at + 2);
+    const mapped = set.map(tr.mapping, tr.doc);
+    const block: [number, number] = [at, at + tr.doc.child(1).nodeSize];
+    const same = replaceDrawn(
+      mapped,
+      tr.doc,
+      [block],
+      mark(tr.doc.child(1), at),
+    );
+    expect(same).toBe(mapped);
+    const other = [Decoration.node(at, block[1], { class: "y" })];
+    const changed = replaceDrawn(mapped, tr.doc, [block], other);
+    expect(changed).not.toBe(mapped);
+    expect(changed.find()).toHaveLength(1);
   });
 });
 

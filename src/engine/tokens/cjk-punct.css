@@ -1,0 +1,171 @@
+/* Punctuation Unicode shares between Latin and CJK text (“ ” ‘ ’ … —) has
+   one code point for both, drawn by the first face that has it: a Latin
+   face draws it half-width, a CJK face full-width. These faces take just
+   those characters from a language's CJK face, and lead the stacks
+   (base.css) where the punctuation is a CJK text's. */
+
+/* The interface's, in a Chinese or Japanese UI. Single quotes stay Latin:
+   in a file's name, ’ is the apostrophe. */
+@font-face {
+  font-family: "Textus Punct SC";
+  src:
+    local("PingFang SC"), local("PingFangSC-Regular"),
+    local("Noto Sans CJK SC"), local("Noto Sans SC"),
+    local("Source Han Sans SC"), local("Microsoft YaHei");
+  unicode-range: U+2014, U+201C-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Punct Serif SC";
+  src:
+    local("Songti SC"), local("STSongti-SC-Regular"),
+    local("Noto Serif CJK SC"), local("Source Han Serif SC"), local("SimSun");
+  unicode-range: U+2014, U+201C-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Punct TC";
+  src:
+    local("PingFang TC"), local("PingFangTC-Regular"),
+    local("Noto Sans CJK TC"), local("Noto Sans TC"),
+    local("Source Han Sans TC"), local("Microsoft JhengHei");
+  unicode-range: U+2014, U+201C-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Punct Serif TC";
+  src:
+    local("Songti TC"), local("STSongti-TC-Regular"),
+    local("Noto Serif CJK TC"), local("Source Han Serif TC"), local("PMingLiU");
+  unicode-range: U+2014, U+201C-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Punct JP";
+  src:
+    local("Hiragino Sans"), local("HiraginoSans-W3"), local("Noto Sans CJK JP"),
+    local("Noto Sans JP"), local("Source Han Sans JP"), local("Yu Gothic");
+  unicode-range: U+2014, U+201C-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Punct Serif JP";
+  src:
+    local("Hiragino Mincho ProN"), local("HiraMinProN-W3"),
+    local("Noto Serif CJK JP"), local("Source Han Serif JP"), local("Yu Mincho");
+  unicode-range: U+2014, U+201C-201D, U+2026;
+}
+
+/* A document's: only on the marks a CJK run owns (cjk-marks-plugin.ts),
+   where ‘ ’ are quotes too. */
+@font-face {
+  font-family: "Textus Text Punct SC";
+  src:
+    local("PingFang SC"), local("PingFangSC-Regular"),
+    local("Noto Sans CJK SC"), local("Noto Sans SC"),
+    local("Source Han Sans SC"), local("Microsoft YaHei");
+  unicode-range: U+2014, U+2018-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Text Punct Serif SC";
+  src:
+    local("Songti SC"), local("STSongti-SC-Regular"),
+    local("Noto Serif CJK SC"), local("Source Han Serif SC"), local("SimSun");
+  unicode-range: U+2014, U+2018-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Text Punct TC";
+  src:
+    local("PingFang TC"), local("PingFangTC-Regular"),
+    local("Noto Sans CJK TC"), local("Noto Sans TC"),
+    local("Source Han Sans TC"), local("Microsoft JhengHei");
+  unicode-range: U+2014, U+2018-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Text Punct Serif TC";
+  src:
+    local("Songti TC"), local("STSongti-TC-Regular"),
+    local("Noto Serif CJK TC"), local("Source Han Serif TC"), local("PMingLiU");
+  unicode-range: U+2014, U+2018-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Text Punct JP";
+  src:
+    local("Hiragino Sans"), local("HiraginoSans-W3"), local("Noto Sans CJK JP"),
+    local("Noto Sans JP"), local("Source Han Sans JP"), local("Yu Gothic");
+  unicode-range: U+2014, U+2018-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Text Punct Serif JP";
+  src:
+    local("Hiragino Mincho ProN"), local("HiraMinProN-W3"),
+    local("Noto Serif CJK JP"), local("Source Han Serif JP"), local("Yu Mincho");
+  unicode-range: U+2014, U+2018-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Text Punct KR";
+  src:
+    local("Apple SD Gothic Neo"), local("AppleSDGothicNeo-Regular"),
+    local("Noto Sans CJK KR"), local("Noto Sans KR"),
+    local("Source Han Sans KR"), local("Malgun Gothic");
+  unicode-range: U+2014, U+2018-201D, U+2026;
+}
+@font-face {
+  font-family: "Textus Text Punct Serif KR";
+  src:
+    local("AppleMyungjo"), local("Noto Serif CJK KR"),
+    local("Source Han Serif KR"), local("Batang");
+  unicode-range: U+2014, U+2018-201D, U+2026;
+}
+
+/* A family that doesn't exist: no punctuation face leads. The interface's
+   in a Chinese or Japanese UI; in a document's text (.milkdown) none, so a
+   Latin sentence's marks are half-width whatever the document's or the
+   interface's language. */
+:root,
+[lang],
+.milkdown {
+  --font-cjk-punct: "Textus No Punct";
+  --font-cjk-punct-serif: "Textus No Punct";
+}
+
+[lang]:not(.milkdown *):lang(zh) {
+  --font-cjk-punct: "Textus Punct SC";
+  --font-cjk-punct-serif: "Textus Punct Serif SC";
+}
+
+[lang]:not(.milkdown *):is(
+    :lang(zh-Hant),
+    :lang(zh-TW),
+    :lang(zh-HK),
+    :lang(zh-MO)
+  ) {
+  --font-cjk-punct: "Textus Punct TC";
+  --font-cjk-punct-serif: "Textus Punct Serif TC";
+}
+
+[lang]:not(.milkdown *):lang(ja) {
+  --font-cjk-punct: "Textus Punct JP";
+  --font-cjk-punct-serif: "Textus Punct Serif JP";
+}
+
+/* A CJK run's marks in a document, in the faces of the language the text
+   is in (the editor's lang, text-lang.ts, else the interface's); Simplified
+   Chinese's where that is not an East Asian one. Set full-width: PingFang
+   and Hiragino draw “ ” narrower than an em unless asked. */
+.milkdown .cjk-mark {
+  font-variant-east-asian: full-width;
+  --font-cjk-punct: "Textus Text Punct SC";
+  --font-cjk-punct-serif: "Textus Text Punct Serif SC";
+}
+
+.milkdown
+  .cjk-mark:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO)) {
+  --font-cjk-punct: "Textus Text Punct TC";
+  --font-cjk-punct-serif: "Textus Text Punct Serif TC";
+}
+
+.milkdown .cjk-mark:lang(ja) {
+  --font-cjk-punct: "Textus Text Punct JP";
+  --font-cjk-punct-serif: "Textus Text Punct Serif JP";
+}
+
+.milkdown .cjk-mark:lang(ko) {
+  --font-cjk-punct: "Textus Text Punct KR";
+  --font-cjk-punct-serif: "Textus Text Punct Serif KR";
+}

@@ -54,24 +54,25 @@ The pieces:
 
 ## Text, links and folders
 
-| Need                                                        | Use                                                                                                          |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Filtering a list as the user types (pinyin too)             | `utils/list-filter.ts` (`prepareList`, `rankList`)                                                           |
-| Folding case and accents                                    | `utils/search-fold.ts`; pinyin `utils/pinyin.ts`                                                             |
-| Paths: `/`-separated, a note file, a URL or a drive path    | `utils/path.ts` (`slashed`, `isNoteFile`, `noteStem`, `hasUrlScheme`, `isDrivePath`, `relativePath`)         |
-| Reading a `[[link]]`                                        | `utils/note-link.ts` (`parseNoteLink`; `WIKILINK_SOURCE` to find them in text)                               |
-| Where a link goes, as a click takes it                      | Rust's one resolver (`commands/vault.rs`), asked through `files/link-targets.ts` (batched per tick)          |
-| Writing a link the way the folder does                      | `files/link-style.ts`, `files/link-write.ts` `linkToTarget`; Markdown links `editor/markdown/link-syntax.ts` |
-| A picture's or link's target as written                     | `linkDestination` in `editor/markdown/link-syntax.ts`                                                        |
-| A link to a file put in a document (a picture for an image) | `files/link-to-file.ts` (`linkToFile`, `fileLinkSource`; `linkingDocument` for the tab to link from)         |
-| A `#heading` or `^block` inside a note                      | `editor/markdown/link-target.ts` `headingIndex`, `editor/markdown/heading-jump.ts`                           |
-| Scrolling to a place in the document                        | `revealPosition` (`editor/reveal-position.ts`); a tab not yet shown takes a `setTabJump`                     |
-| Rewriting links when a note moves                           | `files/link-rewrite.ts`                                                                                      |
-| The folder's files for a completion list                    | `folderIndex` (`files/folder-index.ts`): one walk while it is fresh, shared by the `[[` and path completions |
-| A link's or picture's path completed as it is typed         | `files/path-completion.ts` (`targetItems`)                                                                   |
-| Front matter                                                | `utils/frontmatter.ts`                                                                                       |
-| `\|` in a table cell                                        | `editor/tables/cell-pipes.ts`                                                                                |
-| How the folder is written, whichever app made it            | `conventions` (Rust `src-tauri/src/conventions/`, `fs.folderConventions`; plugins `files.conventions`)       |
+| Need                                                        | Use                                                                                                                                                |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Filtering a list as the user types (pinyin too)             | `utils/list-filter.ts` (`prepareList`, `rankList`)                                                                                                 |
+| Folding case and accents                                    | `utils/search-fold.ts`; pinyin `utils/pinyin.ts`                                                                                                   |
+| Paths: `/`-separated, a note file, a URL or a drive path    | `utils/path.ts` (`slashed`, `isNoteFile`, `noteStem`, `hasUrlScheme`, `isDrivePath`, `relativePath`)                                               |
+| Reading a `[[link]]`                                        | `utils/note-link.ts` (`parseNoteLink`; `WIKILINK_SOURCE` to find them in text)                                                                     |
+| Where a link goes, as a click takes it                      | Rust's one resolver (`commands/vault.rs`), asked through `files/link-targets.ts` (batched per tick)                                                |
+| Writing a link the way the folder does                      | `files/link-style.ts`, `files/link-write.ts` `linkToTarget`; Markdown links `editor/markdown/link-syntax.ts`                                       |
+| A picture's or link's target as written                     | `linkDestination` in `editor/markdown/link-syntax.ts`                                                                                              |
+| A link to a file put in a document (a picture for an image) | `files/link-to-file.ts` (`linkToFile`, `fileLinkSource`; `linkingDocument` for the tab to link from)                                               |
+| A `#heading` or `^block` inside a note                      | `editor/markdown/link-target.ts` `headingIndex`, `editor/markdown/heading-jump.ts`                                                                 |
+| Scrolling to a place in the document                        | `revealPosition` (`editor/reveal-position.ts`); a tab not yet shown takes a `setTabJump`                                                           |
+| Decorations drawn per block, kept by what each edit touched | `settledInit`, `settledApply`, `settledFlush` (`editor/settled-decorations.ts`): held still under an input method composition, drawn at its commit |
+| Rewriting links when a note moves                           | `files/link-rewrite.ts`                                                                                                                            |
+| The folder's files for a completion list                    | `folderIndex` (`files/folder-index.ts`): one walk while it is fresh, shared by the `[[` and path completions                                       |
+| A link's or picture's path completed as it is typed         | `files/path-completion.ts` (`targetItems`)                                                                                                         |
+| Front matter                                                | `utils/frontmatter.ts`                                                                                                                             |
+| `\|` in a table cell                                        | `editor/tables/cell-pipes.ts`                                                                                                                      |
+| How the folder is written, whichever app made it            | `conventions` (Rust `src-tauri/src/conventions/`, `fs.folderConventions`; plugins `files.conventions`)                                             |
 
 ## Textus AI
 

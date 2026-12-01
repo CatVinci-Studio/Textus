@@ -28,9 +28,12 @@
     color: var(--doc-text);
   }
 
-  /* Text that names its language (text-lang.ts) takes the stack made for
-     it; an imported theme's own face stays. */
-  :root:not([data-user-theme]) .milkdown [lang] {
+  /* A document's text, text that names its language (text-lang.ts) and
+     the marks a CJK run owns (cjk-marks-plugin.ts) take the stack made for
+     them (engine/tokens/cjk-punct.css): the interface's punctuation face
+     stays out of the document. An imported theme's own face stays. */
+  :root:not([data-user-theme])
+    :is(.milkdown, .milkdown [lang], .milkdown .cjk-mark) {
     font-family: var(--doc-font, var(--font-sans));
   }
 

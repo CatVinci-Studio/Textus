@@ -71,6 +71,7 @@ import { mathAutopairPlugin } from "./math/math-autopair-plugin";
 import { createMathPreviewPlugin } from "./math/math-preview-plugin";
 import { headingMarkerPlugin } from "./marks/heading-marker-plugin";
 import { textLangPlugin } from "./text-lang";
+import { cjkMarksPlugin } from "./cjk-marks-plugin";
 import {
   cjkTaskInputPlugin,
   remarkEmptyTaskItems,
@@ -269,6 +270,7 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
 
       .use(headingMarkerPlugin)
       .use(textLangPlugin)
+      .use(cjkMarksPlugin)
       .use(remarkEmptyTaskItems)
       .use(taskListClickPlugin)
       .use(listTallLinePlugin)

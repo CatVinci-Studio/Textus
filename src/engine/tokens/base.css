@@ -1,55 +1,7 @@
 /* The app-wide base every window loads first: the design system, font
    stacks, light and dark palettes, and the floating-card look. */
 @import "./design-system.css";
-
-/* Punctuation Unicode shares with Latin (curly double quotes, ellipsis, dash)
-   is drawn by the first face that has it, so on a Mac it came out Latin. These
-   faces take just those characters from the CJK face, and lead the stacks in a
-   Chinese or Japanese UI. Single quotes stay Latin: ’ is also the apostrophe. */
-@font-face {
-  font-family: "Textus Punct SC";
-  src:
-    local("PingFang SC"), local("PingFangSC-Regular"),
-    local("Noto Sans CJK SC"), local("Noto Sans SC"),
-    local("Source Han Sans SC"), local("Microsoft YaHei");
-  unicode-range: U+2014, U+201C-201D, U+2026;
-}
-@font-face {
-  font-family: "Textus Punct TC";
-  src:
-    local("PingFang TC"), local("PingFangTC-Regular"),
-    local("Noto Sans CJK TC"), local("Noto Sans TC"),
-    local("Source Han Sans TC"), local("Microsoft JhengHei");
-  unicode-range: U+2014, U+201C-201D, U+2026;
-}
-@font-face {
-  font-family: "Textus Punct JP";
-  src:
-    local("Hiragino Sans"), local("HiraginoSans-W3"), local("Noto Sans CJK JP"),
-    local("Noto Sans JP"), local("Source Han Sans JP"), local("Yu Gothic");
-  unicode-range: U+2014, U+201C-201D, U+2026;
-}
-@font-face {
-  font-family: "Textus Punct Serif SC";
-  src:
-    local("Songti SC"), local("STSongti-SC-Regular"),
-    local("Noto Serif CJK SC"), local("Source Han Serif SC"), local("SimSun");
-  unicode-range: U+2014, U+201C-201D, U+2026;
-}
-@font-face {
-  font-family: "Textus Punct Serif TC";
-  src:
-    local("Songti TC"), local("STSongti-TC-Regular"),
-    local("Noto Serif CJK TC"), local("Source Han Serif TC"), local("PMingLiU");
-  unicode-range: U+2014, U+201C-201D, U+2026;
-}
-@font-face {
-  font-family: "Textus Punct Serif JP";
-  src:
-    local("Hiragino Mincho ProN"), local("HiraMinProN-W3"),
-    local("Noto Serif CJK JP"), local("Source Han Serif JP"), local("Yu Mincho");
-  unicode-range: U+2014, U+201C-201D, U+2026;
-}
+@import "./cjk-punct.css";
 
 :root {
   /* Name the faces Linux distributions install, or Chinese falls to
@@ -144,19 +96,21 @@
 }
 
 /* The stacks, made again on every element that names its language (the
-   interface's on the root, a document's text on its editor, text-lang.ts),
-   from that language's CJK faces below. One order everywhere: the
-   punctuation face of a Chinese or Japanese text, Latin faces, then the
-   CJK face, so Latin letters and their combining marks (H̄) are one face's,
-   and “ ” — … are full-width only in Chinese or Japanese text. */
+   interface's on the root, a document's text on its editor, text-lang.ts)
+   from that language's CJK faces below, on a document's text, and on the
+   punctuation a CJK run owns there (cjk-punct.css). One order everywhere:
+   the punctuation face where one is named, Latin faces, then the CJK face,
+   so Latin letters and their combining marks (H̄) are one face's. */
 :root,
 [lang] {
   --font-cjk-sans: var(--font-cjk-sans-sc);
   --font-cjk-serif: var(--font-cjk-serif-sc);
-  /* A family that doesn't exist: outside Chinese or Japanese text the
-     punctuation faces above stay out of the stacks. */
-  --font-cjk-punct: "Textus No Punct";
-  --font-cjk-punct-serif: "Textus No Punct";
+}
+
+:root,
+[lang],
+.milkdown,
+.cjk-mark {
   --font-text-sans: Inter, var(--font-system-ui), var(--font-cjk-sans);
   --font-sans:
     var(--font-cjk-punct), var(--font-apple-system), "SF Pro Text",
@@ -225,21 +179,6 @@
 
 :is(.editor-content, .source-view .cm-content) :is(td, th):lang(ko) {
   word-break: normal;
-}
-
-[lang]:lang(zh) {
-  --font-cjk-punct: "Textus Punct SC";
-  --font-cjk-punct-serif: "Textus Punct Serif SC";
-}
-
-[lang]:is(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO)) {
-  --font-cjk-punct: "Textus Punct TC";
-  --font-cjk-punct-serif: "Textus Punct Serif TC";
-}
-
-[lang]:lang(ja) {
-  --font-cjk-punct: "Textus Punct JP";
-  --font-cjk-punct-serif: "Textus Punct Serif JP";
 }
 
 /* Dark when the system prefers dark and the user hasn't forced light, or
