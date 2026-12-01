@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Overlay } from "../../engine/controls/Overlay";
 import { useModalDialog } from "../../engine/controls/useModalDialog";
 import { usePresenceProps } from "../../engine/motion/usePresence";
@@ -19,9 +20,18 @@ export function InsertTableDialog({
   onInsert,
   onClose,
 }: InsertTableDialogProps) {
-  // Its caret is the new table's first cell (insertTable), not the one it
-  // was opened from: on a phone no caret is put back.
-  const modal = useModalDialog(onClose, true, undefined, false);
+  // The table goes in once the dialog has given the editor its focus and
+  // caret back: inserted before, the caret given back undid the new one.
+  // On a phone no caret is put back; the table's first cell takes it.
+  const picked = useRef<(() => void) | null>(null);
+  const modal = useModalDialog(
+    onClose,
+    true,
+    undefined,
+    false,
+    undefined,
+    picked,
+  );
   const presence = usePresenceProps<HTMLDivElement>();
   return (
     <Overlay layer="modal">
@@ -46,7 +56,7 @@ export function InsertTableDialog({
             label={t.insertTable}
             sizeText={(s) => fill(t.tableGridSize, { ...s })}
             onPick={(s) => {
-              onInsert(s.rows, s.cols);
+              picked.current = () => onInsert(s.rows, s.cols);
               onClose();
             }}
           />

@@ -90,6 +90,9 @@ describe("afterComposition", () => {
     end();
     await microtasks();
     expect(ran).toEqual(["cancelled"]);
+    // The input method's confirming key comes before its insertion.
+    fire(new KeyboardEvent("keydown", { keyCode: 229 }));
+    expect(ran).toEqual(["cancelled"]);
     fire(new KeyboardEvent("keydown", { key: "a" }));
     expect(ran).toEqual(["cancelled", "next key"]);
   });

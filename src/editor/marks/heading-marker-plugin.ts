@@ -84,8 +84,9 @@ export const headingMarkerPlugin = $prose(
         handleDOMEvents: {
           // An IME committing into an empty heading (WebKit deletes the
           // preedit, then inserts) can leave its text in front of "# ".
+          // A repair: before what reacts to the heading's text.
           compositionend(view) {
-            afterComposition(() => redrawMisplaced(view));
+            afterComposition(() => redrawMisplaced(view), "repair");
             return false;
           },
         },

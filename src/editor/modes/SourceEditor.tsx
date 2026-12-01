@@ -26,7 +26,7 @@ import {
   undo,
 } from "@codemirror/commands";
 import { indentUnit } from "@codemirror/language";
-import { centerSourceCaret } from "./mode-caret";
+import { typewriterSource } from "./mode-caret";
 import { sourceHighlighting } from "./source-highlight";
 import { sourceEscapes } from "./source-escapes";
 import {
@@ -200,6 +200,7 @@ export function SourceEditor({
         cut: (_event, view) => (tellSelection(view, true), false),
       }),
       compartment.of(readOnlyOf(latest.current.readOnly)),
+      typewriterSource(() => latest.current.typewriter),
       ...latest.current.more,
       EditorView.updateListener.of((update) => {
         if (update.docChanged || update.selectionSet) touched = true;
@@ -210,11 +211,6 @@ export function SourceEditor({
           if (timer !== null) clearTimeout(timer);
           timer = setTimeout(report, REPORT_MS);
         }
-        if (
-          latest.current.typewriter &&
-          (update.docChanged || update.selectionSet)
-        )
-          requestAnimationFrame(() => centerSourceCaret(update.view));
       }),
     ];
     // The tab's last source view left its undo, selection and scroll: this

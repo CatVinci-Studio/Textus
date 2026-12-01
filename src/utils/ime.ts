@@ -84,8 +84,15 @@ if (typeof window !== "undefined") {
   on("input", () => {
     if (phase === "ending") settleSoon();
   });
-  // The writer's next act settles a commit whose insertion never came.
-  on("keydown", settle, true);
+  // The writer's next act settles a commit whose insertion never came; the
+  // input method's own confirming key (229, after compositionend) is not one.
+  on(
+    "keydown",
+    (event) => {
+      if (!isImeKey(event)) settle();
+    },
+    true,
+  );
   on("pointerdown", settle, true);
   // A composition whose end never came (its editor gone, the window left)
   // ends with the focus: else a heading key would wait for it forever. What

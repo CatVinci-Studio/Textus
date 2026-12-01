@@ -201,16 +201,11 @@ function wordInEnclosureAt(
   return null;
 }
 
-/** How close in time and place a double click's second press is. */
-const DOUBLE_CLICK_MS = 600;
-const DOUBLE_CLICK_PX = 6;
-
 export const enclosurePlugin = $prose(() => {
   let compositionAnchors: CompositionAnchor[] = [];
   // Where the first press of a possible double click landed, read before it
   // revealed a span's delimiters.
-  let firstPress: { pos: number; x: number; y: number; at: number } | null =
-    null;
+  let firstPress: number | null = null;
   return new Plugin<DecorationSet>({
     key: enclosureKey,
     state: {
@@ -250,27 +245,15 @@ export const enclosurePlugin = $prose(() => {
               left: event.clientX,
               top: event.clientY,
             });
-            firstPress = hit
-              ? {
-                  pos: hit.pos,
-                  x: event.clientX,
-                  y: event.clientY,
-                  at: event.timeStamp,
-                }
-              : null;
+            firstPress = hit ? hit.pos : null;
             return false;
           }
           const first = firstPress;
           firstPress = null;
-          if (
-            event.detail !== 2 ||
-            !first ||
-            event.timeStamp - first.at > DOUBLE_CLICK_MS ||
-            Math.abs(event.clientX - first.x) > DOUBLE_CLICK_PX ||
-            Math.abs(event.clientY - first.y) > DOUBLE_CLICK_PX
-          )
-            return false;
-          const word = wordInEnclosureAt(view.state.doc, first.pos);
+          // The browser counts the presses by the system's double-click
+          // time and distance.
+          if (event.detail !== 2 || first === null) return false;
+          const word = wordInEnclosureAt(view.state.doc, first);
           if (!word) return false;
           event.preventDefault();
           view.focus();

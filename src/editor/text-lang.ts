@@ -1,6 +1,7 @@
 import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
 import type { Node } from "@milkdown/kit/prose/model";
 import { $prose } from "@milkdown/kit/utils";
+import { afterComposition } from "../utils/ime";
 
 /**
  * The language a document's text is written in, by its characters, for the
@@ -76,37 +77,122 @@ export function textLang(c: ScriptCounts): string | null {
   return c.traditional > c.simplified ? "zh-Hant" : "zh-Hans";
 }
 
-const text = (doc: Node, from: number, to: number) =>
-  doc.textBetween(from, to, "\n", " ");
+/** Script counts of the prose in the textblocks `ranges` meet, edges and
+ *  all, each block once. Code is not prose: a block of it counts nothing. */
+function proseIn(
+  doc: Node,
+  ranges: readonly (readonly [number, number])[],
+  sign: number,
+  into: ScriptCounts,
+) {
+  const seen = new Set<number>();
+  const size = doc.content.size;
+  for (const [from, to] of ranges)
+    doc.nodesBetween(
+      Math.max(0, from - 1),
+      Math.min(size, to + 1),
+      (node, pos) => {
+        if (!node.isTextblock) return true;
+        if (!seen.has(pos) && !node.type.spec.code)
+          countScripts(node.textContent, sign, into);
+        seen.add(pos);
+        return false;
+      },
+    );
+  return into;
+}
 
+/** Counts after `tr`: each step's textblocks out, and back as it left
+ *  them. A block no step met is the same block before and after. */
 function counted(tr: Transaction, counts: ScriptCounts): ScriptCounts {
   const next = { ...counts };
   tr.mapping.maps.forEach((map, i) => {
-    const before = tr.docs[i];
-    const after = tr.docs[i + 1] ?? tr.doc;
+    const before: [number, number][] = [];
+    const after: [number, number][] = [];
     map.forEach((oldStart, oldEnd, newStart, newEnd) => {
-      countScripts(text(before, oldStart, oldEnd), -1, next);
-      countScripts(text(after, newStart, newEnd), 1, next);
+      before.push([oldStart, oldEnd]);
+      after.push([newStart, newEnd]);
     });
+    proseIn(tr.docs[i], before, -1, next);
+    proseIn(tr.docs[i + 1] ?? tr.doc, after, 1, next);
   });
   return next;
 }
 
-export const textLangKey = new PluginKey<ScriptCounts>("text-lang");
+/** How many characters back `lang` (null: Latin, the interface's). */
+function weight(c: ScriptCounts, lang: string | null): number {
+  if (lang === null) return c.latin;
+  if (lang === "ja") return c.kana > 0 ? c.kana + c.han : 0;
+  if (lang === "ko") return c.hangul;
+  return c.kana > 0 ? 0 : c.han;
+}
 
-/** `lang` on the editor from what its text is written in. */
+const isChinese = (lang: string | null) => !!lang?.startsWith("zh");
+const variant = (c: ScriptCounts, lang: string | null) =>
+  lang === "zh-Hant" ? c.traditional : c.simplified;
+
+/**
+ * The `lang` after counts change, from `current`: another script (or the
+ * other Chinese) takes over only once it leads by a quarter, so a document
+ * balanced between two keeps its fonts while the writer types either.
+ */
+export function nextLang(c: ScriptCounts, current: string | null) {
+  const next = textLang(c);
+  if (next === current) return current;
+  const by = isChinese(current) && isChinese(next) ? variant : weight;
+  const held = by(c, current);
+  return held === 0 || by(c, next) * 4 > held * 5 ? next : current;
+}
+
+export interface TextLang {
+  counts: ScriptCounts;
+  lang: string | null;
+}
+
+export const textLangKey = new PluginKey<TextLang>("text-lang");
+
+/**
+ * `lang` on the editor from what its text is written in. The counts follow
+ * every edit, but `lang` is decided only on settled text: an open
+ * composition's preedit is pinyin or romaji, not the text, and a change of
+ * `lang` restyles the whole document under it.
+ */
 export const textLangPlugin = $prose(
   () =>
-    new Plugin<ScriptCounts>({
+    new Plugin<TextLang>({
       key: textLangKey,
       state: {
-        init: (_, { doc }) => countScripts(text(doc, 0, doc.content.size)),
-        apply: (tr, counts) => (tr.docChanged ? counted(tr, counts) : counts),
+        init: (_, { doc }) => {
+          const counts = proseIn(doc, [[0, doc.content.size]], 1, {
+            ...NO_TEXT,
+          });
+          return { counts, lang: textLang(counts) };
+        },
+        apply: (tr, prev) => {
+          const counts = tr.docChanged ? counted(tr, prev.counts) : prev.counts;
+          const lang = tr.getMeta("composition")
+            ? prev.lang
+            : nextLang(counts, prev.lang);
+          return counts === prev.counts && lang === prev.lang
+            ? prev
+            : { counts, lang };
+        },
       },
       props: {
         attributes(state): Record<string, string> {
-          const lang = textLang(textLangKey.getState(state) ?? NO_TEXT);
+          const lang = textLangKey.getState(state)?.lang;
           return lang ? { lang } : {};
+        },
+        handleDOMEvents: {
+          compositionend: (view) => {
+            afterComposition(() => {
+              if (view.isDestroyed) return;
+              const held = textLangKey.getState(view.state);
+              if (held && nextLang(held.counts, held.lang) !== held.lang)
+                view.dispatch(view.state.tr.setMeta(textLangKey, "settle"));
+            });
+            return false;
+          },
         },
       },
     }),

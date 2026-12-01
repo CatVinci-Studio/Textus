@@ -1,7 +1,7 @@
 import { onInput } from "../../utils/keys/input-modality";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorState, PluginView } from "@milkdown/kit/prose/state";
-import type { EditorView } from "@milkdown/kit/prose/view";
+import { DecorationSet, type EditorView } from "@milkdown/kit/prose/view";
 import { ownerOf, watchSize } from "../../engine/scroll/scroll-owner";
 import { FrameLoop } from "../../engine/scroll/frame-loop";
 import { rectsPerCssPx } from "../../engine/zoom/zoomed-rects";
@@ -270,6 +270,8 @@ export class LazyBlocksDrawer implements PluginView {
   private readonly scroller: Element | null;
   private readonly unwatch: () => void;
   private width = 0;
+  /** The last read found nothing to draw or let go. */
+  private idle = false;
   /** A frame of its own where no owner holds the scroller: a preview's
    *  (a hover card, an embedded note shown apart, the settings' sample). */
   private readonly loop = new FrameLoop({
@@ -310,7 +312,20 @@ export class LazyBlocksDrawer implements PluginView {
     if (!this.view.isDestroyed) flushDomSelection(this.view);
   };
 
-  update(): void {
+  /** Read again after a transaction, unless the last read found nothing
+   *  to do and this one can't have changed that: no block drawn or let go,
+   *  none added or taken out, nothing shorter to pull a placeholder in. A
+   *  key typed in a drawn block reads nothing. */
+  update(view?: EditorView, prev?: EditorState): void {
+    if (
+      prev &&
+      view &&
+      this.idle &&
+      view.state.doc.childCount === prev.doc.childCount &&
+      view.state.doc.content.size >= prev.doc.content.size &&
+      lazyBlocksKey.getState(view.state)?.flips === DecorationSet.empty
+    )
+      return;
     this.ask();
   }
 
@@ -340,12 +355,16 @@ export class LazyBlocksDrawer implements PluginView {
    *  blocks again. A session (a pinch) or a stretch pauses the frame
    *  itself; nothing is decided here about either. */
   readonly drawNow = (): (() => void) | null => {
+    this.idle = false;
     if (this.view.isDestroyed || !this.scroller || this.holding) return null;
-    const owner = ownerOf(this.scroller);
-    const next = plan(this.view, this.scroller, !owner?.moving());
+    const moving = ownerOf(this.scroller)?.moving() ?? false;
+    const next = plan(this.view, this.scroller, !moving);
+    this.idle = !next && !moving;
     if (!next) return null;
     return () => {
-      if (!this.view.isDestroyed) this.change(next);
+      if (this.view.isDestroyed) return;
+      // The caret was read in the frame's prologue (readCaret).
+      this.change(next);
     };
   };
 

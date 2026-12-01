@@ -382,6 +382,49 @@ describe("changedRanges", () => {
       .insertText("q", 1);
     expect(changedRanges(tr)).toEqual(merged(reference(tr)));
   });
+
+  it("maps a step per block, written in any order, in n log n", () => {
+    const blocks = 4000;
+    const doc = schema.node(
+      "doc",
+      null,
+      Array.from({ length: blocks }, () =>
+        schema.node("code_block", null, schema.text("a")),
+      ),
+    );
+    const tr = EditorState.create({ doc }).tr;
+    // Last block first, as a heading-id sync or a column's cells do.
+    for (let i = blocks - 1; i >= 0; i--)
+      tr.setNodeAttribute(i * 3, "language", "x");
+    const started = performance.now();
+    const { after, before } = writtenBy(tr);
+    // Mapping every range so far through each step took 480 ms here, 3 ms now.
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(after).toEqual(
+      Array.from({ length: blocks }, (_, i) => [i * 3, i * 3 + 1]),
+    );
+    expect(before).toEqual(after);
+  });
+
+  it("counts a mark step's text, which maps nothing", () => {
+    const { state } = start();
+    const strong = new Schema({
+      nodes: schema.spec.nodes,
+      marks: { strong: {} },
+    });
+    const doc = strong.nodeFromJSON(state.doc.toJSON());
+    const tr = EditorState.create({ doc })
+      .tr.addMark(2, 4, strong.marks.strong.create())
+      .insertText("zz", 1);
+    expect(writtenBy(tr).after).toEqual([
+      [1, 3],
+      [4, 6],
+    ]);
+    expect(writtenBy(tr).before).toEqual([
+      [1, 1],
+      [2, 4],
+    ]);
+  });
 });
 
 describe("touchedBlocks", () => {

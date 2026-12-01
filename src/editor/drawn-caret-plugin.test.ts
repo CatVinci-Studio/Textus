@@ -80,4 +80,34 @@ describe("the drawn caret", () => {
       return standIn<DOMRectList>([box()]);
     };
   });
+
+  it("stands at the end of the line above at a soft wrap when the browser's caret is there", async () => {
+    const t = await openView("one two");
+    vi.spyOn(t.view, "hasFocus").mockReturnValue(true);
+    t.select(4);
+    // The end of the first line, where End or a click past it left it.
+    const end = DOMRect.fromRect({ x: 300, y: 0, width: 1, height: 16 });
+    Range.prototype.getClientRects = () => standIn<DOMRectList>([end]);
+    // The editor's own place: the start of the next line.
+    vi.spyOn(t.view, "coordsAtPos").mockReturnValue({
+      left: 0,
+      right: 0,
+      top: 16,
+      bottom: 32,
+    });
+    vi.spyOn(t.view, "posAtDOM").mockReturnValue(4);
+    t.view.dom.dispatchEvent(new Event("focus"));
+    await frame();
+    const caret =
+      t.view.dom.parentElement!.querySelector<HTMLElement>(".drawn-caret")!;
+    const [x, y] = /translate\(([-\d.]+)px, ([-\d.]+)px/
+      .exec(caret.style.transform)!
+      .slice(1)
+      .map(Number);
+    expect(x).toBeGreaterThan(200);
+    expect(y).toBeLessThan(16);
+    Range.prototype.getClientRects = function () {
+      return standIn<DOMRectList>([box()]);
+    };
+  });
 });

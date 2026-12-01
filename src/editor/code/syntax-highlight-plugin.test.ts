@@ -80,4 +80,21 @@ describe("syntax colours", () => {
     expect(read).toHaveBeenCalledTimes(1);
     expect(tokens(view.state)).toEqual(tokens(fresh()));
   });
+
+  it("leaves a block written under a composition as it is until the composition settles", () => {
+    mount(code(20));
+    const read = vi.spyOn(refractor, "highlight");
+    window.dispatchEvent(new CompositionEvent("compositionstart"));
+    view.dispatch(
+      view.state.tr.insertText("注释", 10).setMeta("composition", 1),
+    );
+    vi.advanceTimersByTime(COLOUR_AFTER * 2);
+    expect(read).not.toHaveBeenCalled();
+    window.dispatchEvent(new CompositionEvent("compositionend", { data: "" }));
+    view.dom.dispatchEvent(new CompositionEvent("compositionend"));
+    return Promise.resolve().then(() => {
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(tokens(view.state)).toEqual(tokens(fresh()));
+    });
+  });
 });

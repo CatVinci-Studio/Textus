@@ -35,7 +35,6 @@ class DrawnCaret {
 
   constructor(
     private readonly view: EditorView,
-    private readonly enabled: () => boolean,
     private readonly glide: () => boolean,
   ) {
     this.root = view.dom.parentElement as HTMLElement;
@@ -72,6 +71,28 @@ class DrawnCaret {
     return box && box.height > 0 ? box : null;
   }
 
+  /** At a soft wrap the editor's one position is two places, the end of
+   *  the line above and the start of the next: the browser's caret, at
+   *  the same position, knows which (End, a click past the line's end),
+   *  and its box is read from the layout as it is now. */
+  private wrappedAbove(
+    live: DOMRect | null,
+    own: { top: number },
+  ): DOMRect | null {
+    if (!live || live.bottom > own.top + 1) return null;
+    const selection = this.view.dom.ownerDocument.getSelection();
+    if (!selection?.focusNode) return null;
+    try {
+      const pos = this.view.posAtDOM(
+        selection.focusNode,
+        selection.focusOffset,
+      );
+      return pos === this.view.state.selection.head ? live : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** The box of the picture right before or after the caret, if any. */
   private pictureBeside(): DOMRect | null {
     const { $head } = this.view.state.selection;
@@ -100,7 +121,7 @@ class DrawnCaret {
     // (caret-color is inherited, the root's position lays it out again),
     // in both islands of a split at each click from one to the other.
     // Unfocused or with a selection, the browser draws no caret anyway.
-    const drawable = this.enabled() && view.editable;
+    const drawable = view.editable;
     this.root.classList.toggle("drawn-caret-on", drawable);
     const on = drawable && view.hasFocus() && empty;
     const wasHidden = this.caret.hidden !== false;
@@ -115,7 +136,8 @@ class DrawnCaret {
       $head.parentOffset === $head.parent.content.size &&
       !$head.nodeBefore?.text?.endsWith("\n");
     const own = view.coordsAtPos($head.pos, atEnd ? -1 : 1);
-    const at = view.composing && live ? live : own;
+    const at =
+      view.composing && live ? live : (this.wrappedAbove(live, own) ?? own);
     // In the editor's own units: the document's zoom taken off. Its width
     // unrounded: offsetWidth's whole pixels put the caret off its pixel.
     const r = this.root.getBoundingClientRect();
@@ -170,14 +192,11 @@ class DrawnCaret {
   }
 }
 
-export const createDrawnCaretPlugin = (options: {
-  enabled: () => boolean;
-  glide: () => boolean;
-}) =>
+export const createDrawnCaretPlugin = (options: { glide: () => boolean }) =>
   $prose(
     () =>
       new Plugin({
         key: new PluginKey("drawn-caret"),
-        view: (view) => new DrawnCaret(view, options.enabled, options.glide),
+        view: (view) => new DrawnCaret(view, options.glide),
       }),
   );

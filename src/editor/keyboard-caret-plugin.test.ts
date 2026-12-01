@@ -31,7 +31,7 @@ const keyboard = (px: number) => {
 };
 
 describe("the keyboard rising", () => {
-  it("brings the caret back at once, and again when the page shrinks while it is up", async () => {
+  it("brings the caret back at once, and again when the keyboard grows while it is up", async () => {
     const t = await openView("one\n\ntwo");
     vi.spyOn(t.view, "hasFocus").mockReturnValue(true);
     const scrolled = vi.fn();
@@ -40,17 +40,18 @@ describe("the keyboard rising", () => {
       if (tr.scrolledIntoView) scrolled();
       dispatch(tr);
     };
-    resize(800);
     keyboard(320);
     expect(scrolled).toHaveBeenCalledTimes(1);
     // Told again while up: nothing new.
     keyboard(320);
     expect(scrolled).toHaveBeenCalledTimes(1);
     // A suggestion bar over the keyboard.
-    resize(760);
+    keyboard(360);
+    expect(scrolled).toHaveBeenCalledTimes(2);
+    // The window's height alone says nothing.
+    resize(500);
     expect(scrolled).toHaveBeenCalledTimes(2);
     keyboard(0);
-    resize(1100);
     expect(scrolled).toHaveBeenCalledTimes(2);
   });
 });

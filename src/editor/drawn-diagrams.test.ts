@@ -25,14 +25,17 @@ describe("drawings shared by every editor", () => {
 
   it("lets the stalest go past its bytes", () => {
     keepDrawing("first", drawn("s", 0));
-    // Ten drawings, each kept twice at a tenth of what is kept, push the
-    // first out.
+    // Each drawing is weighed once: nine at a tenth of what is kept leave
+    // the first in, ten more push it out.
     const big = "x".repeat(RENDERS_BYTES / 20);
-    for (let i = 1; i <= 10; i++)
+    for (let i = 1; i <= 9; i++)
+      keepDrawing(`g${i}`, { ...drawn("s", i), svg: big });
+    expect(lastDrawing("first")?.id).toBe(0);
+    for (let i = 10; i <= 20; i++)
       keepDrawing(`g${i}`, { ...drawn("s", i), svg: big });
     expect(lastDrawing("first")).toBeUndefined();
     expect(drawingFor("first", ["s"])).toBeUndefined();
-    expect(lastDrawing("g10")?.id).toBe(10);
+    expect(lastDrawing("g20")?.id).toBe(20);
   });
 
   it("are let go when the window gives memory back", () => {

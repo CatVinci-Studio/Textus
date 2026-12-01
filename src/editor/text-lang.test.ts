@@ -3,7 +3,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { createTestEditor } from "./editor-test-kit";
-import { countScripts, NO_TEXT, textLang, textLangKey } from "./text-lang";
+import {
+  countScripts,
+  nextLang,
+  NO_TEXT,
+  textLang,
+  textLangKey,
+} from "./text-lang";
 
 const langOf = (text: string) => textLang(countScripts(text));
 
@@ -42,8 +48,91 @@ describe("textLangPlugin", () => {
     view.dispatch(view.state.tr.delete(1, 8));
     const { doc } = view.state;
     const whole = countScripts(doc.textBetween(0, doc.content.size, "\n", " "));
-    expect(textLangKey.getState(view.state)).toEqual(whole);
+    expect(textLangKey.getState(view.state)?.counts).toEqual(whole);
     view.dispatch(view.state.tr.delete(0, view.state.doc.content.size));
     expect(view.dom.hasAttribute("lang")).toBe(false);
+  });
+});
+
+describe("nextLang", () => {
+  it("keeps the lang until another script leads by a quarter", () => {
+    const balanced = countScripts("中文中文中文中文 abcdefgh");
+    expect(nextLang(balanced, "zh-Hans")).toBe("zh-Hans");
+    expect(
+      nextLang(countScripts("中文中文中文中文 abcdefghi"), "zh-Hans"),
+    ).toBe("zh-Hans");
+    expect(
+      nextLang(countScripts("中文中文 abcdefghijk"), "zh-Hans"),
+    ).toBeNull();
+    expect(nextLang(countScripts("中文中文中 abcd"), null)).toBeNull();
+    expect(nextLang(countScripts("中文中文中文 abcd"), null)).toBe("zh-Hans");
+  });
+});
+
+describe("textLangPlugin under a composition", () => {
+  it("holds the lang while a preedit's letters are in, and counts no code", async () => {
+    const editor = await createTestEditor(
+      "中文的笔记\n\n```js\nconst a = b;\n```",
+    );
+    editors.push(editor);
+    const view = editor.action((ctx) => ctx.get(editorViewCtx));
+    expect(view.dom.getAttribute("lang")).toBe("zh-Hans");
+    const end = view.state.doc.child(0).nodeSize - 1;
+    view.dispatch(
+      view.state.tr.insertText("zhongwenbiji", end).setMeta("composition", 1),
+    );
+    expect(view.dom.getAttribute("lang")).toBe("zh-Hans");
+    view.dispatch(
+      view.state.tr
+        .insertText("中文笔记", end, end + "zhongwenbiji".length)
+        .setMeta("composition", 1),
+    );
+    view.dispatch(view.state.tr.insertText("。"));
+    expect(view.dom.getAttribute("lang")).toBe("zh-Hans");
+    expect(textLangKey.getState(view.state)?.counts.latin).toBe(0);
+  });
+
+  it("decides once the composition is over", async () => {
+    const editor = await createTestEditor("中文");
+    editors.push(editor);
+    const view = editor.action((ctx) => ctx.get(editorViewCtx));
+    view.dispatch(
+      view.state.tr
+        .insertText(" an English sentence", 3)
+        .setMeta("composition", 1),
+    );
+    expect(view.dom.getAttribute("lang")).toBe("zh-Hans");
+    view.dispatch(view.state.tr.setMeta("settle", true));
+    expect(view.dom.hasAttribute("lang")).toBe(false);
+  });
+});
+
+describe("textLangPlugin's counts", () => {
+  it("stay those of the prose through splits, joins, wraps and code", async () => {
+    const editor = await createTestEditor("中文 one\n\n- 這是 two\n\nthree 三");
+    editors.push(editor);
+    const view = editor.action((ctx) => ctx.get(editorViewCtx));
+    const prose = () => {
+      const into = { ...NO_TEXT };
+      view.state.doc.descendants((node) => {
+        if (!node.isTextblock) return true;
+        if (!node.type.spec.code) countScripts(node.textContent, 1, into);
+        return false;
+      });
+      return into;
+    };
+    const { schema } = view.state;
+    const edits = [
+      () => view.state.tr.split(3),
+      () => view.state.tr.join(view.state.doc.child(0).nodeSize),
+      () => view.state.tr.setBlockType(1, 1, schema.nodes.code_block),
+      () => view.state.tr.setBlockType(1, 1, schema.nodes.paragraph),
+      () => view.state.tr.delete(2, view.state.doc.content.size - 3),
+      () => view.state.tr.insertText("漢字 and more", 1),
+    ];
+    for (const edit of edits) {
+      view.dispatch(edit());
+      expect(textLangKey.getState(view.state)?.counts).toEqual(prose());
+    }
   });
 });

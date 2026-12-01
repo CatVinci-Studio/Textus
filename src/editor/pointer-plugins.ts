@@ -1,6 +1,5 @@
 import type { MilkdownPlugin } from "@milkdown/kit/ctx";
 import type { Settings } from "../prefs/SettingsContext";
-import { isMobileApp } from "../platform/capabilities";
 import { createBlockHandlesPlugin } from "./blocks/block-handles-plugin";
 import { dragAutoscrollPlugin } from "./keys/drag-autoscroll-plugin";
 import { marginClickPlugin } from "./keys/margin-click-plugin";
@@ -20,10 +19,9 @@ export function pointerPlugins(settings: {
     textDragPlugin,
     marginClickPlugin,
     createBlockHandlesPlugin(),
-    // Desktop only: a phone's or tablet's own caret has its handles.
-    createDrawnCaretPlugin({
-      enabled: () => !isMobileApp,
-      glide: () => settings.current.smoothCaret,
-    }),
+    // On every device: WKWebView paints its own caret after ghost text,
+    // and late after revealed source moves the line, on a phone too. A
+    // touch selection's handles and loupe follow the selection, not it.
+    createDrawnCaretPlugin({ glide: () => settings.current.smoothCaret }),
   ].flat();
 }

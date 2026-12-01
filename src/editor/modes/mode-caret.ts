@@ -1,4 +1,5 @@
-import type { EditorView as CmView } from "@codemirror/view";
+import { EditorState, type Extension } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 
 /**
  * Keeping your place across a source/WYSIWYG switch. The views share no
@@ -53,7 +54,7 @@ export function captureEditorCaret(markdown: string): ModeSwitchCaret | null {
 
 /** The source editor's caret as a markdown offset. CodeMirror measures its
  *  own lines, so the mirror element a textarea needed is gone. */
-export function readSourceCaret(view: CmView): ModeSwitchCaret {
+export function readSourceCaret(view: EditorView): ModeSwitchCaret {
   const offset = view.state.selection.main.head;
   const scroller = view.scrollDOM;
   const box = scroller.getBoundingClientRect();
@@ -71,14 +72,17 @@ export function readSourceCaret(view: CmView): ModeSwitchCaret {
 /** CodeMirror's own scroll to `pos`, `y` px below the pane's top: resolved
  *  in its measure, with its heights, not ours (the class is the view's, so
  *  this module doesn't load CodeMirror). */
-function scrollSourceTo(view: CmView, pos: number, y: number) {
-  const { scrollIntoView } = view.constructor as typeof CmView;
+function scrollSourceTo(view: EditorView, pos: number, y: number) {
+  const { scrollIntoView } = view.constructor as typeof EditorView;
   view.dispatch({ effects: scrollIntoView(pos, { y: "start", yMargin: y }) });
 }
 
 /** Places the source caret at a markdown offset and scrolls it to where the
  *  WYSIWYG caret was. */
-export function applySourceCaret(view: CmView, caret: ModeSwitchCaret): void {
+export function applySourceCaret(
+  view: EditorView,
+  caret: ModeSwitchCaret,
+): void {
   const offset = Math.max(0, Math.min(caret.offset, view.state.doc.length));
   view.dispatch({ selection: { anchor: offset } });
   view.focus();
@@ -89,10 +93,16 @@ export function applySourceCaret(view: CmView, caret: ModeSwitchCaret): void {
   scrollSourceTo(view, offset, caret.viewportY ?? height / 3);
 }
 
-/** Typewriter mode: the caret's line in the middle of the source pane. */
-export function centerSourceCaret(view: CmView): void {
-  const { scrollIntoView } = view.constructor as typeof CmView;
-  view.dispatch({
-    effects: scrollIntoView(view.state.selection.main.head, { y: "center" }),
-  });
+/** Typewriter mode: each edit or caret move centres the caret's line in
+ *  the source pane as part of the same update. */
+export function typewriterSource(on: () => boolean): Extension {
+  return EditorState.transactionExtender.of((tr) =>
+    on() && (tr.docChanged || tr.selection)
+      ? {
+          effects: EditorView.scrollIntoView(tr.newSelection.main.head, {
+            y: "center",
+          }),
+        }
+      : null,
+  );
 }

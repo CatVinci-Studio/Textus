@@ -22,6 +22,10 @@ export function useModalDialog(
   /** Which request the box shows: a queued one taking its place gets the
    *  focus as a new box would. */
   showing?: unknown,
+  /** What the dialog's choice does, run once the focus is back where it
+   *  was (a table inserted at the caret given back): nothing the engine
+   *  restores late can undo it. */
+  then?: { current: (() => void) | null },
 ) {
   const ref = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -65,17 +69,25 @@ export function useModalDialog(
       unheard();
       target.removeEventListener("blur", speak);
       speak();
-      if (!previous) return;
-      // The dialog's action already put the focus there (a table inserted):
-      // the old caret would undo where it went.
-      if (previous.el.contains(document.activeElement)) return;
-      // On a phone, refocusing the editor brings the keyboard back up, which only
-      // the caller knows is wanted.
-      if (phone && !refocusEditorOnPhone && previous.el.isContentEditable)
-        return;
-      giveFocusBack(previous);
+      // On a phone, refocusing the editor brings the keyboard back up, which
+      // only the caller knows is wanted.
+      const back =
+        previous &&
+        !previous.el.contains(document.activeElement) &&
+        !(phone && !refocusEditorOnPhone && previous.el.isContentEditable);
+      if (back) giveFocusBack(previous);
+      const chosen = then?.current;
+      if (then) then.current = null;
+      chosen?.();
     };
-  }, [active, initialFocusSelector, phone, refocusEditorOnPhone, showing]);
+  }, [
+    active,
+    initialFocusSelector,
+    phone,
+    refocusEditorOnPhone,
+    showing,
+    then,
+  ]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!active) return;
