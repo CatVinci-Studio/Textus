@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  DRAWINGS_BYTES,
-  drawingFor,
-  keepDrawing,
-  lastDrawing,
-} from "./drawn-diagrams";
+import { drawingFor, keepDrawing, lastDrawing } from "./drawn-diagrams";
+import { RENDERS_BYTES } from "./render-cache";
 import { releaseIdleMemory } from "../utils/memory-idle";
 import type { Drawn } from "./mermaid-blocks";
 
@@ -29,8 +25,9 @@ describe("drawings shared by every editor", () => {
 
   it("lets the stalest go past its bytes", () => {
     keepDrawing("first", drawn("s", 0));
-    // Ten drawings, each a tenth of what is kept, push the first out.
-    const big = "x".repeat(DRAWINGS_BYTES / 20);
+    // Ten drawings, each kept twice at a tenth of what is kept, push the
+    // first out.
+    const big = "x".repeat(RENDERS_BYTES / 20);
     for (let i = 1; i <= 10; i++)
       keepDrawing(`g${i}`, { ...drawn("s", i), svg: big });
     expect(lastDrawing("first")).toBeUndefined();

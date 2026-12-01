@@ -15,7 +15,6 @@ const text = (page: Page, i: number) =>
 
 test("the Edit menu's Undo, Redo and Select All act on the document in use", async ({
   page,
-  browserName,
 }) => {
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, { settings: { menuBarShown: false } });
@@ -44,15 +43,15 @@ test("the Edit menu's Undo, Redo and Select All act on the document in use", asy
     // WebKit's selection text ends with the block's line break.
     .poll(() => page.evaluate(() => String(getSelection()).trim()))
     .toBe("beta");
-  // WebKit's highlight painted by the app over that document alone, gone
-  // once the caret moves; Chromium draws its own.
+  // The highlight painted by the app over that document alone, on every
+  // engine, gone once the caret moves.
   const painted = () =>
     page.evaluate(() =>
       [...(CSS.highlights.get("select-all") ?? [])].map((r) =>
         String(r).trim(),
       ),
     );
-  expect(await painted()).toEqual(browserName === "webkit" ? ["beta"] : []);
+  expect(await painted()).toEqual(["beta"]);
   await page.keyboard.press("ArrowRight");
   await expect.poll(painted).toEqual([]);
   await emit(page, "menu-select-all");

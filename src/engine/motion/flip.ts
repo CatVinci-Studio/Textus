@@ -1,6 +1,7 @@
 import { Component, type ReactNode, type RefObject } from "react";
 import { rectsPerCssPx } from "../zoom/zoomed-rects";
-import { removeWhenGone } from "./leave";
+import { removeWhenGone } from "./exit";
+import { copyOf, GHOST } from "./copy";
 import {
   animate,
   length,
@@ -20,7 +21,66 @@ import {
 type Measured = DOMRect & { opacity?: number };
 type Snapshot = Map<Element, Measured>;
 
-const FLIP_ID = "flip";
+/** Every slide's id: the one way an element is moved off its place and
+ *  eased back to it (play's, glideFrom's). */
+const SLIDE_ID = "slide";
+
+/** The offset each element's latest slide started from, so a move made
+ *  mid-slide carries on from where it had got to. */
+const slides = new WeakMap<Element, { dx: number; dy: number }>();
+
+type SlideOptions = Timing & {
+  /** On `translate`, leaving the element's own `transform` alone. */
+  onTranslate?: boolean;
+  /** More to animate along (a fixed background kept to the window). */
+  along?: [Keyframe, Keyframe];
+};
+
+/**
+ * Moves `el` from `dx`, `dy` (in its own px) off where it is laid out back
+ * to it, eased: the one way motion moves an element. A slide still
+ * running on it is stopped first; `carry` adds where it had got to (a
+ * caller that measured the page with it drawn mid-way needs none).
+ */
+export function slide(
+  el: Element,
+  dx: number,
+  dy: number,
+  {
+    duration = "--dur-base",
+    easing = "--ease-out",
+    onTranslate = false,
+    along,
+    carry = false,
+  }: SlideOptions & { carry?: boolean } = {},
+): Animation | null {
+  const last = slides.get(el);
+  for (const running of el.getAnimations?.() ?? []) {
+    if (running.id !== SLIDE_ID) continue;
+    if (carry && last && running.playState === "running") {
+      const left = 1 - (running.effect?.getComputedTiming().progress ?? 1);
+      dx += last.dx * left;
+      dy += last.dy * left;
+    }
+    running.cancel();
+  }
+  slides.delete(el);
+  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return null;
+  const from = onTranslate
+    ? { translate: `${dx}px ${dy}px` }
+    : { transform: `translate(${dx}px, ${dy}px)` };
+  const to = onTranslate ? { translate: "0px 0px" } : { transform: "none" };
+  const run = animate(
+    el,
+    [
+      { ...from, ...along?.[0] },
+      { ...to, ...along?.[1] },
+    ],
+    { duration, easing, id: SLIDE_ID },
+  );
+  if (run) slides.set(el, { dx, dy });
+  return run;
+}
 
 /** Where each element is on screen now, any slide in flight included -
  *  so a second change mid-slide continues from where things are. With
@@ -53,7 +113,7 @@ function opacityIn(el: Element, layer: Element): number {
 export function stopFlips(elements: Iterable<Element>): void {
   for (const el of elements)
     for (const running of el.getAnimations?.() ?? [])
-      if (running.id === FLIP_ID) running.cancel();
+      if (running.id === SLIDE_ID) running.cancel();
 }
 
 type Timing = { duration?: DurationToken | number; easing?: EasingToken };
@@ -135,21 +195,15 @@ export function play(
     // Measured on screen; moved in its own units, which a zoom it is drawn
     // at (the document's) scales.
     const k = rectsPerCssPx(el);
-    const from = onTranslate
-      ? { translate: `${dx / k}px ${dy / k}px` }
-      : { transform: `translate(${dx / k}px, ${dy / k}px)` };
-    const to = onTranslate ? { translate: "0px 0px" } : { transform: "none" };
     // Drawn off its place by its own slide and its boxes' together.
     const off = shift.get(el)!;
     const fill = fixedFill(el, off.dx, off.dy, k);
-    const run = animate(
-      el,
-      [
-        { ...from, ...fill?.[0] },
-        { ...to, ...fill?.[1] },
-      ],
-      { duration, easing, id: FLIP_ID },
-    );
+    const run = slide(el, dx / k, dy / k, {
+      duration,
+      easing,
+      onTranslate,
+      along: fill ?? undefined,
+    });
     if (run && fill) markGliding(el, run);
   }
 }
@@ -203,30 +257,20 @@ export function drawn(el: Element): boolean {
     : !unplaced(el.getBoundingClientRect());
 }
 
-/** A copy fading out: none of its own entrances replay, and nothing
- *  counts it as one of its list's rows. */
-const GHOST = "motion-ghost";
-
 /** What makes an element one of its list's own: its copy has none of it. */
-const OWN = ["id", "role", "tabindex", "data-path", "data-flip-id"];
+const OWN = ["role", "tabindex", "data-path", "data-flip-id"];
 
 /** A copy of `el`, taken away or hidden, fading out over `--dur-instant`
  *  where it stood (`was`), first in `layer`: what glides is drawn over it. */
 function fadeOutCopy(el: Element, was: Measured, layer: Element): void {
-  const copy = el.cloneNode(true) as HTMLElement;
   // Its rows' too: a folder's box holds its row.
-  for (const part of [copy, ...copy.querySelectorAll("*")])
-    for (const name of OWN) part.removeAttribute(name);
-  copy.classList.add(GHOST);
-  copy.setAttribute("aria-hidden", "true");
-  copy.inert = true;
+  const copy = copyOf(el as HTMLElement, { strip: OWN });
   Object.assign(copy.style, {
     position: "absolute",
     margin: "0",
     boxSizing: "border-box",
     width: `${was.width}px`,
     height: `${was.height}px`,
-    pointerEvents: "none",
     // Its own stacking (a sticky folder row's) would lift it over them.
     zIndex: "auto",
   });
@@ -287,10 +331,9 @@ interface Ghost {
  *  parent may move as the original goes (the notes' stack, held to the
  *  window's foot, shrinks down to it), and the copy landed that much off. */
 function captureGhost(el: HTMLElement): Ghost {
-  const node = el.cloneNode(true) as HTMLElement;
   // Not one of the list's own items: later measurements must not see it.
-  node.removeAttribute("data-flip-id");
-  node.removeAttribute("id");
+  // Its exit is its class's to play: no ghost's stillness.
+  const node = copyOf(el, { strip: ["data-flip-id"], plain: true });
   return {
     node,
     was: el.getBoundingClientRect(),
@@ -300,18 +343,16 @@ function captureGhost(el: HTMLElement): Ghost {
 }
 
 /** Puts a captured copy back where its original was, out of the layout, until
- *  `className`'s animation ends or `exitMs`. `parent` must be positioned;
- *  `under` puts the copy beneath the survivors. */
+ *  `className`'s animation ends. `parent` must be positioned; `under` puts
+ *  the copy beneath the survivors. */
 function releaseGhost(
   ghost: Ghost,
   parent: HTMLElement,
   className: string,
-  exitMs: number,
   under = true,
 ): void {
   const { node } = ghost;
   node.classList.add(className);
-  node.setAttribute("aria-hidden", "true");
   node.inert = true;
   Object.assign(node.style, {
     position: "absolute",
@@ -322,7 +363,7 @@ function releaseGhost(
   });
   parent.insertBefore(node, under ? parent.firstChild : null);
   placeAt(node, ghost.was);
-  removeWhenGone(node, exitMs);
+  removeWhenGone(node);
 }
 
 /** measure, `mutate` (a synchronous DOM change), play. */
@@ -388,8 +429,6 @@ export class ListMotion extends Component<{
   ids: string[];
   container: RefObject<HTMLElement | null>;
   ghostClass: string;
-  /** The longest the ghost's exit runs - a fallback, not a wait. */
-  exitMs: number;
   ghostsUnder?: boolean;
 }> {
   getSnapshotBeforeUpdate(previous: { ids: string[] }) {
@@ -422,7 +461,6 @@ export class ListMotion extends Component<{
         ghost,
         container,
         this.props.ghostClass,
-        this.props.exitMs,
         this.props.ghostsUnder ?? true,
       );
   }

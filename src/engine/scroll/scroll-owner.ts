@@ -4,8 +4,17 @@ import { Scope } from "../../utils/scope";
 import { glide, stopGlide } from "./scroll-glide";
 import type { DurationToken } from "../motion/motion";
 import { alignedTarget, type Align, type Box } from "./scroll-align";
+import { FrameLoop, type FrameJob } from "./frame-loop";
+import {
+  forgetOwner,
+  ownerOf,
+  setOwner,
+  watchSize,
+  type Watched,
+} from "./owners";
 
-export type { Align };
+export type { Align, FrameJob, Watched };
+export { ownerOf, watchSize };
 
 /**
  * The one writer of a document scroller's position. WebKit has no CSS
@@ -33,9 +42,17 @@ export type ChangeReason =
 
 /** Changes that come of the page's own drawing (a diagram or formula
  *  rendered, blocks drawn as they come near): in a session (`begin`) they
- *  wait for its end - a live pinch lays out the blocks it was given, by
- *  their places among the editor's children. */
+ *  wait for its end in the frame loop - a live pinch lays out the blocks
+ *  it was given, by their places among the editor's children. */
 const WAITS_FOR_SESSION: ReadonlySet<ChangeReason> = new Set(["draw", "media"]);
+
+/** How a session lands (`begin`'s end): `mutate` (the zoom set, the
+ *  pinch's rule taken off) run in the page's next frame, with `anchor`
+ *  held, the frame's waiting drawing laid out with it. */
+export interface Landing {
+  mutate: () => void;
+  anchor?: Anchor;
+}
 
 /** Why the owner wrote: holding a place through a change, a deliberate
  *  move, following a linked scroller, or following writing as it comes. */
@@ -53,18 +70,6 @@ export interface OwnedScroller {
   stretched?: () => boolean;
 }
 
-export interface Watched {
-  /** Told first, before the page is held: what derives from the size. */
-  resized?: (entry: ResizeObserverEntry) => void;
-  /** A hand is resizing it: the page moves with the hand. */
-  byHand?: () => boolean;
-  /** Its size reflows the text (the scroller's and column's width): the
-   *  anchor block keeps its share of its new height. */
-  rewraps?: boolean;
-}
-
-const owners = new WeakMap<Element, ScrollOwner>();
-
 export class ScrollOwner {
   readonly scroller: HTMLElement;
   /** What watches this scroller on others' behalf (what is drawn as it
@@ -77,13 +82,19 @@ export class ScrollOwner {
   private own: number | null = null;
   private ownWhy: WriteReason = "hold";
   private depth = 0;
-  /** Sessions open (`begin`), and the drawing that waits for their end. */
+  /** Sessions open (`begin`): the frame loop waits for their end. */
   private sessions = 0;
-  private waiting: (() => void)[] = [];
-  private flushFrame = 0;
   private guardTop: number | null = null;
   private guardInput = 0;
-  private retake = 0;
+  /** Sessions ended with a landing, waiting for the frame. */
+  private readonly landings: Landing[] = [];
+  /** The page's one frame of drawing by what is on screen. */
+  private readonly loop = new FrameLoop({
+    paused: () =>
+      this.sessions > 0 || !!this.shape.stretched?.() || this.stretched(),
+    held: (write) => this.change("draw", write),
+    frame: (pass) => this.framed(pass),
+  });
 
   constructor(scroller: HTMLElement, shape: OwnedScroller) {
     this.scroller = scroller;
@@ -94,8 +105,7 @@ export class ScrollOwner {
   stop(): void {
     this.scope.dispose();
     this.scroller.removeEventListener("scroll", this.scrolled);
-    cancelAnimationFrame(this.retake);
-    cancelAnimationFrame(this.flushFrame);
+    this.loop.stop();
     stopGlide(this.scroller);
   }
 
@@ -142,14 +152,26 @@ export class ScrollOwner {
   /** The document changed under the reader (an edit): the anchor is
    *  taken again once it is laid out, before the next size change. */
   edited(): void {
-    if (this.retake) return;
-    this.retake = requestAnimationFrame(() => {
-      this.retake = 0;
-      if (!this.depth) this.take();
-    });
+    this.loop.ask(this.retake);
+  }
+
+  private readonly retake: FrameJob = () => {
+    if (!this.depth) this.take();
+  };
+
+  /**
+   * `job` read in the page's next frame of drawing, with every other job
+   * asked for by then; what they return is written together as one held
+   * change (frame-loop.ts). Waits while a session is open, the page is
+   * pulled past an end, or the window's islands move.
+   */
+  ask(job: FrameJob): void {
+    this.loop.ask(job);
   }
 
   private scrolled = () => {
+    // A stretch springing back, heard as it ends: what waited draws.
+    this.loop.resume();
     if (this.depth) return;
     if (this.own !== null && this.scroller.scrollTop === this.own) return;
     // The engine's own scroll while guarded (a focus revealing the caret):
@@ -206,7 +228,7 @@ export class ScrollOwner {
    */
   change(reason: ChangeReason, mutate: () => void, anchor?: Anchor): void {
     if (this.sessions && WAITS_FOR_SESSION.has(reason)) {
-      this.waiting.push(mutate);
+      this.loop.ask(() => mutate);
       return;
     }
     if (this.depth) {
@@ -221,26 +243,9 @@ export class ScrollOwner {
       this.depth--;
     }
     this.settle(held, true);
-  }
-
-  /** Runs `fn` once the page is not pulled past an end: at once, or as
-   *  the stretch springs back (a block drawn at its own height mid-stretch
-   *  cut the stretch short). */
-  unstretched(fn: () => void): void {
-    if (!this.shape.stretched?.()) {
-      fn();
-      return;
-    }
-    this.scroller.addEventListener("scroll", () => this.unstretched(fn), {
-      once: true,
-      passive: true,
-    });
-  }
-
-  /** Inside a change over many frames (`begin`): what draws by the
-   *  scroll waits for its end. */
-  changing(): boolean {
-    return this.depth > 0;
+    // Held now, outside the page's frame: the frame's own pass waits for
+    // the next, measuring the page as this change left it.
+    this.loop.changed();
   }
 
   /** Pulled past an end now: nothing is to be drawn or held. */
@@ -252,32 +257,42 @@ export class ScrollOwner {
    * A change over many frames that draws the page as it isn't laid out (a
    * pinch's preview, scaled on the compositor): nothing is held or taken
    * meanwhile - the scaled boxes would read as moved. Returns the end;
-   * the change that lands it holds the page.
+   * given a landing, the session lasts until the page's next frame lands
+   * it (Landing), else the change that lands it holds the page.
    */
-  begin(): () => void {
+  begin(): (landing?: Landing) => void {
+    // One begun as another's landing waits: that one lands first.
+    while (this.landings.length) this.framed(() => {});
     this.depth++;
     this.sessions++;
     let ended = false;
-    return () => {
+    return (landing) => {
       if (ended) return;
       ended = true;
+      if (landing) {
+        this.landings.push(landing);
+        this.loop.wake();
+        return;
+      }
       this.depth--;
-      if (--this.sessions === 0 && this.waiting.length) this.drawWaiting();
+      if (--this.sessions === 0) this.loop.resume();
     };
   }
 
-  /** The drawing a session held back, in the frame after it ends (the one
-   *  that lands it has its own write): one change, one write. */
-  private drawWaiting(): void {
-    cancelAnimationFrame(this.flushFrame);
-    this.flushFrame = requestAnimationFrame(() => {
-      this.flushFrame = 0;
-      if (this.sessions) return;
-      const runs = this.waiting.splice(0);
-      this.change("draw", () => {
-        for (const run of runs) run();
-      });
-    });
+  /** The frame's pass, or a session's landing in its place: one change,
+   *  one write; the drawing that waited is the next frame's. */
+  private framed(pass: () => void): void {
+    const landing = this.landings.shift();
+    if (!landing) {
+      pass();
+      return;
+    }
+    this.depth--;
+    this.sessions--;
+    this.change("zoom", landing.mutate, landing.anchor);
+    // What waited is drawn next frame, at the page as landed.
+    this.loop.resume();
+    if (this.landings.length) this.loop.wake();
   }
 
   /** Puts `anchor` back at its line now, in one write, inside a change
@@ -401,70 +416,17 @@ export class ScrollOwner {
   }
 }
 
-const watched = new Map<Element, Set<Watched>>();
-let observer: ResizeObserver | null = null;
-
-// After layout, before paint, one round for every scroller: each owner
-// hears its own boxes' changes together and holds its page once.
-function resized(entries: ResizeObserverEntry[]) {
-  const byOwner = new Map<
-    ScrollOwner | null,
-    Map<Watched, ResizeObserverEntry>
-  >();
-  for (const entry of entries) {
-    const owner = ownerOf(entry.target);
-    let told = byOwner.get(owner);
-    if (!told) byOwner.set(owner, (told = new Map()));
-    for (const how of watched.get(entry.target) ?? [])
-      if (!told.has(how)) told.set(how, entry);
-  }
-  for (const [owner, told] of byOwner) {
-    if (owner) owner.heard(told);
-    else for (const [how, entry] of told) how.resized?.(entry);
-  }
-}
-
-/** Keeps the page still while `el` changes size (a picture, a plugin's
- *  frame, the column) - whichever owned scroller it is in as it does, so
- *  it may be watched before it is placed. One `how` given for several
- *  elements is told once per round. Returns the stop. */
-export function watchSize(el: Element, how: Watched = {}): () => void {
-  observer ??= new ResizeObserver(resized);
-  let all = watched.get(el);
-  if (!all) {
-    watched.set(el, (all = new Set()));
-    observer.observe(el);
-  }
-  all.add(how);
-  return () => {
-    all.delete(how);
-    if (all.size || watched.get(el) !== all) return;
-    watched.delete(el);
-    observer?.unobserve(el);
-  };
-}
-
 /** Makes `owner` the writer of `scroller`; returns the stop. */
 export function ownScroller(
   scroller: HTMLElement,
   shape: OwnedScroller,
 ): () => void {
-  owners.get(scroller)?.stop();
   const owner = new ScrollOwner(scroller, shape);
-  owners.set(scroller, owner);
+  setOwner(scroller, owner);
   return () => {
     owner.stop();
-    if (owners.get(scroller) === owner) owners.delete(scroller);
+    forgetOwner(scroller, owner);
   };
-}
-
-/** The owner of the scroller `el` is in (or is); null outside one. */
-export function ownerOf(el: Element | null | undefined): ScrollOwner | null {
-  for (let at = el ?? null; at; at = at.parentElement) {
-    const owner = owners.get(at);
-    if (owner) return owner;
-  }
-  return null;
 }
 
 /** One change for several scrollers (panes zoomed together): each holds
@@ -489,10 +451,22 @@ export function changeAll(
   first.change(reason, run, anchors.get(first));
 }
 
-/** Runs `mutate` (blocks or views drawn, let go, made anew) with the
- *  page around `el` held still by its owner; plainly outside one. */
-export function heldWhile(el: Element | null | undefined, mutate: () => void) {
+const asJob = new WeakMap<() => void, FrameJob>();
+
+/** Runs `mutate` (views drawn, let go, made anew) in the page's next
+ *  frame (frame-loop.ts), with the frame's other drawing, the page around
+ *  `el` held still by its owner; at once outside one. The same `mutate`
+ *  asked for again before then runs once. */
+export function drawInFrame(
+  el: Element | null | undefined,
+  mutate: () => void,
+): void {
   const owner = ownerOf(el);
-  if (owner) owner.change("draw", mutate);
-  else mutate();
+  if (!owner) {
+    mutate();
+    return;
+  }
+  let job = asJob.get(mutate);
+  if (!job) asJob.set(mutate, (job = () => mutate));
+  owner.ask(job);
 }

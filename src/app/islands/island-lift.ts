@@ -1,4 +1,5 @@
 import { frameLayout } from "../../engine/frame/frame-store";
+import { copyOf, keepScroll } from "../../engine/motion/copy";
 import type { Rect } from "../../engine/frame/rect";
 import "./island-lift.css";
 import "./split-drop.css";
@@ -46,21 +47,16 @@ export function liftIsland(id: string, x: number, y: number): IslandLift {
     height: `${bottom - top}px`,
   });
   parts.forEach((el, i) => {
-    const copy = el.cloneNode(true) as HTMLElement;
-    copy.removeAttribute("id");
     // Unmarked and at rest, so no rule a drag sets on the island (its
-    // place's outline, a tab dimmed or lifted) takes the copy too.
-    for (const node of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) {
-      for (const name of ["data-pane-id", "data-tab-id", "data-tab"])
-        node.removeAttribute(name);
-      node.classList.remove("tab-pill-lifted", "is-drag-lifted");
-      node.style.removeProperty("translate");
-      node.style.removeProperty("transform");
-      node.style.removeProperty("opacity");
-      // The window's clock cuts a part to its box while it slides: a copy
-      // kept that cut, and showed only part of the island.
-      node.style.removeProperty("clip-path");
-    }
+    // place's outline, a tab dimmed or lifted) takes the copy too; the
+    // window's clock cuts a part to its box while it slides, and a copy
+    // that kept that cut showed only part of the island.
+    const copy = copyOf(el, {
+      strip: ["data-pane-id", "data-tab-id", "data-tab"],
+      classes: ["tab-pill-lifted", "is-drag-lifted"],
+      styles: ["translate", "transform", "opacity", "clip-path"],
+      plain: true,
+    });
     const r = rects[i];
     Object.assign(copy.style, {
       position: "absolute",
@@ -83,20 +79,7 @@ export function liftIsland(id: string, x: number, y: number): IslandLift {
   );
   // A copy starts scrolled to its top: it showed a document's first lines,
   // not the place being read. Scrolled once it is laid out, in the page.
-  parts.forEach((el, i) => {
-    const from = [el, ...el.querySelectorAll("*")];
-    const to = [
-      layer.children[i]!,
-      ...layer.children[i]!.querySelectorAll("*"),
-    ];
-    from.forEach((scrolled, j) => {
-      if (!scrolled.scrollTop && !scrolled.scrollLeft) return;
-      const copy = to[j];
-      if (!copy) return;
-      copy.scrollTop = scrolled.scrollTop;
-      copy.scrollLeft = scrolled.scrollLeft;
-    });
-  });
+  parts.forEach((el, i) => keepScroll(el, layer.children[i]!));
   // Its own place, as the layout has it: an outline, nothing in it.
   const style = transientStyle();
   style.textContent = `

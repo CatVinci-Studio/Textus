@@ -1,4 +1,4 @@
-import { BoundedCache } from "../../utils/bounded-cache";
+import { renders } from "../render-cache";
 /**
  * Renders raw HTML through the shared allow-list. A snippet whose outermost
  * tag isn't allowed returns null, so the caller shows the raw text.
@@ -11,12 +11,8 @@ import { loadKatex } from "../math/katex-loader";
 type RenderedHtml = { html: string; inline: boolean } | null;
 
 // The preview re-renders every fragment on each edit, and the output
-// depends on the text alone. Bounded.
-const renderCache = new BoundedCache<string, RenderedHtml>({
-  name: "html: sanitized fragments",
-  maxBytes: 8 * 1024 * 1024,
-  weigh: (raw, shown) => (raw.length + (shown?.html.length ?? 0)) * 2,
-});
+// depends on the text alone (render-cache.ts).
+const renderCache = renders<RenderedHtml>("html");
 
 export function renderWhitelistedHtml(raw: string): RenderedHtml {
   const cached = renderCache.get(raw);

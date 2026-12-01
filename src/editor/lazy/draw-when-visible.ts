@@ -58,6 +58,8 @@ interface Watchers {
   /** The scroller's owner's scope: the observer, the listener, the rest. */
   scope: Scope;
   rest: (() => void) | undefined;
+  /** The frame job letting go of what is far (letGoFar). */
+  letGo: () => (() => void) | null;
 }
 
 const kept = new WeakMap<Element, Kept>();
@@ -74,13 +76,16 @@ function drawNow(el: Element) {
   entry.draw();
 }
 
-/** The height each kept when it goes, so the page doesn't move: in its
- *  own units, the zoom it is read inside taken off. All read before any is
- *  written, or each write would lay the page out again. */
-function holdSizes(boxes: HTMLElement[]) {
-  const heights = boxes.map(
+/** The height each keeps when it goes, so the page doesn't move: in its
+ *  own units, the zoom it is read inside taken off. Read in the frame's
+ *  read, written in its write. */
+function heightsOf(boxes: HTMLElement[]): number[] {
+  return boxes.map(
     (box) => box.getBoundingClientRect().height / rectsPerCssPx(box),
   );
+}
+
+function holdSizes(boxes: HTMLElement[], heights: number[]) {
   boxes.forEach((box, i) => {
     // Its padding and border inside the height held, as they were drawn.
     box.style.boxSizing = "border-box";
@@ -104,14 +109,13 @@ function latest(
   return now;
 }
 
-/** Draws in the scroller `observer` watches, what is on screen held where
- *  it is. Pulled past an end, the page can't be held, so it waits for the
- *  scroll heard when the page comes to rest. */
-function stillWhile(observer: IntersectionObserver, change: () => void) {
-  const scroller = observer.root as Element | null;
-  const owner = ownerOf(scroller);
+/** Draws in the scroller `el` is in, in its owner's next frame, with
+ *  whatever else that frame draws, what is on screen held where it is
+ *  (frame-loop.ts). */
+function stillWhile(el: Element, change: () => void) {
+  const owner = ownerOf(el);
   if (!owner) change();
-  else owner.unstretched(() => owner.change("draw", change));
+  else owner.ask(() => change);
 }
 
 const onNear = (
@@ -130,7 +134,7 @@ const onNear = (
     screen &&
     coming.every(([, entry]) => entry.boundingClientRect.top >= screen.bottom);
   if (below) draw();
-  else stillWhile(observer, draw);
+  else stillWhile(coming[0]![0], draw);
 };
 
 /** An inline drawing (a formula in a line) stays once drawn: the line
@@ -139,9 +143,10 @@ const onNear = (
 const inline = (el: Element) => getComputedStyle(el).display === "inline";
 
 /** Lets go of the views drawn far from the screen, each holding its exact
- *  size, so nothing on screen moves. Where each is, is read at rest: an
- *  observer's report of leaving can wait for the next paint, which a
- *  scrolled box (WebKit on Linux) may not ask for. */
+ *  size, so nothing on screen moves: a job of the scroller's frame, where
+ *  each is read with the frame's reads, and they go with its writes. Read
+ *  at rest: an observer's report of leaving can wait for the next paint,
+ *  which a scrolled box (WebKit on Linux) may not ask for. */
 function letGoFar(scroller: Element, watching: Watchers) {
   const screen = scroller.getBoundingClientRect();
   const reach = KEEP_SCREENS * screen.height;
@@ -157,16 +162,18 @@ function letGoFar(scroller: Element, watching: Watchers) {
       rect.bottom < screen.top - reach || rect.top > screen.bottom + reach;
     if (far && !inline(el)) leaving.push(el as HTMLElement);
   }
-  if (!leaving.length) return;
-  // Each holds its size, but WebKit may still scroll as their insides go.
-  stillWhile(watching.near, () => {
-    holdSizes(leaving);
+  if (!leaving.length) return null;
+  const heights = heightsOf(leaving);
+  return () => {
+    holdSizes(leaving, heights);
     for (const target of leaving) {
-      kept.get(target)!.drawn = false;
+      const entry = kept.get(target);
+      if (!entry?.drawn) continue;
+      entry.drawn = false;
       target.setAttribute(PENDING_ATTR, "");
-      kept.get(target)!.undraw();
+      entry.undraw();
     }
-  });
+  };
 }
 
 /** Lets go of what is far once nothing has scrolled for a while. */
@@ -175,7 +182,7 @@ function letGoAtRest(scroller: Element) {
   if (!watching) return;
   watching.rest?.();
   watching.rest = watching.scope.timeout(
-    () => letGoFar(scroller, watching),
+    () => ownerOf(scroller)?.ask(watching.letGo),
     SETTLE_MS,
   );
 }
@@ -195,6 +202,7 @@ function watchersOf(scroller: HTMLElement, scope: Scope): Watchers {
       views: new Set(),
       scope,
       rest: undefined,
+      letGo: () => letGoFar(scroller, watching),
     };
     scope.listen(scroller, "scroll", () => letGoAtRest(scroller), {
       passive: true,

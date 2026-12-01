@@ -19,7 +19,13 @@ it("a note going sinks out where it was rather than vanishing", () => {
     configurable: true,
     value(this: HTMLElement) {
       return this.classList.contains("notice-leaving")
-        ? [{ finished: new Promise(() => {}) }]
+        ? [
+            {
+              finished: new Promise(() => {}),
+              playState: "running",
+              effect: { getComputedTiming: () => ({ endTime: 120 }) },
+            },
+          ]
         : [];
     },
   });
@@ -85,7 +91,13 @@ it("a note going leaves its copy where it stood, though the stack shrinks under 
     configurable: true,
     value(this: HTMLElement) {
       return this.classList.contains("notice-leaving")
-        ? [{ finished: new Promise(() => {}) }]
+        ? [
+            {
+              finished: new Promise(() => {}),
+              playState: "running",
+              effect: { getComputedTiming: () => ({ endTime: 120 }) },
+            },
+          ]
         : [];
     },
   });

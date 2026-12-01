@@ -13,7 +13,7 @@ const OWN_KEYFRAMES: Record<string, string> = {
   // "Working" loops.
   "ai/chat/chat-progress.css agent-thinking-pulse": "thinking dots",
   "ai/chat/chat-progress.css agent-caret-pulse": "caret while writing",
-  "editor/editor-base.css ghost-caret-blink": "caret before a suggestion",
+  "editor/editor-pending.css typing-caret-blink": "caret where AI types",
   // Two names, so each move starts the blink over.
   "editor/drawn-caret.css drawn-caret-blink-a": "the caret",
   "editor/drawn-caret.css drawn-caret-blink-b": "the caret",

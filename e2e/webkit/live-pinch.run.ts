@@ -20,8 +20,20 @@ const SIZES = (process.env.LIVE_SIZES ?? "100000,700000,1800000")
   .map(Number);
 
 function markCharacter({ x, y }: { x: number; y: number }) {
-  const at = document.caretRangeFromPoint(x, y);
-  if (!at || at.startContainer.nodeType !== Node.TEXT_NODE) return null;
+  // The first line of a paragraph's own text at or below the point (it
+  // may fall between blocks, in a margin, or on a drawing made anew).
+  let at: Range | null = null;
+  for (let dy = 0; dy < 500 && !at; dy += 4) {
+    const hit = document.caretRangeFromPoint(x, y + dy);
+    const parent = hit?.startContainer.parentElement;
+    if (
+      hit?.startContainer.nodeType === Node.TEXT_NODE &&
+      parent?.closest(".ProseMirror p, .ProseMirror li") &&
+      !parent.closest("[contenteditable=false]")
+    )
+      at = hit;
+  }
+  if (!at) return null;
   const length = at.startContainer.textContent?.length ?? 0;
   if (!length) return null;
   const from = Math.min(at.startOffset, length - 1);

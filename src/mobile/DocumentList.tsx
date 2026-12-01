@@ -259,7 +259,6 @@ export function DocumentList({
           ids={entries?.map((entry) => entry.path) ?? []}
           container={bodyRef}
           ghostClass="document-item-ghost"
-          exitMs={150}
           ghostsUnder={false}
         />
         {entries !== null && entries.length === 0 && (

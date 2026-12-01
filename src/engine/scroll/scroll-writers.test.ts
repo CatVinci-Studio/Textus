@@ -29,7 +29,8 @@ const DOCUMENT_CODE = [
 
 /** Scrollers in that code that are not a document's, and why. */
 const NOT_A_DOCUMENT: Record<string, string> = {
-  "app/islands/island-lift.ts": "a lifted island's copy, given its scroll",
+  "engine/motion/copy.ts":
+    "a motion copy (a lifted island), given its original's scroll",
   "app/tabs/tab-menu-items.ts": "the tab bar, to the tab a menu picked",
 };
 

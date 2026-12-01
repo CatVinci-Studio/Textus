@@ -1,8 +1,8 @@
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorState, PluginView } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { heldWhile, ownerOf } from "../../engine/scroll/scroll-owner";
-import { frameClock } from "../../engine/frame/clock";
+import { ownerOf } from "../../engine/scroll/scroll-owner";
+import { FrameLoop } from "../../engine/scroll/frame-loop";
 import { rectsPerCssPx } from "../../engine/zoom/zoomed-rects";
 import { firstBelow } from "../../engine/scroll/anchor";
 import { flushDomSelection } from "../modes/mode-switch";
@@ -13,20 +13,16 @@ import {
   PLACEHOLDER_CLASS,
   SETTLE_MS,
 } from "./lazy-rules";
-import {
-  blockNodes,
-  forgetHeights,
-  lazyBlockNodeViews,
-  rememberHeight,
-} from "./lazy-block-views";
+import { blockNodes, forgetHeights, rememberHeight } from "./lazy-block-views";
 import { lazyBlocksKey } from "./lazy-blocks-state";
 import { topLevelIndex, topLevelStarts } from "../top-level-blocks";
 
 // Tells the lazy-blocks plugin what is on screen: placeholders within a
 // screen of it get drawn, drawn blocks three screens away go back to
-// placeholders of their measured height. Runs once a frame at most, on
-// scrolling, resizing and edits; it reads every position first and writes
-// (one transaction) after, so the layout is computed once.
+// placeholders of their measured height. A job of the page's frame
+// (frame-loop.ts), asked for on scrolling, resizing and edits: it reads
+// every position with the frame's reads and writes one transaction with
+// its writes, so the layout is computed once.
 
 /** Which of the editor's children show which top-level blocks: widgets
  *  between them (a formula's, a diagram's) aren't blocks, so a child's
@@ -165,7 +161,7 @@ export function plan(
   releasing = true,
 ): Plan | null {
   const state = lazyBlocksKey.getState(view.state);
-  if (!state?.active) return null;
+  if (!state) return null;
   const { doc } = view.state;
   const starts = topLevelStarts(doc);
   const box = scroller.getBoundingClientRect();
@@ -233,12 +229,12 @@ const AROUND_JUMP = 15;
  * Before code measures `pos` to scroll there (the outline, find, a review
  * note): its block and those around it drawn, so it is measured as it will
  * be. Blocks drawn on the way move it; the glide reads it again each frame
- * (ScrollOwner.goTo). Nothing for a short document.
+ * (ScrollOwner.goTo).
  */
 export function drawAround(view: EditorView, pos: number): void {
   const drawer = drawers.get(view.dom);
   const state = lazyBlocksKey.getState(view.state);
-  if (!drawer || !state?.active) return;
+  if (!drawer || !state) return;
   const { doc } = view.state;
   const starts = topLevelStarts(doc);
   const at = topLevelIndex(doc, Math.min(pos, doc.content.size));
@@ -269,7 +265,6 @@ const SCROLLERS = ".editor-scroll, .split-preview";
 const USER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 export class LazyBlocksDrawer implements PluginView {
-  private frame = 0;
   private scrolledAt = -Infinity;
   private settle: ReturnType<typeof setTimeout> | undefined;
   /** Set by drawAll: blocks are drawn, never released, until user input. */
@@ -277,9 +272,11 @@ export class LazyBlocksDrawer implements PluginView {
   private readonly scroller: Element | null;
   private readonly resize: ResizeObserver | null;
   private width = 0;
-  /** Asked for while the window's islands moved: drawn once they stop. */
-  private owed = false;
-  private readonly unsettled: () => void;
+  /** A frame of its own where no owner holds the scroller (a test's). */
+  private readonly loop = new FrameLoop({
+    paused: () => false,
+    held: (write) => write(),
+  });
 
   constructor(readonly view: EditorView) {
     this.scroller = view.dom.closest(SCROLLERS) ?? view.dom.parentElement;
@@ -294,33 +291,24 @@ export class LazyBlocksDrawer implements PluginView {
     for (const type of USER_INPUT)
       this.scroller?.addEventListener(type, this.letGo, { passive: true });
     drawers.set(view.dom, this);
-    this.unsettled = frameClock.onSettled(this.settled);
-    this.schedule();
+    this.ask();
   }
 
-  update(view: EditorView, previous: EditorState): void {
-    const now = lazyBlocksKey.getState(view.state)?.active ?? false;
-    const before = lazyBlocksKey.getState(previous)?.active ?? false;
-    // Grown past the threshold, or shrunk below: every block's view is
-    // decided anew, which only new node views make ProseMirror do.
-    if (now !== before) queueMicrotask(this.redraw);
-    if (now) this.schedule();
+  update(): void {
+    this.ask();
   }
 
   destroy(): void {
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
+    this.loop.stop();
     this.scroller?.removeEventListener("scroll", this.onScroll);
     clearTimeout(this.settle);
     for (const type of USER_INPUT)
       this.scroller?.removeEventListener(type, this.letGo);
     this.resize?.disconnect();
-    this.unsettled();
     drawers.delete(this.view.dom);
   }
 
   drawAll(): void {
-    if (!lazyBlocksKey.getState(this.view.state)?.active) return;
     this.holding = true;
     this.view.dispatch(
       this.view.state.tr
@@ -329,30 +317,26 @@ export class LazyBlocksDrawer implements PluginView {
     );
   }
 
-  /** Draws what the layout asks for now, and releases what it no longer
-   *  needs once the page rests: every change makes the browser lay out
-   *  and restyle a document of thousands of blocks again, and a release
-   *  is measured before the frame is drawn. */
-  drawNow(): void {
-    if (this.view.isDestroyed || !this.scroller || this.holding) return;
-    // The scroll's end (onScroll's settle) draws it.
-    const owner = ownerOf(this.scroller);
-    // Pulled past an end, or a pinch laid out live: drawn once it is over.
-    if (owner?.stretched() || owner?.changing()) return;
+  /** The drawer's part of the page's frame (frame-loop.ts): it reads what
+   *  is near and far now, and returns the one transaction that draws and
+   *  releases them, written with the frame's other writes and held by the
+   *  page's one anchor. What is far is released only once the page rests:
+   *  each change makes the browser restyle a document of thousands of
+   *  blocks again. A session (a pinch) or a stretch pauses the frame
+   *  itself; nothing is decided here about either. */
+  readonly drawNow = (): (() => void) | null => {
+    if (this.view.isDestroyed || !this.scroller || this.holding) return null;
     // A click's caret not yet read (a busy page hears its selectionchange
     // late) would be overwritten by the old one as the blocks redraw; read
     // before anything is measured, as it may open a block's source.
     flushDomSelection(this.view);
     const scrolling = performance.now() - this.scrolledAt < SETTLE_MS;
     const next = plan(this.view, this.scroller, !scrolling);
-    if (!next) return;
-    // What the reader sees held by the page's owner: a placeholder drawn
-    // takes its block's place among the editor's children.
-    heldWhile(this.scroller, () => {
-      if (next.release.length) this.release(next.release);
-      if (next.draw.length) this.change({ draw: next.draw });
-    });
-  }
+    if (!next) return null;
+    return () => {
+      if (!this.view.isDestroyed) this.change(next);
+    };
+  };
 
   private change(meta: { draw?: number[]; release?: number[] }) {
     this.view.dispatch(
@@ -362,26 +346,10 @@ export class LazyBlocksDrawer implements PluginView {
     );
   }
 
-  /** Blocks made placeholders of the room they took (`plan` measured it,
-   *  slotOf): nothing below them moves. */
-  private release(release: number[]) {
-    this.change({ release });
-  }
-
-  private readonly redraw = () => {
-    if (this.view.isDestroyed) return;
-    this.view.setProps({
-      nodeViews: lazyBlockNodeViews(
-        this.view.state.schema,
-        this.view.props.nodeViews ?? {},
-      ),
-    });
-  };
-
   private readonly letGo = () => {
     if (!this.holding) return;
     this.holding = false;
-    this.schedule();
+    this.ask();
   };
 
   private readonly onResize = (entries: ResizeObserverEntry[]) => {
@@ -390,42 +358,22 @@ export class LazyBlocksDrawer implements PluginView {
     if (width === 0 || width === this.width) return;
     if (this.width) forgetHeights(this.view);
     this.width = width;
-    this.schedule();
+    this.ask();
   };
 
-  /** Scrolled: drawn now, released once it rests. */
+  /** Scrolled: drawn in the next frame, released once it rests. */
   private readonly onScroll = () => {
     this.scrolledAt = performance.now();
     clearTimeout(this.settle);
-    this.settle = setTimeout(this.schedule, SETTLE_MS);
-    // What scrolls into view is drawn even mid-motion: the column is
-    // already at its end width.
+    this.settle = setTimeout(this.ask, SETTLE_MS);
     this.ask();
   };
 
-  /** Drawn next frame - unless the window's islands are moving (a sidebar
-   *  opening narrows the column): the editor is at its end width from the
-   *  motion's first frame, and measuring its blocks then (a resize, an
-   *  edit) would only cost the motion frames. Once it ends, drawn once. */
-  private readonly schedule = () => {
-    if (frameClock.moving()) {
-      this.owed = true;
-      return;
-    }
-    this.ask();
-  };
-
-  private readonly settled = () => {
-    if (!this.owed) return;
-    this.owed = false;
-    this.schedule();
-  };
-
+  /** Read in the page's next frame, by its owner (or alone, unowned). */
   private readonly ask = () => {
-    if (this.frame || !this.scroller) return;
-    this.frame = requestAnimationFrame(() => {
-      this.frame = 0;
-      this.drawNow();
-    });
+    if (!this.scroller) return;
+    const owner = ownerOf(this.scroller);
+    if (owner) owner.ask(this.drawNow);
+    else this.loop.ask(this.drawNow);
   };
 }

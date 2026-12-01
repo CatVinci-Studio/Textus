@@ -499,7 +499,7 @@ test("zoomed in, the blocks making room slide from where they were drawn", async
   // Second steps up past the room, its slide starting where it was drawn:
   // the zoom not counted twice.
   const startsAt = await block(page, "Second").evaluate((el) => {
-    const flight = el.getAnimations().find((a) => a.id === "flip");
+    const flight = el.getAnimations().find((a) => a.id === "slide");
     if (!flight) return null;
     flight.pause();
     flight.currentTime = 0;

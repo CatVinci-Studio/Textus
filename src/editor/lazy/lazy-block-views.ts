@@ -13,11 +13,10 @@ import { flipOf, isBlockDrawn, lazyBlocksKey } from "./lazy-blocks-state";
 import { topLevelIndex, topLevelStarts } from "../top-level-blocks";
 import { PLACEHOLDER_CLASS } from "./lazy-rules";
 
-// The views of a long document's top-level blocks: a placeholder of the
-// block's height, or the block drawn as it always is. Which one is the
-// lazy-blocks plugin's decision; a block that changes from one to the other
-// is made anew. Below the threshold every block gets the view it had
-// before, so short documents are drawn exactly as without this.
+// The views of a document's top-level blocks: a placeholder of the block's
+// height, or the block drawn as it always is. Which one is the lazy-blocks
+// plugin's decision; a block that changes from one to the other is made
+// anew. Blocks inside them get the views they would have without this.
 
 /** On a heading's placeholder, so the outline still finds every top-level
  *  heading in the DOM, in order. */
@@ -188,7 +187,7 @@ export function lazyBlockNodeViews(
           inner,
         ) ?? null;
       const state = lazyBlocksKey.getState(view.state);
-      if (!state?.active) return delegate() as NodeView;
+      if (!state) return delegate() as NodeView;
       // At its making the position is known at once, not walked to.
       const pos = getPos();
       if (pos === undefined || !isTopLevel(view.state.doc, pos))

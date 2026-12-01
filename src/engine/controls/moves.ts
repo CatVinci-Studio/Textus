@@ -6,7 +6,8 @@ import {
   type DurationToken,
   type EasingToken,
 } from "../motion/motion";
-import { measure, play } from "../motion/flip";
+import { measure, play, slide } from "../motion/flip";
+import { copyOf, GHOST } from "../motion/copy";
 import { rectsPerCssPx } from "../zoom/zoomed-rects";
 import { BEAT_KEPT_MS } from "../../utils/timing";
 
@@ -235,16 +236,12 @@ export function crossfade(
       delay: out / 2,
       fill: "backwards",
     });
-  for (const ghost of ghosts)
-    void exit(ghost, { from: "none", duration: out }).then(() =>
-      ghost.remove(),
-    );
-  if (layer) window.setTimeout(() => layer.remove(), out + 100);
+  const gone = ghosts.map((ghost) =>
+    exit(ghost, { from: "none", duration: out }).then(() => ghost.remove()),
+  );
+  if (layer) void Promise.all(gone).then(() => layer.remove());
   play(below, { duration: "--dur-slow", easing: "--ease-out" });
 }
-
-/** A copy fading out: none of its own entrances replay. */
-const GHOST_CLASS = "motion-ghost";
 
 /** Where the fading copies are laid: an empty copy of `root` beside it, out
  *  of its DOM (ProseMirror reads any change there as an edit) but styled alike. */
@@ -265,7 +262,7 @@ function ghostLayer(root: HTMLElement): HTMLElement | null {
   ])
     layer.removeAttribute(name);
   layer.setAttribute("aria-hidden", "true");
-  layer.classList.add(GHOST_CLASS);
+  layer.classList.add(GHOST);
   layer.inert = true;
   Object.assign(layer.style, {
     position: "absolute",
@@ -290,7 +287,7 @@ function ghostLayer(root: HTMLElement): HTMLElement | null {
 }
 
 function ghostIn(el: HTMLElement, layer: HTMLElement, root: HTMLElement) {
-  const ghost = el.cloneNode(true) as HTMLElement;
+  const ghost = copyOf(el);
   const box = el.getBoundingClientRect();
   const to = root.getBoundingClientRect();
   const scale = rectsPerCssPx(root);
@@ -308,22 +305,14 @@ function ghostIn(el: HTMLElement, layer: HTMLElement, root: HTMLElement) {
 /** A copy of an absolutely placed element (a margin card) where it stands,
  *  for it to fade out after the element itself has gone. */
 function ghostBeside(el: HTMLElement) {
-  const ghost = el.cloneNode(true) as HTMLElement;
-  ghost.setAttribute("aria-hidden", "true");
-  ghost.removeAttribute("id");
-  ghost.classList.add(GHOST_CLASS);
-  ghost.inert = true;
-  ghost.style.pointerEvents = "none";
+  const ghost = copyOf(el);
   el.after(ghost);
   return ghost;
 }
 
-const GLIDE_ID = "glide-from";
-const glides = new WeakMap<Element, { dx: number; dy: number }>();
-
 /** `el` glides to where it now is from `dx`, `dy` px away, on `translate`
- *  (its own transform left alone). A glide still running on it is carried
- *  on from where it had got to, so a second move doesn't jump. */
+ *  (its own transform left alone): flip.ts's slide, carried on from where
+ *  one still running on it had got to, so a second move doesn't jump. */
 export function glideFrom(
   el: Element,
   dx: number,
@@ -333,24 +322,7 @@ export function glideFrom(
     easing = "--ease-out",
   }: { duration?: DurationToken; easing?: EasingToken } = {},
 ): void {
-  const last = glides.get(el);
-  for (const running of el.getAnimations?.() ?? []) {
-    if (running.id !== GLIDE_ID) continue;
-    if (last && running.playState === "running") {
-      const left = 1 - (running.effect?.getComputedTiming().progress ?? 1);
-      dx += last.dx * left;
-      dy += last.dy * left;
-    }
-    running.cancel();
-  }
-  glides.delete(el);
-  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-  const run = animate(
-    el,
-    [{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }],
-    { duration, easing, id: GLIDE_ID },
-  );
-  if (run) glides.set(el, { dx, dy });
+  slide(el, dx, dy, { duration, easing, onTranslate: true, carry: true });
 }
 
 /** What comes after `el` in `root` glides down from where it stood, after it

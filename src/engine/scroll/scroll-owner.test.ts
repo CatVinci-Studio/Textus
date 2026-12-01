@@ -193,6 +193,53 @@ describe("a session (a pinch laid out live)", () => {
   });
 });
 
+describe("the page's frame of drawing", () => {
+  it("waits a frame after a change made before it: one write a frame", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) =>
+      frames.push(cb),
+    );
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const p = page(Array(20).fill(100));
+    p.scrollTo(1000);
+    const read = topOf(p, 10);
+    const end = p.owner.begin();
+    p.owner.ask(() => () => (p.state.heights[2] = 300));
+    end();
+    // A pinch landing as it ends, before the frame.
+    p.owner.change("zoom", () => (p.state.heights[4] = 300));
+    p.state.writes = 0;
+    for (const frame of frames.splice(0)) frame(0);
+    expect(p.state.writes).toBe(0);
+    for (const frame of frames.splice(0)) frame(0);
+    expect(p.state.writes).toBe(1);
+    expect(topOf(p, 10)).toBe(read);
+  });
+
+  it("lands a session in the frame, its waiting drawing in the next", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) =>
+      frames.push(cb),
+    );
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const p = page(Array(20).fill(100));
+    p.scrollTo(1000);
+    const read = topOf(p, 10);
+    const end = p.owner.begin();
+    p.owner.ask(() => () => (p.state.heights[2] = 300));
+    const landed = vi.fn(() => (p.state.heights[4] = 300));
+    end({ mutate: landed });
+    expect(landed).not.toHaveBeenCalled();
+    p.state.writes = 0;
+    for (const frame of frames.splice(0)) frame(0);
+    expect(landed).toHaveBeenCalledOnce();
+    expect(p.state.writes).toBe(1);
+    for (const frame of frames.splice(0)) frame(0);
+    expect(p.state.writes).toBe(2);
+    expect(topOf(p, 10)).toBe(read);
+  });
+});
+
 describe("a glide to a place", () => {
   it("lands where its target is, though blocks drawn on the way moved it", () => {
     const frames: FrameRequestCallback[] = [];

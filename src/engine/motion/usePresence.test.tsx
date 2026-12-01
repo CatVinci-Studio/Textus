@@ -129,20 +129,25 @@ describe("Presence", () => {
     }
   });
 
-  it("leaves after the fallback time when the exit never reports back", () => {
+  it("leaves as the window is hidden when the exit never reports back, with no timer", () => {
     vi.useFakeTimers();
     const restore = withExit(new Promise(() => {}));
+    let hidden = false;
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => hidden,
+    });
     try {
       const { rerender } = render(<Host open />);
       rerender(<Host open={false} />);
+      act(() => vi.advanceTimersByTime(60_000));
       expect(screen.getByRole("dialog", { hidden: true })).toBeInTheDocument();
-      // The longest exit the tokens have (--dur-sheet), and a little.
-      act(() => vi.advanceTimersByTime(400));
-      expect(screen.getByRole("dialog", { hidden: true })).toBeInTheDocument();
-      act(() => vi.advanceTimersByTime(110));
+      hidden = true;
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
       expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
     } finally {
       restore();
+      delete (document as { hidden?: unknown }).hidden;
     }
   });
 

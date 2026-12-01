@@ -49,4 +49,35 @@ describe("the drawn caret", () => {
     for (const root of roots)
       expect(root.classList.contains("drawn-caret-on")).toBe(true);
   });
+
+  it("stands where the editor's selection is, not where the web view paints its caret, but for a composition", async () => {
+    const t = await openView("one two");
+    vi.spyOn(t.view, "hasFocus").mockReturnValue(true);
+    // The web view's caret painted away from the text (after an AI
+    // suggestion's ghost, or at its place before the text moved).
+    const painted = DOMRect.fromRect({ x: 300, y: 0, width: 1, height: 16 });
+    Range.prototype.getClientRects = () => standIn<DOMRectList>([painted]);
+    vi.spyOn(t.view, "coordsAtPos").mockReturnValue({
+      left: 40,
+      right: 40,
+      top: 0,
+      bottom: 16,
+    });
+    t.select(3);
+    t.view.dom.dispatchEvent(new Event("focus"));
+    await frame();
+    const caret =
+      t.view.dom.parentElement!.querySelector<HTMLElement>(".drawn-caret")!;
+    const x = () =>
+      Number(/translate\(([-\d.]+)px/.exec(caret.style.transform)![1]);
+    const byEditor = x();
+    // Composing, it follows the browser's caret, the input method's.
+    Object.defineProperty(t.view, "composing", { value: true });
+    t.view.dom.dispatchEvent(new Event("compositionupdate"));
+    await frame();
+    expect(x() - byEditor).toBeCloseTo(260, 0);
+    Range.prototype.getClientRects = function () {
+      return standIn<DOMRectList>([box()]);
+    };
+  });
 });

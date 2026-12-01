@@ -44,7 +44,7 @@ function nodeWeight(node: ProseNode): number {
 const blockWeights = new WeakMap<ProseNode, number>();
 const docWeights = new WeakMap<ProseNode, number>();
 
-function blockWeight(block: ProseNode): number {
+export function blockWeight(block: ProseNode): number {
   let found = blockWeights.get(block);
   if (found === undefined) {
     found = block.nodeSize + nodeWeight(block);
@@ -67,22 +67,15 @@ function docWeight(doc: ProseNode): number {
   return found;
 }
 
+/** What a document's first drawing affords, by weight: blocks out from
+ *  the caret's are drawn up to it before anything is measured (a shorter
+ *  document whole, as it opens), the rest as they come near the screen. */
+export const FIRST_DRAW_WEIGHT = 150_000;
+
 /** Above this weight heavy views wait to be drawn until they come near
  *  the screen; below it they are drawn at once (still let go far away). */
 const VIEWS_WAIT_WEIGHT = 100_000;
-/** Above this weight a block out of sight is a placeholder of its height.
- *  Once on, it stays on until the weight falls a tenth below, so typing at
- *  the edge doesn't redraw the document back and forth. */
-const BLOCKS_WEIGHT = 150_000;
 
 export function viewsWaitForScreen(doc: ProseNode): boolean {
   return docWeight(doc) > VIEWS_WAIT_WEIGHT;
-}
-
-export function drawsLazily(doc: ProseNode): boolean {
-  return docWeight(doc) > BLOCKS_WEIGHT;
-}
-
-export function keepsDrawingLazily(doc: ProseNode): boolean {
-  return docWeight(doc) > BLOCKS_WEIGHT * 0.9;
 }

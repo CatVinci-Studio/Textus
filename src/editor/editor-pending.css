@@ -419,5 +419,16 @@ br:is(.pending-delete, .pending-sentence-hot) {
   content: "\200b";
   border-left: 1.5px solid var(--diff-caret);
   margin-left: 1px;
-  animation: ghost-caret-blink var(--dur-blink) step-end infinite;
+  animation: typing-caret-blink var(--dur-blink) step-end infinite;
+}
+
+@keyframes typing-caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
 }

@@ -1,7 +1,6 @@
 import { Overlay } from "./Overlay";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ListMotion } from "../motion/flip";
-import { duration } from "../motion/motion";
 import "./notices.css";
 import { createSubscribers } from "../../utils/store";
 import { NOTICE_MS } from "../../utils/timing";
@@ -180,7 +179,6 @@ export function NoticeHost() {
           ids={shown.map((notice) => String(notice.id))}
           container={stack}
           ghostClass="notice-leaving"
-          exitMs={duration("--dur-fast")}
         />
         {shown.map((notice) => (
           <div

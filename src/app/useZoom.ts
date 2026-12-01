@@ -253,18 +253,23 @@ export function useZoom(
       if (live) liveTo(base, x, y);
       return live;
     };
-    // Lands a live pinch, snapped, the fingers' character held.
-    const landLive = () => {
+    // Lands a live pinch, snapped, the fingers' character held: at the
+    // gesture's end in the page's next frame, with what waited to be
+    // drawn; before anything else that zooms (`now`), at once.
+    const landLive = (now = true) => {
       const pinch = live;
       if (!pinch) return;
       live = null;
       cancelAnimationFrame(liveFrame);
       liveFrame = 0;
       clearTimeout(pinchRest);
-      if (preview) endPreview(preview);
+      const shown = preview;
+      if (shown) endPreview(shown);
       preview = null;
       const zoom = (zoomRef.current = snap(zoomRef.current));
-      pinch.end(() => zoomOfTab(pinch.tab)(zoom));
+      // Past a preview, the page shows as it is laid out now: landed at
+      // once, or a frame would show it at the zoom the pinch fell back at.
+      pinch.end(() => zoomOfTab(pinch.tab)(zoom), now || !!shown);
       if (caretStaysWhereTextWas) caretAgain(pinch.tab);
       clearTimeout(persistTimer);
       persistTimer = setTimeout(persistNow, PERSIST_DELAY_MS);
@@ -311,11 +316,10 @@ export function useZoom(
         setZoom(() => pinchBase * scale, false, at, pinchTab);
     };
     const pinchEnd = (at: PinchAt) => {
-      // Landed in a frame of its own: the last step's layout is drawn.
-      if (live) {
-        cancelAnimationFrame(liveFrame);
-        liveFrame = requestAnimationFrame(landLive);
-      } else if (preview) commitPreview();
+      // Landed in the page's next frame (the scroll owner's), the last
+      // step's zoom with it.
+      if (live) landLive(false);
+      else if (preview) commitPreview();
       else if (pinchTab) setZoom(() => zoomRef.current, true, at, pinchTab);
       pinchTab = null;
     };
@@ -394,7 +398,7 @@ export function useZoom(
       return true;
     };
     const landPinch = () => {
-      landLive();
+      landLive(false);
       commitPreview();
     };
 

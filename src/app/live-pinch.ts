@@ -51,9 +51,10 @@ export interface LivePinch {
    *  once two frames in a row went over the budget (the caller lands
    *  here and goes on with the preview). */
   to(zoom: number): boolean;
-  /** The pinch over: the rule and padding gone, `land` sets the zoom it
-   *  lands at, the page held by the same anchor in one write. */
-  end(land: () => void): void;
+  /** The pinch over: in the page's next frame (`now`: at once) the rule
+   *  and padding gone, `land` sets the zoom it lands at, the page held by
+   *  the same anchor in one write. */
+  end(land: () => void, now?: boolean): void;
   /** Each frame's own work, ms. */
   readonly frames: number[];
 }
@@ -92,10 +93,17 @@ export function startLivePinch(
     bottom: parseFloat(style.paddingBottom) || 0,
   };
   const held = holdColumn(column, base);
-  const keep = (screens: number) => {
+  let screens = 1;
+  const keep = (wide: number) => {
+    screens = wide;
     const [first, last] = keepWindow(tab, column, band, screens, pad);
     held.keep(blocks, first, last);
   };
+  // Blocks made anew mid-pinch (AI writing streamed in, a block drawn for
+  // an edit): the window is by place among the children, so it is found
+  // again by its blocks, read before the frame's zoom.
+  const edits = new MutationObserver(() => {});
+  edits.observe(blocks, { childList: true });
   // The least zoom the kept blocks fill the screen at.
   let reach = base;
   keep(1);
@@ -118,6 +126,11 @@ export function startLivePinch(
       // (every block it hides or shows let go of or styled): once, not a
       // pace. The first frame is one.
       let windowSet = frames.length === 0;
+      if (edits.takeRecords().length) {
+        reindex(band, blocks);
+        keep(screens);
+        windowSet = true;
+      }
       if (zoom < reach) {
         windowSet = true;
         const wider = (base / zoom) * WIDER;
@@ -134,12 +147,28 @@ export function startLivePinch(
       if (slow >= 2 && window.__livePinch) window.__livePinch.fellBack = true;
       return slow < 2;
     },
-    end(land) {
-      held.drop();
-      drop(column, was);
-      endHold();
-      owner.change("zoom", land, anchor);
-      quiet();
+    end(land, now = false) {
+      edits.disconnect();
+      const mutate = () => {
+        held.drop();
+        drop(column, was);
+        land();
+      };
+      if (now) {
+        endHold();
+        owner.change("zoom", mutate, anchor);
+        quiet();
+        return;
+      }
+      // Landed in the page's next frame, with what waits to be drawn: one
+      // change, one write.
+      endHold({
+        anchor,
+        mutate: () => {
+          mutate();
+          quiet();
+        },
+      });
     },
   };
   return pinch;
@@ -152,8 +181,10 @@ interface Band {
   /** The scroller's top and height on screen. */
   top: number;
   height: number;
-  /** The first block of the band, and its blocks' tops and bottoms. */
+  /** The first block of the band, and its blocks and their tops and
+   *  bottoms. */
   from: number;
+  els: Element[];
   tops: number[];
   bottoms: number[];
   /** The page's first block's top and last block's bottom. */
@@ -175,10 +206,12 @@ function measureBand(
   const most = box.height * (base / MIN_ZOOM) * WIDER;
   const from = firstBelow(children, box.top - most);
   const to = Math.min(count - 1, firstBelow(children, box.bottom + most));
+  const els: Element[] = [];
   const tops: number[] = [];
   const bottoms: number[] = [];
   for (let i = from; i <= to; i++) {
     const rect = children[i]!.getBoundingClientRect();
+    els.push(children[i]!);
     tops.push(rect.top);
     bottoms.push(rect.bottom);
   }
@@ -186,6 +219,7 @@ function measureBand(
     top: box.top,
     height: box.height,
     from,
+    els,
     tops,
     bottoms,
     first: children[0]!.getBoundingClientRect().top,
@@ -193,6 +227,47 @@ function measureBand(
     count,
     scale: rectsPerCssPx(blocks),
   };
+}
+
+/**
+ * `band` found again among `blocks`' children after some were made anew,
+ * added or taken out: by its blocks still there, in order. A block new to
+ * it is placed where the one before it ends (no height: it is laid out
+ * live once kept, and its true room is the landing's); one gone takes its
+ * room with it.
+ */
+function reindex(band: Band, blocks: Element): void {
+  const children = blocks.children;
+  const at = new Map<Element, number>();
+  band.els.forEach((el, i) => at.set(el, i));
+  let first = -1;
+  let last = -1;
+  for (let i = 0; i < children.length; i++)
+    if (at.has(children[i]!)) {
+      if (first < 0) first = i;
+      last = i;
+    }
+  band.count = children.length;
+  if (first < 0) {
+    band.from = 0;
+    band.els = [];
+    band.tops = [];
+    band.bottoms = [];
+    return;
+  }
+  const els: Element[] = [];
+  const tops: number[] = [];
+  const bottoms: number[] = [];
+  let end = band.tops[at.get(children[first]!)!]!;
+  for (let i = first; i <= last; i++) {
+    const el = children[i]!;
+    const was = at.get(el);
+    els.push(el);
+    tops.push(was === undefined ? end : band.tops[was]!);
+    bottoms.push(was === undefined ? end : band.bottoms[was]!);
+    end = bottoms[bottoms.length - 1]!;
+  }
+  Object.assign(band, { from: first, els, tops, bottoms });
 }
 
 /** The blocks within `screens` screens of the scroller kept, the rest
@@ -213,7 +288,8 @@ function keepWindow(
   const last = from + (lastIn < 0 ? bottoms.length - 1 : lastIn);
   const above = (tops[first - from]! - band.first) / scale;
   const below = (band.last - bottoms[last - from]!) / scale;
-  sheet ??= document.head.appendChild(document.createElement("style"));
+  if (!sheet?.isConnected)
+    sheet = document.head.appendChild(document.createElement("style"));
   const id = CSS.escape(tab.dataset.tabId ?? "");
   const rules = [
     first > 0 && `:nth-child(-n+${first})`,

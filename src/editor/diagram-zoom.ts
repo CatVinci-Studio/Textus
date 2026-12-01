@@ -1,7 +1,6 @@
 import { layerRoot } from "../engine/tokens/layers";
 import { currentStrings } from "../i18n/current";
-import { duration } from "../engine/motion/motion";
-import { removeWhenGone } from "../engine/motion/leave";
+import { removeWhenGone } from "../engine/motion/exit";
 import { fingerDown, onTrackpadTouch } from "../platform/trackpad";
 import { scaledPx } from "../engine/tokens/chrome-scale";
 import { isMacPlatform } from "../platform/os";
@@ -269,7 +268,7 @@ export function openDiagramViewer(
     stopPinch();
     document.removeEventListener("keydown", onKey, true);
     layer.classList.add("diagram-viewer-leaving");
-    removeWhenGone(layer, duration("--dur-fast"));
+    removeWhenGone(layer);
     previous?.focus?.({ preventScroll: true });
   }
   /** ‹ and › on the sides, and the hint naming the arrow keys; returns the

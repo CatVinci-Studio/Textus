@@ -7,12 +7,15 @@ import "./drawn-caret.css";
 
 /**
  * The caret drawn in place of the system's, so it is one height through a
- * line and can glide (Smooth caret): for a caret with nothing selected in
- * a focused editor, an input method's composing included. It stands where
- * the browser's own caret is - the one the input method follows - and
- * only where the browser gives no place (beside a picture, a formula, a
- * hidden mark), where the editor computes it. Beside a picture it is as
- * tall as the picture. Placed once a frame at most.
+ * line, can glide (Smooth caret) and stands where the editor's selection
+ * is on every engine: for a caret with nothing selected in a focused
+ * editor. Placed by the editor (coordsAtPos, on the side the selection
+ * says), not where a web view would paint its own - WebKit paints that
+ * after generated content (an AI suggestion's ghost text) and keeps it at
+ * an old place for frames after the text under it moved. While an input
+ * method composes it stands where the browser's caret is, the one the
+ * input method follows. Beside a picture it is as tall as the picture.
+ * Placed once a frame at most.
  */
 /** Events after which the caret may stand elsewhere. */
 const MOVES = [
@@ -105,20 +108,14 @@ class DrawnCaret {
     if (!on) return;
     const { $head } = view.state.selection;
     // At a line's end after a formula or a picture, the editor keeps a
-    // break; the browser's caret may stand after it, on the line below,
-    // and the editor's own place too: the side before it. Outside a
-    // composition, the line is the editor's to say. After a code block's
-    // last newline, the side before is still the line above.
+    // break; its place after it is on the line below: the side before it.
+    // After a code block's last newline, the side before is still the
+    // line above.
     const atEnd =
       $head.parentOffset === $head.parent.content.size &&
       !$head.nodeBefore?.text?.endsWith("\n");
     const own = view.coordsAtPos($head.pos, atEnd ? -1 : 1);
-    const offLine =
-      !!live &&
-      !view.composing &&
-      Math.abs((live.top + live.bottom) / 2 - (own.top + own.bottom) / 2) >
-        (own.bottom - own.top) / 2;
-    const at = live && !offLine ? live : own;
+    const at = view.composing && live ? live : own;
     // In the editor's own units: the document's zoom taken off. Its width
     // unrounded: offsetWidth's whole pixels put the caret off its pixel.
     const r = this.root.getBoundingClientRect();

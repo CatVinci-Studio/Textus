@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { standIn } from "../utils/stand-in";
 
 const owner = {
-  begin: vi.fn(() => () => {}),
+  // A landing runs at once here: the page's frame is the owner's.
+  begin: vi.fn(() => (landing?: { mutate: () => void }) => landing?.mutate()),
   holdNow: vi.fn(),
   change: vi.fn((_why: string, mutate: () => void) => mutate()),
 };
@@ -92,5 +93,24 @@ describe("a live pinch", () => {
     expect(column.hasAttribute("data-live-pinch")).toBe(false);
     expect(column.style.getPropertyValue("--pinch-zoom")).toBe("");
     expect([...made.values()].every((entry) => entry.cancelled)).toBe(true);
+  });
+
+  it("finds its window again when blocks are written in mid-pinch", () => {
+    const { tab, blocks, made } = page(200);
+    const pinch = startLivePinch(tab, 1, 300, 150, () => {})!;
+    pinch.to(1.1);
+    const rule = () => document.head.querySelector("style")!.textContent;
+    const firstHidden = Number(/-n\+(\d+)/.exec(rule()!)![1]);
+    // Ten blocks streamed in at the top, one made anew on screen.
+    const root = tab.querySelector(".ProseMirror")!;
+    for (let i = 0; i < 10; i++)
+      root.prepend(Object.assign(document.createElement("p"), { id: "n" }));
+    const anew = document.createElement("p");
+    blocks[100]!.replaceWith(anew);
+    pinch.to(1.2);
+    // The rule moved by the ten, and the block made anew is zoomed too.
+    expect(Number(/-n\+(\d+)/.exec(rule()!)![1])).toBe(firstHidden + 10);
+    expect(made.get(anew)?.keyframes[0]!["--content-zoom"]).toBe("1.2");
+    pinch.end(() => {});
   });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { ownScroller } from "../../engine/scroll/scroll-owner";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   drawEverything,
   drawWhileNear,
@@ -56,6 +56,20 @@ function editorIn(): HTMLElement {
   return editor;
 }
 
+/** The scroller owner's frames, run by hand (frame-loop.ts). */
+let frames: FrameRequestCallback[] = [];
+const frame = () => {
+  if (vi.isFakeTimers()) vi.advanceTimersByTime(16);
+  for (const cb of frames.splice(0)) cb(0);
+};
+beforeEach(() => {
+  frames = [];
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) =>
+    frames.push(cb),
+  );
+  vi.stubGlobal("cancelAnimationFrame", () => {});
+});
+
 afterEach(() => {
   widget.dispose();
   widget = new Scope("widget");
@@ -108,6 +122,8 @@ describe("drawWhileNear", () => {
     near.fire(false);
     expect(draw).not.toHaveBeenCalled();
     near.fire(true);
+    expect(draw).not.toHaveBeenCalled();
+    frame();
     expect(draw).toHaveBeenCalledOnce();
     expect(el.hasAttribute(PENDING_ATTR)).toBe(false);
     // Just past where it was drawn: kept, or a placeholder a few pixels off
@@ -121,10 +137,12 @@ describe("drawWhileNear", () => {
     scrolled(editor);
     expect(undraw).not.toHaveBeenCalled();
     vi.advanceTimersByTime(SETTLE_MS);
+    frame();
     expect(undraw).toHaveBeenCalledOnce();
     expect(el.hasAttribute(PENDING_ATTR)).toBe(true);
     expect(el.style.minHeight).toBe("10px");
     near.fire(true);
+    frame();
     expect(draw).toHaveBeenCalledTimes(2);
     expect(el.style.minHeight).toBe("");
     vi.useRealTimers();
@@ -173,9 +191,11 @@ describe("drawWhileNear", () => {
       ({ top: 0, bottom: 500, height: 500 }) as DOMRect;
     scroller.setAttribute("data-stretched", "");
     observed[0].fire(true);
+    frame();
     expect(draw).not.toHaveBeenCalled();
     scroller.removeAttribute("data-stretched");
     scroller.dispatchEvent(new Event("scroll"));
+    frame();
     expect(draw).toHaveBeenCalledOnce();
     stop();
   });
@@ -195,6 +215,7 @@ describe("drawWhileNear", () => {
     placeAt(el, -99_999);
     scrolled(editor);
     vi.advanceTimersByTime(SETTLE_MS);
+    frame();
     expect(undraw).toHaveBeenCalledOnce();
     vi.useRealTimers();
   });
@@ -209,6 +230,7 @@ describe("drawWhileNear", () => {
     placeAt(el, -99_999);
     scrolled(editor);
     vi.advanceTimersByTime(SETTLE_MS);
+    frame();
     expect(undraw).not.toHaveBeenCalled();
     vi.useRealTimers();
   });
@@ -220,6 +242,7 @@ describe("drawWhileNear", () => {
     const draw = vi.fn();
     drawWhileNear(el, widget, editor, draw, none);
     observed[0].fire(false, true);
+    frame();
     expect(draw).toHaveBeenCalledOnce();
     expect(el.hasAttribute(PENDING_ATTR)).toBe(false);
   });

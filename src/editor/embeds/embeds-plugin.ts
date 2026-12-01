@@ -1,4 +1,4 @@
-import { BoundedCache, textBytes } from "../../utils/bounded-cache";
+import { renders } from "../render-cache";
 import { openDocument } from "../../utils/open-document";
 import { foldButtonKey, showBlockFold } from "../fold/block-fold";
 import { slashed } from "../../utils/path";
@@ -35,11 +35,7 @@ import {
 const key = new PluginKey<RevealState>("note-embed");
 
 /** What each embed showed last, so a redraw starts from it, not empty. */
-const lastShown = new BoundedCache<string, string>({
-  name: "embeds: last shown",
-  maxBytes: 8 * 1024 * 1024,
-  weigh: textBytes(),
-});
+const lastShown = renders<string>("embed");
 
 interface EmbedView {
   docPath: () => string | null;

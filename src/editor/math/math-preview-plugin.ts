@@ -1,4 +1,4 @@
-import { BoundedCache, textBytes } from "../../utils/bounded-cache";
+import { renders } from "../render-cache";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
@@ -25,11 +25,7 @@ const KATEX_READY = "katex-ready";
 
 // A formula is redrawn whenever the caret enters or leaves it, and KaTeX is
 // the expensive part; renders are pure in (source, mode), so they're cached.
-const renderCache = new BoundedCache<string, string>({
-  name: "math: rendered formulas",
-  maxBytes: 16 * 1024 * 1024,
-  weigh: textBytes(),
-});
+const renderCache = renders<string>("math");
 
 const cacheKeyOf = (value: string, displayMode: boolean) =>
   `${displayMode ? "B" : "I"}${value}`;

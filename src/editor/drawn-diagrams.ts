@@ -1,29 +1,14 @@
 import type { Drawn } from "./mermaid-blocks";
-import { BoundedCache } from "../utils/bounded-cache";
+import { renders } from "./render-cache";
 
 // Drawings shared by every editor: a tab made again (moved, or opened once
 // more) shows its diagrams at once instead of their source, then a drawing.
 
-/** A drawing: its SVG's text and its key's. */
-const weigh = (key: string, drawn: Drawn) =>
-  (key.length + drawn.svg.length) * 2;
-
-/** What each of the two lookups keeps at most. */
-export const DRAWINGS_BYTES = 16 * 1024 * 1024;
-
-/** By what they were drawn for and their source. */
-const byStyle = new BoundedCache<string, Drawn>({
-  name: "diagrams: drawn by style",
-  maxBytes: DRAWINGS_BYTES,
-  weigh,
-});
+/** By what they were drawn for and their source (render-cache.ts). */
+const byStyle = renders<Drawn>("diagram");
 /** The last drawn of each source, whatever for: mostly the same drawings
  *  as `byStyle`, so it weighs little more. */
-const latest = new BoundedCache<string, Drawn>({
-  name: "diagrams: latest drawn",
-  maxBytes: DRAWINGS_BYTES,
-  weigh,
-});
+const latest = renders<Drawn>("diagram: latest");
 
 /** Keeps `drawn`, the drawing of the source kept under `key`. */
 export function keepDrawing(key: string, drawn: Drawn): void {

@@ -323,16 +323,6 @@ export function createGhostTextPlugin(options: {
         view() {
           return {
             update(view, prevState) {
-              // A CSS-drawn caret stands in at a suggestion, as WebKit paints
-              // the native one after it. Before every early return below, as
-              // a manual suggestion can come while triggering is off.
-              const ghost = ghostTextKey.getState(view.state);
-              const pinned =
-                !!ghost?.suggestion &&
-                view.state.selection.empty &&
-                view.state.selection.from === ghost.from;
-              view.dom.classList.toggle("ghost-text-caret", pinned);
-
               // Any edit or caret move makes a debounced request stale,
               // even where the checks below return early.
               if (
@@ -350,7 +340,13 @@ export function createGhostTextPlugin(options: {
               if (placed) return;
               // A suggestion is still on offer right here (say, the rest
               // after accepting one word): asking again would replace it.
-              if (pinned) return;
+              const ghost = ghostTextKey.getState(view.state);
+              if (
+                ghost?.suggestion &&
+                view.state.selection.empty &&
+                view.state.selection.from === ghost.from
+              )
+                return;
               if (pausesFeatures(view.state.doc)) return;
               if (
                 view.state.doc.eq(prevState.doc) &&

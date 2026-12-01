@@ -22,8 +22,8 @@ import {
   mermaidTheme,
 } from "./diagram-engine";
 import { drawingFor, keepDrawing, lastDrawing } from "./drawn-diagrams";
-import { heldWhile } from "../engine/scroll/scroll-owner";
-import { BoundedCache } from "../utils/bounded-cache";
+import { drawInFrame } from "../engine/scroll/scroll-owner";
+import { ownKind, renders } from "./render-cache";
 import { Scope } from "../utils/scope";
 import {
   collectMermaidBlocks,
@@ -93,12 +93,7 @@ export function createMermaidPreviewPlugin(options: {
     // once, and the next pass takes the drawing over. Every streamed step of
     // one lands here too.
     const owner = new Scope("mermaid");
-    const pendingDrawn = new BoundedCache<string, Drawn>({
-      name: "diagrams: proposals drawn",
-      maxBytes: 4 * 1024 * 1024,
-      weigh: (key, drawn) => (key.length + drawn.svg.length) * 2,
-      owner,
-    });
+    const pendingDrawn = renders<Drawn>(ownKind("diagram: proposed"), owner);
     // The engine the last pass was started for: a change redraws every diagram.
     let drawnFor = options.engine();
     /** The width the last pass laid drawings out at. */
@@ -239,13 +234,16 @@ export function createMermaidPreviewPlugin(options: {
           scroller = next;
         }
 
-        // The new drawings with what the reader sees held where it is.
-        function redraw() {
-          heldWhile(editorView.dom, () =>
-            editorView.dispatch(
-              editorView.state.tr.setMeta(mermaidKey, "rerender"),
-            ),
+        // The new drawings in the page's next frame, with what the reader
+        // sees held where it is.
+        const rerender = () => {
+          if (editorView.isDestroyed) return;
+          editorView.dispatch(
+            editorView.state.tr.setMeta(mermaidKey, "rerender"),
           );
+        };
+        function redraw() {
+          drawInFrame(editorView.dom, rerender);
         }
 
         async function renderAll(all = false) {
