@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import { drawPreview, type PreviewHandle } from "./preview-editor";
 import { useLatest } from "../utils/hooks/useLatest";
 import type { Settings } from "../prefs/SettingsContext";
@@ -12,6 +12,7 @@ export function EditorPreview({
   settings,
   page = false,
   className,
+  handleRef,
 }: {
   markdown: string;
   /** Where its pictures and links are found from. */
@@ -23,12 +24,15 @@ export function EditorPreview({
   /** A page of its own (the split view's), not part of one. */
   page?: boolean;
   className?: string;
+  /** Given the preview once it is made (the split view reads its blocks). */
+  handleRef?: MutableRefObject<PreviewHandle | null>;
 }) {
   const markdownRef = useLatest(markdown);
   const labelRef = useLatest(label);
   const settingsRef = useLatest(settings);
   const root = useRef<HTMLDivElement>(null);
-  const handle = useRef<PreviewHandle | null>(null);
+  const ownHandle = useRef<PreviewHandle | null>(null);
+  const handle = handleRef ?? ownHandle;
 
   useEffect(() => {
     let live = true;
@@ -52,11 +56,11 @@ export function EditorPreview({
       handle.current = null;
       made?.destroy();
     };
-  }, [docPath, labelRef, markdownRef, settingsRef, page]);
+  }, [docPath, labelRef, markdownRef, settingsRef, page, handle]);
 
   useEffect(() => {
     handle.current?.update(markdown);
-  }, [markdown]);
+  }, [markdown, handle]);
 
   // A page's column, held where it was as its pane changes width (carry.ts).
   return (

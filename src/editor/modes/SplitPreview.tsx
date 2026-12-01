@@ -1,4 +1,6 @@
+import type { MutableRefObject } from "react";
 import { EditorPreview } from "../EditorPreview";
+import type { PreviewHandle } from "../preview-editor";
 import { useSettings } from "../../prefs/SettingsContext";
 import { useLatest } from "../../utils/hooks/useLatest";
 
@@ -7,9 +9,11 @@ import { useLatest } from "../../utils/hooks/useLatest";
 export function SplitPreview({
   markdown,
   filePath,
+  handleRef,
 }: {
   markdown: string;
   filePath: string | null;
+  handleRef: MutableRefObject<PreviewHandle | null>;
 }) {
   const { settings, t } = useSettings();
   const settingsRef = useLatest(settings);
@@ -22,6 +26,7 @@ export function SplitPreview({
       label={t.splitPreview}
       settings={settingsRef}
       page
+      handleRef={handleRef}
       className="split-preview-editor milkdown"
     />
   );

@@ -38,14 +38,23 @@ function markInPreview() {
           '[data-active-tab="true"] .split-preview',
         )!;
         const box = preview.getBoundingClientRect();
-        const at = document.caretRangeFromPoint(
-          box.left + box.width / 2,
-          box.top + box.height * 0.4,
-        );
-        if (!at) return resolve(null);
-        const range = document.createRange();
-        range.setStart(at.startContainer, at.startOffset);
-        range.setEnd(at.startContainer, at.startOffset + 1);
+        // A character under the point, from 40% down the pane's middle on:
+        // past a line's end (right of a paragraph's last line) there is
+        // none, so the next line down.
+        let range: Range | null = null;
+        for (let dy = 0; !range && dy < 200; dy += 4) {
+          const x = box.left + box.width / 2;
+          const y = box.top + box.height * 0.4 + dy;
+          const at = document.caretRangeFromPoint(x, y);
+          const length = at?.startContainer.textContent?.length ?? 0;
+          if (!at || at.startOffset >= length) continue;
+          const char = document.createRange();
+          char.setStart(at.startContainer, at.startOffset);
+          char.setEnd(at.startContainer, at.startOffset + 1);
+          const rect = char.getBoundingClientRect();
+          if (rect.top <= y && rect.bottom >= y) range = char;
+        }
+        if (!range) return resolve(null);
         window.__held = range;
         const char = range.getBoundingClientRect();
         resolve({
