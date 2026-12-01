@@ -11,6 +11,7 @@ import { ReplaceStep, type StepMap } from "@milkdown/kit/prose/transform";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { shownText } from "./link-source";
+import { nodesBetween } from "../top-level-blocks";
 import { headingSlug } from "./link-target";
 
 const isHeading = (node: ProseNode) => node.type.name === "heading";
@@ -21,7 +22,7 @@ const isHeading = (node: ProseNode) => node.type.name === "heading";
 const headingId = (node: ProseNode) => headingSlug(shownText(node));
 
 /** Whether a step's ranges reach a heading in the documents before and
- *  after it: a walk of each from its top. */
+ *  after it: each looked at from its first block. */
 function stepTouches(
   map: StepMap,
   before: ProseNode,
@@ -31,7 +32,7 @@ function stepTouches(
   map.forEach((oldStart, oldEnd, newStart, newEnd) => {
     if (found) return;
     const look = (doc: ProseNode, from: number, to: number) =>
-      doc.nodesBetween(from, to, (node) => {
+      nodesBetween(doc, from, to, (node) => {
         if (isHeading(node)) found = true;
         return !found && !node.isTextblock;
       });
@@ -51,12 +52,27 @@ function headingSpans(doc: ProseNode): [number, number][] {
   return spans;
 }
 
+/** Up to this many steps, each is looked at in its own documents; past it,
+ *  finding each one's first block in each of them costs more. */
+const FEW_STEPS = 16;
+
 /** Whether `tr` wrote into a heading, or removed or added one. A plain
  *  replacement is checked against the headings' spans, kept in step,
  *  rather than walking each step's documents from the top: a Replace All
  *  of 35,000 matches spent over half a second on those walks, here and in
  *  the table of contents. */
 export function touchesHeading(tr: Transaction): boolean {
+  // A key or a paste: each step looked at where it wrote. Every heading's
+  // span walked the whole document (into tables and lists) on each
+  // keystroke, here and in the table of contents.
+  if (tr.steps.length <= FEW_STEPS)
+    return tr.steps.some((_step, i) =>
+      stepTouches(
+        tr.mapping.maps[i] as StepMap,
+        tr.docs[i],
+        tr.docs[i + 1] ?? tr.doc,
+      ),
+    );
   let spans: [number, number][] | null = null;
   for (let i = 0; i < tr.steps.length; i++) {
     const step = tr.steps[i];

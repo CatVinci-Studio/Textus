@@ -149,6 +149,17 @@ export function redrawReveal(
   };
 }
 
+/** Past this many changed ranges (a Replace All), the set is drawn anew:
+ *  mapping it looks at each of its blocks for every range, 1.4 s for
+ *  28,000 replacements in Chromium, where drawing it whole takes a tenth. */
+const MANY_RANGES = 1000;
+
+const rangesIn = (tr: Transaction) => {
+  let count = 0;
+  for (const map of tr.mapping.maps) map.forEach(() => count++);
+  return count;
+};
+
 /**
  * The shared state.apply: an edit redraws only the blocks it changed, a
  * caret move only where it flips a recorded range, instead of walking the
@@ -161,7 +172,10 @@ export function applyReveal(
   newState: EditorState,
   reveal: Reveal,
 ): RevealState {
-  if (reveal.config && reveal.config() !== prev.config)
+  if (
+    (reveal.config && reveal.config() !== prev.config) ||
+    rangesIn(tr) > MANY_RANGES
+  )
     return revealAll(newState, reveal);
   if (!tr.docChanged && !revealMoved(oldState, newState)) return prev;
   const { mapped, blocks } = revealChanges(

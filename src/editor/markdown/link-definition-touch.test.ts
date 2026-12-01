@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { Schema, type Node as ProseNode } from "@milkdown/kit/prose/model";
+import {
+  Fragment,
+  Schema,
+  Slice,
+  type Node as ProseNode,
+} from "@milkdown/kit/prose/model";
 import { EditorState, type Transaction } from "@milkdown/kit/prose/state";
 import { touchesDefinition } from "./link-reveal";
+import { ReplaceEachStep } from "../find/replace-each";
 
 const schema = new Schema({
   nodes: {
@@ -70,5 +76,44 @@ describe("touchesDefinition", () => {
     );
     expect(walked(written)).toBe(true);
     expect(touchesDefinition(written)).toBe(true);
+  });
+
+  it("looks up a step of many ranges from each range's block, not the top", () => {
+    const doc = schema.node("doc", null, [
+      ...Array.from({ length: 150 }, () => p("abcdef")),
+      definition(),
+      ...Array.from({ length: 49 }, () => p("abcdef")),
+    ]);
+    const starts: number[] = [];
+    doc.forEach((_node, pos) => starts.push(pos));
+    // One letter in each block from the `first`th on, in one step; the
+    // definition's own only when `into`.
+    const replaceEach = (first: number, into: boolean) =>
+      EditorState.create({ doc }).tr.step(
+        new ReplaceEachStep(
+          starts
+            .slice(first)
+            .filter((pos) => into || pos !== starts[150])
+            .map((pos) => ({
+              from: pos + 2,
+              to: pos + 3,
+              slice: new Slice(Fragment.from(schema.text("x")), 0, 0),
+            })),
+        ),
+      );
+    for (const [first, touches] of [
+      [100, false],
+      [100, true],
+    ] as const) {
+      const tr = replaceEach(first, touches);
+      expect(walked(tr)).toBe(touches);
+      for (const d of [tr.before, tr.doc])
+        d.nodesBetween = () => {
+          throw new Error("walked from the top");
+        };
+      expect(touchesDefinition(tr)).toBe(touches);
+      for (const d of [tr.before, tr.doc])
+        delete (d as Partial<ProseNode>).nodesBetween;
+    }
   });
 });

@@ -22,6 +22,7 @@ import { isImeKeyEvent } from "../keys/ime";
 import { stateWithLiveSelection } from "../live-selection";
 import { labelParts, type LabelPart } from "./link-label";
 import { LINK } from "./link-source";
+import { nodesBetween } from "../top-level-blocks";
 import {
   destRange,
   encodedRuns,
@@ -102,7 +103,7 @@ export function touchesDefinition(tr: Transaction): boolean {
     return false;
   const inRange = (doc: ProseNode, from: number, to: number) => {
     let hit = false;
-    doc.nodesBetween(from, Math.min(to, doc.content.size), (node) => {
+    nodesBetween(doc, from, Math.min(to, doc.content.size), (node) => {
       hit ||= node.isTextblock && node.firstChild?.type.name === DEFINITION;
       return !hit && !node.isTextblock;
     });

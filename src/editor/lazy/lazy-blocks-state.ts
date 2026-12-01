@@ -216,6 +216,20 @@ function flipsBetween(
   return flips.length ? DecorationSet.create(doc, flips) : DecorationSet.empty;
 }
 
+/** The first and the last of `blocks`, by place. */
+function endsOf(blocks: ReadonlyMap<number, ProseNode>) {
+  let first = Infinity;
+  let last = -Infinity;
+  for (const start of blocks.keys()) {
+    first = Math.min(first, start);
+    last = Math.max(last, start);
+  }
+  return new Map([
+    [first, blocks.get(first)!],
+    [last, blocks.get(last)!],
+  ]);
+}
+
 function apply(
   tr: Transaction,
   prev: LazyBlocksState,
@@ -235,21 +249,28 @@ function apply(
   const meta = tr.getMeta(lazyBlocksKey) as LazyBlocksMeta | undefined;
   if (meta) drawn = applyMeta(drawn, meta, tr);
   // What was just written or pasted is drawn, wherever it lands; of a
-  // large change (the file reloaded) only its two ends.
+  // large change (the file reloaded, a Replace All through the whole
+  // document) only its two ends: drawing every block it reached drew the
+  // whole document, seconds and a gigabyte in WebKit.
   if (tr.docChanged) {
-    const blocks = new Map<number, ProseNode>();
+    let blocks = new Map<number, ProseNode>();
+    let size = 0;
     for (const [from, to] of changedRanges(tr)) {
       if (to - from <= LARGE_CHANGE)
         nodesBetween(state.doc, from, Math.max(from, to), (node, pos) => {
+          if (!blocks.has(pos)) size += node.nodeSize;
           blocks.set(pos, node);
           return false;
         });
-      else
+      else {
+        size += to - from;
         for (const end of [from, to]) {
           const block = blockAt(state.doc.resolve(end));
           if (block) blocks.set(block.from, block.node);
         }
+      }
     }
+    if (size > LARGE_CHANGE) blocks = endsOf(blocks);
     drawn = drawBlocks(drawn, state.doc, blocks);
   }
   if (tr.docChanged || tr.selectionSet || meta)
