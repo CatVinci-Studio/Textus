@@ -237,15 +237,16 @@ export function createMathPreviewPlugin(options: { enabled: () => boolean }) {
             return null;
           };
 
+          // The box last shown: boxes are made hidden, and only this shows
+          // one, so it is the one to hide - not a look through the page.
+          let shown: HTMLElement | null = null;
           function updatePreview(view: EditorView) {
             const found = findMathNodeAtSelection(view.state);
             const box = found ? boxOf(view, found.from) : null;
             // Only the formula being edited shows one: a revealed one the
             // caret only touches, or left, shows none.
-            for (const other of view.dom.querySelectorAll<HTMLElement>(
-              `.${PREVIEW}:not([hidden])`,
-            ))
-              if (other !== box) other.hidden = true;
+            if (shown && shown !== box) shown.hidden = true;
+            shown = box;
             if (!found || !box) return;
             const source = found.node.textContent;
             // Nothing to preview until there's source: an empty box would

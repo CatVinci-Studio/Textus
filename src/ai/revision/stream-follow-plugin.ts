@@ -2,6 +2,7 @@ import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { duration, length, motionAllowed } from "../../engine/motion/motion";
+import { pendingEditKey } from "./pending-types";
 
 /** How near the bottom of the page the writing may be and still count as
  *  in view - a wheel's last step short of it. */
@@ -19,15 +20,14 @@ const WRITING = ".pending-insert-typing, .pending-reading";
 const streamFollowKey = new PluginKey("textus-stream-follow");
 
 /** The page follows AI writing while the reader is with it. */
-export const streamFollowPlugin = $prose(
-  () =>
-    new Plugin({
-      key: streamFollowKey,
-      view(view) {
-        return new StreamFollow(view);
-      },
-    }),
-);
+export const streamFollow = () =>
+  new Plugin({
+    key: streamFollowKey,
+    view(view) {
+      return new StreamFollow(view);
+    },
+  });
+export const streamFollowPlugin = $prose(streamFollow);
 
 class StreamFollow {
   private live = false;
@@ -56,9 +56,12 @@ class StreamFollow {
   }
 
   /** A transaction may have started the writing; the frames after it,
-   *  which write without one, carry it on. */
+   *  which write without one, carry it on. There is none without a
+   *  proposal: no look through the page then, on every keystroke. */
   update() {
-    if (this.live || this.view.dom.querySelector(WRITING) === null) return;
+    if (this.live || !pendingEditKey.getState(this.view.state)?.previews.length)
+      return;
+    if (this.view.dom.querySelector(WRITING) === null) return;
     this.live = true;
     this.start();
     this.tick();

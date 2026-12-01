@@ -144,6 +144,20 @@ describe("touchesHeading", () => {
     }
   });
 
+  it("looks at a keystroke where it was typed, not at every heading", () => {
+    for (const [at, touches] of [
+      [9, false],
+      [3, true],
+    ] as const) {
+      const tr = state.tr.insertText("x", at);
+      tr.before.descendants = () => {
+        throw new Error("walked every heading");
+      };
+      expect(touchesHeading(tr)).toBe(touches);
+      delete (tr.before as Partial<ProseNode>).descendants;
+    }
+  });
+
   it("is true for a paragraph turned into a heading", () => {
     const tr = state.tr.setBlockType(8, 8, schema.nodes.heading);
     expect(touchesHeading(tr)).toBe(true);
