@@ -9,6 +9,7 @@ import {
   harvestPage,
   matchEntries,
 } from "../settings-search";
+import { standIn } from "../../utils/stand-in";
 
 // A desktop with everything: the page shows each group it can have.
 vi.mock("../../platform/capabilities", async (importOriginal) => ({
@@ -40,7 +41,7 @@ afterEach(cleanup);
 function draw(settings: Record<string, unknown> = {}) {
   render(
     <GeneralPage
-      {...({
+      {...standIn<SettingsPageProps>({
         t: en,
         settings: {
           language: "en",
@@ -50,7 +51,7 @@ function draw(settings: Record<string, unknown> = {}) {
           ...settings,
         },
         setSettings: () => {},
-      } as unknown as SettingsPageProps)}
+      })}
     />,
   );
 }

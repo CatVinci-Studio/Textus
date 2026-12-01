@@ -91,6 +91,7 @@ vi.mock("../../storage/project-settings", () => ({
 import { fileHandlers, openDocument } from "./broker-files";
 import { fileBadge } from "../contributions/file-badges";
 import type { PluginScope } from "./broker-scope";
+import { standIn } from "../../utils/stand-in";
 
 describe("a plugin reaching an open document", () => {
   open.add("/notes/a.md");
@@ -143,11 +144,11 @@ it("creates a file under a free name when asked, as given", async () => {
 });
 
 it("refuses a list as front matter, which would write 0: and 1: keys", async () => {
-  const scope = {
+  const scope = standIn<PluginScope>({
     id: "p",
     root: () => "/notes",
     allows: () => true,
-  } as unknown as PluginScope;
+  });
   await expect(
     fileHandlers(scope)["files.frontmatterSet"]({
       path: "a.md",

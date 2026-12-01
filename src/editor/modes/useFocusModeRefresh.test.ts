@@ -3,6 +3,7 @@ import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { EditorRunner } from "../useEditorRunner";
 import { useFocusModeRefresh } from "./useFocusModeRefresh";
+import { standIn } from "../../utils/stand-in";
 
 afterEach(() => {
   cleanup();
@@ -13,8 +14,9 @@ afterEach(() => {
 function counted() {
   const dispatch = vi.fn();
   const view = { dispatch, state: { tr: { setMeta: () => ({}) } } };
-  const run = ((fn: (ctx: unknown) => unknown) =>
-    fn({ get: () => view })) as unknown as EditorRunner;
+  const run = standIn<EditorRunner>((fn: (ctx: unknown) => unknown) =>
+    fn({ get: () => view }),
+  );
   return { run, dispatch };
 }
 

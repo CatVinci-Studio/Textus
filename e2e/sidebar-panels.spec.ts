@@ -110,16 +110,14 @@ for (const menuBarShown of [false, true])
     await expect(sidebar).not.toHaveClass(/sidebar-collapsed/);
     const parts = [".island-row", ".tab-bar", ".tab-pill"];
     await page.evaluate((parts) => {
-      (window as unknown as { __drawn: Element[] }).__drawn = parts.map(
-        (part) => document.querySelector(part)!,
-      );
+      window.__drawn = parts.map((part) => document.querySelector(part)!);
     }, parts);
     await page.setViewportSize({ width: 480, height: 760 });
     await expect(sidebar).toHaveClass(/sidebar-collapsed/);
     await settled(page);
     const kept = await page.evaluate(
       (parts) =>
-        (window as unknown as { __drawn: Element[] }).__drawn.map(
+        window.__drawn!.map(
           (el, i) => el.isConnected && document.querySelector(parts[i]!) === el,
         ),
       parts,
@@ -216,7 +214,7 @@ test("the folder's tools coming on hover move none of the tree's rows", async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/proj/a.md": "# A\n", "/proj/b.md": "# B\n" };
     w.__devPickFolder = "/proj";
   });
@@ -235,7 +233,7 @@ test("following the document, Open This Folder stays in sight; the other tools w
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/w/a.md": "# A\n", "/w/b.md": "# B\n" };
   });
   await openApp(page, { settings: { language: "en" } });
@@ -265,7 +263,7 @@ test("scrolled into, the folder's name and the folders' rows stay at the top unt
       fs[`/proj/notes/n${i}.md`] = "# N\n";
       fs[`/proj/r${i}.md`] = "# R\n";
     }
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = fs;
     w.__devPickFolder = "/proj";
   });
@@ -317,7 +315,7 @@ test("scrolled into, the folder's name and the folders' rows stay at the top unt
 
 test("a file closed at once opens again at once", async ({ page }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/proj/a.md": "# A\n", "/proj/b.md": "# B\n" };
     w.__devPickFolder = "/proj";
   });
@@ -340,7 +338,7 @@ test("a picture's path completes from the folder as it is typed; a file's menu i
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/proj/a.md": "# A\n",
       "/proj/b.md": "# B\n",
@@ -397,7 +395,7 @@ test("a file dragged onto a folder moves into it; with Esc it stays; picked file
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/proj/a.md": "# A\n",
       "/proj/b.md": "# B\n",
@@ -420,12 +418,7 @@ test("a file dragged onto a folder moves into it; with Esc it stays; picked file
     if (escape) await page.keyboard.press("Escape");
     await page.mouse.up();
   };
-  const files = () =>
-    page.evaluate(() =>
-      Object.keys(
-        (window as unknown as { __devFs: Record<string, string> }).__devFs,
-      ),
-    );
+  const files = () => page.evaluate(() => Object.keys(window.__devFs!));
   await drag(true);
   await expect.poll(files).toContain("/proj/a.md");
   await drag(false);
@@ -572,7 +565,7 @@ test("another folder takes the open one's place: its documents close, and come b
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/one/a.md": "# A\n", "/two/b.md": "# B\n" };
     w.__devPickFolder = "/one";
   });
@@ -602,7 +595,7 @@ test("a sidebar tab's own key shows it, and again puts the sidebar away; Search 
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/one/a.md": "# A\n" };
     w.__devPickFolder = "/one";
   });
@@ -648,7 +641,7 @@ test("a search hit clicked lands on its words: marked as Find marks them, a thir
   );
   await page.addInitScript(
     (text) => {
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devFs = { "/one/long.md": text, "/one/b.md": "# B\n" };
       w.__devPickFolder = "/one";
     },
@@ -698,7 +691,7 @@ test("a panel switched to slides in 12px from its side of the rail, once; the si
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/one/a.md": "# A\n" };
     w.__devPickFolder = "/one";
   });
@@ -713,17 +706,16 @@ test("a panel switched to slides in 12px from its side of the rail, once; the si
   await expect(page.locator(".tree-row", { hasText: "a.md" })).toBeVisible();
   // What the sidebar's body is animated with, from now on.
   await page.evaluate(() => {
-    const w = window as unknown as { slides: string[] };
-    w.slides = [];
+    const w = window;
+    w.__slides = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (this: Element, ...args) {
       if (this.classList.contains("sidebar-body"))
-        w.slides.push(JSON.stringify(args[0]));
+        w.__slides!.push(JSON.stringify(args[0]));
       return animate.apply(this, args);
     };
   });
-  const slides = () =>
-    page.evaluate(() => (window as unknown as { slides: string[] }).slides);
+  const slides = () => page.evaluate(() => window.__slides);
   const mod = MAC ? "Meta" : "Control";
   // Files → Search: later on the rail, so in from the end, once.
   await page.locator('[data-rail-id="search"]').click();
@@ -753,7 +745,7 @@ test("a divider between two documents moves both live, keeps the share on releas
 }) => {
   await page.setViewportSize({ width: 1200, height: 760 });
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/w/a.md": "# A\n", "/w/b.md": "# B\n" };
     // Records the session the window writes (the sizes are what is kept).
     w.__devInvokeResults = { update_window_session: null };
@@ -770,8 +762,7 @@ test("a divider between two documents moves both live, keeps the share on releas
     );
   const saved = () =>
     page.evaluate(() => {
-      const calls = ((window as unknown as { __devInvokeCalls?: unknown[] })
-        .__devInvokeCalls ?? []) as {
+      const calls = (window.__devInvokeCalls ?? []) as {
         cmd: string;
         session: { layout: { tree: { sizes?: number[] } } | null };
       }[];
@@ -856,7 +847,7 @@ test("a file that takes the preview tab starts with its own history, not the las
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/one/a.md": "# Alpha\n", "/one/b.md": "# Beta\n" };
     w.__devPickFolder = "/one";
   });
@@ -900,7 +891,7 @@ test("Collapse All holds as a folder opens again, things made in the folders bel
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/proj/a.md": "# A\n", "/proj/notes/deep/d.md": "# D\n" };
     w.__devPickFolder = "/proj";
   });
@@ -927,7 +918,7 @@ test("New makes things in the folder last clicked, folders on the way too; Colla
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/proj/a.md": "# A\n",
       "/proj/notes/n.md": "# N\n",
@@ -939,12 +930,7 @@ test("New makes things in the folder last clicked, folders on the way too; Colla
   await emit(page, "menu-open-folder");
   const row = (name: string) =>
     page.locator(".tree-row", { hasText: new RegExp(`^${name}$`) });
-  const files = () =>
-    page.evaluate(() =>
-      Object.keys(
-        (window as unknown as { __devFs: Record<string, string> }).__devFs,
-      ),
-    );
+  const files = () => page.evaluate(() => Object.keys(window.__devFs!));
   const make = async (tool: string, name: string) => {
     // The folder's tools show while the pointer is over it.
     await page.locator(".tree-toolbar").hover();
@@ -987,8 +973,7 @@ test("New makes things in the folder last clicked, folders on the way too; Colla
 
   // The folder last clicked gone (moved elsewhere): New goes to the top.
   await page.evaluate(() => {
-    const fs = (window as unknown as { __devFs: Record<string, string> })
-      .__devFs;
+    const fs = window.__devFs!;
     for (const f of Object.keys(fs))
       if (f.startsWith("/proj/notes/deep/")) delete fs[f];
   });
@@ -1013,7 +998,7 @@ test("a folder folding above, the folders' rows below glide up whole, none drawn
       fs[`/proj/A/${name}/x.md`] = "# X\n";
     for (const name of ["b1", "b2", "b3", "b4", "b5"])
       fs[`/proj/B/${name}/x.md`] = "# X\n";
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = fs;
     w.__devPickFolder = "/proj";
   });
@@ -1029,7 +1014,7 @@ test("a folder folding above, the folders' rows below glide up whole, none drawn
   // Watched frame by frame as A folds: the name in each of B's rows is
   // what the window shows at its middle, not the next row's box.
   await page.evaluate(() => {
-    const w = window as unknown as { __covered: string[] };
+    const w = window;
     w.__covered = [];
     const end = performance.now() + 600;
     const look = () => {
@@ -1042,7 +1027,7 @@ test("a folder folding above, the folders' rows below glide up whole, none drawn
           box.top + box.height * 0.75,
         );
         if (hit && !label.closest(".tree-row")!.contains(hit))
-          w.__covered.push(label.textContent ?? "");
+          w.__covered!.push(label.textContent ?? "");
       }
       if (performance.now() < end) requestAnimationFrame(look);
     };
@@ -1051,9 +1036,7 @@ test("a folder folding above, the folders' rows below glide up whole, none drawn
   await row("A").click();
   // Real time: the watch above runs 600 ms, through the whole glide.
   await page.waitForTimeout(700);
-  const covered = await page.evaluate(
-    () => (window as unknown as { __covered: string[] }).__covered,
-  );
+  const covered = await page.evaluate(() => window.__covered);
   expect(covered).toEqual([]);
 });
 
@@ -1066,7 +1049,7 @@ test("a folder folded from where it stays at the top fades its rows out in the l
       fs[`/proj/notes/n${i}.md`] = "# N\n";
       fs[`/proj/r${i}.md`] = "# R\n";
     }
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = fs;
     w.__devPickFolder = "/proj";
   });
@@ -1083,7 +1066,7 @@ test("a folder folded from where it stays at the top fades its rows out in the l
   // Each copy as it is put in: whether it lies wholly above the list's
   // box, and whether that box's clip holds it.
   await page.evaluate(() => {
-    const w = window as unknown as { __copies: string[] };
+    const w = window;
     w.__copies = [];
     const box = document.querySelector(".sidebar-body")!;
     new MutationObserver((changes) => {
@@ -1094,9 +1077,9 @@ test("a folder folded from where it stays at the top fades its rows out in the l
           if (!node.classList.contains("motion-ghost")) continue;
           const name = node.textContent ?? "";
           if (node.getBoundingClientRect().bottom <= top + 0.5)
-            w.__copies.push(`${name}: above the list`);
+            w.__copies!.push(`${name}: above the list`);
           if (!box.contains(node.offsetParent))
-            w.__copies.push(`${name}: not clipped by the list`);
+            w.__copies!.push(`${name}: not clipped by the list`);
         }
     }).observe(document.querySelector(".file-tree")!, {
       childList: true,
@@ -1106,8 +1089,6 @@ test("a folder folded from where it stays at the top fades its rows out in the l
   // The folder's row, stuck at the top over its own rows.
   await row("notes").click();
   await expect(row("n10.md")).toHaveCount(0);
-  const copies = await page.evaluate(
-    () => (window as unknown as { __copies: string[] }).__copies,
-  );
+  const copies = await page.evaluate(() => window.__copies);
   expect(copies).toEqual([]);
 });

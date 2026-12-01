@@ -1,4 +1,5 @@
 import { createSubscribers } from "../utils/store";
+import { FLUSH_TIMEOUT_MS } from "../utils/timing";
 
 /** Storage writes Rust hasn't answered yet. A Tauri window closes without
  *  `pagehide`, so every close the frontend handles awaits
@@ -6,10 +7,6 @@ import { createSubscribers } from "../utils/store";
 
 const inFlight = new Set<Promise<unknown>>();
 const flushers = new Set<() => void>();
-
-/** How long a closing window waits at most: a wedged IPC must never keep a
- *  window from closing. */
-const FLUSH_TIMEOUT_MS = 2000;
 
 const failed = createSubscribers<[unknown]>();
 

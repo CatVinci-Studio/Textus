@@ -1,15 +1,16 @@
 import { expect, it } from "vitest";
 import { historyHandlers, stopPluginHistory } from "./broker-history";
 import type { PluginScope } from "./broker-scope";
+import { standIn } from "../../utils/stand-in";
 
 const scope = (
   id: string,
   answer: (method: string, params: unknown) => unknown,
 ) =>
-  ({
+  standIn<PluginScope>({
     id,
     request: async (m: string, p: unknown) => answer(m, p),
-  }) as unknown as PluginScope;
+  });
 
 it("lists a plugin's history source and reads it for another, newest first", async () => {
   const git = historyHandlers(

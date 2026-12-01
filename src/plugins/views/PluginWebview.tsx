@@ -39,6 +39,7 @@ import {
   webviewHtml,
   type WebviewRecord,
 } from "./webviews";
+import { CLIPBOARD_PICK_MS } from "../../utils/timing";
 
 /** A webview's whole page, in the window's theme, and its frame's title. */
 export function webviewPage(
@@ -64,9 +65,6 @@ export function webviewPage(
 /** The tallest a code block's frame grows: at most 70% of the window, so a
  *  long table or board scrolls inside and the note around it stays in
  *  view. */
-/** How long a Cut, Copy or Paste picked in the window's menu lets the page
- *  reach the clipboard (ms). */
-const PICK_MS = 2000;
 /** How long a page asked for too early waits to be asked again (ms). */
 /** The text items a page may put in its menu (api.textItems), its own
  *  prefix before them ("text:cut"). */
@@ -170,7 +168,7 @@ export function PluginWebview({
           const action = String(value ?? "").replace(/^.*:/, "");
           picked =
             clip || CLIPBOARD_ITEMS.includes(action)
-              ? { action, until: Date.now() + PICK_MS }
+              ? { action, until: Date.now() + CLIPBOARD_PICK_MS }
               : null;
           setMenu(null);
           resolve(value);

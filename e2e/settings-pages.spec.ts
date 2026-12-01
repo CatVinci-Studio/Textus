@@ -428,8 +428,9 @@ test("custom endpoints are added, each with its name and model, and removed", as
 }) => {
   await openApp(page, { settings: { textusAi: true } });
   await page.evaluate(() => {
-    (window as unknown as { __devInvokeResults: unknown }).__devInvokeResults =
-      { fetch_custom_models: ["gpt-6.1-sol", "gpt-6.1-luna"] };
+    window.__devInvokeResults = {
+      fetch_custom_models: ["gpt-6.1-sol", "gpt-6.1-luna"],
+    };
     window.dispatchEvent(
       new CustomEvent("textus:open-settings-page", {
         detail: { page: "providers" },
@@ -438,17 +439,7 @@ test("custom endpoints are added, each with its name and model, and removed", as
   });
   const list = page.locator(".providers-list");
   const panel = page.locator(".providers-detail");
-  const saved = () =>
-    page.evaluate(
-      () =>
-        (
-          window as unknown as {
-            __devStorage: {
-              customEndpoints: { id: string; name: string; model: string }[];
-            };
-          }
-        ).__devStorage.customEndpoints,
-    );
+  const saved = () => page.evaluate(() => window.__devStorage!.customEndpoints);
   await list.getByRole("button", { name: "添加自定义接口" }).click();
   await panel.getByRole("textbox", { name: "名称" }).fill("中转 A");
   await panel
@@ -788,9 +779,7 @@ test("one newline in a paragraph breaks the line once the setting says so, its t
   await open(page);
   // From a file: a paste would make two paragraphs of the two lines.
   await page.evaluate(() => {
-    const w = window as unknown as Record<string, unknown> & {
-      __devEmitTauriEvent: (name: string, payload: unknown) => void;
-    };
+    const w = window;
     w.__devFiles = { "/notes/lines.md": "one\ntwo" };
     w.__devEmitTauriEvent("tauri://drag-drop", {
       paths: ["/notes/lines.md"],

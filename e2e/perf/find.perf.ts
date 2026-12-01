@@ -73,7 +73,7 @@ const summary = (r: { latencies: number[]; frames: number[] }) => ({
  *  redo's key, timed from that event to the frame that shows it done: no
  *  matches highlighted (Replace All, redo) or some back (undo). */
 function arm(name: "replaceAll" | "undo" | "redo") {
-  const w = window as unknown as { __done: Promise<number> };
+  const w = window;
   // The highlights drawn, not the bar's count, which edits leave as it was.
   const label = () =>
     `${document.querySelectorAll('[data-active-tab="true"] .find-match').length} highlights`;
@@ -146,9 +146,7 @@ test(`find: ${DOC} "${QUERY}"`, async ({ page }) => {
   // The bar opened from the menu, to it being on screen.
   const open = await timed(page, async () => {
     await page.evaluate(() => {
-      const w = window as unknown as {
-        __devEmitTauriEvent: (n: string) => void;
-      };
+      const w = window;
       w.__devEmitTauriEvent("menu-find-replace");
     });
     await expect(bar(page)).toBeVisible();
@@ -241,18 +239,12 @@ test(`find: ${DOC} "${QUERY}"`, async ({ page }) => {
                 .click();
             else {
               // In the document, where the change was made.
-              await page.evaluate(() =>
-                (
-                  window as unknown as { __pmView: { focus: () => void } }
-                ).__pmView.focus(),
-              );
+              await page.evaluate(() => window.__pmView!.focus());
               await page.keyboard.press(
                 name === "undo" ? "ControlOrMeta+z" : "ControlOrMeta+Shift+z",
               );
             }
-            return page.evaluate(
-              () => (window as unknown as { __done: Promise<number> }).__done,
-            );
+            return page.evaluate(() => window.__done);
           };
           try {
             ms = await Promise.race([crashed, processGone(watch), act()]);

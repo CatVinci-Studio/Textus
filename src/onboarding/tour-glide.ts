@@ -3,6 +3,7 @@ import { easingFn } from "../engine/frame/easing";
 import { tween } from "../engine/motion/tween";
 import { duration, motionAllowed } from "../engine/motion/motion";
 import type { Box } from "./tour-place";
+import { TOUR_RECHECK_MS } from "../utils/timing";
 
 /** What the tour draws: the lit hole (none: the window dimmed whole), what
  *  it opened left undimmed beside it, unringed, and the card's corner, with
@@ -38,10 +39,6 @@ function mixFrame(a: TourFrame, b: TourFrame, k: number): TourFrame {
   };
 }
 
-/** How often the lit part is looked up again; cheap enough to keep the
- *  tour from watching the whole page for changes. */
-const RECHECK_MS = 250;
-
 /** The rectangle of the first element matching `selector` that shows,
  *  followed as the window changes; null with none. */
 export function useTargetBox(selector: string | null): Box | null {
@@ -73,7 +70,7 @@ export function useTargetBox(selector: string | null): Box | null {
       if (!frame) frame = requestAnimationFrame(measure);
     };
     schedule();
-    const timer = window.setInterval(schedule, RECHECK_MS);
+    const timer = window.setInterval(schedule, TOUR_RECHECK_MS);
     const events = ["resize", "scroll", "transitionend"];
     for (const name of events) window.addEventListener(name, schedule, true);
     return () => {

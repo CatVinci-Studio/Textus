@@ -44,7 +44,8 @@ export function readBoot(): Boot | null {
           detachedTab:
             isRecord(raw.detachedTab) &&
             typeof raw.detachedTab.content === "string"
-              ? (raw.detachedTab as unknown as DetachedTabDoc)
+              ? // cast: the field read (content) is checked just above.
+                (raw.detachedTab as unknown as DetachedTabDoc)
               : null,
         }
       : null;

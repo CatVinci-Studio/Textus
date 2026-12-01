@@ -23,17 +23,14 @@ test("blocks let go keep the room they took", async () => {
       const pm = document.querySelector<HTMLElement>(
         '[data-active-tab="true"] .ProseMirror',
       )!;
-      const w = window as unknown as {
-        __boxes: Map<Element, [number, number]>;
-        __moved: number[];
-      };
+      const w = window;
       w.__boxes = new Map();
       w.__moved = [];
       const look = () => {
-        w.__boxes.clear();
+        w.__boxes!.clear();
         for (const el of Array.from(pm.children)) {
           const box = el.getBoundingClientRect();
-          w.__boxes.set(el, [box.top, box.bottom]);
+          w.__boxes!.set(el, [box.top, box.bottom]);
         }
         requestAnimationFrame(look);
       };
@@ -44,17 +41,17 @@ test("blocks let go keep the room they took", async () => {
         let last: Element | null = null;
         let between = false;
         for (const el of Array.from(pm.children)) {
-          const was = w.__boxes.get(el);
+          const was = w.__boxes!.get(el);
           if (!was) {
             between ||= el.classList.contains("lazy-block");
             continue;
           }
           if (last && between && el.getBoundingClientRect().height) {
-            const then = was[0] - w.__boxes.get(last)![1];
+            const then = was[0] - w.__boxes!.get(last)![1];
             const now =
               el.getBoundingClientRect().top -
               last.getBoundingClientRect().bottom;
-            w.__moved.push(Math.round((now - then) * 10) / 10);
+            w.__moved!.push(Math.round((now - then) * 10) / 10);
           }
           if (el.getBoundingClientRect().height) last = el;
           between = false;
@@ -73,9 +70,7 @@ test("blocks let go keep the room they took", async () => {
       await pause(400);
       await settled(host);
     }
-    const moved = await host.evaluate(
-      () => (window as unknown as { __moved: number[] }).__moved,
-    );
+    const moved = await host.evaluate(() => window.__moved);
     const worst = Math.max(0, ...moved.map(Math.abs));
     record("lazy release", { released: moved.length, worst });
     expect(moved.length).toBeGreaterThan(0);

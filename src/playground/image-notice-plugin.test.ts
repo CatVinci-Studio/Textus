@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pastesImage } from "./image-notice-plugin";
+import { standIn } from "../utils/stand-in";
 
 function clipboard(
   items: { kind: string; type: string }[],
@@ -7,7 +8,7 @@ function clipboard(
 ) {
   return {
     items,
-    files: [] as unknown as FileList,
+    files: standIn<FileList>([]),
     getData: (format: string) => data[format] ?? "",
   };
 }

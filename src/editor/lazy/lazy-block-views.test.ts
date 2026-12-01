@@ -18,6 +18,7 @@ import {
 } from "./lazy-blocks-drawer";
 import { lazyBlockNodeViews, rememberHeight } from "./lazy-block-views";
 import { createLazyBlocksPlugin, lazyBlocksKey } from "./lazy-blocks-state";
+import { standIn } from "../../utils/stand-in";
 
 const schema = new Schema({
   nodes: {
@@ -344,7 +345,7 @@ describe("the room blocks let go together take", () => {
       p.style.margin = "10px 0";
       const rect = { top, bottom: top + 20, height: 20 } as DOMRect;
       p.getBoundingClientRect = () => rect;
-      p.getClientRects = () => [rect] as unknown as DOMRectList;
+      p.getClientRects = () => standIn<DOMRectList>([rect]);
       root.append(p);
       return p;
     });

@@ -44,6 +44,7 @@ export function manifestAsRead(
       ? {}
       : { main: typeof main === "string" ? [main] : main }),
     contributes: contributesAsRead(contributes),
+    // cast: the fields this reads are normalised; the rest pass as written.
   } as unknown as PluginManifest;
 }
 
@@ -119,5 +120,6 @@ function contributesAsRead(c: Entry): Contributes {
       ...t,
       path: String(t.path).replace(/^\.\//, ""),
     })),
+    // cast: the fields this reads are normalised; the rest pass as written.
   } as unknown as Contributes;
 }

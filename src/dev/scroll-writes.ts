@@ -1,5 +1,5 @@
-// Development and test builds only (its shapes are repeated in
-// e2e/scroll-writes.ts): counts every write to a scroller's
+// Development and test builds only (its shapes are in dev-window.d.ts, which
+// e2e reads too): counts every write to a scroller's
 // position, per animation frame, per scroller, and who made it. A whole-page
 // change (a zoom, a width change, a picture loading) should move each
 // scroller once per frame; two writers answering the same change show up
@@ -7,27 +7,7 @@
 // (e2e/scroll-writes.ts in the e2e flows, the WebKit runner the same way).
 // Nothing is installed in a production build, so it costs nothing there.
 
-/** One scroller's writes in one frame. */
-export interface FrameWrites {
-  frame: number;
-  scroller: string;
-  count: number;
-  /** Who wrote, in order: the first stack frame outside this file. */
-  writers: string[];
-}
-
-export interface ScrollWriteReport {
-  frames: FrameWrites[];
-  /** The most writes any one scroller took in one frame. */
-  maxPerFrame: number;
-  /** Writes by writer over the whole recording. */
-  byWriter: Record<string, number>;
-}
-
-export interface ScrollWrites {
-  start(): void;
-  stop(): ScrollWriteReport;
-}
+import type { FrameWrites, ScrollWriteReport } from "./dev-window";
 
 /** A scroller's name in a report: its tab, its classes. */
 function scrollerName(el: Element): string {
@@ -98,7 +78,7 @@ export function scrollWriteLog(now: () => number) {
 /** Wraps the setters and methods that move a scroller, on every element. */
 export function installScrollWriteCounter(): void {
   if (!import.meta.env.DEV) return;
-  const w = window as unknown as { __scrollWrites?: ScrollWrites };
+  const w = window;
   if (w.__scrollWrites) return;
   let frame = 0;
   const tick = () => {

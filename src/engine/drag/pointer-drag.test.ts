@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import { holdStill, holdToDrag } from "./hold-drag";
 import { trackDrag } from "./pointer-drag";
 import { passedCount, shiftAt } from "./row";
+import { standIn } from "../../utils/stand-in";
 
 // Four items 36 wide, 4 apart: centres 20, 60, 100, 140.
 const centersWithout = (i: number) =>
@@ -166,10 +167,12 @@ it("lets a second finger landing during a hold take the touch back", () => {
         pointerType: "touch",
       }),
     );
-  const down = Object.assign(new MouseEvent("pointerdown", { buttons: 1 }), {
-    pointerId: 1,
-    pointerType: "touch",
-  }) as unknown as PointerEvent;
+  const down = standIn<PointerEvent>(
+    Object.assign(new MouseEvent("pointerdown", { buttons: 1 }), {
+      pointerId: 1,
+      pointerType: "touch",
+    }),
+  );
   holdToDrag(down, { lift, move() {}, end() {} });
   finger("pointerdown", 2);
   vi.advanceTimersByTime(600);
@@ -186,10 +189,12 @@ it("lets a second finger landing during a hold take the touch back", () => {
 it("reads a finger let go before the hold as a tap, and a rest at its own length", () => {
   vi.useFakeTimers();
   const touch = (type: string, x = 0) =>
-    Object.assign(new MouseEvent(type, { clientX: x, buttons: 1 }), {
-      pointerId: 1,
-      pointerType: "touch",
-    }) as unknown as PointerEvent;
+    standIn<PointerEvent>(
+      Object.assign(new MouseEvent(type, { clientX: x, buttons: 1 }), {
+        pointerId: 1,
+        pointerType: "touch",
+      }),
+    );
   const held = vi.fn();
   const tapped = vi.fn();
   holdStill(touch("pointerdown"), { held, tapped }, 450);

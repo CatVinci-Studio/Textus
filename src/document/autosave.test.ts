@@ -1,13 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  AUTOSAVE_IDLE_MS,
-  UNTITLED_IDLE_MS,
-  autosaveWants,
-  useAutosave,
-  type SaveOutcome,
-} from "./autosave";
+import { autosaveWants, useAutosave, type SaveOutcome } from "./autosave";
+import { UNTITLED_IDLE_MS } from "../utils/timing";
+import { AUTOSAVE_IDLE_MS } from "../utils/timing";
 import type { DocTab } from "./doc-tabs";
 
 const focus = vi.hoisted(() => ({

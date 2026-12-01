@@ -52,9 +52,7 @@ async function propose(page: Page, path?: string) {
   if (path)
     await page.evaluate(
       ({ path, text }) => {
-        const w = window as unknown as Record<string, unknown> & {
-          __devEmitTauriEvent: (name: string, payload: unknown) => void;
-        };
+        const w = window;
         w.__devFiles = { [path]: text };
         w.__devEmitTauriEvent("tauri://drag-drop", {
           paths: [path],
@@ -199,13 +197,7 @@ test("Reject leaves the text as it was; an accepted rewrite is what the file get
   await expect(page.locator(`${editor} p`)).toHaveText(REWRITE);
   await emit(page, "menu-save-file");
   await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as unknown as { __devFiles: Record<string, string> })
-            .__devFiles["/notes/note.md"],
-      ),
-    )
+    .poll(() => page.evaluate(() => window.__devFiles!["/notes/note.md"]))
     .toBe(`# 笔记\n\n${REWRITE}\n`);
 });
 
@@ -231,10 +223,7 @@ test("a rewrite whose settled call names less than its draft did lands without a
   // Settled, the call names only the first paragraph, while the draft's
   // rewrite of them all is still typing in: laid out anew, not crashed.
   await page.evaluate((anchor) => {
-    const w = window as unknown as {
-      __devSettle: (blocks: unknown, name: string, json: string) => string;
-      __devNameCall: (blocks: unknown, args: object) => object;
-    };
+    const w = window;
     const settle = w.__devSettle;
     w.__devSettle = (blocks, name, json) => {
       const { text } = JSON.parse(settle(blocks, name, json));

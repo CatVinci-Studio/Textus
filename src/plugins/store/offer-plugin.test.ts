@@ -4,8 +4,9 @@ import type { Strings } from "../../i18n/strings";
 import type { PluginStatus } from "./lifecycle";
 import { pluginOffer, type OfferCaller, type OfferDeps } from "./offer-plugin";
 import type { CardResult } from "./plugin-card";
+import { standIn } from "../../utils/stand-in";
 
-const t = en as unknown as Strings;
+const t = standIn<Strings>(en);
 const IMPORTER: OfferCaller = { id: "notion-import", name: "Notion Import" };
 
 function setup({

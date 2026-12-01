@@ -1,17 +1,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
+import type { Selection } from "prosemirror-state";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { openApp } from "../helpers";
 import { mixedDoc, plainDoc, type LargeDoc } from "./large-docs";
-import {
-  caretToMiddle,
-  installProbes,
-  openDoc,
-  pct,
-  r1,
-  type BenchWindow,
-} from "./probes";
+import { caretToMiddle, installProbes, openDoc, pct, r1 } from "./probes";
 
 // The large-document benchmark: measures opening, memory, typing, scrolling
 // (steady and a fling: frames, the longest, those painted with something
@@ -65,7 +59,7 @@ async function memory(page: Page, browserName: string) {
 async function typeInMiddle(page: Page, doc: LargeDoc) {
   await caretToMiddle(page);
   await page.evaluate(() => {
-    const b = (window as unknown as BenchWindow).__bench;
+    const b = window.__bench;
     b.instrument();
     b.latencies.length = 0;
     b.perDispatch.length = 0;
@@ -77,16 +71,14 @@ async function typeInMiddle(page: Page, doc: LargeDoc) {
     : "大文档里打字应该和小文档一样流畅";
   for (let i = 0; i < CHARS; i++) {
     await page.keyboard.type(text[i % text.length]);
-    await page.evaluate(() =>
-      (window as unknown as BenchWindow).__bench.settled(),
-    );
+    await page.evaluate(() => window.__bench.settled());
     // About a fast typist's pace: the editor's own timers (debounced
     // reports, previews) get to run between keys, as they would.
     await page.waitForTimeout(60);
   }
   await page.waitForTimeout(1500);
   return page.evaluate((start) => {
-    const b = (window as unknown as BenchWindow).__bench;
+    const b = window.__bench;
     const tasks = b.longTasks.filter((t) => t.start >= start);
     return {
       latencies: [...b.latencies],
@@ -102,18 +94,14 @@ async function typeInMiddle(page: Page, doc: LargeDoc) {
  *  in place of the old one (unlike a character typed into a line). */
 async function pressEnter(page: Page, count: number) {
   await page.evaluate(() => {
-    (window as unknown as BenchWindow).__bench.latencies.length = 0;
+    window.__bench.latencies.length = 0;
   });
   for (let i = 0; i < count; i++) {
     await page.keyboard.press("Enter");
-    await page.evaluate(() =>
-      (window as unknown as BenchWindow).__bench.settled(),
-    );
+    await page.evaluate(() => window.__bench.settled());
     await page.waitForTimeout(100);
   }
-  return page.evaluate(() => [
-    ...(window as unknown as BenchWindow).__bench.latencies,
-  ]);
+  return page.evaluate(() => [...window.__bench.latencies]);
 }
 
 /** Chinese committed through an input method: a composition, then its
@@ -121,7 +109,7 @@ async function pressEnter(page: Page, count: number) {
 async function typeWithIme(page: Page, count: number) {
   const cdp = await page.context().newCDPSession(page);
   await page.evaluate(() => {
-    const b = (window as unknown as BenchWindow).__bench;
+    const b = window.__bench;
     b.latencies.length = 0;
   });
   for (let i = 0; i < count; i++) {
@@ -131,15 +119,11 @@ async function typeWithIme(page: Page, count: number) {
       selectionEnd: 5,
     });
     await cdp.send("Input.insertText", { text: "中" });
-    await page.evaluate(() =>
-      (window as unknown as BenchWindow).__bench.settled(),
-    );
+    await page.evaluate(() => window.__bench.settled());
     await page.waitForTimeout(60);
   }
   await cdp.detach();
-  return page.evaluate(() => [
-    ...(window as unknown as BenchWindow).__bench.latencies,
-  ]);
+  return page.evaluate(() => [...window.__bench.latencies]);
 }
 
 /** Scrolls from the top to the end, `screens` a frame: each frame's
@@ -196,15 +180,7 @@ async function jumpToEnd(page: Page) {
       forEach: (f: (node: PMNode, pos: number) => void) => void;
       resolve: (pos: number) => unknown;
     };
-    const view = (window as unknown as Record<string, unknown>).__pmView as {
-      state: {
-        doc: PMNode;
-        tr: { setSelection: (s: unknown) => { scrollIntoView: () => unknown } };
-        selection: { constructor: { near: (p: unknown) => unknown } };
-      };
-      dispatch: (tr: unknown) => void;
-      domAtPos: (pos: number) => { node: Node };
-    };
+    const view = window.__pmView!;
     const { doc } = view.state;
     let last = 0;
     doc.forEach((node, pos) => {
@@ -213,7 +189,11 @@ async function jumpToEnd(page: Page) {
     const start = performance.now();
     view.dispatch(
       view.state.tr
-        .setSelection(view.state.selection.constructor.near(doc.resolve(last)))
+        .setSelection(
+          (view.state.selection.constructor as typeof Selection).near(
+            doc.resolve(last),
+          ),
+        )
         .scrollIntoView(),
     );
     // Drawn now it holds the caret; scrolled to as the outline does
@@ -245,9 +225,7 @@ async function jumpToEnd(page: Page) {
  *  is drawn in front again, which lays it out anew (back tabs are hidden). */
 async function switchTabs(page: Page, count: number) {
   await page.evaluate(() => {
-    const w = window as unknown as Record<string, unknown> & {
-      __devEmitTauriEvent: (name: string, payload: unknown) => void;
-    };
+    const w = window;
     (w.__devFiles as Record<string, string>)["/bench/small.md"] =
       "# Small\n\nA short note.\n";
     w.__devEmitTauriEvent("tauri://drag-drop", {
@@ -299,16 +277,14 @@ async function saveAfterEdit(page: Page, path: string) {
     await page.keyboard.type("x");
     times.push(
       await page.evaluate(async (path) => {
-        const w = window as unknown as Record<string, unknown> & {
-          __TAURI_INTERNALS__: {
-            invoke: (cmd: string, args?: Record<string, unknown>) => unknown;
-          };
-          __devEmitTauriEvent: (name: string) => void;
-        };
-        const original = w.__TAURI_INTERNALS__.invoke;
+        const w = window;
+        const original = w.__TAURI_INTERNALS__!.invoke;
         const start = performance.now();
         const written = new Promise<number>((resolve) => {
-          w.__TAURI_INTERNALS__.invoke = (cmd, args = {}) => {
+          w.__TAURI_INTERNALS__!.invoke = (
+            cmd,
+            args: { path?: string } = {},
+          ) => {
             if (cmd === "write_text_file" && args.path === path) {
               resolve(performance.now() - start);
               return Promise.resolve(null);
@@ -320,7 +296,7 @@ async function saveAfterEdit(page: Page, path: string) {
         });
         w.__devEmitTauriEvent("menu-save-file");
         const ms = await written;
-        w.__TAURI_INTERNALS__.invoke = original;
+        w.__TAURI_INTERNALS__!.invoke = original;
         return ms;
       }, path),
     );
@@ -371,7 +347,7 @@ for (const doc of docs) {
         page.evaluate(
           (text) =>
             (
-              (window as unknown as Record<string, unknown>).__pmView as {
+              window.__pmView as {
                 state: { doc: { textContent: string } };
               }
             ).state.doc.textContent.includes(text),

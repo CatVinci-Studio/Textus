@@ -9,9 +9,7 @@ import { FileSearch } from "./FileSearch";
 import type { SearchHitPlace } from "./tree-shared";
 import "./FileTree.css";
 import "./search-panel.css";
-
-/** How long typing pauses before the documents are read for the text. */
-const TEXT_DELAY_MS = 250;
+import { FOLDER_SEARCH_REST_MS } from "../utils/timing";
 
 interface TextHit {
   path: string;
@@ -103,7 +101,7 @@ function useTextSearch(root: string, query: string): TextState {
             tooBroad: isError(err, "tooBroad"),
           }),
       );
-    }, TEXT_DELAY_MS);
+    }, FOLDER_SEARCH_REST_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);

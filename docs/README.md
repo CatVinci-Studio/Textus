@@ -36,6 +36,7 @@ Platforms:
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | [ios-code-map.md](dev/ios-code-map.md)           | What the desktop and iOS apps share and what is desktop-only; the iPhone layout; building on a Mac |
 | [webview-support.md](dev/webview-support.md)     | The oldest web engines supported (WebView2 on Chromium 105), what broke below, the check that guards it |
+| [engine-quirks.md](dev/engine-quirks.md)         | Every workaround for a web engine still in the code: where, how to check it is still needed |
 | [windows-installer.md](dev/windows-installer.md) | The NSIS installer, and why there is no MSI                                                       |
 | [translating.md](dev/translating.md)             | The ten UI languages: the files of one language, tone, and how it is checked                      |
 

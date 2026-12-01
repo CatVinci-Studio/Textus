@@ -45,7 +45,7 @@ async function withTexFiles(page: Page, plugin: boolean) {
   await page.addInitScript(
     ({ manifest, grammar, host, plugin, files }) => {
       if (window.top !== window) return;
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devFs = files;
       // No plugin at all: the catalog's TeX plugin, offered as the file
       // opens, was turned down for good (its card's "never").

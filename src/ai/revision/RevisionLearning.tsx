@@ -20,6 +20,7 @@ import {
 import { type DecidedChange } from "./pending-place";
 import "./ReviewBar.css";
 import { aiRoot } from "../workspace/ai-root";
+import { REMEMBERED_LINE_MS } from "../../utils/timing";
 
 interface RevisionLearningLabels extends LearnLabels {
   learnSuggestion: string;
@@ -139,7 +140,7 @@ export function RevisionLearningBar({
   // The "remembered" line goes by itself.
   useEffect(() => {
     if (saved !== "saved") return;
-    const timer = setTimeout(clearSaved, 4000);
+    const timer = setTimeout(clearSaved, REMEMBERED_LINE_MS);
     return () => clearTimeout(timer);
   }, [saved, clearSaved]);
   // The line that stands alone once the suggestion is answered, said to a

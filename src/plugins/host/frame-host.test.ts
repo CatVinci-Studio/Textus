@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FrameHost } from "./frame-host";
 import { FrameLink, sandboxedFrame } from "./frames";
 import { createEndpoint, type Handlers } from "./rpc";
+import { standIn } from "../../utils/stand-in";
 
 /** What the window posts the frame's page: its `init`, with the port. */
 function posted(frame: HTMLIFrameElement) {
@@ -73,7 +74,7 @@ describe("a plugin's code in its frame", () => {
       HTMLIFrameElement.prototype,
       "contentWindow",
       "get",
-    ).mockReturnValue({ postMessage: post } as unknown as Window);
+    ).mockReturnValue(standIn<Window>({ postMessage: post }));
     const host = new FrameHost("", "a.b", {}, () => ({}));
     const frame = document.querySelector<HTMLIFrameElement>(
       "#plugin-hosts iframe",

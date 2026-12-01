@@ -2,6 +2,7 @@
 import { afterEach, expect, it } from "vitest";
 import { closeViews, openView, type TestView } from "./editor-view-kit";
 import { createTestEditor } from "./editor-test-kit";
+import { standIn } from "../utils/stand-in";
 
 // A drag selection begun on bold text or a heading selected nothing: the
 // caret arriving drew the span's `**` or the heading's `#` under the
@@ -112,8 +113,8 @@ it("puts the caret again where it is once a link's source shows around it", asyn
   };
   try {
     // A click into the link: its "[" appears before the caret.
-    (
-      t.view as unknown as { input: { lastSelectionOrigin: string } }
+    standIn<{ input: { lastSelectionOrigin: string } }>(
+      t.view,
     ).input.lastSelectionOrigin = "pointer";
     t.caretAt("link", 2);
     expect(placed.length).toBeGreaterThan(0);

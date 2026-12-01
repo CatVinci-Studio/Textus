@@ -8,6 +8,7 @@ import type { Ctx } from "@milkdown/kit/ctx";
 import { DEFAULT_SETTINGS, type Settings } from "../prefs/settings-types";
 import { configChanged } from "../editor/config-channel";
 import { useSettingsRedraw } from "./useSettingsRedraw";
+import { standIn } from "../utils/stand-in";
 
 const schema = new Schema({
   nodes: { doc: { content: "text*" }, text: {} },
@@ -20,7 +21,7 @@ it("tells the editor which drawing settings changed, and nothing for others", ()
     dispatch: (tr: Transaction) => sent.push(tr),
   };
   const ctx = { get: (slice: unknown) => slice === editorViewCtx && view };
-  const run = <T>(fn: (c: Ctx) => T) => fn(ctx as unknown as Ctx);
+  const run = <T>(fn: (c: Ctx) => T) => fn(standIn<Ctx>(ctx));
   const { rerender } = renderHook(
     ({ settings }) => useSettingsRedraw(run, settings),
     { initialProps: { settings: DEFAULT_SETTINGS as Settings } },

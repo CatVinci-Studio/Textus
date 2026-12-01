@@ -68,6 +68,7 @@ interface Table {
   texts: { key: string; label: StringKey; en: string }[];
 }
 
+// cast: JSON strings; menu-en.test checks each label is a StringKey.
 export const MENU_TABLE = TABLE as unknown as Table;
 
 export const isMenu = (node: TableNode): node is TableMenu =>

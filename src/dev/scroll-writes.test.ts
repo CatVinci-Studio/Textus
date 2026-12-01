@@ -4,7 +4,6 @@ import {
   installScrollWriteCounter,
   scrollWriteLog,
   writerOf,
-  type ScrollWrites,
 } from "./scroll-writes";
 
 describe("scroll write counter", () => {
@@ -61,8 +60,7 @@ describe("scroll write counter", () => {
     // jsdom has the setter but not the method.
     Element.prototype.scrollTo ??= () => {};
     installScrollWriteCounter();
-    const writes = (window as unknown as { __scrollWrites: ScrollWrites })
-      .__scrollWrites;
+    const writes = window.__scrollWrites!;
     const scroller = document.createElement("div");
     document.body.append(scroller);
     writes.start();

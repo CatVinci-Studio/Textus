@@ -5,6 +5,7 @@ import type { Settings } from "../prefs/settings-types";
 import { pageReloaded } from "./launch-window";
 import { afterStartupRestore } from "./reload-tabs";
 import { makeBlankTab, makeStartTab, type DocTab } from "./doc-tabs";
+import { RESTORE_WAIT_MS } from "../utils/timing";
 
 /** A window with nothing to open shows the start page, when chosen. */
 export function launchesStartPage(
@@ -44,9 +45,6 @@ export function firstTab(): DocTab {
   return !mayRestore() && startPageShows() ? makeStartTab() : makeBlankTab();
 }
 
-/** The longest the sheets wait for the restore before showing what is there. */
-const HOLD_MS = 1000;
-
 /** Holds the islands' sheets back (`data-restoring`, split-panes.css) until
  *  what the launch's restore opened has painted, so the blank document it
  *  replaces never shows. Before the first render. A restore may end on the
@@ -63,7 +61,7 @@ export function holdSheetsWhileRestoring(
     delete root.dataset.restoring;
   };
   // Armed until shown: a hidden window gets no frames.
-  const timer = setTimeout(show, HOLD_MS);
+  const timer = setTimeout(show, RESTORE_WAIT_MS);
   afterStartupRestore(() => {
     // Two frames: React has committed the restored tabs, and painted them.
     void Promise.resolve(ready).then(() =>

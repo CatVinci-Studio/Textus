@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { revealOnResize } from "./reveal-on-resize";
+import { standIn } from "../../../utils/stand-in";
 
 type Entry = { target: Element; contentRect: { width: number } };
 let fire: (entries: Entry[]) => void = () => {};
@@ -11,14 +12,16 @@ afterEach(() => {
 });
 
 function fakeObserver() {
-  globalThis.ResizeObserver = class {
-    constructor(cb: (entries: Entry[]) => void) {
-      fire = cb;
-    }
-    observe() {}
-    disconnect() {}
-    unobserve() {}
-  } as unknown as typeof ResizeObserver;
+  globalThis.ResizeObserver = standIn<typeof ResizeObserver>(
+    class {
+      constructor(cb: (entries: Entry[]) => void) {
+        fire = cb;
+      }
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    },
+  );
 }
 
 describe("revealOnResize", () => {

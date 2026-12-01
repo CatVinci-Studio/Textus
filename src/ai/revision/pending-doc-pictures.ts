@@ -10,6 +10,7 @@ import {
   type MissingReason,
 } from "../../editor/images/missing-image";
 import { currentStrings } from "../../i18n/current";
+import { PICTURE_MISSING_MS } from "../../utils/timing";
 
 /** A proposal's own pictures (`![alt](images/fig.png)` in its new text)
  *  shown as the document shows them: found beside the document, and one
@@ -50,11 +51,10 @@ const recentlyMissing = new BoundedCache<
   maxBytes: 16 * 1024,
   weigh: (where) => 64 + where.length * 2,
 });
-const MISSING_FOR_MS = 5000;
 
 function knownMissing(where: string): MissingReason | null {
   const known = recentlyMissing.get(where);
-  if (known && Date.now() - known.at < MISSING_FOR_MS) return known.reason;
+  if (known && Date.now() - known.at < PICTURE_MISSING_MS) return known.reason;
   recentlyMissing.delete(where);
   return null;
 }

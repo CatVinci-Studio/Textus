@@ -12,16 +12,17 @@ import {
 } from "../../engine/layout/store";
 import { panesOf, type Pane } from "../../engine/layout/tree";
 import type { DocTab } from "../../document/doc-tabs";
+import { standIn } from "../../utils/stand-in";
 
 afterEach(() => {
   cleanup();
   resetWindowModelForTests();
 });
 
-const ai = {
+const ai = standIn<DocTab>({
   id: "ai",
   view: { kind: "page", view: "ai" },
-} as unknown as DocTab;
+});
 const doc = { id: "doc" } as DocTab;
 
 it("puts a document opened in the AI's island (Ctrl/⌘ N, the sidebar) beside it", () => {

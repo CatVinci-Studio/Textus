@@ -3,6 +3,7 @@ import { fill } from "../../i18n/fill";
  *  offered as a requirement. The log holds kinds, not text, and stays local. */
 
 import { classifyChange, kindKey, type ChangeKind } from "./change-kind";
+import { LEARNING_COOLDOWN_MS } from "../../utils/timing";
 
 /** One decided change of one kind. `taken`: accepted. */
 export interface Choice {
@@ -31,8 +32,6 @@ const MAX_ANSWERS = 100;
 /** Rejections of one kind in a row, across at least this many proposals. */
 const REJECTIONS = 3;
 const PROPOSALS = 2;
-/** At most one suggestion a day. */
-export const COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 export const emptyLog = (): ChoiceLog => ({
   choices: [],
@@ -113,7 +112,8 @@ export function answer(
 /** The kind to suggest remembering now, or null: rejected REJECTIONS times
  *  in a row across PROPOSALS proposals, unanswered, outside the cooldown. */
 export function suggestion(log: ChoiceLog, now: number): string | null {
-  if (log.lastAsked !== null && now - log.lastAsked < COOLDOWN_MS) return null;
+  if (log.lastAsked !== null && now - log.lastAsked < LEARNING_COOLDOWN_MS)
+    return null;
   const runs = new Map<string, { count: number; proposals: Set<string> }>();
   const ended = new Set<string>();
   for (let i = log.choices.length - 1; i >= 0; i--) {

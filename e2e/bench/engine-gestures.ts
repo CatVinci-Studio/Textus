@@ -36,9 +36,7 @@ export async function openHeavy(page: Page) {
   const first = HEAVY.markdown.split("\n")[0]!.replace(/^#+ /, "");
   await page.evaluate(
     async ({ path, markdown, first }) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       w.__devFiles = { [path]: markdown };
       w.__devEmitTauriEvent("tauri://drag-drop", {
         paths: [path],

@@ -1,9 +1,7 @@
+import { ANNOUNCE_JOIN_MS } from "../../utils/timing";
 /** Says a short status to a screen reader without moving focus. Messages
  *  within a moment of each other join so they don't cut each other off; after
  *  that the region empties first, so repeats are still read. */
-
-/** How long a message stays to be joined by the next. */
-const JOIN_MS = 1000;
 
 let region: HTMLElement | null = null;
 let messages: string[] = [];
@@ -25,7 +23,7 @@ export function announce(message: string): void {
   if (typeof document === "undefined" || !message) return;
   const el = liveRegion();
   const now = performance.now();
-  if (now - lastAt > JOIN_MS) {
+  if (now - lastAt > ANNOUNCE_JOIN_MS) {
     messages = [];
     el.textContent = "";
   }

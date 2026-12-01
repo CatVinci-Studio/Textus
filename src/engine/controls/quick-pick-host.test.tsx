@@ -11,6 +11,7 @@ import {
 import { afterEach, describe, expect, it } from "vitest";
 import { QuickPickHost } from "./quick-pick";
 import { showQuickPick } from "./quick-pick-queue";
+import { standIn } from "../../utils/stand-in";
 
 // jsdom lays nothing out.
 HTMLElement.prototype.scrollIntoView = () => {};
@@ -23,11 +24,11 @@ afterEach(() => {
 /** A closing stylesheet's exit on the closing backdrop, as a browser runs
  *  it (jsdom computes no CSS animations). */
 function withExit() {
-  const exit = {
+  const exit = standIn<Animation>({
     playState: "running",
     effect: { getComputedTiming: () => ({ endTime: 120 }) },
     finished: new Promise(() => {}),
-  } as unknown as Animation;
+  });
   Object.defineProperty(HTMLElement.prototype, "getAnimations", {
     configurable: true,
     value(this: HTMLElement) {

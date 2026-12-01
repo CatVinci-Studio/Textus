@@ -12,7 +12,8 @@ import { holdToDrag } from "../engine/drag/hold-drag";
 import { useLatest } from "../utils/hooks/useLatest";
 import { edgeScroll } from "../engine/drag/edge-scroll";
 import { canDragFilesOut } from "../platform/capabilities";
-import { copyKey, dragOut, LEAVE_AFTER_MS, outsideWindow } from "./drag-out";
+import { copyKey, dragOut, outsideWindow } from "./drag-out";
+import { DRAG_OUT_LEAVE_MS } from "../utils/timing";
 import { isFarUrl } from "../platform/far-files";
 import { outermost, type TreeSelection } from "./tree-selection";
 import type { TreeTransfer } from "./useTreeTransfer";
@@ -159,7 +160,7 @@ export function useRowDrag(
               tracked?.cancel();
               unhold();
               void dragOut(moving);
-            }, LEAVE_AFTER_MS);
+            }, DRAG_OUT_LEAVE_MS);
             return;
           }
           window.clearTimeout(leaving);

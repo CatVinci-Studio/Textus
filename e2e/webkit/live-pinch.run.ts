@@ -28,13 +28,13 @@ function markCharacter({ x, y }: { x: number; y: number }) {
   const range = document.createRange();
   range.setStart(at.startContainer, from);
   range.setEnd(at.startContainer, from + 1);
-  (window as unknown as { __held: Range }).__held = range;
+  window.__held = range;
   const box = range.getBoundingClientRect();
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
 
 function readCharacter() {
-  const range = (window as unknown as { __held: Range }).__held;
+  const range = window.__held;
   const box = range.getBoundingClientRect();
   return box.top + box.height / 2;
 }
@@ -85,7 +85,7 @@ for (const chars of SIZES)
           () =>
             new Promise<number>((resolve) =>
               requestAnimationFrame(() => {
-                const range = (window as unknown as { __held: Range }).__held;
+                const range = window.__held;
                 const box = range.getBoundingClientRect();
                 resolve(box.top + box.height / 2);
               }),
@@ -95,14 +95,7 @@ for (const chars of SIZES)
         await settled(host);
         const writes = await host.evaluate(stopScrollWrites);
         const after = await host.evaluate(readCharacter);
-        const live = await host.evaluate(
-          () =>
-            (
-              window as unknown as {
-                __livePinch?: { frames: number[]; fellBack: boolean };
-              }
-            ).__livePinch ?? null,
-        );
+        const live = await host.evaluate(() => window.__livePinch ?? null);
         const page = writes.frames.filter((f) =>
           f.scroller.includes("editor-scroll"),
         );

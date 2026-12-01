@@ -54,6 +54,7 @@ import {
   pluginName,
   pluginsSnapshot,
 } from "../../plugins/store/plugin-records";
+import { PLUGIN_CODE_REST_MS } from "../../utils/timing";
 
 /** What a folded block says it is: its plugin's name. */
 function blockName(plugin: string): string {
@@ -76,8 +77,6 @@ const HIDDEN_SOURCE_CLASS = "plugin-code-source-hidden";
 const OPEN_SOURCE_CLASS = "plugin-code-source-open";
 /** Narrower than this, a plugin's block (a database's table) is crowded. */
 const NARROW_COLUMN = 480;
-/** How long typing pauses before a drawn block is told its new source. */
-const TELL_MS = 300;
 
 /** A drawn block's widget, while it is in the document. */
 interface Drawn {
@@ -251,7 +250,7 @@ export function pluginCodeBlocks(docPath: { readonly current: string | null }) {
       clearTimeout(timer);
       timer = setTimeout(() => {
         for (const block of drawn.values()) block.render();
-      }, TELL_MS);
+      }, PLUGIN_CODE_REST_MS);
     };
 
     function blockAt(

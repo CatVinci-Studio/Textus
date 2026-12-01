@@ -17,6 +17,7 @@ vi.mock("./capabilities", async (actual) => ({
 }));
 
 import { fs } from "./ipc";
+import { standIn } from "../utils/stand-in";
 
 afterEach(() => vi.mocked(invoke).mockClear());
 
@@ -30,7 +31,7 @@ describe("a pasted picture to the backend", () => {
     const [cmd, body, options] = vi.mocked(invoke).mock.calls[0];
     expect(cmd).toBe("save_pasted_image");
     expect(body).toBeInstanceOf(Uint8Array);
-    expect([...(body as unknown as Uint8Array)]).toEqual([137, 80, 78, 71]);
+    expect([...standIn<Uint8Array>(body)]).toEqual([137, 80, 78, 71]);
     expect(options?.headers).toEqual({
       "doc-path": encodeURIComponent("/notes/ä b.md"),
       ext: "png",

@@ -10,7 +10,7 @@ import { preview, type PreviewServer } from "vite";
 import { emit, openApp } from "../helpers";
 import { mixedMillion } from "./mixed-doc";
 import { placeCaret, type Place } from "./typing-places";
-import { installTypingProbe, type TypingProbe } from "./typing-probe";
+import { installTypingProbe } from "./typing-probe";
 import {
   summarise,
   table,
@@ -85,10 +85,7 @@ function loadDoc(name: string): { path: string; markdown: string } {
   };
 }
 
-const probe = (page: Page) =>
-  page.evaluate(
-    () => (window as unknown as { __typing: TypingProbe }).__typing.pending,
-  );
+const probe = (page: Page) => page.evaluate(() => window.__typing.pending);
 
 async function metrics(cdp: CDPSession | null) {
   if (!cdp) return null;
@@ -107,7 +104,7 @@ async function measured(
   on: "keydown" | "beforeinput" = "keydown",
 ): Promise<CaseRun> {
   await page.evaluate((on) => {
-    const t = (window as unknown as { __typing: TypingProbe }).__typing;
+    const t = window.__typing;
     t.instrument();
     t.reset();
     t.on_ = on;
@@ -132,7 +129,7 @@ async function measured(
     writeFileSync(`${OUT}/${file}.cpuprofile`, JSON.stringify(data));
   }
   const got = await page.evaluate(() => {
-    const t = (window as unknown as { __typing: TypingProbe }).__typing;
+    const t = window.__typing;
     t.on = false;
     return {
       samples: [...t.samples],
@@ -196,12 +193,8 @@ async function sourceCaret(page: Page) {
     const el = document.querySelector(
       '[data-active-tab="true"] .cm-content',
     ) as HTMLElement;
-    const CM = (
-      globalThis as unknown as {
-        __benchCM: { EditorView: { findFromDOM: (e: Element) => any } };
-      }
-    ).__benchCM;
-    const view = CM.EditorView.findFromDOM(el);
+    const CM = window.__benchCM;
+    const view = CM.EditorView.findFromDOM(el)!;
     const line = view.state.doc.line(Math.floor(view.state.doc.lines / 2));
     view.dispatch({ selection: { anchor: line.to }, scrollIntoView: true });
     view.focus();
@@ -215,9 +208,7 @@ async function openDocument(
   waitReady = true,
 ) {
   await page.evaluate(({ path, markdown }) => {
-    const w = window as unknown as Record<string, unknown> & {
-      __devEmitTauriEvent: (name: string, payload: unknown) => void;
-    };
+    const w = window;
     w.__devFiles = { ...(w.__devFiles as object), [path]: markdown };
     w.__devEmitTauriEvent("tauri://drag-drop", {
       paths: [path],

@@ -3,11 +3,11 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   TITLE_EXCERPT_CHARS,
-  TITLE_IDLE_MS,
   titleExcerpt,
   useDraftTitles,
   wantsAiTitle,
 } from "./doc-title";
+import { TITLE_IDLE_MS } from "../utils/timing";
 import { ai } from "../platform/ipc";
 import type { DocTab } from "../document/doc-tabs";
 

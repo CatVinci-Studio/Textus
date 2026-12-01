@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { startFromLook, lookNow } from "./turn-back";
+import { standIn } from "../../utils/stand-in";
 
 /** A stylesheet animation on `el` whose opacity at each moment is
  *  `opacity(t)`, drawn into the element's style as a browser would. */
@@ -29,14 +30,14 @@ function animation(
     },
   };
   anim.currentTime = 0;
-  return anim as unknown as Animation;
+  return standIn<Animation>(anim);
 }
 
 /** Gives each element the animations `of` names for it, and the root its
  *  subtree's. */
 function animate(root: HTMLElement, of: Map<Element, Animation[]>) {
   for (const el of [root, ...root.querySelectorAll("*")])
-    (el as unknown as { getAnimations: unknown }).getAnimations = (
+    standIn<{ getAnimations: unknown }>(el).getAnimations = (
       options?: GetAnimationsOptions,
     ) =>
       options?.subtree

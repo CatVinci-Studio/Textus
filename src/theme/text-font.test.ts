@@ -12,6 +12,7 @@ import {
   SUPPLIED_FONT_STYLE_ID,
   themeFontFaces,
 } from "./supplied-font";
+import { standIn } from "../utils/stand-in";
 
 vi.mock("../platform/ipc", () => ({
   systemIpc: {
@@ -73,18 +74,20 @@ describe("text font and character spacing", () => {
     // "Hidden" is known to the web view by its Chinese name alone.
     const cjk = ["PingFang SC", "Songti SC", "微软雅黑", "隐藏"];
     let font = "";
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      set font(value: string) {
-        font = value;
-      },
-      measureText: (text: string) => {
-        const named = /"([^"]+)"/.exec(font)?.[1];
-        const known =
-          !!named && named !== "Hidden" && named !== "Microsoft YaHei";
-        const own = known && (/^[ -~]+$/.test(text) || cjk.includes(named!));
-        return { width: own ? 1 : 2 };
-      },
-    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      standIn<CanvasRenderingContext2D>({
+        set font(value: string) {
+          font = value;
+        },
+        measureText: (text: string) => {
+          const named = /"([^"]+)"/.exec(font)?.[1];
+          const known =
+            !!named && named !== "Hidden" && named !== "Microsoft YaHei";
+          const own = known && (/^[ -~]+$/.test(text) || cjk.includes(named!));
+          return { width: own ? 1 : 2 };
+        },
+      }),
+    );
     const family = (name: string, zh?: string) => ({
       name,
       local: zh ? [{ language: "zh", name: zh }] : [],
@@ -119,10 +122,12 @@ describe("text font and character spacing", () => {
 
   it("offers a font the web view can't find by name, served from its files", () => {
     // WKWebView finds no font the user installed: nothing draws by name.
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      font: "",
-      measureText: () => ({ width: 1 }),
-    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      standIn<CanvasRenderingContext2D>({
+        font: "",
+        measureText: () => ({ width: 1 }),
+      }),
+    );
     const inter = {
       name: "Inter",
       local: [],

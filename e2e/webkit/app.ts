@@ -54,9 +54,7 @@ export async function openDocument(
 ) {
   await host.evaluate(
     ({ path, markdown }) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       w.__devFiles = { ...(w.__devFiles as object), [path]: markdown };
       w.__devEmitTauriEvent("tauri://drag-drop", {
         paths: [path],

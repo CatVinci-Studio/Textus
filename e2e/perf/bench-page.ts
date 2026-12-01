@@ -49,7 +49,7 @@ export async function throttle(page: Page) {
 /** Installed before load: each key, click and wheel's time to the frame
  *  after it, and every frame's interval while `frames.on`. */
 export function installFrameProbe() {
-  const w = window as unknown as Record<string, unknown>;
+  const w = window;
   const latencies: number[] = [];
   const frames: number[] = [];
   const state = { on: false, last: 0, pending: Promise.resolve() };
@@ -75,7 +75,7 @@ export function installFrameProbe() {
     state.last = now;
     requestAnimationFrame(tick);
   };
-  w.__probe = {
+  w.__pageProbe = {
     latencies,
     frames,
     settled: () => state.pending,
@@ -93,19 +93,24 @@ export function installFrameProbe() {
   };
 }
 
-export type Probe = {
+type Probe = {
+  latencies: number[];
+  frames: number[];
   settled: () => Promise<void>;
   start: () => void;
   stop: () => { latencies: number[]; frames: number[] };
 };
+declare global {
+  interface Window {
+    __pageProbe: Probe;
+  }
+}
 
 export const probeStart = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { __probe: Probe }).__probe.start(),
-  );
+  page.evaluate(() => window.__pageProbe.start());
 export const probeStop = (page: Page) =>
   page.evaluate(async () => {
-    const p = (window as unknown as { __probe: Probe }).__probe;
+    const p = window.__pageProbe;
     await p.settled();
     return p.stop();
   });
@@ -214,9 +219,7 @@ peakMB.last = 0;
 export async function openDocument(page: Page, path: string, markdown: string) {
   await page.evaluate(
     ({ path, markdown }) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       w.__devFiles = { ...(w.__devFiles as object), [path]: markdown };
       w.__devEmitTauriEvent("tauri://drag-drop", {
         paths: [path],

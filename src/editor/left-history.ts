@@ -110,6 +110,7 @@ function enter(left: LeftHistory, fresh: HistoryState, schema: Schema) {
     prevTime: number,
     prevComposition: number,
   ) => HistoryState;
+  // cast: prosemirror-history's Item class is not exported.
   const Item = anItem() as unknown as new (
     map: StepMap,
     step: Step | undefined,
@@ -201,6 +202,7 @@ export function writeHistory(left: LeftHistory): string {
     eventCount: from.eventCount,
     items: from.items.map((item) => {
       // Replace All's map keeps its ranges as an Int32Array.
+      // cast: `ranges` is StepMap's private field.
       const map = item.map as unknown as {
         ranges: ArrayLike<number>;
         inverted: boolean;

@@ -3,11 +3,12 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { FindReplaceBar } from "./FindReplaceBar";
 import type { FindReplace } from "./useFindReplace";
+import { standIn } from "../../utils/stand-in";
 
 afterEach(cleanup);
 
 it("leaves Enter to an input method finishing a word, in Find and in Replace", () => {
-  const find = {
+  const find = standIn<FindReplace>({
     query: "",
     replacement: "",
     caseSensitive: false,
@@ -21,7 +22,7 @@ it("leaves Enter to an input method finishing a word, in Find and in Replace", (
     setQuery: vi.fn(),
     setReplacement: vi.fn(),
     close: vi.fn(),
-  } as unknown as FindReplace;
+  });
   const { container } = render(
     <FindReplaceBar findReplace={find} labels={{} as never} />,
   );

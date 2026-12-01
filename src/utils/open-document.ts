@@ -49,6 +49,4 @@ export function onDocumentOpened(told: (path: string) => void): () => void {
 
 // The dev server's tests open files as a click on a link would.
 if (import.meta.env.DEV && typeof window !== "undefined")
-  (
-    window as unknown as { __devOpenDocument: typeof openDocument }
-  ).__devOpenDocument = openDocument;
+  window.__devOpenDocument = openDocument;

@@ -95,6 +95,7 @@ export const windowIpc = {
     desktopActionCommand("detach_chat_window", {
       ...args,
       // Opaque to Rust: handed back to the chat window as it is.
+      // cast: any JSON value; Rust never reads it.
       state: args.state as unknown as Generated.Value,
     }),
   takeChatHandoff: () =>

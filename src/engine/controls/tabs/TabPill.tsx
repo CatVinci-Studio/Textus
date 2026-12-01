@@ -11,6 +11,7 @@ import { CloseIcon, LockIcon, PinIcon } from "../icons";
 import { Tooltip } from "../Tooltip";
 import { nativeFiles } from "../../../platform/native-files";
 import { canHaptic } from "../../../platform/capabilities";
+import { LIFT_HOLD_MS } from "../../../utils/timing";
 
 // One tab in the bar and what a pointer or finger does with it: a click
 // brings it to the front, a drag along the bar reorders, one down out of it
@@ -41,9 +42,6 @@ export interface TabInfo {
 // How far a tab is dragged off the bar to leave it; dy always wins, like
 // Chrome. A reorder starts at DRAG_START_PX.
 const PULL_OUT_PX = 44;
-// A finger holds a tab this long, this still, to lift it: before that, a
-// move scrolls the bar.
-const LIFT_MS = 300;
 
 /** Another island's row than pane `own`'s under (x, y), as placed. */
 function rowAt(x: number, y: number, own: string | null): boolean {
@@ -182,7 +180,7 @@ export function TabPill({
       startX: e.clientX,
       startY: e.clientY,
       reordering: false,
-      waiting: touch ? setTimeout(lift, LIFT_MS) : undefined,
+      waiting: touch ? setTimeout(lift, LIFT_HOLD_MS) : undefined,
     };
     if (touch) return;
     tracked.current = trackDrag(e.nativeEvent, {

@@ -6,6 +6,7 @@ import { drafts } from "../platform/ipc";
 import { tabIsDirty, type DocTab, type HelpDoc } from "./doc-tabs";
 import type { PluginTabView } from "../plugins/app-bridge";
 import { writeTabOrder } from "./tab-order";
+import { BATCH_WRITE_MS } from "../utils/timing";
 
 /**
  * What a window has open, kept in its sessionStorage: a reload of the page
@@ -16,9 +17,6 @@ import { writeTabOrder } from "./tab-order";
  */
 
 const KEY = "textus-reload-tabs";
-
-/** How long the tabs rest before they are written down again. */
-const WRITE_MS = 1000;
 
 /** One tab as kept: a saved document by its path alone, read again from
  *  disk; one with unsaved text, or none of its own, with its text; a
@@ -230,7 +228,7 @@ export function useKeepTabs(
     const timer = setTimeout(() => {
       const now = latest.current;
       writeKeptTabs(keptTabs(now.liveTabs(), now.activeTabId, now.withText));
-    }, WRITE_MS);
+    }, BATCH_WRITE_MS);
     return () => clearTimeout(timer);
   }, [tabs, activeTabId, withText]);
 

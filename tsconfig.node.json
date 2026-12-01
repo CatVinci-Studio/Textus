@@ -28,6 +28,7 @@
     "playwright.webview.config.ts",
     "playwright.config.ts",
     "e2e",
+    "src/dev/dev-window.d.ts",
     "playwright.shots.config.ts",
     "playwright.perf.config.ts",
     "playwright.bench.config.ts"

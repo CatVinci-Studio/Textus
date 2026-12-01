@@ -13,15 +13,11 @@ import { Bubble } from "./Bubble";
 import { Presence } from "../motion/usePresence";
 import "./InfoTip.css";
 import { useTipTimer } from "./useTipTimer";
+import { INFO_TIP_OPEN_MS } from "../../utils/timing";
+import { INFO_TIP_CLOSE_MS } from "../../utils/timing";
 
 /** Between the "?" and the card's tail. */
 const GAP = 8;
-/** How long the pointer may be off both the button and the card before a
- *  hover-opened card closes: long enough to cross the gap between them. */
-const HOVER_CLOSE_MS = 160;
-/** How long the pointer rests on the button before the card opens, so
- *  passing over it on the way to the switch beside it shows nothing. */
-const HOVER_OPEN_MS = 250;
 
 /** A small "?" after a label, for what the label can't carry; a click pins
  *  it open. It lives in a portal on <body>, since an ancestor's transform or
@@ -68,14 +64,17 @@ export function InfoTip({
   const hoverOpen = () => {
     clearTimer();
     if (!open)
-      timerRef.current = window.setTimeout(() => setOpen(true), HOVER_OPEN_MS);
+      timerRef.current = window.setTimeout(
+        () => setOpen(true),
+        INFO_TIP_OPEN_MS,
+      );
   };
   const hoverClose = () => {
     clearTimer();
     if (!pinned.current)
       timerRef.current = window.setTimeout(
         () => setOpen(false),
-        HOVER_CLOSE_MS,
+        INFO_TIP_CLOSE_MS,
       );
   };
 

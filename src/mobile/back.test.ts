@@ -2,6 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { back, installBack, onBack } from "./back";
+import { standIn } from "../utils/stand-in";
 
 const pressed = vi.hoisted(() => ({ handler: null as null | (() => void) }));
 const toBackground = vi.hoisted(() => vi.fn());
@@ -21,7 +22,7 @@ describe("Android's Back", () => {
   it("closes an open layer as Escape does, before anything else", () => {
     const sheet = document.createElement("div");
     sheet.className = "sheet";
-    sheet.getClientRects = () => [{}] as unknown as DOMRectList;
+    sheet.getClientRects = () => standIn<DOMRectList>([{}]);
     document.body.append(sheet);
     const escape = vi.fn();
     window.addEventListener("keydown", (e) => e.key === "Escape" && escape());
@@ -49,7 +50,7 @@ describe("Android's Back", () => {
   it("counts the find bar as a layer: its own Escape closes it", () => {
     const bar = document.createElement("div");
     bar.className = "find-replace-bar";
-    bar.getClientRects = () => [{}] as unknown as DOMRectList;
+    bar.getClientRects = () => standIn<DOMRectList>([{}]);
     document.body.append(bar);
     const escape = vi.fn();
     window.addEventListener("keydown", (e) => e.key === "Escape" && escape());

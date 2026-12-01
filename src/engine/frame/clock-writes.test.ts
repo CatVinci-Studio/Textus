@@ -11,6 +11,7 @@ vi.mock("../motion/motion", () => ({
 }));
 
 import { frameClock, type FramePart } from "./clock";
+import { standIn } from "../../utils/stand-in";
 
 let queued: FrameRequestCallback[] = [];
 function frame(now: number) {
@@ -38,10 +39,10 @@ function recorded(key: string): HTMLElement {
     },
   });
   // Nothing inside it to carry (carry.ts looks).
-  const el = {
+  const el = standIn<HTMLElement>({
     style: proxy,
     querySelectorAll: () => [],
-  } as unknown as HTMLElement;
+  });
   frameClock.attach(key, el);
   used.add(key);
   return el;

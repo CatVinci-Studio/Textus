@@ -11,7 +11,7 @@ interface ListenArgs {
 /** Stand-in for the Tauri IPC globals, capturing event registrations. */
 function installFakeRuntime(label: string): ListenArgs[] {
   const calls: ListenArgs[] = [];
-  (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {
+  window.__TAURI_INTERNALS__ = {
     metadata: {
       currentWindow: { label },
       currentWebview: { label, windowLabel: label },

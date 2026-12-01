@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { foldedMargin, slotOf } from "./lazy-blocks-drawer";
+import { standIn } from "../../utils/stand-in";
 
 /** `el` drawn from `top` to `bottom`. */
 function place(el: Element, top: number, bottom: number) {
   const rect = { top, bottom, height: bottom - top, left: 0, right: 100 };
   el.getBoundingClientRect = () => rect as DOMRect;
-  el.getClientRects = () => [rect] as unknown as DOMRectList;
+  el.getClientRects = () => standIn<DOMRectList>([rect]);
 }
 
 afterEach(() => document.body.replaceChildren());

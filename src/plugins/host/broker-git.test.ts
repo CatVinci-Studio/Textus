@@ -19,9 +19,10 @@ vi.mock("../../engine/controls/app-dialog", () => ({
 
 import { gitHandlers } from "./broker-git";
 import type { PluginScope } from "./broker-scope";
+import { standIn } from "../../utils/stand-in";
 
 const scope = (root: string) =>
-  ({ id: "a.b", root: () => root }) as unknown as PluginScope;
+  standIn<PluginScope>({ id: "a.b", root: () => root });
 const untrusted = () => Promise.reject("git-untrusted: core.fsmonitor");
 
 beforeEach(() => {

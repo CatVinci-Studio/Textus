@@ -66,6 +66,5 @@ function memoryTable(): Record<string, HolderSize> {
 
 export function installMemoryTable(): void {
   if (!import.meta.env.DEV) return;
-  (window as unknown as { __textusMemory: typeof memoryTable }).__textusMemory =
-    memoryTable;
+  window.__textusMemory = memoryTable;
 }

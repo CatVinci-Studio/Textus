@@ -18,11 +18,7 @@ describe("memory table", () => {
     const cache = new Map<string, string>();
     holdsMemory("test: cache", () => mapSize(cache));
     installMemoryTable();
-    const table = (
-      window as unknown as {
-        __textusMemory: () => Record<string, { entries: number }>;
-      }
-    ).__textusMemory;
+    const table = window.__textusMemory!;
     expect(table()["test: cache"]).toEqual({ entries: 0, chars: 0 });
     cache.set("key", "value");
     expect(table()["test: cache"]).toEqual({ entries: 1, chars: 8 });

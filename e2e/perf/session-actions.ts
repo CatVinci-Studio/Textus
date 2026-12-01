@@ -5,11 +5,6 @@
 // WebKit runner (`host.evaluate`) alike. Each resolves once the app shows
 // the result, or rejects after `ms`.
 
-type DevWindow = {
-  __devFiles?: Record<string, string>;
-  __devEmitTauriEvent: (name: string, payload?: unknown) => void;
-};
-
 /** Opens `markdown` at `path` by a drop; resolves once its first line
  *  shows in the tab in front. */
 export async function openDoc(args: {
@@ -17,7 +12,7 @@ export async function openDoc(args: {
   markdown: string;
   ms?: number;
 }) {
-  const w = window as unknown as DevWindow;
+  const w = window;
   w.__devFiles = { ...w.__devFiles, [args.path]: args.markdown };
   w.__devEmitTauriEvent("tauri://drag-drop", {
     paths: [args.path],
@@ -37,7 +32,7 @@ export async function openDoc(args: {
 
 /** Sends a menu item's event, as the native menu does. */
 export function menu(name: string) {
-  (window as unknown as DevWindow).__devEmitTauriEvent(name);
+  window.__devEmitTauriEvent(name);
 }
 
 /** Closes the tab in front; resolves once it is gone. The window's last
@@ -47,7 +42,7 @@ export async function closeTab() {
     document.querySelector<HTMLElement>('[data-active-tab="true"]')?.dataset
       .tabId;
   const was = front();
-  (window as unknown as DevWindow).__devEmitTauriEvent("menu-close-tab");
+  window.__devEmitTauriEvent("menu-close-tab");
   const end = performance.now() + 30_000;
   while (document.querySelector(`[data-tab-id="${was}"]`)) {
     if (performance.now() > end) throw new Error("the tab stayed open");
@@ -63,7 +58,7 @@ export async function replaceAll(args: {
   replacement: string;
   after?: ("undo" | "redo")[];
 }) {
-  const w = window as unknown as DevWindow;
+  const w = window;
   const highlights = () =>
     document.querySelectorAll('[data-active-tab="true"] .find-match').length;
   const until = async (check: () => boolean, what: string) => {

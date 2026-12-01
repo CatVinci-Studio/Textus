@@ -42,7 +42,7 @@ function markCharacter({ x, y }: { x: number; y: number }) {
   const range = document.createRange();
   range.setStart(at.startContainer, at.startOffset);
   range.setEnd(at.startContainer, at.startOffset + 1);
-  (window as unknown as { __held: Range }).__held = range;
+  window.__held = range;
   const box = range.getBoundingClientRect();
   return {
     text: range.toString(),
@@ -52,7 +52,7 @@ function markCharacter({ x, y }: { x: number; y: number }) {
 }
 
 function readCharacter() {
-  const range = (window as unknown as { __held: Range }).__held;
+  const range = window.__held;
   const box = range.getBoundingClientRect();
   return {
     text: range.toString(),

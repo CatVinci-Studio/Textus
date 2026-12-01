@@ -4,6 +4,7 @@ import { expect, it, vi } from "vitest";
 import type { DocTab } from "../document/doc-tabs";
 import type { TabState } from "./tabs/useTabState";
 import { useHelpTabs } from "./useHelpTabs";
+import { standIn } from "../utils/stand-in";
 
 vi.mock("../document/doc-tabs", async (actual) => ({
   ...(await actual<typeof import("../document/doc-tabs")>()),
@@ -13,7 +14,7 @@ vi.mock("../document/doc-tabs", async (actual) => ({
 it("one guide is added though asked for twice before its text came", async () => {
   let tabs: DocTab[] = [];
   let active = "";
-  const tabState = {
+  const tabState = standIn<TabState>({
     tabs,
     setTabs: (next: DocTab[] | ((prev: DocTab[]) => DocTab[])) => {
       tabs = typeof next === "function" ? next(tabs) : next;
@@ -21,7 +22,7 @@ it("one guide is added though asked for twice before its text came", async () =>
     setActiveTabId: (next: string | ((prev: string) => string)) => {
       active = typeof next === "function" ? next(active) : next;
     },
-  } as unknown as TabState;
+  });
   const { result } = renderHook(() =>
     useHelpTabs({ tabState, language: "en", stopTutorial: () => {} }),
   );

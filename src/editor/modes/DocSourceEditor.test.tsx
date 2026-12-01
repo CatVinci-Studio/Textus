@@ -12,16 +12,17 @@ import { undo } from "@codemirror/commands";
 import { registerPathCompletion } from "../../files/path-completion";
 import { setWindowFolderSource } from "../../platform/window-folder";
 import { INSERT_MARKDOWN_EVENT, sendAppEvent } from "../../utils/events";
+import { standIn } from "../../utils/stand-in";
 
 // jsdom has no layout: CodeMirror measures a line with the range's rects, and
 // a focus schedules that measure for the next frame.
 beforeAll(() => {
   Range.prototype.getClientRects = () =>
-    ({
+    standIn<DOMRectList>({
       length: 0,
       item: () => null,
       [Symbol.iterator]: function* () {},
-    }) as unknown as DOMRectList;
+    });
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
 

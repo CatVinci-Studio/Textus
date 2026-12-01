@@ -13,6 +13,7 @@ import {
   type PluginsSnapshot,
 } from "../../plugins/store/plugin-records";
 import { scanSource } from "./verbatim-scan";
+import { standIn } from "../../utils/stand-in";
 
 const editors: Editor[] = [];
 afterEach(async () => {
@@ -144,7 +145,7 @@ describe("a plugin's document type", () => {
   it("keeps what its manifest names", async () => {
     publish({
       allOn: true,
-      records: [
+      records: standIn<PluginsSnapshot["records"]>([
         {
           id: "a.quarto",
           status: "on",
@@ -159,7 +160,7 @@ describe("a plugin's document type", () => {
             },
           },
         },
-      ] as unknown as PluginsSnapshot["records"],
+      ]),
     });
     const qmd =
       "::: {.callout-note}\nA *note* [here]\n:::\n\nSee {{< var v >}} and @fig-a.\n";

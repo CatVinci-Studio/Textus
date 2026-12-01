@@ -1,7 +1,6 @@
 import { TOUCH_SLOP_PX } from "../gesture";
 import { useRef, useState } from "react";
-
-const LONG_PRESS_MS = 450;
+import { LONG_PRESS_MS } from "../timing";
 
 /**
  * A touch held still on a row, and where. iOS fires no contextmenu for a long

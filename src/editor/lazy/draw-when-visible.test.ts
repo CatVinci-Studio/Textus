@@ -8,6 +8,7 @@ import {
 } from "./draw-when-visible";
 import { Scope } from "../../utils/scope";
 import { PENDING_ATTR, SETTLE_MS } from "./lazy-rules";
+import { standIn } from "../../utils/stand-in";
 
 // A stand-in IntersectionObserver the test drives by hand.
 let observed: {
@@ -29,7 +30,7 @@ class FakeObserver {
                 target: el,
               }) as IntersectionObserverEntry,
           ),
-          this as unknown as IntersectionObserver,
+          standIn<IntersectionObserver>(this),
         ),
     });
   }
@@ -151,7 +152,7 @@ describe("drawWhileNear", () => {
                   boundingClientRect: { top: 100 } as DOMRect,
                 } as IntersectionObserverEntry,
               ],
-              this as unknown as IntersectionObserver,
+              standIn<IntersectionObserver>(this),
             ),
         });
       }

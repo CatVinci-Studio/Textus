@@ -101,7 +101,7 @@ test("a source view let go for memory comes back with its undo, caret and place"
 }) => {
   const lines = Array.from({ length: 120 }, (_, i) => `line ${i}`);
   await page.addInitScript((text) => {
-    (window as unknown as Record<string, unknown>).__devFs = {
+    window.__devFs = {
       "/work/a.md": text,
       "/work/b.md": "# B\n",
     };
@@ -164,7 +164,7 @@ test("a find bar left open comes back with its tab, the page where it was read",
   const lines = Array.from({ length: 80 }, (_, i) => `line ${i}`);
   await page.addInitScript(
     (text) => {
-      (window as unknown as Record<string, unknown>).__devFs = {
+      window.__devFs = {
         "/work/a.md": text,
         "/work/b.md": "# B\n",
       };
@@ -203,7 +203,7 @@ test("a find match is brought to the page's middle, the caret followed, and the 
   const lines = Array.from({ length: 80 }, (_, i) => `line ${i}`);
   await page.addInitScript(
     (text) => {
-      (window as unknown as Record<string, unknown>).__devFs = {
+      window.__devFs = {
         "/work/a.md": text,
       };
     },
@@ -555,7 +555,7 @@ test("a look at the source and back keeps the document's undo and its caret", as
   page,
 }) => {
   await page.addInitScript(() => {
-    (window as unknown as Record<string, unknown>).__devFs = {
+    window.__devFs = {
       "/work/a.md": "# A\n\nThe first line.\n",
     };
   });

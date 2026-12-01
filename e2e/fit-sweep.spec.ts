@@ -184,7 +184,7 @@ async function chromeOverlaps(page: Page): Promise<string[]> {
         if (r) parts.push({ el, r });
       }
     const name = (el: Element) =>
-      `${el.tagName.toLowerCase()}.${String((el.className as unknown as SVGAnimatedString).baseVal ?? el.className).split(" ")[0]} "${(el.textContent ?? "").trim().slice(0, 16)}"`;
+      `${el.tagName.toLowerCase()}.${String(el.getAttribute("class") ?? "").split(" ")[0]} "${(el.textContent ?? "").trim().slice(0, 16)}"`;
     const out: string[] = [];
     // A long tab row scrolls its tabs under its + and list, held at its end
     // on the row's own colour: that cover is meant.

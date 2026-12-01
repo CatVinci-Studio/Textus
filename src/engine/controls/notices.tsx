@@ -4,6 +4,9 @@ import { ListMotion } from "../motion/flip";
 import { duration } from "../motion/motion";
 import "./notices.css";
 import { createSubscribers } from "../../utils/store";
+import { NOTICE_MS } from "../../utils/timing";
+import { ACTION_NOTICE_MS } from "../../utils/timing";
+import { NOTICE_AFTER_HOLD_MS } from "../../utils/timing";
 
 /** Short notes at the bottom of the window that go by themselves, and
  *  progress bars for slow work: what a plugin says without stopping the user.
@@ -25,9 +28,6 @@ interface Notice {
   onGone?: () => void;
 }
 
-/** How long a note stays: long enough to read a line, or to act on one. */
-const NOTICE_MS = 4500;
-const ACTION_NOTICE_MS = 12000;
 /** At most this many at once; an older one gives way. */
 const MAX_SHOWN = 3;
 
@@ -59,9 +59,6 @@ function hold(id: number) {
   clearTimeout(timers.get(id));
   timers.delete(id);
 }
-
-/** What a note has left once the pointer moves off it. */
-const AFTER_HOLD_MS = 1500;
 
 function add(notice: Omit<Notice, "id">): number {
   // Said again while showing: the one note stays, its time starts over.
@@ -193,7 +190,9 @@ export function NoticeHost() {
             data-tone={notice.tone}
             onMouseEnter={notice.progress ? undefined : () => hold(notice.id)}
             onMouseLeave={
-              notice.progress ? undefined : () => arm(notice.id, AFTER_HOLD_MS)
+              notice.progress
+                ? undefined
+                : () => arm(notice.id, NOTICE_AFTER_HOLD_MS)
             }
           >
             <div className="notice-text">

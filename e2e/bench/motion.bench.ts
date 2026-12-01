@@ -26,15 +26,7 @@ const LONG_CLASSICAL = [STORY_CLASSICAL, STORY_CLASSICAL, STORY_CLASSICAL].join(
 const LONG_DOC = Array.from({ length: 8 }, () => SAMPLE_DOC).join("\n\n");
 
 async function emit(page: Page, name: string) {
-  await page.evaluate(
-    (event) =>
-      (
-        window as unknown as {
-          __devEmitTauriEvent: (name: string, payload?: unknown) => void;
-        }
-      ).__devEmitTauriEvent(event),
-    name,
-  );
+  await page.evaluate((event) => window.__devEmitTauriEvent(event), name);
 }
 
 async function open(page: Page, width = 1440) {
@@ -329,14 +321,9 @@ test("diagram build-up", async ({ page }) => {
   ];
   await page.evaluate((lines) => {
     type Send = (event: unknown) => void;
-    const w = window as unknown as {
-      __nextLine?: () => void;
-      __TAURI_INTERNALS__: {
-        invoke: (cmd: string, args?: unknown) => Promise<unknown>;
-      };
-    };
-    const original = w.__TAURI_INTERNALS__.invoke;
-    w.__TAURI_INTERNALS__.invoke = (cmd, args) => {
+    const w = window;
+    const original = w.__TAURI_INTERNALS__!.invoke;
+    w.__TAURI_INTERNALS__!.invoke = (cmd, args) => {
       if (cmd !== "ai_agent_message") return original(cmd, args);
       const { request, onEvent } = args as {
         request: { message: string };
@@ -397,9 +384,7 @@ test("diagram build-up", async ({ page }) => {
     "diagram-build",
     async () => {
       for (let i = 0; i <= lines.length; i++) {
-        await page.evaluate(() =>
-          (window as unknown as { __nextLine: () => void }).__nextLine(),
-        );
+        await page.evaluate(() => window.__nextLine());
         await page.waitForTimeout(150);
       }
     },

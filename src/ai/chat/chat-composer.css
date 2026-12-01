@@ -181,8 +181,6 @@
   overflow-x: hidden;
 }
 
-/* The hint in the empty field, in the theme's muted ink: left to the
-   engine's own grey, WebKitGTK drew it nearly as dark as typed text. */
 /* The mentions' chips, drawn under the textarea's own text: the same text,
    set the same way, only the chips showing. */
 .inline-chat-mentions {
@@ -207,6 +205,8 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 14%, transparent);
 }
 
+/* The hint in the empty field, in the theme's muted ink: left to the
+   engine's own grey, WebKitGTK drew it nearly as dark as typed text. */
 .inline-chat-input::placeholder {
   color: var(--ui-muted);
   opacity: 1;

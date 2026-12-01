@@ -25,12 +25,7 @@ const BOARD =
   "---\nkanban-plugin: board\n---\n\n## Todo\n\n- [ ] Outline\n- [ ] Draft\n\n## Done\n\n- [x] Title\n";
 
 const board = (page: Page) =>
-  page.evaluate(
-    () =>
-      (window as unknown as { __devFs: Record<string, string> }).__devFs[
-        "/work/notes/board.md"
-      ],
-  );
+  page.evaluate(() => window.__devFs!["/work/notes/board.md"]);
 
 test("a board's card dragged to another list: one place while it moves, Escape puts it back, let go it moves there", async ({
   page,

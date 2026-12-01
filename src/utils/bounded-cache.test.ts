@@ -7,11 +7,7 @@ import { Scope } from "./scope";
 
 const table = () => {
   installMemoryTable();
-  return (
-    window as unknown as {
-      __textusMemory: () => Record<string, { entries: number; bytes?: number }>;
-    }
-  ).__textusMemory();
+  return window.__textusMemory!();
 };
 
 describe("BoundedCache", () => {

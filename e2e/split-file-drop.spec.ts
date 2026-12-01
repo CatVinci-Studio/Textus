@@ -9,7 +9,7 @@ import { emit, openApp, restedOn, settled } from "./helpers";
 
 async function splitWindow(page: Page) {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/w/left.md": "# Left\n\n" + "Words on the left. ".repeat(40),
       "/w/right.md": "# Right\n\n" + "Words on the right. ".repeat(40),
@@ -46,11 +46,11 @@ async function dragRow(
 /** Every width each document's text takes from now on. */
 async function watchWidths(page: Page) {
   await page.evaluate(() => {
-    const w = window as unknown as { __widths: number[][] };
+    const w = window;
     const docs = [...document.querySelectorAll(".ProseMirror")];
     w.__widths = docs.map(() => []);
     const observer = new ResizeObserver(() =>
-      docs.forEach((d, i) => w.__widths[i]!.push(Math.round(d.clientWidth))),
+      docs.forEach((d, i) => w.__widths![i]!.push(Math.round(d.clientWidth))),
     );
     docs.forEach((d) => observer.observe(d));
   });
@@ -90,9 +90,7 @@ test("a note dragged in across the outer edge to an island's body leaves both is
     })
     .toBe(true);
   // Neither document's text changed width on the way.
-  const widths = await page.evaluate(
-    () => (window as unknown as { __widths: number[][] }).__widths,
-  );
+  const widths = await page.evaluate(() => window.__widths);
   widths.forEach((seen, i) =>
     expect(new Set([before[i], ...seen])).toEqual(new Set([before[i]])),
   );
@@ -121,7 +119,7 @@ test("into an island and back out to the outer edge, a note splits off there", a
 /** A folder of notes, `open` opened in that order in one island. */
 async function notes(page: Page, open: string[]) {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = Object.fromEntries(
       ["a", "b", "c", "new", "next"].map((n) => [`/w/${n}.md`, `# ${n}\n`]),
     );
@@ -143,10 +141,10 @@ test("a note dragged straight in across the left edge opens no split on the way;
   const y = sheet.y + sheet.height / 2;
   // Every count of islands drawn while the note passes.
   await page.evaluate(() => {
-    const w = window as unknown as { __islands: Set<number> };
+    const w = window;
     w.__islands = new Set();
     const watch = () => {
-      w.__islands.add(document.querySelectorAll("section.island").length);
+      w.__islands!.add(document.querySelectorAll("section.island").length);
       requestAnimationFrame(watch);
     };
     watch();
@@ -156,11 +154,7 @@ test("a note dragged straight in across the left edge opens no split on the way;
     { x: sheet.x + sheet.width / 2, y },
   ]);
   await restedOn(page);
-  expect(
-    await page.evaluate(() => [
-      ...(window as unknown as { __islands: Set<number> }).__islands,
-    ]),
-  ).toEqual([1]);
+  expect(await page.evaluate(() => [...window.__islands])).toEqual([1]);
   await page.mouse.up();
   await expect(page.locator("section.island")).toHaveCount(1);
   // Straight to the left edge and held: the room opens there.

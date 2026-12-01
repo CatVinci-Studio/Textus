@@ -64,7 +64,7 @@ function Probe() {
 }
 
 function start(settings: Record<string, unknown>) {
-  (window as unknown as { __BOOT__: unknown }).__BOOT__ = {
+  window.__BOOT__ = {
     settings: { languageChosen: true, userThemes: [THEME], ...settings },
     rev: 3,
     uiState: {},

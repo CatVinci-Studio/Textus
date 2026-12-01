@@ -4,6 +4,7 @@ import { isDocumentName } from "./document-name";
 import { publish, type PluginsSnapshot } from "../plugins/store/plugin-records";
 import { nameCollator } from "../utils/name-order";
 import { pinyinEngine } from "../utils/pinyin";
+import { standIn } from "../utils/stand-in";
 
 await pinyinEngine.load();
 
@@ -117,7 +118,7 @@ describe("isDocumentName", () => {
     const quarto = (status: string) =>
       publish({
         allOn: true,
-        records: [
+        records: standIn<PluginsSnapshot["records"]>([
           {
             id: "a.quarto",
             status,
@@ -127,7 +128,7 @@ describe("isDocumentName", () => {
               },
             },
           },
-        ] as unknown as PluginsSnapshot["records"],
+        ]),
       });
     quarto("on");
     expect(isDocumentName("report.QMD")).toBe(true);

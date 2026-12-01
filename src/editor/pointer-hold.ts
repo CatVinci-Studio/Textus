@@ -132,9 +132,8 @@ function redrawCaret() {
 /** Whether the selection was last set by the pointer (ProseMirror's own
  *  record of where it came from). */
 function clicked(view: EditorView): boolean {
-  const input = (
-    view as unknown as { input?: { lastSelectionOrigin?: string } }
-  ).input;
+  const input = // cast: `input` is prosemirror-view's private state.
+    (view as unknown as { input?: { lastSelectionOrigin?: string } }).input;
   return input?.lastSelectionOrigin === "pointer";
 }
 

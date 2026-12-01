@@ -36,9 +36,7 @@ export async function openSplitApp(page: Page) {
  *  untouched draft gives way), and waits for its editor to show it. */
 async function openDoc(page: Page, doc: { path: string; markdown: string }) {
   await page.evaluate(async ({ path, markdown }) => {
-    const w = window as unknown as Record<string, unknown> & {
-      __devEmitTauriEvent: (name: string, payload: unknown) => void;
-    };
+    const w = window;
     w.__devFiles = { ...(w.__devFiles as object), [path]: markdown };
     w.__devEmitTauriEvent("tauri://drag-drop", {
       paths: [path],

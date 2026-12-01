@@ -3,9 +3,10 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TouchEvent } from "react";
 import { useLongPress } from "./useLongPress";
+import { standIn } from "../stand-in";
 
 const touch = (x: number, y: number) =>
-  ({ touches: [{ clientX: x, clientY: y }] }) as unknown as TouchEvent;
+  standIn<TouchEvent>({ touches: [{ clientX: x, clientY: y }] });
 
 describe("useLongPress", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -26,9 +27,7 @@ describe("useLongPress", () => {
     act(() => result.current.handlers.onTouchStart(touch(40, 120)));
     act(() => vi.advanceTimersByTime(500));
     const lift = { cancelable: true, preventDefault: vi.fn() };
-    act(() =>
-      result.current.handlers.onTouchEnd(lift as unknown as TouchEvent),
-    );
+    act(() => result.current.handlers.onTouchEnd(standIn<TouchEvent>(lift)));
     expect(lift.preventDefault).toHaveBeenCalled();
     expect(result.current.consumeClick()).toBe(false);
 

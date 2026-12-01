@@ -15,6 +15,7 @@ import { runCommand } from "../registry/commands";
 import { runMenuAction } from "./menu/app-menu-actions";
 import { paletteNow, type PaletteEntry } from "./command-palette";
 import { absoluteIn } from "../utils/path";
+import { CLI_EDITOR_WAIT_MS } from "../utils/timing";
 
 /**
  * The `textus` commands a window answers: the command palette, plugins,
@@ -169,9 +170,6 @@ const plugin: Handler = async (request) => {
   return ok("");
 };
 
-/** How long the document has to open in the editor before it exports. */
-const EDITOR_WITHIN_MS = 15_000;
-
 const exportDocument: Handler = async (request, window) => {
   const [path, format] = request.args;
   await window().openPath(path);
@@ -182,7 +180,7 @@ const exportDocument: Handler = async (request, window) => {
   if (opened?.path !== path) return failed;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<false>((resolve) => {
-    timer = setTimeout(() => resolve(false), EDITOR_WITHIN_MS);
+    timer = setTimeout(() => resolve(false), CLI_EDITOR_WAIT_MS);
   });
   const built = await Promise.race([editorBuilt(tabId).then(() => true), late]);
   clearTimeout(timer);

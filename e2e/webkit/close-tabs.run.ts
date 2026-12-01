@@ -31,9 +31,7 @@ test("closing tabs leaves no promise or error unheard", async () => {
       },
       { chars: 30_000, tabs: 8 },
     );
-    const unheard = await host.evaluate(
-      () => (window as unknown as { __unhandled: string[] }).__unhandled,
-    );
+    const unheard = await host.evaluate(() => window.__unhandled);
     expect(unheard).toEqual([]);
   } finally {
     await host.close();

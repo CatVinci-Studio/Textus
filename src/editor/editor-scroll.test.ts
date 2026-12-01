@@ -6,6 +6,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 
 import { ownScroller, ScrollOwner } from "../engine/scroll/scroll-owner";
 import { scrollOptions } from "./editor-scroll";
+import { standIn } from "../utils/stand-in";
 
 const moveTo = vi.spyOn(ScrollOwner.prototype, "moveTo");
 /** Each move asked for, where to (from a page at its top) and how. */
@@ -41,7 +42,7 @@ function page(caretTop: number, asked: number) {
     EditorState.create({ doc, selection: TextSelection.create(doc, 2) }),
     { scrollToSelection: asked },
   );
-  const view = {
+  const view = standIn<EditorView>({
     dom,
     state,
     coordsAtPos: () => ({
@@ -51,7 +52,7 @@ function page(caretTop: number, asked: number) {
       right: 11,
     }),
     domAtPos: () => ({ node: dom, offset: 0 }),
-  } as unknown as EditorView;
+  });
   return { view, handle: scrollOptions(dom).handleScrollToSelection };
 }
 

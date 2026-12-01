@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
+import { standIn } from "../utils/stand-in";
 
 // The boot script Rust injects before the app: what it puts on the first
 // frame for an imported theme.
@@ -15,8 +16,8 @@ function boot(
   uiState: Record<string, unknown> = {},
 ) {
   new Function(BOOT_JS)();
-  (
-    window as unknown as { __textusBoot: (b: unknown, c: unknown) => void }
+  standIn<{ __textusBoot: (b: unknown, c: unknown) => void }>(
+    window,
   ).__textusBoot({ rev: 1, label: "main", uiState, settings }, themeCss);
 }
 
@@ -81,8 +82,8 @@ describe("the boot script and the layout", () => {
   ])("puts layout %s on the first frame as %s", (layout, shown) => {
     document.documentElement.removeAttribute("data-layout");
     new Function(BOOT_JS)();
-    (
-      window as unknown as { __textusBoot: (b: unknown, c: unknown) => void }
+    standIn<{ __textusBoot: (b: unknown, c: unknown) => void }>(
+      window,
     ).__textusBoot(
       { settings: { layout }, tables: { layouts: ["islands", "classic"] } },
       null,
@@ -117,9 +118,7 @@ describe("the boot script and Interface Size", () => {
           fontScale,
         };
         new Function(BOOT_JS)();
-        (
-          window as unknown as { __textusBoot: (b: unknown) => void }
-        ).__textusBoot({
+        standIn<{ __textusBoot: (b: unknown) => void }>(window).__textusBoot({
           rev: 1,
           label: "main",
           uiState: {},

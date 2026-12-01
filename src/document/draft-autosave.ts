@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { tabIsDirty, type DocTab } from "./doc-tabs";
 import { createTabIdleTimers } from "./tab-idle-timers";
 import { drafts } from "../platform/ipc";
-
-const DEBOUNCE_MS = 3000;
-const MAX_WAIT_MS = 30000;
+import { DRAFT_REST_MS } from "../utils/timing";
+import { DRAFT_MAX_WAIT_MS } from "../utils/timing";
 
 interface Snapshot {
   content: string;
@@ -22,8 +21,8 @@ interface Snapshot {
 export function useDraftAutosave(tabs: DocTab[], enabled: boolean): () => void {
   const [timers] = useState(() =>
     createTabIdleTimers<Snapshot>({
-      idleMs: DEBOUNCE_MS,
-      maxWaitMs: MAX_WAIT_MS,
+      idleMs: DRAFT_REST_MS,
+      maxWaitMs: DRAFT_MAX_WAIT_MS,
       same: (a, b) => a.content === b.content && a.path === b.path,
     }),
   );

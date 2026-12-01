@@ -29,11 +29,9 @@ import type {
   ContextMenuGroup,
   ContextMenuItem,
 } from "./ContextMenu";
+import { SUBMENU_SWAP_MS } from "../../utils/timing";
 
 const MENU_ROWS = '[role^="menuitem"]:not(:disabled)';
-
-/** Opened this soon after another closed, a submenu swaps in at once. */
-const SWAP_MS = 400;
 
 type Open = { index: number; focus: boolean } | null;
 
@@ -65,7 +63,7 @@ function useOpenGroup() {
   const setOpen = (next: Open) => {
     const now = performance.now();
     if (open) closedAt.current = now;
-    setInstant(next !== null && now - closedAt.current < SWAP_MS);
+    setInstant(next !== null && now - closedAt.current < SUBMENU_SWAP_MS);
     setOpenNow(next);
   };
   return { open, setOpen, instant };

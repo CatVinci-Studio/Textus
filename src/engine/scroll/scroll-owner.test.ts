@@ -7,6 +7,7 @@ import {
   watchSize,
   type ScrollOwner,
 } from "./scroll-owner";
+import { standIn } from "../../utils/stand-in";
 
 // Glides run here (jsdom reads as motion switched off).
 vi.mock("../motion/motion", async (original) => ({
@@ -84,7 +85,7 @@ function fakeObserver() {
 }
 const round = (...targets: Element[]) =>
   rounds.at(-1)!(
-    targets.map((target) => ({ target }) as unknown as ResizeObserverEntry),
+    targets.map((target) => standIn<ResizeObserverEntry>({ target })),
     {} as ResizeObserver,
   );
 

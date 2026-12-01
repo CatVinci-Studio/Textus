@@ -72,10 +72,7 @@ test("File › Close Window in the app-drawn menu closes this window (#345)", as
   await page.getByRole("menuitem", { name: "File" }).click();
   await page.getByRole("menuitem", { name: "Close Window" }).click();
   const asked = await page.evaluate(() =>
-    (
-      (window as unknown as { __devInvokeCalls?: { cmd: string }[] })
-        .__devInvokeCalls ?? []
-    ).map((c) => c.cmd),
+    (window.__devInvokeCalls ?? []).map((c) => c.cmd),
   );
   // This window closes itself, as its close button does - not through the
   // backend, which may find no window focused (Windows, Linux).
@@ -95,13 +92,7 @@ test("with Keep unsaved changes on, closing keeps them as a draft and asks nothi
 
   const saved = () =>
     page.evaluate(() =>
-      (
-        (
-          window as unknown as {
-            __devInvokeCalls?: { cmd: string; content?: string }[];
-          }
-        ).__devInvokeCalls ?? []
-      )
+      (window.__devInvokeCalls ?? [])
         .filter((c) => c.cmd === "save_draft_snapshot")
         .map((c) => c.content ?? ""),
     );
@@ -114,9 +105,7 @@ const titles = '[role="tab"] .tab-pill-title';
 async function openFiles(page: Page, names: string[]) {
   for (const name of names) {
     await page.evaluate((path) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       w.__devFiles = {
         ...(w.__devFiles as Record<string, string> | undefined),
         [path]: `# ${path}`,
@@ -245,9 +234,7 @@ const tabs = '.tab-bar [role="tab"]';
 function drop(page: Page, path: string, text: string) {
   return page.evaluate(
     ({ path, text }) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       w.__devFiles = {
         ...(w.__devFiles as Record<string, string> | undefined),
         [path]: text,
@@ -297,12 +284,7 @@ test("closing a tab with unsaved changes asks; Cancel keeps it, Don't Save drops
   });
   await openFiles(page, ["a.md", "b.md", "c.md"]);
   const disk = (path: string) =>
-    page.evaluate(
-      (p) =>
-        (window as unknown as { __devFiles: Record<string, string> })
-          .__devFiles[p],
-      path,
-    );
+    page.evaluate((p) => window.__devFiles![p], path);
   const prompt = page.getByRole("dialog", { name: /unsaved changes/ });
   const edit = async (name: string, words: string) => {
     await tab(page, name).locator(".tab-pill-title").click();

@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import en from "../../i18n/locales/en";
 import { AboutPage } from "./AboutPage";
 import type { SettingsPageProps } from "./types";
+import { standIn } from "../../utils/stand-in";
 
 const openAboutLink = vi.hoisted(() => vi.fn());
 vi.mock("../../platform/ipc", () => ({
@@ -27,12 +28,12 @@ afterEach(cleanup);
 it("has a Star on GitHub button, last, that opens the repository", () => {
   render(
     <AboutPage
-      {...({
+      {...standIn<SettingsPageProps>({
         t: en,
         settings: { language: "en" },
         openHelp: () => {},
         onClose: () => {},
-      } as unknown as SettingsPageProps)}
+      })}
     />,
   );
   const star = screen.getByRole("button", { name: en.aboutStar });

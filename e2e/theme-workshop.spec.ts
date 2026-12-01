@@ -209,7 +209,7 @@ test("an installed theme exports, imports back and reopens in the workshop as le
 }) => {
   await openWorkshop(page, false);
   await page.evaluate(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {};
     w.__devSavePick = "/out/Mine.css";
     w.__devCssPick = "/out/Mine.css";
@@ -232,11 +232,7 @@ test("an installed theme exports, imports back and reopens in the workshop as le
   await card.getByRole("button", { name: "更多: Mine" }).click();
   await page.getByRole("menuitem", { name: "导出…" }).click();
   await expect
-    .poll(() =>
-      page.evaluate(() =>
-        Object.keys((window as unknown as { __devFs: object }).__devFs),
-      ),
-    )
+    .poll(() => page.evaluate(() => Object.keys(window.__devFs!)))
     .toEqual(["/out/Mine.css", "/out/Mine-dark.css"]);
 
   await card.getByRole("button", { name: "更多: Mine" }).click();

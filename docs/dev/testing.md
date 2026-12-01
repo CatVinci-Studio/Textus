@@ -147,7 +147,9 @@ instead).
 
 Files on disk are in memory: `window.__devFs` (a folder, path to text) and
 `window.__devFiles` (single documents), set from an init script before
-`openApp`.
+`openApp`. Everything the app and the dev shim put on `window` is typed in
+`src/dev/dev-window.d.ts`; a value a spec leaves there for itself is typed
+in `e2e/window.d.ts`, and a probe module types its own probe beside it.
 
 ### The official plugins
 

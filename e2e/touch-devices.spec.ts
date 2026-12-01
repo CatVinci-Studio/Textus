@@ -210,7 +210,7 @@ test.describe("searching on a phone", () => {
     const lines = Array.from({ length: 80 }, (_, i) => `line ${i}`);
     lines[70] = "the needle here";
     await page.addInitScript((text) => {
-      (window as unknown as Record<string, unknown>).__devFs = {
+      window.__devFs = {
         "/w/a.md": text,
         "/w/b.md": "# B\n",
       };
@@ -228,12 +228,7 @@ test.describe("searching on a phone", () => {
     await expect(hit).toBeInViewport();
     // The caret in the found line, not at the end of the one before.
     const at = await page.evaluate(
-      () =>
-        (
-          window as unknown as {
-            __pmView: { state: { selection: { $from: { parent: Node } } } };
-          }
-        ).__pmView.state.selection.$from.parent.textContent,
+      () => window.__pmView!.state.selection.$from.parent.textContent,
     );
     expect(at).toBe("the needle here");
   });
@@ -288,7 +283,7 @@ test.describe("the file tree by touch", () => {
   }) => {
     test.skip(browserName !== "chromium", "touch input by CDP");
     await page.addInitScript(() => {
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devFs = { "/proj/a.md": "# A\n", "/proj/notes/n.md": "# N\n" };
       w.__devPickFolder = "/proj";
     });
@@ -329,13 +324,7 @@ test.describe("the file tree by touch", () => {
       );
     await touch("touchEnd", to.x, to.y);
     await expect
-      .poll(() =>
-        page.evaluate(() =>
-          Object.keys(
-            (window as unknown as { __devFs: Record<string, string> }).__devFs,
-          ),
-        ),
-      )
+      .poll(() => page.evaluate(() => Object.keys(window.__devFs!)))
       .toContain("/proj/notes/a.md");
   });
 });
@@ -622,7 +611,7 @@ test.describe("reordering tabs on a phone", () => {
   }) => {
     const long = Array.from({ length: 200 }, (_, i) => `Paragraph ${i}.`);
     await page.addInitScript((text) => {
-      (window as unknown as Record<string, unknown>).__devFiles = {
+      window.__devFiles = {
         "/w/a.md": text,
       };
     }, long.join("\n\n"));
@@ -683,8 +672,7 @@ test.describe("a phone's tab row", () => {
     page,
   }) => {
     await page.addInitScript(() => {
-      (window as unknown as { __devFiles: Record<string, string> }).__devFiles =
-        { "/w/a.md": "A\n", "/w/b.md": "B\n" };
+      window.__devFiles = { "/w/a.md": "A\n", "/w/b.md": "B\n" };
     });
     await openApp(page);
     await openPath(page, "/w/a.md");

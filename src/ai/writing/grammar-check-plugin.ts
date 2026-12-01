@@ -16,9 +16,9 @@ import {
   applyIssueKey,
   type IssueSpec,
 } from "../../editor/issues/issue-sources";
+import { GRAMMAR_REST_MS } from "../../utils/timing";
 
 const grammarKey = new PluginKey("grammar-check");
-const DEBOUNCE_MS = 1500;
 const MIN_PARAGRAPH_CHARS = 12;
 
 export interface GrammarIssue {
@@ -260,7 +260,7 @@ export function createGrammarCheckPlugin(options: {
   /** The app's language, which the explanations are written in. */
   uiLanguage?: () => string;
 }) {
-  const debounced = createDebouncedTask(DEBOUNCE_MS);
+  const debounced = createDebouncedTask(GRAMMAR_REST_MS);
 
   return $prose(
     () =>

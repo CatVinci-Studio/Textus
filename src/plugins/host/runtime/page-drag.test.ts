@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import pageDragCore from "./page-drag-core.js?raw";
 import pageDrag from "./page-drag.js?raw";
+import { standIn } from "../../../utils/stand-in";
 
 /** textus.drag's track and sortable (API 1.12): the rules every drag in
  *  Textus keeps, for a mouse and a finger, and an item among lists. */
@@ -31,11 +32,10 @@ type Drag = {
   reorder: unknown;
   indexAt: (items: Element[], at: number, axis: "x" | "y") => number;
 };
-const drag = () =>
-  (window as unknown as { textus: { drag: Drag } }).textus.drag;
+const drag = () => standIn<{ textus: { drag: Drag } }>(window).textus.drag;
 
 beforeAll(() => {
-  (window as unknown as { textus: object }).textus = {};
+  standIn<{ textus: object }>(window).textus = {};
   for (const code of [pageDragCore, pageDrag]) (0, eval)(code);
 });
 afterEach(() => {
@@ -60,7 +60,7 @@ function pointer(
     buttons: type === "pointerup" ? 0 : 1,
   });
   Object.assign(e, { pointerType: kind, pointerId: 7, ...extra });
-  return e as unknown as PointerEvent;
+  return standIn<PointerEvent>(e);
 }
 const fire = (type: string, x: number, y: number, kind?: "mouse" | "touch") =>
   window.dispatchEvent(pointer(type, x, y, kind));

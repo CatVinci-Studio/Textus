@@ -29,9 +29,8 @@ import { FileNode, FolderRow } from "./TreeRows";
 import { TreeRowsInSight } from "./TreeRowsInSight";
 import { RowsMakeRoom } from "../engine/motion/RowsMakeRoom";
 import type { FileOpenHow } from "./tree-shared";
+import { FOLDER_OPEN_UNDER_DRAG_MS } from "../utils/timing";
 
-/** How long something dragged rests on a folded folder before it opens. */
-const OPEN_UNDER_DRAG_MS = 500;
 /** About a screen of rows: a folder of more opens and folds without the
  *  rows gliding. */
 const SCREENFUL = 40;
@@ -176,7 +175,10 @@ export const DirNode = memo(function DirNode({
   const dropping = depth > 0 && tree.dropInto === path;
   useEffect(() => {
     if (!dropping || open) return;
-    const timer = window.setTimeout(() => setOpen(true), OPEN_UNDER_DRAG_MS);
+    const timer = window.setTimeout(
+      () => setOpen(true),
+      FOLDER_OPEN_UNDER_DRAG_MS,
+    );
     return () => window.clearTimeout(timer);
   }, [dropping, open, setOpen]);
 

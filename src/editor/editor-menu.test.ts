@@ -22,6 +22,7 @@ import { runTableAction } from "./editor-menu-tables";
 import type { EditorRunner } from "./useEditorRunner";
 import type { ContextMenuItem } from "../engine/controls/ContextMenu";
 import { resolveStrings } from "../i18n/strings";
+import { standIn } from "../utils/stand-in";
 
 // The node names commonmark/gfm register, with just enough spec for the
 // table and image commands.
@@ -75,7 +76,7 @@ function editorAt(position: (state: EditorState) => EditorState) {
     focus() {},
     nodeDOM: () => null,
   };
-  const ctx = { get: () => view } as unknown as Ctx;
+  const ctx = standIn<Ctx>({ get: () => view });
   const run = (<T>(fn: (ctx: Ctx) => T) => fn(ctx)) as EditorRunner;
   return { view, run };
 }

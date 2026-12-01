@@ -6,6 +6,7 @@ import {
   paragraphUnchanged,
   touchesCode,
 } from "./grammar-check-plugin";
+import { standIn } from "../../utils/stand-in";
 
 const schema = new Schema({
   nodes: {
@@ -93,9 +94,7 @@ describe("paragraphUnchanged", () => {
     const p = (t: string) =>
       schema.nodes.paragraph.create(null, schema.text(t));
     const at = (doc: ReturnType<typeof schema.node>) =>
-      ({ state: { doc } }) as unknown as Parameters<
-        typeof paragraphUnchanged
-      >[0];
+      standIn<Parameters<typeof paragraphUnchanged>[0]>({ state: { doc } });
     const before = schema.node("doc", null, [p("abcdef"), p("teh cat sat")]);
     // The second paragraph's text starts at 9.
     expect(paragraphUnchanged(at(before), 9, "teh cat sat")).toBe(true);

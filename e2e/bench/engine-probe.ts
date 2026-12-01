@@ -37,16 +37,17 @@ export interface ProbeFrame {
   ipc: Record<string, number>;
 }
 
-interface ProbeWindow {
-  __probe: {
-    on: boolean;
-    frames: ProbeFrame[];
-    ipc?: (cmd: string) => void;
-  };
-  __TAURI_INTERNALS__?: {
-    invoke: (cmd: string, ...a: unknown[]) => unknown;
-    __probed?: boolean;
-  };
+interface EngineProbe {
+  on: boolean;
+  frames: ProbeFrame[];
+  ipc?: (cmd: string) => void;
+}
+
+declare global {
+  interface Window {
+    __probe: EngineProbe;
+    __REACT_DEVTOOLS_GLOBAL_HOOK__?: unknown;
+  }
 }
 
 /** Runs in the page, before the app. */
@@ -63,8 +64,8 @@ export function installEngineProbe() {
     timers: {},
     ipc: {},
   });
-  const probe: ProbeWindow["__probe"] = { on: false, frames: [] };
-  (window as unknown as ProbeWindow).__probe = probe;
+  const probe: EngineProbe = { on: false, frames: [] };
+  window.__probe = probe;
   let current = blank();
   let next = blank();
   let stamp = -1;
@@ -170,11 +171,14 @@ export function installEngineProbe() {
   };
   for (const name of ["add", "remove", "toggle", "replace"] as const) {
     const fn = DOMTokenList.prototype[name] as (...a: unknown[]) => unknown;
-    (DOMTokenList.prototype as unknown as Record<string, unknown>)[name] =
+    Reflect.set(
+      DOMTokenList.prototype,
+      name,
       function (this: DOMTokenList, ...a: unknown[]) {
         dirty = true;
         return fn.apply(this, a);
-      };
+      },
+    );
   }
 
   const read = (el: Element | null, what: string) => {
@@ -258,14 +262,13 @@ export function installEngineProbe() {
   raf(loop);
 
   type Ctor = new (cb: (...a: unknown[]) => void, o?: unknown) => object;
+  // One constructor shape for three observers, whose callbacks' entry
+  // types differ.
+  const ctor = (observer: unknown) => observer as Ctor | undefined;
   const observers: [string, Ctor | undefined, boolean][] = [
-    ["ResizeObserver", window.ResizeObserver as unknown as Ctor, true],
-    [
-      "IntersectionObserver",
-      window.IntersectionObserver as unknown as Ctor,
-      true,
-    ],
-    ["MutationObserver", window.MutationObserver as unknown as Ctor, false],
+    ["ResizeObserver", ctor(window.ResizeObserver), true],
+    ["IntersectionObserver", ctor(window.IntersectionObserver), true],
+    ["MutationObserver", ctor(window.MutationObserver), false],
   ];
   for (const [kind, Base, rendering] of observers) {
     if (!Base) continue;
@@ -290,7 +293,8 @@ export function installEngineProbe() {
         }, o);
       }
     };
-    (window as unknown as Record<string, unknown>)[kind] = Wrapped;
+    // Replaced by name: each observer's own constructor type differs.
+    Reflect.set(window, kind, Wrapped);
   }
 
   // The editors, handed over by the bench build as their modules load
@@ -341,13 +345,10 @@ export function installEngineProbe() {
   const wrapTimer = (
     name: "setTimeout" | "setInterval" | "requestIdleCallback",
   ) => {
-    const fn = (window as unknown as Record<string, unknown>)[name] as
+    const fn = Reflect.get(window, name) as
       ((cb: unknown, ...a: unknown[]) => number) | undefined;
     if (!fn) return;
-    (window as unknown as Record<string, unknown>)[name] = function (
-      cb: unknown,
-      ...a: unknown[]
-    ) {
+    Reflect.set(window, name, function (cb: unknown, ...a: unknown[]) {
       if (typeof cb !== "function") return fn.call(window, cb, ...a);
       // An interval set at startup still says where it came from.
       const site = probe.on || name === "setInterval" ? siteOf() : "?";
@@ -359,7 +360,7 @@ export function installEngineProbe() {
         },
         ...a,
       );
-    };
+    });
   };
   wrapTimer("setTimeout");
   wrapTimer("setInterval");
@@ -382,9 +383,7 @@ export function installEngineProbe() {
     alternate: Fiber | null;
   };
   const COMPONENT_TAGS = new Set([0, 1, 11, 14, 15]);
-  (
-    window as unknown as Record<string, unknown>
-  ).__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+  window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
     supportsFiber: true,
     renderers: new Map(),
     inject: () => 1,
@@ -429,7 +428,7 @@ export function installEngineProbe() {
 
 /** Starts counting from the next frame. */
 export function probeStart() {
-  const w = window as unknown as ProbeWindow;
+  const w = window;
   const p = w.__probe;
   // The backend's door, wrapped once the dev shim has put it up.
   const internals = w.__TAURI_INTERNALS__;
@@ -448,7 +447,7 @@ export function probeStart() {
 
 /** Stops counting and returns the frames. */
 export function probeStop(): ProbeFrame[] {
-  const p = (window as unknown as ProbeWindow).__probe;
+  const p = window.__probe;
   p.on = false;
   return p.frames;
 }

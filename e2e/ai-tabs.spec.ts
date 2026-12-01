@@ -82,7 +82,7 @@ test("hiding the AI with the last document closed shows the start page, not an e
   page,
 }) => {
   await page.addInitScript(() => {
-    (window as unknown as Record<string, unknown>).__devFs = {
+    window.__devFs = {
       "/w/a.md": "# A\n",
     };
   });
@@ -176,10 +176,8 @@ test("a message sent now that the reply can't take stops it and goes next", asyn
   await expect(page.locator(".ai-tab .agent-streaming")).toHaveCount(0);
   const cancels = await page.evaluate(
     () =>
-      (
-        (window as unknown as { __devInvokeCalls?: { cmd: string }[] })
-          .__devInvokeCalls ?? []
-      ).filter((call) => call.cmd === "ai_cancel").length,
+      (window.__devInvokeCalls ?? []).filter((call) => call.cmd === "ai_cancel")
+        .length,
   );
   expect(cancels).toBe(1);
 });
@@ -553,7 +551,7 @@ test("however many tabs, the bar keeps bare room before its controls to move the
   await page.addInitScript((names) => {
     const fs: Record<string, string> = {};
     for (const n of names) fs[`/w/${n}`] = `# ${n}\n`;
-    (window as unknown as Record<string, unknown>).__devFs = fs;
+    window.__devFs = fs;
   }, names);
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page);
@@ -600,12 +598,11 @@ test("with no AI signed in, the conversation asks for a sign-in, not a message",
 }) => {
   await open(page);
   await page.evaluate(() => {
-    (window as unknown as { __devInvokeResults: unknown }).__devInvokeResults =
-      {
-        codex_auth_status: { configured: false },
-        claude_auth_status: { configured: false },
-        provider_api_key_status: false,
-      };
+    window.__devInvokeResults = {
+      codex_auth_status: { configured: false },
+      claude_auth_status: { configured: false },
+      provider_api_key_status: false,
+    };
   });
   await aiButton(page).click();
   const view = page.locator(".agent-panel-view");
@@ -685,7 +682,7 @@ test.describe("on a phone", () => {
 
 async function aiFolderAsked(page: Page, settings: Record<string, unknown>) {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/proj/a.md": "# A\n" };
     w.__devPickFolder = "/proj";
     w.__devInvokeResults = { load_agent_workspace: null };
@@ -702,11 +699,7 @@ async function aiFolderAsked(page: Page, settings: Record<string, unknown>) {
   await page.getByRole("menuitem", { name: "记忆" }).click();
   return () =>
     page.evaluate(() => {
-      const calls = (
-        window as unknown as {
-          __devInvokeCalls?: { cmd: string; rootOverride?: unknown }[];
-        }
-      ).__devInvokeCalls;
+      const calls = window.__devInvokeCalls;
       return calls?.filter((c) => c.cmd === "load_agent_workspace").at(-1)
         ?.rootOverride;
     });

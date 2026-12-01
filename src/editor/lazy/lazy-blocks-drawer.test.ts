@@ -21,6 +21,7 @@ vi.mock("../../engine/frame/clock", () => ({
 }));
 
 import { LazyBlocksDrawer } from "./lazy-blocks-drawer";
+import { standIn } from "../../utils/stand-in";
 
 let queued: FrameRequestCallback[] = [];
 const frame = () => {
@@ -40,7 +41,7 @@ function drawer() {
   scroller.className = "editor-scroll";
   const dom = document.createElement("div");
   scroller.append(dom);
-  const view = { dom, isDestroyed: false } as unknown as EditorView;
+  const view = standIn<EditorView>({ dom, isDestroyed: false });
   return { drawer: new LazyBlocksDrawer(view), scroller };
 }
 
@@ -153,7 +154,7 @@ describe("the drawer in Source and Preview's preview", () => {
     const dom = document.createElement("div");
     column.append(dom);
     pane.append(column);
-    const view = { dom, isDestroyed: false } as unknown as EditorView;
+    const view = standIn<EditorView>({ dom, isDestroyed: false });
     const d = new LazyBlocksDrawer(view);
     frame();
     drawn.mockClear();

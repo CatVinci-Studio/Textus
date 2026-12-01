@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeViews, openView } from "./editor-view-kit";
+import { standIn } from "../utils/stand-in";
 
 afterEach(closeViews);
 
 // jsdom draws nothing: a caret has a box all the same.
 const box = () => DOMRect.fromRect({ x: 0, y: 0, width: 1, height: 16 });
 Range.prototype.getClientRects = function () {
-  return [box()] as unknown as DOMRectList;
+  return standIn<DOMRectList>([box()]);
 };
 Range.prototype.getBoundingClientRect = box;
 const frame = () => new Promise((resolve) => setTimeout(resolve, 40));

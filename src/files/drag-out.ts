@@ -7,11 +7,6 @@ import type { TreeRow } from "./tree-selection";
  *  it: a push past the edge to scroll, or an overshoot, stays in the tree. */
 const LEAVE_MARGIN = 24;
 
-/** How long the pointer stays past the window's edge before the rows
- *  leave it: a push at the edge to scroll that overshoots comes straight
- *  back, and stays the tree's drag. */
-export const LEAVE_AFTER_MS = 300;
-
 /** The rows the system's drag is carrying out of this window, if any. */
 let goingOut: readonly TreeRow[] | null = null;
 

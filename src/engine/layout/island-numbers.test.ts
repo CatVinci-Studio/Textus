@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installKeyRouter } from "../../utils/keys/key-router";
 
 import {
-  HOLD_MS,
   holdStep,
   islandAnchors,
   islandNumbersShown,
   pickIsland,
   watchIslandNumbers,
 } from "./island-numbers";
+import { ISLAND_NUMBERS_HOLD_MS } from "../../utils/timing";
 import {
   resetWindowModelForTests,
   setSplitLayout,
@@ -99,7 +99,7 @@ describe("the hold in a window", () => {
 
   it("shows the numbers after Ctrl is held alone, and a number then goes to that island's tab", () => {
     key("keydown", "Control", { ctrlKey: true });
-    vi.advanceTimersByTime(HOLD_MS - 1);
+    vi.advanceTimersByTime(ISLAND_NUMBERS_HOLD_MS - 1);
     expect(islandNumbersShown()).toBe(false);
     vi.advanceTimersByTime(1);
     expect(islandNumbersShown()).toBe(true);
@@ -118,7 +118,7 @@ describe("the hold in a window", () => {
     vi.advanceTimersByTime(100);
     key("keydown", "2", { ctrlKey: true });
     expect(pickIsland(2)).toBe(false);
-    vi.advanceTimersByTime(HOLD_MS);
+    vi.advanceTimersByTime(ISLAND_NUMBERS_HOLD_MS);
     expect(islandNumbersShown()).toBe(false);
     expect(picked).not.toHaveBeenCalled();
   });
@@ -130,7 +130,7 @@ describe("the hold in a window", () => {
       () => window.dispatchEvent(new Event("blur")),
     ]) {
       key("keydown", "Control", { ctrlKey: true });
-      vi.advanceTimersByTime(HOLD_MS);
+      vi.advanceTimersByTime(ISLAND_NUMBERS_HOLD_MS);
       expect(islandNumbersShown()).toBe(true);
       leave();
       expect(islandNumbersShown()).toBe(false);
@@ -140,14 +140,14 @@ describe("the hold in a window", () => {
 
   it("shows nothing for Ctrl with Shift or Alt", () => {
     key("keydown", "Control", { ctrlKey: true, shiftKey: true });
-    vi.advanceTimersByTime(HOLD_MS);
+    vi.advanceTimersByTime(ISLAND_NUMBERS_HOLD_MS);
     expect(islandNumbersShown()).toBe(false);
   });
 
   it("shows nothing once the window is back to one island", () => {
     setSplitLayout(null);
     key("keydown", "Control", { ctrlKey: true });
-    vi.advanceTimersByTime(HOLD_MS);
+    vi.advanceTimersByTime(ISLAND_NUMBERS_HOLD_MS);
     expect(islandNumbersShown()).toBe(false);
   });
 });

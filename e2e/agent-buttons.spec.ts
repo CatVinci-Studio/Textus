@@ -37,7 +37,7 @@ test("an outside agent's button starts a conversation with it, each press a new 
   await page.addInitScript(
     ({ manifest, icon }) => {
       if (window.top !== window) return;
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devPlugins = [
         {
           id: manifest.id,

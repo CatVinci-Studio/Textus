@@ -10,6 +10,7 @@ import {
 } from "./source-format";
 import { sourceKeys, sourceTab } from "./source-keys";
 import { modIsMeta } from "../../platform/os";
+import { standIn } from "../../utils/stand-in";
 
 /** A view of `doc`, "|" marking the caret or "[…]" the selection. */
 function viewOf(doc: string) {
@@ -171,11 +172,11 @@ describe("the rendered editor's keys in source mode", () => {
   // measures a range's rects.
   beforeAll(() => {
     Range.prototype.getClientRects = () =>
-      ({
+      standIn<DOMRectList>({
         length: 0,
         item: () => null,
         [Symbol.iterator]: function* () {},
-      }) as unknown as DOMRectList;
+      });
     Range.prototype.getBoundingClientRect = () => new DOMRect();
   });
   const mac = modIsMeta();

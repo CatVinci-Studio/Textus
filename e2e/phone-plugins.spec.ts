@@ -31,10 +31,9 @@ const setVisible = (page: Page, visible: boolean) =>
 const heartbeats = (page: Page) =>
   page.evaluate(
     () =>
-      (
-        (window as unknown as { __devHttpLog?: { url: string }[] })
-          .__devHttpLog ?? []
-      ).filter((r) => r.url.endsWith("/heartbeats.bulk")).length,
+      (window.__devHttpLog ?? []).filter((r) =>
+        r.url.endsWith("/heartbeats.bulk"),
+      ).length,
   );
 
 test("WakaTime sends what it queued as soon as the app goes to the background", async ({
@@ -60,12 +59,9 @@ test("WakaTime sends what it queued as soon as the app goes to the background", 
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const stores = (
-          window as unknown as {
-            __devPluginStore?: Record<string, { kv: { queue?: unknown[] } }>;
-          }
-        ).__devPluginStore;
-        return stores?.["catvinci.wakatime|global|"]?.kv.queue?.length ?? 0;
+        const stores = window.__devPluginStore;
+        const queue = stores?.["catvinci.wakatime|global|"]?.kv.queue;
+        return Array.isArray(queue) ? queue.length : 0;
       }),
     )
     .toBeGreaterThan(0);

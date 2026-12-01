@@ -48,6 +48,7 @@ interface FilePickers {
   showOpenFilePicker?: (options: object) => Promise<FileSystemFileHandle[]>;
   showSaveFilePicker?: (options: object) => Promise<FileSystemFileHandle>;
 }
+// cast: the File System Access pickers aren't in TypeScript's DOM types.
 const pickers = () => window as unknown as FilePickers;
 
 const MARKDOWN_TYPES = [

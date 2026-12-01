@@ -45,7 +45,7 @@ function markRead() {
         )!;
         // By its place among the blocks: a mark on ProseMirror's own DOM
         // would be drawn over.
-        (window as unknown as { __read: number }).__read = blocks.indexOf(read);
+        window.__read = blocks.indexOf(read);
         resolve(read.getBoundingClientRect().top - top);
       }),
     ),
@@ -65,7 +65,7 @@ function markMiddle() {
   const range = document.createRange();
   range.setStart(at.startContainer, at.startOffset);
   range.setEnd(at.startContainer, at.startOffset + 1);
-  (window as unknown as { __held: Range }).__held = range;
+  window.__held = range;
   return range.getBoundingClientRect().top - box.top;
 }
 
@@ -73,7 +73,7 @@ function middleNow() {
   const scroller = document.querySelector<HTMLElement>(
     '[data-active-tab="true"] .editor-scroll',
   )!;
-  const range = (window as unknown as { __held: Range }).__held;
+  const range = window.__held;
   return range.startContainer.isConnected
     ? range.getBoundingClientRect().top - scroller.getBoundingClientRect().top
     : null;
@@ -83,7 +83,7 @@ function readNow() {
   const scroller = document.querySelector<HTMLElement>(
     '[data-active-tab="true"] .editor-scroll',
   )!;
-  const index = (window as unknown as { __read: number }).__read;
+  const index = window.__read;
   const read = scroller.querySelector(".ProseMirror")!.children[index];
   return read
     ? read.getBoundingClientRect().top - scroller.getBoundingClientRect().top
@@ -126,15 +126,7 @@ async function held(
 }
 
 const emit = (host: WebKitHost, name: string) =>
-  host.evaluate(
-    (name) =>
-      (
-        window as unknown as {
-          __devEmitTauriEvent: (n: string, p?: unknown) => void;
-        }
-      ).__devEmitTauriEvent(name),
-    name,
-  );
+  host.evaluate((name) => window.__devEmitTauriEvent(name), name);
 
 test("a menu zoom below pictures holds the block being read", async () => {
   const host = await openApp();

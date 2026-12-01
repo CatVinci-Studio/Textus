@@ -48,9 +48,7 @@ test("a whole-document rewrite shows its structure and saves as proposed", async
     storage: { "textus-agent-panel-open": "1" },
   });
   await page.evaluate((text) => {
-    const w = window as unknown as Record<string, unknown> & {
-      __devEmitTauriEvent: (name: string, payload: unknown) => void;
-    };
+    const w = window;
     w.__devFiles = { "/notes/note.md": text };
     w.__devEmitTauriEvent("tauri://drag-drop", {
       paths: ["/notes/note.md"],
@@ -89,13 +87,7 @@ test("a whole-document rewrite shows its structure and saves as proposed", async
     .click();
   await emit(page, "menu-save-file");
   await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as unknown as { __devFiles: Record<string, string> })
-            .__devFiles["/notes/note.md"],
-      ),
-    )
+    .poll(() => page.evaluate(() => window.__devFiles!["/notes/note.md"]))
     // The writer's picture once, apart from its caption, with its new
     // description; the caption's change taken.
     .toBe(`${SAVED}\n`);

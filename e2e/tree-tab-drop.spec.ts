@@ -26,7 +26,7 @@ async function dragRow(
 async function notes(page: Page, open: string[], more: string[] = []) {
   await page.addInitScript(
     (names) => {
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devFs = Object.fromEntries(names.map((n) => [`/w/${n}`, `# ${n}\n`]));
       w.__devPickFolder = "/w";
     },
@@ -252,11 +252,7 @@ const roomSlot = (page: Page) =>
   );
 
 const frameMoving = (page: Page) =>
-  page.evaluate(() =>
-    (
-      window as unknown as { __devFrameMoving: () => boolean }
-    ).__devFrameMoving(),
-  );
+  page.evaluate(() => window.__devFrameMoving!());
 
 test("let go while the sidebar is still sliding shut: the file opens where its room is shown, not where the pointer will be once the tabs arrive", async ({
   page,
@@ -293,11 +289,11 @@ test("flicked across the row, the room follows one way and settles under the poi
   await expect(rooms(page)).toHaveCount(1);
   // Every place the room is drawn at from here on.
   await page.evaluate(() => {
-    const w = window as unknown as { __xs: number[] };
+    const w = window;
     w.__xs = [];
     const watch = () => {
       const room = document.querySelector(".tab-pill-room");
-      if (room) w.__xs.push(room.getBoundingClientRect().left);
+      if (room) w.__xs!.push(room.getBoundingClientRect().left);
       requestAnimationFrame(watch);
     };
     watch();
@@ -306,9 +302,7 @@ test("flicked across the row, the room follows one way and settles under the poi
   await expect
     .poll(async () => (await rooms(page).boundingBox())!.x)
     .toBeGreaterThanOrEqual(c.x + c.width - 1);
-  const xs = await page.evaluate(
-    () => (window as unknown as { __xs: number[] }).__xs,
-  );
+  const xs = await page.evaluate(() => window.__xs);
   // Never back the way it came.
   xs.forEach((x, i) => expect(x).toBeGreaterThanOrEqual((xs[i - 1] ?? x) - 1));
   await page.mouse.up();

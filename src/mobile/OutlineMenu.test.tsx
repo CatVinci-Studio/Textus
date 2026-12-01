@@ -3,6 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { standIn } from "../utils/stand-in";
 
 vi.mock("../prefs/SettingsContext", () => ({
   useSettings: () => ({
@@ -21,11 +22,11 @@ vi.mock("../editor/tab-jump", () => ({ setTabJump: vi.fn() }));
 vi.mock("../editor/nav-history", () => ({ noteJump: vi.fn() }));
 
 beforeAll(() => {
-  window.matchMedia = (() => ({
+  window.matchMedia = standIn<typeof window.matchMedia>(() => ({
     matches: true,
     addEventListener() {},
     removeEventListener() {},
-  })) as unknown as typeof window.matchMedia;
+  }));
 });
 afterEach(cleanup);
 

@@ -406,15 +406,10 @@ function storeSkills(names: string[]) {
 }
 
 const emitTo = (page: Page, name: string, payload?: unknown) =>
-  page.evaluate(
-    ([n, p]) =>
-      (
-        window as unknown as {
-          __devEmitTauriEvent: (name: string, payload?: unknown) => void;
-        }
-      ).__devEmitTauriEvent(n as string, p),
-    [name, payload] as const,
-  );
+  page.evaluate(([n, p]) => window.__devEmitTauriEvent(n as string, p), [
+    name,
+    payload,
+  ] as const);
 
 /** The document's editor: the one in sight, whichever tab is in use (the
  *  AI's, once a request is sent). */
@@ -719,13 +714,7 @@ for (const lang of LANGS) {
           content: sample.doc,
         },
       });
-      await page.evaluate(() =>
-        (
-          window as unknown as {
-            __devEmitTauriEvent: (name: string) => void;
-          }
-        ).__devEmitTauriEvent("menu-settings"),
-      );
+      await page.evaluate(() => window.__devEmitTauriEvent("menu-settings"));
       // Textus AI › Models: the model choice over the providers (the deep
       // link `providers` scrolls to them).
       await page.evaluate(() =>

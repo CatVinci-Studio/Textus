@@ -15,10 +15,7 @@ import type { PendingPreview } from "./pending-types";
 import { proposalsKept } from "./file-revisions";
 import { restoreBase } from "../chat/file-changes";
 import { useIncomingRevisions } from "./useIncomingRevisions";
-
-/** How long the proposals settle before they are written down: a review
- *  bar run through them writes once at the end, not at every step. */
-const WRITE_AFTER_MS = 400;
+import { PROPOSALS_WRITE_MS } from "../../utils/timing";
 
 /** A count that grows as each generated picture settles. */
 function usePicturesSettled(): number {
@@ -132,7 +129,7 @@ export function useKeptProposals({
         .then(() => proposalsKept(filePath));
     };
     unsent.current = send;
-    const timer = window.setTimeout(send, WRITE_AFTER_MS);
+    const timer = window.setTimeout(send, PROPOSALS_WRITE_MS);
     return () => window.clearTimeout(timer);
   }, [previews, pictures, filePath, workspaceRoot, run, restoredFor]);
   useEffect(() => () => unsent.current?.(), []);

@@ -47,6 +47,7 @@ import { allowedUnasked } from "./agent-approval";
 import { promptBlocks } from "./agent-prompt";
 import { loadSettings, subscribeRemote } from "../../prefs/settings-store";
 import { createSubscribers } from "../../utils/store";
+import { AGENT_STOP_GRACE_MS } from "../../utils/timing";
 
 /**
  * One exchange with an external agent, in a session kept for the
@@ -206,11 +207,8 @@ function followChoices() {
   });
 }
 
-/** How long an agent has to stop once asked before its process is ended. */
-const STOP_GRACE_MS = 5000;
-
 /** Stops the step the agent is on; what streamed so far stays. One that
- *  hasn't stopped by STOP_GRACE_MS is ended, its session with it. */
+ *  hasn't stopped by AGENT_STOP_GRACE_MS is ended, its session with it. */
 export function cancelAgentExchange(conversation: string): void {
   starting.get(conversation)?.();
   const session = sessions.get(conversation) ?? retired.get(conversation);
@@ -225,7 +223,7 @@ export function cancelAgentExchange(conversation: string): void {
       return;
     session.stopped = true;
     endAgentSession(conversation);
-  }, STOP_GRACE_MS);
+  }, AGENT_STOP_GRACE_MS);
 }
 
 async function start(
@@ -242,6 +240,7 @@ async function start(
     sessionId: "",
     steps: new Map(),
     edits: new Map(),
+    // cast: half-built; `connection` is set on the next line, before any use.
   } as unknown as Session;
   session.connection = new AcpConnection(
     {

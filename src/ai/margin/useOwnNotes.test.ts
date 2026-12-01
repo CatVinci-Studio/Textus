@@ -23,6 +23,7 @@ import type { EditorRunner } from "../../editor/useEditorRunner";
 import { resolveStrings } from "../../i18n/strings";
 import { reviewNotesKey, type ReviewNote } from "./review-notes-plugin";
 import { useOwnNotes } from "./useOwnNotes";
+import { standIn } from "../../utils/stand-in";
 
 let editor: Editor;
 beforeEach(async () => {
@@ -35,8 +36,9 @@ afterEach(() => {
   editor.destroy();
 });
 
-const run = ((f: (ctx: never) => unknown) =>
-  editor.action(f as never)) as unknown as EditorRunner;
+const run = standIn<EditorRunner>((f: (ctx: never) => unknown) =>
+  editor.action(f as never),
+);
 const notesNow = () =>
   editor.action(
     (ctx) => reviewNotesKey.getState(ctx.get(editorViewCtx).state)!.notes,

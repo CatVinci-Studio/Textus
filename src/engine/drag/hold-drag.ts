@@ -2,9 +2,7 @@ import { canHaptic } from "../../platform/capabilities";
 import { nativeFiles } from "../../platform/native-files";
 import { DRAG_START_PX, TOUCH_SLOP_PX } from "../../utils/gesture";
 import { trackDrag } from "./pointer-drag";
-
-/** How long a finger holds still to lift what it is on. */
-const HOLD_MS = 300;
+import { LIFT_HOLD_MS } from "../../utils/timing";
 
 interface HoldDragHandlers {
   /** Held long enough: it lifts, ready to drag. */
@@ -24,7 +22,7 @@ interface HoldDragHandlers {
 export function holdStill(
   down: PointerEvent,
   { held, tapped }: { held: () => void; tapped?: () => void },
-  ms = HOLD_MS,
+  ms = LIFT_HOLD_MS,
 ): void {
   const from = { x: down.clientX, y: down.clientY };
   const stop = () => {

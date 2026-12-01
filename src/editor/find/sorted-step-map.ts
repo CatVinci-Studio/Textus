@@ -18,6 +18,7 @@ export class SortedStepMap extends StepMap {
   private readonly list: Int32Array;
 
   constructor(list: Int32Array) {
+    // cast: StepMap only indexes its ranges; an Int32Array reads the same.
     super(list as unknown as number[]);
     this.list = list;
     const n = list.length / 3;
@@ -92,6 +93,7 @@ const DEL_BEFORE = 1;
 const DEL_AFTER = 2;
 const DEL_ACROSS = 4;
 const DEL_SIDE = 8;
+// cast: prosemirror-transform doesn't export MapResult's constructor type.
 const Result = MapResult as unknown as new (
   pos: number,
   delInfo: number,

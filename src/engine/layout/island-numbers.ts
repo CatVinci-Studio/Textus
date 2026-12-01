@@ -4,6 +4,7 @@ import { splitLayout } from "./store";
 import { createSubscribers } from "../../utils/store";
 import { onInput } from "../../utils/keys/input-modality";
 import { isImeKey } from "../../utils/ime";
+import { ISLAND_NUMBERS_HOLD_MS } from "../../utils/timing";
 
 /**
  * The islands' numbers: with ⌘ (Ctrl) held alone for a moment and two or
@@ -12,8 +13,6 @@ import { isImeKey } from "../../utils/ime";
  * of the pointer or the window losing the focus takes them away.
  */
 
-/** How long ⌘ is held alone before the numbers show. */
-export const HOLD_MS = 500;
 /** As many islands as ⌘ has heading keys. */
 const MOST = 6;
 
@@ -114,7 +113,7 @@ export function watchIslandNumbers(
     if (hold === "waiting")
       timer = setTimeout(
         () => step({ type: "timer", islands: islandAnchors().length }),
-        HOLD_MS,
+        ISLAND_NUMBERS_HOLD_MS,
       );
   };
   const name = meta ? "Meta" : "Control";

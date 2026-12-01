@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pluginMenuEntries } from "./plugin-lookup";
 import type { PluginsSnapshot } from "./plugin-records";
+import { standIn } from "../../utils/stand-in";
 
 const plugin = (id: string, contributes: Record<string, unknown>) => ({
   id,
@@ -17,7 +18,7 @@ const plugin = (id: string, contributes: Record<string, unknown>) => ({
 });
 
 const snapshot = (records: unknown[]) =>
-  ({ allOn: true, records }) as unknown as PluginsSnapshot;
+  standIn<PluginsSnapshot>({ allOn: true, records });
 
 describe("a plugin's place in the Plugins menu", () => {
   it("ends with its settings, after its commands", () => {

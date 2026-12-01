@@ -7,16 +7,17 @@ import {
 } from "./broker-database-views";
 import type { PluginScope } from "./broker-scope";
 import { createWebview, removeWebview, webview } from "../views/webviews";
+import { standIn } from "../../utils/stand-in";
 
 function scopeOf(id: string): PluginScope {
-  return {
+  return standIn<PluginScope>({
     id,
     ownWebview: (wv: string) => {
       const record = webview(wv);
       if (!record || record.plugin !== id) throw new Error(`No webview ${wv}.`);
       return record;
     },
-  } as unknown as PluginScope;
+  });
 }
 
 describe("webview.postMessage", () => {
@@ -43,13 +44,17 @@ describe("database views", () => {
         .map((r) => `<li data-row="${r.path}" onclick="x()">${r.path}</li>`)
         .join("")}</ol><script>steal()</script>`;
     };
-    const timeline = databaseViewHandlers({
-      id: "a.timeline",
-      request,
-    } as unknown as PluginScope);
-    const database = databaseViewHandlers({
-      id: "a.database",
-    } as unknown as PluginScope);
+    const timeline = databaseViewHandlers(
+      standIn<PluginScope>({
+        id: "a.timeline",
+        request,
+      }),
+    );
+    const database = databaseViewHandlers(
+      standIn<PluginScope>({
+        id: "a.database",
+      }),
+    );
     timeline["views.registerDatabaseView"]({ id: "line", label: "Timeline" });
     expect(database["views.databaseViews"]()).toEqual([
       {

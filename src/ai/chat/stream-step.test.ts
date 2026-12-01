@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { streamStep, type StreamingState } from "./stream-step";
 import type { StreamEvent } from "../../platform/ipc";
 import type { DocumentSnapshot } from "../../editor/markdown/doc-markdown";
+import { standIn } from "../../utils/stand-in";
 
-const blocks = [
+const blocks = standIn<DocumentSnapshot["blocks"]>([
   { id: "b1", markdown: "The cat sat on the mat.", kind: "paragraph" },
-] as unknown as DocumentSnapshot["blocks"];
+]);
 const start: StreamingState = { turns: [], text: "", thought: null };
 const step = (
   prev: StreamingState | null,

@@ -19,7 +19,7 @@ test("with the setting on, a dot folder lists, opens lazily and is muted", async
   page,
 }) => {
   await page.addInitScript((files) => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = files;
     w.__devPickFolder = "/v";
   }, FILES);

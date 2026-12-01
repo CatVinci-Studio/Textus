@@ -28,7 +28,7 @@ function prepare(args: {
   expect: string | null;
 }) {
   if (window.top !== window) return;
-  const w = window as unknown as Record<string, unknown>;
+  const w = window;
   localStorage.setItem(
     "catvinci-settings",
     JSON.stringify({
@@ -83,8 +83,7 @@ async function start(
   await page.goto("/");
   await page.waitForFunction(
     () => {
-      const m = (window as unknown as { __startup: Record<string, number> })
-        .__startup;
+      const m = window.__startup;
       return m.editor !== undefined && m.shown !== undefined;
     },
     null,
@@ -102,8 +101,7 @@ async function start(
   }, editor);
   await page.waitForTimeout(1500);
   return page.evaluate((typed) => {
-    const marks = (window as unknown as { __startup: Record<string, number> })
-      .__startup;
+    const marks = window.__startup;
     const nav = performance.getEntriesByType(
       "navigation",
     )[0] as PerformanceNavigationTiming;

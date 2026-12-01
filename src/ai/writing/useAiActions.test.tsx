@@ -5,6 +5,7 @@ import { NoticeHost } from "../../engine/controls/notices";
 import { useAiActions } from "./useAiActions";
 import type { Settings } from "../../prefs/SettingsContext";
 import type { Strings } from "../../i18n/strings";
+import { standIn } from "../../utils/stand-in";
 
 let finish: () => void = () => {};
 vi.mock("./ghost-text-plugin", () => ({
@@ -18,11 +19,11 @@ it("clears the working note once the continuation is in", async () => {
   render(<NoticeHost />);
   // Notes are drawn in the window's toast layer, on <body>.
   const container = document.body;
-  const settings = {
+  const settings = standIn<Settings>({
     completionTone: "",
     writingModels: {},
     language: "en",
-  } as unknown as Settings;
+  });
   const t = { aiWorkingCompletion: "Writing a continuation…" } as Strings;
   const { result } = renderHook(() =>
     useAiActions(

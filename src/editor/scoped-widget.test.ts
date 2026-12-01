@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import type { Scope } from "../utils/scope";
 import { scopedWidget } from "./scoped-view";
+import { standIn } from "../utils/stand-in";
 
 it("takes a widget's scope down as ProseMirror destroys the widget", () => {
   let made: Scope | null = null;
@@ -16,14 +17,12 @@ it("takes a widget's scope down as ProseMirror destroys the widget", () => {
     { destroy },
   );
   // What ProseMirror calls: the widget's toDOM, later its spec's destroy.
-  const type = (
-    deco as unknown as {
-      type: {
-        toDOM: (view: EditorView, getPos: () => number) => Node;
-        spec: { destroy: (node: Node) => void };
-      };
-    }
-  ).type;
+  const type = standIn<{
+    type: {
+      toDOM: (view: EditorView, getPos: () => number) => Node;
+      spec: { destroy: (node: Node) => void };
+    };
+  }>(deco).type;
   const dom = type.toDOM({} as EditorView, () => 1);
   const undone = vi.fn();
   made!.add(undone);

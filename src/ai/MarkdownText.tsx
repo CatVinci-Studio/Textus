@@ -6,16 +6,14 @@ import {
   renderMarkdownInlineHtml,
 } from "../editor/markdown/render-html";
 import { useKatexHtml } from "../editor/math/useKatexHtml";
-
-/** A streaming reply is drawn at most this often, however fast it comes. */
-const LIVE_FRAME_MS = 100;
+import { LIVE_MARKDOWN_FRAME_MS } from "../utils/timing";
 
 /**
  * Renders an assistant reply as markdown. The model's output is untrusted
  * (prompt injection), so it is sanitized before it is drawn.
  * `live`: the reply is still streaming, its words cascading in; it is drawn
  * block by block (live-markdown.ts), only its growing last block anew, at
- * most every LIVE_FRAME_MS, so a long reply streams without holding up the
+ * most every LIVE_MARKDOWN_FRAME_MS, so a long reply streams without holding up the
  * window.
  */
 export function MarkdownText({
@@ -53,7 +51,8 @@ export function MarkdownText({
       (s.cascade ??= new Cascade()).play(root.current);
     };
     if (s.shown.sources.length === 0) draw();
-    else if (!s.timer) s.timer = window.setTimeout(draw, LIVE_FRAME_MS);
+    else if (!s.timer)
+      s.timer = window.setTimeout(draw, LIVE_MARKDOWN_FRAME_MS);
   }, [text, live]);
 
   // Safe at this boundary because the generated HTML is sanitized above.

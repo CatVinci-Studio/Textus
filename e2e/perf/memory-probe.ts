@@ -33,9 +33,7 @@ export interface PageMemory {
  *  from the bench build's `globalThis.__benchPM`. */
 export function watchEditors() {
   type View = { isDestroyed?: boolean; state: unknown };
-  const g = globalThis as unknown as Record<string, unknown> & {
-    __benchViews?: WeakRef<View>[];
-  };
+  const g = window;
   const views: WeakRef<View>[] = (g.__benchViews = []);
   let held: { EditorView: { prototype: Record<string, unknown> } } | undefined;
   Object.defineProperty(g, "__benchPM", {
@@ -74,13 +72,11 @@ export function pageMemory(): PageMemory {
     plugins: { spec: { config?: { newGroupDelay?: unknown } } }[];
   };
   type Plugin = { getState(state: State): unknown };
-  const g = globalThis as unknown as {
-    __benchViews?: WeakRef<{ isDestroyed?: boolean; state: State }>[];
-    __textusMemory?: () => PageMemory["holders"];
-  };
+  const g = window;
   const history = (state: State): HistorySize | null => {
     const plugin = state.plugins.find(
       (p) => p.spec.config?.newGroupDelay !== undefined,
+      // cast: the history plugin's state is prosemirror-history's own.
     ) as unknown as Plugin | undefined;
     const at = plugin?.getState(state) as
       { done: Branch; undone: Branch } | undefined;
@@ -107,12 +103,10 @@ export function pageMemory(): PageMemory {
     .map((ref) => ref.deref())
     .filter((view) => view && !view.isDestroyed)
     .map((view) => ({
-      size: view!.state.doc.content.size,
-      history: history(view!.state),
+      size: (view!.state as State).doc.content.size,
+      history: history(view!.state as State),
     }));
-  const heap = (
-    performance as unknown as { memory?: { usedJSHeapSize: number } }
-  ).memory;
+  const heap = performance.memory;
   return {
     dom: document.getElementsByTagName("*").length,
     heapMB: heap ? Math.round(heap.usedJSHeapSize / 1048576) : null,

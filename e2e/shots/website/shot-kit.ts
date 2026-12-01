@@ -720,7 +720,7 @@ const PROVIDERS = providerCatalog();
  *  reads them. Merged with what is already there. */
 async function cannedFromStart(page: Page, results: Record<string, unknown>) {
   await page.addInitScript((r) => {
-    const w = window as unknown as { __devInvokeResults?: object };
+    const w = window;
     w.__devInvokeResults = { ...w.__devInvokeResults, ...r };
   }, results);
 }
@@ -728,7 +728,7 @@ async function cannedFromStart(page: Page, results: Record<string, unknown>) {
 /** Adds canned answers to a running page. */
 export async function canned(page: Page, results: Record<string, unknown>) {
   await page.evaluate((r) => {
-    const w = window as unknown as { __devInvokeResults?: object };
+    const w = window;
     w.__devInvokeResults = { ...w.__devInvokeResults, ...r };
   }, results);
 }
@@ -893,12 +893,7 @@ export async function launch(page: Page, options: Launch) {
 
 export async function emit(page: Page, event: string, payload?: unknown) {
   await page.evaluate(
-    ([name, data]) =>
-      (
-        window as unknown as {
-          __devEmitTauriEvent: (name: string, payload?: unknown) => void;
-        }
-      ).__devEmitTauriEvent(name as string, data),
+    ([name, data]) => window.__devEmitTauriEvent(name as string, data),
     [event, payload] as const,
   );
 }

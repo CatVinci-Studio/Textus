@@ -2,6 +2,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ProviderCatalogEntry } from "./provider-catalog";
+import { standIn } from "../utils/stand-in";
 
 let signedIn = false;
 vi.mock("../platform/ipc", () => ({
@@ -14,10 +15,10 @@ vi.mock("../platform/ipc", () => ({
 
 const { useConnectedProviders } = await import("./provider-connection");
 
-const openai = {
+const openai = standIn<ProviderCatalogEntry>({
   id: "openai",
   auth: ["oauth", "api_key"],
-} as unknown as ProviderCatalogEntry;
+});
 const catalog = [openai];
 
 describe("a provider's connection", () => {

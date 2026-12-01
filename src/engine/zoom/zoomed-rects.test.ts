@@ -8,6 +8,7 @@ import {
   zoomedRectScale,
 } from "./zoomed-rects";
 import { setWindowZoom } from "./tab-zoom";
+import { standIn } from "../../utils/stand-in";
 
 /** The engine's probe box reads `width` px wide inside `zoom: 2`. */
 function engineReads(width: number) {
@@ -39,9 +40,9 @@ describe("boxesDrawnInZoom", () => {
     expect(boxesDrawnInZoom()).toBe(true);
     engineReads(10);
     expect(boxesDrawnInZoom()).toBe(false);
-    const spy = HTMLElement.prototype.getBoundingClientRect as unknown as {
+    const spy = standIn<{
       mock: { calls: unknown[] };
-    };
+    }>(HTMLElement.prototype.getBoundingClientRect);
     const measured = spy.mock.calls.length;
     boxesDrawnInZoom();
     expect(spy.mock.calls).toHaveLength(measured);

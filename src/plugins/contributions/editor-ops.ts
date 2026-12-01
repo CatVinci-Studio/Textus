@@ -17,12 +17,12 @@ import { scrollCaretTo } from "./editor-scroll";
 import { findFlash } from "./editor-flash";
 
 import {
-  ACT_WITHIN_MS,
   NO_FLASH,
   inputKey,
   setCursorStyle,
   visualSelection,
 } from "./editor-input-state";
+import { PLUGIN_ACT_WITHIN_MS } from "../../utils/timing";
 import { held } from "./key-holder";
 /**
  * The editing actions a plugin holding the keyboard asks for (Vim's
@@ -98,7 +98,7 @@ export function runEditorOp(plugin: string, action: EditorOp): EditorOpResult {
   }
   // Changing the cursor's look or clearing flash needs no key before it.
   const looks = action.op === "flashClear";
-  if (!looks && Date.now() - held.owner.lastKeyAt > ACT_WITHIN_MS)
+  if (!looks && Date.now() - held.owner.lastKeyAt > PLUGIN_ACT_WITHIN_MS)
     throw new Error("Editor actions follow a key the user pressed.");
   const view = held.view;
   if (!view || view.isDestroyed) throw new Error("No editor.");

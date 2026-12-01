@@ -20,6 +20,7 @@ export const CLASSIC_LOOK: Look = {
 function lookOf(settings: Look): Look {
   return Object.fromEntries(
     LOOK_KEYS.map((key) => [key, settings[key]]),
+    // cast: built from LOOK_KEYS, Look's keys.
   ) as unknown as Look;
 }
 
@@ -51,6 +52,7 @@ export function storedLook(value: unknown): Look | null {
     typeof v.activityRail === "boolean" &&
     typeof v.titleRowShown === "boolean"
     ? // Kept before 1.4.6 the frame had no setting: its own colour.
+      // cast: each key lookOf reads was checked just above.
       lookOf({ ...v, plainFrame: v.plainFrame === true } as unknown as Look)
     : null;
 }

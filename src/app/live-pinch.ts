@@ -102,7 +102,7 @@ export function startLivePinch(
   const frames: number[] = [];
   // Development and bench builds: the frames, for the WebKit runner.
   if (import.meta.env.DEV)
-    (window as unknown as { __livePinch?: unknown }).__livePinch = {
+    window.__livePinch = {
       frames,
       fellBack: false,
     };
@@ -131,10 +131,7 @@ export function startLivePinch(
       const spent = performance.now() - started;
       frames.push(spent);
       if (!windowSet) slow = spent > FRAME_BUDGET_MS ? slow + 1 : 0;
-      if (slow >= 2 && import.meta.env.DEV)
-        (
-          window as unknown as { __livePinch: { fellBack: boolean } }
-        ).__livePinch.fellBack = true;
+      if (slow >= 2 && window.__livePinch) window.__livePinch.fellBack = true;
       return slow < 2;
     },
     end(land) {

@@ -3,6 +3,7 @@ import { afterEach, expect, it } from "vitest";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { ownScroller } from "../engine/scroll/scroll-owner";
 import { takeKeys } from "./take-keys";
+import { standIn } from "../utils/stand-in";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -19,13 +20,13 @@ it("gives an editor the keys with its page where the reader has it", () => {
   });
   const stop = ownScroller(scroller, { blocks: () => null });
   // WebKit, taking the focus, scrolls to the caret it had before.
-  const view = {
+  const view = standIn<EditorView>({
     dom,
     focus: () => {
       top = 4000;
       scroller.dispatchEvent(new Event("scroll"));
     },
-  } as unknown as EditorView;
+  });
   takeKeys(view);
   expect(top).toBe(1000);
   stop();

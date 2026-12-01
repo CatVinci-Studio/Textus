@@ -7,6 +7,7 @@ import {
   type Lister,
   type Listing,
 } from "./tree-listings";
+import { standIn } from "../utils/stand-in";
 
 /** A lister answering at once, each folder holding one file; the batches
  *  it was handed. */
@@ -97,7 +98,7 @@ it("an older answer that comes after a newer request is passed over", async () =
 });
 
 it("says why a folder can't be read: the drive gone by its name, not answering, the folder gone, else the error", () => {
-  const t = en as unknown as Strings;
+  const t = standIn<Strings>(en);
   const failed = (why?: Listing["why"]): Listing => ({
     key: "k",
     entries: [],

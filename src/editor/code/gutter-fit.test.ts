@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { fitGutter } from "./gutter-fit";
+import { standIn } from "../../utils/stand-in";
 
 const ROW = 24;
 
@@ -18,7 +19,7 @@ function block(text: string, rows: number, tops: number[]) {
   for (let i = 0; i < text.split("\n").length; i++)
     gutter.appendChild(document.createElement("span"));
   let measured = 0;
-  const prototype = Range.prototype as unknown as Record<string, unknown>;
+  const prototype = standIn<Record<string, unknown>>(Range.prototype);
   prototype.getClientRects = () => [{ top: tops[measured++] }];
   prototype.getBoundingClientRect = () => ({ top: 0 });
   return { code, gutter, measured: () => measured };
@@ -29,7 +30,7 @@ const heights = (gutter: HTMLElement) =>
 
 afterEach(() => {
   document.body.replaceChildren();
-  const prototype = Range.prototype as unknown as Record<string, unknown>;
+  const prototype = standIn<Record<string, unknown>>(Range.prototype);
   delete prototype.getClientRects;
   delete prototype.getBoundingClientRect;
 });

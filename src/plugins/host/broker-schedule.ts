@@ -51,6 +51,7 @@ export function scheduleHandlers(p: PluginScope) {
     "notify.show": (notification: Params) => {
       return scheduleIpc.notify(
         p.id,
+        // cast: a plugin's own object; Rust checks each field.
         notification as unknown as NotificationSpec,
         granted("files.read"),
       );

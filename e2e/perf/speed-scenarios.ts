@@ -21,11 +21,9 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Page function: starts timing frames and keys. */
 function timingStart() {
-  const w = window as unknown as {
-    __timing?: { on: boolean; frames: number[]; keys: number[] };
-  };
+  const w = window;
   const timing = { on: true, frames: [] as number[], keys: [] as number[] };
-  w.__timing = timing;
+  w.__speedTiming = timing;
   let last = 0;
   const tick = (now: number) => {
     if (!timing.on) return;
@@ -47,11 +45,9 @@ function timingStart() {
 /** Page function: stops timing, after the last key's frame. */
 async function timingStop() {
   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50)));
-  const w = window as unknown as {
-    __timing: { on: boolean; frames: number[]; keys: number[] };
-  };
-  w.__timing.on = false;
-  return { frames: w.__timing.frames, keys: w.__timing.keys };
+  const w = window;
+  w.__speedTiming.on = false;
+  return { frames: w.__speedTiming.frames, keys: w.__speedTiming.keys };
 }
 
 const keyStats = (keys: number[]) => ({
@@ -127,9 +123,7 @@ function folderOf(files: number, chars: number) {
 /** Opens `fs` as the window's folder; resolves once the tree lists it. */
 async function openFolder(driver: SpeedDriver, fs: Record<string, string>) {
   await driver.evaluate(async (fs) => {
-    const w = window as unknown as Record<string, unknown> & {
-      __devEmitTauriEvent: (name: string) => void;
-    };
+    const w = window;
     w.__devFs = fs;
     w.__devPickFolder = "/bench-folder";
     w.__devEmitTauriEvent("menu-open-folder");
@@ -201,9 +195,7 @@ export async function openLarge(
   await keep(driver);
   const times = await driver.evaluate(
     async ({ markdown }) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       w.__devFiles = {
         ...(w.__devFiles as object),
         "/bench/large.md": markdown,

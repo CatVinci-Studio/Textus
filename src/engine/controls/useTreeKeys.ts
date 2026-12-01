@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
+import { TYPE_AHEAD_MS } from "../../utils/timing";
 
 const ITEM = '[role="treeitem"]';
 /** Sent to a list's "more rows" markers: draw every row now (End). */
@@ -52,9 +53,6 @@ export function drawHeldRows(
     for (const marker of held) marker.dispatchEvent(new Event(DRAW_ALL_ROWS));
   }
 }
-
-/** How long a pause ends what is typed to find a row by its name. */
-const TYPED_FOR_MS = 1000;
 
 /** The row after `at` (or at it, typing on) whose text starts with
  *  `typed`, going round to the top. */
@@ -167,7 +165,7 @@ export function useTreeKeys<T extends HTMLElement>() {
       // A letter, or a space within a name being typed, finds a row.
       const now = Date.now();
       const typing =
-        now - typed.current.at < TYPED_FOR_MS && typed.current.text;
+        now - typed.current.at < TYPE_AHEAD_MS && typed.current.text;
       if (e.key.length === 1 && (e.key !== " " || typing)) {
         const text =
           (typing ? typed.current.text : "") + e.key.toLocaleLowerCase();

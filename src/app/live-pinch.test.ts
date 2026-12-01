@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { standIn } from "../utils/stand-in";
 
 const owner = {
   begin: vi.fn(() => () => {}),
@@ -45,7 +46,7 @@ function page(count: number) {
       cancelled: false,
     };
     made.set(this, entry);
-    return {
+    return standIn<Animation>({
       pause() {},
       cancel() {
         entry.cancelled = true;
@@ -55,7 +56,7 @@ function page(count: number) {
           entry.keyframes = next;
         },
       },
-    } as unknown as Animation;
+    });
   };
   return {
     tab: document.querySelector<HTMLElement>("[data-tab-id]")!,

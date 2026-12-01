@@ -177,10 +177,87 @@ for (const path of walk("e2e").filter(
   });
 }
 
+// A product timing (a hold, a rest, a wait) is in src/utils/timing.ts with
+// why it is that long. Files that still define their own: the editor's and
+// the zoom's move with their rebuilds (the list only shrinks); the rest are
+// costs and rates, not timings.
+const TIMINGS_ELSEWHERE = new Set([
+  "src/app/islands/window-session.ts",
+  "src/app/live-pinch.ts", // a frame's cost budget
+  "src/app/useZoom.ts",
+  "src/editor/blocks/block-handles-plugin.ts",
+  "src/editor/click-below-end.ts",
+  "src/editor/code/code-grammar.ts", // highlighting's cost budgets
+  "src/editor/completion/completion-session.ts",
+  "src/editor/diagram-zoom.ts",
+  "src/editor/editor-listener.ts",
+  "src/editor/embeds/note-embed-render.ts",
+  "src/editor/hover/hover-card.ts",
+  "src/editor/hover/link-hover-plugin.ts",
+  "src/editor/keys/block-keys-plugin.ts",
+  "src/editor/lazy/lazy-rules.ts",
+  "src/editor/markdown/heading-id-plugin.ts",
+  "src/editor/markdown/missing-links.ts",
+  "src/editor/markdown/toc-plugin.ts",
+  "src/editor/marks/enclosure.ts",
+  "src/editor/mermaid-plugin.ts",
+  "src/editor/modes/SourceEditor.tsx",
+  "src/editor/pending-diagram.ts",
+  "src/editor/review-focus.ts",
+  "src/editor/widget-button.ts",
+  "src/engine/controls/hold-keyboard.ts",
+  "src/engine/controls/scroll-reveal.ts",
+  "src/engine/drag/edge-scroll.ts", // a frame's length and a gap's cap
+  "src/engine/motion/stream-reveal.ts",
+]);
+const TIMING = /^\s*(export )?const [A-Z_]+_MS\b/;
+for (const path of sources) {
+  if (!/\.tsx?$/.test(path) || path === "src/utils/timing.ts") continue;
+  if (TIMINGS_ELSEWHERE.has(path)) continue;
+  readFileSync(join(root, path), "utf8")
+    .split("\n")
+    .forEach((line, i) => {
+      if (TIMING.test(line))
+        problems.push(
+          `${path}:${i + 1}: a timing outside the table - put it in src/utils/timing.ts with why it is that long`,
+        );
+    });
+}
+
+// A double cast (`as unknown as`) is a type the compiler can't be told: a
+// library's private field, a half-built value. Each says why in a comment
+// starting "cast:" on its line or the few above. A test's partial fake goes
+// through standIn (src/utils/stand-in.ts), which the app itself never uses.
+const DOUBLE_CAST = /\bas unknown as\b/;
+const STAND_IN = /from "[./]*\/?utils\/stand-in"|from "\.\/stand-in"/;
+for (const path of [...walk("src"), ...walk("e2e")].filter((p) =>
+  /\.tsx?$/.test(p),
+)) {
+  const lines = readFileSync(join(root, path), "utf8").split("\n");
+  lines.forEach((line, i) => {
+    if (
+      DOUBLE_CAST.test(line) &&
+      !lines.slice(Math.max(0, i - 4), i + 1).some((l) => /\/\/ cast:/.test(l))
+    )
+      problems.push(
+        `${path}:${i + 1}: a double cast with no reason - type it (src/dev/dev-window.d.ts, standIn in a test), or say why after "// cast:" just above`,
+      );
+    if (
+      STAND_IN.test(line) &&
+      !isTest(path) &&
+      path !== "src/test-setup.ts" &&
+      !path.startsWith("e2e/")
+    )
+      problems.push(
+        `${path}:${i + 1}: standIn is for tests - the app's own values have their real types`,
+      );
+  });
+}
+
 if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
 console.log(
-  `code shape: ${sources.length} files within ${MAX_LINES} lines, components within ${MAX_HOOKS} hooks, no provider ids compared, listeners shared, hook dependencies whole, e2e pauses explained`,
+  `code shape: ${sources.length} files within ${MAX_LINES} lines, components within ${MAX_HOOKS} hooks, no provider ids compared, listeners shared, hook dependencies whole, e2e pauses explained, double casts explained, timings in one table`,
 );

@@ -63,9 +63,7 @@ async function open(page: Page, settings: Record<string, unknown>) {
     settings: { language: "en", menuBarShown: false, ...settings },
   });
   await page.evaluate(async (markdown) => {
-    const w = window as unknown as Record<string, unknown> & {
-      __devEmitTauriEvent: (name: string, payload: unknown) => void;
-    };
+    const w = window;
     w.__devFiles = { "/t/doc.md": markdown };
     w.__devEmitTauriEvent("tauri://drag-drop", {
       paths: ["/t/doc.md"],
@@ -170,9 +168,7 @@ for (const [name, device] of [
     const page = await context.newPage();
     await openApp(page, { settings: { language: "en" } });
     await page.evaluate(async (markdown) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       w.__devFiles = { "/t/doc.md": markdown };
       w.__devEmitTauriEvent("tauri://drag-drop", {
         paths: ["/t/doc.md"],

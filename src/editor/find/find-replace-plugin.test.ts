@@ -8,6 +8,7 @@ import {
   findReplaceKey,
 } from "./find-replace-plugin";
 import { compileQuery, expandReplacement } from "./find-query";
+import { standIn } from "../../utils/stand-in";
 
 const schema = new Schema({
   nodes: {
@@ -121,7 +122,7 @@ describe("the search follows edits", () => {
       .getState(state)!
       .decorations.find()
       .map((d) => {
-        const { type } = d as unknown as { type: { attrs: { class: string } } };
+        const { type } = standIn<{ type: { attrs: { class: string } } }>(d);
         return [d.from, d.to, type.attrs.class];
       })
       .sort((x, y) => Number(x[0]) - Number(y[0]));
@@ -243,7 +244,7 @@ describe("the search follows edits", () => {
     // find() hands out copies at absolute positions; the drawing inside
     // is the one made before the edit, not made again.
     const drawing = (d: (typeof after)[number]) =>
-      (d as unknown as { type: object }).type;
+      standIn<{ type: object }>(d).type;
     expect(drawing(after[0])).toBe(drawing(before[0]));
   });
 });

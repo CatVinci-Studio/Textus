@@ -6,8 +6,9 @@ import {
   withoutPictures,
 } from "./paper-document";
 import type { Outline } from "../../platform/bindings/ai-paper";
+import { standIn } from "../../utils/stand-in";
 
-const outline = {
+const outline = standIn<Outline>({
   thesis: "Green roofs cool cities.",
   sections: [
     {
@@ -25,7 +26,7 @@ const outline = {
       figures: [],
     },
   ],
-} as unknown as Outline;
+});
 
 describe("the paper as it is written", () => {
   it("shows every section's heading, and what each writer has so far", () => {

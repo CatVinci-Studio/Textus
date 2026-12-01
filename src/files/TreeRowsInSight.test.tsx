@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { ROWS_AT_ONCE, TreeRowsInSight } from "./TreeRowsInSight";
 import { DRAW_ALL_ROWS } from "../engine/controls/useTreeKeys";
 import type { DirEntryInfo } from "../platform/bindings/files";
+import { standIn } from "../utils/stand-in";
 
 afterEach(() => {
   cleanup();
@@ -157,9 +158,9 @@ it("counts an open folder's height, looking the drawn rows over once a frame", (
 
 it("End reaches a big folder's last row, through the tree's own keys", async () => {
   // jsdom lays nothing out: every row counts as shown.
-  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([
-    {},
-  ] as unknown as DOMRectList);
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue(
+    standIn<DOMRectList>([{}]),
+  );
   const { useTreeKeys } = await import("../engine/controls/useTreeKeys");
   function Tree() {
     const { ref, onKeyDown } = useTreeKeys<HTMLDivElement>();

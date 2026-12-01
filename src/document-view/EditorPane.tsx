@@ -31,6 +31,7 @@ import { lazyComponent } from "../lazy/lazy-component";
 import { useDocEndRef } from "./doc-end";
 import { registerZoomPane } from "../engine/zoom/zoom-panes";
 import { typeColumn, type ColumnType } from "../editor/column-type";
+import { SCROLL_PLACE_REST_MS } from "../utils/timing";
 
 // The editor loads with the first document shown, or first once the window
 // is idle, so opening a document doesn't wait on it.
@@ -232,7 +233,7 @@ function useReadingFollowed(
       // Moved before the editor could go back: the reader's place wins.
       if (!owned.current?.owner.ownScroll()) pending.current = null;
       window.clearTimeout(timer);
-      timer = window.setTimeout(save, 300);
+      timer = window.setTimeout(save, SCROLL_PLACE_REST_MS);
     };
     scroller.addEventListener("scroll", keep, { passive: true });
     saveNow.current = () => {

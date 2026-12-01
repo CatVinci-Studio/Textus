@@ -19,12 +19,13 @@ import en from "../../i18n/locales/en";
 import { aiModelHandlers, promptOf, stopPluginAi } from "./broker-ai";
 import { chosenSource } from "../../ai/writing/inline-sources";
 import type { PluginScope } from "./broker-scope";
+import { standIn } from "../../utils/stand-in";
 
-const scope = {
+const scope = standIn<PluginScope>({
   id: "a.translate",
   name: () => "Translate",
   t: () => en,
-} as unknown as PluginScope;
+});
 
 describe("a plugin asking the user's AI model", () => {
   it("sends one question as it is, a conversation as turns", () => {

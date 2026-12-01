@@ -3,6 +3,7 @@ import { readDocument } from "./tab-disk";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DocTab } from "./doc-tabs";
+import { standIn } from "../utils/stand-in";
 
 const ipc = vi.hoisted(() => ({
   takeDetachedTab: vi.fn(),
@@ -633,8 +634,8 @@ describe("startup restore into the initial tab", () => {
     // c's draft, kept again under the tab it came in as, goes once it is
     // kept under the initial one: the next launch finds it once.
     await waitFor(() => expect(ipc.clearDraftSnapshot).toHaveBeenCalled());
-    const resavedAs = (
-      ipc.saveDraftSnapshot.mock.calls as unknown as [string, unknown, string][]
+    const resavedAs = standIn<[string, unknown, string][]>(
+      ipc.saveDraftSnapshot.mock.calls,
     )
       .filter((call) => call[2] === "draft c")
       .map((call) => call[0]);

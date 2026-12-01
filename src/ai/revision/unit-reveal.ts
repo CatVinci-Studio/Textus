@@ -3,21 +3,15 @@ import { wholeBlockKind } from "./markdown-forms";
 import { splitUnits } from "./unit-diff";
 import { CLOSED_END, SPACED_END, SPACED_ENDED } from "./sentence-pairs";
 import type { Reveal } from "../../engine/motion/reveal";
+import { REVEAL_HOLD_MS } from "../../utils/timing";
+import { REVEAL_IDLE_MS } from "../../utils/timing";
 
 /** A proposal's new text revealed a unit (sentence or block) at a time, as a
  *  half-written unit shows raw Markdown. In the document, paragraphs land
- *  whole, or as HOLD_MS batches of finished sentences. Display only. */
+ *  whole, or as REVEAL_HOLD_MS batches of finished sentences. Display only. */
 
 /** Units waiting past which they all land together. */
 const BACKLOG = 5;
-
-/** How long a paragraph is held for its end before the sentences it has
- *  finished land as a batch (and between one batch and the next). */
-export const HOLD_MS = 6000;
-
-/** A pause this long after a sentence's stop: the sentence is over, though
- *  nothing follows it yet. */
-const IDLE_MS = 1000;
 
 /** A sentence this long with no end yet lands up to its last comma or
  *  space too. */
@@ -155,7 +149,7 @@ export class UnitReveal implements Reveal {
   /** Lands the next unit if its turn has come (an animation frame's
    *  timestamp). */
   tick(now: number) {
-    const idle = !this.done && now - this.lastArrival >= IDLE_MS;
+    const idle = !this.done && now - this.lastArrival >= REVEAL_IDLE_MS;
     const key = `${this.received.length}:${this.done}`;
     if (key !== this.pendingFor || idle !== this.pendingIdle) {
       this.pending = landings(
@@ -181,7 +175,7 @@ export class UnitReveal implements Reveal {
       // held so long, they land - all of them, as one batch.
       if (this.finished.length === 0) return;
       this.heldSince ??= now;
-      if (now - this.heldSince < HOLD_MS) return;
+      if (now - this.heldSince < REVEAL_HOLD_MS) return;
       this.shown = this.finished.at(-1)!.end;
       this.cut = false;
       this.lastLanding = now;

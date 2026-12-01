@@ -13,14 +13,7 @@ const files = {
 
 const invoke = (page: Page, cmd: string, args: object) =>
   page.evaluate(
-    ({ cmd, args }) =>
-      (
-        window as unknown as {
-          __TAURI_INTERNALS__: {
-            invoke: (cmd: string, args: object) => Promise<unknown>;
-          };
-        }
-      ).__TAURI_INTERNALS__.invoke(cmd, args),
+    ({ cmd, args }) => window.__TAURI_INTERNALS__!.invoke(cmd, args),
     { cmd, args },
   );
 
@@ -37,19 +30,13 @@ const keep = (page: Page, file: string, before: string, after: string) =>
 
 // As a click on a link to it opens it (open-document.ts's dev hook).
 const open = (page: Page, file: string) =>
-  page.evaluate(
-    (file) =>
-      (
-        window as unknown as { __devOpenDocument: (path: string) => void }
-      ).__devOpenDocument(file),
-    file,
-  );
+  page.evaluate((file) => window.__devOpenDocument!(file), file);
 
 test("a revision kept for a file not open shows in its text once it opens", async ({
   page,
 }) => {
   await page.addInitScript((files) => {
-    (window as unknown as { __devFiles: object }).__devFiles = files;
+    window.__devFiles = files;
   }, files);
   await openApp(page);
   await keep(

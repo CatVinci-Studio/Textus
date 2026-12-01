@@ -12,10 +12,16 @@ export interface Timing {
   work: number[];
 }
 
+declare global {
+  interface Window {
+    __timing: { on: boolean; stamps: number[]; work: number[] };
+  }
+}
+
 /** Runs in the page. */
 function timingStart() {
   const sink = { on: true, stamps: [] as number[], work: [] as number[] };
-  (window as unknown as { __timing: typeof sink }).__timing = sink;
+  window.__timing = sink;
   const tick = (t: number) => {
     if (!sink.on) return;
     sink.stamps.push(t);
@@ -29,11 +35,7 @@ function timingStart() {
 
 /** Runs in the page. */
 function timingStop(): Timing {
-  const sink = (
-    window as unknown as {
-      __timing: { on: boolean; stamps: number[]; work: number[] };
-    }
-  ).__timing;
+  const sink = window.__timing;
   sink.on = false;
   return {
     intervals: sink.stamps.slice(1).map((t, i) => t - sink.stamps[i]!),

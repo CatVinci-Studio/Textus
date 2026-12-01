@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { version as APP_VERSION } from "../../../package.json";
 import { manifestAsRead } from "./manifest-as-read";
+import { standIn } from "../../utils/stand-in";
 
 const installed = new Map<string, string>();
 const dev = new Set<string>();
@@ -150,12 +151,12 @@ describe("the catalog list", () => {
     installs?: number,
     updated?: string,
   ) =>
-    ({
+    standIn<Parameters<typeof searchCatalog>[0][number]>({
       id,
       installs,
       updated,
       manifest: { name: id, description, author: "CatVinci Studio" },
-    }) as unknown as Parameters<typeof searchCatalog>[0][number];
+    });
   const list = [
     item("catvinci.kanban", "Boards of cards", 50, "2026-11-01"),
     item("catvinci.graph", "A graph view of your notes", 90, "2026-10-01"),

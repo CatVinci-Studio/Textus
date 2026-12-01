@@ -4,10 +4,11 @@ import { pluginWhenKeys } from "../contributions/plugin-when-keys";
 import { evaluateWhen } from "../contributions/when";
 import type { PluginScope } from "./broker-scope";
 import { lateContextItems } from "../../registry/context-menu-items";
+import { standIn } from "../../utils/stand-in";
 
 function scopeOf(id: string, granted: string[]) {
   const runCommand = vi.fn(() => Promise.resolve(null));
-  const scope = {
+  const scope = standIn<PluginScope>({
     id,
     name: () => id,
     need: (permission: string) => {
@@ -15,7 +16,7 @@ function scopeOf(id: string, granted: string[]) {
         throw new Error(`${id} was not granted ${permission}.`);
     },
     deps: { runCommand },
-  } as unknown as PluginScope;
+  });
   const handlers = uiHandlers(scope);
   return {
     execute: handlers["commands.execute"],
@@ -84,12 +85,12 @@ describe("ui.pick as a command line", () => {
       deliver: () => {},
       lastKeyAt: 0,
     };
-    const scope = {
+    const scope = standIn<PluginScope>({
       id: "catvinci.vim",
       name: () => "Vim",
       need: () => {},
       deps: { pickWithCommands: () => Promise.resolve("12") },
-    } as unknown as PluginScope;
+    });
     await uiHandlers(scope)["ui.pick"]({ items: [], commands: true });
     expect(Date.now() - held.owner.lastKeyAt).toBeLessThan(1000);
     held.owner = null;
@@ -100,7 +101,7 @@ describe("ui.registerContextMenu", () => {
   it("adds what a plugin answers in time, runs its command, and goes when it stops", async () => {
     vi.useFakeTimers();
     const runCommand = vi.fn(() => Promise.resolve(null));
-    const scope = {
+    const scope = standIn<PluginScope>({
       id: "a.cite",
       name: () => "Cite",
       deps: { runCommand },
@@ -113,13 +114,13 @@ describe("ui.registerContextMenu", () => {
         { label: "", command: "a.cite.none" },
         { label: "No command" },
       ],
-    } as unknown as PluginScope;
+    });
     uiHandlers(scope)["ui.registerContextMenu"]({ where: "editor" });
-    const slow = {
+    const slow = standIn<PluginScope>({
       ...scope,
       id: "a.slow",
       request: () => new Promise(() => {}),
-    } as unknown as PluginScope;
+    });
     uiHandlers(slow)["ui.registerContextMenu"]({ where: "editor" });
     const found = lateContextItems("editor/context", {
       path: null,

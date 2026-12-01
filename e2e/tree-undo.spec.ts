@@ -88,7 +88,7 @@ test("a delete is put back from the Trash with Undo, or its notice's Undo", asyn
   // On a drive with no Trash (an SMB share), a folder goes for good once
   // the user says so.
   await page.evaluate(() => {
-    (window as unknown as { __devNoTrash: boolean }).__devNoTrash = true;
+    window.__devNoTrash = true;
   });
   await row(page, "notes").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Move to Trash" }).click();
@@ -135,8 +135,7 @@ test("rows picked or being renamed let go once another app removes them", async 
   await page.keyboard.press("F2");
   await expect(page.getByRole("textbox", { name: "New name" })).toBeVisible();
   await page.evaluate(() => {
-    const fs = (window as unknown as { __devFs: Record<string, string> })
-      .__devFs;
+    const fs = window.__devFs!;
     for (const f of ["/proj/a.md", "/proj/b.md", "/proj/c.md"]) delete fs[f];
   });
   await emit(page, "disk-changed", {

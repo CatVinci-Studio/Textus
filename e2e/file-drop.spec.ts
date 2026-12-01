@@ -13,7 +13,7 @@ const LONG = "Rain. ".repeat(120).trim();
 
 async function openFolder(page: Page) {
   await page.addInitScript((doc) => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/trip/log.md": doc,
       "/trip/plan.md": "# Plan\n",
@@ -185,9 +185,7 @@ test("a file from a file manager is copied beside the document and linked; Shift
   });
   await expect(paragraph(page, "tickets.pdf")).toBeVisible();
   const copied = await page.evaluate(() =>
-    Object.keys(
-      (window as unknown as { __devFs: Record<string, string> }).__devFs,
-    ).filter((p) => p.endsWith("/tickets.pdf")),
+    Object.keys(window.__devFs!).filter((p) => p.endsWith("/tickets.pdf")),
   );
   expect(copied.some((p) => p.startsWith("/trip/"))).toBe(true);
   expect(await sourceOf(page)).toMatch(
@@ -197,7 +195,7 @@ test("a file from a file manager is copied beside the document and linked; Shift
   // With Shift held (asked of the system): no room, and it opens instead.
   const before = await sourceOf(page);
   await page.evaluate(() => {
-    (window as unknown as Record<string, unknown>).__devDragShift = true;
+    window.__devDragShift = true;
   });
   await emit(page, "tauri://drag-enter", {
     paths: ["/downloads/tickets.pdf"],
@@ -314,7 +312,7 @@ test("the room opens under the pointer below a long paragraph", async ({
   page,
 }) => {
   await page.addInitScript((long) => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/trip/log.md": `# Trip\n\n${long}\n\nLast day.\n`,
       "/trip/report.pdf": "",
@@ -367,13 +365,9 @@ test("a picture from a file manager goes in where it is let go, stored as a past
   );
   // Copied by the backend from where it is, never read into the page.
   const copied = await page.evaluate(() =>
-    (
-      (
-        window as unknown as {
-          __devInvokeCalls?: { cmd: string; source?: string }[];
-        }
-      ).__devInvokeCalls ?? []
-    ).filter((call) => call.cmd === "save_image_file"),
+    (window.__devInvokeCalls ?? []).filter(
+      (call) => call.cmd === "save_image_file",
+    ),
   );
   expect(copied.map((call) => call.source)).toEqual(["/downloads/boat 1.png"]);
 });

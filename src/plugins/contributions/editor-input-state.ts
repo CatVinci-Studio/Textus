@@ -25,9 +25,6 @@ export function visualSelection(
     : TextSelection.create(doc, after(anchor), head);
 }
 
-/** How long after a key it was handed a plugin's actions are taken. */
-export const ACT_WITHIN_MS = 3000;
-
 export interface InputState {
   cursor: "bar" | "block";
   labels: FlashLabel[];

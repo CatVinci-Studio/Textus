@@ -8,7 +8,7 @@ import { emit, openApp, restedOn, settled } from "./helpers";
 
 async function twoIslands(page: Page) {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = Object.fromEntries(
       ["a", "b", "c", "d"].map((n) => [`/w/${n}.md`, `# ${n}\n`]),
     );

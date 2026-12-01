@@ -33,17 +33,7 @@ test("a card that narrows the column for its room keeps the paragraph read where
     const ps = [...document.querySelectorAll(".ProseMirror > p")];
     const first = ps.find((p) => p.getBoundingClientRect().top >= box.top)!;
     const p = ps.find((p) => p.getBoundingClientRect().top > box.top + 100)!;
-    const view = (
-      window as unknown as {
-        __pmView: {
-          posAtDOM(n: Node, o: number): number;
-          state: {
-            tr: { setMeta(k: string, v: unknown): unknown };
-          };
-          dispatch(tr: unknown): void;
-        };
-      }
-    ).__pmView;
+    const view = window.__pmView!;
     const pos = view.posAtDOM(p, 0);
     const note = { id: "n1", from: pos + 1, to: pos + 8, comment: "Hi" };
     view.dispatch(

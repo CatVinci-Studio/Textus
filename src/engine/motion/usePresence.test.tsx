@@ -9,6 +9,7 @@ import {
   usePresenceProps,
   usePresenceState,
 } from "./usePresence";
+import { standIn } from "../../utils/stand-in";
 
 afterEach(() => {
   cleanup();
@@ -31,11 +32,11 @@ function Host({ open, label = "Panel" }: { open: boolean; label?: string }) {
 /** Gives the element a running exit, the way a closing stylesheet does
  *  (jsdom computes no CSS animations of its own). */
 function withExit(finished: Promise<unknown>) {
-  const animation = {
+  const animation = standIn<Animation>({
     playState: "running",
     effect: { getComputedTiming: () => ({ endTime: 120 }) },
     finished,
-  } as unknown as Animation;
+  });
   Object.defineProperty(HTMLElement.prototype, "getAnimations", {
     configurable: true,
     value(this: HTMLElement) {
@@ -73,7 +74,7 @@ function withMoves() {
       },
     };
     anim.currentTime = closing ? 0 : 60;
-    return anim as unknown as Animation;
+    return standIn<Animation>(anim);
   };
   Object.defineProperty(HTMLElement.prototype, "getAnimations", {
     configurable: true,

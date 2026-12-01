@@ -248,14 +248,13 @@ test.describe("a pinch on a phone, part way down", () => {
         hit.startContainer,
         Math.min(hit.startOffset, length - 1) + 1,
       );
-      (window as unknown as { held: Range }).held = char;
+      window.__held = char;
       return char.getBoundingClientRect().top;
     });
     await emit(page, "menu-zoom-in");
     await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(2);
     const after = await page.evaluate(
-      () =>
-        (window as unknown as { held: Range }).held.getBoundingClientRect().top,
+      () => window.__held!.getBoundingClientRect().top,
     );
     expect(Math.abs(after - before)).toBeLessThan(4);
   });
@@ -280,11 +279,11 @@ test.describe("a pinch on an Android phone", () => {
     // The caret set again is iOS's fix alone: here it would cut into a
     // keyboard's composing word.
     await page.evaluate(() => {
-      const w = window as unknown as { setAgain: number };
-      w.setAgain = 0;
+      const w = window;
+      w.__setAgain = 0;
       const set = Selection.prototype.setBaseAndExtent;
       Selection.prototype.setBaseAndExtent = function (...args) {
-        w.setAgain++;
+        w.__setAgain!++;
         return set.apply(this, args);
       };
     });
@@ -315,11 +314,7 @@ test.describe("a pinch on an Android phone", () => {
       touchPoints: [],
     });
     await expect.poll(() => zoomOf(page, 0)).toBe(2);
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { setAgain: number }).setAgain,
-      ),
-    ).toBe(0);
+    expect(await page.evaluate(() => window.__setAgain)).toBe(0);
   });
 
   test("keeps the page from panning as the fingers drift", async ({
@@ -355,7 +350,7 @@ test.describe("a pinch on an Android phone", () => {
       const char = document.createRange();
       char.setStart(hit.startContainer, hit.startOffset);
       char.setEnd(hit.startContainer, hit.startOffset + 1);
-      (window as unknown as { __held: Range }).__held = char;
+      window.__held = char;
       return char.getBoundingClientRect().top;
     };
     const top = await page.evaluate(mark, { x, y: 400 });
@@ -365,7 +360,7 @@ test.describe("a pinch on an Android phone", () => {
     // A pan lands on the compositor's next frames.
     await page.waitForTimeout(100);
     const now = await page.evaluate(() =>
-      (window as unknown as { __held: Range }).__held.getBoundingClientRect(),
+      window.__held!.getBoundingClientRect(),
     );
     expect(Math.abs(now.top - top)).toBeLessThan(2);
     await cdp.send("Input.dispatchTouchEvent", {
@@ -621,7 +616,7 @@ test("each document's own zoom is kept with the window's session and comes back 
 }) => {
   await page.setViewportSize({ width: 1200, height: 760 });
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/w/a.md": "# A\n", "/w/b.md": "# B\n" };
     // The last session: a beside b, b zoomed on its own.
     w.__devInvokeResults = {
@@ -651,8 +646,7 @@ test("each document's own zoom is kept with the window's session and comes back 
   await emit(page, "menu-zoom-in");
   const kept = () =>
     page.evaluate(() => {
-      const calls = ((window as unknown as { __devInvokeCalls?: unknown[] })
-        .__devInvokeCalls ?? []) as {
+      const calls = (window.__devInvokeCalls ?? []) as {
         cmd: string;
         session: { layout: { zooms?: Record<string, number> } | null };
       }[];
@@ -731,7 +725,7 @@ test("zoomed together, the other documents, beside or kept behind, stay at the p
         { length: 60 },
         (_, i) => `${name} ${i}: ${"words to read on and on ".repeat(8)}`,
       ).join("\n\n");
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/w/a.md": doc("A"),
       "/w/b.md": doc("B"),

@@ -123,25 +123,16 @@ export async function pasteMarkdown(page: Page, markdown: string) {
 /** Answers a backend command with a canned value. */
 export async function mockInvoke(page: Page, results: Record<string, unknown>) {
   await page.evaluate((r) => {
-    (window as unknown as { __devInvokeResults: unknown }).__devInvokeResults =
-      r;
+    window.__devInvokeResults = r;
   }, results);
 }
 
-type DevWindow = {
-  __devEmitTauriEvent: (name: string, payload?: unknown) => void;
-  __devInvokeCalls?: ({ cmd: string } & Record<string, unknown>)[];
-  __devHeld?: Record<string, unknown[]>;
-  __devRelease: (cmd: string) => void;
-};
-
 /** Sends a backend event, as a menu item or the OS would. */
 export function emit(page: Page, name: string, payload?: unknown) {
-  return page.evaluate(
-    ([n, p]) =>
-      (window as unknown as DevWindow).__devEmitTauriEvent(n as string, p),
-    [name, payload] as const,
-  );
+  return page.evaluate(([n, p]) => window.__devEmitTauriEvent(n as string, p), [
+    name,
+    payload,
+  ] as const);
 }
 
 /** Waits until nothing moves: no animation running, the window's frame
@@ -162,9 +153,7 @@ export function settled(page: Page) {
             )
             .map((el) => `${el.scrollTop},${el.scrollLeft}`)
             .join(";");
-        const clock = (
-          window as unknown as { __devFrameMoving?: () => boolean }
-        ).__devFrameMoving;
+        const clock = window.__devFrameMoving;
         const running = () =>
           !!clock?.() ||
           document
@@ -245,15 +234,14 @@ export async function selectionRead(page: Page) {
   await page.evaluate(
     () =>
       new Promise((resolve) => {
-        const view = (
-          window as unknown as {
-            __pmView?: {
+        // cast: `focused` and `domObserver` are prosemirror-view internals.
+        const view = window.__pmView as unknown as
+          | {
               focused: boolean;
               dom: HTMLElement;
               domObserver: { flush(): void };
-            };
-          }
-        ).__pmView;
+            }
+          | undefined;
         const settle = () =>
           setTimeout(() => {
             view?.domObserver.flush();
@@ -271,9 +259,7 @@ export async function selectionRead(page: Page) {
 
 /** The dev shim's disk (`__devFs`): each file's path and text. */
 export function devDisk(page: Page): Promise<Record<string, string>> {
-  return page.evaluate(
-    () => (window as unknown as { __devFs: Record<string, string> }).__devFs,
-  );
+  return page.evaluate(() => window.__devFs ?? {});
 }
 
 /** The dev shim's files' paths, sorted. */
@@ -290,7 +276,7 @@ export async function openTreeFolder(
 ) {
   await page.addInitScript(
     ({ folder, files }) => {
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devFs = files;
       w.__devPickFolder = folder;
     },

@@ -63,7 +63,7 @@ export interface PluginsAtStart {
 export async function pluginsAtStart(page: Page, options: PluginsAtStart) {
   await page.addInitScript((o) => {
     if (window.top !== window) return;
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     // Installed from the catalog (the textus-plugins checkout the dev
     // server serves), on, with these grants.
     w.__devCatalogInstalled = Object.keys(o.plugins);
@@ -99,18 +99,9 @@ export async function openWithPlugins(
 /** Opens `path` as Open Recent would, once the window listens for it: sent
  *  before, the event is lost and the file never opens. */
 export async function openPath(page: Page, path: string) {
-  await page.waitForFunction(() =>
-    (
-      window as unknown as { __devListening: (n: string) => boolean }
-    ).__devListening("menu-open-recent"),
-  );
+  await page.waitForFunction(() => window.__devListening("menu-open-recent"));
   await page.evaluate(
-    (p) =>
-      (
-        window as unknown as {
-          __devEmitTauriEvent: (n: string, payload: unknown) => void;
-        }
-      ).__devEmitTauriEvent("menu-open-recent", p),
+    (p) => window.__devEmitTauriEvent("menu-open-recent", p),
     path,
   );
 }

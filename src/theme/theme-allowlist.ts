@@ -143,6 +143,7 @@ function filterRules(owner: GroupingRule): void {
     let keep = false;
     if (rule instanceof CSSStyleRule) keep = keepStyleRule(rule);
     else if (isA(rule, "CSSMediaRule") || isA(rule, "CSSSupportsRule")) {
+      // cast: told by name (isA): a frame's rules fail instanceof.
       const group = rule as unknown as GroupingRule;
       filterRules(group);
       keep = group.cssRules.length > 0;

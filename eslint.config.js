@@ -84,10 +84,8 @@ export default tseslint.config(
       globals: globals.browser,
     },
     rules: {
-      // Milkdown command/plugin APIs intentionally expose payloads with
-      // provider-defined shapes. Tighten these incrementally at the adapter
-      // boundaries rather than blocking the initial lint baseline.
-      "@typescript-eslint/no-explicit-any": "off",
+      // A value of unknown shape is `unknown`, narrowed where it is read.
+      "@typescript-eslint/no-explicit-any": "error",
       // These compiler-oriented rules reject intentional latest-value refs
       // and adapter patterns used by Milkdown. The conventional hooks rules
       // remain enabled, including dependency checking and rules-of-hooks.

@@ -150,13 +150,11 @@ for (const [width, device] of Object.entries(WIDTHS))
             await clear(page).catch(() => {});
           };
           await page.addInitScript((seed) => {
-            (window as unknown as Record<string, unknown>).__devThemeSeed =
-              seed;
+            window.__devThemeSeed = seed;
           }, THEME_SEED);
           await page.addInitScript(
             ([root]) => {
-              (window as unknown as Record<string, unknown>).__devPickFolder =
-                root;
+              window.__devPickFolder = root;
             },
             [ROOT],
           );

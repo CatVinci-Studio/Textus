@@ -3,9 +3,7 @@ import { $prose } from "@milkdown/kit/utils";
 import { cachedDocument } from "../../editor/markdown/doc-markdown";
 import { emitPluginEvent, pluginsListen } from "../../plugins/app-bridge";
 import { inSight, onEditorScroll } from "./rest-asking";
-
-/** How long scrolling rests before plugins hear what is in sight. */
-const SETTLE_MS = 200;
+import { PLUGIN_VISIBLE_REST_MS } from "../../utils/timing";
 
 /**
  * Tells plugins which blocks of the document in front are in sight
@@ -35,7 +33,7 @@ export const pluginVisible = $prose((ctx) => {
       };
       const soon = () => {
         clearTimeout(timer);
-        timer = setTimeout(tell, SETTLE_MS);
+        timer = setTimeout(tell, PLUGIN_VISIBLE_REST_MS);
       };
       const stopScroll = onEditorScroll(view, soon);
       soon();

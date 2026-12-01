@@ -66,7 +66,7 @@ async function keyLatency(page: Page, keys: number) {
 test("everyday operations on a weak machine", async ({ page }) => {
   test.setTimeout(240_000);
   await page.addInitScript((text) => {
-    (window as unknown as Record<string, unknown>).__devFs = {
+    window.__devFs = {
       "/work/long.md": text,
       "/work/short.md": "# Short\n\nA few words.\n",
     };
@@ -80,13 +80,7 @@ test("everyday operations on a weak machine", async ({ page }) => {
 
   const open = async (path: string, heading: string) => {
     const t0 = Date.now();
-    await page.evaluate(
-      (p) =>
-        (
-          window as unknown as { __devOpenDocument: (path: string) => void }
-        ).__devOpenDocument(p),
-      path,
-    );
+    await page.evaluate((p) => window.__devOpenDocument!(p), path);
     await page.waitForFunction(
       (h) =>
         document

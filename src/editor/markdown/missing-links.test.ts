@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { editorViewCtx, type Editor } from "@milkdown/kit/core";
 import { createTestEditor } from "../editor-test-kit";
 import { fs } from "../../platform/ipc";
+import { standIn } from "../../utils/stand-in";
 
 const editors: Editor[] = [];
 const dimmed = (root: HTMLElement) =>
@@ -42,7 +43,7 @@ it("dims only the links to missing notes, and sends nothing when that stays the 
 it("dims nothing, and leaves no promise unhandled, when the names get no answer", async () => {
   // As with no folder to look in: the backend's shape, or none, per name.
   vi.spyOn(fs, "resolveNoteLinks").mockResolvedValue(
-    null as unknown as Awaited<ReturnType<typeof fs.resolveNoteLinks>>,
+    standIn<Awaited<ReturnType<typeof fs.resolveNoteLinks>>>(null),
   );
   const unhandled = vi.fn();
   process.on("unhandledRejection", unhandled);

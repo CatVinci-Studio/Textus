@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
+import { standIn } from "../../utils/stand-in";
 
 /** Each slide started, and the hand that ends it. */
 const runs: { frames: Keyframe[]; end: () => void }[] = [];
@@ -10,7 +11,7 @@ vi.mock("./motion", () => ({
     let end = () => {};
     const finished = new Promise<void>((resolve) => (end = resolve));
     runs.push({ frames, end });
-    return { finished } as unknown as Animation;
+    return standIn<Animation>({ finished });
   },
 }));
 const { measure, play } = await import("./flip");

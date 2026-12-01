@@ -2,16 +2,17 @@ import { describe, expect, it } from "vitest";
 import type { DocTab } from "./doc-tabs";
 import { pane, panesOf, type LayoutNode } from "../engine/layout/tree";
 import { withDraftInFront, withTabInFront } from "./window-restore";
+import { standIn } from "../utils/stand-in";
 
 const tabs = [
   { id: "a", path: "/n/Ideas.md" },
   { id: "d", path: null },
 ] as DocTab[];
-const saved: LayoutNode = {
+const saved: LayoutNode = standIn<LayoutNode>({
   kind: "split",
   direction: "row",
   children: [pane(["a"]), pane(["ai"])],
-} as unknown as LayoutNode;
+});
 
 describe("a split brought back at launch", () => {
   it("keeps the draft that was in front in front of its first island", () => {
@@ -24,10 +25,10 @@ describe("a split brought back at launch", () => {
   });
 
   it("puts a document opened from outside in front, in its island or the first", () => {
-    const two = {
+    const two = standIn<LayoutNode>({
       ...saved,
       children: [pane(["a"]), pane(["b", "c"])],
-    } as unknown as LayoutNode;
+    });
     const held = withTabInFront(two, "b");
     const [, second] = panesOf(held.root);
     expect(second).toMatchObject({ tabs: ["b", "c"], front: "b" });

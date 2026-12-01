@@ -12,6 +12,7 @@ import type {
   FloatingViewContribution,
 } from "../store/manifest-types";
 import { createSubscribers } from "../../utils/store";
+import { FLOATING_PET_MS } from "../../utils/timing";
 
 /**
  * Plugins' floating views that are open (contributes.floatingViews): where
@@ -146,7 +147,6 @@ export function floatingOnDesktop(): Promise<boolean> {
   return desktopHere;
 }
 
-const PET_MS = 1200;
 let pokes: { view: string; at: number[] } = { view: "", at: [] };
 
 /** The user touched a view: three clicks in a moment are petting. */
@@ -157,7 +157,10 @@ export function touchFloating(view: string, kind: "poke" | "moved") {
   if (kind === "poke") {
     const now = Date.now();
     const recent = pokes.view === view ? pokes.at : [];
-    pokes = { view, at: [...recent.filter((t) => now - t < PET_MS), now] };
+    pokes = {
+      view,
+      at: [...recent.filter((t) => now - t < FLOATING_PET_MS), now],
+    };
     if (pokes.at.length >= 3) {
       touch = "pet";
       pokes = { view, at: [] };

@@ -25,6 +25,7 @@ const weights = new WeakMap<Item, number>();
 
 const mapWeight = (map: StepMap) =>
   (map as { weight?: number }).weight ??
+  // cast: `ranges` is StepMap's private field.
   (map as unknown as { ranges: ArrayLike<number> }).ranges.length * 8;
 
 function stepWeight(step: Step | undefined): number {

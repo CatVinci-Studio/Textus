@@ -8,9 +8,13 @@ import { openApp } from "./helpers";
  * reaching the backend's file commands.
  */
 
-async function openMemoryFolder(page: Page, files: Record<string, string>) {
+/** `files` by path; a null is a folder. */
+async function openMemoryFolder(
+  page: Page,
+  files: Record<string, string | null>,
+) {
   await page.evaluate(async (start) => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     const disk = new Map<string, string | null>(Object.entries(start));
     w.__memDisk = disk;
     // Every backend call carrying a remote path, which it would take for a
@@ -70,12 +74,7 @@ async function openMemoryFolder(page: Page, files: Record<string, string>) {
 }
 
 const disk = (page: Page) =>
-  page.evaluate(() =>
-    Object.fromEntries(
-      (window as unknown as { __memDisk: Map<string, string | null> })
-        .__memDisk,
-    ),
-  );
+  page.evaluate(() => Object.fromEntries(window.__memDisk));
 
 test("a remote folder opens in the sidebar, its documents edited, renamed and searched there", async ({
   page,
@@ -83,7 +82,7 @@ test("a remote folder opens in the sidebar, its documents edited, renamed and se
   await openApp(page, { settings: { language: "en" } });
   await openMemoryFolder(page, {
     "mem://box/notes/plan.md": "# Plan\n\nThe road north.\n",
-    "mem://box/notes/drafts": null as unknown as string,
+    "mem://box/notes/drafts": null,
     "mem://box/notes/drafts/idea.md": "An idea\n",
   });
   const row = page.locator('.tree-row[data-path="mem://box/notes/plan.md"]');
@@ -122,8 +121,6 @@ test("a remote folder opens in the sidebar, its documents edited, renamed and se
     "own_notes_read",
     "undo_file_load",
   ];
-  const leaks = await page.evaluate(
-    () => (window as unknown as { __memLeaks: string[] }).__memLeaks,
-  );
+  const leaks = await page.evaluate(() => window.__memLeaks);
   expect(leaks.filter((cmd) => !KEYED.includes(cmd))).toEqual([]);
 });

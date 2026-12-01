@@ -7,6 +7,7 @@ import { closeViews, openView } from "../editor-view-kit";
 import { headingPos } from "./heading-jump";
 import { arrowPastLinkEdge, linkHrefAt } from "./link-reveal";
 import { tocEntries } from "./toc-plugin";
+import { standIn } from "../../utils/stand-in";
 
 // A link holds its Markdown as text; the caret on it shows that source,
 // elsewhere decorations hide its syntax. Nothing about it is a document edit.
@@ -234,9 +235,7 @@ describe("typing in a link", () => {
       (
         t.view.state.plugins
           .find((plugin) =>
-            (plugin as unknown as { key: string }).key.startsWith(
-              "link-normalize",
-            ),
+            standIn<{ key: string }>(plugin).key.startsWith("link-normalize"),
           )!
           .getState(t.view.state) as number[]
       ).length;

@@ -7,6 +7,12 @@ import type { Frame } from "./claims";
  * frame's boxes are kept (claims.ts checks them). A target is looked up
  * anew each frame, so one the motion adds is recorded from its first.
  */
+declare global {
+  interface Window {
+    __frames: { stop(): Frame[] };
+  }
+}
+
 export async function recordFrames(
   page: Page,
   targets: Record<string, string>,
@@ -16,9 +22,7 @@ export async function recordFrames(
   await page.evaluate(startRecording, targets);
   await act();
   await page.waitForTimeout(ms);
-  return page.evaluate(() =>
-    (window as unknown as { __frames: { stop(): Frame[] } }).__frames.stop(),
-  );
+  return page.evaluate(() => window.__frames.stop());
 }
 
 /** Marks every element `selector` matches now as `prefix`0, `prefix`1…,
@@ -125,7 +129,7 @@ function startRecording(targets: Record<string, string>) {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-  (window as unknown as { __frames: { stop(): Frame[] } }).__frames = {
+  window.__frames = {
     stop() {
       on = false;
       painted.port1.close();

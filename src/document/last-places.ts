@@ -5,6 +5,7 @@ import { onFlush } from "../storage/pending-writes";
 import { getUiState, updateUiState, type UiState } from "../storage/ui-state";
 import type { DocTab } from "./doc-tabs";
 import { tabInUse } from "../engine/layout/store";
+import { BATCH_WRITE_MS } from "../utils/timing";
 
 /**
  * Where each recently left document was: its caret and the place it was
@@ -20,8 +21,6 @@ export type ScrollPlace = { block: number; into: number };
 
 /** The documents remembered; the least recently left go first. */
 const LIMIT = 100;
-/** Carets reported in a burst (tab after tab) are written together. */
-const WRITE_DELAY_MS = 1000;
 
 /** Left in this window, newest last; `unwritten` are still to be sent. */
 const local = new Map<string, Entry>();
@@ -92,7 +91,7 @@ function remember(path: string, version: string, part: Partial<Entry>): void {
   local.delete(path);
   local.set(path, { ...kept, ...part, version } as Entry);
   unwritten.add(path);
-  writeTimer ??= setTimeout(writeCarets, WRITE_DELAY_MS);
+  writeTimer ??= setTimeout(writeCarets, BATCH_WRITE_MS);
 }
 
 /** Remembers that `path`, as it was at `version`, was left at `caret`. */

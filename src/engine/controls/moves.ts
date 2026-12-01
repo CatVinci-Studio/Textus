@@ -8,6 +8,7 @@ import {
 } from "../motion/motion";
 import { measure, play } from "../motion/flip";
 import { rectsPerCssPx } from "../zoom/zoomed-rects";
+import { BEAT_KEPT_MS } from "../../utils/timing";
 
 /** The few moves everything in Textus is made of: enter, exit, and mark (tint
  *  what is about to change, then `land`). Only opacity and transform animate;
@@ -133,9 +134,6 @@ export async function land(
  * far in as it already is, so they all end together.
  */
 const beats = new Map<string, number>();
-
-/** How long a beat is kept to be joined: well past any entrance. */
-const BEAT_KEPT_MS = 3000;
 
 function prune(now: number) {
   for (const [key, at] of beats) if (now - at > BEAT_KEPT_MS) beats.delete(key);

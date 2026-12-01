@@ -7,14 +7,11 @@ import {
   firstContentLine,
   firstLevelOneHeading,
 } from "../document/save-default-name";
+import { TITLE_IDLE_MS } from "../utils/timing";
 
 /** The start of a document is enough to name it: as much as the backend
  *  ever reads (side-requests.json; side_budget.rs cuts it to the model). */
 export const TITLE_EXCERPT_CHARS = SIDE_REQUESTS.title.chars.excerpt;
-
-/** How long typing rests before an untitled draft is named, in the
- *  background, so Save As and autosave never wait on the AI. */
-export const TITLE_IDLE_MS = 4000;
 
 /** Fewer visible characters than this say too little to be named. */
 const SHORTEST = 20;

@@ -32,14 +32,12 @@ import {
 import { markChangeSource } from "../../editor/change-source";
 import { isReadOnly } from "../../editor/read-only-plugin";
 import { codeBlockPlugin } from "../../plugins/contributions/code-blocks";
+import { GHOST_TEXT_REST_MS } from "../../utils/timing";
 
 /** A plugin draws its blocks in this language (a base, a plot): their
  *  source isn't text the writer reads, so a completion isn't asked with it. */
 const drawnByPlugin = (language: string) => codeBlockPlugin(language) !== null;
 
-// A pause, not a breath between words: shorter, a request goes out at nearly
-// every word, for suggestions typed past before they come.
-const DEBOUNCE_MS = 800;
 const ghostTextKey = new PluginKey("ghost-text");
 
 /** Whether a reply still belongs where it was asked for: same document and
@@ -167,7 +165,7 @@ export function createGhostTextPlugin(options: {
    *  plugin's that isn't there now (nothing is offered). */
   source?: () => InlineSource | "textus" | null;
 }) {
-  const debounced = createDebouncedTask(DEBOUNCE_MS);
+  const debounced = createDebouncedTask(GHOST_TEXT_REST_MS);
   // Set by an accept: inserting the suggestion isn't typing, and shouldn't
   // ask again at once. The next keystroke asks as usual.
   let accepted = false;

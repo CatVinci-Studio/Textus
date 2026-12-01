@@ -19,19 +19,15 @@ import { Presence } from "../motion/usePresence";
 import { formatCombo } from "../../utils/shortcuts";
 import "./Tooltip.css";
 import { useTipTimer } from "./useTipTimer";
+import { TOOLTIP_OPEN_MS } from "../../utils/timing";
+import { TOOLTIP_WARM_MS } from "../../utils/timing";
 
-/** How long the mouse rests on a button before its tooltip shows, so
- *  crossing a toolbar on the way somewhere else shows nothing. */
-export const TOOLTIP_OPEN_MS = 400;
-/** After one tooltip hides, moving straight to the next button shows its
- *  tooltip at once: the user is reading the toolbar, not passing it. */
-const WARM_MS = 500;
 /** The gap between the button and its tooltip's tail. */
 const GAP = 8;
 
 let lastHiddenAt = -Infinity;
 const markHidden = () => (lastHiddenAt = performance.now());
-const warm = () => performance.now() - lastHiddenAt < WARM_MS;
+const warm = () => performance.now() - lastHiddenAt < TOOLTIP_WARM_MS;
 
 interface TriggerProps {
   "aria-label"?: string;

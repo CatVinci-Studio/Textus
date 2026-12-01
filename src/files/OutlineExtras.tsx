@@ -8,9 +8,7 @@ import {
 import { Tooltip } from "../engine/controls/Tooltip";
 import { noteJump } from "../editor/nav-history";
 import { setTabJump } from "../editor/tab-jump";
-
-/** How long the document rests before plugins are asked again. */
-const ASK_MS = 400;
+import { PLUGIN_ASK_REST_MS } from "../utils/timing";
 
 /** What plugins add to the outline of the document in front, asked again
  *  as it changes and as plugins come and go. */
@@ -23,7 +21,7 @@ export function usePluginOutline(content: string): PluginOutlineItem[] {
     const timer = setTimeout(() => {
       const blocks = getActiveDocument()?.blocks() ?? [];
       void askOutline(blocks).then((found) => live && setItems(found));
-    }, ASK_MS);
+    }, PLUGIN_ASK_REST_MS);
     return () => {
       live = false;
       clearTimeout(timer);

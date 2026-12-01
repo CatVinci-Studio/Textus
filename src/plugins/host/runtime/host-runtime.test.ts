@@ -3,6 +3,7 @@ import { ESLint } from "eslint";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { TEXT_RUNTIME as text } from "../text-runtime";
 import { HOST_RUNTIME as host } from "../host-runtime";
+import { standIn } from "../../../utils/stand-in";
 
 type PathTools = {
   join(...parts: string[]): string;
@@ -53,7 +54,7 @@ let handlers: Record<
 >;
 
 beforeAll(() => {
-  const scope = window as unknown as Record<string, unknown>;
+  const scope = standIn<Record<string, unknown>>(window);
   scope.createEndpoint = (_port: unknown, h: typeof handlers) => {
     handlers = h;
     return {

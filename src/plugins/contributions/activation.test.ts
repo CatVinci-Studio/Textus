@@ -3,12 +3,13 @@ import { setActiveDocument, type ActiveDocumentAccess } from "../app-bridge";
 import type { PluginManifest } from "../store/manifest-types";
 import { activate } from "./activation";
 import { hasHoverProviders, provideHover } from "./hover-providers";
+import { standIn } from "../../utils/stand-in";
 
 const manifest = (activationEvents: string[]) =>
-  ({
+  standIn<PluginManifest>({
     activationEvents,
     contributes: { embeds: [] },
-  }) as unknown as PluginManifest;
+  });
 
 const editor = {} as ActiveDocumentAccess;
 

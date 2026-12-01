@@ -159,11 +159,7 @@ export async function mixedSession(
     });
     for (const step of ["in", "in", "in", "out", "out", "out"])
       await driver.evaluate(async (name) => {
-        (
-          window as unknown as {
-            __devEmitTauriEvent: (name: string) => void;
-          }
-        ).__devEmitTauriEvent(name);
+        window.__devEmitTauriEvent(name);
         for (let f = 0; f < 6; f++)
           await new Promise((r) => requestAnimationFrame(r));
       }, `menu-zoom-${step}`);

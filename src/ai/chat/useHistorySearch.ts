@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { storage } from "../../platform/ipc";
+import { CHAT_SEARCH_REST_MS } from "../../utils/timing";
 
 /** A place a search found in a saved conversation. */
 export interface HistoryHit {
@@ -10,9 +11,6 @@ export interface HistoryHit {
   role: "user" | "assistant";
   snippet: string;
 }
-
-/** How long typing rests before the conversations are searched. */
-const REST_MS = 200;
 
 /**
  * The saved conversations with every word of `query` in what was said,
@@ -33,7 +31,7 @@ export function useHistorySearch(query: string): HistoryHit[] | null {
         .catch(() => {
           if (live) setHits({ query: wanted, hits: [] });
         });
-    }, REST_MS);
+    }, CHAT_SEARCH_REST_MS);
     return () => {
       live = false;
       clearTimeout(timer);

@@ -64,7 +64,7 @@ const DEV_BUILTIN_SKILLS: [string, string, string, string, string][] = [
 
 export function installDevTauriShim(): void {
   if (!import.meta.env.DEV) return;
-  const w = window as unknown as Record<string, unknown>;
+  const w = window;
   if ("__TAURI_INTERNALS__" in w) return; // real Tauri runtime present
 
   /** The running dev-shim replies' inboxes, by request id (ai_steer). */
@@ -838,10 +838,7 @@ export function installDevTauriShim(): void {
       }
       case "open_path_in_new_window": {
         // No second window in the browser: what would open is recorded.
-        (
-          ((window as unknown as Record<string, unknown>).__devNewWindows ??=
-            []) as string[]
-        ).push(path);
+        ((window.__devNewWindows ??= []) as string[]).push(path);
         return Promise.resolve(null);
       }
       case "tree_move_entry": {
@@ -910,7 +907,7 @@ export function installDevTauriShim(): void {
         return Promise.resolve(target);
       }
       case "tree_trash_entries": {
-        const w = window as unknown as Record<string, unknown>;
+        const w = window;
         const trashed = (w.__devTrashed ??= []) as string[];
         // What the Trash holds, by place: its files under their own paths.
         const bin = (w.__devTrash ??= {}) as Record<
@@ -947,8 +944,10 @@ export function installDevTauriShim(): void {
         return Promise.resolve({ places, error: null });
       }
       case "tree_put_back": {
-        const bin = ((window as unknown as Record<string, unknown>)
-          .__devTrash ?? {}) as Record<string, Record<string, string>>;
+        const bin = (window.__devTrash ?? {}) as Record<
+          string,
+          Record<string, string>
+        >;
         const held = bin[String(args.place)];
         if (!held) return Promise.reject(ownError("goneFromTrash"));
         if (
@@ -1637,6 +1636,7 @@ export function installDevTauriShim(): void {
       // Several folders at once: each listed as `list_dir` lists it, its
       // answer sent through the command's Channel.
       if (cmd === "list_dirs") {
+        // cast: the stand-in's arguments are typed per command.
         const { paths, onListing } = args as unknown as {
           paths: string[];
           onListing: { onmessage?: (listing: unknown) => void };
@@ -1833,6 +1833,7 @@ export function installDevTauriShim(): void {
       // One canned issue, so the underline and hover popover can be tried.
       if (cmd === "ai_grammar_check") {
         const paragraph =
+          // cast: the stand-in's arguments are typed per command.
           (args as unknown as { request?: { paragraph?: string } })?.request
             ?.paragraph ?? "";
         return Promise.resolve(
@@ -1867,6 +1868,7 @@ export function installDevTauriShim(): void {
       if (cmd === "suggest_next_message") return Promise.resolve([]);
       if (cmd === "ai_agent_message") {
         const { request, onEvent } =
+          // cast: the stand-in's arguments are typed per command.
           (args as unknown as {
             request?: { message?: string; requestId?: string };
             onEvent?: { onmessage?: (event: unknown) => void };

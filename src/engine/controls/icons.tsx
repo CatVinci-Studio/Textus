@@ -302,11 +302,12 @@ type IconNode = [string, Record<string, string | number>][];
  *  node view builds outside React. */
 export function iconMarkup(Shape: LucideIcon, size: number): string {
   // lucide-react (pinned) keeps its shape on the element it renders.
-  const render = (
-    Shape as unknown as {
-      render: (p: object, r: null) => { props: { icon: { node: IconNode } } };
-    }
-  ).render;
+  const render = // cast: lucide-react's render function has no public type.
+    (
+      Shape as unknown as {
+        render: (p: object, r: null) => { props: { icon: { node: IconNode } } };
+      }
+    ).render;
   const parts = render({}, null).props.icon.node.map(
     ([tag, attrs]) =>
       `<${tag} ${Object.entries(attrs)

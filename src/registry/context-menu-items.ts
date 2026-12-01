@@ -1,4 +1,5 @@
 import { createSubscribers } from "../utils/store";
+import { MENU_PROVIDER_WAIT_MS } from "../utils/timing";
 /**
  * Items added from outside (plugins) to the file tree's, a tab's, a
  * view's and a floating view's menus. Each menu asks when it opens.
@@ -95,9 +96,6 @@ export function registerLateContextItems(
   };
 }
 
-/** How long an opening menu waits for a provider before leaving it out. */
-const LATE_WAIT_MS = 500;
-
 /** What the late providers add for a menu opened on `target`: those that
  *  answer in time, in their order; null when none is registered, so the
  *  menu needn't wait at all. */
@@ -108,7 +106,7 @@ export function lateContextItems(
   const list = lateProviders.get(place) ?? [];
   if (!list.length) return null;
   const late = new Promise<ContributedItem[]>((resolve) =>
-    setTimeout(() => resolve([]), LATE_WAIT_MS),
+    setTimeout(() => resolve([]), MENU_PROVIDER_WAIT_MS),
   );
   return Promise.all(
     list.map((provide) =>

@@ -106,14 +106,7 @@ test.describe("on a tablet", () => {
       await touch("touchMove", from + ((to - from) * i) / 10, y);
     await touch("touchEnd");
     await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            (window as unknown as { __devFs: Record<string, string> }).__devFs[
-              "/work/notes/board.md"
-            ],
-        ),
-      )
+      .poll(() => page.evaluate(() => window.__devFs!["/work/notes/board.md"]))
       .toMatch(/## Done[\s\S]*## Todo/);
   });
 
