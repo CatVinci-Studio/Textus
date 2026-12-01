@@ -21,7 +21,7 @@ import {
 import { localeOf } from "../i18n/langs";
 import { compareEntries, nameCollator } from "../utils/name-order";
 import { useTree, type TreeShared } from "./tree-shared";
-import { forgetOpen } from "./tree-listings";
+import { forgetOpen, unreadableText } from "./tree-listings";
 import { useFolderListing } from "./useFolderListing";
 import { isWithin } from "../utils/path";
 import { DraftRow } from "./DraftRow";
@@ -47,9 +47,6 @@ interface DirNodeProps {
   hidden?: boolean;
   activePath: string | null;
   onFileSelect: (path: string, how?: FileOpenHow) => void;
-  /** A folder above couldn't be read either and says so: this one's own
-   *  note would only repeat it (a share gone fails every open folder). */
-  failedAbove?: boolean;
 }
 
 /** Newest first; one the system gave no date for goes last. */
@@ -155,7 +152,6 @@ export const DirNode = memo(function DirNode({
   hidden = false,
   activePath,
   onFileSelect,
-  failedAbove = false,
 }: DirNodeProps) {
   const tree = useTree();
   const { t } = useSettings();
@@ -229,22 +225,19 @@ export const DirNode = memo(function DirNode({
           />
         </div>
       )}
-      {open && sorted && loaded?.failed && !failedAbove && (
-        <div className="tx-list-note tree-failed" role="status">
-          <span>{loaded.gone ? t.treeFolderGone : loaded.failed}</span>
+      {open && loaded?.failed && (
+        // Nothing of it is shown while it can't be read: rows that may not
+        // be there would only fail again. Read again by itself, it shows
+        // once it can be (tree-listings.ts).
+        <div className="tree-failed" role="alert">
+          <span>{unreadableText(loaded, t)}</span>
           <button type="button" className="tx-button" onClick={retry}>
             {t.treeRetry}
           </button>
         </div>
       )}
-      {open && sorted && (
-        // What was read before stays, dimmed, as a place to come back to;
-        // nothing in it is there to open or pick until it reads again.
-        <div
-          className={`dir-children${loaded?.failed ? " tree-stale" : ""}`}
-          role={depth > 0 ? "group" : "none"}
-          inert={!!loaded?.failed || undefined}
-        >
+      {open && sorted && !loaded?.failed && (
+        <div className="dir-children" role={depth > 0 ? "group" : "none"}>
           {drafting && loaded && (
             <DraftRow
               kind={drafting}
@@ -253,7 +246,6 @@ export const DirNode = memo(function DirNode({
             />
           )}
           {depth === 0 &&
-            !loaded?.failed &&
             sorted.length === 0 &&
             !drafting &&
             tree.newDocument && (
@@ -284,7 +276,6 @@ export const DirNode = memo(function DirNode({
                   hidden={entry.hidden}
                   activePath={activePath}
                   onFileSelect={onFileSelect}
-                  failedAbove={failedAbove || !!loaded?.failed}
                 />
               ) : (
                 <FileNode

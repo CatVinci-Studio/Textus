@@ -267,18 +267,15 @@ export function rowOfEvent(
 }
 
 /** The tree's rows in the order shown: its folders' rows are drawn as they
- *  are opened and come near, so the page holds that order. Rows of a
- *  folder that couldn't be read again (inert, dimmed) aren't among them. */
+ *  are opened and come near, so the page holds that order. */
 export function shownRows(tree: HTMLElement | null): TreeRow[] {
   return [
     ...(tree?.querySelectorAll<HTMLElement>("[role=treeitem][data-path]") ??
       []),
-  ]
-    .filter((row) => !row.closest("[inert]"))
-    .map((row) => ({
-      path: row.dataset.path!,
-      isDir: row.hasAttribute("aria-expanded"),
-    }));
+  ].map((row) => ({
+    path: row.dataset.path!,
+    isDir: row.hasAttribute("aria-expanded"),
+  }));
 }
 
 /** `rows` less any inside another of them: what moving or trashing them

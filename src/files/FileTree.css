@@ -468,17 +468,17 @@ body.tree-drag-copy .tree-drag-ghost::before {
   opacity: 0.8;
 }
 
-/* A folder that couldn't be read again: why, a way to try again, and what
-   was read before, dimmed as the cut rows are. */
+/* A folder that can't be read: why, plainly, and a way to try again, in
+   place of its rows. */
 .tree-failed {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-1);
-}
-
-/* Each row dimmed once (rows hold no rows), however deep the folders
-   that failed. */
-.tree-stale .tree-row {
-  opacity: 0.5;
+  gap: var(--space-2);
+  margin: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--shape-s);
+  color: var(--ui-danger);
+  background: color-mix(in srgb, var(--ui-danger) 8%, transparent);
+  line-height: 1.45;
 }

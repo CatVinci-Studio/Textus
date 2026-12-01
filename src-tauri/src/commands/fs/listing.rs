@@ -36,6 +36,9 @@ pub struct DirListing {
     path: String,
     entries: Option<Vec<DirEntryInfo>>,
     error: Option<String>,
+    /// With an error: why, when it is a drive gone, a drive not answering
+    /// or the folder gone, for the tree to say so plainly.
+    why: Option<super::unreadable::Unreadable>,
 }
 
 /// Whether Windows marks `meta` hidden or system; never elsewhere.
@@ -85,14 +88,26 @@ pub async fn list_dirs(
                 Ok(()) => list_soon(path.clone(), times).await,
                 Err(e) => Err(e),
             };
-            let (entries, error) = match read {
-                Ok(entries) => (Some(entries), None),
-                Err(error) => (None, Some(error)),
+            let (entries, error, why) = match read {
+                Ok(entries) => (Some(entries), None, None),
+                Err(error) => {
+                    let timed_out = error == TIMED_OUT;
+                    let at = path.clone();
+                    // A look of its own at the drive, which may hang too.
+                    let why = within(WHY_TIMEOUT, move || {
+                        Ok(super::unreadable::why_unreadable(Path::new(&at), timed_out))
+                    })
+                    .await
+                    .ok()
+                    .flatten();
+                    (None, Some(error), why)
+                }
             };
             DirListing {
                 path,
                 entries,
                 error,
+                why,
             }
         });
     }
@@ -108,6 +123,12 @@ pub async fn list_dirs(
 /// more, and the tree should say so and offer to try again well before.
 const LIST_TIMEOUT: Duration = Duration::from_secs(15);
 
+/// How long finding out why a folder couldn't be read may take.
+const WHY_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// The error of a listing given up on after `LIST_TIMEOUT`.
+const TIMED_OUT: &str = "Listing the folder timed out";
+
 async fn list_soon(path: String, times: bool) -> Result<Vec<DirEntryInfo>, String> {
     within(LIST_TIMEOUT, move || list_dir_now(Path::new(&path), times)).await
 }
@@ -120,7 +141,7 @@ async fn within<T: Send + 'static>(
 ) -> Result<T, String> {
     match tokio::time::timeout(limit, tauri::async_runtime::spawn_blocking(read)).await {
         Ok(done) => done.map_err(|e| e.to_string())?,
-        Err(_) => Err("Listing the folder timed out".to_string()),
+        Err(_) => Err(TIMED_OUT.to_string()),
     }
 }
 

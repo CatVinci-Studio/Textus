@@ -594,8 +594,12 @@ para usar una.
   outlineNoHeadings: "Este documento aún no tiene encabezados.",
   treeRefresh: "Actualizar",
   treeRetry: "Reintentar",
+  treeDriveGone:
+    "«{name}» está desconectado. Sus archivos volverán a aparecer cuando se reconecte.",
+  treeDriveNotResponding:
+    "La unidad de red no responde. Revisa la conexión o vuelve a intentarlo.",
   treeFolderGone:
-    "No se encuentra esta carpeta. Si está en una unidad de red, puede que se haya desconectado: volverá a aparecer cuando se reconecte.",
+    "Esta carpeta ya no está: puede que se haya movido, renombrado o eliminado.",
   menuOpenFolder: "Abrir carpeta…",
   menuCloseFolder: "Cerrar carpeta",
   menuParagraph: "Párrafo",

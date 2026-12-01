@@ -535,6 +535,11 @@ export type DirListing_Deserialize = {
 	path: string,
 	entries?: DirEntryInfo_Deserialize[] | null,
 	error?: string | null,
+	/**
+	 *  With an error: why, when it is a drive gone, a drive not answering
+	 *  or the folder gone, for the tree to say so plainly.
+	 */
+	why?: Unreadable | null,
 };
 
 /**
@@ -545,6 +550,11 @@ export type DirListing_Serialize = {
 	path: string,
 	entries: DirEntryInfo_Serialize[] | null,
 	error: string | null,
+	/**
+	 *  With an error: why, when it is a drive gone, a drive not answering
+	 *  or the folder gone, for the tree to say so plainly.
+	 */
+	why: Unreadable | null,
 };
 
 export type DraftSnapshot = DraftSnapshot_Serialize | DraftSnapshot_Deserialize;
@@ -849,6 +859,21 @@ export type Trashing_Serialize = {
 	places: (string | null)[],
 	error: string | null,
 };
+
+/**
+ *  Shape shared with `src/files/tree-listings.ts` (through the generated
+ *  bindings).
+ */
+export type Unreadable = 
+/**
+ *  The drive `drive` (a share's name, a drive letter) is no longer
+ *  connected.
+ */
+{ kind: "driveGone"; drive: string } | 
+/**  The read didn't come back in time: a drive that stopped answering. */
+{ kind: "notResponding" } | 
+/**  The drive is there; the folder isn't. */
+{ kind: "folderGone" };
 
 export type UploadedImage = {
 	src: string,

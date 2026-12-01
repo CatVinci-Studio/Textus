@@ -8,6 +8,7 @@ pub(crate) mod dropped;
 pub(crate) mod listing;
 mod pictures;
 mod secrets;
+pub(crate) mod unreadable;
 #[cfg(desktop)]
 pub(crate) mod watch;
 pub(crate) use pictures::*;

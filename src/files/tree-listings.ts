@@ -1,7 +1,9 @@
 import { currentStrings } from "../i18n/current";
-import type { DirEntryInfo } from "../platform/bindings/files";
+import { fill } from "../i18n/fill";
+import type { Strings } from "../i18n/strings";
+import type { DirEntryInfo, Unreadable } from "../platform/bindings/files";
 import { fs } from "../platform/ipc";
-import { explainError, isNotFoundError } from "../utils/error-explain";
+import { explainError } from "../utils/error-explain";
 import { isInside } from "../utils/path";
 
 /**
@@ -18,16 +20,33 @@ export interface Listing {
   entries: DirEntryInfo[];
   /** Why it couldn't be read, in the UI's language. */
   failed?: string;
-  /** It couldn't be read because it isn't there: on a network share, the
-   *  share has most likely gone (macOS takes its folder away with it). */
-  gone?: boolean;
+  /** Why, when the backend could tell: the drive gone, the drive not
+   *  answering, the folder itself gone. */
+  why?: Unreadable;
   /** What it was read for (TreeNodes' listing key); "" once folded, as
    *  nothing watches it then. */
   key: string;
 }
 
+/** What the tree says of a folder it can't read: the drive gone, the
+ *  drive not answering or the folder gone, when the backend could tell;
+ *  else the error itself. */
+export function unreadableText(listing: Listing, t: Strings): string {
+  switch (listing.why?.kind) {
+    case "driveGone":
+      return fill(t.treeDriveGone, { name: listing.why.drive });
+    case "notResponding":
+      return t.treeDriveNotResponding;
+    case "folderGone":
+      return t.treeFolderGone;
+    default:
+      return listing.failed ?? "";
+  }
+}
+
 /** What one folder's read gave: its entries, or the failure. */
-type ListResult = { entries: DirEntryInfo[] } | { error: unknown };
+type ListResult =
+  { entries: DirEntryInfo[] } | { error: unknown; why?: Unreadable | null };
 
 /** How a batch is read: `times`, with each entry's modification time,
  *  which costs a stat per entry; `recheck`, the ignore files above looked
@@ -80,8 +99,8 @@ function keptEntries(
 
 /** Through the backend, every folder of a batch in one call. */
 const together: Lister = (paths, how, each) =>
-  fs.listDirs(paths, how, ({ path, entries, error }) =>
-    each(path, entries ? { entries } : { error: error ?? "" }),
+  fs.listDirs(paths, how, ({ path, entries, error, why }) =>
+    each(path, entries ? { entries } : { error: error ?? "", why }),
   );
 
 export class TreeListings {
@@ -126,7 +145,10 @@ export class TreeListings {
   }
 
   private wantKey(path: string, key: string): void {
-    if (this.listings.get(path)?.key === key) return;
+    // One that failed is read again whenever it is wanted: its folder
+    // shown again (a share back) must not show the old failure.
+    const was = this.listings.get(path);
+    if (was?.key === key && !was.failed) return;
     if (this.queued.get(path) === key) return;
     if (this.flying.get(path)?.key === key) return;
     if (!this.queued.size) queueMicrotask(() => void this.flush());
@@ -185,13 +207,14 @@ export class TreeListings {
         "entries" in result
           ? { key, entries: keptEntries(was?.entries, result.entries) }
           : // Unreadable (permissions, vanished, a share gone): said so,
-            // not shown empty with a New Document that would fail too;
-            // what was read before stays, dimmed, until it can be again.
+            // not shown empty with a New Document that would fail too.
+            // What was read before is kept, unshown, to keep the rows'
+            // identities once it reads again.
             {
               key,
               entries: was?.entries ?? [],
               failed: explainError(result.error, currentStrings()),
-              gone: isNotFoundError(result.error),
+              ...(result.why && { why: result.why }),
             },
       );
       this.evict();

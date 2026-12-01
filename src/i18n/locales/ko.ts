@@ -540,8 +540,12 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   outlineNoHeadings: "이 문서에는 아직 제목이 없습니다.",
   treeRefresh: "새로 고침",
   treeRetry: "다시 시도",
+  treeDriveGone:
+    "“{name}” 연결이 끊겼습니다. 다시 연결되면 자동으로 표시됩니다.",
+  treeDriveNotResponding:
+    "네트워크 드라이브가 응답하지 않습니다. 연결을 확인하거나 다시 시도하세요.",
   treeFolderGone:
-    "이 폴더를 찾을 수 없습니다. 네트워크 드라이브에 있다면 연결이 끊겼을 수 있습니다. 다시 연결되면 자동으로 표시됩니다.",
+    "이 폴더가 더 이상 없습니다. 이동되었거나 이름이 바뀌었거나 삭제되었을 수 있습니다.",
   menuOpenFolder: "폴더 열기…",
   menuCloseFolder: "폴더 닫기",
   menuParagraph: "단락",

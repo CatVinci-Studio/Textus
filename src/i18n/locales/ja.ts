@@ -551,8 +551,12 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   outlineNoHeadings: "この文書にはまだ見出しがありません。",
   treeRefresh: "更新",
   treeRetry: "再試行",
+  treeDriveGone:
+    "「{name}」の接続が切れました。再接続されると自動で表示されます。",
+  treeDriveNotResponding:
+    "ネットワークドライブが応答しません。接続を確認するか、再試行してください。",
   treeFolderGone:
-    "このフォルダーが見つかりません。ネットワークドライブ上なら、接続が切れた可能性があります。再接続されると自動で表示されます。",
+    "このフォルダーはもうありません。移動、名前の変更、または削除された可能性があります。",
   menuOpenFolder: "フォルダーを開く…",
   menuCloseFolder: "フォルダーを閉じる",
   menuParagraph: "段落",

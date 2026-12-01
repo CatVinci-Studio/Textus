@@ -596,8 +596,12 @@ utiliser une.
   outlineNoHeadings: "Ce document n’a pas encore de titres.",
   treeRefresh: "Actualiser",
   treeRetry: "Réessayer",
+  treeDriveGone:
+    "« {name} » est déconnecté. Ses fichiers réapparaîtront dès son retour.",
+  treeDriveNotResponding:
+    "Le lecteur réseau ne répond pas. Vérifiez la connexion ou réessayez.",
   treeFolderGone:
-    "Ce dossier est introuvable. S'il est sur un lecteur réseau, celui-ci s'est peut-être déconnecté : il réapparaîtra dès son retour.",
+    "Ce dossier n'est plus là : il a peut-être été déplacé, renommé ou supprimé.",
   menuOpenFolder: "Ouvrir un dossier…",
   menuCloseFolder: "Fermer le dossier",
   menuParagraph: "Paragraphe",

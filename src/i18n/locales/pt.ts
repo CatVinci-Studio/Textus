@@ -584,8 +584,12 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   outlineNoHeadings: "Este documento ainda não tem títulos.",
   treeRefresh: "Atualizar",
   treeRetry: "Tentar de novo",
+  treeDriveGone:
+    "“{name}” está desconectado. Os arquivos voltam a aparecer quando ele for reconectado.",
+  treeDriveNotResponding:
+    "A unidade de rede não está respondendo. Verifique a conexão ou tente de novo.",
   treeFolderGone:
-    "Esta pasta não foi encontrada. Se estiver numa unidade de rede, ela pode ter se desconectado: volta a aparecer quando for reconectada.",
+    "Esta pasta não está mais aqui: pode ter sido movida, renomeada ou apagada.",
   menuOpenFolder: "Abrir Pasta…",
   menuCloseFolder: "Fechar Pasta",
   menuParagraph: "Parágrafo",
