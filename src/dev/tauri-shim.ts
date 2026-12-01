@@ -102,6 +102,7 @@ export function installDevTauriShim(): void {
       baseUrl: string;
       apiKey: string | null;
       model: string;
+      behavesLike: string;
     }[],
     revisionChoices: null as unknown,
     keptProposals: {} as Record<string, unknown>,
@@ -357,6 +358,7 @@ export function installDevTauriShim(): void {
             base_url: e.baseUrl,
             has_api_key: !!e.apiKey,
             model: e.model,
+            behaves_like: e.behavesLike,
           })) satisfies CustomEndpointStatus[],
         );
       case "set_custom_endpoint": {
@@ -377,6 +379,7 @@ export function installDevTauriShim(): void {
               ? saved.apiKey
               : null),
           model: String(args.model ?? ""),
+          behavesLike: String(args.behavesLike ?? ""),
         };
         store.customEndpoints = saved
           ? store.customEndpoints.map((e) => (e === saved ? endpoint : e))

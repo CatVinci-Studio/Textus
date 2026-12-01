@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
 mod store;
-pub use store::{is_custom_id, CustomEndpoint};
+pub use store::{is_custom_id, CustomEndpoint, FIRST_ID};
 use store::{Edit, StoredFile};
 
 /// Sent to every window after a save or a removal, so each reads the list
@@ -37,6 +37,8 @@ pub struct CustomEndpointStatus {
     base_url: String,
     has_api_key: bool,
     model: String,
+    /// See `CustomEndpoint::behaves_like`; empty for none.
+    behaves_like: String,
 }
 
 pub fn load_custom_endpoints(app: &AppHandle) -> Result<Vec<CustomEndpoint>, String> {
@@ -95,6 +97,7 @@ pub fn custom_endpoints_status(app: AppHandle) -> Result<Vec<CustomEndpointStatu
             name: c.name,
             base_url: c.base_url,
             model: c.model,
+            behaves_like: c.behaves_like.unwrap_or_default(),
         })
         .collect())
 }
@@ -111,6 +114,7 @@ pub fn set_custom_endpoint(
     base_url: String,
     api_key: Option<String>,
     model: String,
+    behaves_like: Option<String>,
 ) -> Result<String, String> {
     let edit = Edit {
         id,
@@ -118,6 +122,7 @@ pub fn set_custom_endpoint(
         base_url,
         api_key,
         model,
+        behaves_like,
     };
     let id = update_file(&config_file_path(&app)?, |endpoints| {
         store::save(endpoints, edit, store::new_id)
@@ -170,6 +175,7 @@ mod tests {
             base_url: format!("https://relay{i}.example/v1"),
             api_key: Some(format!("sk-{i}")),
             model: "m".into(),
+            behaves_like: None,
         };
         update_file(&path, |e| store::save(e, edit(0), store::new_id)).unwrap();
         std::thread::scope(|s| {

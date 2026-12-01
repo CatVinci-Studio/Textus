@@ -155,11 +155,6 @@ export type GrammarIssue_Deserialize = {
 	 */
 	original?: string | null,
 	/**
-	 *  A longer verbatim quote around `original`, from the older contract, used
-	 *  to pick the occurrence when `original` repeats.
-	 */
-	context?: string | null,
-	/**
 	 *  The writing-rules engine's rule id (`zh.punct.halfwidth`) for an
 	 *  issue the engine found rather than the model.
 	 */

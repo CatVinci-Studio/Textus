@@ -47,34 +47,10 @@ pub struct GrammarIssue {
     /// cut down to what changes. To the frontend: the span, re-verified before use.
     #[serde(default)]
     pub(crate) original: Option<String>,
-    /// A longer verbatim quote around `original`, from the older contract, used
-    /// to pick the occurrence when `original` repeats.
-    #[serde(default, skip_serializing)]
-    pub(super) context: Option<String>,
     /// The writing-rules engine's rule id (`zh.punct.halfwidth`) for an
     /// issue the engine found rather than the model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) rule: Option<String>,
-}
-
-/// Every JSON array of issues in the reply, in order: the model sometimes
-/// writes notes around the array or a corrected second one. The last is final.
-pub(super) fn issue_arrays(text: &str) -> Vec<Vec<GrammarIssue>> {
-    let mut found = Vec::new();
-    let mut from = 0;
-    while let Some(offset) = text[from..].find('[') {
-        let at = from + offset;
-        let mut stream =
-            serde_json::Deserializer::from_str(&text[at..]).into_iter::<Vec<GrammarIssue>>();
-        match stream.next() {
-            Some(Ok(issues)) => {
-                found.push(issues);
-                from = at + stream.byte_offset();
-            }
-            _ => from = at + 1,
-        }
-    }
-    found
 }
 
 /// Where `needle` occurs in `hay` (char offsets): exactly, or only failing that,
@@ -95,27 +71,14 @@ pub(super) fn char_occurrences(hay: &[char], needle: &[char]) -> Vec<usize> {
     find(&|a, b| crate::ai::tools::normalize_char(a) == crate::ai::tools::normalize_char(b))
 }
 
-/// The char offset of the model's quote in the paragraph: its only occurrence,
-/// or the one its `context` or `start` picks. None when that can't be told, as
-/// a fix on the wrong copy of a repeated 的 corrupts correct text.
-pub(super) fn locate(paragraph: &[char], issue: &GrammarIssue, quote: &[char]) -> Option<usize> {
-    let hits = char_occurrences(paragraph, quote);
-    match hits.as_slice() {
-        [] => None,
+/// The char offset of the model's quote in the paragraph: its only
+/// occurrence. None when it repeats, as a fix on the wrong copy of a
+/// repeated 的 corrupts correct text; the prompt asks for a quote long
+/// enough to occur once.
+pub(super) fn locate(paragraph: &[char], quote: &[char]) -> Option<usize> {
+    match char_occurrences(paragraph, quote).as_slice() {
         [only] => Some(*only),
-        _ => {
-            if let Some(context) = issue.context.as_deref() {
-                let context: Vec<char> = context.chars().collect();
-                if let [at] = char_occurrences(paragraph, &context).as_slice() {
-                    if let [inner] = char_occurrences(&context, quote).as_slice() {
-                        return Some(at + inner);
-                    }
-                }
-            }
-            hits.iter()
-                .copied()
-                .find(|&at| at == issue.start && issue.end == at + quote.len())
-        }
+        _ => None,
     }
 }
 
@@ -266,27 +229,12 @@ pub(super) fn validate_issues(issues: Vec<GrammarIssue>, paragraph: &str) -> Vec
     let mut kept: Vec<GrammarIssue> = issues
         .into_iter()
         .filter_map(|mut issue| {
-            let (start, len, replacement) = match issue.original.as_deref() {
-                Some(quote) => {
-                    let quote: Vec<char> = quote.chars().collect();
-                    let at = locate(&chars, &issue, &quote)?;
-                    let located = &chars[at..at + quote.len()];
-                    let suggestion: Vec<char> = issue.suggestion.chars().collect();
-                    let (offset, len, replacement) = narrow(located, &suggestion)?;
-                    (at + offset, len, replacement)
-                }
-                // Older shape (offsets, no quote): trust in-bounds offsets.
-                None => {
-                    (issue.start < issue.end && issue.end <= chars.len()).then_some(())?;
-                    let span: String = chars[issue.start..issue.end].iter().collect();
-                    (span != issue.suggestion).then_some(())?;
-                    (
-                        issue.start,
-                        issue.end - issue.start,
-                        issue.suggestion.clone(),
-                    )
-                }
-            };
+            let quote: Vec<char> = issue.original.as_deref()?.chars().collect();
+            let at = locate(&chars, &quote)?;
+            let located = &chars[at..at + quote.len()];
+            let suggestion: Vec<char> = issue.suggestion.chars().collect();
+            let (offset, len, replacement) = narrow(located, &suggestion)?;
+            let start = at + offset;
             if writes_text_twice(&chars, start, start + len, &replacement) {
                 return None;
             }
@@ -345,24 +293,50 @@ pub async fn ai_grammar_check(
     let workspace = cached_workspace(&app, doc_path, workspace_root);
     let conventions = crate::ai::conventions::for_workspace(&app, &workspace);
     let library = crate::ai::conventions::library_names(&workspace);
-    let ask = || {
-        call(
-            &app,
-            &provider,
-            grammar_instructions(strictness.as_deref(), ui_language.as_deref()),
-            grammar_user_text(&paragraph),
-            model.as_deref(),
-        )
-    };
-    // One retry on a malformed reply: the cheap default model occasionally returns
-    // something that isn't the issue array, and a second sample almost always parses.
-    let strictness = strictness.as_deref();
-    let ui = ui_language.as_deref();
-    let finish =
-        |raw: &str| finish_grammar(raw, &paragraph, strictness, &conventions, &library, ui);
-    match finish(&ask().await?) {
-        Ok(issues) => Ok(issues),
-        Err(_) => finish(&ask().await?),
+    let answer = crate::ai::structured::ask_provider(
+        &app,
+        &provider,
+        model.as_deref(),
+        &grammar_instructions(strictness.as_deref(), ui_language.as_deref()),
+        grammar_user_text(&paragraph),
+        &grammar_shape(),
+    )
+    .await?;
+    finish_grammar(
+        &answer,
+        &paragraph,
+        strictness.as_deref(),
+        &conventions,
+        &library,
+        ui_language.as_deref(),
+    )
+}
+
+/// The check's answer's shape (structured.rs), as the instructions describe
+/// it.
+pub(crate) fn grammar_shape() -> crate::ai::structured::Shape {
+    crate::ai::structured::Shape {
+        name: "report_issues",
+        description: "The paragraph corrected, and each change made in it.",
+        schema: serde_json::json!({
+            "type": "object",
+            "properties": {
+                "corrected": {"type": "string"},
+                "issues": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "original": {"type": "string"},
+                            "suggestion": {"type": "string"},
+                            "issue": {"type": "string"},
+                        },
+                        "required": ["original", "suggestion", "issue"],
+                    },
+                },
+            },
+            "required": ["corrected", "issues"],
+        }),
     }
 }
 
@@ -376,7 +350,7 @@ pub(crate) fn grammar_user_text(paragraph: &str) -> String {
 /// findings, which the model keeps missing. The engine's come in only where the
 /// model has none, and only with a fix; at "typos" only its spelling rules run.
 pub(crate) fn finish_grammar(
-    raw: &str,
+    answer: &serde_json::Value,
     paragraph: &str,
     strictness: Option<&str>,
     conventions: &crate::ai::rules::Conventions,
@@ -384,7 +358,7 @@ pub(crate) fn finish_grammar(
     ui_language: Option<&str>,
 ) -> Result<Vec<GrammarIssue>, String> {
     use crate::ai::rules;
-    let mut issues = parse_grammar_reply(raw, paragraph)?;
+    let mut issues = parse_grammar_reply(answer, paragraph)?;
     let level = rules::Level::from_setting(strictness);
     for found in rules::check_for(paragraph, conventions, level, library, ui_language) {
         let Some(suggestion) = found.suggestion else {
@@ -402,7 +376,6 @@ pub(crate) fn finish_grammar(
             issue: found.message,
             suggestion,
             original: Some(found.original),
-            context: None,
             rule: Some(found.rule.to_string()),
         });
     }
@@ -436,11 +409,14 @@ pub(crate) fn grammar_instructions(strictness: Option<&str>, ui_language: Option
     )
 }
 
-/// The model's reply as verified issues: the JSON array pulled out of it,
-/// with every span checked against (and repaired from) the paragraph.
-pub(crate) fn parse_grammar_reply(raw: &str, paragraph: &str) -> Result<Vec<GrammarIssue>, String> {
-    let issues = issue_arrays(raw)
-        .pop()
-        .ok_or_else(|| "no JSON array of issues in model response".to_string())?;
+/// The model's answer as verified issues, every span checked against (and
+/// cut down from) the paragraph. An answer without its issues is a check
+/// that failed, said as such.
+pub(crate) fn parse_grammar_reply(
+    answer: &serde_json::Value,
+    paragraph: &str,
+) -> Result<Vec<GrammarIssue>, String> {
+    let issues = serde_json::from_value::<Vec<GrammarIssue>>(answer["issues"].clone())
+        .map_err(|_| "no issues in the model's answer".to_string())?;
     Ok(validate_issues(issues, paragraph))
 }

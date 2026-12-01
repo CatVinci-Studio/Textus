@@ -33,6 +33,12 @@ pub struct CustomEndpoint {
     pub base_url: String,
     pub api_key: Option<String>,
     pub model: String,
+    /// The catalog provider whose server this one is (a relay in front of
+    /// DeepSeek, Ark at another address): its capability row is the one
+    /// requests to this endpoint are built by. None: a plain
+    /// OpenAI-compatible server.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub behaves_like: Option<String>,
 }
 
 /// The single endpoint's file before there could be several.
@@ -67,6 +73,7 @@ impl StoredFile {
                 base_url: old.base_url,
                 api_key: old.api_key,
                 model: old.model,
+                behaves_like: None,
             }],
         }
     }
@@ -85,6 +92,7 @@ pub struct Edit {
     pub base_url: String,
     pub api_key: Option<String>,
     pub model: String,
+    pub behaves_like: Option<String>,
 }
 
 /// `endpoints` with `edit` saved over its endpoint, or added as a new one
@@ -105,6 +113,7 @@ pub fn save(
         base_url: edit.base_url.trim().to_string(),
         api_key,
         model: edit.model.trim().to_string(),
+        behaves_like: edit.behaves_like.filter(|p| !p.is_empty()),
     };
     let id = endpoint.id.clone();
     match at {
@@ -144,6 +153,7 @@ mod tests {
             base_url: url.into(),
             api_key: key.map(str::to_string),
             model: "m".into(),
+            behaves_like: None,
         }
     }
 
@@ -154,6 +164,7 @@ mod tests {
             base_url: url.into(),
             api_key: key.map(str::to_string),
             model: "m2".into(),
+            behaves_like: Some("deepseek".into()),
         }
     }
 
@@ -170,6 +181,7 @@ mod tests {
                 base_url: "https://relay.example/v1".into(),
                 api_key: Some("sk-old".into()),
                 model: "gpt-6-luna".into(),
+                behaves_like: None,
             }]
         );
         // Written back as a list, it reads the same.
@@ -234,6 +246,7 @@ mod tests {
         assert_eq!(saved.len(), 2);
         assert_eq!(saved[1].api_key.as_deref(), Some("sk-b"));
         assert_eq!(saved[1].name, "Relay");
+        assert_eq!(saved[1].behaves_like.as_deref(), Some("deepseek"));
         assert_eq!(saved[0], list[0]);
         // A new endpoint at another's address doesn't take that one's key.
         let (saved, id) = save(list, edit(None, "https://a.example/v1", None), || {

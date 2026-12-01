@@ -998,6 +998,8 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
     "Gespeichert – gib einen neuen Schlüssel ein, um ihn zu ersetzen",
   customModelLabel: "Modell",
   customModelPlaceholder: "modellname",
+  customBehavesLikeLabel: "Server",
+  customBehavesLikeNone: "Beliebiger OpenAI-kompatibler Server",
   customFetchModels: "Modelle abrufen",
   modelListLabel: "Modellliste",
   customTestConnection: "Verbindung testen",

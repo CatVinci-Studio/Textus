@@ -1038,6 +1038,8 @@ export default {
   customApiKeySaved: "Сохранён — введите новый ключ, чтобы заменить его",
   customModelLabel: "Модель",
   customModelPlaceholder: "название модели",
+  customBehavesLikeLabel: "Сервер",
+  customBehavesLikeNone: "Любой сервер, совместимый с OpenAI",
   customFetchModels: "Загрузить модели",
   modelListLabel: "Список моделей",
   customTestConnection: "Проверить подключение",

@@ -49,6 +49,27 @@ fn a_runtime_tool_is_offered_and_run_through_the_registry() {
 
 /// Only a valid proposal or comment ends the exchange early (the loop's
 /// ToolOutput::settled): a refused one needs the model again.
+/// What settles is whether the proposal was made, never what its text says.
+#[test]
+fn a_refusal_never_settles_whatever_its_words() {
+    fn refuses(_: &ToolContext, _: &str) -> Result<String, String> {
+        Err("Edit proposed? No: the passage is gone.".into())
+    }
+    let mut tools = ToolRegistry::new(AgentMode::Write);
+    tools.add(Tool {
+        spec: aicompat::agent::ToolSpec {
+            name: PROPOSE_EDIT_TOOL_NAME.into(),
+            description: "".into(),
+            parameters: json!({}),
+        },
+        access: Access::Proposes,
+        modes: EDITING_MODES,
+        run: Run::Proposes(refuses),
+    });
+    let ctx = ctx("The cat sat on the mat.");
+    assert!(!execute(&tools, &ctx, PROPOSE_EDIT_TOOL_NAME, "{}").settled);
+}
+
 #[test]
 fn valid_proposals_and_comments_are_settled_and_refusals_are_not() {
     let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
@@ -169,7 +190,12 @@ fn named(document: &Document, args: &str) -> String {
 
 /// propose_edit, for a call as the model sends it (`named`).
 fn edit(ctx: &ToolContext, args: &str) -> String {
-    propose_edit(ctx, &named(ctx.document, args))
+    said(propose_edit(ctx, &named(ctx.document, args)))
+}
+
+/// What a proposal's result says to the model, made or refused.
+fn said(result: Result<String, String>) -> String {
+    result.unwrap_or_else(|refusal| refusal)
 }
 
 fn ctx(document: &str) -> ToolContext<'static> {
@@ -666,24 +692,24 @@ fn the_size_note_counts_like_measure_text() {
 fn a_repeated_word_is_told_apart_by_its_block() {
     let doc = ctx("Textus is great.\n\nTextus is fast.");
     let fast = doc.document.blocks[1].id.clone();
-    let out = propose_edit(
+    let out = said(propose_edit(
         &doc,
         &json!({"action": "replace", "block": fast, "anchor": "Textus", "text": "It"}).to_string(),
-    );
+    ));
     assert!(out.starts_with("Edit proposed"), "{out}");
     // Twice in its block, it needs more words.
     let twice = ctx("Textus is great, Textus is fast.");
     let id = twice.document.blocks[0].id.clone();
-    let out = propose_edit(
+    let out = said(propose_edit(
         &twice,
         &json!({"action": "replace", "block": id, "anchor": "Textus", "text": "It"}).to_string(),
-    );
+    ));
     assert!(out.contains("exactly once"), "{out}");
     // Without a block, document text isn't edited.
-    let out = propose_edit(
+    let out = said(propose_edit(
         &twice,
         r#"{"action":"replace","anchor":"great","text":"good"}"#,
-    );
+    ));
     assert_eq!(out, crate::ai::doc_blocks::NO_BLOCK);
 }
 
@@ -727,17 +753,17 @@ fn words_of_an_undecided_rewrite_quoted_by_its_block_go_into_the_rewrite() {
         ..ctx(doc)
     };
     let block = context.document.blocks[0].id.clone();
-    let out = propose_edit(
+    let out = said(propose_edit(
         &context,
         &json!({"action": "replace", "block": block, "anchor": "stood alone", "text": "stood tall"})
             .to_string(),
-    );
+    ));
     assert!(out.contains("goes into that proposal"), "{out}");
     // Words in neither are still refused, by the block.
-    let out = propose_edit(
+    let out = said(propose_edit(
         &context,
         &json!({"action": "replace", "block": block, "anchor": "a dragon", "text": "x"})
             .to_string(),
-    );
+    ));
     assert!(out.contains("exactly once"), "{out}");
 }

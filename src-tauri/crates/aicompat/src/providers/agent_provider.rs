@@ -3,7 +3,7 @@
 //! provider's own web search in that dialect's shape.
 
 use crate::agent::{AgentTurn, EventSink, StepResult, StepUsage, ToolSpec};
-use crate::capabilities::{self, NativeSearch, Thinking, ThinkingLevel};
+use crate::capabilities::{self, Feature, NativeSearch, Thinking, ThinkingLevel};
 use crate::providers::anthropic::{self, AnthropicAuth};
 use crate::providers::{custom, openai_api_key, openai_codex, openai_responses_compatible};
 
@@ -26,7 +26,8 @@ pub enum Endpoint {
     ChatCompletions {
         base_url: String,
         api_key: Option<String>,
-        vendor: custom::Vendor,
+        /// The provider's row's [`capabilities::ChatFields`].
+        fields: capabilities::ChatFields,
         /// See `ProviderCaps::stream_usage`.
         stream_usage: bool,
     },
@@ -49,16 +50,25 @@ pub struct AgentProvider {
 }
 
 impl AgentProvider {
-    /// Whether a request that fails on this provider is answered again
-    /// without tools. Not every OpenAI-compatible server implements `tools`
-    /// correctly; the first-party APIs do, and their errors are real ones.
-    pub fn falls_back_to_plain_chat(&self) -> bool {
-        matches!(self.endpoint, Endpoint::ChatCompletions { .. })
+    /// Whether the model takes tools: the first-party APIs always do; a
+    /// Chat Completions model as the table says, unless it refused them
+    /// earlier this session. None: not known, so a request refused as made
+    /// may be one it can't take tools in.
+    pub fn takes_tools(&self) -> Option<bool> {
+        if !matches!(self.endpoint, Endpoint::ChatCompletions { .. }) {
+            return Some(true);
+        }
+        if capabilities::refused(&self.id, &self.model, Feature::Tools) {
+            return Some(false);
+        }
+        capabilities::model_tools(&self.id, &self.model)
     }
 
     /// One round trip: the model's answer to `history`, streamed through
     /// `on_event`, and the step's token usage where the provider reports it.
-    /// Thinking parameters the provider refuses are dropped and the step resent.
+    /// A step refused as made is sent again without thinking parameters, then
+    /// (where streaming is optional) unstreamed; what the server refused is
+    /// not sent again ([`capabilities::with_fallback`]).
     pub async fn step(
         &self,
         instructions: &str,
@@ -70,11 +80,36 @@ impl AgentProvider {
             enforce_binding: self.enforce_binding,
             ..capabilities::plan(&self.id, &self.model, self.thinking)
         };
-        capabilities::with_fallback(&self.id, &self.model, &plan, |plan| async move {
-            self.step_once(instructions, history, tools, &plan, on_event)
-                .await
+        let streams = self.streams();
+        let mut droppable = Vec::new();
+        if plan.sends_parameters() {
+            droppable.push(Feature::Thinking);
+        }
+        if streams {
+            droppable.push(Feature::Streaming);
+        }
+        capabilities::with_fallback(&self.id, &self.model, &droppable, |dropped| {
+            let plan = if dropped.contains(&Feature::Thinking) {
+                plan.without_parameters()
+            } else {
+                plan.clone()
+            };
+            let stream = streams && !dropped.contains(&Feature::Streaming);
+            async move {
+                self.step_once(instructions, history, tools, &plan, stream, on_event)
+                    .await
+            }
         })
         .await
+    }
+
+    /// Whether a Chat Completions step streams: `stream` support varies
+    /// across compatible servers, so it is the one dialect where it may be
+    /// dropped - unless this model already refused it.
+    fn streams(&self) -> bool {
+        matches!(self.endpoint, Endpoint::ChatCompletions { .. })
+            && self.native_search != Some(NativeSearch::CompatibleResponses)
+            && !capabilities::refused(&self.id, &self.model, Feature::Streaming)
     }
 
     async fn step_once(
@@ -83,6 +118,7 @@ impl AgentProvider {
         history: &[AgentTurn],
         tools: &[ToolSpec],
         thinking: &Thinking,
+        stream: bool,
         on_event: EventSink<'_>,
     ) -> Result<(StepResult, Option<StepUsage>), String> {
         let model = self.model.as_str();
@@ -137,7 +173,7 @@ impl AgentProvider {
             Endpoint::ChatCompletions {
                 base_url,
                 api_key,
-                vendor,
+                fields,
                 stream_usage,
             } => {
                 let api_key = api_key.as_deref();
@@ -160,67 +196,41 @@ impl AgentProvider {
                         Some(NativeSearch::ChatCompletions(switch)) => Some(switch),
                         _ => None,
                     };
-                    // `stream` support varies across compatible servers even more than
-                    // `tools` does, so a step the server refused as asked is retried
-                    // once without streaming (and without thinking parameters, which
-                    // some servers take only when streaming). Anything else - a key, a
-                    // limit, a cut-off reply - is said as it is, not paid for twice.
-                    match custom::agent_step_streaming(
-                        base_url,
-                        api_key,
-                        model,
-                        instructions,
-                        history,
-                        tools,
-                        native,
-                        *vendor,
-                        thinking,
-                        *stream_usage,
-                        on_event,
-                    )
-                    .await
-                    {
-                        Ok(result) => Ok(result),
-                        Err(error) if !streaming_refused(&error) => Err(error),
-                        Err(_) => {
-                            custom::agent_step(
-                                base_url,
-                                api_key,
-                                model,
-                                instructions,
-                                history,
-                                tools,
-                                native,
-                                *vendor,
-                                &thinking.without_parameters(),
-                                on_event,
-                            )
-                            .await
-                        }
+                    if stream {
+                        custom::agent_step_streaming(
+                            base_url,
+                            api_key,
+                            model,
+                            instructions,
+                            history,
+                            tools,
+                            native,
+                            *fields,
+                            thinking,
+                            *stream_usage,
+                            on_event,
+                        )
+                        .await
+                    } else {
+                        custom::agent_step(
+                            base_url,
+                            api_key,
+                            model,
+                            instructions,
+                            history,
+                            tools,
+                            native,
+                            *fields,
+                            thinking,
+                            on_event,
+                        )
+                        .await
                     }
                 }
             }
         };
         step
     }
-}
-
-/// Whether a streamed step's error reads as the server refusing the request
-/// as made (a 4xx other than a key, a permission, a rate or a balance),
-/// which a request without streaming may get past.
-fn streaming_refused(error: &str) -> bool {
-    if capabilities::is_thinking_refusal(error) {
-        return false;
-    }
-    let status = error
-        .split_once("failed (")
-        .and_then(|(_, rest)| rest.get(..3))
-        .and_then(|code| code.parse::<u16>().ok());
-    matches!(status, Some(400..=499))
-        && !matches!(
-            crate::error_kind::kind(error),
-            Some("auth" | "rateLimit" | "balance")
-        )
 }
 
 #[cfg(test)]
@@ -239,42 +249,30 @@ mod tests {
     }
 
     #[test]
-    fn only_compatible_servers_fall_back_to_plain_chat() {
-        assert!(on(Endpoint::ChatCompletions {
-            base_url: "http://localhost:11434/v1".into(),
-            api_key: None,
-            vendor: custom::Vendor::Generic,
-            stream_usage: false,
-        })
-        .falls_back_to_plain_chat());
-        assert!(!on(Endpoint::Anthropic {
-            auth: AnthropicAuth::ApiKey("k".into()),
-        })
-        .falls_back_to_plain_chat());
-        assert!(!on(Endpoint::OpenaiApiKey {
-            api_key: "k".into()
-        })
-        .falls_back_to_plain_chat());
-    }
-
-    #[test]
-    fn only_a_request_refused_as_made_is_tried_again_unstreamed() {
-        assert!(streaming_refused(
-            "Custom endpoint request failed (400): stream not supported"
-        ));
-        assert!(streaming_refused(
-            "Custom endpoint request failed (422): bad field"
-        ));
-        for kept in [
-            "Custom endpoint request failed (401): bad key",
-            "Custom endpoint request failed (403): not allowed",
-            "Custom endpoint request failed (429): slow down",
-            "Custom endpoint request failed (402): payment required",
-            "Custom endpoint request failed (500): oops",
-            "The model hit its output limit in the middle of an edit.",
-            "The connection ended in the middle of the reply. Try again.",
-        ] {
-            assert!(!streaming_refused(kept), "{kept}");
-        }
+    fn tool_support_is_known_from_the_table_or_learned() {
+        assert_eq!(
+            on(Endpoint::Anthropic {
+                auth: AnthropicAuth::ApiKey("k".into()),
+            })
+            .takes_tools(),
+            Some(true)
+        );
+        let compatible = |id: &str, model: &str| AgentProvider {
+            id: id.into(),
+            model: model.into(),
+            ..on(Endpoint::ChatCompletions {
+                base_url: "http://localhost:11434/v1".into(),
+                api_key: None,
+                fields: capabilities::ChatFields::NONE,
+                stream_usage: false,
+            })
+        };
+        assert_eq!(
+            compatible("deepseek", "deepseek-v4-pro").takes_tools(),
+            Some(true)
+        );
+        assert_eq!(compatible("custom", "llama-9").takes_tools(), None);
+        capabilities::remember_refusal("custom", "llama-9", Feature::Tools);
+        assert_eq!(compatible("custom", "llama-9").takes_tools(), Some(false));
     }
 }

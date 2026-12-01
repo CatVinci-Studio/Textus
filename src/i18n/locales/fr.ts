@@ -1036,6 +1036,8 @@ utiliser une.
     "Enregistrée. Saisissez une nouvelle clé pour la remplacer",
   customModelLabel: "Modèle",
   customModelPlaceholder: "nom-du-modèle",
+  customBehavesLikeLabel: "Serveur",
+  customBehavesLikeNone: "Tout serveur compatible OpenAI",
   customFetchModels: "Récupérer les modèles",
   modelListLabel: "Liste des modèles",
   customTestConnection: "Tester la connexion",

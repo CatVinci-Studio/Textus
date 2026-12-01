@@ -930,6 +930,8 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   customApiKeySaved: "저장됨. 바꾸려면 새 키를 입력하세요",
   customModelLabel: "모델",
   customModelPlaceholder: "모델 이름",
+  customBehavesLikeLabel: "서버",
+  customBehavesLikeNone: "OpenAI 호환 서버",
   customFetchModels: "모델 가져오기",
   modelListLabel: "모델 목록",
   customTestConnection: "연결 테스트",

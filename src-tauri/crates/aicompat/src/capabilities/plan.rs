@@ -210,7 +210,7 @@ pub fn plan(provider_id: &str, model: &str, level: ThinkingLevel) -> Thinking {
         show: caps.thinking == ThinkingFormat::Gemini,
         ..Thinking::default()
     };
-    if caps.thinking == ThinkingFormat::None || refused(provider_id, model) {
+    if caps.thinking == ThinkingFormat::None || refused(provider_id, model, Feature::Thinking) {
         return base;
     }
     let reasoning = model_reasoning(provider_id, model);

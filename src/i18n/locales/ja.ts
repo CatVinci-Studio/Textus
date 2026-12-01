@@ -944,6 +944,8 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   customApiKeySaved: "保存済み。新しいキーを入力すると置き換えます",
   customModelLabel: "モデル",
   customModelPlaceholder: "モデル名",
+  customBehavesLikeLabel: "サーバー",
+  customBehavesLikeNone: "OpenAI 互換の任意のサーバー",
   customFetchModels: "モデル一覧を取得",
   modelListLabel: "モデル一覧",
   customTestConnection: "接続をテスト",

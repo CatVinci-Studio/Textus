@@ -206,19 +206,46 @@ fn a_refused_parameter_is_retried_without_and_not_sent_again() {
     let thinking = plan("custom", "refuses-effort", ThinkingLevel::Deep);
     assert!(thinking.sends_parameters());
     let sent = std::cell::RefCell::new(Vec::new());
-    let result = crate::block_on(with_fallback("custom", "refuses-effort", &thinking, |t| {
-        sent.borrow_mut().push(t.sends_parameters());
-        async move {
-            if t.sends_parameters() {
-                Err("Custom endpoint request failed (400 Bad Request): {\"error\":\"Unrecognized request argument supplied: reasoning_effort\"}".to_string())
-            } else {
-                Ok("answer")
+    let result = crate::block_on(with_fallback(
+        "custom",
+        "refuses-effort",
+        &[Feature::Thinking, Feature::Streaming],
+        |dropped| {
+            sent.borrow_mut().push(dropped.clone());
+            async move {
+                if dropped.contains(&Feature::Thinking) {
+                    Ok("answer")
+                } else {
+                    Err("Custom endpoint request failed (400 Bad Request): {\"error\":\"Unrecognized request argument supplied: reasoning_effort\"}".to_string())
+                }
             }
-        }
-    }));
+        },
+    ));
     assert_eq!(result.unwrap(), "answer");
-    assert_eq!(*sent.borrow(), [true, false]);
+    assert_eq!(*sent.borrow(), [vec![], vec![Feature::Thinking]]);
     assert!(!plan("custom", "refuses-effort", ThinkingLevel::Deep).sends_parameters());
+    assert!(!refused("custom", "refuses-effort", Feature::Streaming));
+}
+
+/// Dropping thinking didn't help, dropping streaming did: streaming is the
+/// one remembered, and the thinking stays asked for.
+#[test]
+fn the_feature_whose_drop_got_through_is_the_one_remembered() {
+    let result = crate::block_on(with_fallback(
+        "custom",
+        "refuses-streaming",
+        &[Feature::Thinking, Feature::Streaming],
+        |dropped| async move {
+            if dropped.contains(&Feature::Streaming) {
+                Ok(())
+            } else {
+                Err("Custom endpoint request failed (400 Bad Request): stream".to_string())
+            }
+        },
+    ));
+    assert!(result.is_ok());
+    assert!(refused("custom", "refuses-streaming", Feature::Streaming));
+    assert!(!refused("custom", "refuses-streaming", Feature::Thinking));
 }
 
 #[test]
@@ -246,14 +273,43 @@ fn qwen_search_endpoint_tracks_model_generation() {
 }
 
 #[test]
-fn other_errors_are_not_mistaken_for_a_refusal() {
-    assert!(!is_thinking_refusal(
-        "Claude request failed (429 Too Many Requests): rate limited"
+fn only_a_request_refused_as_made_is_tried_again() {
+    for refused in [
+        "Custom endpoint request failed (400 Bad Request): stream not supported",
+        "Custom endpoint request failed (422 Unprocessable Entity): bad field",
+        // Its words don't matter: a 400 that names no thinking field.
+        "Claude request failed (400 Bad Request): something about a summary",
+    ] {
+        assert!(refused_as_made(refused), "{refused}");
+    }
+    for kept in [
+        "Custom endpoint request failed (401 Unauthorized): bad key",
+        "Custom endpoint request failed (403 Forbidden): not allowed",
+        "Custom endpoint request failed (429 Too Many Requests): slow down",
+        "Custom endpoint request failed (402 Payment Required): payment required",
+        "Custom endpoint request failed (500 Internal Server Error): oops",
+        "Claude request failed (400 Bad Request): prompt is too long",
+        "Custom endpoint request failed (404 Not Found): model_not_found",
+        "The model hit its output limit in the middle of an edit.",
+        "The connection ended in the middle of the reply. Try again.",
+    ] {
+        assert!(!refused_as_made(kept), "{kept}");
+    }
+}
+
+#[test]
+fn a_refusal_is_remembered_only_when_the_request_without_goes_through() {
+    let sent = std::cell::RefCell::new(0);
+    let result: Result<(), String> = crate::block_on(with_fallback(
+        "custom",
+        "fails-either-way",
+        &[Feature::Thinking],
+        |_| {
+            *sent.borrow_mut() += 1;
+            async { Err("Custom endpoint request failed (400 Bad Request): bad image".to_string()) }
+        },
     ));
-    assert!(!is_thinking_refusal(
-        "Claude request failed (400 Bad Request): prompt is too long"
-    ));
-    assert!(is_thinking_refusal(
-        "Claude request failed (400 Bad Request): thinking.type: disabled is not supported"
-    ));
+    assert!(result.is_err());
+    assert_eq!(*sent.borrow(), 2);
+    assert!(plan("custom", "fails-either-way", ThinkingLevel::Deep).sends_parameters());
 }

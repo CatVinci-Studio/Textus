@@ -43,14 +43,37 @@ pub async fn memory_pass(
         document: doc_path,
         ..conversation.unwrap_or_default()
     };
-    let call = |instructions, input| async {
-        crate::ai::client::call(&app, &provider, instructions, input, model.as_deref()).await
+    let shape = changes_shape();
+    let call = |instructions: String, input| {
+        answer_as_json(
+            &app,
+            &provider,
+            model.as_deref(),
+            instructions,
+            input,
+            &shape,
+        )
     };
     let mut made = run_pass(&dirs, &exchange, &source, call).await?;
     // Now and then, the whole memory tidied. Its failing takes nothing from the
     // exchange's own changes.
     made.extend(tidy_if_due(&dirs, &source, call).await.unwrap_or_default());
     Ok(made)
+}
+
+/// A memory request's answer in `shape` (structured.rs), as the JSON text
+/// the pass, the tidy and the offer read.
+async fn answer_as_json(
+    app: &tauri::AppHandle,
+    provider: &str,
+    model: Option<&str>,
+    instructions: String,
+    input: String,
+    shape: &crate::ai::structured::Shape,
+) -> Result<String, String> {
+    crate::ai::structured::ask_provider(app, provider, model, &instructions, input, shape)
+        .await
+        .map(|answer| answer.to_string())
 }
 
 /// ai_offer_skill's inputs, as memory_pass's.
@@ -86,8 +109,16 @@ pub async fn ai_offer_skill(
     }
     let skills =
         crate::ai::workspace::load(&app, doc_path.as_deref(), workspace_root.as_deref()).skills;
-    offer_skill(&exchange, &skills, |instructions, input| async {
-        crate::ai::client::call(&app, &provider, instructions, input, model.as_deref()).await
+    let shape = offer_shape();
+    offer_skill(&exchange, &skills, |instructions: String, input| {
+        answer_as_json(
+            &app,
+            &provider,
+            model.as_deref(),
+            instructions,
+            input,
+            &shape,
+        )
     })
     .await
 }

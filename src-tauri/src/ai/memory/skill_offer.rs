@@ -45,10 +45,32 @@ fn offer_input(exchange: &Exchange, skills: &[AgentSkill]) -> String {
     )
 }
 
-/// The offer in the answer, or none: an offer needs all three parts, and
+/// The shape of the offer's answer (structured.rs).
+pub(crate) fn offer_shape() -> crate::ai::structured::Shape {
+    crate::ai::structured::Shape {
+        name: "offer_skill",
+        description: "The skill to offer, or null for none.",
+        schema: serde_json::json!({
+            "type": "object",
+            "properties": {
+                "skill": {
+                    "type": ["object", "null"],
+                    "properties": {
+                        "name": {"type": "string"},
+                        "description": {"type": "string"},
+                        "instructions": {"type": "string"},
+                    },
+                },
+            },
+            "required": ["skill"],
+        }),
+    }
+}
+
+/// The offer in the answer, its JSON, or none: an offer needs all three parts, and
 /// a name no skill of the user's has.
 pub(crate) fn parse_offer(answer: &str, skills: &[AgentSkill]) -> Option<SkillOffer> {
-    let value: serde_json::Value = crate::ai::json_reply::object(answer)?;
+    let value: serde_json::Value = serde_json::from_str(answer).ok()?;
     let offer: SkillOffer = serde_json::from_value(value.get("skill")?.clone()).ok()?;
     // As the `/` menu names a skill (parse_skill_file): words joined by -.
     let offer = SkillOffer {
@@ -67,7 +89,8 @@ pub(crate) fn parse_offer(answer: &str, skills: &[AgentSkill]) -> Option<SkillOf
         .then_some(offer)
 }
 
-/// The offer for `exchange`, asked through `call`; none when the request
+/// The offer for `exchange`, asked through `call` (which answers in
+/// [`offer_shape`], as JSON); none when the request
 /// is too short to be a procedure, or the model offers nothing.
 pub async fn offer_skill<F, Fut>(
     exchange: &Exchange,

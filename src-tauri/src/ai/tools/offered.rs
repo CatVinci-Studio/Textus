@@ -166,7 +166,7 @@ pub(super) fn document_tools<'a>() -> Vec<Tool<'a>> {
         },
         access: Access::Proposes,
         modes: DOCUMENT_MODES,
-        run: Run::Text(add_comment),
+        run: Run::Proposes(add_comment),
     });
 
     // Review is structurally read-only: the model never receives the edit
@@ -220,7 +220,7 @@ pub(super) fn document_tools<'a>() -> Vec<Tool<'a>> {
         },
         access: Access::Proposes,
         modes: EDITING_MODES,
-        run: Run::Text(propose_edit),
+        run: Run::Proposes(propose_edit),
     });
     tools
 }

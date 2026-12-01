@@ -12,38 +12,37 @@ pub(crate) const DEFAULT_CAPS: ProviderCaps = ProviderCaps {
     replay_reasoning: false,
     image: None,
     stream_usage: false,
-    roomy: false,
+    chat: ChatFields::NONE,
 };
 
 pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
     (
         "openai",
         ProviderCaps {
-            roomy: true,
             auto_effort: None,
             thinking: ThinkingFormat::OpenAi,
             native_search: NativeSearch::ResponsesTool,
             replay_reasoning: false,
             stream_usage: true,
             image: Some(ImageApi::OpenAi),
+            chat: ChatFields::NONE,
         },
     ),
     (
         "anthropic",
         ProviderCaps {
-            roomy: true,
             auto_effort: None,
             thinking: ThinkingFormat::Anthropic,
             native_search: NativeSearch::AnthropicTool,
             replay_reasoning: false,
             stream_usage: true,
             image: None,
+            chat: ChatFields::NONE,
         },
     ),
     (
         "google",
         ProviderCaps {
-            roomy: true,
             auto_effort: None,
             thinking: ThinkingFormat::Gemini,
             image: Some(ImageApi::Gemini),
@@ -54,62 +53,65 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
     (
         "deepseek",
         ProviderCaps {
-            roomy: true,
             auto_effort: None,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::None,
             replay_reasoning: true,
             stream_usage: true,
             image: None,
+            chat: ChatFields {
+                writing_thinking_off: true,
+                ..ChatFields::NONE
+            },
         },
     ),
     (
         "xai",
         ProviderCaps {
-            roomy: true,
             auto_effort: None,
             thinking: ThinkingFormat::OpenAi,
             native_search: NativeSearch::CompatibleResponses,
             replay_reasoning: false,
             stream_usage: true,
             image: None,
+            chat: ChatFields::NONE,
         },
     ),
     // Mistral rejects unknown fields, and none of its chat models think.
     (
         "mistral",
         ProviderCaps {
-            roomy: false,
             auto_effort: None,
             thinking: ThinkingFormat::None,
             native_search: NativeSearch::None,
             replay_reasoning: false,
             stream_usage: false,
             image: None,
+            chat: ChatFields::NONE,
         },
     ),
     (
         "groq",
         ProviderCaps {
-            roomy: false,
             auto_effort: None,
             thinking: ThinkingFormat::OpenAi,
             native_search: NativeSearch::ChatCompletions(NativeWebSearch::Groq),
             replay_reasoning: false,
             stream_usage: true,
             image: None,
+            chat: ChatFields::NONE,
         },
     ),
     (
         "openrouter",
         ProviderCaps {
-            roomy: false,
             auto_effort: None,
             thinking: ThinkingFormat::OpenRouter,
             native_search: NativeSearch::ChatCompletions(NativeWebSearch::OpenRouter),
             replay_reasoning: false,
             stream_usage: true,
             image: None,
+            chat: ChatFields::NONE,
         },
     ),
     // OpenCode Go serves DeepSeek, Kimi and GLM models on one endpoint:
@@ -118,74 +120,82 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
     (
         "opencode-go",
         ProviderCaps {
-            roomy: false,
             auto_effort: None,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::None,
             replay_reasoning: true,
             stream_usage: false,
             image: None,
+            chat: ChatFields::NONE,
         },
     ),
     (
         "moonshot",
         ProviderCaps {
-            roomy: false,
             auto_effort: None,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::None,
             replay_reasoning: true,
             stream_usage: true,
             image: None,
+            chat: ChatFields::NONE,
         },
     ),
     (
         "zhipu",
         ProviderCaps {
-            roomy: false,
             auto_effort: None,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::ChatCompletions(NativeWebSearch::Zhipu),
             replay_reasoning: true,
             stream_usage: false,
             image: Some(ImageApi::Zhipu),
+            chat: ChatFields::NONE,
         },
     ),
     (
         "qwen",
         ProviderCaps {
-            roomy: false,
             auto_effort: None,
             thinking: ThinkingFormat::Qwen,
             native_search: NativeSearch::Qwen,
             replay_reasoning: false,
             stream_usage: true,
             image: Some(ImageApi::DashScope),
+            chat: ChatFields::NONE,
         },
     ),
     // MiniMax: M3 switches thinking on and off, M3.1 Flash only takes an effort.
     (
         "minimax",
         ProviderCaps {
-            roomy: true,
             auto_effort: None,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::None,
             replay_reasoning: false,
             stream_usage: true,
             image: Some(ImageApi::MiniMax),
+            chat: ChatFields {
+                writing_effort: Some("low"),
+                reasoning_split: true,
+                ..ChatFields::NONE
+            },
         },
     ),
     (
         "minimax-intl",
         ProviderCaps {
-            roomy: true,
             auto_effort: None,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::None,
             replay_reasoning: false,
             stream_usage: true,
             image: Some(ImageApi::MiniMax),
+            chat: ChatFields {
+                writing_effort: Some("low"),
+                reasoning_split: true,
+                ..ChatFields::NONE
+            },
         },
     ),
     // Ark takes `reasoning_effort` and maps it onto the models that only
@@ -193,13 +203,17 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
     (
         "doubao",
         ProviderCaps {
-            roomy: false,
             auto_effort: Some("minimal"),
             thinking: ThinkingFormat::OpenAi,
             native_search: NativeSearch::None,
             replay_reasoning: true,
             stream_usage: true,
             image: Some(ImageApi::Seedream),
+            chat: ChatFields {
+                writing_effort: Some("minimal"),
+                agent_max_tokens: Some(16_384),
+                ..ChatFields::NONE
+            },
         },
     ),
     // Ollama's /v1 endpoint takes `reasoning_effort` and maps it onto its
@@ -207,7 +221,6 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
     (
         "ollama",
         ProviderCaps {
-            roomy: false,
             auto_effort: None,
             stream_usage: true,
             ..DEFAULT_CAPS

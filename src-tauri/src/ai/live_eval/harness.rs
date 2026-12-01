@@ -175,7 +175,7 @@ pub(crate) fn agent_endpoint(auth: &AnthropicAuth) -> Endpoint {
             Endpoint::ChatCompletions {
                 base_url: base_url.to_string(),
                 api_key: Some(secret(key).unwrap_or_else(|| panic!("{key}"))),
-                vendor: crate::ai::route::chat_vendor(base_url),
+                fields: aicompat::capabilities::provider(id).chat,
                 stream_usage: true,
             }
         }
@@ -187,7 +187,7 @@ pub(crate) fn agent_endpoint(auth: &AnthropicAuth) -> Endpoint {
                     "https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/endpoints/openapi"
                 ),
                 api_key: Some(secret("GOOGLE_VERTEX_API_KEY").expect("GOOGLE_VERTEX_API_KEY")),
-                vendor: crate::ai::route::chat_vendor("https://aiplatform.googleapis.com"),
+                fields: aicompat::capabilities::provider("google").chat,
                 stream_usage: true,
             }
         }
@@ -888,7 +888,7 @@ pub fn run_conversation(
         };
         let started = Instant::now();
         let result = block_on(run_agent_loop(
-            compact_history(history.clone()),
+            compact_history(history.clone(), crate::ai::agent::room::HISTORY_MOST),
             AgentTurn::user(request_message(
                 ws,
                 setup.mode,
@@ -1242,9 +1242,10 @@ pub fn judge(
         else {
             continue;
         };
-        let Some(v) = crate::ai::json_reply::object::<Value>(&raw) else {
+        let v = crate::ai::structured::from_text(&raw);
+        if !v.is_object() {
             continue;
-        };
+        }
         let mut verdict = Verdict {
             reasons: v["reasons"].as_str().unwrap_or("").to_string(),
             ..Verdict::default()

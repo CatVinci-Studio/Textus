@@ -17,14 +17,14 @@ fn folders(tag: &str) -> (PathBuf, MemoryDirs) {
 const NOW: &str = "2026-10-22T09:30:00Z";
 
 #[test]
-fn the_changes_are_read_however_they_are_wrapped() {
-    let fenced = "Here you go:\n```json\n{\"changes\": [{\"op\": \"add\", \"kind\": \"preference\", \"scope\": \"personal\", \"text\": \"Reply briefly.\"}]}\n```";
-    let changes = parse_changes(fenced);
+fn the_changes_are_read_from_the_answers_json() {
+    let answer = "{\"changes\": [{\"op\": \"add\", \"kind\": \"preference\", \"scope\": \"personal\", \"text\": \"Reply briefly.\"}]}";
+    let changes = parse_changes(answer);
     assert_eq!(changes.len(), 1);
     assert_eq!(changes[0].text, "Reply briefly.");
     assert!(parse_changes("{\"changes\": []}").is_empty());
-    assert!(parse_changes("Nothing to remember.").is_empty());
-    assert!(parse_changes("} not json {").is_empty());
+    // Nothing readable: the structured answer's Null.
+    assert!(parse_changes("null").is_empty());
 }
 
 #[test]

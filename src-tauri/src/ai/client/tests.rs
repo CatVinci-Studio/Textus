@@ -499,7 +499,6 @@ fn fix(original: &str, suggestion: &str) -> GrammarIssue {
         issue: "test".to_string(),
         suggestion: suggestion.to_string(),
         original: Some(original.to_string()),
-        context: None,
     }
 }
 
@@ -630,21 +629,9 @@ fn the_quote_picks_the_right_copy_of_repeated_text() {
     let out = validate_issues(vec![fix("跑的最快", "跑得最快")], p);
     assert_eq!(out.len(), 1);
     assert_eq!((out[0].start, out[0].end), (9, 10));
-    // A bare repeated quote is ambiguous - dropped - unless a context
-    // or matching offsets say which copy is meant.
+    // A bare repeated quote is ambiguous: dropped, not guessed at.
     assert!(validate_issues(vec![fix("的", "地")], p).is_empty());
-    let mut with_context = fix("ab", "AB");
-    with_context.context = Some("cd ab ef".to_string());
-    assert_eq!(
-        validate_issues(vec![with_context], "ab cd ab ef")[0].start,
-        6
-    );
-    let mut with_offsets = fix("ab", "AB");
-    (with_offsets.start, with_offsets.end) = (6, 8);
-    assert_eq!(
-        validate_issues(vec![with_offsets], "ab cd ab ef")[0].start,
-        6
-    );
+    assert!(validate_issues(vec![fix("ab", "AB")], "ab cd ab ef").is_empty());
     // Typography folded only when there is no exact match.
     assert_eq!(
         one("He said “hallo” twice.", "said \"hallo\"", "said \"hello\""),
@@ -696,19 +683,26 @@ fn overlapping_fixes_keep_the_first() {
 }
 
 #[test]
-fn the_reply_is_the_last_issue_array_in_it() {
+fn the_answers_issues_are_placed_and_an_answer_without_them_fails() {
     let p = "昨日は映画を見ました。面白かったでしだ。";
-    // Notes before the array, and a corrected second array after a first one.
-    let raw = "Checking the paragraph:\n[{\"original\": \"かったでした\", \"suggestion\": \"かったでした\", \"issue\": \"x\"}]\nWait - that quote is wrong. Corrected:\n[{\"original\": \"かったでしだ\", \"suggestion\": \"かったでした\", \"issue\": \"誤字\"}]";
-    let out = parse_grammar_reply(raw, p).unwrap();
+    let answer = serde_json::json!({
+        "corrected": "昨日は映画を見ました。面白かったでした。",
+        "issues": [{"original": "かったでしだ", "suggestion": "かったでした", "issue": "誤字"}],
+    });
+    let out = parse_grammar_reply(&answer, p).unwrap();
     assert_eq!(out.len(), 1);
     assert_eq!(out[0].original.as_deref(), Some("だ"));
     assert_eq!(out[0].suggestion, "た");
-    assert!(parse_grammar_reply("[]", p).unwrap().is_empty());
-    // Something that isn't the issue array: an error, so the command
-    // retries once.
-    assert!(parse_grammar_reply("[10, 12]", p).is_err());
-    assert!(parse_grammar_reply("no issues", p).is_err());
+    assert!(parse_grammar_reply(&serde_json::json!({"issues": []}), p)
+        .unwrap()
+        .is_empty());
+    // Not the issues: the check failed, and says so.
+    for answer in [
+        serde_json::json!({"issues": [10, 12]}),
+        serde_json::Value::Null,
+    ] {
+        assert!(parse_grammar_reply(&answer, p).is_err());
+    }
 }
 
 #[test]
@@ -716,7 +710,15 @@ fn the_rules_engine_adds_what_the_model_missed() {
     use crate::ai::rules::Conventions;
     let conv = Conventions::default();
     let finish = |model: &str, p: &str, level: &str| {
-        finish_grammar(model, p, Some(level), &conv, &[], None).unwrap()
+        finish_grammar(
+            &crate::ai::structured::from_text(model),
+            p,
+            Some(level),
+            &conv,
+            &[],
+            None,
+        )
+        .unwrap()
     };
     let p = "今天下午开会,大家讨论了三个问题.第一个是明年的预算。";
     let model = "{\"corrected\": \"\", \"issues\": [{\"original\": \"问题.第一个\", \"suggestion\": \"问题。第一个\", \"issue\": \"句号\"}]}";
@@ -731,18 +733,23 @@ fn the_rules_engine_adds_what_the_model_missed() {
     assert_eq!(out[0].rule.as_deref(), Some("zh.punct.halfwidth"));
     assert_eq!(out[1].rule, None);
     // Japanese gets 、; numbers and Latin text are left alone.
-    let ja = finish("[]", "今日は雨,明日は晴れ.", "standard");
+    let ja = finish("{\"issues\": []}", "今日は雨,明日は晴れ.", "standard");
     assert_eq!(ja[0].suggestion, "、");
     assert_eq!(ja[1].suggestion, "。");
-    assert!(finish("[]", "备份 MySQL 8.0, 保留 30 天。Done, ok.", "standard").is_empty());
+    assert!(finish(
+        "{\"issues\": []}",
+        "备份 MySQL 8.0, 保留 30 天。Done, ok.",
+        "standard"
+    )
+    .is_empty());
     // "typos": punctuation is not a typo, a wrong character is.
-    assert!(finish("[]", p, "typos").is_empty());
-    let typo = finish("[]", "我们要再接再励。", "typos");
+    assert!(finish("{\"issues\": []}", p, "typos").is_empty());
+    let typo = finish("{\"issues\": []}", "我们要再接再励。", "typos");
     assert_eq!(typo[0].suggestion, "再接再厉");
     // A finding without a fix (es.punct.inverted) never reaches the
     // editor, which would apply its empty suggestion.
     assert!(finish(
-        "[]",
+        "{\"issues\": []}",
         "Vienes mañana conmigo al cine esta noche?",
         "standard"
     )
@@ -751,17 +758,4 @@ fn the_rules_engine_adds_what_the_model_missed() {
     let json = serde_json::to_string(&out).unwrap();
     assert!(json.contains("\"rule\":\"zh.punct.halfwidth\""));
     assert_eq!(json.matches("\"rule\"").count(), 1);
-}
-
-#[test]
-fn the_older_offset_shape_still_works() {
-    let mut legacy = fix("", "CD");
-    legacy.original = None;
-    (legacy.start, legacy.end) = (2, 4);
-    let out = validate_issues(vec![legacy.clone()], "abcdef");
-    assert_eq!(out[0].original.as_deref(), Some("cd"));
-    (legacy.start, legacy.end) = (4, 2);
-    assert!(validate_issues(vec![legacy.clone()], "abcdef").is_empty());
-    (legacy.start, legacy.end) = (0, 99);
-    assert!(validate_issues(vec![legacy], "abcdef").is_empty());
 }

@@ -140,38 +140,29 @@ pub fn run_case(auth: &AnthropicAuth, case: &GrammarCase, model: &str) -> Record
     let mut checks = Checks::default();
     let mut usage = harness::Usage::default();
     let instructions = grammar_instructions(Some(case.strictness), None);
-    // Two attempts, as ai_grammar_check makes on a malformed reply.
     let (mut raw, mut latency, mut parsed) = (String::new(), 0, Err(String::new()));
-    let mut attempts = 0;
-    for _ in 0..2 {
-        attempts += 1;
-        match harness::complete(
-            auth,
-            &instructions,
-            &grammar_user_text(&paragraph),
-            harness::writing_model_arg(model),
-        ) {
-            Ok(reply) => {
-                usage.add(&reply.model, &reply.usage);
-                latency += reply.ms;
-                parsed = finish_grammar(
-                    &reply.text,
-                    &paragraph,
-                    Some(case.strictness),
-                    &crate::ai::rules::Conventions::default(),
-                    &[],
-                    None,
-                );
-                raw = reply.text;
-            }
-            Err(e) => {
-                checks.add("request", Err(e));
-                break;
-            }
+    let attempts = 1;
+    match harness::complete(
+        auth,
+        &instructions,
+        &grammar_user_text(&paragraph),
+        harness::writing_model_arg(model),
+    ) {
+        Ok(reply) => {
+            usage.add(&reply.model, &reply.usage);
+            latency += reply.ms;
+            // The live eval asks in text: the structured answer's fallback.
+            parsed = finish_grammar(
+                &crate::ai::structured::from_text(&reply.text),
+                &paragraph,
+                Some(case.strictness),
+                &crate::ai::rules::Conventions::default(),
+                &[],
+                None,
+            );
+            raw = reply.text;
         }
-        if parsed.is_ok() {
-            break;
-        }
+        Err(e) => checks.add("request", Err(e)),
     }
     if let Some(m) = checks::meta_commentary(&raw) {
         checks.add("no meta-commentary", Err(format!("reply contains {m:?}")));

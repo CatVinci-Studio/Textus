@@ -389,7 +389,7 @@ fn deepseek_deep_thinking_request_shape() {
         &[],
         &[],
         None,
-        Vendor::Generic,
+        ChatFields::NONE,
         &deep,
     );
     assert_eq!(body["thinking"]["type"], "enabled");
@@ -472,7 +472,7 @@ fn agent_request_body_adds_each_native_search_shape() {
         &[],
         &[],
         Some(NativeWebSearch::OpenRouter),
-        Vendor::Generic,
+        ChatFields::NONE,
         &Thinking::default(),
     );
     assert_eq!(openrouter["tools"][0]["type"], "openrouter:web_search");
@@ -483,7 +483,7 @@ fn agent_request_body_adds_each_native_search_shape() {
         &[],
         &[],
         Some(NativeWebSearch::Groq),
-        Vendor::Generic,
+        ChatFields::NONE,
         &Thinking::default(),
     );
     assert_eq!(groq["tools"][0]["type"], "browser_search");
@@ -494,7 +494,7 @@ fn agent_request_body_adds_each_native_search_shape() {
         &[],
         &[],
         Some(NativeWebSearch::Qwen),
-        Vendor::Generic,
+        ChatFields::NONE,
         &Thinking::default(),
     );
     assert_eq!(qwen["enable_search"], true);
@@ -505,7 +505,7 @@ fn agent_request_body_adds_each_native_search_shape() {
         &[],
         &[],
         Some(NativeWebSearch::Zhipu),
-        Vendor::Generic,
+        ChatFields::NONE,
         &Thinking::default(),
     );
     assert_eq!(zhipu["tools"][0]["type"], "web_search");
@@ -525,10 +525,10 @@ fn ark_agent_steps_lift_the_4096_token_answer_cap_and_keep_thinking() {
         &[],
         &tools,
         None,
-        Vendor::Ark,
+        crate::capabilities::provider("doubao").chat,
         &Thinking::default(),
     );
-    assert_eq!(ark["max_tokens"], ARK_AGENT_MAX_TOKENS);
+    assert_eq!(ark["max_tokens"], 16_384);
     assert_eq!(ark["tools"][0]["function"]["name"], "propose_edit");
     assert!(ark.get("reasoning_effort").is_none());
     assert!(ark.get("thinking").is_none());
@@ -539,7 +539,7 @@ fn ark_agent_steps_lift_the_4096_token_answer_cap_and_keep_thinking() {
         &[],
         &tools,
         None,
-        Vendor::Generic,
+        ChatFields::NONE,
         &Thinking::default(),
     );
     assert!(generic.get("max_tokens").is_none());
@@ -551,7 +551,7 @@ fn ark_writing_calls_turn_thinking_down_and_others_send_no_such_field() {
         "doubao-seed-2-1-turbo-260628",
         "rules".to_string(),
         "text".to_string(),
-        Vendor::Ark,
+        crate::capabilities::provider("doubao").chat,
     ))
     .unwrap();
     assert_eq!(ark["reasoning_effort"], "minimal");
@@ -561,7 +561,7 @@ fn ark_writing_calls_turn_thinking_down_and_others_send_no_such_field() {
         "m",
         "rules".to_string(),
         "text".to_string(),
-        Vendor::Generic,
+        ChatFields::NONE,
     ))
     .unwrap();
     assert!(generic.get("reasoning_effort").is_none());
@@ -574,7 +574,7 @@ fn deepseek_writing_calls_switch_thinking_off() {
         "deepseek-flash",
         "rules".to_string(),
         "text".to_string(),
-        Vendor::DeepSeek,
+        crate::capabilities::provider("deepseek").chat,
     ))
     .unwrap();
     assert_eq!(deepseek["thinking"], json!({"type": "disabled"}));
@@ -588,7 +588,7 @@ fn minimax_keeps_its_thinking_out_of_the_answer() {
         "MiniMax-M3.1-Flash",
         "rules".to_string(),
         "text".to_string(),
-        Vendor::MiniMax,
+        crate::capabilities::provider("minimax").chat,
     ))
     .unwrap();
     assert_eq!(writing["reasoning_split"], true);
@@ -599,7 +599,7 @@ fn minimax_keeps_its_thinking_out_of_the_answer() {
         &[],
         &[],
         None,
-        Vendor::MiniMax,
+        crate::capabilities::provider("minimax").chat,
         &Thinking::default(),
     );
     assert_eq!(agent["reasoning_split"], true);
@@ -607,7 +607,7 @@ fn minimax_keeps_its_thinking_out_of_the_answer() {
         "m",
         "rules".to_string(),
         "text".to_string(),
-        Vendor::Generic,
+        ChatFields::NONE,
     ))
     .unwrap();
     assert!(generic.get("reasoning_split").is_none());
@@ -702,7 +702,7 @@ fn gemini_asks_for_its_thoughts_in_a_thinking_config() {
             &[],
             &[],
             None,
-            Vendor::Generic,
+            ChatFields::NONE,
             &plan("google", model, level),
         )
     };

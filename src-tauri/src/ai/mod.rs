@@ -8,7 +8,6 @@ pub mod doc_blocks;
 pub mod doc_title;
 pub mod file_changes;
 pub mod images;
-pub(crate) mod json_reply;
 pub(crate) mod json_stream;
 pub mod kept_proposals;
 #[cfg(test)]
@@ -22,6 +21,7 @@ pub mod route;
 pub mod rules;
 pub(crate) mod scratch;
 pub mod steer;
+pub(crate) mod structured;
 pub mod tools;
 pub(crate) mod ui_language;
 pub mod web;

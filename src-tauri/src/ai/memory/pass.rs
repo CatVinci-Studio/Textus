@@ -162,16 +162,29 @@ impl Change {
     }
 }
 
-/// The changes in the pass's answer - the JSON object in it, however it is
-/// wrapped (a code fence, a sentence before it). Nothing when there is
-/// none to read.
+/// The shape of the pass's and the tidy's answer (structured.rs): the
+/// changes, each as the instructions describe.
+pub(crate) fn changes_shape() -> crate::ai::structured::Shape {
+    crate::ai::structured::Shape {
+        name: "change_memory",
+        description: "The changes to the memory: each added, updated or forgotten.",
+        schema: serde_json::json!({
+            "type": "object",
+            "properties": {"changes": {"type": "array", "items": {"type": "object"}}},
+            "required": ["changes"],
+        }),
+    }
+}
+
+/// The changes in the pass's answer, its JSON. Nothing when there is none
+/// to read.
 pub(crate) fn parse_changes(answer: &str) -> Vec<Change> {
     #[derive(Deserialize)]
     struct Answer {
         #[serde(default)]
         changes: Vec<Change>,
     }
-    crate::ai::json_reply::object::<Answer>(answer)
+    serde_json::from_str::<Answer>(answer)
         .map(|a| a.changes)
         .unwrap_or_default()
 }
@@ -245,9 +258,8 @@ impl MemoryDirs {
     }
 }
 
-/// One pass: shown `exchange`, asked through `call`, its changes made. An answer
-/// with no JSON in it is asked for again, once, as an empty answer lost a
-/// "forget that".
+/// One pass: shown `exchange`, asked through `call` (which answers in
+/// [`changes_shape`], as JSON), its changes made.
 pub async fn run_pass<F, Fut>(
     dirs: &MemoryDirs,
     exchange: &Exchange,
@@ -258,11 +270,7 @@ where
     F: Fn(String, String) -> Fut,
     Fut: std::future::Future<Output = Result<String, String>>,
 {
-    let input = pass_input(dirs, exchange);
-    let mut answer = call(pass_instructions().to_string(), input.clone()).await?;
-    if !answer.contains('{') {
-        answer = call(pass_instructions().to_string(), input).await?;
-    }
+    let answer = call(pass_instructions().to_string(), pass_input(dirs, exchange)).await?;
     Ok(dirs.apply_changes(parse_changes(&answer), source, &now()))
 }
 

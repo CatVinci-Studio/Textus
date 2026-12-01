@@ -51,18 +51,21 @@ pub(super) fn needs_text(action: &str) -> bool {
 
 /// Changes nothing itself: the document only changes when the user accepts.
 /// Validates the proposal by the frontend's rules, so the model gets feedback
-/// instead of the user getting a revision that can't land.
-pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> String {
+/// instead of the user getting a revision that can't land: Ok when it is
+/// proposed, Err with what the model has to answer when it is refused.
+pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> Result<String, String> {
     let parsed: serde_json::Value = match serde_json::from_str(arguments) {
         Ok(v) => v,
-        Err(_) => return "Invalid arguments - expected JSON with an `action` string.".to_string(),
+        Err(_) => {
+            return Err("Invalid arguments - expected JSON with an `action` string.".to_string())
+        }
     };
     let action = parsed.get("action").and_then(|v| v.as_str()).unwrap_or("");
     if rule(action).is_none() {
-        return format!(
+        return Err(format!(
             "Unknown action `{action}`. Use one of: {}.",
             edit_actions().join(", ")
-        );
+        ));
     }
 
     // What the edit is about: what its blocks name, else the words it quotes.
@@ -80,22 +83,22 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> String {
             let last = parsed.get("last_block").and_then(|v| v.as_str());
             let in_run = ctx.document.run(block, last).is_some();
             if !(in_run && !anchor.is_empty() && quotes_undecided(ctx, anchor)) {
-                return problem;
+                return Err(problem);
             }
             quote_joins = true;
         }
     }
     let has_text = parsed.get("text").and_then(|v| v.as_str()).is_some();
     if needs_text(action) && !has_text {
-        return format!("`{action}` requires `text` - the new content.");
+        return Err(format!("`{action}` requires `text` - the new content."));
     }
     let mut joins = false;
     let mut again = false;
     if needs_anchor(action) {
         if anchor.is_empty() {
-            return format!(
+            return Err(format!(
                 "`{action}` requires `anchor` - the exact document text the edit targets."
-            );
+            ));
         }
         let named = parsed.get("block").is_some() && !quote_joins;
         if !named {
@@ -103,11 +106,11 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> String {
             // earlier one's - has no block: the edit quotes it, and goes
             // into that proposal.
             if !quotes_undecided(ctx, anchor) {
-                return crate::ai::doc_blocks::NO_BLOCK.to_string();
+                return Err(crate::ai::doc_blocks::NO_BLOCK.to_string());
             }
             joins = true;
         } else if let Err(problem) = crate::ai::doc_blocks::check_target(ctx.document, &parsed) {
-            return problem;
+            return Err(problem);
         } else if let Some(rewrite) = ctx
             .undecided
             .iter()
@@ -119,7 +122,7 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> String {
             again = action == "replace" && anchor == rewrite.replaced;
             if !again {
                 if rewrite.text.matches(anchor).count() != 1 || !quotes_undecided(ctx, anchor) {
-                    return "Not proposed: that passage is one you rewrote earlier and the user hasn't decided on yet - they see your rewrite in its place, and an edit of the old text can't be applied beside it. Anchor in the rewrite's text instead (quote it as you proposed it): the edit goes into that proposal.".to_string();
+                    return Err("Not proposed: that passage is one you rewrote earlier and the user hasn't decided on yet - they see your rewrite in its place, and an edit of the old text can't be applied beside it. Anchor in the rewrite's text instead (quote it as you proposed it): the edit goes into that proposal.".to_string());
                 }
                 joins = true;
             }
@@ -132,7 +135,7 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> String {
     // A rewrite that changes nothing: shown, it read as the passage taken out
     // and put back.
     if action == "replace" && !again && text.trim_matches('\n') == anchor.trim_matches('\n') {
-        return UNCHANGED.to_string();
+        return Err(UNCHANGED.to_string());
     }
     if let Some(problem) = degenerate_replacement(action, anchor, text) {
         // Refused once; the identical call again means it ("replace this
@@ -141,7 +144,7 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> String {
         let mut ledger = ctx.proposed.lock().unwrap_or_else(|e| e.into_inner());
         if !ledger.refused_short.contains(&key) {
             ledger.refused_short.push(key);
-            return problem;
+            return Err(problem);
         }
     }
     // A second proposal for a passage this reply already changes: only one could
@@ -153,7 +156,7 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> String {
         };
         let mut ledger = ctx.proposed.lock().unwrap_or_else(|e| e.into_inner());
         if ledger.passages.iter().any(|p| p.overlaps(&passage)) {
-            return "Not proposed: an edit you already proposed in this reply covers this passage, and overlapping proposals can't both be applied. The first one stands - don't send another; describe it in your reply.".to_string();
+            return Err("Not proposed: an edit you already proposed in this reply covers this passage, and overlapping proposals can't both be applied. The first one stands - don't send another; describe it in your reply.".to_string());
         }
         ledger.passages.push(passage);
     }
@@ -179,7 +182,7 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> String {
     if !text.is_empty() {
         let mut ledger = ctx.proposed.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(problem) = ledger.pictures_problem(text) {
-            return problem;
+            return Err(problem);
         }
         ledger.texts.push(text.to_string());
         unmade = ledger.take_unmade().unwrap_or_default();
@@ -218,7 +221,7 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> String {
     } else {
         ""
     };
-    format!("{EDIT_PROPOSED} - the user now sees it in the document.{into}{size}{unmade} (Counts here are for you, measured the way measure_text does; the user never sees this note, so don't refer to it.) This is your proposal for that passage in this reply - don't send another one for it, even if it falls short of a target: say so in your reply instead. In your reply, say in a sentence or two what you proposed and why; don't repeat the text or list what you kept.{pictures}")
+    Ok(format!("{EDIT_PROPOSED} - the user now sees it in the document.{into}{size}{unmade} (Counts here are for you, measured the way measure_text does; the user never sees this note, so don't refer to it.) This is your proposal for that passage in this reply - don't send another one for it, even if it falls short of a target: say so in your reply instead. In your reply, say in a sentence or two what you proposed and why; don't repeat the text or list what you kept.{pictures}"))
 }
 
 /// Whether `anchor` is quoted from exactly one place in text proposed and

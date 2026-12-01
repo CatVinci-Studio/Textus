@@ -78,13 +78,18 @@ function reasoningOf(m) {
   return Object.keys(out).length ? out : true;
 }
 
-/** One provider's text-output models' capabilities. */
+/** One provider's text-output models' capabilities: how they think,
+ *  whether they take tools, and how many tokens they read. */
 function pickCapabilities(models) {
   const out = {};
   for (const m of Object.values(models)) {
     const output = m.modalities?.output ?? ["text"];
     if (!output.includes("text")) continue;
-    out[m.id] = { reasoning: reasoningOf(m) };
+    out[m.id] = {
+      reasoning: reasoningOf(m),
+      tools: m.tool_call === true,
+      ...(m.limit?.context ? { context: m.limit.context } : {}),
+    };
   }
   return sortKeys(out);
 }

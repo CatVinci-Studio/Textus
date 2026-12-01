@@ -31,6 +31,12 @@ pub(crate) struct CapabilityFile {
 #[derive(Deserialize)]
 pub(crate) struct ModelEntry {
     pub(crate) reasoning: Value,
+    /// Whether it takes tool definitions.
+    #[serde(default)]
+    pub(crate) tools: Option<bool>,
+    /// How many tokens it reads, prompt and answer together.
+    #[serde(default)]
+    pub(crate) context: Option<u64>,
 }
 
 pub(crate) fn table() -> &'static HashMap<String, HashMap<String, ModelEntry>> {
@@ -65,12 +71,26 @@ pub(crate) fn parse_reasoning(value: &Value) -> ModelReasoning {
     }
 }
 
+fn entry(provider_id: &str, model: &str) -> Option<&'static ModelEntry> {
+    table().get(provider_id)?.get(model)
+}
+
 pub fn model_reasoning(provider_id: &str, model: &str) -> ModelReasoning {
-    table()
-        .get(provider_id)
-        .and_then(|models| models.get(model))
+    entry(provider_id, model)
         .map(|entry| parse_reasoning(&entry.reasoning))
         .unwrap_or(ModelReasoning::Unknown)
+}
+
+/// Whether the model takes tools, per the table; None where it doesn't
+/// know the model.
+pub fn model_tools(provider_id: &str, model: &str) -> Option<bool> {
+    entry(provider_id, model)?.tools
+}
+
+/// How many tokens the model reads, prompt and answer together, per the
+/// table; None where it doesn't know the model.
+pub fn context_window(provider_id: &str, model: &str) -> Option<u64> {
+    entry(provider_id, model)?.context.filter(|&n| n > 0)
 }
 
 /// Whether Deep thinking would change anything for this model - what shows

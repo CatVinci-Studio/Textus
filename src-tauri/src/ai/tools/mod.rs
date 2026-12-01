@@ -133,6 +133,10 @@ pub type ToolFuture<'a> = Pin<Box<dyn Future<Output = ToolOutput> + Send + 'a>>;
 /// A tool's implementation, by what it answers with.
 pub enum Run<'a> {
     Text(fn(&ToolContext, &str) -> String),
+    /// A proposal or a comment: Ok when it was made, Err with what the
+    /// model has to answer when it was refused. A made one may settle the
+    /// request ([`ToolOutput::settled`]).
+    Proposes(fn(&ToolContext, &str) -> Result<String, String>),
     /// Text and images for the model to look at (read_file).
     Seeing(fn(&ToolContext, &str) -> ToolOutput),
     /// Awaited, with what it needs captured: network work such as a search or a
@@ -262,21 +266,23 @@ impl<'a> ToolRegistry<'a> {
             return refusal.into();
         }
         match self.find(&call.name).map(|t| &t.run) {
-            Some(Run::Text(run)) => {
-                let text = run(ctx, &call.arguments);
-                let edited = !self.edits()
-                    || ctx
-                        .proposed
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .proposed_any();
-                ToolOutput {
-                    settled: settles(&call.name, &text, edited),
+            Some(Run::Text(run)) => run(ctx, &call.arguments).into(),
+            Some(Run::Proposes(run)) => match run(ctx, &call.arguments) {
+                // A comment settles only once the request can't edit or has
+                // proposed a change: otherwise the edits may be about to follow.
+                Ok(text) => ToolOutput {
+                    settled: call.name != ADD_COMMENT_TOOL_NAME || !self.edits() || {
+                        ctx.proposed
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .proposed_any()
+                    },
                     settles_with_others: call.name == ADD_COMMENT_TOOL_NAME,
                     text,
                     ..ToolOutput::default()
-                }
-            }
+                },
+                Err(refusal) => refusal.into(),
+            },
             Some(Run::Seeing(run)) => run(ctx, &call.arguments),
             Some(Run::Async(run)) => run(call).await,
             None => format!("Unknown tool: {}", call.name).into(),

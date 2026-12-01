@@ -34,6 +34,7 @@ pub(crate) mod lists;
 mod model;
 mod past;
 mod prompt;
+pub(crate) mod room;
 mod session;
 pub(crate) use chapters::*;
 pub(crate) use context::*;
@@ -91,7 +92,9 @@ pub(super) async fn ai_agent_message_inner(
     // history as it came, before it is cut down for sending.
     let web_plan = WebPlan::new(web_search, session.native_search(), web_service, &history);
     let web = &web_plan;
-    let history = compact_telling(web::with_sources_in_text(history), on_event);
+    // The room the model has, by its context window.
+    let room = session.room();
+    let history = compact_telling(web::with_sources_in_text(history), room.history, on_event);
 
     // A selected picture is shown to a model that can see, not only its
     // Markdown: "what's in this picture", "redo it brighter".
@@ -112,7 +115,7 @@ pub(super) async fn ai_agent_message_inner(
     // isn't told to.
     let reads_document =
         ToolRegistry::builtin(false, false, mode, false).offers(tools::READ_DOCUMENT_TOOL_NAME);
-    let reading = context::Reading::for_provider(reads_document, entry);
+    let reading = context::Reading::within(reads_document, room);
     let (context, sent_library) = request_context_and_library(
         &workspace,
         &document,
@@ -133,9 +136,35 @@ pub(super) async fn ai_agent_message_inner(
     // generate_image, while an image model is set.
     let image_run = session.pictures(request);
 
+    // One request without tools: for a dialect or model that takes none.
+    // No tools, so no web_search: the user's message is searched up front.
+    let plain_chat = |model: Option<&str>| {
+        let (app, workspace, document, focus, ui_language) =
+            (&app, &workspace, &document, &focus, &ui_language);
+        let (history, message) = (history.clone(), message.clone());
+        let provider = request.provider.clone();
+        let model = model.map(str::to_string);
+        async move {
+            let instructions =
+                build_instructions(workspace, document, false, mode, focus, ui_language);
+            let instructions = match web.search_ahead(focus).await {
+                Some(results) => format!("{instructions}\n\n{results}"),
+                None => instructions,
+            };
+            flattened_chat_turn(
+                app,
+                &provider,
+                &instructions,
+                history,
+                message,
+                model.as_deref(),
+            )
+            .await
+        }
+    };
     let agent = session.provider(thinking, web.native).await?;
     let result = match agent {
-        Some(agent) => {
+        Some(agent) if agent.takes_tools() != Some(false) => {
             let instructions = with_web_section(
                 build_instructions(&workspace, &document, true, mode, &focus, &ui_language),
                 web,
@@ -297,51 +326,28 @@ pub(super) async fn ai_agent_message_inner(
             )
             .await
             {
-                // A server that doesn't implement `tools` properly gets a single
-                // tool-less completion instead of failing the request. Only
-                // that: a rate limit, a key refused or a timeout is said as it
-                // is, not hidden behind a second request.
-                Err(e) if agent.falls_back_to_plain_chat() && refuses_tools(&e) => {
-                    let instructions = build_instructions(
-                        &workspace,
-                        &document,
-                        false,
-                        mode,
-                        &focus,
-                        &ui_language,
-                    );
-                    // No tools here, so no web_search: the user's message
-                    // is searched up front instead.
-                    let instructions = match web.search_ahead(&focus).await {
-                        Some(results) => format!("{instructions}\n\n{results}"),
-                        None => instructions,
-                    };
-                    flattened_chat_turn(
-                        &app,
-                        &request.provider,
-                        &instructions,
-                        history,
-                        message,
-                        Some(&agent.model),
-                    )
-                    .await
+                // A model whose tool support isn't known, refused as asked:
+                // answered once without tools. What it refused is learned
+                // when that goes through, so later requests skip the tools.
+                // Anything else - a key, a rate, a timeout - is said as it is.
+                Err(e)
+                    if agent.takes_tools().is_none()
+                        && aicompat::capabilities::refused_as_made(&e) =>
+                {
+                    let turns = plain_chat(Some(&agent.model)).await;
+                    if turns.is_ok() {
+                        aicompat::capabilities::remember_refusal(
+                            &agent.id,
+                            &agent.model,
+                            aicompat::capabilities::Feature::Tools,
+                        );
+                    }
+                    turns
                 }
                 result => result.map(|turns| with_helper_turns(turns, &helpers)),
             }
         }
-        None => {
-            let instructions =
-                build_instructions(&workspace, &document, false, mode, &focus, &ui_language);
-            flattened_chat_turn(
-                &app,
-                &request.provider,
-                &instructions,
-                history,
-                message,
-                model,
-            )
-            .await
-        }
+        _ => plain_chat(model).await,
     };
     // History keeps the message as the user wrote it: replaying the document
     // copy in every later request would multiply the prompt.

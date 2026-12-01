@@ -4,7 +4,7 @@
 use crate::ai::catalog::ProviderCatalogEntry;
 use aicompat::capabilities::{NativeSearch, ThinkingLevel};
 use aicompat::providers::anthropic::{self, AnthropicAuth};
-use aicompat::providers::{custom, openai_api_key, openai_codex, AgentProvider, Endpoint};
+use aicompat::providers::{openai_api_key, openai_codex, AgentProvider, Endpoint};
 use tauri::AppHandle;
 
 pub(crate) const NOT_CONFIGURED: &str =
@@ -71,25 +71,78 @@ pub fn address(app: &AppHandle, provider: &str, usual: &str) -> String {
         .unwrap_or_else(|| usual.to_string())
 }
 
-/// Resolves an `openai-chat-completions` provider to (base_url, api_key,
-/// default_model). A custom endpoint is entirely user-supplied, found by
-/// `provider`, its own id.
+/// Where an `openai-chat-completions` request goes, and the capability
+/// row it is built by.
+pub struct ChatServer {
+    pub base_url: String,
+    pub api_key: Option<String>,
+    pub default_model: Option<String>,
+    /// The capability table's key: the catalog id, or for a custom endpoint
+    /// the provider it was set up as behaving like ("custom" when none).
+    pub profile: String,
+}
+
+impl ChatServer {
+    pub fn caps(&self) -> aicompat::capabilities::ProviderCaps {
+        aicompat::capabilities::provider(&self.profile)
+    }
+}
+
+/// The capability row a custom endpoint set up as behaving like `chosen` is
+/// read by: that catalog provider's, when it is one spoken in this dialect;
+/// else the plain OpenAI-compatible one.
+pub fn custom_profile(chosen: Option<&str>) -> String {
+    chosen
+        .filter(|id| {
+            crate::ai::catalog::find(id).is_some_and(|entry| {
+                entry.dialect == "openai-chat-completions" && entry.base_url.is_some()
+            })
+        })
+        .unwrap_or(crate::auth::custom_endpoint::FIRST_ID)
+        .to_string()
+}
+
+/// The capability row `provider` is read by: its own, or for a custom
+/// endpoint the one it was set up as behaving like.
+pub fn profile_of(app: &AppHandle, provider: &str) -> String {
+    if !crate::auth::custom_endpoint::is_custom_id(provider) {
+        return provider.to_string();
+    }
+    let chosen = crate::auth::custom_endpoint::load_custom_endpoint(app, provider)
+        .ok()
+        .flatten()
+        .and_then(|config| config.behaves_like);
+    custom_profile(chosen.as_deref())
+}
+
+/// Resolves an `openai-chat-completions` provider. A custom endpoint is
+/// entirely user-supplied, found by `provider`, its own id.
 pub async fn resolve_chat_completions(
     app: &AppHandle,
     provider: &str,
     entry: &ProviderCatalogEntry,
-) -> Result<(String, Option<String>, Option<String>), String> {
+) -> Result<ChatServer, String> {
     let Some(base_url) = entry.base_url else {
         let config = crate::auth::custom_endpoint::load_custom_endpoint(app, provider)?
             .ok_or_else(|| NOT_CONFIGURED.to_string())?;
-        return Ok((config.base_url, config.api_key, Some(config.model)));
+        return Ok(ChatServer {
+            profile: custom_profile(config.behaves_like.as_deref()),
+            base_url: config.base_url,
+            api_key: config.api_key,
+            default_model: Some(config.model),
+        });
     };
     let base_url = address(app, entry.id, base_url);
-    let key = crate::auth::keys::load_provider_key(app, entry.id)?;
-    if key.is_none() && !entry.key_optional {
+    let api_key = crate::auth::keys::load_provider_key(app, entry.id)?;
+    if api_key.is_none() && !entry.key_optional {
         return Err(NOT_CONFIGURED.to_string());
     }
-    Ok((base_url, key, entry.default_model.map(str::to_string)))
+    Ok(ChatServer {
+        base_url,
+        api_key,
+        default_model: entry.default_model.map(str::to_string),
+        profile: entry.id.to_string(),
+    })
 }
 
 /// The provider, credentials and model an agent request runs on; None for a
@@ -102,6 +155,7 @@ pub async fn agent_provider(
     thinking: ThinkingLevel,
     native_search: Option<NativeSearch>,
 ) -> Result<Option<AgentProvider>, String> {
+    let mut profile = entry.id.to_string();
     let (model, endpoint) = match entry.dialect {
         "openai-responses" => match resolve_openai_auth(app).await? {
             OpenaiAuth::Codex {
@@ -146,27 +200,27 @@ pub async fn agent_provider(
             )
         }
         "openai-chat-completions" => {
-            let (base_url, api_key, default_model) =
-                resolve_chat_completions(app, provider, entry).await?;
+            let server = resolve_chat_completions(app, provider, entry).await?;
             let model = model
                 .or_else(|| entry.agent_default_model.map(str::to_string))
-                .or(default_model)
+                .or(server.default_model.clone())
                 .ok_or_else(|| NOT_CONFIGURED.to_string())?;
-            let vendor = chat_vendor(&base_url);
+            let caps = server.caps();
+            profile = server.profile;
             (
                 model,
                 Endpoint::ChatCompletions {
-                    base_url,
-                    api_key,
-                    vendor,
-                    stream_usage: aicompat::capabilities::provider(entry.id).stream_usage,
+                    base_url: server.base_url,
+                    api_key: server.api_key,
+                    fields: caps.chat,
+                    stream_usage: caps.stream_usage,
                 },
             )
         }
         _ => return Ok(None),
     };
     Ok(Some(AgentProvider {
-        id: entry.id.to_string(),
+        id: profile,
         model,
         endpoint,
         thinking,
@@ -175,48 +229,24 @@ pub async fn agent_provider(
     }))
 }
 
-/// Which server a chat-completions base URL points at, for the request
-/// fields only it needs. By host rather than catalog id, so a custom
-/// endpoint set up with an Ark URL gets them too.
-pub fn chat_vendor(base_url: &str) -> custom::Vendor {
-    if base_url.contains(".volces.com") {
-        custom::Vendor::Ark
-    } else if base_url.contains("api.deepseek.com") {
-        custom::Vendor::DeepSeek
-    } else if base_url.contains("api.minimaxi.com") || base_url.contains("api.minimax.io") {
-        custom::Vendor::MiniMax
-    } else {
-        custom::Vendor::Generic
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn vendors_are_recognized_by_host_for_catalog_and_custom_endpoints() {
-        let doubao = crate::ai::catalog::find("doubao")
-            .and_then(|e| e.base_url)
-            .unwrap();
-        assert_eq!(chat_vendor(doubao), custom::Vendor::Ark);
-        assert_eq!(
-            chat_vendor("https://ark.cn-shanghai.volces.com/api/v3/"),
-            custom::Vendor::Ark
-        );
-        assert_eq!(
-            chat_vendor("https://api.deepseek.com/v1"),
-            custom::Vendor::DeepSeek
-        );
-        for id in ["minimax", "minimax-intl"] {
-            let base_url = crate::ai::catalog::find(id)
-                .and_then(|e| e.base_url)
-                .unwrap();
-            assert_eq!(chat_vendor(base_url), custom::Vendor::MiniMax);
+    fn a_custom_endpoint_is_read_by_the_provider_it_behaves_like() {
+        assert_eq!(custom_profile(Some("deepseek")), "deepseek");
+        assert_eq!(custom_profile(Some("doubao")), "doubao");
+        // Not a chat-completions catalog provider, or nothing chosen: the
+        // plain OpenAI-compatible row.
+        for chosen in [None, Some("anthropic"), Some("custom:ab12"), Some("nope")] {
+            assert_eq!(custom_profile(chosen), "custom", "{chosen:?}");
         }
         assert_eq!(
-            chat_vendor("https://api.moonshot.cn/v1"),
-            custom::Vendor::Generic
+            aicompat::capabilities::provider(&custom_profile(Some("doubao")))
+                .chat
+                .agent_max_tokens,
+            Some(16_384)
         );
     }
 }

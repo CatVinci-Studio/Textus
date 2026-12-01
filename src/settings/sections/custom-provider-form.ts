@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { CustomEndpointConfig } from "../../platform/ipc";
 import { DEFAULT_SETTINGS, type Settings } from "../../prefs/settings-types";
 import { useFetchedModels } from "../../ai/model-info";
+import type { ProviderCatalogEntry } from "../../ai/provider-catalog";
 
 /** What a custom endpoint's panel is editing: its fields as typed. */
 export interface EndpointForm {
@@ -10,6 +11,8 @@ export interface EndpointForm {
   /** Empty: the saved key, while the URL is the one it was saved with. */
   apiKey: string;
   model: string;
+  /** A catalog provider's id, or empty: see `behavesLikeChoices`. */
+  behavesLike: string;
 }
 
 /** The fields, starting from the saved endpoint (none for a new one). The
@@ -20,6 +23,7 @@ export function useEndpointForm(endpoint?: CustomEndpointConfig) {
     baseUrl: endpoint?.base_url ?? "",
     apiKey: "",
     model: endpoint?.model ?? "",
+    behavesLike: endpoint?.behaves_like ?? "",
   });
   const set = (patch: Partial<EndpointForm>) =>
     setForm((was) => ({ ...was, ...patch }));
@@ -28,6 +32,19 @@ export function useEndpointForm(endpoint?: CustomEndpointConfig) {
   const saved = useFetchedModels(endpoint?.id ?? "").models;
   const models = listed ?? (endpoint ? saved : []);
   return { form, set, models, setListed };
+}
+
+/** The catalog providers a custom endpoint can be set up as being (a relay
+ *  in front of one, or one at another address): those spoken in the same
+ *  OpenAI-compatible dialect. Requests to the endpoint then carry what that
+ *  provider's server needs (route.rs `custom_profile`). */
+export function behavesLikeChoices(
+  catalog: readonly ProviderCatalogEntry[],
+): ProviderCatalogEntry[] {
+  return catalog.filter(
+    (entry) =>
+      entry.dialect === "openai-chat-completions" && entry.baseUrl !== null,
+  );
 }
 
 /** Whether two base URLs name the same endpoint, by the backend's rule for

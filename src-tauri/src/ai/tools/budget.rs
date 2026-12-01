@@ -1,5 +1,5 @@
-//! The checks a request may make and how often, a draft refused where it
-//! should be an edit, and which results settle a request.
+//! The checks a request may make and how often, and a draft refused where
+//! it should be an edit.
 
 use super::*;
 
@@ -58,15 +58,4 @@ pub(crate) fn spend_check(ctx: &ToolContext, name: &str, arguments: &str) -> Opt
     (*used > budget).then(|| {
         format!("Not run: {name} was already called {budget} times in this request, which is all it gets. Stop checking and finish with what you have: propose your latest draft (when the request changes the document), then reply.")
     })
-}
-
-/// Whether `result` is a valid proposal or comment with nothing the model has
-/// to answer. A comment settles only once the request can't edit or has
-/// proposed a change: otherwise the edits may be about to follow.
-pub(crate) fn settles(name: &str, result: &str, edited: bool) -> bool {
-    match name {
-        PROPOSE_EDIT_TOOL_NAME => result.starts_with(EDIT_PROPOSED),
-        ADD_COMMENT_TOOL_NAME => edited && result.starts_with(COMMENT_ADDED),
-        _ => false,
-    }
 }

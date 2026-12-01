@@ -122,7 +122,8 @@ fn tidy_changes(answer: &str, memories: &Memories) -> Vec<pass::Change> {
     updates.chain(forgets).cloned().collect()
 }
 
-/// A tidy, when one is due: asked through `call`, its changes made, the
+/// A tidy, when one is due: asked through `call` (which answers in
+/// `changes_shape`, as JSON), its changes made, the
 /// marker moved on. Nothing when none is due.
 pub async fn tidy_if_due<F, Fut>(
     dirs: &MemoryDirs,

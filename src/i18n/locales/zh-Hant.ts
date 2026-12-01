@@ -881,6 +881,8 @@ export default {
   customApiKeySaved: "已儲存，輸入新金鑰即可取代",
   customModelLabel: "模型",
   customModelPlaceholder: "模型名稱",
+  customBehavesLikeLabel: "伺服器",
+  customBehavesLikeNone: "任意 OpenAI 相容伺服器",
   customFetchModels: "取得模型清單",
   modelListLabel: "模型清單",
   customTestConnection: "測試連線",

@@ -249,17 +249,14 @@ async fn web_plans_sharing_a_budget_spend_it_together() {
 }
 
 #[test]
-fn questions_come_from_a_json_array_or_a_list() {
+fn questions_are_read_from_the_answer_each_once() {
     assert_eq!(
-        research::parse_questions("Here:\n[\"What is it?\", \"What is it?\", \"Who uses it?\"]"),
+        research::parse_questions(&serde_json::json!({
+            "questions": ["What is it?", "What is it?", " Who uses it? ", 3]
+        })),
         ["What is it?", "Who uses it?"]
     );
-    assert_eq!(
-        research::parse_questions(
-            "1. How do green roofs cool?\n- What do the measurements show?\nok"
-        ),
-        ["How do green roofs cool?", "What do the measurements show?"]
-    );
+    assert!(research::parse_questions(&serde_json::Value::Null).is_empty());
 }
 
 /// A model that plans two questions, and as each question's helper keeps
@@ -274,11 +271,13 @@ impl crate::ai::agent::Model for Scripted {
         tools: &'a [aicompat::agent::ToolSpec],
     ) -> futures_util::future::BoxFuture<'a, Result<aicompat::agent::StepResult, String>> {
         use aicompat::agent::{AgentTurn, StepResult};
-        let step = if tools.is_empty() {
-            StepResult::Done(
-                r#"["How do green roofs cool a street?", "What do city measurements show?"]"#
-                    .into(),
-            )
+        let step = if tools.iter().any(|t| t.name == "plan_research") {
+            StepResult::ToolCalls(vec![AgentTurn::ToolCall {
+                call_id: "plan".into(),
+                name: "plan_research".into(),
+                arguments: json!({"questions": ["How do green roofs cool a street?", "What do city measurements show?"]}).to_string(),
+                reasoning: None,
+            }])
         } else if turns.len() == 1 {
             let AgentTurn::User { text, .. } = &turns[0] else {
                 panic!()
@@ -469,8 +468,8 @@ impl crate::ai::agent::Model for Empty {
         _turns: &'a [aicompat::agent::AgentTurn],
         tools: &'a [aicompat::agent::ToolSpec],
     ) -> futures_util::future::BoxFuture<'a, Result<aicompat::agent::StepResult, String>> {
-        let reply = if tools.is_empty() {
-            r#"["First question here?", "Second question here?"]"#
+        let reply = if tools.iter().any(|t| t.name == "plan_research") {
+            r#"{"questions": ["First question here?", "Second question here?"]}"#
         } else {
             "Nothing found."
         };
@@ -1201,9 +1200,9 @@ impl crate::ai::agent::Model for Librarian {
             arguments: args.to_string(),
             reasoning: None,
         };
-        let step = if tools.is_empty() {
+        let step = if tools.iter().any(|t| t.name == "plan_research") {
             StepResult::Done(
-                r#"["How do tidal barrages store energy?", "Second question about it?"]"#.into(),
+                r#"{"questions": ["How do tidal barrages store energy?", "Second question about it?"]}"#.into(),
             )
         } else if turns.len() == 1 {
             assert!(instructions.contains("reference library"), "{instructions}");
@@ -1693,8 +1692,10 @@ impl crate::ai::agent::Model for SearchCiter {
             arguments: json!({"claim": "c", "evidence": "e", "sources": [source]}).to_string(),
             reasoning: None,
         };
-        let step = if tools.is_empty() {
-            StepResult::Done(r#"["First question here?", "Second question here?"]"#.into())
+        let step = if tools.iter().any(|t| t.name == "plan_research") {
+            StepResult::Done(
+                r#"{"questions": ["First question here?", "Second question here?"]}"#.into(),
+            )
         } else if turns.len() == 1 {
             StepResult::ToolCalls(vec![
                 note("a", "https://lite.duckduckgo.com/lite/?q=green+roof"),
@@ -2161,26 +2162,38 @@ async fn a_report_opens_on_a_headline_and_a_standfirst_and_lists_its_sources() {
 #[test]
 fn the_chosen_genre_is_read_from_the_reply_and_fitted_to_its_lengths() {
     assert_eq!(
-        choose::read("{\"genre\": \"report\", \"chars\": 6000}", Some(8000)),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"report\", \"chars\": 6000}"),
+            Some(8000)
+        ),
         (Genre::Report, 6000)
     );
     assert_eq!(
         choose::read(
-            "Sure: {\"genre\": \"report\", \"chars\": 99000}",
+            &crate::ai::structured::from_text("Sure: {\"genre\": \"report\", \"chars\": 99000}"),
             Some(8000)
         ),
         (Genre::Report, 10000)
     );
     assert_eq!(
-        choose::read("{\"genre\": \"paper\"}", Some(8000)),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"paper\"}"),
+            Some(8000)
+        ),
         (Genre::Paper, 8000)
     );
     assert_eq!(
-        choose::read("I can't tell.", Some(3000)),
+        choose::read(
+            &crate::ai::structured::from_text("I can't tell."),
+            Some(3000)
+        ),
         (Genre::Paper, 5000)
     );
     assert_eq!(
-        choose::read("{\"genre\": \"poem\", \"chars\": 300}", Some(8000)),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"poem\", \"chars\": 300}"),
+            Some(8000)
+        ),
         (Genre::Paper, 8000)
     );
 }
@@ -2295,7 +2308,10 @@ fn a_brief_is_short_researched_lightly_and_written_straight_on() {
     let shape = outline::Shape::of(&brief.scale, 600, 6);
     assert_eq!((shape.max_sections, shape.max_figures), (1, 0));
     assert_eq!(
-        choose::read("{\"genre\": \"brief\", \"chars\": 5000}", Some(8000)),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"brief\", \"chars\": 5000}"),
+            Some(8000)
+        ),
         (Genre::Brief, 1500)
     );
 }
@@ -2381,11 +2397,17 @@ async fn an_analysis_opens_on_an_executive_summary_and_lists_its_sources() {
         "资料来源"
     );
     assert_eq!(
-        choose::read("{\"genre\": \"analysis\", \"chars\": 7000}", None),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"analysis\", \"chars\": 7000}"),
+            None
+        ),
         (Genre::Analysis, 7000)
     );
     assert_eq!(
-        choose::read("{\"genre\": \"review\"}", None),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"review\"}"),
+            None
+        ),
         (Genre::Review, 7500)
     );
 }

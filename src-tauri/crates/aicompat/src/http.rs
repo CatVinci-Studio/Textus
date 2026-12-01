@@ -209,6 +209,15 @@ pub(crate) async fn succeeded(
     Err(format!("{what} ({status}): {text}"))
 }
 
+/// The HTTP status a request's error carries, as [`succeeded`] writes it
+/// (`"... ({status}): body"`, the status shown as `400 Bad Request`).
+pub fn status_of(error: &str) -> Option<u16> {
+    error
+        .split_once(" (")
+        .and_then(|(_, rest)| rest.get(..3))
+        .and_then(|code| code.parse().ok())
+}
+
 /// Consumes an SSE body, calling `on_data` with each complete `data:` payload.
 /// Returns the error body as Err when the status isn't a success.
 pub(crate) async fn read_sse(

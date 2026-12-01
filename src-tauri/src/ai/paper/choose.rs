@@ -5,22 +5,40 @@
 
 use super::prompts;
 use super::Genre;
-use crate::ai::agent::{ask, Model};
-use serde_json::Value;
+use crate::ai::agent::Model;
+use crate::ai::structured::{self, Shape};
+use serde_json::{json, Value};
+
+/// The choice's shape (structured.rs).
+fn shape() -> Shape {
+    Shape {
+        name: "choose_genre",
+        description: "The genre the request calls for, and its length in characters.",
+        schema: json!({
+            "type": "object",
+            "properties": {
+                "genre": {"type": "string"},
+                "chars": {"type": "integer"},
+            },
+            "required": ["genre"],
+        }),
+    }
+}
 
 /// The genre and length in characters `request` calls for. `asked` is the
 /// length the user picked, if any, kept when it suits the genre; a reply
 /// that can't be read keeps the paper.
 pub(crate) async fn choose(model: &dyn Model, request: &str, asked: Option<u32>) -> (Genre, u32) {
-    let reply = ask(
+    let answer = structured::ask(
         model,
         &instructions(asked),
         format!("Request: {request}"),
+        &shape(),
         &|_| {},
     )
     .await
     .unwrap_or_default();
-    read(&reply, asked)
+    read(&answer, asked)
 }
 
 /// What the choosing step is told: the genres, and the length the user
@@ -51,9 +69,8 @@ pub(crate) fn instructions(asked: Option<u32>) -> String {
     )
 }
 
-/// The genre and length in `reply`, fitted to the genre's lengths.
-pub(crate) fn read(reply: &str, asked: Option<u32>) -> (Genre, u32) {
-    let parsed: Value = crate::ai::json_reply::object(reply).unwrap_or_default();
+/// The genre and length in the answer, fitted to the genre's lengths.
+pub(crate) fn read(parsed: &Value, asked: Option<u32>) -> (Genre, u32) {
     let genre = parsed["genre"]
         .as_str()
         .and_then(|name| Genre::ALL.into_iter().find(|g| g.profile().name == name));

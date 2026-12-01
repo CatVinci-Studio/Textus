@@ -879,6 +879,8 @@ export default {
   customApiKeySaved: "已保存，输入新密钥即可替换",
   customModelLabel: "模型",
   customModelPlaceholder: "模型名称",
+  customBehavesLikeLabel: "服务器",
+  customBehavesLikeNone: "任意 OpenAI 兼容服务器",
   customFetchModels: "获取模型列表",
   modelListLabel: "模型列表",
   customTestConnection: "测试连接",

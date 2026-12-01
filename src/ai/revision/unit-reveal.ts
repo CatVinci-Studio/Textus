@@ -1,6 +1,7 @@
 import { markTime } from "../../engine/controls/moves";
 import { wholeBlockKind } from "./markdown-forms";
 import { splitUnits } from "./unit-diff";
+import { CLOSED_END, SPACED_END, SPACED_ENDED } from "./sentence-pairs";
 import type { Reveal } from "../../engine/motion/reveal";
 
 /** A proposal's new text revealed a unit (sentence or block) at a time, as a
@@ -21,10 +22,6 @@ const IDLE_MS = 1000;
 /** A sentence this long with no end yet lands up to its last comma or
  *  space too. */
 const LONG_UNIT = 150;
-
-/** Ends a sentence for certain, whatever follows: a full stop of a script
- *  that puts no space after it, an ellipsis. */
-const CLOSED = /[。！？؟।…][”’"')）」』\]]*$/;
 
 /** A line that starts a block of its own, not more of a paragraph: a
  *  heading, a list item, a quote, a table row, a picture, a fence. */
@@ -81,7 +78,7 @@ function landings(
       return;
     }
     // A pause after a stop that wants a space: the sentence is over.
-    const stopped = idle && /[.!?;][”’"')）」』\]]*$/.test(unit);
+    const stopped = idle && SPACED_END.test(unit);
     if (!last || done || stopped || lastComplete(unit)) {
       ends.push({ end, cut: false });
       return;
@@ -116,8 +113,8 @@ function lastComplete(unit: string): boolean {
   if (kind === "code" || kind === "math") return fenceClosed(unit);
   if (kind) return /\n[ \t]*\n\s*$/.test(unit);
   if (/\n\s*$/.test(unit)) return true;
-  if (/[.!?;；][”’"')）」』\]]*\s+$/.test(unit)) return true;
-  return CLOSED.test(unit.trimEnd()) && unit.trimEnd() === unit;
+  if (SPACED_ENDED.test(unit)) return true;
+  return CLOSED_END.test(unit.trimEnd()) && unit.trimEnd() === unit;
 }
 
 function fenceClosed(unit: string): boolean {

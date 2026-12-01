@@ -13,10 +13,12 @@ import {
   refreshCustomEndpoints,
 } from "../../ai/custom-endpoints";
 import {
+  behavesLikeChoices,
   sameEndpoint,
   settingsWithout,
   useEndpointForm,
 } from "./custom-provider-form";
+import { PROVIDER_CATALOG } from "../../platform/bindings/ai";
 
 /** One custom endpoint's name, address, key and model: an OpenAI-compatible
  *  server of the user's own. Its model list is kept with the providers'
@@ -90,6 +92,7 @@ export function CustomProviderPanel({
         baseUrl,
         apiKey: form.apiKey.trim() || null,
         model,
+        behavesLike: form.behavesLike,
       });
     } catch (err) {
       fail(explainError(err, t));
@@ -202,6 +205,22 @@ export function CustomProviderPanel({
             {t.customFetchModels}
           </button>
         </div>
+        <label className="settings-field-label">
+          {t.customBehavesLikeLabel}
+        </label>
+        <Select
+          aria-label={t.customBehavesLikeLabel}
+          className="settings-select"
+          value={form.behavesLike}
+          onChange={(e) => set({ behavesLike: e.target.value })}
+        >
+          <option value="">{t.customBehavesLikeNone}</option>
+          {behavesLikeChoices(PROVIDER_CATALOG).map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.label}
+            </option>
+          ))}
+        </Select>
       </div>
       <div className="custom-actions-row">
         <button

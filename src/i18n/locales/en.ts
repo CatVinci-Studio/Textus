@@ -971,6 +971,8 @@ type /name in a conversation to use one.
   customApiKeySaved: "Saved - type a new key to replace it",
   customModelLabel: "Model",
   customModelPlaceholder: "model-name",
+  customBehavesLikeLabel: "Server",
+  customBehavesLikeNone: "Any OpenAI-compatible server",
   customFetchModels: "Fetch Models",
   modelListLabel: "Model list",
   customTestConnection: "Test Connection",

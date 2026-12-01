@@ -1029,6 +1029,8 @@ para usar una.
   customApiKeySaved: "Guardada; escribe otra para reemplazarla",
   customModelLabel: "Modelo",
   customModelPlaceholder: "nombre-del-modelo",
+  customBehavesLikeLabel: "Servidor",
+  customBehavesLikeNone: "Cualquier servidor compatible con OpenAI",
   customFetchModels: "Obtener modelos",
   modelListLabel: "Lista de modelos",
   customTestConnection: "Probar conexión",

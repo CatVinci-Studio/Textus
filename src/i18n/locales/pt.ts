@@ -1013,6 +1013,8 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   customApiKeySaved: "Chave salva. Digite outra para substituí-la",
   customModelLabel: "Modelo",
   customModelPlaceholder: "nome-do-modelo",
+  customBehavesLikeLabel: "Servidor",
+  customBehavesLikeNone: "Qualquer servidor compatível com OpenAI",
   customFetchModels: "Buscar Modelos",
   modelListLabel: "Lista de modelos",
   customTestConnection: "Testar Conexão",

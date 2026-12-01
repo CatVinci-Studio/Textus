@@ -13,14 +13,13 @@ pub(crate) struct ChatMessage {
 pub(crate) struct ChatRequest {
     pub(crate) model: String,
     pub(crate) messages: Vec<ChatMessage>,
-    /// Ark's and MiniMax's switch for their thinking models - see
-    /// [`Vendor::Ark`] and [`Vendor::MiniMax`].
+    /// See [`ChatFields::writing_effort`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) reasoning_effort: Option<&'static str>,
-    /// DeepSeek's switch - see [`Vendor::DeepSeek`].
+    /// See [`ChatFields::writing_thinking_off`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) thinking: Option<Value>,
-    /// MiniMax's - see [`Vendor::MiniMax`].
+    /// See [`ChatFields::reasoning_split`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) reasoning_split: Option<bool>,
 }
@@ -47,7 +46,7 @@ pub(crate) fn completion_request(
     model: &str,
     instructions: String,
     user_text: String,
-    vendor: Vendor,
+    fields: ChatFields,
 ) -> ChatRequest {
     ChatRequest {
         model: model.to_string(),
@@ -61,13 +60,11 @@ pub(crate) fn completion_request(
                 content: user_text,
             },
         ],
-        reasoning_effort: match vendor {
-            Vendor::Ark => Some("minimal"),
-            Vendor::MiniMax => Some("low"),
-            _ => None,
-        },
-        thinking: (vendor == Vendor::DeepSeek).then(|| json!({"type": "disabled"})),
-        reasoning_split: (vendor == Vendor::MiniMax).then_some(true),
+        reasoning_effort: fields.writing_effort,
+        thinking: fields
+            .writing_thinking_off
+            .then(|| json!({"type": "disabled"})),
+        reasoning_split: fields.reasoning_split.then_some(true),
     }
 }
 
@@ -80,9 +77,9 @@ pub async fn call_completion(
     model: &str,
     instructions: String,
     user_text: String,
-    vendor: Vendor,
+    fields: ChatFields,
 ) -> Result<String, String> {
-    let body = completion_request(model, instructions, user_text, vendor);
+    let body = completion_request(model, instructions, user_text, fields);
 
     let client = crate::http::client();
     let mut req = client.post(chat_completions_url(base_url)).json(&body);

@@ -3,13 +3,13 @@
 
 use super::*;
 
-/// Up to this much the document is embedded in full; past it, an outline and
-/// excerpts, and the model reads on through the document tools. Counted in char
-/// units (CJK as 3) when tools can read on, else in characters. A provider
-/// whose every model reads 128k tokens or more takes ROOMY_DOCUMENT_LIMIT, a
-/// third of it; any other (a gateway, a local server) keeps this.
-pub(super) const FULL_DOCUMENT_LIMIT: usize = 40_000;
-pub(super) const ROOMY_DOCUMENT_LIMIT: usize = 120_000;
+/// The room every model has for the document shown whole (`Room::least`):
+/// past it, an outline and excerpts, and the model reads on through the
+/// document tools. Counted in char units (CJK as 3) when tools can read on,
+/// else in characters.
+#[cfg(test)]
+pub(super) const FULL_DOCUMENT_LIMIT: usize =
+    (super::room::UNKNOWN_WINDOW / 4 * super::room::UNITS_PER_TOKEN) as usize;
 
 /// How a request reads the document: with the document tools to read on
 /// (else whole, whatever its length), and how much it takes whole.
@@ -22,23 +22,15 @@ pub(crate) struct Reading {
 impl Reading {
     /// The room every model has, a local server's too.
     pub(crate) fn least(tools: bool) -> Self {
-        Reading {
-            tools,
-            whole: FULL_DOCUMENT_LIMIT,
-        }
+        Self::within(tools, super::room::Room::least())
     }
 
-    /// For `entry`'s model: the room every model of its provider has.
-    pub(crate) fn for_provider(
-        tools: bool,
-        entry: &crate::ai::catalog::ProviderCatalogEntry,
-    ) -> Self {
-        let whole = if aicompat::capabilities::provider(entry.id).roomy {
-            ROOMY_DOCUMENT_LIMIT
-        } else {
-            FULL_DOCUMENT_LIMIT
-        };
-        Reading { tools, whole }
+    /// Within a request's room ([`super::room::Room`]).
+    pub(crate) fn within(tools: bool, room: super::room::Room) -> Self {
+        Reading {
+            tools,
+            whole: room.document,
+        }
     }
 }
 

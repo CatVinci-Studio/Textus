@@ -29,7 +29,7 @@ fn a_custom_endpoint_names_the_status_and_body() {
         &[],
         &[],
         None,
-        custom::Vendor::Generic,
+        crate::capabilities::ChatFields::NONE,
         &Thinking::default(),
         &|_| {},
     ))
@@ -49,7 +49,7 @@ fn a_custom_endpoint_names_the_status_and_body() {
         &[],
         &[],
         None,
-        custom::Vendor::Generic,
+        crate::capabilities::ChatFields::NONE,
         &Thinking::default(),
         false,
         &|_| {},
@@ -68,7 +68,7 @@ fn a_custom_endpoint_names_the_status_and_body() {
         "m",
         String::new(),
         String::new(),
-        custom::Vendor::Generic,
+        crate::capabilities::ChatFields::NONE,
     ))
     .err()
     .unwrap();

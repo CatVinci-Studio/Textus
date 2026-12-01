@@ -1,5 +1,5 @@
 //! Pieces a request is put together from: the web's part of the prompt, the
-//! installed tools, a selected picture, and whether an error refuses tools.
+//! installed tools, and a selected picture.
 
 use super::*;
 
@@ -34,18 +34,4 @@ pub(super) fn selected_picture(message: &str, doc_path: Option<&str>) -> Option<
         return None;
     }
     crate::ai::images::local_picture(inner, Path::new(doc_path?).parent()?)
-}
-
-/// Whether a request's error says the server can't take tools (it names
-/// them in refusing the request), rather than any other failure.
-pub(super) fn refuses_tools(error: &str) -> bool {
-    let lower = error.to_ascii_lowercase();
-    ["tool", "function call", "function_call", "functions"]
-        .iter()
-        .any(|word| lower.contains(word))
-        && !lower.contains("403")
-        && !matches!(
-            aicompat::error_kind::kind(error),
-            Some("rateLimit" | "timeout" | "auth" | "balance")
-        )
 }
