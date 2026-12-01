@@ -137,17 +137,9 @@ fn is_own_write(path: &Path, window: &str) -> bool {
 }
 
 /// What one event changed: the watched folders it touched, or `None` when
-/// the system lost track and every folder must be read again.
+/// the system lost track and every folder must be read again. `passed`:
+/// the paths that came and went within the event's batch, left out.
 fn touched(
-    event: &notify::Result<Event>,
-    known: &HashMap<PathBuf, String>,
-    own: impl Fn(&Path) -> bool,
-) -> Option<Vec<String>> {
-    touched_but(event, known, own, |_| false)
-}
-
-/// `touched`, leaving out the paths `passed` says came and went.
-fn touched_but(
     event: &notify::Result<Event>,
     known: &HashMap<PathBuf, String>,
     own: impl Fn(&Path) -> bool,
@@ -233,7 +225,7 @@ async fn coalesce(
         {
             let known = known.lock().unwrap_or_else(|e| e.into_inner());
             for event in &batch {
-                match touched_but(event, &known, &own, passed) {
+                match touched(event, &known, &own, passed) {
                     Some(touched) => dirs.extend(touched),
                     None => all = true,
                 }
