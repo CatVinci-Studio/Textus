@@ -577,6 +577,8 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   outlineNoHeadings: "Dieses Dokument hat noch keine Überschriften.",
   treeRefresh: "Aktualisieren",
   treeRetry: "Erneut versuchen",
+  treeFolderGone:
+    "Dieser Ordner wurde nicht gefunden. Liegt er auf einem Netzlaufwerk, ist die Verbindung vielleicht getrennt: Er erscheint wieder, sobald es zurück ist.",
   menuOpenFolder: "Ordner öffnen…",
   menuCloseFolder: "Ordner schließen",
   menuParagraph: "Absatz",

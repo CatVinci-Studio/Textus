@@ -477,7 +477,8 @@ body.tree-drag-copy .tree-drag-ghost::before {
   gap: var(--space-1);
 }
 
-.tree-stale > .tree-row,
-.tree-stale > .dir-node {
+/* Each row dimmed once (rows hold no rows), however deep the folders
+   that failed. */
+.tree-stale .tree-row {
   opacity: 0.5;
 }

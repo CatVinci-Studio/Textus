@@ -79,7 +79,7 @@ vi.mock("../prefs/SettingsContext", () => ({
 const { DirNode } = await import("./TreeNodes");
 const { TreeContext, TreeRowActionsContext } = await import("./tree-shared");
 const { OpenFolders } = await import("./useDiskWatch");
-const { treeListings } = await import("./tree-listings");
+const { treeListings, RETRY_MS } = await import("./tree-listings");
 const { ROWS_AT_ONCE } = await import("./TreeRowsInSight");
 
 beforeEach(() => {
@@ -256,6 +256,40 @@ it("a folder that can't be read says why, and is read again when it opens again"
   await wait(LATENCY);
   expect(rowShown(container, "/e/gone/back.md")).toBe(true);
   expect(container.querySelector(".tx-list-note")).toBeNull();
+});
+
+it("a share gone says so once, its old rows dimmed and out of reach, and shows again on its own once back", async () => {
+  disk.folders.set("/s", ["exams/", "a.md"]);
+  disk.folders.set("/s/exams", ["guide/", "q.md"]);
+  disk.folders.set("/s/exams/guide", ["c.md"]);
+  const { container, rerender } = render(<Tree root="/s" />);
+  await wait(LATENCY);
+  click(container, "/s/exams");
+  await wait(LATENCY);
+  click(container, "/s/exams/guide");
+  await wait(LATENCY);
+  expect(rowShown(container, "/s/exams/guide/c.md")).toBe(true);
+
+  // The share drops: every open folder fails to read.
+  const kept = new Map(disk.folders);
+  disk.folders.clear();
+  rerender(<Tree root="/s" refreshed={1} />);
+  await wait(LATENCY);
+  expect(container.querySelectorAll(".tree-failed")).toHaveLength(1);
+  const old = container.querySelector<HTMLElement>('[data-path="/s/a.md"]')!;
+  expect(old.closest("[inert]")).not.toBeNull();
+  expect(
+    container
+      .querySelector('[data-path="/s/exams/guide/c.md"]')!
+      .closest("[inert]"),
+  ).not.toBeNull();
+
+  // Back: read again with no Try Again.
+  for (const [k, v] of kept) disk.folders.set(k, v);
+  await wait(RETRY_MS[0] + LATENCY);
+  expect(container.querySelector(".tree-failed")).toBeNull();
+  expect(container.querySelector("[inert]")).toBeNull();
+  expect(rowShown(container, "/s/exams/guide/c.md")).toBe(true);
 });
 
 it("a big folder mounts only the rows it shows; a tab switch draws only the rows it changes, a reread with no change none", async () => {

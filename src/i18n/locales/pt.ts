@@ -584,6 +584,8 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   outlineNoHeadings: "Este documento ainda não tem títulos.",
   treeRefresh: "Atualizar",
   treeRetry: "Tentar de novo",
+  treeFolderGone:
+    "Esta pasta não foi encontrada. Se estiver numa unidade de rede, ela pode ter se desconectado: volta a aparecer quando for reconectada.",
   menuOpenFolder: "Abrir Pasta…",
   menuCloseFolder: "Fechar Pasta",
   menuParagraph: "Parágrafo",

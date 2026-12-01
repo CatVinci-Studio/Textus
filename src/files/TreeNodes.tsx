@@ -47,6 +47,9 @@ interface DirNodeProps {
   hidden?: boolean;
   activePath: string | null;
   onFileSelect: (path: string, how?: FileOpenHow) => void;
+  /** A folder above couldn't be read either and says so: this one's own
+   *  note would only repeat it (a share gone fails every open folder). */
+  failedAbove?: boolean;
 }
 
 /** Newest first; one the system gave no date for goes last. */
@@ -152,6 +155,7 @@ export const DirNode = memo(function DirNode({
   hidden = false,
   activePath,
   onFileSelect,
+  failedAbove = false,
 }: DirNodeProps) {
   const tree = useTree();
   const { t } = useSettings();
@@ -225,10 +229,21 @@ export const DirNode = memo(function DirNode({
           />
         </div>
       )}
+      {open && sorted && loaded?.failed && !failedAbove && (
+        <div className="tx-list-note tree-failed" role="status">
+          <span>{loaded.gone ? t.treeFolderGone : loaded.failed}</span>
+          <button type="button" className="tx-button" onClick={retry}>
+            {t.treeRetry}
+          </button>
+        </div>
+      )}
       {open && sorted && (
+        // What was read before stays, dimmed, as a place to come back to;
+        // nothing in it is there to open or pick until it reads again.
         <div
           className={`dir-children${loaded?.failed ? " tree-stale" : ""}`}
           role={depth > 0 ? "group" : "none"}
+          inert={!!loaded?.failed || undefined}
         >
           {drafting && loaded && (
             <DraftRow
@@ -236,14 +251,6 @@ export const DirNode = memo(function DirNode({
               depth={depth + 1}
               entries={loaded.entries}
             />
-          )}
-          {loaded?.failed && (
-            <div className="tx-list-note tree-failed" role="status">
-              <span>{loaded.failed}</span>
-              <button type="button" className="tx-button" onClick={retry}>
-                {t.treeRetry}
-              </button>
-            </div>
           )}
           {depth === 0 &&
             !loaded?.failed &&
@@ -277,6 +284,7 @@ export const DirNode = memo(function DirNode({
                   hidden={entry.hidden}
                   activePath={activePath}
                   onFileSelect={onFileSelect}
+                  failedAbove={failedAbove || !!loaded?.failed}
                 />
               ) : (
                 <FileNode

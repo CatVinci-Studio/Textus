@@ -1,7 +1,7 @@
 import { currentStrings } from "../i18n/current";
 import type { DirEntryInfo } from "../platform/bindings/files";
 import { fs } from "../platform/ipc";
-import { explainError } from "../utils/error-explain";
+import { explainError, isNotFoundError } from "../utils/error-explain";
 import { isInside } from "../utils/path";
 
 /**
@@ -18,6 +18,9 @@ export interface Listing {
   entries: DirEntryInfo[];
   /** Why it couldn't be read, in the UI's language. */
   failed?: string;
+  /** It couldn't be read because it isn't there: on a network share, the
+   *  share has most likely gone (macOS takes its folder away with it). */
+  gone?: boolean;
   /** What it was read for (TreeNodes' listing key); "" once folded, as
    *  nothing watches it then. */
   key: string;
@@ -43,6 +46,11 @@ export type Lister = (
 
 /** Ends the key of a listing read with its entries' times. */
 const TIMED = "|times";
+
+/** How long a folder that couldn't be read waits before it is read again
+ *  on its own, doubling up to the last while it still can't: a share that
+ *  dropped shows again once it is back, with no Try Again. */
+export const RETRY_MS = [3_000, 6_000, 15_000, 30_000, 60_000];
 
 /** Listings kept for folders no row shows now; the oldest go first. */
 const KEPT = 400;
@@ -86,6 +94,10 @@ export class TreeListings {
   private readonly listeners = new Map<string, Set<() => void>>();
   private readonly open = new Map<string, Set<string>>();
   private readonly scrolls = new Map<string, number>();
+  /** The one timer that reads the failed folders again, all in one batch,
+   *  and how many times it has in a row. */
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private retries = 0;
 
   constructor(private readonly lister: Lister = together) {}
 
@@ -110,7 +122,10 @@ export class TreeListings {
    *  together with every folder wanted in the same tick. `times`: its
    *  entries' modification times wanted too (the sort by date). */
   want(path: string, base: string, times = false): void {
-    const key = times ? `${base}${TIMED}` : base;
+    this.wantKey(path, times ? `${base}${TIMED}` : base);
+  }
+
+  private wantKey(path: string, key: string): void {
     if (this.listings.get(path)?.key === key) return;
     if (this.queued.get(path) === key) return;
     if (this.flying.get(path)?.key === key) return;
@@ -176,9 +191,11 @@ export class TreeListings {
               key,
               entries: was?.entries ?? [],
               failed: explainError(result.error, currentStrings()),
+              gone: isNotFoundError(result.error),
             },
       );
       this.evict();
+      this.retryLater();
       for (const listener of [...(this.listeners.get(path) ?? [])]) listener();
     };
     const timed = [...batch].filter(([, key]) => key.endsWith(TIMED));
@@ -204,6 +221,38 @@ export class TreeListings {
         true,
       ),
     ]);
+  }
+
+  /** The folders a row shows that couldn't be read. */
+  private failedShown(): [string, string][] {
+    const out: [string, string][] = [];
+    for (const [path, listing] of this.listings)
+      if (listing.failed && listing.key && this.listeners.has(path))
+        out.push([path, listing.key]);
+    return out;
+  }
+
+  /** Reads the failed folders again after a while, together, waiting
+   *  longer each time they still fail; nothing to wait for once none do. */
+  private retryLater(): void {
+    if (!this.failedShown().length) {
+      if (this.retryTimer) clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+      this.retries = 0;
+      return;
+    }
+    if (this.retryTimer) return;
+    const wait = RETRY_MS[Math.min(this.retries, RETRY_MS.length - 1)];
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      const failed = this.failedShown();
+      if (!failed.length) return;
+      this.retries++;
+      for (const [path, key] of failed) {
+        this.fold(path);
+        this.wantKey(path, key);
+      }
+    }, wait);
   }
 
   /** Down to KEPT listings beyond those a row shows, the oldest first. */

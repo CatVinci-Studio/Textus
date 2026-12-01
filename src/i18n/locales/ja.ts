@@ -551,6 +551,8 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   outlineNoHeadings: "この文書にはまだ見出しがありません。",
   treeRefresh: "更新",
   treeRetry: "再試行",
+  treeFolderGone:
+    "このフォルダーが見つかりません。ネットワークドライブ上なら、接続が切れた可能性があります。再接続されると自動で表示されます。",
   menuOpenFolder: "フォルダーを開く…",
   menuCloseFolder: "フォルダーを閉じる",
   menuParagraph: "段落",

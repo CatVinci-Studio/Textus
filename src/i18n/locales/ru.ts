@@ -596,6 +596,8 @@ export default {
   outlineNoHeadings: "В этом документе пока нет заголовков.",
   treeRefresh: "Обновить",
   treeRetry: "Повторить",
+  treeFolderGone:
+    "Эта папка не найдена. Если она на сетевом диске, он мог отключиться: папка появится снова, когда он вернётся.",
   menuOpenFolder: "Открыть папку…",
   menuCloseFolder: "Закрыть папку",
   menuParagraph: "Абзац",

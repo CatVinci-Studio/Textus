@@ -514,6 +514,8 @@ export default {
   outlineNoHeadings: "這份文件還沒有標題。",
   treeRefresh: "重新整理",
   treeRetry: "重試",
+  treeFolderGone:
+    "找不到這個資料夾。如果它在網路磁碟上，可能是網路磁碟中斷了；重新連上後會自動顯示。",
   menuOpenFolder: "開啟資料夾…",
   menuCloseFolder: "關閉資料夾",
   menuParagraph: "段落",

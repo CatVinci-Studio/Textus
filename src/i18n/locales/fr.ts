@@ -596,6 +596,8 @@ utiliser une.
   outlineNoHeadings: "Ce document n’a pas encore de titres.",
   treeRefresh: "Actualiser",
   treeRetry: "Réessayer",
+  treeFolderGone:
+    "Ce dossier est introuvable. S'il est sur un lecteur réseau, celui-ci s'est peut-être déconnecté : il réapparaîtra dès son retour.",
   menuOpenFolder: "Ouvrir un dossier…",
   menuCloseFolder: "Fermer le dossier",
   menuParagraph: "Paragraphe",

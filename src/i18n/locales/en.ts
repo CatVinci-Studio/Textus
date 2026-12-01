@@ -567,6 +567,8 @@ type /name in a conversation to use one.
   treeRefresh: "Refresh",
   /** A folder that couldn't be read: read it again. */
   treeRetry: "Try again",
+  treeFolderGone:
+    "This folder can't be found. If it is on a network drive, the drive may have disconnected: it shows again once it is back.",
   menuOpenFolder: "Open Folder…",
   menuCloseFolder: "Close Folder",
   menuParagraph: "Paragraph",
