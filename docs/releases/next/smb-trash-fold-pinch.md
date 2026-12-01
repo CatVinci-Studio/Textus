@@ -6,3 +6,4 @@
 - Zen mode no longer leaves a blank band above the document: the page starts right under the window bar, as it does with tabs.
 - A folded callout (`> [!note]-`) hides a picture on the line right under its title, as it hides the rest of its body.
 - When a folder in the file tree can't be read, the tree says plainly why in its place, instead of the same "moved or deleted" error under every open folder over its old, dimmed rows: a network drive that disconnected is named ("Exams" is disconnected), a drive that stops answering says so, and only a folder that is really gone says it was moved, renamed or deleted. The tree reads it again by itself and shows it once the drive is back.
+- A pinch or Cmd-scroll zoom below pictures no longer jumps away a moment after it lands: each picture above the screen, grown by the zoom, scrolled the page once more as if it had just loaded.
