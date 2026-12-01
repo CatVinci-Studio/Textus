@@ -34,11 +34,10 @@ pub(crate) enum Needs {
 
 /// Whether an item needing `needs` answers in `scope`.
 pub(crate) fn answers(needs: Needs, scope: MenuKeyScope) -> bool {
-    match (needs, scope) {
-        (Needs::Nothing, _) | (_, MenuKeyScope::Document) => true,
-        (Needs::Window, MenuKeyScope::Field) => true,
-        _ => false,
-    }
+    matches!(
+        (needs, scope),
+        (Needs::Nothing, _) | (_, MenuKeyScope::Document) | (Needs::Window, MenuKeyScope::Field)
+    )
 }
 
 /// An own item of the bar, its key as built, and what it needs.
