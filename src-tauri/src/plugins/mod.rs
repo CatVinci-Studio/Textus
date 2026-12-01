@@ -40,6 +40,7 @@ macro_rules! with_plugin_commands {
             $crate::plugins::ai::plugin_ai_complete,
             $crate::plugins::ai::plugin_ai_stream,
             $crate::plugins::install::plugins_installed,
+            $crate::plugins::manifest::plugin_manifest_read,
             $crate::plugins::install::plugin_install,
             $crate::plugins::install::plugin_install_files,
             $crate::plugins::catalog::plugin_catalog,

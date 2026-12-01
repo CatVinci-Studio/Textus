@@ -10,7 +10,23 @@
     }
   ],
   "contributionNeeds": [
-    { "contributes": "embeds", "permission": "files.read" },
-    { "contributes": "agents", "permission": "agents" }
+    {
+      "contributes": "embeds",
+      "permission": "files.read"
+    },
+    {
+      "contributes": "agents",
+      "permission": "agents"
+    }
+  ],
+  "categories": [
+    "notes",
+    "editing",
+    "diagrams",
+    "files",
+    "import",
+    "sync",
+    "ai",
+    "companions"
   ]
 }

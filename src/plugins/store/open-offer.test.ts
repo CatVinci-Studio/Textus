@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { version as APP_VERSION } from "../../../package.json";
 import type { Strings } from "../../i18n/strings";
+import { manifestAsRead } from "./manifest-as-read";
 
 // The network's catalog never arrives: a file opened meanwhile mustn't wait
 // for it when last time's list is kept (#828: a script file's first open
@@ -16,13 +17,13 @@ const ipc = {
         size: 1,
         screenshots: [],
         readme: {},
-        manifest: {
+        manifest: manifestAsRead({
           id: "catvinci.html-view",
           name: "HTML",
           version: "0.1.3",
           publisher: "catvinci",
           engines: { textus: `>=${APP_VERSION}` },
-        },
+        }),
       },
     ]),
   ),

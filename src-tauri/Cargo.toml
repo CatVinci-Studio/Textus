@@ -144,6 +144,8 @@ fontdb = { version = "0.24", default-features = false, features = ["fs", "memmap
 # and autocorrect inserts the spaces Japanese and Korean must not get.
 pulldown-cmark = { version = "0.13", default-features = false }
 regex = "1"
+# JavaScript's regular expressions, as a plugin's manifest patterns run in the window.
+regress = "0.10"
 unicode-normalization = "0.1"
 unicode-segmentation = "1"
 # Every folder walk (src/walk.rs): the sidebar's file-name search and

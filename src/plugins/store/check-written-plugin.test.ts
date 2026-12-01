@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { checkWrittenPlugin } from "./check-written-plugin";
+import { manifestAsRead } from "./manifest-as-read";
 
 const manifest = (more: Record<string, unknown> = {}) =>
   JSON.stringify({
@@ -16,6 +17,12 @@ const manifest = (more: Record<string, unknown> = {}) =>
   });
 /** The backend's reading of a range, for a Textus 1.3.10. */
 const needs = async (range: string) => (range === ">=2.0.0" ? "2.0.0" : null);
+/** Rust's reading, as these manifests need it: refused with no version. */
+const read = async (text: string) => {
+  const m = JSON.parse(text) as Record<string, unknown> & { id: string };
+  if (!m.version) throw new Error("version must be a string.");
+  return manifestAsRead(m);
+};
 const host = `exports.activate = () => textus.commands.register("local.count.run", () => {});`;
 
 it("passes a plugin that installs and asks for what it uses", async () => {
@@ -27,6 +34,7 @@ it("passes a plugin that installs and asks for what it uses", async () => {
       ],
       "1.3.10",
       needs,
+      read,
     ),
   ).toMatch(/^No problems found.*Textus 1\.3\.10/);
 });
@@ -51,6 +59,7 @@ it("names what install refuses or what would silently do nothing", async () => {
     ],
     "1.3.10",
     needs,
+    read,
   );
   expect(out).toContain('must start with "local."');
   expect(out).toContain(
@@ -62,6 +71,7 @@ it("names what install refuses or what would silently do nothing", async () => {
       [{ path: "host.js", text: host }],
       "1.3.10",
       needs,
+      read,
     ),
   ).toMatch(/No textus-plugin\.json/);
 });

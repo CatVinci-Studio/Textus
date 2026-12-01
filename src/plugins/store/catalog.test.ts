@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { version as APP_VERSION } from "../../../package.json";
+import { manifestAsRead } from "./manifest-as-read";
 
 const installed = new Map<string, string>();
 const dev = new Set<string>();
@@ -60,14 +61,19 @@ const entry = (id: string, version: string, engine: string) => ({
   size: 1,
   screenshots: [],
   readme: {},
-  manifest: {
-    id,
-    name: id,
-    version,
-    publisher: "catvinci",
-    engines: { textus: engine },
-  },
+  // As Rust reads it (manifest/read.rs).
+  manifest: manifestAsRead(fields({ id, version, engine })),
 });
+
+function fields(m: { id: string; version: string; engine: string }) {
+  return {
+    id: m.id,
+    name: m.id,
+    version: m.version,
+    publisher: "catvinci",
+    engines: { textus: m.engine },
+  };
+}
 
 describe("catalog versions this Textus can run", () => {
   beforeEach(async () => {
@@ -114,7 +120,8 @@ describe("the catalog without Textus AI (iOS)", () => {
   };
   const withManifest = (id: string, extra: object) => {
     const e = entry(id, "1.0.0", `>=${APP_VERSION}`);
-    return { ...e, manifest: { ...e.manifest, ...extra } };
+    const read = fields({ id, version: "1.0.0", engine: `>=${APP_VERSION}` });
+    return { ...e, manifest: manifestAsRead({ ...read, ...extra }) };
   };
 
   it("leaves out a plugin that says it needs Textus AI", async () => {

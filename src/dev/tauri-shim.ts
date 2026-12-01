@@ -4,6 +4,7 @@
  * payload)` fires tracked listeners.
  */
 import { agentShim } from "./agent-shim";
+import { manifestAsRead } from "../plugins/store/manifest-as-read";
 import { fill } from "../i18n/fill";
 import type {
   DirEntryInfo_Serialize,
@@ -1160,6 +1161,20 @@ export function installDevTauriShim(): void {
     };
     return installed;
   };
+  /** A plugin as plugins_installed lists it: its manifest read as Rust
+   *  reads it, or none with the problem; its files kept here. */
+  const listedPlugin = (plugin: Record<string, unknown>) => {
+    const listed: Record<string, unknown> = { ...plugin };
+    delete listed.files;
+    delete listed.catalog;
+    try {
+      listed.manifest = manifestAsRead(JSON.parse(String(plugin.manifest)));
+    } catch (err) {
+      listed.manifest = null;
+      listed.problem = String(err);
+    }
+    return listed;
+  };
   let preinstalled: Promise<unknown> | null = null;
   // `__devCatalogOlder`: preinstalled ids at 0.0.1, so the catalog has an
   // update for them.
@@ -1240,26 +1255,29 @@ export function installDevTauriShim(): void {
         return Promise.resolve(null);
       case "plugins_installed":
         return preinstall().then(() =>
-          ((w.__devPlugins ?? []) as typeof installed).map((plugin) => {
-            const listed: Record<string, unknown> = { ...plugin };
-            delete listed.files;
-            delete listed.catalog;
-            return listed;
-          }),
+          ((w.__devPlugins ?? []) as typeof installed).map(listedPlugin),
+        );
+      case "plugin_manifest_read":
+        return Promise.resolve().then(() =>
+          manifestAsRead(JSON.parse(String(args.text))),
         );
       case "plugin_catalog":
         if (typeof w.__devCatalogFails === "string")
           return Promise.reject(new Error(w.__devCatalogFails));
         return devCatalog().then((entries) => {
-          w.__devCatalogCache = entries;
-          return entries;
+          const read = entries.map((e) => ({
+            ...e,
+            manifest: manifestAsRead(e.manifest as { id: string }),
+          }));
+          w.__devCatalogCache = read;
+          return read;
         });
       case "plugin_catalog_cached":
         return Promise.resolve(
           (w.__devCatalogCache as CatalogEntry[] | undefined) ?? null,
         );
       case "plugin_install_catalog":
-        return installFromDevCatalog(id);
+        return installFromDevCatalog(id).then(listedPlugin);
       // The dev catalog's plugins all run on this Textus.
       case "plugin_needs_textus":
         return Promise.resolve(null);
@@ -1539,9 +1557,7 @@ export function installDevTauriShim(): void {
           files: Object.fromEntries(files.map((f) => [f.path, f.text])),
         };
         w.__devPlugins = [...installed.filter((p) => p.id !== pid), written];
-        const listed: Record<string, unknown> = { ...written };
-        delete listed.files;
-        return Promise.resolve(listed);
+        return Promise.resolve(listedPlugin(written));
       }
       case "plugin_install":
       case "plugin_load_dev":

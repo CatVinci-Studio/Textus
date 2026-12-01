@@ -201,9 +201,7 @@
           }
         ]
       }
-    }
-  ],
-  "invalidInWindow": [
+    },
     {
       "contributes": {
         "snippets": [

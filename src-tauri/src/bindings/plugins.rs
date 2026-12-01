@@ -15,6 +15,7 @@ pub(super) fn group() -> Group {
             crate::plugins::ai::plugin_ai_stream,
             crate::plugins::state::plugin_set,
             crate::plugins::install::plugins_installed,
+            crate::plugins::manifest::plugin_manifest_read,
             crate::plugins::install::plugin_install,
             crate::plugins::install::plugin_install_files,
             crate::plugins::dev::plugin_load_dev,

@@ -136,7 +136,7 @@ pub fn plugin_set(
     let manifest = super::install::plugins_installed(app.clone())?
         .into_iter()
         .find(|p| p.id == id)
-        .map(|p| p.manifest)
+        .map(|p| p.text)
         .unwrap_or_default();
     let declared = super::manifest::declared_permissions(&manifest);
     update(&app, |state| {

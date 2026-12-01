@@ -4,7 +4,6 @@ import {
   type PluginCatalogEntry,
 } from "../../platform/ipc";
 import type { SkillEntry_Serialize as SkillEntry } from "../../platform/bindings/plugins";
-import { parseManifest } from "./manifest";
 import { type PluginManifest } from "./manifest-types";
 import { compareVersions } from "./versions";
 import { currentStrings } from "../../i18n/current";
@@ -82,27 +81,25 @@ export function catalogSnapshot(): CatalogState {
   return state;
 }
 
-/** A catalog entry whose manifest can't be read is left out. */
+/** A catalog entry whose manifest can't be read is left out (Rust leaves
+ *  it out first). */
 function item(entry: PluginCatalogEntry): CatalogItem | null {
-  try {
-    return {
-      id: entry.id,
-      version: entry.version,
-      official: entry.official,
-      manifest: parseManifest(entry.manifest),
-      size: entry.size,
-      screenshots: entry.screenshots,
-      hasReadme: Object.keys(entry.readme).length > 0,
-      icon: entry.icon ?? undefined,
-      installs: entry.installs ?? undefined,
-      installs30: entry.installs30 ?? undefined,
-      updated: entry.updated ?? undefined,
-      unlisted: entry.unlisted || undefined,
-      needsTextus: entry.needsTextus ?? null,
-    };
-  } catch {
-    return null;
-  }
+  if (!entry.manifest) return null;
+  return {
+    id: entry.id,
+    version: entry.version,
+    official: entry.official,
+    manifest: entry.manifest as PluginManifest,
+    size: entry.size,
+    screenshots: entry.screenshots,
+    hasReadme: Object.keys(entry.readme).length > 0,
+    icon: entry.icon ?? undefined,
+    installs: entry.installs ?? undefined,
+    installs30: entry.installs30 ?? undefined,
+    updated: entry.updated ?? undefined,
+    unlisted: entry.unlisted || undefined,
+    needsTextus: entry.needsTextus ?? null,
+  };
 }
 
 /** The catalog's plugins that run on this system and do something there. */

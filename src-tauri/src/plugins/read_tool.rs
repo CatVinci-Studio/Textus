@@ -68,7 +68,7 @@ pub(crate) fn answer(installed: &[InstalledPlugin], arguments: &str) -> String {
         return format!(
             "Plugin `{id}` ({}). Its manifest, textus-plugin.json:\n{}\n\nIts files:\n{}",
             describe(plugin),
-            plugin.manifest.trim(),
+            plugin.text.trim(),
             files.join("\n")
         );
     }
@@ -80,7 +80,7 @@ pub(crate) fn answer(installed: &[InstalledPlugin], arguments: &str) -> String {
 
 /// "name 1.2.0 by publisher, official" - what the manifest says of it.
 fn describe(plugin: &InstalledPlugin) -> String {
-    let m: Value = serde_json::from_str(&plugin.manifest).unwrap_or_default();
+    let m: Value = serde_json::from_str(&plugin.text).unwrap_or_default();
     let field = |k: &str| m[k].as_str().unwrap_or("").to_string();
     let publisher = field("publisher");
     let whose = if publisher == "local" {

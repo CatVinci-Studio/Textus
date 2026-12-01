@@ -7,7 +7,8 @@ import {
   openNotes,
 } from "../../ai/margin/notes-by-path";
 import { parseOwnNotes, type StoredOwnNote } from "../../ai/margin/own-notes";
-import { str, type Params, type PluginScope } from "./broker-scope";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
 
 /**
  * The notes in a document's margin - the writer's own and plugins' - for a
@@ -38,11 +39,11 @@ const LONGEST = 4000;
 
 export function commentHandlers(p: PluginScope) {
   /** `path` in full, if it is a file the plugin may read. */
-  const fileOf = (path: unknown) => {
+  const fileOf = (path: string) => {
     const root = p.root();
-    const full = absoluteIn(root, str(path, "path"));
+    const full = absoluteIn(root, path);
     if (!inOpenFolder(root, full))
-      throw new Error(`${String(path)} isn't in the open folder.`);
+      throw new Error(`${path} isn't in the open folder.`);
     return { root, full };
   };
   const kept = async (full: string) =>
@@ -57,44 +58,48 @@ export function commentHandlers(p: PluginScope) {
   };
 
   return {
-    "comments.list": async ({ path }: Params) => {
+    "comments.list": withParams({ path: "string" }, async ({ path }) => {
       const { full } = fileOf(path);
       return (held(full)?.list() ?? (await kept(full))).map(told);
-    },
-    "comments.add": async ({ path, text, comment }: Params) => {
-      const { root, full } = fileOf(path);
-      const anchor = str(text, "text");
-      const words = str(comment, "comment").trim().slice(0, LONGEST);
-      if (!anchor.trim() || anchor.includes("\n"))
-        throw new Error("A comment is on words of one paragraph.");
-      if (!words) throw new Error("A comment needs words.");
-      const author = p.name();
-      const open = held(full);
-      if (open) {
-        const id = open.add({ anchor, comment: words, author });
-        if (!id) throw new Error(`"${anchor}" isn't in ${String(path)}.`);
+    }),
+    "comments.add": withParams(
+      { path: "string", text: "string", comment: "string" },
+      async ({ path, text: anchor, comment }) => {
+        const { root, full } = fileOf(path);
+        const words = comment.trim().slice(0, LONGEST);
+        if (!anchor.trim() || anchor.includes("\n"))
+          throw new Error("A comment is on words of one paragraph.");
+        if (!words) throw new Error("A comment needs words.");
+        const author = p.name();
+        const open = held(full);
+        if (open) {
+          const id = open.add({ anchor, comment: words, author });
+          if (!id) throw new Error(`"${anchor}" isn't in ${path}.`);
+          return id;
+        }
+        const bytes = await pluginsIpc.fsRead(p.id, root, full);
+        if (!new TextDecoder().decode(bytes).includes(anchor))
+          throw new Error(`"${anchor}" isn't in ${path}.`);
+        const id = newNoteId("plugin");
+        await keep(full, [
+          ...(await kept(full)),
+          { id, comment: words, anchor, before: "", author },
+        ]);
         return id;
-      }
-      const bytes = await pluginsIpc.fsRead(p.id, root, full);
-      if (!new TextDecoder().decode(bytes).includes(anchor))
-        throw new Error(`"${anchor}" isn't in ${String(path)}.`);
-      const id = newNoteId("plugin");
-      await keep(full, [
-        ...(await kept(full)),
-        { id, comment: words, anchor, before: "", author },
-      ]);
-      return id;
-    },
-    "comments.resolve": async ({ path, id }: Params) => {
-      const { full } = fileOf(path);
-      const note = str(id, "id");
-      const open = held(full);
-      if (open) return open.remove(note);
-      const notes = await kept(full);
-      const left = notes.filter((n) => n.id !== note);
-      if (left.length === notes.length) return false;
-      await keep(full, left);
-      return true;
-    },
+      },
+    ),
+    "comments.resolve": withParams(
+      { path: "string", id: "string" },
+      async ({ path, id: note }) => {
+        const { full } = fileOf(path);
+        const open = held(full);
+        if (open) return open.remove(note);
+        const notes = await kept(full);
+        const left = notes.filter((n) => n.id !== note);
+        if (left.length === notes.length) return false;
+        await keep(full, left);
+        return true;
+      },
+    ),
   };
 }

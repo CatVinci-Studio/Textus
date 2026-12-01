@@ -9,7 +9,7 @@
  */
 
 /** What a handler is given besides its params. */
-interface Incoming {
+export interface Incoming {
   /** Aborted when the caller no longer wants the answer. */
   signal: AbortSignal;
 }

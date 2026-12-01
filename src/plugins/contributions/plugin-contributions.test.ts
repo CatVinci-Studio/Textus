@@ -19,7 +19,7 @@ vi.mock("../../i18n/current", async () => {
 
 const { applyContributions, withdrawContributions } =
   await import("./plugin-contributions");
-const { parseManifest } = await import("../store/manifest");
+const { manifestAsRead } = await import("../store/manifest-as-read");
 
 const deps = {
   runPluginCommand: () =>
@@ -29,19 +29,17 @@ const deps = {
 afterEach(() => withdrawContributions("local.todo"));
 
 it("says a plugin command's failure in the user's language, under the plugin's name", async () => {
-  const manifest = parseManifest(
-    JSON.stringify({
-      id: "local.todo",
-      name: "Todo",
-      version: "0.1.0",
-      publisher: "local",
-      engines: { textus: ">=1.3.0" },
-      main: "host.js",
-      contributes: {
-        commands: [{ command: "local.todo.add", title: "Add" }],
-      },
-    }),
-  );
+  const manifest = manifestAsRead({
+    id: "local.todo",
+    name: "Todo",
+    version: "0.1.0",
+    publisher: "local",
+    engines: { textus: ">=1.3.0" },
+    main: "host.js",
+    contributes: {
+      commands: [{ command: "local.todo.add", title: "Add" }],
+    },
+  });
   applyContributions(
     {
       id: "local.todo",

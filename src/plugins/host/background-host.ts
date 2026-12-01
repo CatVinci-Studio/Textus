@@ -6,7 +6,8 @@ import { hostDocument } from "./host-document";
 import { fileHandlers } from "./broker-files";
 import { scheduleHandlers } from "./broker-schedule";
 import { type BrokerDeps, type PluginRuntimeInfo } from "./broker";
-import { str, type Params, type PluginScope } from "./broker-scope";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
 import { isDeadline } from "./rpc";
 import { readPluginFile } from "../store/files";
 import { logPluginError, logPluginMessage } from "../store/plugin-log";
@@ -94,19 +95,26 @@ function backgroundMethods(run: BackgroundRun, scope: PluginScope) {
     ),
   );
   return {
-    "host.error": ({ message }: Params) =>
+    "host.error": withParams({ message: "unknown" }, ({ message }) =>
       logPluginError(scope.id, String(message ?? "error")),
-    log: ({ level, message }: Params) =>
-      logPluginMessage(
-        scope.id,
-        level === "error" || level === "warn" ? level : "info",
-        String(message ?? ""),
-      ),
+    ),
+    log: withParams(
+      { level: "unknown", message: "unknown" },
+      ({ level, message }) =>
+        logPluginMessage(
+          scope.id,
+          level === "error" || level === "warn" ? level : "info",
+          String(message ?? ""),
+        ),
+    ),
     // Background code hears no events: it runs and ends.
     "events.subscribe": () => {},
-    "plugin.readFile": ({ path }: Params) =>
-      scope.readOwnFile(str(path, "path")),
-    "settings.get": ({ key }: Params) => run.setting(str(key, "key")),
+    "plugin.readFile": withParams({ path: "string" }, ({ path }) =>
+      scope.readOwnFile(path),
+    ),
+    "settings.get": withParams({ key: "string" }, ({ key }) =>
+      run.setting(key),
+    ),
     ...files,
     ...scheduleHandlers(scope),
     "app.state": () => run.env.appState,

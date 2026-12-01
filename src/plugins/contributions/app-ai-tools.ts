@@ -101,7 +101,12 @@ async function checkPlugin(args: Args) {
     import("../store/check-written-plugin"),
     appVersion(),
   ]);
-  return checkWrittenPlugin(args.files, version, pluginsIpc.needsTextus);
+  return checkWrittenPlugin(
+    args.files,
+    version,
+    pluginsIpc.needsTextus,
+    pluginsIpc.readManifest,
+  );
 }
 
 const TOOLS: Record<string, (args: Args) => Promise<string>> = {

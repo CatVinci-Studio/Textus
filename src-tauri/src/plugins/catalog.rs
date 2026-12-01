@@ -47,8 +47,13 @@ pub struct CatalogEntry {
     pub version: String,
     #[serde(default)]
     pub official: bool,
-    /// Its whole manifest, for Settings to show before it is installed.
+    /// Its whole manifest as the catalog has it.
+    #[serde(skip_serializing)]
     pub manifest: Value,
+    /// The manifest read (manifest/read.rs), for Settings to show before it
+    /// is installed; an entry whose manifest can't be read is left out.
+    #[serde(skip_deserializing, rename(serialize = "manifest"))]
+    pub read: Option<super::manifest::types::PluginManifest>,
     pub url: String,
     pub sha256: String,
     pub size: u64,
@@ -174,7 +179,9 @@ fn parse_all(text: &str) -> Result<(Vec<CatalogEntry>, Vec<SkillEntry>), String>
                 }
                 None => false,
             });
-            Some(fitting::fitted(p, fitting::APP))
+            let mut p = fitting::fitted(p, fitting::APP);
+            p.read = Some(super::manifest::read_value(&p.manifest).ok()?);
+            Some(p)
         })
         .collect();
     let skills = catalog

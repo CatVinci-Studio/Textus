@@ -25,7 +25,16 @@ vi.mock("../../plugins/plugin-switches", () => ({
   setPluginEnabled: vi.fn(async () => {}),
 }));
 
-vi.mock("../../platform/ipc", () => ({}));
+// Rust's reading of a manifest, as these are written: whole.
+vi.mock("../../platform/ipc", async () => {
+  const { manifestAsRead } =
+    await import("../../plugins/store/manifest-as-read");
+  return {
+    plugins: {
+      readManifest: async (text: string) => manifestAsRead(JSON.parse(text)),
+    },
+  };
+});
 
 beforeEach(() => {
   const saved = new Map<string, string>();
@@ -93,13 +102,13 @@ const reply = [
   "```",
 ].join("\n");
 
-it("says what a plugin's code will get wrong and asks the AI to fix it", () => {
+it("says what a plugin's code will get wrong and asks the AI to fix it", async () => {
   render(
     <SettingsProvider>
       <ReplyPlugins text={reply} labels={labels} />
     </SettingsProvider>,
   );
-  expect(screen.getByText("Draws on the page.")).toBeTruthy();
+  expect(await screen.findByText("Draws on the page.")).toBeTruthy();
   fireEvent.click(screen.getByText("Fix with AI"));
   expect(askAi).toHaveBeenCalledWith(
     "Toggle (local.toggle) has:\n- Draws on the page.",
@@ -107,7 +116,7 @@ it("says what a plugin's code will get wrong and asks the AI to fix it", () => {
   );
 });
 
-it("lists each permission on a line of its own, in words", () => {
+it("lists each permission on a line of its own, in words", async () => {
   const asking = reply.replace(
     '"permissions":[]',
     '"permissions":["editor.write","network:api.example.com"]',
@@ -117,7 +126,7 @@ it("lists each permission on a line of its own, in words", () => {
       <ReplyPlugins text={asking} labels={labels} />
     </SettingsProvider>,
   );
-  expect(screen.getByText("Toggle asks to:")).toBeTruthy();
+  expect(await screen.findByText("Toggle asks to:")).toBeTruthy();
   const items = [...container.querySelectorAll(".agent-plugin-permissions li")];
   expect(items.map((li) => li.textContent)).toEqual([
     "may editor.write",
@@ -125,14 +134,16 @@ it("lists each permission on a line of its own, in words", () => {
   ]);
 });
 
-it("shows the code Install would run, folded until asked", () => {
+it("shows the code Install would run, folded until asked", async () => {
   const { container } = render(
     <SettingsProvider>
       <ReplyPlugins text={reply} labels={labels} />
     </SettingsProvider>,
   );
-  expect(container.querySelector(".agent-reply-file")).toBeNull();
+  // Once its manifest is read.
+  await waitFor(() => expect(container.querySelector("details")).toBeTruthy());
   const details = container.querySelector("details")!;
+  expect(container.querySelector(".agent-reply-file")).toBeNull();
   details.open = true;
   fireEvent(details, new Event("toggle"));
   const paths = [...container.querySelectorAll(".agent-reply-file-path")];
@@ -150,7 +161,7 @@ it("remembers a plugin it installed for Create's list", async () => {
       <Creations />
     </SettingsProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Install" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Install" }));
   await waitFor(() =>
     expect(screen.getByTestId("creations").textContent).toBe(
       "plugin:local.toggle:Toggle",

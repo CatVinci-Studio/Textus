@@ -34,7 +34,8 @@ import { scheduleHandlers } from "./broker-schedule";
 import { appearanceHandlers } from "./broker-appearance";
 import { textHandlers } from "./broker-text";
 import { currentAppState } from "../background/app-state";
-import { str, type Params, type PluginScope } from "./broker-scope";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
 import {
   isDeadline,
   type CallOptions,
@@ -281,19 +282,22 @@ export class PluginHost {
   private methods() {
     const scope = this.scope();
     return {
-      "host.error": ({ message }: Params) => {
+      "host.error": withParams({ message: "unknown" }, ({ message }) => {
         logPluginError(this.id, String(message ?? "error"));
         const now = Date.now();
         this.errors = [...this.errors.filter((at) => now - at < 60_000), now];
         if (this.errors.length > MAX_ERRORS_PER_MINUTE)
           this.deps.failed(this.id, this.deps.strings().pluginTooManyErrors);
-      },
-      log: ({ level, message }: Params) => {
-        const kind = level === "error" || level === "warn" ? level : "info";
-        logPluginMessage(this.id, kind, String(message ?? ""));
-      },
-      "events.subscribe": ({ name }: Params) => {
-        const event = str(name, "name") as keyof PluginEventMap;
+      }),
+      log: withParams(
+        { level: "unknown", message: "unknown" },
+        ({ level, message }) => {
+          const kind = level === "error" || level === "warn" ? level : "info";
+          logPluginMessage(this.id, kind, String(message ?? ""));
+        },
+      ),
+      "events.subscribe": withParams({ name: "string" }, ({ name }) => {
+        const event = name as keyof PluginEventMap;
         const needs = eventNeeds(event);
         if (needs) this.need(needs);
         if (this.subscriptions.has(event)) return;
@@ -306,27 +310,32 @@ export class PluginHost {
             tell: (n, data) => this.event(n, data),
           }),
         );
-      },
-      "plugin.readFile": ({ path }: Params) =>
-        scope.readOwnFile(str(path, "path")),
-      "settings.get": ({ key }: Params) =>
-        this.deps.setting(this.id, str(key, "key")),
-      "settings.set": ({ key, value }: Params) => {
-        const k = str(key, "key");
-        const setting = this.info.manifest.contributes.settings.find(
-          (s) => s.key === k,
-        );
-        if (!setting || setting.type === "button")
-          throw new Error(`No setting ${k} in the manifest.`);
-        return this.deps.setSetting(this.id, k, value);
-      },
-      "plugins.exports": ({ id }: Params) => this.deps.exportsOf(str(id, "id")),
-      "plugins.call": ({ id, name, args }: Params) =>
-        this.deps.callExport(
-          str(id, "id"),
-          str(name, "name"),
-          Array.isArray(args) ? args : [],
-        ),
+      }),
+      "plugin.readFile": withParams({ path: "string" }, ({ path }) =>
+        scope.readOwnFile(path),
+      ),
+      "settings.get": withParams({ key: "string" }, ({ key }) =>
+        this.deps.setting(this.id, key),
+      ),
+      "settings.set": withParams(
+        { key: "string", value: "unknown" },
+        ({ key, value }) => {
+          const setting = this.info.manifest.contributes.settings.find(
+            (s) => s.key === key,
+          );
+          if (!setting || setting.type === "button")
+            throw new Error(`No setting ${key} in the manifest.`);
+          return this.deps.setSetting(this.id, key, value);
+        },
+      ),
+      "plugins.exports": withParams({ id: "string" }, ({ id }) =>
+        this.deps.exportsOf(id),
+      ),
+      "plugins.call": withParams(
+        { id: "string", name: "string", args: "unknown" },
+        ({ id, name, args }) =>
+          this.deps.callExport(id, name, Array.isArray(args) ? args : []),
+      ),
       ...uiHandlers(scope),
       ...layoutHandlers(scope),
       ...viewHandlers(scope),

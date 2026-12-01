@@ -10,7 +10,8 @@ import {
   type JobRun,
 } from "../../platform/ipc-schedule";
 import { lazyModule } from "../../lazy/lazy-module";
-import { parseManifest, type Permission } from "../store/manifest";
+import { type Permission } from "../store/manifest";
+import type { PluginManifest } from "../store/manifest-types";
 import { globalPluginValue } from "../store/plugin-settings";
 import { logPluginError } from "../store/plugin-log";
 import { fitsHere } from "../plugin-platform";
@@ -59,7 +60,8 @@ async function runOne(
   const granted = (entry?.granted ?? []) as Permission[];
   if (!state.allOn || !entry?.enabled || !plugin) return;
   if (!granted.includes("background")) return;
-  const manifest = parseManifest(plugin.manifest);
+  const manifest = plugin.manifest as PluginManifest | null;
+  if (!manifest) return;
   // Registered before an update of Textus, or on a system it doesn't fit.
   if (!fitsHere(manifest, plugin.needsTextus)) return;
   const { runBackground } = await host.load();

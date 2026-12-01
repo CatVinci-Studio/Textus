@@ -16,7 +16,8 @@ import type { CallOptions } from "./host/rpc";
 import { within } from "./deadlines";
 import { lazyModule } from "../lazy/lazy-module";
 import { type PluginOrigin } from "./store/files";
-import { parseManifest, type Permission } from "./store/manifest";
+import { type Permission } from "./store/manifest";
+import type { PluginManifest } from "./store/manifest-types";
 import {
   applyContributions,
   contributingPlugins,
@@ -65,10 +66,9 @@ function makeRecord(
   const origin: PluginOrigin = plugin.dev ? "dev" : "installed";
   const entry = state.plugins[id];
   const granted = (entry?.granted ?? []) as Permission[];
-  try {
-    const manifest = parseManifest(plugin.manifest);
-    if (manifest.id !== id)
-      throw new Error(`id "${manifest.id}" is not its folder's, "${id}".`);
+  // Read, its id held to its folder's, in Rust; none with the problem.
+  const manifest = plugin.manifest as PluginManifest | null;
+  if (manifest) {
     const compatible = fitsHere(manifest, plugin.needsTextus);
     return {
       id,
@@ -84,22 +84,21 @@ function makeRecord(
       }),
       problem: compatible ? undefined : manifest.engine,
     };
-  } catch (err) {
-    return {
-      id,
-      origin,
-      manifest: null,
-      dir,
-      granted,
-      official: !!entry?.official,
-      status: nextStatus(null, {
-        type: "read",
-        manifest: "broken",
-        enabled: false,
-      }),
-      problem: String((err as Error)?.message ?? err),
-    };
   }
+  return {
+    id,
+    origin,
+    manifest: null,
+    dir,
+    granted,
+    official: !!entry?.official,
+    status: nextStatus(null, {
+      type: "read",
+      manifest: "broken",
+      enabled: false,
+    }),
+    problem: plugin.problem ?? "",
+  };
 }
 
 let loading: Promise<void> | null = null;

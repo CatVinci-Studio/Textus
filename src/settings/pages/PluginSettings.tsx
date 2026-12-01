@@ -217,8 +217,8 @@ function PluginSettingRow({
           className="tx-input settings-text-input plugin-setting-input"
           aria-label={label}
           type={setting.type === "number" ? "number" : "text"}
-          min={setting.min}
-          max={setting.max}
+          min={setting.min ?? undefined}
+          max={setting.max ?? undefined}
           defaultValue={String(value ?? "")}
           {...VERBATIM_INPUT}
           onBlur={(e) =>

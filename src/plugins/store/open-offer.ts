@@ -15,7 +15,6 @@ import { pluginMayRun, pluginRecord, pluginsSnapshot } from "./plugin-records";
 import { setPluginEnabled } from "../plugin-switches";
 import { matchesFilename } from "./manifest";
 import { type SuggestKind } from "./manifest-types";
-import { SUGGEST_KINDS } from "./manifest-parse";
 import { pluginOffer } from "./offer-plugin";
 import { showPluginCard, type CardRequest } from "./plugin-card";
 import { explainError } from "../../utils/error-explain";
@@ -100,6 +99,7 @@ export async function offerPluginToOpen(
 const HOLDS: Record<SuggestKind, RegExp> = {
   wikilinks: new RegExp(WIKILINK_SOURCE),
 };
+const SUGGEST_KINDS = Object.keys(HOLDS) as SuggestKind[];
 
 /** A document opened with something an official plugin works with
  *  (contributes.suggestFor) and no installed plugin that does: the card

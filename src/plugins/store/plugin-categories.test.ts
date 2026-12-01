@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "../../i18n/locales/en";
 import type { Strings } from "../../i18n/strings";
-import { parseManifest } from "./manifest";
+import { manifestAsRead } from "./manifest-as-read";
 import {
   PLUGIN_CATEGORIES,
   byCategory,
@@ -9,7 +9,7 @@ import {
 } from "./plugin-categories";
 
 const manifest = (id: string, extra: object = {}) =>
-  parseManifest({
+  manifestAsRead({
     id,
     name: id,
     version: "1.0.0",
@@ -27,10 +27,6 @@ describe("a plugin's category and whether it needs Textus AI", () => {
     expect(plain.category).toBeUndefined();
     expect(plain.needsTextusAi).toBe(false);
   });
-
-  it("take a category this Textus doesn't know as none", () => {
-    expect(manifest("a.b", { category: "games" }).category).toBeUndefined();
-  });
 });
 
 describe("the store's categories", () => {
@@ -41,7 +37,8 @@ describe("the store's categories", () => {
       manifest("a.chart", { category: "diagrams" }),
       manifest("a.tags", { category: "notes" }),
       manifest("a.plot", { category: "diagrams" }),
-      manifest("a.new", { category: "games" }),
+      // One this Textus doesn't know, read as none (Rust's reading).
+      manifest("a.new"),
     ].map((m) => ({ id: m.id, manifest: m }));
     expect(
       byCategory(items, en as Strings).map((r) => [r.item.id, r.heading]),

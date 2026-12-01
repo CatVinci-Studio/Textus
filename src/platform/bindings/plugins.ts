@@ -44,6 +44,11 @@ export const commands = {
 	 */
 	plugins_installed: () => __TAURI_INVOKE<InstalledPlugin_Serialize[]>("plugins_installed"),
 	/**
+	 *  A manifest Textus AI wrote, read as an installed one would be: what the
+	 *  window shows of it before it is installed.
+	 */
+	plugin_manifest_read: (text: string) => __TAURI_INVOKE<PluginManifest_Serialize>("plugin_manifest_read", { text }),
+	/**
 	 *  Copies a plugin folder or unpacks a `.textusplugin` into `plugins/<id>/`,
 	 *  replacing an earlier version. Its switch and grants are left as they were.
 	 */
@@ -151,6 +156,58 @@ export const commands = {
 
 /* Types */
 /**
+ *  An AI agent on the user's computer that Textus AI's panel can talk to.
+ *  `{pluginDir}` in `args` and `env` is the plugin's own folder.
+ */
+export type AgentContribution = AgentContribution_Serialize | AgentContribution_Deserialize;
+
+/**
+ *  An AI agent on the user's computer that Textus AI's panel can talk to.
+ *  `{pluginDir}` in `args` and `env` is the plugin's own folder.
+ */
+export type AgentContribution_Deserialize = {
+	id: string,
+	name: string,
+	command: string,
+	args: string[],
+	env: { [key in string]: string },
+	/**  How to install it and sign in, shown when it can't start. */
+	setup?: string | null,
+	/**  The provider whose models it runs ("anthropic", "openai"). */
+	provider?: string | null,
+	/**  Its mode that asks before each change, where its names don't say. */
+	askMode?: string | null,
+	/**
+	 *  The sign-in method Textus may run for it; "" for none. Unset: one it
+	 *  runs itself.
+	 */
+	signIn?: string | null,
+};
+
+/**
+ *  An AI agent on the user's computer that Textus AI's panel can talk to.
+ *  `{pluginDir}` in `args` and `env` is the plugin's own folder.
+ */
+export type AgentContribution_Serialize = {
+	id: string,
+	name: string,
+	command: string,
+	args: string[],
+	env: { [key in string]: string },
+	/**  How to install it and sign in, shown when it can't start. */
+	setup?: string,
+	/**  The provider whose models it runs ("anthropic", "openai"). */
+	provider?: string,
+	/**  Its mode that asks before each change, where its names don't say. */
+	askMode?: string,
+	/**
+	 *  The sign-in method Textus may run for it; "" for none. Unset: one it
+	 *  runs itself.
+	 */
+	signIn?: string,
+};
+
+/**
  *  The conversation's mode, picked in the composer. It decides what
  *  propose_edit may do, which skills apply and what the prompt says.
  */
@@ -222,6 +279,22 @@ export type AgentOutput_Serialize =
 /**  It ended; the end of its stderr says why. */
 { type: "exit"; code: number | null; stderr: string };
 
+/**
+ *  A tool the plugin gives Textus AI: what the model is told and its
+ *  arguments as a JSON schema.
+ */
+export type AiToolContribution = {
+	name: string,
+	description: string,
+	parameters: { [key in string]: Value },
+};
+
+/**  A code block without the box drawn round a figure. */
+export type BlockFrame = "none";
+
+/**  A code block drawn at the interface's text size. */
+export type BlockSize = "interface";
+
 /**  One plugin in the catalog. */
 export type CatalogEntry = CatalogEntry_Serialize | CatalogEntry_Deserialize;
 
@@ -230,7 +303,7 @@ export type CatalogEntry_Deserialize = {
 	id: string,
 	version: string,
 	official?: boolean,
-	/**  Its whole manifest, for Settings to show before it is installed. */
+	/**  Its whole manifest as the catalog has it. */
 	manifest: Value,
 	url: string,
 	sha256: string,
@@ -273,8 +346,11 @@ export type CatalogEntry_Serialize = {
 	id: string,
 	version: string,
 	official: boolean,
-	/**  Its whole manifest, for Settings to show before it is installed. */
-	manifest: Value,
+	/**
+	 *  The manifest read (manifest/read.rs), for Settings to show before it
+	 *  is installed; an entry whose manifest can't be read is left out.
+	 */
+	manifest: PluginManifest_Serialize | null,
 	url: string,
 	sha256: string,
 	size: number,
@@ -316,6 +392,202 @@ export type CatalogEntry_Serialize = {
 	needsTextus: string | null,
 };
 
+/**  Code blocks of a language the plugin draws in the document. */
+export type CodeBlockContribution = CodeBlockContribution_Serialize | CodeBlockContribution_Deserialize;
+
+/**  Code blocks of a language the plugin draws in the document. */
+export type CodeBlockContribution_Deserialize = {
+	language: string,
+	/**  What the block is called where Textus names it ("Task query"). */
+	title?: string | null,
+	/**  "none": the block sits on the page without a figure's box. */
+	frame?: BlockFrame | null,
+	/**  "interface": drawn at the interface's text size. */
+	size?: BlockSize | null,
+};
+
+/**  Code blocks of a language the plugin draws in the document. */
+export type CodeBlockContribution_Serialize = {
+	language: string,
+	/**  What the block is called where Textus names it ("Task query"). */
+	title?: string,
+	/**  "none": the block sits on the page without a figure's box. */
+	frame?: BlockFrame,
+	/**  "interface": drawn at the interface's text size. */
+	size?: BlockSize,
+};
+
+/**  A code language coloured from a grammar file of the plugin's. */
+export type CodeLanguageContribution = {
+	id: string,
+	aliases: string[],
+	/**  The grammar's JSON file, inside the plugin. */
+	path: string,
+};
+
+export type CommandContribution = CommandContribution_Serialize | CommandContribution_Deserialize;
+
+export type CommandContribution_Deserialize = {
+	command: string,
+	title: string,
+	/**
+	 *  Runs one of Textus's commands with these arguments, at once and with
+	 *  no code of the plugin's: what a / item or a key must do before the
+	 *  next key comes.
+	 */
+	runs?: TextusRun | null,
+};
+
+export type CommandContribution_Serialize = {
+	command: string,
+	title: string,
+	/**
+	 *  Runs one of Textus's commands with these arguments, at once and with
+	 *  no code of the plugin's: what a / item or a key must do before the
+	 *  next key comes.
+	 */
+	runs?: TextusRun,
+};
+
+/**
+ *  Where a plugin suggests completions as you type ("math", "text", "any"
+ *  or "code"), once the words before the caret match `pattern`.
+ */
+export type CompletionContribution = CompletionContribution_Serialize | CompletionContribution_Deserialize;
+
+/**
+ *  Where a plugin suggests completions as you type ("math", "text", "any"
+ *  or "code"), once the words before the caret match `pattern`.
+ */
+export type CompletionContribution_Deserialize = {
+	id: string,
+	where: CompletionPlace,
+	/**  Anchored at the caret; its last capture group is the query. */
+	pattern: string,
+	/**  The panel group's heading; the plugin's name without it. */
+	title?: string | null,
+};
+
+/**
+ *  Where a plugin suggests completions as you type ("math", "text", "any"
+ *  or "code"), once the words before the caret match `pattern`.
+ */
+export type CompletionContribution_Serialize = {
+	id: string,
+	where: CompletionPlace,
+	/**  Anchored at the caret; its last capture group is the query. */
+	pattern: string,
+	/**  The panel group's heading; the plugin's name without it. */
+	title?: string,
+};
+
+/**
+ *  Where completions are offered: in a formula, the text, both, or a
+ *  code block.
+ */
+export type CompletionPlace = "math" | "text" | "any" | "code";
+
+export type Contributes = Contributes_Serialize | Contributes_Deserialize;
+
+export type Contributes_Deserialize = {
+	commands: CommandContribution_Deserialize[],
+	keybindings: KeybindingContribution[],
+	menus: Partial<{ [key in MenuId]: MenuContribution_Deserialize[] }>,
+	sidebarTabs: SidebarTabContribution_Deserialize[],
+	views: ViewContribution[],
+	customEditors: CustomEditorContribution[],
+	documentTypes: DocumentTypeContribution_Deserialize[],
+	folderDocuments: FolderDocumentContribution[],
+	textFiles: TextFileContribution_Deserialize[],
+	fileIconThemes: FileIconThemeContribution[],
+	settings: SettingContribution_Deserialize[],
+	/**  A page of its own in Settings, a webview. */
+	settingsPage?: SettingsPage | null,
+	aiTools: AiToolContribution[],
+	completions: CompletionContribution_Deserialize[],
+	embeds: EmbedContribution[],
+	hovers: HoverKind[],
+	links: LinkContribution[],
+	statusItems: StatusItemContribution_Deserialize[],
+	codeBlocks: CodeBlockContribution_Deserialize[],
+	codeLanguages: CodeLanguageContribution[],
+	floatingViews: FloatingViewContribution[],
+	agents: AgentContribution_Deserialize[],
+	/**  Suggested, once, for a document with these. */
+	suggestFor: SuggestKind[],
+	/**  The `/` menu lists Textus's own blocks while this plugin is on. */
+	blockMenu: boolean,
+	snippets: SnippetContribution_Deserialize[],
+	walkthroughs: WalkthroughContribution_Deserialize[],
+};
+
+export type Contributes_Serialize = {
+	commands: CommandContribution_Serialize[],
+	keybindings: KeybindingContribution[],
+	menus: Partial<{ [key in MenuId]: MenuContribution_Serialize[] }>,
+	sidebarTabs: SidebarTabContribution_Serialize[],
+	views: ViewContribution[],
+	customEditors: CustomEditorContribution[],
+	documentTypes: DocumentTypeContribution_Serialize[],
+	folderDocuments: FolderDocumentContribution[],
+	textFiles: TextFileContribution_Serialize[],
+	fileIconThemes: FileIconThemeContribution[],
+	settings: SettingContribution_Serialize[],
+	/**  A page of its own in Settings, a webview. */
+	settingsPage: SettingsPage | null,
+	aiTools: AiToolContribution[],
+	completions: CompletionContribution_Serialize[],
+	embeds: EmbedContribution[],
+	hovers: HoverKind[],
+	links: LinkContribution[],
+	statusItems: StatusItemContribution_Serialize[],
+	codeBlocks: CodeBlockContribution_Serialize[],
+	codeLanguages: CodeLanguageContribution[],
+	floatingViews: FloatingViewContribution[],
+	agents: AgentContribution_Serialize[],
+	/**  Suggested, once, for a document with these. */
+	suggestFor: SuggestKind[],
+	/**  The `/` menu lists Textus's own blocks while this plugin is on. */
+	blockMenu: boolean,
+	snippets: SnippetContribution_Serialize[],
+	walkthroughs: WalkthroughContribution_Serialize[],
+};
+
+/**  A file type the plugin opens in a tab. */
+export type CustomEditorContribution = {
+	viewType: string,
+	displayName: string,
+	/**  Glob-like file name patterns: "*.pdf", "*.kanban.md". */
+	filenamePatterns: string[],
+	/**  Front matter keys that make a Markdown document the plugin's. */
+	frontMatter: string[],
+	priority: EditorPriority,
+};
+
+/**
+ *  Files opened as documents in the editor: `keep`, what of their syntax
+ *  stays as written (editor/markdown/verbatim-rules.ts).
+ */
+export type DocumentTypeContribution = DocumentTypeContribution_Serialize | DocumentTypeContribution_Deserialize;
+
+/**
+ *  Files opened as documents in the editor: `keep`, what of their syntax
+ *  stays as written (editor/markdown/verbatim-rules.ts).
+ */
+export type DocumentTypeContribution_Deserialize = {
+	extensions: string[],
+	keep?: VerbatimRules | null,
+};
+
+/**
+ *  Files opened as documents in the editor: `keep`, what of their syntax
+ *  stays as written (editor/markdown/verbatim-rules.ts).
+ */
+export type DocumentTypeContribution_Serialize = {
+	extensions: string[],
+	keep: VerbatimRules | null,
+};
+
 /**  An earlier version the catalog keeps (textus-plugins scripts/history.mjs). */
 export type EarlierVersion = EarlierVersion_Serialize | EarlierVersion_Deserialize;
 
@@ -341,6 +613,61 @@ export type EarlierVersion_Serialize = {
 	size: number,
 };
 
+/**
+ *  "default" opens matching files in it; "option" only offers it in
+ *  the file's Open With.
+ */
+export type EditorPriority = "default" | "option";
+
+/**
+ *  `![[...]]` embeds whose content the plugin gives as Markdown; `targets`
+ *  among "note", "heading", "block".
+ */
+export type EmbedContribution = {
+	id: string,
+	targets: EmbedKind[],
+};
+
+/**  What `![[...]]` embeds point at. */
+export type EmbedKind = "note" | "heading" | "block";
+
+/**  A set of icons for the files and folders listed; `path` is its JSON. */
+export type FileIconThemeContribution = {
+	id: string,
+	label: string,
+	path: string,
+};
+
+/**
+ *  Where a floating view may be: on the desktop, in Textus's window, or
+ *  either, as the user picks.
+ */
+export type FloatingPlace = "desktop" | "window" | "either";
+
+/**
+ *  A small page of the plugin's that floats; `place`: "desktop", "window"
+ *  or "either"; its size in points.
+ */
+export type FloatingViewContribution = {
+	id: string,
+	title: string,
+	width: number,
+	height: number,
+	place: FloatingPlace,
+};
+
+/**
+ *  A folder with this extension opened as one document: the first of
+ *  `documents` found in it.
+ */
+export type FolderDocumentContribution = {
+	extension: string,
+	documents: string[],
+};
+
+/**  The hover cards a plugin gives. */
+export type HoverKind = "document" | "link" | "citation";
+
 /**  One installed plugin, as Settings › Plugins lists it. */
 export type InstalledPlugin = InstalledPlugin_Serialize | InstalledPlugin_Deserialize;
 
@@ -349,8 +676,12 @@ export type InstalledPlugin_Deserialize = {
 	id: string,
 	/**  Where its files are. */
 	dir: string,
-	/**  `textus-plugin.json` as written. */
-	manifest: string,
+	/**
+	 *  The manifest read (manifest/read.rs); None when it can't be, with
+	 *  `problem` saying why.
+	 */
+	manifest?: PluginManifest_Deserialize | null,
+	problem?: string | null,
 	/**  Loaded from a folder in developer mode, not copied in. */
 	dev: boolean,
 	/**
@@ -365,8 +696,12 @@ export type InstalledPlugin_Serialize = {
 	id: string,
 	/**  Where its files are. */
 	dir: string,
-	/**  `textus-plugin.json` as written. */
-	manifest: string,
+	/**
+	 *  The manifest read (manifest/read.rs); None when it can't be, with
+	 *  `problem` saying why.
+	 */
+	manifest: PluginManifest_Serialize | null,
+	problem: string | null,
 	/**  Loaded from a folder in developer mode, not copied in. */
 	dev: boolean,
 	/**
@@ -376,12 +711,55 @@ export type InstalledPlugin_Serialize = {
 	needsTextus: string | null,
 };
 
+export type KeybindingContribution = {
+	command: string,
+	/**  As Settings writes combos: "mod+shift+k". */
+	key: string,
+};
+
+/**  Links a plugin opens on Ctrl/Cmd+click instead of the browser. */
+export type LinkContribution = {
+	pattern: string,
+	command: string,
+};
+
 /**  One tool a server offers. */
 export type McpTool = {
 	name: string,
 	description: string,
 	inputSchema: Value,
 };
+
+export type MenuContribution = MenuContribution_Serialize | MenuContribution_Deserialize;
+
+export type MenuContribution_Deserialize = {
+	command: string,
+	/**  "editorHasSelection", "fileExtension == .pdf". */
+	when?: string | null,
+	/**
+	 *  For "view/title": an icon (one of the app's, or an SVG of the
+	 *  plugin's) in place of the title.
+	 */
+	icon?: string | null,
+};
+
+export type MenuContribution_Serialize = {
+	command: string,
+	/**  "editorHasSelection", "fileExtension == .pdf". */
+	when?: string,
+	/**
+	 *  For "view/title": an icon (one of the app's, or an SVG of the
+	 *  plugin's) in place of the title.
+	 */
+	icon?: string,
+};
+
+/**
+ *  Where a command is listed: the editor's context menu, the `/` menu, a
+ *  file's or tab's (given its path), a view's title buttons, a floating
+ *  view's right-click menu, the Plugins menu, or the tray menu.
+ */
+export type MenuId = "editor/context" | "editor/slash" | "file/context" | "tab/context" | "view/title" | "floating/context" | "app/plugins" | "app/tray";
 
 export type PluginAiStatus = {
 	/**  Textus AI is on. */
@@ -461,6 +839,108 @@ export type PluginFile = {
 	text: string,
 };
 
+export type PluginManifest = PluginManifest_Serialize | PluginManifest_Deserialize;
+
+export type PluginManifest_Deserialize = {
+	id: string,
+	name: string,
+	version: string,
+	publisher: string,
+	/**
+	 *  Who made it, as a name to show ("CatVinci Studio"); the publisher id
+	 *  where there is none.
+	 */
+	author?: string | null,
+	description: string,
+	icon?: string | null,
+	license?: string | null,
+	repository?: string | null,
+	/**  The Textus versions it works with: "^1.2.0", ">=1.2.0". */
+	engine: string,
+	/**
+	 *  Where it runs. Unset, everywhere, unless it works in the background
+	 *  (background code, or requiring runInBackground): the desktop's only.
+	 */
+	platforms: PluginPlatform[],
+	/**
+	 *  Its code, run in the plugin host; none for a plugin that only
+	 *  declares (a command running another, an agent).
+	 */
+	main?: string[] | null,
+	/**
+	 *  Code its scheduled jobs run, apart from `main` and without the editor
+	 *  or UI; it runs only with the background permission granted.
+	 */
+	background?: string | null,
+	activationEvents: string[],
+	/**  As the manifest names them: "files.read", "network:api.zotero.org". */
+	permissions: string[],
+	requires: Requirement_Deserialize[],
+	/**
+	 *  Does nothing without Textus AI (its tools only): where there is none
+	 *  (iOS), the store doesn't list it.
+	 */
+	needsTextusAi: boolean,
+	/**
+	 *  Where the store lists it; none (or one this Textus doesn't know):
+	 *  under Other.
+	 */
+	category?: string | null,
+	contributes: Contributes_Deserialize,
+	/**  `%key%` strings, by language. */
+	l10n: { [key in string]: { [key in string]: string } },
+};
+
+export type PluginManifest_Serialize = {
+	id: string,
+	name: string,
+	version: string,
+	publisher: string,
+	/**
+	 *  Who made it, as a name to show ("CatVinci Studio"); the publisher id
+	 *  where there is none.
+	 */
+	author?: string,
+	description: string,
+	icon?: string,
+	license?: string,
+	repository?: string,
+	/**  The Textus versions it works with: "^1.2.0", ">=1.2.0". */
+	engine: string,
+	/**
+	 *  Where it runs. Unset, everywhere, unless it works in the background
+	 *  (background code, or requiring runInBackground): the desktop's only.
+	 */
+	platforms: PluginPlatform[],
+	/**
+	 *  Its code, run in the plugin host; none for a plugin that only
+	 *  declares (a command running another, an agent).
+	 */
+	main?: string[],
+	/**
+	 *  Code its scheduled jobs run, apart from `main` and without the editor
+	 *  or UI; it runs only with the background permission granted.
+	 */
+	background?: string,
+	activationEvents: string[],
+	/**  As the manifest names them: "files.read", "network:api.zotero.org". */
+	permissions: string[],
+	requires: Requirement_Serialize[],
+	/**
+	 *  Does nothing without Textus AI (its tools only): where there is none
+	 *  (iOS), the store doesn't list it.
+	 */
+	needsTextusAi: boolean,
+	/**
+	 *  Where the store lists it; none (or one this Textus doesn't know):
+	 *  under Other.
+	 */
+	category?: string,
+	contributes: Contributes_Serialize,
+	/**  `%key%` strings, by language. */
+	l10n: { [key in string]: { [key in string]: string } },
+};
+
 /**  One command in the Plugins menu, as the frontend sends it. */
 export type PluginMenuItem = PluginMenuItem_Serialize | PluginMenuItem_Deserialize;
 
@@ -480,6 +960,9 @@ export type PluginMenuItem_Serialize = {
 	group: string | null,
 };
 
+/**  Where a plugin runs. */
+export type PluginPlatform = "desktop" | "ios";
+
 export type PluginsState = PluginsState_Serialize | PluginsState_Deserialize;
 
 export type PluginsState_Deserialize = {
@@ -492,6 +975,26 @@ export type PluginsState_Serialize = {
 	/**  Settings › Plugins › Plugins: off stops every plugin at once. */
 	allOn: boolean,
 	plugins: { [key in string]: PluginEntry_Serialize },
+};
+
+/**  A Textus setting a plugin needs on to do all it does. */
+export type RequiredSetting = "runInBackground";
+
+/**  A Textus setting a plugin needs on to do all it does. */
+export type Requirement = Requirement_Serialize | Requirement_Deserialize;
+
+/**  A Textus setting a plugin needs on to do all it does. */
+export type Requirement_Deserialize = {
+	setting: RequiredSetting,
+	/**  Why, in the plugin's words: "%needsBackground%". */
+	reason?: string | null,
+};
+
+/**  A Textus setting a plugin needs on to do all it does. */
+export type Requirement_Serialize = {
+	setting: RequiredSetting,
+	/**  Why, in the plugin's words: "%needsBackground%". */
+	reason?: string,
 };
 
 /**  A server's state as Settings shows it. */
@@ -515,6 +1018,108 @@ export type ServerStatus_Serialize = {
 	server: string,
 	tools: McpTool[],
 	error: string | null,
+};
+
+export type SettingContribution = SettingContribution_Serialize | SettingContribution_Deserialize;
+
+export type SettingContribution_Deserialize = {
+	key: string,
+	type: SettingType,
+	/**  None for a "button"; a "#rrggbb" for a "color", strings for a "list". */
+	default?: SettingDefault | null,
+	title: string,
+	description?: string | null,
+	/**
+	 *  A heading the setting goes under; the ones after it share it until
+	 *  another is named.
+	 */
+	group?: string | null,
+	/**
+	 *  Shown only while another setting is so: "legend", "!legend",
+	 *  "style == dark".
+	 */
+	when?: string | null,
+	/**  For "enum": the values, and what each is called. */
+	options?: SettingOption[] | null,
+	/**  For "string": several lines, in a box under its title. */
+	multiline?: boolean | null,
+	/**  For "number": the least and most it takes. */
+	min?: number | null,
+	max?: number | null,
+	/**  For "button": the command it runs. */
+	command?: string | null,
+};
+
+export type SettingContribution_Serialize = {
+	key: string,
+	type: SettingType,
+	/**  None for a "button"; a "#rrggbb" for a "color", strings for a "list". */
+	default?: SettingDefault,
+	title: string,
+	description?: string,
+	/**
+	 *  A heading the setting goes under; the ones after it share it until
+	 *  another is named.
+	 */
+	group?: string,
+	/**
+	 *  Shown only while another setting is so: "legend", "!legend",
+	 *  "style == dark".
+	 */
+	when?: string,
+	/**  For "enum": the values, and what each is called. */
+	options?: SettingOption[],
+	/**  For "string": several lines, in a box under its title. */
+	multiline?: boolean,
+	/**  For "number": the least and most it takes. */
+	min?: number | null,
+	max?: number | null,
+	/**  For "button": the command it runs. */
+	command?: string,
+};
+
+/**  A setting's default: by its type. */
+export type SettingDefault = boolean | number | null | string | string[];
+
+export type SettingOption = {
+	value: string,
+	label: string,
+};
+
+export type SettingType = "boolean" | "string" | "number" | "enum" | "color" | "list" | "button";
+
+export type SettingsPage = {
+	title: string,
+};
+
+/**
+ *  A view is drawn by Textus from the plugin's items ("list"), or is a page
+ *  of the plugin's own ("webview").
+ */
+export type SidebarTabContribution = SidebarTabContribution_Serialize | SidebarTabContribution_Deserialize;
+
+/**
+ *  A view is drawn by Textus from the plugin's items ("list"), or is a page
+ *  of the plugin's own ("webview").
+ */
+export type SidebarTabContribution_Deserialize = {
+	id: string,
+	title: string,
+	type: ViewType,
+	/**  An SVG in the plugin's folder, drawn in the current text colour. */
+	icon?: string | null,
+};
+
+/**
+ *  A view is drawn by Textus from the plugin's items ("list"), or is a page
+ *  of the plugin's own ("webview").
+ */
+export type SidebarTabContribution_Serialize = {
+	id: string,
+	title: string,
+	type: ViewType,
+	/**  An SVG in the plugin's folder, drawn in the current text colour. */
+	icon?: string,
 };
 
 /**  One skill in the catalog, listed beside the plugins in the market. */
@@ -578,6 +1183,88 @@ export type SkillLabel = {
 	hint: string,
 };
 
+/**  Markdown the `/` menu puts in at the caret (`$0` where it lands). */
+export type SnippetContribution = SnippetContribution_Serialize | SnippetContribution_Deserialize;
+
+/**  Markdown the `/` menu puts in at the caret (`$0` where it lands). */
+export type SnippetContribution_Deserialize = {
+	label: string,
+	body: string,
+	keywords?: string | null,
+};
+
+/**  Markdown the `/` menu puts in at the caret (`$0` where it lands). */
+export type SnippetContribution_Serialize = {
+	label: string,
+	body: string,
+	keywords?: string,
+};
+
+/**
+ *  A status in the window bar shown from the manifest, before the plugin's
+ *  code starts.
+ */
+export type StatusItemContribution = StatusItemContribution_Serialize | StatusItemContribution_Deserialize;
+
+/**
+ *  A status in the window bar shown from the manifest, before the plugin's
+ *  code starts.
+ */
+export type StatusItemContribution_Deserialize = {
+	id: string,
+	text: string,
+	tooltip?: string | null,
+	/**  One of its contributes.commands, run on click. */
+	command?: string | null,
+};
+
+/**
+ *  A status in the window bar shown from the manifest, before the plugin's
+ *  code starts.
+ */
+export type StatusItemContribution_Serialize = {
+	id: string,
+	text: string,
+	tooltip?: string,
+	/**  One of its contributes.commands, run on click. */
+	command?: string,
+};
+
+/**
+ *  What a document can hold that a plugin works with, so Textus suggests
+ *  it for a document that does.
+ */
+export type SuggestKind = "wikilinks";
+
+/**
+ *  A file type opened as plain text in the source editor, coloured as
+ *  `language` (a fence's name).
+ */
+export type TextFileContribution = TextFileContribution_Serialize | TextFileContribution_Deserialize;
+
+/**
+ *  A file type opened as plain text in the source editor, coloured as
+ *  `language` (a fence's name).
+ */
+export type TextFileContribution_Deserialize = {
+	extensions: string[],
+	language?: string | null,
+};
+
+/**
+ *  A file type opened as plain text in the source editor, coloured as
+ *  `language` (a fence's name).
+ */
+export type TextFileContribution_Serialize = {
+	extensions: string[],
+	language: string | null,
+};
+
+export type TextusRun = {
+	command: string,
+	args: Value[],
+};
+
 /**  One plugin command in the menu, as the window sends it. */
 export type TrayPluginItem = {
 	command: string,
@@ -594,4 +1281,49 @@ export type Tried = {
 };
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
+
+export type VerbatimRules = {
+	blockStarts: string[],
+	braces: boolean,
+	jsx: boolean,
+};
+
+/**  A view the plugin opens in a tab of its own. */
+export type ViewContribution = {
+	id: string,
+	title: string,
+	type: ViewType,
+};
+
+/**  A view drawn by Textus from the plugin's items, or a page of its own. */
+export type ViewType = "list" | "webview";
+
+/**  Steps for after it is installed, on its page in Settings. */
+export type WalkthroughContribution = WalkthroughContribution_Serialize | WalkthroughContribution_Deserialize;
+
+/**  Steps for after it is installed, on its page in Settings. */
+export type WalkthroughContribution_Deserialize = {
+	title: string,
+	steps: WalkthroughStep_Deserialize[],
+};
+
+/**  Steps for after it is installed, on its page in Settings. */
+export type WalkthroughContribution_Serialize = {
+	title: string,
+	steps: WalkthroughStep_Serialize[],
+};
+
+export type WalkthroughStep = WalkthroughStep_Serialize | WalkthroughStep_Deserialize;
+
+export type WalkthroughStep_Deserialize = {
+	title: string,
+	description: string,
+	command?: string | null,
+};
+
+export type WalkthroughStep_Serialize = {
+	title: string,
+	description: string,
+	command?: string,
+};
 

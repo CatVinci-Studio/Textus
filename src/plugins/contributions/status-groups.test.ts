@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { groupStatusItems } from "./status-groups";
 import { withDeclared, type StatusItem } from "./status-items";
-import { parseManifest } from "../store/manifest";
+import { manifestAsRead } from "../store/manifest-as-read";
 
 const item = (plugin: string, id: string): StatusItem => ({
   key: `${plugin}/${id}`,
@@ -46,7 +46,7 @@ describe("withDeclared", () => {
     status: status as never,
     granted: [],
     official: false,
-    manifest: parseManifest({
+    manifest: manifestAsRead({
       id: "a.one",
       name: "One",
       version: "1.0.0",

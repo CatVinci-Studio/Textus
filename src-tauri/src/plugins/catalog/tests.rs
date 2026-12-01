@@ -23,7 +23,7 @@ fn a_readme_is_in_the_language_asked_for_its_base_or_english() {
 fn a_plugin_s_readme_and_icon_come_only_from_the_catalog_s_address() {
     let ok = format!("{PACKAGE_PREFIX}catalog/readme-a.b.en.md");
     let text = format!(
-        r#"{{"schema": 1, "plugins": [{{"id": "a.b", "version": "0.1.1", "manifest": {{}}, "url": "{PACKAGE_PREFIX}a.b-v0.1.1/a.b-0.1.1.zip", "sha256": "ab", "size": 1, "readme": {{"en": "{ok}", "zh": "https://example.com/x.md"}}, "icon": "https://example.com/i.svg", "installs": 12, "installs30": 3}}]}}"#
+        r#"{{"schema": 1, "plugins": [{{"id": "a.b", "version": "0.1.1", "manifest": {{"id": "a.b", "name": "X", "version": "0.1.1", "publisher": "x", "engines": {{"textus": "*"}}}}, "url": "{PACKAGE_PREFIX}a.b-v0.1.1/a.b-0.1.1.zip", "sha256": "ab", "size": 1, "readme": {{"en": "{ok}", "zh": "https://example.com/x.md"}}, "icon": "https://example.com/i.svg", "installs": 12, "installs30": 3}}]}}"#
     );
     let (plugins, _) = parse_all(&text).unwrap();
     assert_eq!(plugins[0].readme.keys().collect::<Vec<_>>(), ["en"]);
@@ -106,7 +106,7 @@ fn entry(bytes: &[u8]) -> CatalogEntry {
 #[test]
 fn a_screenshot_from_anywhere_else_is_left_out() {
     let text = format!(
-        r#"{{"schema": 1, "plugins": [{{"id": "catvinci.tasks", "version": "1.0.0", "manifest": null, "url": "{PACKAGE_PREFIX}t/t.zip", "sha256": "ab", "size": 1, "screenshots": ["{PACKAGE_PREFIX}catalog/shot-catvinci.tasks-1.png", "https://example.com/x.png"]}}]}}"#
+        r#"{{"schema": 1, "plugins": [{{"id": "catvinci.tasks", "version": "1.0.0", "manifest": {{"id": "catvinci.tasks", "name": "X", "version": "1.0.0", "publisher": "x", "engines": {{"textus": "*"}}}}, "url": "{PACKAGE_PREFIX}t/t.zip", "sha256": "ab", "size": 1, "screenshots": ["{PACKAGE_PREFIX}catalog/shot-catvinci.tasks-1.png", "https://example.com/x.png"]}}]}}"#
     );
     let (plugins, _) = parse_all(&text).unwrap();
     assert_eq!(
@@ -150,16 +150,22 @@ fn the_published_catalog_and_its_packages_check_out() {
     });
 }
 
+/// A manifest that reads, for `id`'s catalog entry.
+fn manifest(id: &str) -> Value {
+    serde_json::json!({ "id": id, "name": "X", "version": "1.0.0", "publisher": "x",
+        "engines": { "textus": "*" } })
+}
+
 #[test]
 fn the_catalog_keeps_only_packages_from_its_own_releases() {
     let text = serde_json::json!({
         "schema": 1,
         "plugins": [
-            {"id": "catvinci.tasks", "version": "1.0.0", "official": true, "manifest": {},
+            {"id": "catvinci.tasks", "version": "1.0.0", "official": true, "manifest": manifest("catvinci.tasks"),
              "url": format!("{PACKAGE_PREFIX}catvinci.tasks-v1.0.0/a.zip"), "sha256": "00", "size": 1},
-            {"id": "someone.else", "version": "1.0.0", "manifest": {},
+            {"id": "someone.else", "version": "1.0.0", "manifest": manifest("someone.else"),
              "url": "https://example.com/else.zip", "sha256": "00", "size": 1},
-            {"id": "../escape", "version": "1.0.0", "manifest": {},
+            {"id": "../escape", "version": "1.0.0", "manifest": manifest("catvinci.x"),
              "url": format!("{PACKAGE_PREFIX}x/x.zip"), "sha256": "00", "size": 1}
         ]
     })
@@ -172,6 +178,9 @@ fn the_catalog_keeps_only_packages_from_its_own_releases() {
         entries[0].url,
         format!("{MIRROR_PREFIX}catvinci.tasks-v1.0.0/a.zip")
     );
+    // One whose manifest can't be read is left out, as it can't be shown.
+    let unreadable = text.replace(r#""name":"X""#, r#""name":"""#);
+    assert!(parse(&unreadable).unwrap().is_empty());
     assert!(parse(r#"{"schema": 2, "plugins": []}"#)
         .unwrap_err()
         .contains("newer Textus"));

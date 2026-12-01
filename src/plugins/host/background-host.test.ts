@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { parseManifest, type Permission } from "../store/manifest";
+import type { Permission } from "../store/manifest";
+import { manifestAsRead } from "../store/manifest-as-read";
 import type { BackgroundRun } from "./background-host";
 import { HOST_RUNTIME } from "./host-runtime";
 
@@ -26,7 +27,7 @@ function run(
 ): BackgroundRun {
   return {
     info: {
-      manifest: parseManifest({
+      manifest: manifestAsRead({
         id: "catvinci.remind",
         name: "Remind",
         version: "0.1.0",

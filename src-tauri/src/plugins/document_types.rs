@@ -56,7 +56,7 @@ pub(crate) fn refresh(app: &tauri::AppHandle) {
         .unwrap_or_default()
         .into_iter()
         .filter(|p| state.runs(&p.id))
-        .flat_map(|p| extensions_in(&p.manifest))
+        .flat_map(|p| extensions_in(&p.text))
         .collect();
     found.sort();
     found.dedup();

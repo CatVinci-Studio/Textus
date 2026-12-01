@@ -41,15 +41,6 @@ export interface PluginScope {
 /** A handler's parameters, as the runtime sends them: unchecked. */
 export type Params = Record<string, unknown>;
 
-export function str(value: unknown, what: string): string {
-  if (typeof value !== "string") throw new Error(`${what} must be text.`);
-  return value;
-}
-
-export function optionalStr(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined;
-}
-
 export function whereOf(value: unknown): Where {
   return value === "beside" || value === "current" ? value : "tab";
 }

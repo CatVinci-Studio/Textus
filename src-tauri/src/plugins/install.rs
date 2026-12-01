@@ -3,6 +3,7 @@
 //! (`manifest::check`) before a plugin is put in place or loaded; listing
 //! reads only its id and version, so Settings can still show what is wrong.
 
+use super::manifest::types::PluginManifest;
 use super::{approval, state};
 use super::{data_dir, plugins_root, require_id, MANIFEST};
 use serde::{Deserialize, Serialize};
@@ -21,7 +22,12 @@ pub struct InstalledPlugin {
     /// Where its files are.
     pub dir: String,
     /// `textus-plugin.json` as written.
-    pub manifest: String,
+    #[serde(skip)]
+    pub text: String,
+    /// The manifest read (manifest/read.rs); None when it can't be, with
+    /// `problem` saying why.
+    pub manifest: Option<PluginManifest>,
+    pub problem: Option<String>,
     /// Loaded from a folder in developer mode, not copied in.
     pub dev: bool,
     /// The Textus its `engines.textus` asks for, when not this one; None
@@ -55,15 +61,29 @@ pub(super) fn read_checked_manifest(dir: &Path) -> Result<(ManifestId, String), 
 }
 
 /// The programs a manifest's agents run: `contributes.agents`, as written.
-pub(crate) fn installed(id: String, dir: &Path, manifest: String, dev: bool) -> InstalledPlugin {
+pub(crate) fn installed(id: String, dir: &Path, text: String, dev: bool) -> InstalledPlugin {
     use super::catalog::fitting;
-    let needs_textus = serde_json::from_str::<serde_json::Value>(&manifest)
+    let read = super::manifest::read(&text).and_then(|m| {
+        if m.id == id {
+            Ok(m)
+        } else {
+            Err(format!("id \"{}\" is not its folder's, \"{id}\".", m.id))
+        }
+    });
+    let needs_textus = read
+        .as_ref()
         .ok()
-        .and_then(|m| fitting::needs_textus(fitting::engine_of(&m), fitting::APP));
+        .and_then(|m| fitting::needs_textus(&m.engine, fitting::APP));
+    let (manifest, problem) = match read {
+        Ok(m) => (Some(m), None),
+        Err(e) => (None, Some(e)),
+    };
     InstalledPlugin {
         id,
         dir: dir.to_string_lossy().to_string(),
+        text,
         manifest,
+        problem,
         dev,
         needs_textus,
     }

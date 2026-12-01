@@ -194,9 +194,12 @@ export function guarded<H extends Record<string, unknown>>(
         return [name, run];
       return [
         name,
-        (params: never) => {
+        (params: never, incoming: never) => {
           permissions.forEach(need);
-          return (run as (params: never) => unknown)(params);
+          return (run as (params: never, incoming: never) => unknown)(
+            params,
+            incoming,
+          );
         },
       ];
     }),
