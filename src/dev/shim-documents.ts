@@ -11,6 +11,11 @@ type Invoke = (cmd: string, args: unknown) => unknown;
 /** The version of a file no time is told for (a canned read). */
 const UNTIMED = "shim:untimed";
 
+/** The text each untimed file had as last read or written: a save over
+ *  one rewritten since (a test's other app) is a conflict, as a version
+ *  would tell. */
+const untimedText = new Map<string, unknown>();
+
 const versionOf = async (invoke: Invoke, path: string) => {
   const ms = (await invoke("file_mtime_ms", { path })) as number | null;
   return ms === null || ms === undefined ? null : `shim:${ms}`;
@@ -36,22 +41,28 @@ export function documentCommand(
         const text = await invoke("read_text_file", { path });
         if (text === null || text === undefined)
           throw new Error("No such file or directory (os error 2)");
-        return { text, version: (await versionOf(invoke, path)) ?? UNTIMED };
+        const version = (await versionOf(invoke, path)) ?? UNTIMED;
+        if (version === UNTIMED) untimedText.set(path, text);
+        return { text, version };
       })();
     case "write_document":
       return (async () => {
         const expected = (args?.expected ?? null) as string | null;
-        if (expected !== null && expected !== UNTIMED) {
+        if (expected === UNTIMED && untimedText.has(path)) {
+          const now = await Promise.resolve()
+            .then(() => invoke("read_text_file", { path }))
+            .catch(() => null);
+          if (now !== untimedText.get(path))
+            return { kind: "changed", version: UNTIMED };
+        } else if (expected !== null && expected !== UNTIMED) {
           const now = await versionOf(invoke, path);
           if (now === null) return { kind: "gone" };
           if (now !== expected) return { kind: "changed", version: now };
         }
         await invoke("write_text_file", { path, contents: args?.text });
-        return {
-          kind: "saved",
-          path,
-          version: (await versionOf(invoke, path)) ?? UNTIMED,
-        };
+        const version = (await versionOf(invoke, path)) ?? UNTIMED;
+        if (version === UNTIMED) untimedText.set(path, args?.text);
+        return { kind: "saved", path, version };
       })();
   }
   return undefined;

@@ -990,7 +990,6 @@ test("New makes things in the folder last clicked, folders on the way too; Colla
     files: [],
     trees: [],
     all: false,
-    origin: null,
   });
   await expect(row("deep")).toHaveCount(0);
   await make("New File", "top");

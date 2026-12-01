@@ -3,7 +3,7 @@
 //! from another app (`forget_all`): resolving a note's links and embeds
 //! looks each up in this list rather than on disk.
 
-use super::{index_vault_within, VaultIndex, MAX_INDEXED_FILES, MAX_VISITED_ENTRIES};
+use super::{index_vault_within, VaultIndex, VAULT_LIMITS};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -54,10 +54,21 @@ pub(super) fn touch_cached(cache: &mut Vec<CachedIndex>, root: &Path, fresh: Opt
 }
 
 /// An entry came or went at `path`: the index of each vault holding it is
-/// built again when next asked.
+/// built again when next asked, unless the walk never goes there.
 pub(crate) fn forget_under(path: &Path) {
     if let Ok(mut cache) = INDEXES.lock() {
-        cache.retain(|c| !path.starts_with(&c.root));
+        cache.retain(|c| {
+            path.strip_prefix(&c.root)
+                .map_or(true, crate::walk::outside_every_walk)
+        });
+    }
+}
+
+/// The index of each vault not inside one of `reported` (folders whose
+/// changes the system reports whole) built again when next asked.
+pub(crate) fn forget_outside(reported: &[PathBuf]) {
+    if let Ok(mut cache) = INDEXES.lock() {
+        cache.retain(|c| reported.iter().any(|r| c.root.starts_with(r)));
     }
 }
 
@@ -88,7 +99,7 @@ pub(crate) fn cached_index(root: &Path) -> Arc<VaultIndex> {
     if let Some(files) = hit() {
         return files;
     }
-    let (found, cut) = index_vault_within(root, MAX_INDEXED_FILES, MAX_VISITED_ENTRIES);
+    let (found, cut) = index_vault_within(root, VAULT_LIMITS.files, VAULT_LIMITS.entries);
     let files = Arc::new(VaultIndex::from(found));
     if let Ok(mut cache) = INDEXES.lock() {
         let entry = CachedIndex {

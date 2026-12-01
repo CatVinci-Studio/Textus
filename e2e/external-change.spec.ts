@@ -36,7 +36,6 @@ test("an open document changed on disk takes the new text in place", async ({
     ],
     trees: [],
     all: false,
-    origin: null,
   });
   await expect(editor.locator("h1")).toContainText("Flood");
   await expect(editor).toHaveAttribute("data-mark", "kept");
@@ -435,7 +434,6 @@ test("a file made or removed on disk by another app shows in the tree", async ({
     files: [],
     trees: [],
     all: false,
-    origin: null,
   });
   await expect(row("b.md")).toBeVisible();
   await expect(row("m.md")).toBeVisible();

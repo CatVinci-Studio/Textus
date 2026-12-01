@@ -1,6 +1,9 @@
 //! The folder the sidebar is opened on, and the index behind its file-name search.
 
 mod folder_search;
+pub(crate) use folder_search::{
+    forget_outside as forget_searches_outside, forget_under as forget_searches_under,
+};
 
 use crate::ai::project::is_too_broad;
 use crate::walk::{walk, Limits, LIMITS};

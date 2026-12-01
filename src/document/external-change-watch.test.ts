@@ -44,7 +44,9 @@ const tab: DocTab = {
   reloadKey: 0,
 };
 
-const changed = (version: string, origin: string | null = null) =>
+/** A write of the tab's file told, by this window (`mine`: a link
+ *  rewrite, an agent's write, as the backend once marked them) or another. */
+const changed = (version: string, mine = false) =>
   act(async () => {
     for (const l of hub.listeners)
       l({
@@ -52,7 +54,7 @@ const changed = (version: string, origin: string | null = null) =>
         files: [{ path: tab.path!, state: { kind: "present", version } }],
         trees: [],
         all: false,
-        origin,
+        ...(mine ? { origin: "main" } : {}),
       });
     await new Promise((r) => setTimeout(r, 0));
   });
@@ -101,8 +103,6 @@ it("takes another app's text into a clean tab, and nothing for its own version",
   const { result, flushes } = setup();
   // Its own save, told back: no news, no editor flushed.
   await changed("v1");
-  // This window's save, told before its tab took the version.
-  await changed("v9", "main");
   expect(flushes).not.toHaveBeenCalled();
   expect(fs.readDocument).not.toHaveBeenCalled();
   await changed("v2");
@@ -111,6 +111,35 @@ it("takes another app's text into a clean tab, and nothing for its own version",
     savedContent: "# Longer\n",
     disk: { version: "v2" },
   });
+});
+
+it("takes this window's own write that is no save of the tab (a link rewritten after a move)", async () => {
+  vi.mocked(fs.readDocument).mockResolvedValue({
+    text: "# Long, [moved](b/a.md)\n",
+    version: "v3",
+  });
+  const { result } = setup();
+  await changed("v3", true);
+  expect(result.current.tabs[0]).toMatchObject({
+    savedContent: "# Long, [moved](b/a.md)\n",
+    disk: { version: "v3" },
+  });
+});
+
+it("hears a save's echo before the tab took its version as no news: the tab is dirty until then", async () => {
+  const { result } = setup();
+  act(() => result.current.updateTab(tab.id, { content: "# Saving\n" }));
+  await changed("v9");
+  expect(fs.readDocument).not.toHaveBeenCalled();
+  act(() =>
+    result.current.updateTab(tab.id, {
+      savedContent: "# Saving\n",
+      disk: { version: "v9", crlf: false, bom: false },
+    }),
+  );
+  await changed("v9");
+  expect(fs.readDocument).not.toHaveBeenCalled();
+  expect(result.current.tabs[0].content).toBe("# Saving\n");
 });
 
 it("leaves a dirty tab to the save-time question", async () => {

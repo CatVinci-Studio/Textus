@@ -77,7 +77,7 @@ async fn create(
         take_back(&dir, made.as_deref()).await;
         return Err(crate::errors::exists_or(e));
     }
-    crate::disk::hub::announce(&[made.as_deref().unwrap_or(&path)], None);
+    crate::disk::hub::announce(&[made.as_deref().unwrap_or(&path)]);
     let text = |p: &Path| p.to_string_lossy().to_string();
     Ok(Created {
         made: text(made.as_deref().unwrap_or(&path)),

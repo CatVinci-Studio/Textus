@@ -34,6 +34,15 @@ pub fn memory_state() -> MemoryState {
     now()
 }
 
+/// What Rust keeps only to be quick, each let go as the system grows short
+/// of memory: one list, so a new cache adds itself here.
+const ON_PRESSURE: &[fn()] = &[
+    crate::ai::project::let_go_indexes,
+    crate::commands::vault::forget_all_indexes,
+    crate::walk::forget_all_rules,
+    crate::conventions::forget,
+];
+
 /// Looks at the pressure every `EVERY` and tells the windows when it moves.
 pub fn watch(app: tauri::AppHandle) {
     std::thread::spawn(move || {
@@ -47,7 +56,9 @@ pub fn watch(app: tauri::AppHandle) {
                 LAST.store(state.pressure, Ordering::Relaxed);
                 // What Rust keeps only to be quick goes too.
                 if state.pressure > was {
-                    crate::ai::project::let_go_indexes();
+                    for let_go in ON_PRESSURE {
+                        let_go();
+                    }
                 }
                 crate::settings::emit_to_all(&app, EVENT, state);
             }

@@ -177,9 +177,6 @@ tauri-plugin-deep-link = "2"
 # another app as real files (commands/fs/drag_out.rs): the system's own drag
 # on each desktop, which Tauri and wry don't offer.
 drag = "2.1"
-# A picture an accepted AI picture replaced goes to the system's Trash or
-# Recycle Bin when the user says so (commands/images.rs) - never deleted.
-trash = "5"
 # What the windows follow on disk, as other apps change it
 # (disk/hub/watcher.rs).
 notify = "9"
@@ -342,3 +339,8 @@ aicompat = { path = "crates/aicompat", features = ["specta"] }
 # the branch isn't based on: rebase the commit onto that tag.
 [patch.crates-io]
 wry = { git = "https://github.com/CatVinci-Studio/wry", rev = "3cea3291564b034dbbfeb6a2e9a7e996449cb0cd" }
+
+# The Recycle Bin (commands/trash_place.rs): macOS and Linux have the app's
+# own Trash, Windows still the crate's until IFileOperation.
+[target.'cfg(not(any(target_os = "macos", target_os = "linux", target_os = "ios", target_os = "android")))'.dependencies]
+trash = "5"

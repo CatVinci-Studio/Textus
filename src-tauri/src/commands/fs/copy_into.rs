@@ -45,7 +45,7 @@ pub async fn tree_copy_entry(
     .await
     .map_err(|e| e.to_string())??;
     let copy = Path::new(&into).join(name);
-    crate::disk::hub::announce(&[&copy], None);
+    crate::disk::hub::announce(&[&copy]);
     Ok(copy.to_string_lossy().to_string())
 }
 

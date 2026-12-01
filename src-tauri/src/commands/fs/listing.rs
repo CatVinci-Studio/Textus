@@ -11,7 +11,6 @@ use tauri::ipc::Channel;
 use super::require_non_empty;
 use crate::disk::volumes::{why_unreadable, Unreadable};
 use crate::slow_reads::SlowReads;
-use std::sync::Mutex;
 
 /// Shape shared with `src/platform/bindings/files.ts` (generated) and the
 /// tree's store (`src/files/tree-listings.ts`).
@@ -109,7 +108,7 @@ pub async fn list_dirs(
 /// answering: a share gone away (sleep, a VPN dropped) can hold a read for
 /// a minute or more. The one clock left in reading a folder, a watchdog:
 /// the read goes on, and when it comes back the tree is told to read the
-/// folder again (`answered_late`) - no retrying on a timer.
+/// folder again - no retrying on a timer.
 const LIST_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// The error of a listing given up on after `LIST_TIMEOUT`.
@@ -123,41 +122,42 @@ type Listed = Result<Vec<DirEntryInfo>, (String, Option<Unreadable>)>;
 /// one hangs, the tree waits on it rather than starting another.
 static LISTINGS: LazyLock<SlowReads<(String, bool), Listed>> = LazyLock::new(SlowReads::default);
 
-/// Listings a caller gave up waiting for, by folder.
-static GAVE_UP: Mutex<Vec<(String, bool)>> = Mutex::new(Vec::new());
-
-/// A listing given up on came back: the drive answers again, and every
-/// window reads the folder again (the disk hub's own message).
-fn answered_late(key: &(String, bool)) {
-    let mut gave_up = crate::locks::locked(&GAVE_UP);
-    let Some(at) = gave_up.iter().position(|k| k == key) else {
-        return;
-    };
-    gave_up.swap_remove(at);
-    drop(gave_up);
-    crate::disk::hub::announce_dirs(&[&key.0]);
+async fn list_soon(path: String, times: bool) -> Listed {
+    let dir = path.clone();
+    let read = LISTINGS.read((path.clone(), times), move || {
+        let dir = Path::new(&dir);
+        let listed = list_dir_now(dir, times).map_err(|e| (e, why_unreadable(dir)));
+        if listed.is_ok() {
+            crate::disk::volumes::read_from(dir);
+        }
+        Ok(listed)
+    });
+    // Answered late: the drive answers again, and every window reads the
+    // folder again.
+    let late = move || crate::disk::hub::announce_dirs(&[&path]);
+    match within(LIST_TIMEOUT, read, late).await {
+        Some(Ok(listed)) => listed,
+        Some(Err(e)) => Err((e, None)),
+        None => Err((TIMED_OUT.to_string(), Some(Unreadable::NotResponding))),
+    }
 }
 
-async fn list_soon(path: String, times: bool) -> Listed {
-    let key = (path.clone(), times);
-    let read = {
-        let key = key.clone();
-        LISTINGS.read(key.clone(), move || {
-            let dir = Path::new(&path);
-            let listed = list_dir_now(dir, times).map_err(|e| (e, why_unreadable(dir)));
-            if listed.is_ok() {
-                crate::disk::volumes::read_from(dir);
-            }
-            answered_late(&key);
-            Ok(listed)
-        })
-    };
-    match tokio::time::timeout(LIST_TIMEOUT, read).await {
-        Ok(Ok(listed)) => listed,
-        Ok(Err(e)) => Err((e, None)),
+/// `read`'s answer if it comes within `limit`; else None, and `late` runs
+/// once it does come - the same read, so no answer falls between.
+async fn within<T: Send + 'static>(
+    limit: Duration,
+    read: impl std::future::Future<Output = T> + Send + 'static,
+    late: impl FnOnce() + Send + 'static,
+) -> Option<T> {
+    let mut read = Box::pin(read);
+    match tokio::time::timeout(limit, &mut read).await {
+        Ok(answer) => Some(answer),
         Err(_) => {
-            crate::locks::locked(&GAVE_UP).push(key);
-            Err((TIMED_OUT.to_string(), Some(Unreadable::NotResponding)))
+            tauri::async_runtime::spawn(async move {
+                read.await;
+                late();
+            });
+            None
         }
     }
 }

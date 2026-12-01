@@ -54,7 +54,7 @@ async function follow(
   // From "/" the project's root, else the path as written; a path that
   // finds nothing goes by name (`[t](Note)`, a note in another folder).
   const fromRoot = /^\/(?!\/)/.test(href.trim());
-  if (fromRoot || (await fs.fileMtimeMs(target.path)) === null)
+  if (fromRoot || (await fs.diskState(target.path)).kind === "gone")
     return followNoteLink(view, href, docPath, windowFolder());
   // A Markdown file opens in a tab; another kind in a tab too when Textus
   // shows it (a Word file, a plugin's PDF), else the app asks to open it

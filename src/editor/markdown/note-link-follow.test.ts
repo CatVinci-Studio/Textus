@@ -7,7 +7,7 @@ const fs = vi.hoisted(() => ({
   resolveNoteLink: vi.fn(),
   createDocument: vi.fn(),
   createFolder: vi.fn(),
-  fileMtimeMs: vi.fn(),
+  diskState: vi.fn(),
 }));
 vi.mock("../../platform/ipc", () => ({ fs, links: {} }));
 vi.mock("../../platform/window-folder", () => ({ windowFolder: () => "/v" }));
@@ -24,7 +24,7 @@ beforeEach(() => {
   stopOpening = setDocumentOpener((path, request) => {
     opened.push({ path, ...request });
   });
-  fs.fileMtimeMs.mockResolvedValue(1);
+  fs.diskState.mockResolvedValue({ kind: "present", version: "v" });
   fs.createDocument.mockResolvedValue({ path: "ok", made: "ok" });
   fs.createFolder.mockResolvedValue({ path: "ok", made: "ok" });
 });
@@ -91,7 +91,7 @@ describe("following a link to a note", () => {
       path: "/v/Inbox/Idea.md",
       exists: false,
     });
-    fs.fileMtimeMs.mockResolvedValue(null);
+    fs.diskState.mockResolvedValue({ kind: "gone" });
     await followNoteLink(view, "[[Idea]]", "/v/a.md", "/v");
     expect(fs.createFolder).toHaveBeenCalledWith("/v", "Inbox");
     expect(fs.createDocument).toHaveBeenCalledWith("/v/Inbox", "Idea.md");

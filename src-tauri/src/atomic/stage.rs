@@ -76,9 +76,8 @@ fn existing_target(target: &Path) -> std::io::Result<(PathBuf, Option<std::fs::P
 pub(crate) struct Staged {
     tmp: PathBuf,
     target: PathBuf,
-    /// The path as the caller gave it, and the window it wrote for.
+    /// The path as the caller gave it.
     given: PathBuf,
-    by: Option<String>,
     existed: bool,
     committed: bool,
 }
@@ -95,7 +94,7 @@ impl Staged {
         keep_meta::replace(&self.tmp, &self.target, self.existed)?;
         self.committed = true;
         sync_parent_dir(&self.target);
-        crate::disk::hub::announce_written(&self.given, self.by.as_deref(), !self.existed);
+        crate::disk::hub::announce_written(&self.given, !self.existed);
         Ok(())
     }
 }
@@ -108,13 +107,11 @@ impl Drop for Staged {
     }
 }
 
-/// `by`: the label of the window whose save it is, when one asked for it.
 /// `fill` writes the new contents into the temp file.
 pub(crate) fn stage(
     target: &Path,
     fill: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
     secret: bool,
-    by: Option<&str>,
 ) -> std::io::Result<Staged> {
     // Secrets always get a fresh owner-only file; anything else keeps what
     // the file it replaces had.
@@ -141,7 +138,6 @@ pub(crate) fn stage(
         tmp,
         target: target.to_path_buf(),
         given,
-        by: by.map(str::to_string),
         existed: permissions.is_some(),
         committed: false,
     };
@@ -158,7 +154,6 @@ pub(super) fn write_via_temp(
     target: &Path,
     fill: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
     secret: bool,
-    by: Option<&str>,
 ) -> std::io::Result<()> {
-    stage(target, fill, secret, by)?.commit()
+    stage(target, fill, secret)?.commit()
 }

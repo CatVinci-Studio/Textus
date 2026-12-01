@@ -35,14 +35,13 @@ export function useTreeTidy(
     if (!paths.size) return;
     let stale = false;
     void (async () => {
-      // Only what the disk says is gone: a plugin's folder can't say.
-      const near = [...paths].filter(
-        (path) => !isFarUrl(path) && !path.startsWith("content://"),
+      // Only what the disk says is gone, not a drive that can't be looked
+      // at now; a plugin's folder (a far one) can't say.
+      const near = [...paths].filter((path) => !isFarUrl(path));
+      const states = await Promise.all(
+        near.map((path) => fs.diskState(path).catch(() => null)),
       );
-      const times = await Promise.all(
-        near.map((path) => fs.fileMtimeMs(path).catch(() => undefined)),
-      );
-      const gone = new Set(near.filter((_, i) => times[i] === null));
+      const gone = new Set(near.filter((_, i) => states[i]?.kind === "gone"));
       if (stale || !gone.size) return;
       const kept = (path: string) => !gone.has(path);
       selection.keepOnly(kept);

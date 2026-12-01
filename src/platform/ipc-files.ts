@@ -59,7 +59,7 @@ export const fs = {
         ? nativeFiles.createDocument(defaultName)
         : newDocumentPath(
             defaultName,
-            async (path) => (await command("file_mtime_ms", path)) !== null,
+            async (path) => (await command("disk_state", path)).kind !== "gone",
           ),
   listDir: (path: string): Promise<DirEntryInfo[]> =>
     volumeOf(path).listDir(path),

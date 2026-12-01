@@ -38,18 +38,15 @@ pub async fn disk_state(path: String) -> Result<DiskState, String> {
 #[cfg_attr(test, specta::specta)]
 pub async fn write_document(
     app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
     path: String,
     text: String,
     expected: Option<Version>,
 ) -> Result<Written, String> {
     crate::commands::fs::require_non_empty(&path)?;
     crate::commands::fs::not_a_secret(&app, &path)?;
-    let by = window.label().to_string();
     let path = PathBuf::from(path);
     blocking(move || {
-        documents::write_now(&path, text.as_bytes(), expected.as_ref(), Some(&by))
-            .map_err(|e| e.to_string())
+        documents::write_now(&path, text.as_bytes(), expected.as_ref()).map_err(|e| e.to_string())
     })
     .await
 }

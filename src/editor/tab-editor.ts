@@ -81,9 +81,10 @@ export function editorBuilt(tabId: string): Promise<void> {
 
 /** Calls `ready` once `tabId`'s editor is built; returns the cancel. */
 export function whenEditorBuilt(tabId: string, ready: () => void): () => void {
+  if (!forgetWithTab(tabId, "awaited", () => awaited.delete(tabId)))
+    return () => {};
   const waiting = awaited.get(tabId) ?? new Set();
   awaited.set(tabId, waiting.add(ready));
-  forgetWithTab(tabId, "awaited", () => awaited.delete(tabId));
   return () => waiting.delete(ready);
 }
 

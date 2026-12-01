@@ -121,9 +121,14 @@ mod tests {
             crate::extract::test_docx_with(body, &[rels, ("word/media/image1.png", "PNG")]),
         )
         .unwrap();
+        // Dated well back: a write now shows on any filesystem's clock.
+        let past = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+        std::fs::File::options()
+            .write(true)
+            .open(&docx)
+            .and_then(|f| f.set_modified(past))
+            .unwrap();
         let before = fingerprint(&docx);
-        // A coarse filesystem clock must not hide a write.
-        std::thread::sleep(std::time::Duration::from_millis(20));
 
         let markdown = convert(&docx, &assets).unwrap();
         let src = markdown

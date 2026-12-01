@@ -5,6 +5,7 @@ import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { undoFiles } from "../platform/ipc-files";
+import { UNDO_FILE_BYTES } from "../platform/bindings/files";
 import { fnv1a } from "../utils/hash";
 import {
   historyOf,
@@ -80,7 +81,7 @@ export function unwrittenOf(ctx: Ctx): string | null {
 onLetGo(({ path, history, unwritten }) => {
   if (!path || !history || !unwritten) return;
   void undoFiles
-    .save(path, unwritten, writeHistory(history))
+    .save(path, unwritten, writeHistory(history, UNDO_FILE_BYTES))
     .catch((err: unknown) => console.error("[undo-file] save:", err));
 });
 

@@ -128,25 +128,9 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
             }
             if matches!(event, tauri::WindowEvent::Destroyed) {
                 let no_other_windows = app.windows().keys().all(|label| label == window.label());
-                if let Some(state) = app.try_state::<SessionTabsState>() {
-                    // The last editor window keeps its documents in the session file.
-                    commands::session::forget_window(app, window.label(), &state);
+                for gone in WINDOW_GONE {
+                    gone(app, window.label());
                 }
-                if let Some(state) = app.try_state::<OpenChatWindows>() {
-                    commands::chat_window::forget_chat_window(app, window.label(), &state);
-                }
-                commands::folder::window_gone(window.label());
-                #[cfg(desktop)]
-                menu::window_gone(app, window.label());
-                #[cfg(desktop)]
-                commands::floating_window::close_owned_by(app, window.label());
-                #[cfg(desktop)]
-                agents::stop_for_window(app, window.label());
-                #[cfg(desktop)]
-                cli::app::window_gone(app, window.label());
-                disk::hub::window_gone(app, window.label());
-                #[cfg(desktop)]
-                launch::window_gone(window.label());
                 // File > Quit closes every window so dirty editors can cancel; macOS would
                 // otherwise stay alive windowless, so exit once the final window is gone.
                 if no_other_windows && commands::session::app_quitting() {
@@ -159,6 +143,31 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
             }
         })
 }
+
+/// What each part keeps for a window, let go as the window closes: one
+/// list, so a new part that keeps something per window adds itself here.
+#[cfg(desktop)]
+const WINDOW_GONE: &[fn(&tauri::AppHandle, &str)] = &[
+    // The last editor window keeps its documents in the session file.
+    |app, label| {
+        if let Some(state) = app.try_state::<SessionTabsState>() {
+            commands::session::forget_window(app, label, &state);
+        }
+    },
+    |app, label| {
+        if let Some(state) = app.try_state::<OpenChatWindows>() {
+            commands::chat_window::forget_chat_window(app, label, &state);
+        }
+    },
+    |_, label| commands::folder::window_gone(label),
+    // The window's own menu key scope.
+    menu::window_gone,
+    commands::floating_window::close_owned_by,
+    agents::stop_for_window,
+    cli::app::window_gone,
+    disk::hub::window_gone,
+    |_, label| launch::window_gone(label),
+];
 
 /// An editor window's normal bounds as they change, and on Close, while they can
 /// still be read, its frame for the next launch: in the UI state, and in the

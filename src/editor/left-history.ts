@@ -196,11 +196,12 @@ const point = (anchor: number, head: number) => ({
   },
 });
 
-/** `left` as text for a file. */
-export function writeHistory(left: LeftHistory): string {
-  const branch = (from: LeftBranch) => ({
-    eventCount: from.eventCount,
-    items: from.items.map((item) => {
+/** `left` as text for a file, about `bytes` long at most: past it the
+ *  oldest undo events go first, then the redo events that would come
+ *  last, as the editor's own budget trims them (history-budget.ts). */
+export function writeHistory(left: LeftHistory, bytes = Infinity): string {
+  const branch = (from: LeftBranch) =>
+    from.items.map((item) => {
       // Replace All's map keeps its ranges as an Int32Array.
       // cast: `ranges` is StepMap's private field.
       const map = item.map as unknown as {
@@ -215,14 +216,81 @@ export function writeHistory(left: LeftHistory): string {
         selection: at && [at.anchor ?? 0, at.head ?? at.anchor ?? 0],
         mirrorOffset: item.mirrorOffset,
       };
-    }),
+    });
+  const sizes = new Map<object, number>();
+  const size = (item: object) => {
+    let n = sizes.get(item);
+    if (n === undefined)
+      sizes.set(item, (n = bytesOf.encode(JSON.stringify(item)).length + 1));
+    return n;
+  };
+  const total = (items: object[]) => items.reduce((t, i) => t + size(i), 0);
+  const within = (items: WrittenItem[], eventCount: number, room: number) => {
+    const { cut, events } = cutFor<WrittenItem>(
+      (visit) => items.every((item, i) => visit(item, i) !== false),
+      size,
+      eventCount,
+      total(items) - room,
+    );
+    return { eventCount: eventCount - events, items: items.slice(cut) };
+  };
+  const write = (done: object, undone: object) =>
+    JSON.stringify({
+      format: FORMAT,
+      done,
+      undone,
+      prevRanges: left.prevRanges,
+    });
+  // What the file holds besides the items, at most.
+  const bare = (from: LeftBranch) => ({
+    eventCount: from.eventCount,
+    items: [],
   });
-  return JSON.stringify({
-    format: FORMAT,
-    done: branch(left.done),
-    undone: branch(left.undone),
-    prevRanges: left.prevRanges,
+  const room =
+    bytes - bytesOf.encode(write(bare(left.done), bare(left.undone))).length;
+  const undoneItems = branch(left.undone);
+  const done = within(
+    branch(left.done),
+    left.done.eventCount,
+    room - total(undoneItems),
+  );
+  const undone = within(
+    undoneItems,
+    left.undone.eventCount,
+    room - total(done.items),
+  );
+  return write(done, undone);
+}
+
+type WrittenItem = { selection?: unknown };
+const bytesOf = new TextEncoder();
+
+/** Where a history branch's items are cut to bring it down to `bytes`:
+ *  the first item kept, its oldest events gone first and its newest always
+ *  kept, and how many events go; 0 when it fits. An event starts at the
+ *  item that holds its selection. `each` visits the items oldest first
+ *  until the visit returns false. */
+export function cutFor<T extends { selection?: unknown }>(
+  each: (visit: (item: T, i: number) => boolean | undefined) => void,
+  weight: (item: T) => number,
+  eventCount: number,
+  over: number,
+): { cut: number; events: number } {
+  if (over <= 0 || eventCount <= 1) return { cut: 0, events: 0 };
+  let cut = 0;
+  let events = 0;
+  each((item, i) => {
+    if (item.selection !== undefined && i > 0) {
+      if (over <= 0 || events === eventCount - 1) {
+        cut = i;
+        return false;
+      }
+    }
+    over -= weight(item);
+    if (item.selection !== undefined) events++;
+    return undefined;
   });
+  return cut === 0 ? { cut: 0, events: 0 } : { cut, events };
 }
 
 const FORMAT = 2;

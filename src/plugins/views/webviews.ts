@@ -179,7 +179,8 @@ export function setWebviewState(key: string, state: unknown): void {
   else {
     // A tab's page closed for good: its state goes with it.
     const tabId = key.startsWith(TAB) ? key.slice(TAB.length) : null;
-    if (tabId) forgetWithTab(tabId, "webview", () => states.delete(key));
+    if (tabId && !forgetWithTab(tabId, "webview", () => states.delete(key)))
+      return;
     states.set(key, state);
   }
 }

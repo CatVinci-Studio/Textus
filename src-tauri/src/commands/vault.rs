@@ -12,9 +12,13 @@ use std::sync::Arc;
 pub(crate) mod among;
 mod cache;
 mod lookup;
+use crate::walk::Limits;
 pub(crate) use cache::cached_index;
 use cache::index_cut;
-pub(crate) use cache::{forget_all as forget_all_indexes, forget_under as forget_index_under};
+pub(crate) use cache::{
+    forget_all as forget_all_indexes, forget_outside as forget_indexes_outside,
+    forget_under as forget_index_under,
+};
 #[cfg(test)]
 use cache::{touch_cached, CachedIndex};
 use lookup::VaultIndex;
@@ -26,11 +30,14 @@ static IMAGE_TYPES: std::sync::LazyLock<serde_json::Map<String, serde_json::Valu
             .expect("image-types.json")
     });
 
-/// The walk that indexes a vault stops here: a vault this size is rare, and a
-/// "vault" that is really a home folder must not stall the editor.
-const MAX_INDEXED_FILES: usize = 100_000;
-const MAX_VISITED_ENTRIES: usize = 500_000;
-const MAX_DEPTH: usize = 24;
+/// The walk that indexes a vault stops where every walk does, holding twice
+/// the files: a link may name any file of a large vault, and a "vault" that
+/// is really a home folder must not stall the editor. Its own level-by-level
+/// walk has no clock.
+const VAULT_LIMITS: Limits = Limits {
+    files: 100_000,
+    ..crate::walk::LIMITS
+};
 
 /// The folder a document's links are resolved in: the nearest app that
 /// links notes by name (an Obsidian vault, a Logseq graph...), else `folder`
@@ -85,10 +92,10 @@ fn join_within(root: &Path, base: &Path, link: &str) -> Option<PathBuf> {
 }
 
 /// The vault's files, relative to its root with `/`. Hidden folders and
-/// `node_modules` are skipped; symlinks are not followed.
+/// those no walk enters are skipped; symlinks are not followed.
 #[cfg(test)]
 fn index_vault(root: &Path) -> Vec<String> {
-    index_vault_within(root, MAX_INDEXED_FILES, MAX_VISITED_ENTRIES).0
+    index_vault_within(root, VAULT_LIMITS.files, VAULT_LIMITS.entries).0
 }
 
 /// Folders read at once by the walk: a network drive answers several in
@@ -115,7 +122,7 @@ fn read_vault_dir(root: &Path, dir: &Path) -> (Vec<PathBuf>, Vec<String>, usize)
         };
         let path = entry.path();
         if kind.is_dir() {
-            if name != "node_modules" {
+            if !crate::walk::skipped_dir(&name) {
                 dirs.push(path);
             }
         } else if kind.is_file() {
@@ -134,7 +141,7 @@ fn index_vault_within(root: &Path, max_files: usize, max_entries: usize) -> (Vec
     let mut found = Vec::new();
     let mut visited = 0usize;
     let mut level = vec![root.to_path_buf()];
-    for depth in 0..MAX_DEPTH {
+    for depth in 0..VAULT_LIMITS.depth {
         if level.is_empty() {
             break;
         }
@@ -163,7 +170,7 @@ fn index_vault_within(root: &Path, max_files: usize, max_entries: usize) -> (Vec
                 found.truncate(max_files);
                 return (found, true);
             }
-            if depth + 1 < MAX_DEPTH {
+            if depth + 1 < VAULT_LIMITS.depth {
                 next.extend(dirs);
             }
         }

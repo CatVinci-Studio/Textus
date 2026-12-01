@@ -352,7 +352,6 @@ pub(super) async fn migrate_images(
 #[cfg_attr(test, specta::specta)]
 pub async fn write_text_file(
     app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
     path: String,
     contents: String,
 ) -> Result<(), String> {
@@ -365,8 +364,7 @@ pub async fn write_text_file(
                 .map_err(|e| e.to_string())?;
         }
     }
-    let by = Some(window.label().to_string());
-    crate::atomic::write_by(Path::new(&path), contents, by)
+    crate::atomic::write(Path::new(&path), contents)
         .await
         .map_err(|e| e.to_string())
 }
@@ -406,7 +404,7 @@ async fn create_new_text(path: &Path, contents: &[u8]) -> Result<(), String> {
         let _ = fs::remove_file(path).await;
         return Err(e.to_string());
     }
-    crate::disk::hub::announce(&[path], None);
+    crate::disk::hub::announce(&[path]);
     Ok(())
 }
 
@@ -416,7 +414,6 @@ async fn create_new_text(path: &Path, contents: &[u8]) -> Result<(), String> {
 #[cfg_attr(test, specta::specta)]
 pub async fn write_base64_file(
     app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
     path: String,
     data: String,
 ) -> Result<(), String> {
@@ -426,8 +423,7 @@ pub async fn write_base64_file(
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(data.as_bytes())
         .map_err(|e| e.to_string())?;
-    let by = Some(window.label().to_string());
-    crate::atomic::write_by(Path::new(&path), bytes, by)
+    crate::atomic::write(Path::new(&path), bytes)
         .await
         .map_err(|e| e.to_string())
 }

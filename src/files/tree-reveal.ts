@@ -29,6 +29,7 @@ export function scrollRowIntoView(
   if (now) return show(now);
   const dir = parentDir(path);
   const release = dir ? treeListings.reveal(dir, path) : () => {};
+  const waiting = dir ? treeListings.whenListed(dir, path) : null;
   const watch = new MutationObserver(() => {
     const row = find();
     if (!row) return;
@@ -38,14 +39,14 @@ export function scrollRowIntoView(
   const stop = () => {
     watch.disconnect();
     release();
+    waiting?.stop();
     if (revealing.get(tree) === stop) revealing.delete(tree);
   };
   revealing.set(tree, stop);
   watch.observe(tree, { childList: true, subtree: true });
-  if (dir)
-    void treeListings.whenListed(dir, path).then((listed) => {
-      if (!listed) stop();
-    });
+  void waiting?.listed.then((listed) => {
+    if (!listed) stop();
+  });
 }
 
 /** The keyboard kept in the tree `tree` after its rows changed under it

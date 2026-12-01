@@ -146,3 +146,25 @@ it("hands a history to the next editor as it stands, undo and redo, with no edit
 it("leaves nothing for an editor with no history", () => {
   expect(leaveHistory(editor("One").state)).toBeNull();
 });
+
+it("writes a history within its file's share: the oldest events go, the newest stay and still undo", () => {
+  const before = editor("One");
+  for (let i = 0; i < 40; i++) type(before, ` 漢字${"x".repeat(200)}${i}`);
+  const left = leaveHistory(before.state)!;
+  const whole = writeHistory(left);
+  const bytes = (s: string) => new TextEncoder().encode(s).length;
+  const share = bytes(whole) / 4;
+  const file = writeHistory(left, share);
+  expect(bytes(file)).toBeLessThanOrEqual(share);
+  const kept = readHistory(file)!;
+  expect(kept.done.eventCount).toBeGreaterThan(1);
+  expect(kept.done.eventCount).toBeLessThan(40);
+
+  const after = editor(text(before));
+  after.dispatch(takeHistory(after.state, kept)!);
+  expect(undoDepth(after.state)).toBe(kept.done.eventCount);
+  undo(after.state, after.dispatch);
+  expect(text(after)).not.toContain("x39");
+  // Past even one event's size, the newest is kept.
+  expect(readHistory(writeHistory(left, 1))!.done.eventCount).toBe(1);
+});

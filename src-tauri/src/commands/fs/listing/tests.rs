@@ -156,14 +156,33 @@ fn twelve_open_folders_four_deep_cost_twelve_folder_reads() {
     assert_eq!((again.dir_reads, again.stats, again.opens), (12, 1, 0));
 }
 
-#[test]
-fn a_listing_given_up_on_tells_the_windows_once_when_it_comes_back() {
-    let key = ("/share/late".to_string(), false);
-    crate::locks::locked(&GAVE_UP).push(key.clone());
-    answered_late(&key);
-    assert!(!crate::locks::locked(&GAVE_UP).contains(&key));
-    // A listing no one gave up on: nothing to tell.
-    answered_late(&("/share/other".to_string(), false));
+/// A read given up on tells of its answer when it comes, however close
+/// to the limit: the same read is awaited, nothing kept by name.
+#[tokio::test(start_paused = true)]
+async fn a_listing_given_up_on_tells_the_windows_once_when_it_comes_back() {
+    let (told, heard) = std::sync::mpsc::channel();
+    let slow = async {
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        "listed"
+    };
+    let tell = told.clone();
+    let answer = within(Duration::from_secs(1), slow, move || {
+        tell.send(()).unwrap();
+    })
+    .await;
+    assert_eq!(answer, None);
+    assert!(heard.try_recv().is_err());
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(heard.try_recv().is_ok());
+    // Within the limit: the answer, and nothing told later.
+    let quick = async { "listed" };
+    let answer = within(Duration::from_secs(1), quick, move || {
+        told.send(()).unwrap();
+    })
+    .await;
+    assert_eq!(answer, Some("listed"));
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(heard.try_recv().is_err());
 }
 
 #[tokio::test]

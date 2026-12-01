@@ -64,7 +64,7 @@ pub async fn plugin_fs_create(
         .await
         .map_err(|e| e.to_string())?;
     file.flush().await.map_err(|e| e.to_string())?;
-    crate::disk::hub::announce(&[&path], None);
+    crate::disk::hub::announce(&[&path]);
     Ok(())
 }
 
@@ -148,7 +148,7 @@ fn write_if(path: &std::path::Path, text: &str, token: &str) -> Result<bool, Str
     } else {
         Some(Version::from_token(token))
     };
-    let written = crate::disk::documents::write_now(path, text.as_bytes(), expected.as_ref(), None)
+    let written = crate::disk::documents::write_now(path, text.as_bytes(), expected.as_ref())
         .map_err(|e| e.to_string())?;
     Ok(matches!(written, Written::Saved { .. }))
 }

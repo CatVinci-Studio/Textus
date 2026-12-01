@@ -143,7 +143,6 @@ test("rows picked or being renamed let go once another app removes them", async 
     files: [],
     trees: [],
     all: false,
-    origin: null,
   });
   await expect(page.locator(".file-tree-picking")).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "New name" })).toHaveCount(0);

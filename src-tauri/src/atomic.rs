@@ -27,12 +27,7 @@ pub(crate) fn real_path(path: &Path) -> Option<PathBuf> {
 
 /// Sync version, for the handful of call sites that aren't already async.
 pub fn write_sync(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_via_temp(
-        target,
-        |file| file.write_all(contents.as_ref()),
-        false,
-        None,
-    )
+    write_via_temp(target, |file| file.write_all(contents.as_ref()), false)
 }
 
 /// `write_sync` of the file `from`'s bytes, streamed from it rather than
@@ -44,38 +39,22 @@ pub(crate) fn copy_sync(from: &Path, target: &Path) -> std::io::Result<()> {
         target,
         |file| std::io::copy(&mut source, file).map(|_| ()),
         false,
-        None,
     )
 }
 
 /// For credentials and API keys: the temp file is created owner-only (0600)
 /// from the start, so the secret is never world-readable.
 pub fn write_secret_sync(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_via_temp(target, |file| file.write_all(contents.as_ref()), true, None)
+    write_via_temp(target, |file| file.write_all(contents.as_ref()), true)
 }
 
 /// Async version, on the blocking pool: fsync can take tens of milliseconds
 /// on macOS and mustn't stall the runtime.
 pub async fn write(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_by(target, contents, None).await
-}
-
-/// `write`, for the window labelled `by` when a window asked for it: the
-/// other windows' trees still hear of it.
-pub async fn write_by(
-    target: &Path,
-    contents: impl AsRef<[u8]>,
-    by: Option<String>,
-) -> std::io::Result<()> {
     let target = target.to_path_buf();
     let contents = contents.as_ref().to_vec();
     tokio::task::spawn_blocking(move || {
-        write_via_temp(
-            &target,
-            |file| file.write_all(&contents),
-            false,
-            by.as_deref(),
-        )
+        write_via_temp(&target, |file| file.write_all(&contents), false)
     })
     .await
     .map_err(std::io::Error::other)?
@@ -260,7 +239,7 @@ pub(crate) fn move_entry(from: &std::path::Path, to: &std::path::Path) -> std::i
     copy_whole(from, to)?;
     let Err(why) = try_trash(from) else {
         crate::disk::moves::note(from, to);
-        crate::disk::hub::announce(&[from, to], None);
+        crate::disk::hub::announce(&[from, to]);
         return Ok(());
     };
     take_back(to);
@@ -301,7 +280,7 @@ pub(crate) fn copy_whole(from: &std::path::Path, to: &std::path::Path) -> std::i
         return Err(std::io::ErrorKind::AlreadyExists.into());
     }
     copy_entry(from, to).inspect_err(|_| take_back(to))?;
-    crate::disk::hub::announce(&[to], None);
+    crate::disk::hub::announce(&[to]);
     Ok(())
 }
 
@@ -336,9 +315,10 @@ pub(crate) fn to_trash(path: &std::path::Path) -> Result<(), String> {
     if !path.exists() {
         return Ok(());
     }
-    // Tests' own temporary files aren't sent to the user's Trash.
+    // The tree's Trash. Tests' own temporary files aren't sent to the
+    // user's Trash.
     #[cfg(all(desktop, not(test)))]
-    return trash::delete(path).map_err(|e| e.to_string());
+    return crate::commands::trash_place::trash_one(path).map(drop);
     #[cfg(any(not(desktop), test))]
     {
         if path.is_dir() {

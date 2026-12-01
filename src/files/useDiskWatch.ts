@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { isFarUrl } from "../platform/far-files";
-import { follow, lookAgain, onDiskChanged } from "../platform/disk-changes";
+import { follow, onDiskChanged } from "../platform/disk-changes";
 import { createSubscribers } from "../utils/store";
 import { parentDir, slashed } from "../utils/path";
 
@@ -29,10 +29,6 @@ export class OpenFolders {
   }
 }
 
-/** A path as compared: one spelling of a Windows drive and separator. */
-const key = (p: string) =>
-  slashed(p).replace(/^[a-z]:/, (d) => d.toUpperCase());
-
 /** Of the open folders, the one each changed folder shows in: itself, or
  *  the nearest open one above it (a folder made there, a new one with
  *  files made in it). */
@@ -40,10 +36,10 @@ export function foldersShowing(
   open: readonly string[],
   changed: readonly string[],
 ): string[] {
-  const byKey = new Map(open.map((dir) => [key(dir), dir]));
+  const byKey = new Map(open.map((dir) => [slashed(dir), dir]));
   const out = new Set<string>();
   for (const dir of changed)
-    for (let at: string | null = key(dir); at; at = parentDir(at)) {
+    for (let at: string | null = slashed(dir); at; at = parentDir(at)) {
       const shown = byKey.get(at);
       if (shown) {
         out.add(shown);
@@ -81,7 +77,6 @@ export function useDiskWatch(
       if (shown.length) refresh(...shown);
     });
     const onFocus = () => {
-      lookAgain();
       const far = open.list().filter(isFarUrl);
       if (far.length) refresh(...far);
     };

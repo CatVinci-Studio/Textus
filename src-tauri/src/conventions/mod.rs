@@ -1,10 +1,10 @@
 //! What a folder says about how it is written, whichever app made it: how
 //! links are written and where `/` points, where pictures go, whether a
 //! single newline is a line break, where templates, daily notes and new notes
-//! live. Read only, never written; worked out once per folder and kept a
-//! moment. The core follows the link, picture and line-break fields; plugins
+//! live. Read only, never written; worked out once per folder. The core follows the link, picture and line-break fields; plugins
 //! read the rest through `files.conventions` instead of parsing other apps'
-//! settings themselves.
+//! settings themselves. Kept until the disk hub says a file under the folder
+//! changed (`forget_at`), or the window came back from another app.
 
 pub(crate) mod plugin_readers;
 mod readers;
@@ -15,13 +15,9 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
 
 /// How far up from a document its folders' apps are looked for.
 const MAX_ASCENT: usize = 32;
-/// How long a folder's answer is kept: settings change rarely, and a
-/// paste or a link asks many times in a row.
-const FRESH: Duration = Duration::from_secs(3);
 
 /// One setting and where it came from.
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -163,10 +159,36 @@ impl Conventions {
     }
 }
 
-static CACHE: Mutex<Option<HashMap<PathBuf, (Instant, Conventions)>>> = Mutex::new(None);
+static CACHE: Mutex<Option<HashMap<PathBuf, Conventions>>> = Mutex::new(None);
 
-/// Forgets every folder's answer: a plugin's reader came or answered.
-fn forget() {
+/// Something changed at `path`: each folder whose settings it can hold -
+/// the folder it is in, or the one holding the app's own hidden folder
+/// (`.obsidian/app.json`) - and every folder below that is worked out again.
+pub(crate) fn forget_at(path: &Path) {
+    if let Ok(mut cache) = CACHE.lock() {
+        if let Some(map) = cache.as_mut() {
+            forget_in(map, path);
+        }
+    }
+}
+
+fn forget_in(map: &mut HashMap<PathBuf, Conventions>, path: &Path) {
+    let hidden = |d: &&Path| {
+        d.file_name()
+            .is_some_and(|n| n.to_string_lossy().starts_with('.'))
+    };
+    let mut at = path.parent();
+    while let Some(dir) = at.filter(hidden) {
+        at = dir.parent();
+    }
+    if let Some(holder) = at {
+        map.retain(|dir, _| !dir.starts_with(holder));
+    }
+}
+
+/// Forgets every folder's answer: a plugin's reader came or answered, or
+/// anything may have changed.
+pub(crate) fn forget() {
     if let Ok(mut cache) = CACHE.lock() {
         *cache = None;
     }
@@ -179,13 +201,11 @@ pub(crate) fn of_folder(dir: &Path) -> Conventions {
     if cfg!(test) {
         return read_folder(dir);
     }
-    if let Some(hit) = CACHE.lock().ok().and_then(|cache| {
-        cache
-            .as_ref()?
-            .get(dir)
-            .filter(|(at, _)| at.elapsed() < FRESH)
-            .map(|(_, c)| c.clone())
-    }) {
+    if let Some(hit) = CACHE
+        .lock()
+        .ok()
+        .and_then(|cache| cache.as_ref()?.get(dir).cloned())
+    {
         return hit;
     }
     let found = read_folder(dir);
@@ -194,7 +214,7 @@ pub(crate) fn of_folder(dir: &Path) -> Conventions {
         if map.len() > 64 {
             map.clear();
         }
-        map.insert(dir.to_path_buf(), (Instant::now(), found.clone()));
+        map.insert(dir.to_path_buf(), found.clone());
     }
     found
 }

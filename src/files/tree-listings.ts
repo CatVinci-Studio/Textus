@@ -149,18 +149,33 @@ export class TreeListings {
 
   /** Whether `dir`'s entries list `path`: at once when the kept answer
    *  does, else by the folder's next answer (a row just made is listed by
-   *  the read its change brings). No clock: the folder's answer ends the
-   *  wait. */
-  whenListed(dir: string, path: string): Promise<boolean> {
+   *  the read its change brings), asked for now when no read is on its
+   *  way. No clock: the folder's answer ends the wait; `stop` gives it up. */
+  whenListed(
+    dir: string,
+    path: string,
+  ): { listed: Promise<boolean>; stop: () => void } {
     const lists = () =>
       !this.listings.get(dir)?.failed &&
       (this.listings.get(dir)?.entries ?? []).some((e) => e.path === path);
-    if (lists()) return Promise.resolve(true);
-    return new Promise((answer) => {
-      let set = this.answered.get(dir);
-      if (!set) this.answered.set(dir, (set = new Set()));
-      set.add(() => answer(lists()));
+    if (lists()) return { listed: Promise.resolve(true), stop: () => {} };
+    let told = () => {};
+    const listed = new Promise<boolean>((answer) => {
+      told = () => answer(lists());
     });
+    let set = this.answered.get(dir);
+    if (!set) this.answered.set(dir, (set = new Set()));
+    set.add(told);
+    if (!this.flying.has(dir) && !this.queued.has(dir)) {
+      if (!this.queued.size) queueMicrotask(() => void this.flush());
+      this.queued.set(dir, this.listings.get(dir)?.key ?? "");
+    }
+    const stop = () => {
+      set.delete(told);
+      if (!set.size && this.answered.get(dir) === set)
+        this.answered.delete(dir);
+    };
+    return { listed, stop };
   }
 
   /** `path`'s row drawn wherever it is in its folder until the returned

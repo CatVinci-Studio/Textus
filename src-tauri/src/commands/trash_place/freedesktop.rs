@@ -17,9 +17,10 @@
 
 #![cfg_attr(not(target_os = "linux"), allow(dead_code))]
 
-use percent_encoding::{utf8_percent_encode, AsciiSet, CONTROLS};
+use percent_encoding::{percent_encode, AsciiSet, CONTROLS};
 use std::io::{self, Write};
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
 /// A Trash folder: `files/` holds the items, `info/` their `.trashinfo`.
@@ -58,22 +59,28 @@ impl TrashDir {
     /// `path` moved into this Trash, its deletion noted as `deleted`
     /// (`YYYY-MM-DDThh:mm:ss`, local time): where it is now.
     pub(crate) fn put(&self, path: &Path, deleted: &str) -> io::Result<PathBuf> {
-        std::fs::create_dir_all(self.files())?;
-        std::fs::create_dir_all(self.info())?;
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(self.files())?;
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(self.info())?;
         let name = path
             .file_name()
-            .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?
-            .to_string_lossy()
-            .into_owned();
-        let original = utf8_percent_encode(&path.to_string_lossy(), PATH_SET).to_string();
+            .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+        // By its bytes: a name in no encoding is recorded as it is.
+        let original = percent_encode(path.as_os_str().as_bytes(), PATH_SET).to_string();
         let body = format!("[Trash Info]\nPath={original}\nDeletionDate={deleted}\n");
         for n in 1u32.. {
-            let entry = if n == 1 {
-                name.clone()
-            } else {
-                format!("{name}.{n}")
-            };
-            let info = self.info().join(format!("{entry}.trashinfo"));
+            let mut entry = name.to_os_string();
+            if n > 1 {
+                entry.push(format!(".{n}"));
+            }
+            let mut info_name = entry.clone();
+            info_name.push(".trashinfo");
+            let info = self.info().join(info_name);
             // The name is claimed by its info file, made only if no one
             // holds it: another app trashing the same name at once takes
             // the next.
@@ -114,9 +121,11 @@ impl TrashDir {
     }
 }
 
-/// The Trash `path` goes to: the home Trash on the home's device, else the
-/// volume's own `$topdir/.Trash-$uid` (`topdir` where the volume's mount
-/// begins). None where neither can be (`noTrash`).
+/// The Trash `path` goes to: the home Trash on the home's device, else on
+/// its volume (`topdir` where the volume's mount begins) the admin's shared
+/// `$topdir/.Trash/$uid` where that is a sticky folder and no link, else
+/// the volume's own `$topdir/.Trash-$uid`. None where none can be
+/// (`noTrash`). What the app makes there is the user's alone (0700).
 pub(crate) fn trash_for(
     path: &Path,
     home: &Path,
@@ -129,10 +138,26 @@ pub(crate) fn trash_for(
     }
     let top = topdir(path)?;
     let uid = unsafe { libc::getuid() };
-    let own = top.join(format!(".Trash-{uid}"));
-    // Made if it isn't there; refused where the volume can't hold it.
-    std::fs::create_dir_all(&own).ok()?;
-    (device(&own) == Some(here)).then(|| TrashDir::at(own))
+    let shared = top.join(".Trash");
+    let sticky = std::fs::symlink_metadata(&shared)
+        .is_ok_and(|m| m.is_dir() && m.permissions().mode() & 0o1000 != 0);
+    let places = sticky
+        .then(|| shared.join(uid.to_string()))
+        .into_iter()
+        .chain([top.join(format!(".Trash-{uid}"))]);
+    // Made if it isn't there; passed over where the volume can't hold it.
+    places
+        .filter(|own| own_folder(own).is_ok() && device(own) == Some(here))
+        .map(TrashDir::at)
+        .next()
+}
+
+/// `dir` made if it isn't there, the user's alone.
+fn own_folder(dir: &Path) -> io::Result<()> {
+    if dir.is_dir() {
+        return Ok(());
+    }
+    std::fs::DirBuilder::new().mode(0o700).create(dir)
 }
 
 /// The home Trash's parent: `$XDG_DATA_HOME`, else `~/.local/share`.
@@ -212,5 +237,44 @@ mod tests {
         std::fs::write(&file, "x").unwrap();
         let trash = trash_for(&file, dir.path(), |_| None).unwrap();
         assert_eq!(trash.root, dir.path().join("Trash"));
+    }
+
+    #[test]
+    fn a_volumes_trash_is_the_admins_sticky_one_else_its_own_and_the_users_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let top = dir.path().to_path_buf();
+        let file = top.join("n.md");
+        std::fs::write(&file, "x").unwrap();
+        let away = Path::new("/no/such/home");
+        let uid = unsafe { libc::getuid() };
+        let own = trash_for(&file, away, |_| Some(top.clone())).unwrap();
+        assert_eq!(own.root, top.join(format!(".Trash-{uid}")));
+        let mode = std::fs::metadata(&own.root).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+        // A shared `.Trash` that isn't sticky is passed over; one that is
+        // holds the user's own folder.
+        std::fs::create_dir(top.join(".Trash")).unwrap();
+        let again = trash_for(&file, away, |_| Some(top.clone())).unwrap();
+        assert_eq!(again.root, own.root);
+        let sticky = std::fs::Permissions::from_mode(0o1777);
+        std::fs::set_permissions(top.join(".Trash"), sticky).unwrap();
+        let shared = trash_for(&file, away, |_| Some(top.clone())).unwrap();
+        assert_eq!(shared.root, top.join(".Trash").join(uid.to_string()));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_name_in_no_encoding_is_recorded_by_its_bytes() {
+        use std::ffi::OsStr;
+        let dir = tempfile::tempdir().unwrap();
+        let trash = TrashDir::at(dir.path().join("Trash"));
+        let file = dir.path().join(OsStr::from_bytes(b"n\xff.md"));
+        std::fs::write(&file, "x").unwrap();
+        let place = trash.put(&file, "d").unwrap();
+        assert_eq!(place.file_name(), file.file_name());
+        let mut info_name = file.file_name().unwrap().to_os_string();
+        info_name.push(".trashinfo");
+        let info = std::fs::read_to_string(dir.path().join("Trash/info").join(info_name)).unwrap();
+        assert!(info.contains("n%FF.md"), "{info}");
     }
 }

@@ -28,7 +28,8 @@ async function settingsToChange(
   try {
     text = await fs.readTextFile(path);
   } catch (err) {
-    if ((await fs.fileMtimeMs(path).catch(() => null)) === null) return {};
+    const state = await fs.diskState(path).catch(() => null);
+    if (state?.kind === "gone") return {};
     throw err;
   }
   let parsed: unknown;

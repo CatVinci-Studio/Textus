@@ -85,7 +85,7 @@ export function zoomOf(id: string | null | undefined): number {
 }
 
 export function setTabZoom(id: string, zoom: number): void {
-  forgetWithTab(id, "zoom", () => zooms.delete(id));
+  if (!forgetWithTab(id, "zoom", () => zooms.delete(id))) return;
   zooms.set(id, zoom);
   tabElement(id)?.style.setProperty("--content-zoom", String(zoom));
   told();

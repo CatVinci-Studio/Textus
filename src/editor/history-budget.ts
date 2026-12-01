@@ -4,6 +4,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { memoryLimits } from "../utils/memory-policy";
 import { holdsMemory } from "../utils/memory-table";
 import {
+  cutFor,
   historyOf,
   type Branch,
   type HistoryState,
@@ -48,32 +49,37 @@ function itemWeight(item: Item): number {
   return weight;
 }
 
+/** A rope-sequence node, as its implementation keeps it: a leaf holds the
+ *  values, an inner node two halves. Persistent, so a node's weight never
+ *  changes: each is weighed once, and a branch one event longer weighs
+ *  only its new nodes, never the whole history again. */
+type Rope = { values?: Item[]; left?: Rope; right?: Rope };
+const ropeWeights = new WeakMap<Rope, number>();
+
+function ropeWeight(rope: Rope): number {
+  let weight = ropeWeights.get(rope);
+  if (weight !== undefined) return weight;
+  weight = rope.values
+    ? rope.values.reduce((sum, item) => sum + itemWeight(item), 0)
+    : ropeWeight(rope.left!) + ropeWeight(rope.right!);
+  ropeWeights.set(rope, weight);
+  return weight;
+}
+
 export function branchWeight(branch: Branch<Item>): number {
-  let total = 0;
-  branch.items.forEach((item) => {
-    total += itemWeight(item);
-  });
-  return total;
+  // cast: the rope's nodes are rope-sequence's own.
+  return ropeWeight(branch.items as unknown as Rope);
 }
 
 /** `branch` without its oldest events, down to `bytes` or to its newest
- *  event. An event starts at the item that holds its selection. */
+ *  event. */
 function trimmed(branch: Branch<Item>, bytes: number): Branch<Item> {
-  let over = branchWeight(branch) - bytes;
-  if (over <= 0 || branch.eventCount <= 1) return branch;
-  let cut = 0;
-  let events = 0;
-  branch.items.forEach((item, i) => {
-    if (item.selection !== undefined && i > 0) {
-      if (over <= 0 || events === branch.eventCount - 1) {
-        cut = i;
-        return false;
-      }
-    }
-    over -= itemWeight(item);
-    if (item.selection !== undefined) events++;
-    return undefined;
-  });
+  const { cut, events } = cutFor<Item>(
+    (visit) => branch.items.forEach(visit),
+    itemWeight,
+    branch.eventCount,
+    branchWeight(branch) - bytes,
+  );
   if (cut === 0) return branch;
   const Made = branch.constructor as new (
     items: Branch<Item>["items"],

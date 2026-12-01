@@ -14,9 +14,11 @@ use std::path::PathBuf;
 /// not - `noTrash` for a drive with none.
 #[cfg(desktop)]
 pub(crate) fn trash_one(path: &Path) -> Result<Option<String>, String> {
-    let place = platform::trash(path)?;
-    crate::disk::hub::announce(&[path], None);
-    Ok(place)
+    let (mut went, error) = each(&[path.to_path_buf()], |_| Ok(()), platform::trash);
+    match error {
+        Some(why) => Err(why),
+        None => Ok(went.pop().flatten()),
+    }
 }
 
 /// Why `path` didn't go to the Trash: on a network drive, that there is
@@ -43,8 +45,9 @@ pub(crate) fn trash_keeping_places(
     platform::trash_all(paths, may)
 }
 
-/// `one` for each of `paths` in turn, each first allowed by `may`, up to
-/// one that fails: what each gave, and why the next one failed.
+/// `one` (trashing or deleting) for each of `paths` in turn, each first
+/// allowed by `may`, up to one that fails: what each gave, and why the
+/// next one failed. Every window hears of each that went.
 #[cfg(desktop)]
 fn each<T>(
     paths: &[PathBuf],
@@ -52,13 +55,19 @@ fn each<T>(
     mut one: impl FnMut(&Path) -> Result<T, String>,
 ) -> (Vec<T>, Option<String>) {
     let mut done = Vec::new();
+    let mut error = None;
     for path in paths {
         match may(path).and_then(|()| one(path)) {
             Ok(value) => done.push(value),
-            Err(e) => return (done, Some(e)),
+            Err(e) => {
+                error = Some(e);
+                break;
+            }
         }
     }
-    (done, None)
+    let went: Vec<&Path> = paths[..done.len()].iter().map(PathBuf::as_path).collect();
+    crate::disk::hub::announce(&went);
+    (done, error)
 }
 
 /// `paths` deleted for good in turn, each first allowed by `may`, up to one
@@ -95,7 +104,7 @@ pub(crate) fn put_back(place: &str, path: &Path) -> Result<(), String> {
         return Err(crate::errors::error("exists"));
     }
     platform::put_back(place, path)?;
-    crate::disk::hub::announce(&[path], None);
+    crate::disk::hub::announce(&[path]);
     Ok(())
 }
 

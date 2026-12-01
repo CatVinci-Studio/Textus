@@ -39,7 +39,7 @@
   "detach_chat_window",
   "detect_pandoc",
   "disk_follow",
-  "disk_look_again",
+  "disk_window_back",
   "document_link_root",
   "edit_natively",
   "ensure_global_agent_md",

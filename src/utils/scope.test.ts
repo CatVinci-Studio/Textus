@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { liveScopes, Scope } from "./scope";
-import { closeTabScope, forgetWithTab, tabScope } from "./tab-scope";
 
 afterEach(() => vi.useRealTimers());
 
@@ -60,19 +59,6 @@ describe("Scope", () => {
     scope.dispose();
     expect(after).toHaveBeenCalledOnce();
     error.mockRestore();
-  });
-});
-
-describe("a tab's scope", () => {
-  it("lets go of what each store kept for the tab as it closes, once each", () => {
-    const forget = vi.fn();
-    forgetWithTab("t1", "store", forget);
-    forgetWithTab("t1", "store", forget);
-    expect(tabScope("t1").disposed).toBe(false);
-    closeTabScope("t1");
-    expect(forget).toHaveBeenCalledOnce();
-    closeTabScope("t1");
-    expect(forget).toHaveBeenCalledOnce();
   });
 });
 

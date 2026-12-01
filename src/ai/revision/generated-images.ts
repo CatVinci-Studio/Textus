@@ -391,12 +391,7 @@ const owners = new Map<string, Set<string>>();
 
 /** Pictures `ids` are shown in tab `tabId`: kept here while it is open. */
 export function claimGeneratedImages(tabId: string, ids: Iterable<string>) {
-  for (const id of ids) {
-    let tabs = owners.get(id);
-    if (!tabs) owners.set(id, (tabs = new Set()));
-    tabs.add(tabId);
-  }
-  forgetWithTab(tabId, "ai-pictures", () => {
+  const kept = forgetWithTab(tabId, "ai-pictures", () => {
     for (const [id, tabs] of owners) {
       tabs.delete(tabId);
       if (tabs.size > 0) continue;
@@ -404,6 +399,12 @@ export function claimGeneratedImages(tabId: string, ids: Iterable<string>) {
       letGo(id);
     }
   });
+  if (!kept) return;
+  for (const id of ids) {
+    let tabs = owners.get(id);
+    if (!tabs) owners.set(id, (tabs = new Set()));
+    tabs.add(tabId);
+  }
 }
 
 /** The copy here of a picture no open tab shows. The backend keeps its own

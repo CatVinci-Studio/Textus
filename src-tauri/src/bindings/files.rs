@@ -18,8 +18,8 @@ pub(super) fn group() -> Group {
                 crate::disk::read_document,
                 crate::disk::write_document,
                 crate::disk::disk_state,
-                crate::disk::hub::disk_follow,
-                crate::disk::hub::disk_look_again,
+                crate::disk::hub::windows::disk_follow,
+                crate::disk::hub::windows::disk_window_back,
                 crate::commands::picture_size::picture_size,
                 crate::commands::fs::read_text_file,
                 crate::commands::fs::read_binary_file_base64,
@@ -92,6 +92,10 @@ pub(super) fn group() -> Group {
             ])
             .typ::<crate::disk::hub::DiskChanged>()
             .constant("MARKDOWN_EXTENSIONS", crate::extract::MARKDOWN_EXTENSIONS)
+            .constant(
+                "UNDO_FILE_BYTES",
+                crate::commands::undo_files::UNDO_FILE_BYTES,
+            )
             .constant(
                 "TEXT_DOCUMENT_EXTENSIONS",
                 crate::extract::TEXT_DOCUMENT_EXTENSIONS,

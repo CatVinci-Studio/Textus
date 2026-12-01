@@ -11,7 +11,8 @@ vi.mock("../platform/ipc", () => ({
     writeTextFile: async (path: string, text: string) => {
       disk.set(path, text);
     },
-    fileMtimeMs: async (path: string) => (disk.has(path) ? 1 : null),
+    diskState: async (path: string) =>
+      disk.has(path) ? { kind: "present", version: "v" } : { kind: "gone" },
     // Rust's lenient read: comments allowed, null for a file that won't read.
     projectSettings: async (root: string) => {
       const text = disk.get(`${root}/.textus/settings.json`) ?? "{}";

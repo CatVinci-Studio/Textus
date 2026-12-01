@@ -33,7 +33,7 @@ pub(crate) fn rename_or_respell(from: &Path, to: &Path) -> io::Result<()> {
         done => done,
     }?;
     crate::disk::moves::note(from, to);
-    crate::disk::hub::announce(&[from, to], None);
+    crate::disk::hub::announce(&[from, to]);
     Ok(())
 }
 

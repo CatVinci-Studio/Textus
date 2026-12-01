@@ -21,6 +21,9 @@ export type { DiskChanged };
 interface Followed {
   dirs: readonly string[];
   files: readonly string[];
+  /** Of `files`, those on screen (their tabs in front): what the backend
+   *  polls where nothing reports a change. */
+  shown?: readonly string[];
   /** Folders followed whole: an entry anywhere under them. */
   trees?: readonly string[];
 }
@@ -40,15 +43,26 @@ function send(): void {
   sending = true;
   const dirs = new Set<string>();
   const files = new Set<string>();
+  const shown = new Set<string>();
   const trees = new Set<string>();
   for (const { now } of followers) {
     now.dirs.forEach((dir) => dirs.add(dir));
     now.files.forEach((file) => files.add(file));
+    now.shown?.forEach((file) => shown.add(file));
     now.trees?.forEach((tree) => trees.add(tree));
   }
   // A phone's picks and a plugin's paths are no paths the backend knows.
   const near = (paths: Set<string>) => [...paths].filter((p) => !isFarUrl(p));
-  void command("disk_follow", near(dirs), near(files), near(trees))
+  const visible =
+    typeof document === "undefined" || document.visibilityState !== "hidden";
+  void command(
+    "disk_follow",
+    near(dirs),
+    near(files),
+    near(trees),
+    near(shown),
+    visible,
+  )
     .catch(() => {})
     .finally(() => {
       sending = false;
@@ -68,9 +82,23 @@ function soon(): void {
   });
 }
 
+/** The window going off screen or coming back says so with what it
+ *  follows; coming back to the front from another app, the backend looks
+ *  at what nothing reports. Once per window. */
+let watchingWindow = false;
+function watchWindow(): void {
+  if (watchingWindow || typeof document === "undefined") return;
+  watchingWindow = true;
+  document.addEventListener("visibilitychange", soon);
+  window.addEventListener("focus", () => {
+    void command("disk_window_back").catch(() => {});
+  });
+}
+
 /** Follows `dirs` and `files` for a part of the window; `set` changes
  *  what, `stop` lets it all go. */
 export function follow(first: Followed = { dirs: [], files: [] }) {
+  watchWindow();
   const me = { now: first };
   followers.add(me);
   soon();
@@ -106,6 +134,17 @@ export function farChanged(changed: DiskChanged): void {
   listeners.publish(changed);
 }
 
+/** Whether `changed` can have made or taken away a file anywhere: not
+ *  only files written where they were. */
+export function entriesChanged(changed: DiskChanged): boolean {
+  return (
+    changed.all ||
+    changed.trees.length > 0 ||
+    changed.dirs.length > 0 ||
+    changed.files.some((f) => f.state.kind === "gone")
+  );
+}
+
 /** Whether `changed` can have made or taken away a file under `root`
  *  (`trees` names a window's open folder): what lists the folder's files
  *  is out of date. */
@@ -128,10 +167,4 @@ let openTree: ReturnType<typeof follow> | null = null;
 export function followOpenFolder(folder: string | null): void {
   openTree ??= follow();
   openTree.set({ dirs: [], files: [], trees: folder ? [folder] : [] });
-}
-
-/** The backend looks again now at what this window follows (it came to
- *  the front, a tab came forward); what differs comes as any change. */
-export function lookAgain(): void {
-  void command("disk_look_again").catch(() => {});
 }

@@ -11,14 +11,14 @@
 //! window comes back instead. Changes are gathered until 150 ms pass with
 //! none (a second at most), then looked at.
 
-use super::{send, Kind, State};
+use super::{send, DiskChanged, Kind, State};
 use crate::disk::version::DiskState;
 use crate::locks::locked;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::mpsc;
 
@@ -68,12 +68,31 @@ fn entries(kind: &EventKind) -> bool {
     )
 }
 
-/// What a batch of the watcher's events touched: each path, and whether an
-/// entry came, went or was renamed there; None when the system lost track.
-/// Reads touch nothing; the temp file a save renames into place (named by
-/// the app's own writer) is the save's.
-pub(super) fn touched(events: &[notify::Result<Event>]) -> Option<BTreeMap<PathBuf, bool>> {
-    let mut paths = BTreeMap::new();
+/// Whether `event` brought its `index`th path into being: made, or renamed to.
+fn appeared(kind: &EventKind, index: usize) -> bool {
+    use notify::event::{ModifyKind, RenameMode};
+    match kind {
+        EventKind::Create(_) | EventKind::Modify(ModifyKind::Name(RenameMode::To)) => true,
+        EventKind::Modify(ModifyKind::Name(RenameMode::Both)) => index == 1,
+        _ => false,
+    }
+}
+
+/// What a batch did at one path.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct Touch {
+    /// An entry came, went or was renamed there.
+    pub(super) entry: bool,
+    /// The batch's first event there brought it into being: it wasn't
+    /// there as the batch began.
+    pub(super) came: bool,
+}
+
+/// What a batch of the watcher's events touched, each path once; None
+/// when the system lost track. Reads touch nothing; the temp file a save
+/// renames into place (named by the app's own writer) is the save's.
+pub(super) fn touched(events: &[notify::Result<Event>]) -> Option<BTreeMap<PathBuf, Touch>> {
+    let mut paths: BTreeMap<PathBuf, Touch> = BTreeMap::new();
     for event in events {
         let event = match event {
             Ok(event) if !event.need_rescan() => event,
@@ -82,12 +101,14 @@ pub(super) fn touched(events: &[notify::Result<Event>]) -> Option<BTreeMap<PathB
         if matches!(event.kind, EventKind::Access(_)) {
             continue;
         }
-        for path in event
-            .paths
-            .iter()
-            .filter(|p| !crate::atomic::is_temp_name(p))
-        {
-            *paths.entry(path.clone()).or_insert(false) |= entries(&event.kind);
+        for (index, path) in event.paths.iter().enumerate() {
+            if crate::atomic::is_temp_name(path) {
+                continue;
+            }
+            let first = !paths.contains_key(path);
+            let touch = paths.entry(path.clone()).or_default();
+            touch.entry |= entries(&event.kind);
+            touch.came |= first && appeared(&event.kind, index);
         }
     }
     Some(paths)
@@ -145,63 +166,77 @@ pub(super) async fn gather(
 /// Looks at what a batch touched, and sends what differs; `lost`: events
 /// were dropped, so everything followed is read again.
 fn look(batch: Vec<notify::Result<Event>>, lost: bool) {
-    let Some(hub) = super::hub() else { return };
-    let Some(paths) = touched(&batch).filter(|_| !lost) else {
-        let everything = locked(&hub.0).everything();
-        send(everything);
-        return;
-    };
-    let looked: Vec<(PathBuf, DiskState)> = paths
-        .keys()
-        .map(|p| (p.clone(), DiskState::of(p)))
-        .collect();
-    let changed = {
-        let mut state = locked(&hub.0);
-        let (looks, folders) = what_changed(&state, &looked);
-        let mut changed = state.differences(&looks);
-        for ((path, entry), (_, now)) in paths.iter().zip(&looked) {
-            if state.is_own(path, now) {
-                continue;
-            }
-            crate::disk::caches::changed(path, *entry);
-            if *entry {
-                changed.trees.extend(state.trees_holding(path));
-            }
-        }
-        changed.trees.sort();
-        changed.trees.dedup();
-        for dir in folders {
-            if let Some(f) = state.followed.get_mut(&(dir, Kind::Dir)) {
-                changed.dirs.extend(f.given.iter().cloned());
-            }
-        }
-        changed
-    };
-    send(changed);
+    if let Some(hub) = super::hub() {
+        send(look_in(&hub.0, &batch, lost));
+    }
 }
 
-/// Of the paths the watcher touched (each as it stands now): the followed
-/// ones to compare with what was seen, and the followed folders an entry
-/// came, went or changed in - not the app's own write as it left it.
+/// What a batch changed for the hub's `state`, each path looked at
+/// without holding it.
+pub(super) fn look_in(
+    state: &Mutex<State>,
+    batch: &[notify::Result<Event>],
+    lost: bool,
+) -> DiskChanged {
+    let Some(paths) = touched(batch).filter(|_| !lost) else {
+        return locked(state).everything();
+    };
+    let looked: Vec<(PathBuf, Touch, DiskState)> = paths
+        .into_iter()
+        .map(|(path, touch)| {
+            let now = DiskState::of(&path);
+            (path, touch, now)
+        })
+        .collect();
+    what_changed(&mut locked(state), &looked)
+}
+
+/// What the paths a batch touched (each as it stands now) changed: the
+/// followed files and folders that differ from what was seen, the
+/// followed folders an entry came, went or changed in, and the trees
+/// holding an entry that came or went. Not the app's own write as it left
+/// it, nor a path that came and went within the batch - the name Windows'
+/// ReplaceFile moves a saved file's old text to while it puts the new one
+/// in place, any app's passing file.
 pub(super) fn what_changed(
-    state: &State,
-    looked: &[(PathBuf, DiskState)],
-) -> (Vec<(PathBuf, Kind, DiskState)>, BTreeSet<PathBuf>) {
-    let mut looks = Vec::new();
+    state: &mut State,
+    looked: &[(PathBuf, Touch, DiskState)],
+) -> DiskChanged {
+    let looks: Vec<(PathBuf, Kind, DiskState)> = looked
+        .iter()
+        .flat_map(|(path, _, now)| {
+            [Kind::File, Kind::Dir]
+                .into_iter()
+                .filter(|kind| state.followed.contains_key(&(path.clone(), *kind)))
+                .map(|kind| (path.clone(), kind, now.clone()))
+        })
+        .collect();
+    let mut changed = state.differences(&looks);
     let mut folders = BTreeSet::new();
-    for (path, now) in looked {
-        for kind in [Kind::File, Kind::Dir] {
-            if state.followed.contains_key(&(path.clone(), kind)) {
-                looks.push((path.clone(), kind, now.clone()));
+    for (path, touch, now) in looked {
+        if state.passed(path, touch.came, now) || state.echoes_own(path, now) {
+            continue;
+        }
+        crate::disk::caches::changed(path, touch.entry);
+        if touch.entry {
+            changed.trees.extend(state.trees_holding(path));
+        }
+        if let Some(dir) = path.parent() {
+            if state.followed.contains_key(&(dir.to_path_buf(), Kind::Dir)) {
+                folders.insert(dir.to_path_buf());
             }
         }
-        let Some(dir) = path.parent() else { continue };
-        if state.followed.contains_key(&(dir.to_path_buf(), Kind::Dir)) && !state.is_own(path, now)
-        {
-            folders.insert(dir.to_path_buf());
+    }
+    for dir in folders {
+        if let Some(f) = state.followed.get(&(dir, Kind::Dir)) {
+            changed.dirs.extend(f.given.iter().cloned());
         }
     }
-    (looks, folders)
+    for list in [&mut changed.trees, &mut changed.dirs] {
+        list.sort();
+        list.dedup();
+    }
+    changed
 }
 
 /// The system watches what is followed and reports changes (not on a

@@ -18,12 +18,12 @@ fn a_write_over_the_version_read_saves_and_gives_the_new_version() {
     std::fs::write(&file, "one").unwrap();
     let read = read_now(&file).unwrap();
     assert_eq!(read.text, "one");
-    let (at, version) = saved_at(write_now(&file, b"two", Some(&read.version), None).unwrap());
+    let (at, version) = saved_at(write_now(&file, b"two", Some(&read.version)).unwrap());
     assert_eq!(Path::new(&at), file);
     assert_eq!(version, version_of(&file));
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "two");
     // Written again from the version this write gave: no conflict with itself.
-    saved_at(write_now(&file, b"three", Some(&version), None).unwrap());
+    saved_at(write_now(&file, b"three", Some(&version)).unwrap());
 }
 
 #[test]
@@ -33,7 +33,7 @@ fn another_apps_edit_since_the_read_is_not_written_over() {
     std::fs::write(&file, "mine").unwrap();
     let read = read_now(&file).unwrap();
     crate::atomic::write_sync(&file, "theirs").unwrap();
-    let written = write_now(&file, b"mine, edited", Some(&read.version), None).unwrap();
+    let written = write_now(&file, b"mine, edited", Some(&read.version)).unwrap();
     assert_eq!(
         written,
         Written::Changed {
@@ -49,7 +49,7 @@ fn another_apps_edit_during_the_write_is_not_written_over() {
     let file = dir.path().join("a.md");
     std::fs::write(&file, "mine").unwrap();
     let read = read_now(&file).unwrap();
-    let written = write_with(&file, b"mine, edited", Some(&read.version), None, || {
+    let written = write_with(&file, b"mine, edited", Some(&read.version), || {
         std::fs::write(&file, "theirs, longer").unwrap();
     })
     .unwrap();
@@ -67,12 +67,12 @@ fn a_file_deleted_since_the_read_is_not_made_again() {
     let read = read_now(&file).unwrap();
     std::fs::remove_file(&file).unwrap();
     assert_eq!(
-        write_now(&file, b"edited", Some(&read.version), None).unwrap(),
+        write_now(&file, b"edited", Some(&read.version)).unwrap(),
         Written::Gone
     );
     assert!(!file.exists());
     // Recreate, the user said: written expecting nothing.
-    saved_at(write_now(&file, b"edited", None, None).unwrap());
+    saved_at(write_now(&file, b"edited", None).unwrap());
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "edited");
 }
 
@@ -89,7 +89,7 @@ fn a_file_the_app_renamed_while_its_save_waited_is_saved_at_its_new_name() {
     std::fs::create_dir(&folder).unwrap();
     let moved = folder.join("final.md");
     crate::atomic::move_entry(&new, &moved).unwrap();
-    let (at, _) = saved_at(write_now(&old, b"edited", Some(&read.version), None).unwrap());
+    let (at, _) = saved_at(write_now(&old, b"edited", Some(&read.version)).unwrap());
     assert_eq!(Path::new(&at), moved);
     assert_eq!(std::fs::read_to_string(&moved).unwrap(), "edited");
     assert!(
@@ -106,7 +106,7 @@ fn a_file_another_app_renamed_is_gone_not_followed() {
     let read = read_now(&old).unwrap();
     std::fs::rename(&old, dir.path().join("y.md")).unwrap();
     assert_eq!(
-        write_now(&old, b"edited", Some(&read.version), None).unwrap(),
+        write_now(&old, b"edited", Some(&read.version)).unwrap(),
         Written::Gone
     );
 }
@@ -121,7 +121,7 @@ fn a_drive_gone_during_the_save_leaves_the_file_as_it_was_and_unsaved() {
     let read = read_now(&file).unwrap();
     // The share drops while the new text is being written: its folder goes.
     let away = share.path().join("unmounted");
-    let written = write_with(&file, b"edited", Some(&read.version), None, || {
+    let written = write_with(&file, b"edited", Some(&read.version), || {
         std::fs::rename(&mount, &away).unwrap();
     });
     assert!(
@@ -135,6 +135,6 @@ fn a_drive_gone_during_the_save_leaves_the_file_as_it_was_and_unsaved() {
 fn a_new_file_gets_its_folders() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("new/deeper/a.md");
-    saved_at(write_now(&file, b"text", None, None).unwrap());
+    saved_at(write_now(&file, b"text", None).unwrap());
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "text");
 }

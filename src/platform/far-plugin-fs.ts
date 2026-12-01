@@ -177,7 +177,6 @@ function written<A extends [string, string, ...unknown[]], T>(
             files: [{ path: url, state }],
             trees: [],
             all: false,
-            origin: null,
           }),
         );
     });

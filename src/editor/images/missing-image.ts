@@ -103,13 +103,12 @@ export async function nearestExisting(
 }
 
 /** Whether a file or folder is there; null when the backend couldn't
- *  say (no permission, an iOS-only path). */
+ *  say (no permission, a drive not answering, an iOS-only path). */
 async function pathExists(path: string): Promise<boolean | null> {
-  try {
-    return (await fs.fileMtimeMs(path)) !== null;
-  } catch {
-    return null;
-  }
+  const state = await fs.diskState(path).catch(() => null);
+  return state && state.kind !== "unavailable"
+    ? state.kind === "present"
+    : null;
 }
 
 /** Why the image didn't load: a load error alone can't tell a missing file

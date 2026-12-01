@@ -10,7 +10,7 @@ import { $prose } from "@milkdown/kit/utils";
 import { fs } from "../../platform/ipc";
 import { isFarUrl } from "../../platform/far-files";
 import { windowFolder } from "../../platform/window-folder";
-import { onDiskChanged } from "../../platform/disk-changes";
+import { entriesChanged, onDiskChanged } from "../../platform/disk-changes";
 import { parseNoteLink } from "../../utils/note-link";
 import { metaDecorations } from "../meta-decorations";
 import { holdsMemory, mapSize } from "../../utils/memory-table";
@@ -36,7 +36,9 @@ let forgetting = false;
 function forgetOnChange() {
   if (forgetting) return;
   forgetting = true;
-  onDiskChanged(forget);
+  onDiskChanged((changed) => {
+    if (entriesChanged(changed)) forget();
+  });
   window.addEventListener("focus", forget);
   onDocumentOpened(forget);
 }
@@ -119,7 +121,11 @@ export function createMissingLinksPlugin(docPath: () => string | null) {
           // A click on a missing link makes its note, then opens it.
           forgetOnChange();
           scope.listen(window, "focus", check);
-          scope.add(onDiskChanged(check));
+          scope.add(
+            onDiskChanged((changed) => {
+              if (entriesChanged(changed)) check();
+            }),
+          );
           scope.add(onDocumentOpened(check));
           check();
           return {

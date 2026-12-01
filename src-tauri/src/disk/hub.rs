@@ -8,20 +8,26 @@
 //! the system's watcher, where it reports what happens on a volume
 //! (`watcher.rs`); a backend poll, where it doesn't (another machine's
 //! changes on a network drive, a phone; `poll.rs`); and the app's own
-//! writes, moves and trashes, announced where they happen ([`announce`])
-//! with the window they were for. A watcher's echo of the app's own write
-//! finds the file as the announcement already left it, and says nothing:
-//! no clock decides what is the app's own.
+//! writes, moves and trashes, announced where they happen ([`announce`]).
+//! A watcher's echo of the app's own write finds the file as the
+//! announcement already left it, and says nothing: no clock decides what
+//! is the app's own.
 
 use super::version::DiskState;
-use crate::locks::locked;
 use serde::Serialize;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use tauri::{Emitter, Manager};
 
+mod announce;
+mod echoes;
 mod poll;
+pub(crate) mod windows;
+
+pub(crate) use announce::{announce, announce_dirs, announce_written};
+#[cfg(desktop)]
+pub(crate) use windows::window_gone;
 #[cfg(desktop)]
 mod watcher;
 
@@ -41,9 +47,6 @@ pub struct DiskChanged {
     pub(crate) trees: Vec<String>,
     /// The system lost track: everything followed is to be read again.
     pub(crate) all: bool,
-    /// The window whose write it was; none for another app's change, or
-    /// the app's own with no window behind it.
-    pub(crate) origin: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -82,6 +85,9 @@ pub(crate) struct Followed {
     /// phone has no watcher: everything there is polled).
     #[cfg_attr(mobile, allow(dead_code))]
     pub(crate) remote: bool,
+    /// On screen in a window: a folder its tree shows, a file its tab in
+    /// front shows. Only what is in sight is polled.
+    pub(crate) in_sight: bool,
 }
 
 /// What a window follows, as it gave it.
@@ -90,6 +96,11 @@ struct Want {
     dirs: BTreeSet<String>,
     files: BTreeSet<String>,
     trees: BTreeSet<String>,
+    /// Of `files`, those on screen (their tabs in front).
+    shown: BTreeSet<String>,
+    /// The window is on screen (not minimised, the app not in the
+    /// background).
+    visible: bool,
 }
 
 #[derive(Default)]
@@ -99,12 +110,16 @@ pub(crate) struct State {
     pub(crate) followed: HashMap<(PathBuf, Kind), Followed>,
     /// Where the app's own writes in followed folders left each file: the
     /// watcher's echo of one finds it so and says nothing. Let go with
-    /// its folder.
+    /// its folder, or once the file stands otherwise.
     own: HashMap<PathBuf, DiskState>,
+    /// Paths the watcher saw come into being in followed folders and found
+    /// there: their going later is news, whatever the system's events say.
+    came: HashSet<PathBuf>,
     /// Each given path's real place, looked up once: on a slow share a
     /// lookup is several round trips, and the tree sends every open
-    /// folder at each fold.
-    places: HashMap<String, Option<Place>>,
+    /// folder at each fold. One not found is looked up again when next
+    /// given (a share mounted later).
+    places: HashMap<String, Place>,
     #[cfg(desktop)]
     watch: Option<watcher::Watch>,
 }
@@ -172,82 +187,7 @@ fn hub() -> Option<tauri::State<'static, Hub>> {
     APP.get()?.try_state::<Hub>()
 }
 
-/// The app made, moved or trashed `paths`: every window hears of it at
-/// once, with where each now stands and the folders whose entries changed,
-/// and the watcher's echo of it says nothing. Before the app runs (tests),
-/// nothing.
-pub(crate) fn announce(paths: &[&Path], origin: Option<&str>) {
-    tell(paths, origin, true);
-}
-
-/// Every window reads the folders `dirs` again (a drive that stopped
-/// answering answered).
-pub(crate) fn announce_dirs(dirs: &[&str]) {
-    send(DiskChanged {
-        dirs: dirs.iter().map(|d| d.to_string()).collect(),
-        ..DiskChanged::default()
-    });
-}
-
-/// The app wrote `path` (for the window `origin` when one asked); `new`:
-/// it wasn't there before, so its folder has an entry more.
-pub(crate) fn announce_written(path: &Path, origin: Option<&str>, new: bool) {
-    tell(&[path], origin, new);
-}
-
-fn tell(paths: &[&Path], origin: Option<&str>, entries: bool) {
-    let Some(hub) = hub() else { return };
-    let mut changed = DiskChanged {
-        origin: origin.map(str::to_string),
-        ..DiskChanged::default()
-    };
-    let paths: Vec<&&Path> = paths.iter().filter(|p| is_users(p)).collect();
-    if paths.is_empty() {
-        return;
-    }
-    let mut state = locked(&hub.0);
-    for path in paths {
-        super::caches::changed(path, entries);
-        if entries {
-            changed.trees.extend(state.trees_holding(path));
-        }
-        let now = DiskState::of(path);
-        let given = path.to_string_lossy().into_owned();
-        if let Some(dir) = path.parent().filter(|_| entries) {
-            changed.dirs.push(dir.to_string_lossy().into_owned());
-        }
-        if let Some(at) = real(path) {
-            state.note_own(&at, &now);
-        }
-        changed.files.push(FileChange {
-            path: given,
-            state: now,
-        });
-    }
-    drop(state);
-    send(changed);
-}
-
 impl State {
-    /// `at` now stands at `now` by the app's own doing.
-    fn note_own(&mut self, at: &Path, now: &DiskState) {
-        if let Some(seen) = self.followed.get_mut(&(at.to_path_buf(), Kind::File)) {
-            seen.seen = Some(now.clone());
-        }
-        let in_followed = at
-            .parent()
-            .is_some_and(|dir| self.followed.contains_key(&(dir.to_path_buf(), Kind::Dir)));
-        if in_followed {
-            self.own.insert(at.to_path_buf(), now.clone());
-        }
-        // The folder as the app's change left it, so its echo is no news.
-        if let Some(dir) = at.parent() {
-            if let Some(folder) = self.followed.get_mut(&(dir.to_path_buf(), Kind::Dir)) {
-                folder.seen = Some(DiskState::of(dir));
-            }
-        }
-    }
-
     /// What looking at `paths` again found different from what was seen,
     /// each folder or file as the windows gave it. `looked`: where each
     /// stands now.
@@ -257,13 +197,15 @@ impl State {
             let Some(followed) = self.followed.get_mut(&(path.clone(), *kind)) else {
                 continue;
             };
-            // The first look is where its changes are told from: no news.
+            // A folder's first look is where its changes are told from. A
+            // file's is news: it may have changed since its tab read it,
+            // and the tab tells by the version it holds.
             let first = followed.seen.is_none();
             if followed.seen.as_ref() == Some(now) {
                 continue;
             }
             followed.seen = Some(now.clone());
-            if first {
+            if first && *kind != Kind::File {
                 continue;
             }
             match kind {
@@ -281,13 +223,6 @@ impl State {
             }
         }
         changed
-    }
-
-    /// Whether a change the watcher reported at `path`, now at `now`, is
-    /// the app's own write as it left it.
-    #[cfg_attr(mobile, allow(dead_code))]
-    pub(crate) fn is_own(&self, path: &Path, now: &DiskState) -> bool {
-        self.own.get(path) == Some(now)
     }
 
     /// Every followed path as the windows gave it: for "read it all again".
@@ -308,11 +243,17 @@ impl State {
         changed
     }
 
-    /// The followed trees `path` is under, as the windows gave them.
+    /// The followed trees `path` is under, as the windows gave them, where
+    /// it is in what lists their files (not in `.git`, `node_modules`...).
     pub(crate) fn trees_holding(&self, path: &Path) -> Vec<String> {
         self.followed
             .iter()
-            .filter(|((at, kind), _)| *kind == Kind::Tree && path.starts_with(at))
+            .filter(|((at, kind), _)| {
+                *kind == Kind::Tree
+                    && path
+                        .strip_prefix(at)
+                        .is_ok_and(|rel| !crate::walk::outside_every_walk(rel))
+            })
             .flat_map(|(_, f)| f.given.iter().cloned())
             .collect()
     }
@@ -329,7 +270,7 @@ impl State {
                 .chain(want.files.iter().map(|f| (f, Kind::File)))
                 .chain(want.trees.iter().map(|t| (t, Kind::Tree)));
             for (given, kind) in wanted {
-                let Some(Some(place)) = self.places.get(given) else {
+                let Some(place) = self.places.get(given) else {
                     continue;
                 };
                 let key = (place.at.clone(), kind);
@@ -339,16 +280,19 @@ impl State {
                     seen: was.and_then(|w| w.seen.clone()),
                     polled: true,
                     remote: place.remote,
+                    in_sight: false,
                 });
                 entry.given.insert(given.clone());
+                entry.in_sight |= want.visible
+                    && match kind {
+                        Kind::File => want.shown.contains(given),
+                        Kind::Dir => true,
+                        Kind::Tree => false,
+                    };
             }
         }
         self.followed = next;
-        let followed = &self.followed;
-        self.own.retain(|path, _| {
-            path.parent()
-                .is_some_and(|dir| followed.contains_key(&(dir.to_path_buf(), Kind::Dir)))
-        });
+        self.let_go_of_echoes();
         let given: BTreeSet<&String> = self
             .wants
             .values()
@@ -357,135 +301,6 @@ impl State {
         self.places.retain(|path, _| given.contains(path));
         #[cfg(desktop)]
         watcher::rewatch(self);
-    }
-}
-
-/// Follows `dirs` (the tree's open folders), `files` (the tabs' files)
-/// and `trees` (the window's open folder, whole: what indexes it) for this
-/// window, in place of what it followed before; none stops. The
-/// window sends one call at a time (`src/platform/disk-changes.ts`), so
-/// the last one is the set it wants. Where something can't be watched it
-/// is polled here: the window keeps no timer. Off the async runtime:
-/// finding where a path really is can wait on a slow share.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn disk_follow(
-    window: tauri::WebviewWindow,
-    dirs: Vec<String>,
-    files: Vec<String>,
-    trees: Vec<String>,
-) -> Result<(), String> {
-    let app = window.app_handle().clone();
-    let label = window.label().to_string();
-    let want = Want {
-        dirs: dirs.into_iter().collect(),
-        files: files.into_iter().collect(),
-        trees: trees.into_iter().collect(),
-    };
-    tauri::async_runtime::spawn_blocking(move || follow(&app, &label, want))
-        .await
-        .map_err(|e| e.to_string())
-}
-
-fn follow(app: &tauri::AppHandle, label: &str, want: Want) {
-    let Some(hub) = app.try_state::<Hub>() else {
-        return;
-    };
-    // A window destroyed meanwhile would keep a set nothing ends.
-    if app.get_webview_window(label).is_none() {
-        return;
-    }
-    // Each new path's place, looked up without holding the hub.
-    let new: Vec<String> = {
-        let state = locked(&hub.0);
-        want.dirs
-            .iter()
-            .chain(want.files.iter())
-            .chain(want.trees.iter())
-            .filter(|p| !state.places.contains_key(*p))
-            .cloned()
-            .collect()
-    };
-    let found: Vec<(String, Option<Place>)> = new
-        .into_iter()
-        .map(|given| {
-            let place = Place::of(&given);
-            (given, place)
-        })
-        .collect();
-    let mut state = locked(&hub.0);
-    state.places.extend(found);
-    if want == Want::default() {
-        state.wants.remove(label);
-    } else {
-        state.wants.insert(label.to_string(), want);
-    }
-    state.refollow();
-    let unseen: Vec<(PathBuf, Kind)> = state
-        .followed
-        .iter()
-        .filter(|((_, kind), f)| *kind != Kind::Tree && f.seen.is_none())
-        .map(|(key, _)| key.clone())
-        .collect();
-    drop(state);
-    // Where each new one stands, the baseline its changes are told from:
-    // looked at as the poll looks, so a drive that doesn't answer holds
-    // one thread for the path, never this call.
-    poll::look_at(unseen);
-}
-
-/// Looks again now at what this window follows (it came to the front, a
-/// tab came forward): what differs is sent as any change is. Cheap: one
-/// look per path. What nothing reported meanwhile - above the folders
-/// followed, under a tree the system doesn't report whole - is taken as
-/// changed: the caches let it go, and the window hears of its trees.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub async fn disk_look_again(window: tauri::WebviewWindow) -> Result<(), String> {
-    let app = window.app_handle().clone();
-    let label = window.label().to_string();
-    let Some(hub) = app.try_state::<Hub>() else {
-        return Ok(());
-    };
-    super::caches::everything();
-    let (paths, trees): (Vec<(PathBuf, Kind)>, Vec<String>) = {
-        let state = locked(&hub.0);
-        let Some(want) = state.wants.get(&label) else {
-            return Ok(());
-        };
-        let mine: BTreeSet<&String> = want.files.iter().chain(want.dirs.iter()).collect();
-        let paths = state
-            .followed
-            .iter()
-            .filter(|((_, kind), f)| {
-                *kind != Kind::Tree && f.given.iter().any(|g| mine.contains(g))
-            })
-            .map(|(key, _)| key.clone())
-            .collect();
-        let trees = state
-            .followed
-            .iter()
-            .filter(|((_, kind), f)| *kind == Kind::Tree && f.polled)
-            .flat_map(|(_, f)| f.given.iter().filter(|g| want.trees.contains(*g)).cloned())
-            .collect();
-        (paths, trees)
-    };
-    poll::look_at(paths);
-    send(DiskChanged {
-        trees,
-        ..DiskChanged::default()
-    });
-    Ok(())
-}
-
-/// A window closed: what it followed is let go.
-#[cfg_attr(mobile, allow(dead_code))]
-pub(crate) fn window_gone(app: &tauri::AppHandle, label: &str) {
-    if let Some(hub) = app.try_state::<Hub>() {
-        let mut state = locked(&hub.0);
-        if state.wants.remove(label).is_some() {
-            state.refollow();
-        }
     }
 }
 

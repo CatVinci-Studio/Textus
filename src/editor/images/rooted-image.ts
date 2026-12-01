@@ -35,6 +35,8 @@ export async function rootedImagePath(
   const root = await linkRoot(doc);
   if (!root) return path;
   const inRoot = `${root.replace(/[\\/]+$/, "")}${path}`;
-  if ((await fs.fileMtimeMs(inRoot)) !== null) return inRoot;
-  return (await fs.fileMtimeMs(path)) !== null ? path : inRoot;
+  const there = async (at: string) =>
+    (await fs.diskState(at)).kind === "present";
+  if (await there(inRoot)) return inRoot;
+  return (await there(path)) ? path : inRoot;
 }

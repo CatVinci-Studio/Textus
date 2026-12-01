@@ -1,7 +1,8 @@
 //! Looking again, from the backend, at what the system doesn't report: a
 //! network drive (another machine's changes), a phone, a folder the
-//! system's watch limit left out. One loop for the app, never a timer per
-//! window or per tab.
+//! system's watch limit left out - only what is in sight, in a window on
+//! screen (a tab in the back is looked at as it comes forward). One loop
+//! for the app, never a timer per window or per tab.
 //!
 //! How often is measured, not guessed: the poll may take at most one
 //! part in [`SHARE`] of the time its looks take (a share answering each
@@ -12,10 +13,10 @@
 use super::{send, Hub, Kind};
 use crate::disk::version::DiskState;
 use crate::locks::locked;
-use std::collections::HashSet;
+use crate::slow_reads::SlowReads;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{LazyLock, Mutex};
+use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 use tauri::Manager;
 
@@ -24,8 +25,8 @@ const FLOOR: Duration = Duration::from_secs(1);
 /// The poll's share of the time its looks take: one part in this.
 const SHARE: u32 = 50;
 
-/// Paths a look is under way for.
-static LOOKING: LazyLock<Mutex<HashSet<(PathBuf, Kind)>>> = LazyLock::new(Default::default);
+/// Looks under way, one per path.
+static LOOKS: LazyLock<SlowReads<(PathBuf, Kind), DiskState>> = LazyLock::new(SlowReads::default);
 /// Time spent looking since the last round, in nanoseconds.
 static SPENT: AtomicU64 = AtomicU64::new(0);
 
@@ -43,12 +44,7 @@ pub(super) fn start(app: tauri::AppHandle) {
             let Some(hub) = app.try_state::<Hub>() else {
                 return;
             };
-            let polled: Vec<(PathBuf, Kind)> = locked(&hub.0)
-                .followed
-                .iter()
-                .filter(|((_, kind), f)| *kind != Kind::Tree && f.polled)
-                .map(|(key, _)| key.clone())
-                .collect();
+            let polled: Vec<(PathBuf, Kind)> = locked(&hub.0).watched_in_sight().collect();
             look_at(polled);
             wait = next_round(Duration::from_nanos(SPENT.swap(0, Ordering::Relaxed)));
         }
@@ -56,18 +52,21 @@ pub(super) fn start(app: tauri::AppHandle) {
 }
 
 /// Looks at each of `paths` again on a blocking thread, what differs sent
-/// as it comes; a path whose last look hasn't come back is passed over.
+/// as it comes; a path whose last look hasn't come back is not looked at
+/// again, its answer awaited instead.
 pub(super) fn look_at(paths: Vec<(PathBuf, Kind)>) {
     for key in paths {
-        if !locked(&LOOKING).insert(key.clone()) {
-            continue;
-        }
-        tauri::async_runtime::spawn_blocking(move || {
+        let path = key.0.clone();
+        let look = LOOKS.read(key.clone(), move || {
             let started = Instant::now();
-            let now = DiskState::of(&key.0);
+            let now = DiskState::of(&path);
             SPENT.fetch_add(started.elapsed().as_nanos() as u64, Ordering::Relaxed);
-            locked(&LOOKING).remove(&key);
-            let Some(hub) = super::hub() else { return };
+            Ok(now)
+        });
+        tauri::async_runtime::spawn(async move {
+            let (Ok(now), Some(hub)) = (look.await, super::hub()) else {
+                return;
+            };
             let changed = locked(&hub.0).differences(&[(key.0, key.1, now)]);
             send(changed);
         });

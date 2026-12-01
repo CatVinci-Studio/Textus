@@ -21,7 +21,6 @@ const told = (change: { dirs?: string[]; trees?: string[]; all?: boolean }) =>
     files: [],
     trees: [],
     all: false,
-    origin: null,
     ...change,
   });
 

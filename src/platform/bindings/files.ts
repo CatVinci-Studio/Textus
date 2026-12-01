@@ -59,23 +59,25 @@ export const commands = {
 	/**  Where `path` stands now: its version, gone, or not to be looked at. */
 	disk_state: (path: string) => __TAURI_INVOKE<DiskState>("disk_state", { path }),
 	/**
-	 *  Follows `dirs` (the tree's open folders), `files` (the tabs' files)
-	 *  and `trees` (the window's open folder, whole: what indexes it) for this
-	 *  window, in place of what it followed before; none stops. The
-	 *  window sends one call at a time (`src/platform/disk-changes.ts`), so
-	 *  the last one is the set it wants. Where something can't be watched it
-	 *  is polled here: the window keeps no timer. Off the async runtime:
-	 *  finding where a path really is can wait on a slow share.
+	 *  Follows `dirs` (the tree's open folders), `files` (the tabs' files, of
+	 *  them `shown` those whose tabs are in front) and `trees` (the window's
+	 *  open folder, whole: what indexes it) for this window, in place of what
+	 *  it followed before; none stops. `visible`: the window is on screen.
+	 *  The window sends one call at a time (`src/platform/disk-changes.ts`),
+	 *  so the last one is the set it wants. Where something can't be watched
+	 *  it is polled here while in sight: the window keeps no timer. Off the
+	 *  async runtime: finding where a path really is can wait on a slow share.
 	 */
-	disk_follow: (dirs: string[], files: string[], trees: string[]) => __TAURI_INVOKE<null>("disk_follow", { dirs, files, trees }),
+	disk_follow: (dirs: string[], files: string[], trees: string[], shown: string[], visible: boolean) => __TAURI_INVOKE<null>("disk_follow", { dirs, files, trees, shown, visible }),
 	/**
-	 *  Looks again now at what this window follows (it came to the front, a
-	 *  tab came forward): what differs is sent as any change is. Cheap: one
-	 *  look per path. What nothing reported meanwhile - above the folders
-	 *  followed, under a tree the system doesn't report whole - is taken as
-	 *  changed: the caches let it go, and the window hears of its trees.
+	 *  The window came back to the front, from another app whose changes no
+	 *  watcher reported where nothing watches: above the folders followed (an
+	 *  ignore file there), under an open folder the system doesn't report
+	 *  whole. What the caches keep of those is let go, the window hears of its
+	 *  trees, and what it polls is looked at now. What the system reports
+	 *  stays as it is.
 	 */
-	disk_look_again: () => __TAURI_INVOKE<null>("disk_look_again"),
+	disk_window_back: () => __TAURI_INVOKE<null>("disk_window_back"),
 	/**
 	 *  The size `path` shows at, turned as its EXIF says (as the page shows a
 	 *  photo); None for what can't be read this way (SVG, a missing file).
@@ -349,6 +351,8 @@ export const MARKDOWN_EXTENSIONS = ["md","markdown","mdx"] as const;
 
 export const TEXT_DOCUMENT_EXTENSIONS = ["md","markdown","mdx","txt","text"] as const;
 
+export const UNDO_FILE_BYTES = 8388608 as const;
+
 /* Types */
 export type AiRecords = {
 	/**  Whole conversations, turns included, as the chat history keeps them. */
@@ -573,13 +577,7 @@ export type DirListing_Serialize = {
  *  What changed on disk. Shape shared with `DiskChanged` in
  *  `src/platform/bindings/files.ts` (read by `src/platform/disk-changes.ts`).
  */
-export type DiskChanged = DiskChanged_Serialize | DiskChanged_Deserialize;
-
-/**
- *  What changed on disk. Shape shared with `DiskChanged` in
- *  `src/platform/bindings/files.ts` (read by `src/platform/disk-changes.ts`).
- */
-export type DiskChanged_Deserialize = {
+export type DiskChanged = {
 	/**  Folders whose entries may have changed, as a window gave them. */
 	dirs: string[],
 	/**  Files changed, and where each stands now. */
@@ -591,34 +589,6 @@ export type DiskChanged_Deserialize = {
 	trees: string[],
 	/**  The system lost track: everything followed is to be read again. */
 	all: boolean,
-	/**
-	 *  The window whose write it was; none for another app's change, or
-	 *  the app's own with no window behind it.
-	 */
-	origin?: string | null,
-};
-
-/**
- *  What changed on disk. Shape shared with `DiskChanged` in
- *  `src/platform/bindings/files.ts` (read by `src/platform/disk-changes.ts`).
- */
-export type DiskChanged_Serialize = {
-	/**  Folders whose entries may have changed, as a window gave them. */
-	dirs: string[],
-	/**  Files changed, and where each stands now. */
-	files: FileChange[],
-	/**
-	 *  Folders followed whole (a window's open folder) that an entry came
-	 *  or went somewhere under: what indexes them is out of date.
-	 */
-	trees: string[],
-	/**  The system lost track: everything followed is to be read again. */
-	all: boolean,
-	/**
-	 *  The window whose write it was; none for another app's change, or
-	 *  the app's own with no window behind it.
-	 */
-	origin: string | null,
 };
 
 /**

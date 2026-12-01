@@ -29,7 +29,8 @@ async function createNote(path: string): Promise<boolean> {
   const missing: string[] = [];
   for (
     let at = dir;
-    missing.length < MAX_NEW_FOLDERS && (await fs.fileMtimeMs(at)) === null;
+    missing.length < MAX_NEW_FOLDERS &&
+    (await fs.diskState(at)).kind === "gone";
     at = dirname(at)
   )
     missing.unshift(at);

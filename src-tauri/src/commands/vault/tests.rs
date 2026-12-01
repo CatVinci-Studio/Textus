@@ -365,7 +365,11 @@ fn a_new_file_is_found_once_the_hub_says_an_entry_came() {
     };
     assert_eq!(find(), None);
     let image = touch(dir.path(), "late/new.png");
-    // Kept as walked: nothing said a file came.
+    // Kept as walked: nothing said a file came, and what the walk never
+    // enters (an app's own folder) says nothing.
+    assert_eq!(find(), None);
+    super::cache::forget_under(&touch(dir.path(), ".obsidian/workspace.json"));
+    super::cache::forget_under(&touch(dir.path(), "node_modules/x/new.png"));
     assert_eq!(find(), None);
     super::cache::forget_under(&image);
     assert_eq!(find(), Some(image));

@@ -347,7 +347,7 @@ pub async fn plugin_fs_mkdir(
     tokio::fs::create_dir_all(&path)
         .await
         .map_err(|e| e.to_string())?;
-    crate::disk::hub::announce(&[&path], None);
+    crate::disk::hub::announce(&[&path]);
     Ok(())
 }
 

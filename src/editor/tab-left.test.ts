@@ -35,57 +35,62 @@ const leftWith = (unwritten: string | null, bytes = 0): TabLeft => ({
   unwritten,
 });
 
+// A closed tab's id is never used again: each test's tabs are new.
+let run = 0;
+let t = "";
+const fresh = (name: string) => `${name}${run}`;
 beforeEach(() => {
-  written.length = 0;
-  tabs.open = [{ id: "t" }];
-  for (const id of ["t", "a", "b", "c"]) closeTabScope(id);
+  run++;
+  t = fresh("t");
+  tabs.open = [{ id: t }];
   written.length = 0;
 });
 
 it("writes a history as its tab lets go of it, not as the tab leaves the front", () => {
-  leaveTab("t", leftWith("h1"));
+  leaveTab(t, leftWith("h1"));
   expect(written).toEqual([]);
-  closeTabScope("t");
+  closeTabScope(t);
   expect(written).toEqual(["h1"]);
   // Written once.
-  closeTabScope("t");
+  closeTabScope(t);
   expect(written).toEqual(["h1"]);
 });
 
 it("writes at once what an editor leaves as its tab closes", () => {
   tabs.open = [];
-  leaveTab("t", leftWith("h2"));
+  leaveTab(t, leftWith("h2"));
   expect(written).toEqual(["h2"]);
 });
 
 it("writes what the window's tabs hold as the window goes, once", async () => {
-  leaveTab("t", leftWith("h3"));
+  leaveTab(t, leftWith("h3"));
   await flushPendingWrites(0);
   await flushPendingWrites(0);
   expect(written).toEqual(["h3"]);
-  closeTabScope("t");
+  closeTabScope(t);
   expect(written).toEqual(["h3"]);
 });
 
 it("keeps the tabs unseen longest to their text and place past the window's budget", () => {
-  tabs.open = ["a", "b", "c"].map((id) => ({ id }));
+  const [a, b, c] = ["a", "b", "c"].map(fresh);
+  tabs.open = [a, b, c].map((id) => ({ id }));
   // A machine short of memory: 16 MB for the window's kept tabs.
   setMemoryState({ totalMb: 16_384, pressure: 2 });
   const MB = 1024 * 1024;
-  leaveReading("a", { block: 3, into: 10 });
-  leaveTab("a", leftWith("ha", 7 * MB));
-  leaveTab("b", leftWith("hb", 7 * MB));
+  leaveReading(a, { block: 3, into: 10 });
+  leaveTab(a, leftWith("ha", 7 * MB));
+  leaveTab(b, leftWith("hb", 7 * MB));
   expect(written).toEqual([]);
-  leaveTab("c", leftWith("hc", 7 * MB));
+  leaveTab(c, leftWith("hc", 7 * MB));
   // "a" let go: its history written, its place still kept.
   expect(written).toEqual(["ha"]);
-  expect(leftAtAll("a", "/a.md", "subscript")).toBeNull();
-  expect(readingLeft("a")?.into).toBe(10);
-  expect(leftAtAll("c", "/a.md", "subscript")).not.toBeNull();
+  expect(leftAtAll(a, "/a.md", "subscript")).toBeNull();
+  expect(readingLeft(a)?.into).toBe(10);
+  expect(leftAtAll(c, "/a.md", "subscript")).not.toBeNull();
   // Left again, "b" is the newest: "c" goes next.
-  leaveTab("b", leftWith(null, 7 * MB));
-  leaveTab("a", leftWith(null, 7 * MB));
-  expect(leftAtAll("c", "/a.md", "subscript")).toBeNull();
-  expect(leftAtAll("b", "/a.md", "subscript")).not.toBeNull();
+  leaveTab(b, leftWith(null, 7 * MB));
+  leaveTab(a, leftWith(null, 7 * MB));
+  expect(leftAtAll(c, "/a.md", "subscript")).toBeNull();
+  expect(leftAtAll(b, "/a.md", "subscript")).not.toBeNull();
   setMemoryState({ totalMb: 16_384, pressure: 0 });
 });

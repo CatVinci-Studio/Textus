@@ -77,6 +77,37 @@ describe("undo history held to a size", () => {
     expect(withinBudget(at, 1).done.eventCount).toBe(1);
   });
 
+  it("weighs a long history once: one more event weighs only what is new", () => {
+    const s = start(20);
+    const type = (i: number) =>
+      s.apply(s.get().tr.insertText(`${i}`, 2 + (i % 5)));
+    for (let i = 0; i < 2000; i++) type(i);
+    const before = historyState(s.get()).done;
+    const weight = branchWeight(before);
+    type(2000);
+    const after = historyState(s.get()).done;
+    // Any walk of the root rope counts (its own forEach, over a shared one).
+    const proto = Object.getPrototypeOf(after.items) as {
+      forEach?: (...args: unknown[]) => unknown;
+    };
+    expect(Object.prototype.hasOwnProperty.call(proto, "forEach")).toBe(false);
+    const walk = proto.forEach!;
+    let walks = 0;
+    proto.forEach = function (...args: unknown[]) {
+      walks++;
+      return walk.apply(this, args);
+    };
+    try {
+      expect(branchWeight(after)).toBeGreaterThan(weight);
+    } finally {
+      delete proto.forEach;
+    }
+    expect(walks).toBe(0);
+    let walked = 0;
+    after.items.forEach(() => void walked++);
+    expect(walked).toBe(after.items.length);
+  });
+
   it("weighs a Replace All by its matches, packed: a few dozen bytes each", () => {
     const s = start(2000);
     s.apply(replaceAll(s.get()));

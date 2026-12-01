@@ -122,16 +122,24 @@ it("tells whether a folder lists a path by its own answer, with no clock", async
   const store = new TreeListings(lister);
   store.want("/d", "k");
   // On its way: the answer decides.
-  const listed = store.whenListed("/d", "/d/a.md");
-  const missing = store.whenListed("/d", "/d/b.md");
+  const listed = store.whenListed("/d", "/d/a.md").listed;
+  const missing = store.whenListed("/d", "/d/b.md").listed;
   expect(await listed).toBe(true);
   expect(await missing).toBe(false);
   // Listed already: at once.
-  expect(await store.whenListed("/d", "/d/a.md")).toBe(true);
-  // Not listed yet: the next answer decides, whatever asks for it.
-  const later = store.whenListed("/d", "/d/b.md");
-  store.retry("/d", "k");
-  expect(await later).toBe(false);
+  expect(await store.whenListed("/d", "/d/a.md").listed).toBe(true);
+  // Not listed, nothing on its way: it is read for the answer.
+  expect(await store.whenListed("/d", "/d/b.md").listed).toBe(false);
+});
+
+it("gives up waiting for a folder's answer when told, keeping nothing", () => {
+  const store = new TreeListings(() => new Promise(() => {}));
+  const waiting = store.whenListed("/far", "/far/a.md");
+  waiting.stop();
+  // cast: what is waited on is the store's own.
+  const answered = (store as unknown as { answered: Map<string, unknown> })
+    .answered;
+  expect(answered.has("/far")).toBe(false);
 });
 
 it("draws a row being revealed wherever it is, until let go", () => {

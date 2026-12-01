@@ -98,9 +98,8 @@ pub(crate) fn write_now(
     path: &Path,
     text: &[u8],
     expected: Option<&Version>,
-    by: Option<&str>,
 ) -> std::io::Result<Written> {
-    write_with(path, text, expected, by, || {})
+    write_with(path, text, expected, || {})
 }
 
 /// `write_now`, `meanwhile` run once the new text is written beside the
@@ -109,7 +108,6 @@ fn write_with(
     path: &Path,
     text: &[u8],
     expected: Option<&Version>,
-    by: Option<&str>,
     meanwhile: impl FnOnce(),
 ) -> std::io::Result<Written> {
     let _turn = hold(&[path]);
@@ -120,7 +118,7 @@ fn write_with(
     if let Some(parent) = place.parent().filter(|p| !p.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent)?;
     }
-    let staged = crate::atomic::stage(&place, |file| file.write_all(text), false, by)?;
+    let staged = crate::atomic::stage(&place, |file| file.write_all(text), false)?;
     meanwhile();
     // Looked at again right before the rename: someone may have written
     // while the new text was being written and synced.

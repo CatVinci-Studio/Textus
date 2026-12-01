@@ -62,3 +62,27 @@ it("dims nothing, and leaves no promise unhandled, when the names get no answer"
     process.off("unhandledRejection", unhandled);
   }
 });
+
+it("asks again when a note can have come or gone, not when one was only saved", async () => {
+  const { farChanged } = await import("../../platform/disk-changes");
+  const asked = vi
+    .spyOn(fs, "resolveNoteLinks")
+    .mockImplementation(async (_doc, notes) =>
+      notes.map((note) => ({ path: `/v/${note}.md`, exists: false })),
+    );
+  const editor = await createTestEditor("See [[Soon]].\n", {}, "/v/c.md");
+  editors.push(editor);
+  const view = editor.action((ctx) => ctx.get(editorViewCtx));
+  await vi.waitFor(() => expect(dimmed(view.dom)).toEqual(["[[Soon]]"]));
+  const told = (change: object) =>
+    farChanged({ dirs: [], files: [], trees: [], all: false, ...change });
+  // Another document saved where it was: nothing to ask.
+  told({
+    files: [{ path: "/v/a.md", state: { kind: "present", version: "2" } }],
+  });
+  await new Promise((r) => setTimeout(r, 400));
+  expect(asked).toHaveBeenCalledTimes(1);
+  // A file made in a folder: asked again.
+  told({ dirs: ["/v"] });
+  await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
+});
