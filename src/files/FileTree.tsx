@@ -264,27 +264,6 @@ export function FileTree({
                       </Tooltip>
                     </>
                   )}
-                  {/* The tree following the document's folder: one button opens
-                it as the folder, its tip saying whose folder it is. */}
-                  {!folder && onOpenAsFolder && (
-                    <Tooltip
-                      text={t.treeOpenAsFolder}
-                      description={
-                        activePath && isWithin(activePath, root)
-                          ? t.treeDocumentFolder
-                          : null
-                      }
-                    >
-                      <button
-                        type="button"
-                        className="tx-icon-button tree-tool tree-tool-kept"
-                        aria-label={t.treeOpenAsFolder}
-                        onClick={() => onOpenAsFolder(root)}
-                      >
-                        <ProjectIcon />
-                      </button>
-                    </Tooltip>
-                  )}
                   <Tooltip text={t.treeSort}>
                     <button
                       type="button"
@@ -318,6 +297,29 @@ export function FileTree({
                       <RefreshIcon />
                     </button>
                   </Tooltip>
+                  {/* The tree following the document's folder: one button opens
+                it as the folder, its tip saying whose folder it is. Last, so
+                the tools coming on hover come in before it and it stays where
+                it is under the pointer. */}
+                  {!folder && onOpenAsFolder && (
+                    <Tooltip
+                      text={t.treeOpenAsFolder}
+                      description={
+                        activePath && isWithin(activePath, root)
+                          ? t.treeDocumentFolder
+                          : null
+                      }
+                    >
+                      <button
+                        type="button"
+                        className="tx-icon-button tree-tool tree-tool-kept"
+                        aria-label={t.treeOpenAsFolder}
+                        onClick={() => onOpenAsFolder(root)}
+                      >
+                        <ProjectIcon />
+                      </button>
+                    </Tooltip>
+                  )}
                 </div>
                 <div
                   ref={treeRef}

@@ -247,6 +247,14 @@ test("following the document, Open This Folder stays in sight; the other tools w
   const keep = page.getByRole("button", { name: "Open This Folder" });
   await expect(keep).toBeVisible();
   await expect(page.getByRole("button", { name: "Sort" })).toBeHidden();
+  // The tools coming on hover leave it where it was: it moved under the
+  // pointer and read as gone.
+  const away = (await keep.boundingBox())!;
+  await page.locator(".tree-toolbar").hover();
+  await expect(page.getByRole("button", { name: "Sort" })).toBeVisible();
+  const over = (await keep.boundingBox())!;
+  expect(Math.abs(over.x - away.x)).toBeLessThan(1);
+  await page.mouse.move(900, 400);
   // Opened as the folder: no button to open it, the tools on hover alone.
   await keep.click();
   await page.mouse.move(900, 400);
