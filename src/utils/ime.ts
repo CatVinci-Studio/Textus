@@ -26,14 +26,16 @@ export function isImeKey(
 /**
  * The page's input method composition, and the one answer to "has its
  * commit been read in". Blink has the commit in the page when compositionend
- * fires; WebKit deletes the preedit (deleteCompositionText), fires
- * compositionend, then inserts the commit (insertFromComposition). An editor
- * reads a change when its microtasks run, so the composition has settled at
- * the first microtask after compositionend, or after WebKit's insertion.
+ * fires. WebKit deletes the preedit (deleteCompositionText) and inserts the
+ * commit (insertFromComposition), on macOS before compositionend, in older
+ * engines after it. An editor reads a change when its microtasks run, so the
+ * composition has settled at the first microtask after compositionend, or
+ * after an insertion that comes after it.
  */
 type Phase = "idle" | "composing" | "ending";
 let phase: Phase = "idle";
-/** WebKit took the preedit out: the commit comes after compositionend. */
+/** WebKit took the preedit out and has not put the commit in yet: it comes
+ *  after compositionend. */
 let commitFollows = false;
 
 /** What waits for the settle: repairs (text moved to where the writer
@@ -76,8 +78,9 @@ if (typeof window !== "undefined") {
     "input",
     (event) => {
       const { inputType } = event as InputEvent;
-      if (phase === "composing" && inputType === "deleteCompositionText")
-        commitFollows = true;
+      if (phase !== "composing") return;
+      if (inputType === "deleteCompositionText") commitFollows = true;
+      if (inputType === "insertFromComposition") commitFollows = false;
     },
     true,
   );

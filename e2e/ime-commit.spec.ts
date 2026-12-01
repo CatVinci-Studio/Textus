@@ -12,15 +12,20 @@ async function emptyDoc(page: Page) {
 }
 
 /** A composition as WebKit sends it, played into the page: the preedit in,
- *  out again (deleteCompositionText), compositionend, then the commit
- *  inserted (insertFromComposition). */
-function webkitCommit(page: Page, committed: string) {
+ *  out again (deleteCompositionText), the commit inserted
+ *  (insertFromComposition), then compositionend; older engines insert the
+ *  commit after compositionend ("late"). */
+function webkitCommit(page: Page, committed: string, late = false) {
   return page.evaluate(
-    async ([selector, text]) => {
+    async ([selector, text, after]) => {
       const root = document.querySelector(selector)!;
       const fire = (event: Event) => root.dispatchEvent(event);
       const at = () => getSelection()!.getRangeAt(0);
       const tick = () => new Promise((done) => requestAnimationFrame(done));
+      const end = () =>
+        fire(
+          new CompositionEvent("compositionend", { data: text, bubbles: true }),
+        );
       fire(new CompositionEvent("compositionstart", { bubbles: true }));
       const preedit = document.createTextNode(text);
       at().insertNode(preedit);
@@ -33,9 +38,7 @@ function webkitCommit(page: Page, committed: string) {
           bubbles: true,
         }),
       );
-      fire(
-        new CompositionEvent("compositionend", { data: text, bubbles: true }),
-      );
+      if (after) end();
       const commit = document.createTextNode(text);
       at().insertNode(commit);
       getSelection()!.collapse(commit, text.length);
@@ -46,8 +49,9 @@ function webkitCommit(page: Page, committed: string) {
           bubbles: true,
         }),
       );
+      if (!after) end();
     },
-    [editor, committed] as const,
+    [editor, committed, late] as const,
   );
 }
 
@@ -75,13 +79,30 @@ test("a bracket committed by pinyin gets its partner, the caret between (Chromiu
   expect(await sourceOf(page)).toBe("（你）");
 });
 
-test("a bracket committed after compositionend, as WebKit sends it, is paired once", async ({
-  page,
-}) => {
-  await emptyDoc(page);
-  await webkitCommit(page, "【");
-  await expect(page.locator(`${editor} p`)).toHaveText("【】");
-  await webkitCommit(page, "文");
-  await expect(page.locator(`${editor} p`)).toHaveText("【文】");
-  expect(await sourceOf(page)).toBe("【文】");
-});
+for (const late of [false, true]) {
+  const when = late ? "after" : "before";
+  test(`a bracket committed ${when} compositionend, as WebKit sends it, is paired once`, async ({
+    page,
+  }) => {
+    await emptyDoc(page);
+    await webkitCommit(page, "【", late);
+    await expect(page.locator(`${editor} p`)).toHaveText("【】");
+    await webkitCommit(page, "文", late);
+    await expect(page.locator(`${editor} p`)).toHaveText("【文】");
+    expect(await sourceOf(page)).toBe("【文】");
+  });
+
+  test(`straight quotes committed ${when} compositionend: two make two, four make four`, async ({
+    page,
+  }) => {
+    await emptyDoc(page);
+    await webkitCommit(page, '"', late);
+    await expect(page.locator(`${editor} p`)).toHaveText('""');
+    await webkitCommit(page, '"', late);
+    await expect(page.locator(`${editor} p`)).toHaveText('""');
+    await webkitCommit(page, '"', late);
+    await webkitCommit(page, '"', late);
+    await expect(page.locator(`${editor} p`)).toHaveText('""""');
+    expect(await sourceOf(page)).toBe('""""');
+  });
+}

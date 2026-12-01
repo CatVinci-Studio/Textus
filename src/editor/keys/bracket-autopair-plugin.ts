@@ -33,6 +33,30 @@ export const BRACKET_PAIRS: Readonly<Record<string, string>> = {
   "‘": "’",
 };
 
+/** The straight quote each of the system's smart quotes stands for. */
+const SMART_QUOTES: Readonly<Record<string, string>> = {
+  "“": '"',
+  "”": '"',
+  "‘": "'",
+  "’": "'",
+};
+
+/** The system's smart quotes (macOS, on by default) swapping a typed quote
+ *  for a curly one after it went in: the quote was paired or stepped over by
+ *  then, so the swap lands on the wrong character. Typed quotes stay as
+ *  typed; other replacements (spelling) go ahead. */
+function isSmartQuote(event: InputEvent): boolean {
+  if (event.inputType !== "insertReplacementText") return false;
+  const curly = event.data ?? event.dataTransfer?.getData("text/plain") ?? "";
+  const straight = SMART_QUOTES[curly];
+  const [target] = event.getTargetRanges();
+  if (!straight || !target) return false;
+  const range = document.createRange();
+  range.setStart(target.startContainer, target.startOffset);
+  range.setEnd(target.endContainer, target.endOffset);
+  return range.toString() === straight;
+}
+
 const WORD_CHAR = /^[\p{L}\p{N}_]$/u;
 /** The text before the caret ends in a web address being typed. */
 const URL_BEFORE = /(?:^|\s)(?:[a-z][\w+.-]*:\/\/|www\.)\S*$/iu;
@@ -135,12 +159,38 @@ function wrap(
   return tr.setSelection(TextSelection.create(tr.doc, from + 1, end + 1));
 }
 
+/** What stood at the caret when a composition began: the selection it
+ *  replaces, and the closer this plugin put in after the caret. */
+interface BeforeComposition {
+  wrapped?: { from: number; content: Slice; sizeAfter: number };
+  /** WebKit takes the preedit out and puts the commit in, and a change of
+   *  text next to the same text is read where it is furthest right: a
+   *  committed `"` before the `"` put in reads as the put-in one taken out.
+   *  A composition only changes what is before the caret, so the closer is
+   *  known again by its distance from the document's end. */
+  closing?: { pair: Pair; fromEnd: number };
+}
+
+/** The pair closing at the caret, or the one that closed there when the
+ *  composition began. */
+function closingAfterComposition(
+  state: EditorState,
+  closing: BeforeComposition["closing"],
+): Pair | undefined {
+  const caret = state.selection.from;
+  const pair = pairClosingAt(state, caret);
+  if (pair || !closing) return pair;
+  return state.doc.content.size - caret === closing.fromEnd
+    ? closing.pair
+    : undefined;
+}
+
 /** After an input method committed `committed`: what typing its last
- *  character would have done. `wrapped` is what the composition replaced. */
+ *  character would have done. */
 function pairAfterComposition(
   view: EditorView,
   committed: string,
-  wrapped?: { from: number; content: Slice; sizeAfter: number },
+  { wrapped, closing }: BeforeComposition,
 ): boolean {
   const { state } = view;
   const sel = state.selection;
@@ -151,7 +201,7 @@ function pairAfterComposition(
 
   // The closer typed in front of one this plugin put in: one closer. Or taken
   // by a rule with its opener (an orphan): none left over.
-  const pair = pairClosingAt(state, caret);
+  const pair = closingAfterComposition(state, closing);
   if (
     pair?.closer === typed &&
     charAt(state.doc, caret) === typed &&
@@ -204,8 +254,7 @@ export const createBracketAutopairPlugin = (options: {
   enabled: () => boolean;
 }) =>
   $prose(() => {
-    let wrapped:
-      { from: number; content: Slice; sizeAfter: number } | undefined;
+    let before: BeforeComposition = {};
     return new Plugin<Pair[]>({
       key: pairsKey,
       state: {
@@ -334,27 +383,39 @@ export const createBracketAutopairPlugin = (options: {
           return true;
         },
         handleDOMEvents: {
+          beforeinput(_view, event) {
+            if (!options.enabled() || !isSmartQuote(event)) return false;
+            event.preventDefault();
+            return true;
+          },
           compositionstart(view) {
             const { state } = view;
             const { from, to, empty, $from, $to } = state.selection;
-            wrapped =
+            const pair = empty && pairClosingAt(state, from);
+            const wraps =
               !empty &&
               state.selection instanceof TextSelection &&
               $from.sameParent($to) &&
-              !isVerbatim($from)
+              !isVerbatim($from);
+            before = {
+              closing: pair
+                ? { pair, fromEnd: state.doc.content.size - from }
+                : undefined,
+              wrapped: wraps
                 ? {
                     from,
                     content: state.doc.slice(from, to),
                     // An opener in place of the selection.
                     sizeAfter: state.doc.content.size - (to - from) + 1,
                   }
-                : undefined;
+                : undefined,
+            };
             return false;
           },
           compositionend(view, event) {
             const committed = event.data ?? "";
-            const pending = wrapped;
-            wrapped = undefined;
+            const pending = before;
+            before = {};
             afterComposition(() => {
               if (view.isDestroyed || !options.enabled()) return;
               pairAfterComposition(view, committed, pending);

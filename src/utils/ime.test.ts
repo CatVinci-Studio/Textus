@@ -62,6 +62,19 @@ describe("afterComposition", () => {
     expect(ran).toEqual(["first"]);
   });
 
+  it("settles in macOS WebKit the microtask after compositionend, the commit inserted before it", async () => {
+    const ran: string[] = [];
+    start();
+    input("insertCompositionText");
+    input("deleteCompositionText");
+    input("insertFromComposition");
+    afterComposition(() => ran.push("pair"));
+    end();
+    expect(ran).toEqual([]);
+    await microtasks();
+    expect(ran).toEqual(["pair"]);
+  });
+
   it("settles in WebKit only once the commit is inserted after compositionend", async () => {
     const ran: string[] = [];
     start();
