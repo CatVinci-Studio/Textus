@@ -8,7 +8,8 @@ import { installProbes, openDoc, pct, type BenchWindow } from "./probes";
 
 // Opening: a large document dropped on the window (to its first heading
 // drawn, and to no long task for a second), the longest task meanwhile,
-// switching back to it from a small tab, and many files dropped at once.
+// switching back to it from a small tab (until drawn, then the longest
+// stall in the next 3 s), and many files dropped at once.
 // Each a fresh page; asserts nothing. Env: PERF_DOCS, PERF_RUNS (default 5),
 // PERF_CPU_THROTTLE, PERF_LABEL.
 
@@ -79,7 +80,19 @@ async function switchBack(page: Page) {
     while (!back() && performance.now() - start < 5000)
       await new Promise((r) => requestAnimationFrame(r));
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
-    return performance.now() - start;
+    const shown = performance.now() - start;
+    // Then the longest the page doesn't answer for, in the next 3 s: what
+    // a keystroke right after the switch would wait for.
+    let last = performance.now();
+    let stall = 0;
+    const until = last + 3000;
+    while (performance.now() < until) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const now = performance.now();
+      stall = Math.max(stall, now - last);
+      last = now;
+    }
+    return { shown, stall };
   });
 }
 
@@ -112,7 +125,8 @@ for (const doc of docs) {
         visible: opened.visible,
         ready: opened.ready,
         longest,
-        tab,
+        tab: tab.shown,
+        stall: tab.stall,
       });
       await context.close();
     }
@@ -133,6 +147,7 @@ for (const doc of docs) {
       readyMs: med("ready"),
       longestTaskMs: med("longest"),
       tabSwitchMs: med("tab"),
+      stallAfterSwitchMs: med("stall"),
       all: runs.map((r) => Math.round(r.visible)),
     });
   });

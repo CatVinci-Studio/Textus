@@ -1,4 +1,6 @@
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, type Page } from "@playwright/test";
@@ -21,6 +23,27 @@ const JPEG = process.env.PERF_JPEG;
 const PNG = process.env.PERF_PNG;
 const COUNT = 24;
 
+let served = "";
+test.beforeAll(async () => {
+  if (!JPEG || !PNG) return;
+  const files: Record<string, [string, Buffer]> = {
+    "/jpg": ["image/jpeg", readFileSync(JPEG)],
+    "/png": ["image/png", readFileSync(PNG)],
+  };
+  const server = createServer((req, res) => {
+    const [type, body] = files[(req.url ?? "").split("?")[0]] ?? [];
+    res.writeHead(body ? 200 : 404, {
+      "content-type": type ?? "text/plain",
+      "access-control-allow-origin": "*",
+    });
+    res.end(body);
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const { port } = server.address() as AddressInfo;
+  served = `http://127.0.0.1:${port}`;
+  process.once("exit", () => server.close());
+});
+
 async function fresh(page: Page, browserName: string, fs?: string[]) {
   // The dropped files, so a drop takes them for files rather than folders.
   if (fs)
@@ -28,21 +51,22 @@ async function fresh(page: Page, browserName: string, fs?: string[]) {
       (window as unknown as Record<string, unknown>).__devFs =
         Object.fromEntries(paths.map((p) => [p, ""]));
     }, fs);
-  const jpeg = JPEG ? readFileSync(JPEG) : null;
-  const png = PNG ? readFileSync(PNG) : null;
-  await page.route("http://asset.localhost/**", (route) =>
-    route.fulfill(
-      route.request().url().includes(".png")
-        ? { contentType: "image/png", body: png! }
-        : { contentType: "image/jpeg", body: jpeg! },
-    ),
-  );
   const slow = Number(process.env.PERF_CPU_THROTTLE);
   if (slow > 1 && browserName === "chromium") {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: slow });
   }
   await openApp(page, { settings: { language: "en", newDocumentMode: "tab" } });
+  // Pictures from a plain HTTP server: megabytes fulfilled by page.route
+  // stall WebKit's page for a tenth of a second or more each, which is
+  // Playwright's cost, not the page's.
+  await page.evaluate((served) => {
+    const w = window as unknown as {
+      __TAURI_INTERNALS__: { convertFileSrc: (path: string) => string };
+    };
+    w.__TAURI_INTERNALS__.convertFileSrc = (path) =>
+      `${served}/${path.endsWith(".png") ? "png" : "jpg"}?${encodeURIComponent(path)}`;
+  }, served);
 }
 
 function save(name: string, result: object) {
@@ -94,27 +118,39 @@ test("images: a document of many large pictures", async ({
     const context = await browser.newContext();
     const page = await context.newPage();
     await fresh(page, browserName);
-    const visible = await page.evaluate(async (markdown) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
-      w.__devFiles = { "/bench/pictures.md": markdown };
-      const start = performance.now();
-      w.__devEmitTauriEvent("tauri://drag-drop", {
-        paths: ["/bench/pictures.md"],
-        position: { x: 0, y: 0 },
-      });
-      // The first picture drawn.
-      for (;;) {
-        const img = document.querySelector<HTMLImageElement>(
-          '[data-active-tab="true"] .ProseMirror .image-view img',
+    const visible = await page.evaluate(
+      async ({ markdown, count }) => {
+        const w = window as unknown as Record<string, unknown> & {
+          __devEmitTauriEvent: (name: string, payload: unknown) => void;
+        };
+        w.__devFiles = { "/bench/pictures.md": markdown };
+        // As the backend reads them from the files' headers.
+        w.__devPictureSizes = Object.fromEntries(
+          Array.from({ length: count }, (_, i) => [
+            `/bench/pics/p${i}.${i % 2 ? "png" : "jpg"}`,
+            i % 2
+              ? { width: 2600, height: 2600 }
+              : { width: 6000, height: 4000 },
+          ]),
         );
-        if (img?.complete && img.naturalWidth > 0) break;
-        if (performance.now() - start > 20_000) break;
-        await new Promise((r) => requestAnimationFrame(r));
-      }
-      return performance.now() - start;
-    }, markdown);
+        const start = performance.now();
+        w.__devEmitTauriEvent("tauri://drag-drop", {
+          paths: ["/bench/pictures.md"],
+          position: { x: 0, y: 0 },
+        });
+        // The first picture drawn.
+        for (;;) {
+          const img = document.querySelector<HTMLImageElement>(
+            '[data-active-tab="true"] .ProseMirror .image-view img',
+          );
+          if (img?.complete && img.naturalWidth > 0) break;
+          if (performance.now() - start > 20_000) break;
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+        return performance.now() - start;
+      },
+      { markdown, count: COUNT },
+    );
     await page.waitForTimeout(1000);
     const frames = await scrollThrough(page);
     runs.push({
