@@ -2,6 +2,7 @@ import type { ScrollPlace } from "../document/last-places";
 import type { LeftHistory } from "./left-history";
 import { windowTabs } from "../engine/layout/store";
 import type { SingleTildeMode } from "../prefs/settings-values";
+import type { SourceStretches } from "./markdown/source-parts";
 
 /** Kept only for a tab still open: an editor going because its tab closed
  *  leaves nothing behind (the window's model drops the tab first). */
@@ -24,6 +25,10 @@ export interface TabLeft {
   doc: unknown;
   selection: unknown;
   history: LeftHistory | null;
+  /** How `markdown` pairs with `doc`, block for block, when the editor had
+   *  worked it out and `doc` was still the one it opened: the next editor
+   *  needn't parse a long file again to save it as written. */
+  source?: SourceStretches | null;
 }
 
 /** Where a document is read: its scroll at a pane width and a zoom, and

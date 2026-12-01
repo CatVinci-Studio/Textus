@@ -107,9 +107,9 @@ export function useTextusEditor({
             .get(listenerCtx)
             .mounted((ctx) => {
               const view = ctx.get(editorViewCtx);
-              if (from && from.markdown !== initialValue)
-                catchUp(ctx, initialValue);
-              onMounted(ctx, view.state.doc);
+              const changed = !!from && from.markdown !== initialValue;
+              if (changed) catchUp(ctx, initialValue);
+              onMounted(ctx, view.state.doc, changed ? null : from?.source);
               // The keys can go to it the moment it is built: a render
               // later, what was typed meanwhile went nowhere.
               giveBack = registerTabEditor(tabId, "focus", () =>
