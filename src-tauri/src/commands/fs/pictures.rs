@@ -129,6 +129,34 @@ pub(crate) fn write_new_file_sync(
     bytes: &[u8],
     reuse: bool,
 ) -> std::io::Result<String> {
+    claim_and_fill(
+        dir,
+        name,
+        |path| reuse && std::fs::read(path).is_ok_and(|held| held == bytes),
+        |path| crate::atomic::write_sync(path, bytes),
+    )
+}
+
+/// `write_new_file_sync` of the file `from`, copied on disk: a picture
+/// dropped or picked from a file manager.
+pub(crate) fn copy_new_file_sync(dir: &Path, name: &str, from: &Path) -> std::io::Result<String> {
+    claim_and_fill(
+        dir,
+        name,
+        |_| false,
+        |path| crate::atomic::copy_sync(from, path),
+    )
+}
+
+/// Claims `name` in `dir`, or the first free `numbered_name`, with
+/// create_new, so two simultaneous saves can't take the same name, and
+/// `fill`s it; a name taken by what `reuse` accepts is returned as it is.
+fn claim_and_fill(
+    dir: &Path,
+    name: &str,
+    reuse: impl Fn(&Path) -> bool,
+    fill: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> std::io::Result<String> {
     let mut claimed = false;
     let name = super::dropped::into_free_name(
         dir,
@@ -143,13 +171,13 @@ pub(crate) fn write_new_file_sync(
             claimed = true;
             Ok(())
         },
-        |path| reuse && std::fs::read(path).is_ok_and(|held| held == bytes),
+        reuse,
     )?;
     if claimed {
         // Through a temp file: a crash mid-write must not leave a truncated
         // image that the document already links to.
         let path = dir.join(&name);
-        if let Err(e) = crate::atomic::write_sync(&path, bytes) {
+        if let Err(e) = fill(&path) {
             let _ = std::fs::remove_file(&path);
             return Err(e);
         }

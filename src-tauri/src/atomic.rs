@@ -88,9 +88,10 @@ fn existing_target(target: &Path) -> std::io::Result<(PathBuf, Option<std::fs::P
 }
 
 /// `by`: the label of the window whose save it is, when one asked for it.
+/// `fill` writes the new contents into the temp file.
 fn write_via_temp(
     target: &Path,
-    contents: &[u8],
+    fill: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
     secret: bool,
     by: Option<&str>,
 ) -> std::io::Result<()> {
@@ -122,7 +123,7 @@ fn write_via_temp(
         #[cfg(not(unix))]
         let _ = secret;
         let mut file = options.open(&tmp)?;
-        file.write_all(contents)?;
+        fill(&mut file)?;
         let existed = permissions.is_some();
         if let Some(permissions) = permissions {
             file.set_permissions(permissions)?;
@@ -146,13 +147,31 @@ fn write_via_temp(
 
 /// Sync version, for the handful of call sites that aren't already async.
 pub fn write_sync(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_via_temp(target, contents.as_ref(), false, None)
+    write_via_temp(
+        target,
+        |file| file.write_all(contents.as_ref()),
+        false,
+        None,
+    )
+}
+
+/// `write_sync` of the file `from`'s bytes, streamed from it rather than
+/// held whole: a picture copied in from disk never passes through memory
+/// or the webview.
+pub(crate) fn copy_sync(from: &Path, target: &Path) -> std::io::Result<()> {
+    let mut source = std::fs::File::open(from)?;
+    write_via_temp(
+        target,
+        |file| std::io::copy(&mut source, file).map(|_| ()),
+        false,
+        None,
+    )
 }
 
 /// For credentials and API keys: the temp file is created owner-only (0600)
 /// from the start, so the secret is never world-readable.
 pub fn write_secret_sync(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_via_temp(target, contents.as_ref(), true, None)
+    write_via_temp(target, |file| file.write_all(contents.as_ref()), true, None)
 }
 
 /// Async version, on the blocking pool: fsync can take tens of milliseconds
@@ -170,9 +189,16 @@ pub async fn write_by(
 ) -> std::io::Result<()> {
     let target = target.to_path_buf();
     let contents = contents.as_ref().to_vec();
-    tokio::task::spawn_blocking(move || write_via_temp(&target, &contents, false, by.as_deref()))
-        .await
-        .map_err(std::io::Error::other)?
+    tokio::task::spawn_blocking(move || {
+        write_via_temp(
+            &target,
+            |file| file.write_all(&contents),
+            false,
+            by.as_deref(),
+        )
+    })
+    .await
+    .map_err(std::io::Error::other)?
 }
 
 /// Creates `<temp dir>/<prefix><random><suffix>` with `create`, which must

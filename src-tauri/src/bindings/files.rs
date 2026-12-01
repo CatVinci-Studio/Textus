@@ -23,6 +23,7 @@ pub(super) fn group() -> Group {
                 crate::commands::fs::create_text_file,
                 crate::commands::fs::write_base64_file,
                 crate::commands::fs::save_pasted_image,
+                crate::commands::fs::save_image_file,
                 crate::commands::fs::dropped::save_dropped_file,
                 crate::commands::fs::copy_into::tree_copy_entry,
                 crate::commands::fs::drag_out::start_file_drag_out,

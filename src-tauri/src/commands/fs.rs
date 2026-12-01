@@ -183,22 +183,55 @@ pub async fn save_pasted_image(
     folder: String,
 ) -> Result<SavedImage, String> {
     use base64::{engine::general_purpose::STANDARD, Engine};
+    let bytes = STANDARD.decode(&data_base64).map_err(|e| e.to_string())?;
+    save_new_image(&app, doc_path, &ext, &folder, move |dir, name| {
+        write_new_file_sync(dir, name, &bytes, false)
+    })
+    .await
+}
 
+/// `save_pasted_image` of a picture file on disk (dropped or picked from a
+/// file manager), copied there by the backend: its bytes never cross to the
+/// webview and back as base64. Its TypeScript side is `fs.saveImageFile`.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn save_image_file(
+    app: tauri::AppHandle,
+    doc_path: Option<String>,
+    source: String,
+    ext: String,
+    folder: String,
+) -> Result<SavedImage, String> {
+    require_non_empty(&source)?;
+    not_a_secret(&app, &source)?;
+    save_new_image(&app, doc_path, &ext, &folder, move |dir, name| {
+        copy_new_file_sync(dir, name, Path::new(&source))
+    })
+    .await
+}
+
+/// Where a new picture of `doc_path` goes, written there by `write` (on the
+/// blocking pool) under a fresh `image-<time>.<ext>`, and the src to link it by.
+async fn save_new_image(
+    app: &tauri::AppHandle,
+    doc_path: Option<String>,
+    ext: &str,
+    folder: &str,
+    write: impl FnOnce(&Path, &str) -> std::io::Result<String> + Send + 'static,
+) -> Result<SavedImage, String> {
     if !ext.chars().all(|c| c.is_ascii_alphanumeric()) || ext.is_empty() {
         return Err("invalid extension".to_string());
     }
-    let bytes = STANDARD.decode(&data_base64).map_err(|e| e.to_string())?;
-
     let (folder, conventions) = match doc_path.as_deref() {
         Some(doc) => match crate::conventions::attachment_folder(Path::new(doc)) {
             Some((folder, conventions)) => (Some(folder), Some(conventions)),
-            None => (Some(ImageFolder::resolve(Path::new(doc), &folder)?), None),
+            None => (Some(ImageFolder::resolve(Path::new(doc), folder)?), None),
         },
         None => (None, None),
     };
     let dir = match &folder {
         Some(folder) => folder.dir.clone(),
-        None => draft_assets_dir(&app)?,
+        None => draft_assets_dir(app)?,
     };
     fs::create_dir_all(&dir).await.map_err(|e| e.to_string())?;
 
@@ -206,8 +239,11 @@ pub async fn save_pasted_image(
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|e| e.to_string())?
         .as_millis();
-    let name = write_new_file(&dir, &format!("image-{stamp}.{ext}"), &bytes, false)
+    let first = format!("image-{stamp}.{ext}");
+    let into = dir.clone();
+    let name = tokio::task::spawn_blocking(move || write(&into, &first))
         .await
+        .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())?;
 
     let embed = conventions.as_ref().and_then(|c| {

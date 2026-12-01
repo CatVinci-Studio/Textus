@@ -138,19 +138,14 @@ test("a screenshot undone before its save lands comes back stored on redo", asyn
 test("an image file copied in the file manager is pasted as an image, from a file list or a file:// link", async ({
   page,
 }) => {
-  await mockInvoke(page, {
-    read_binary_file_base64: PNG,
-    save_pasted_image: { src: "assets/copied.png" },
-  });
+  // Copied by the backend from where it is, never read into the page.
+  await mockInvoke(page, { save_image_file: { src: "assets/copied.png" } });
   await paste(page, {
     "text/uri-list": "file:///home/me/%E5%9B%BE/shot.png",
     "text/plain": "/home/me/图/shot.png",
   });
   // And a file:// link to one, as WebKitGTK renders a copied file.
-  await mockInvoke(page, {
-    read_binary_file_base64: PNG,
-    save_pasted_image: { src: "assets/linked.png" },
-  });
+  await mockInvoke(page, { save_image_file: { src: "assets/linked.png" } });
   await paste(page, {
     "text/html": '<a href="file:///home/me/shot.png">/home/me/shot.png</a>',
     "text/plain": "/home/me/shot.png",
@@ -159,7 +154,26 @@ test("an image file copied in the file manager is pasted as an image, from a fil
   expect(source).toContain("![](assets/copied.png)");
   expect(source).toContain("![](assets/linked.png)");
   expect(source).not.toContain("file://");
+  expect(await invokedSources(page)).toEqual([
+    "/home/me/图/shot.png",
+    "/home/me/shot.png",
+  ]);
 });
+
+/** The files the backend was asked to copy in as pictures. */
+function invokedSources(page: Page) {
+  return page.evaluate(() =>
+    (
+      (
+        window as unknown as {
+          __devInvokeCalls?: { cmd: string; source?: string }[];
+        }
+      ).__devInvokeCalls ?? []
+    )
+      .filter((call) => call.cmd === "save_image_file")
+      .map((call) => call.source),
+  );
+}
 
 /** A real Ctrl+V of `text` at the caret as it stands; paste() would
  *  refocus the editor and move the caret to the end. */

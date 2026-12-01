@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { closeViews, openView } from "../editor-view-kit";
 import { DEFAULT_SETTINGS } from "../../prefs/settings-types";
 import { fs } from "../../platform/ipc";
-import { saveAndInsertImages } from "./image-store";
+import { fileImage, saveAndInsertImages } from "./image-store";
 import { FILE_CREATED_EVENT } from "../../utils/events";
 
 afterEach(closeViews);
@@ -45,4 +45,25 @@ it("tells of the picture file it saved in the document's folder", async () => {
   await saveAndInsertImages(t.view, [image], store);
   window.removeEventListener(FILE_CREATED_EVENT, hear);
   expect(created).toEqual(["/vault/notes/assets/r.png"]);
+});
+
+it("copies a picture file on disk in the backend, its bytes never read into the page", async () => {
+  const read = vi.spyOn(fs, "readBinaryFileBase64");
+  const pasted = vi.spyOn(fs, "savePastedImage");
+  const copied = vi.spyOn(fs, "saveImageFile").mockResolvedValue({
+    src: "assets/image-1.jpg",
+    embed: null,
+    path: "/vault/notes/assets/image-1.jpg",
+  });
+  const t = await openView("Text ");
+  await saveAndInsertImages(t.view, [fileImage("/photos/big.jpg")], store);
+  expect(copied).toHaveBeenCalledWith(
+    "/vault/notes/a.md",
+    "/photos/big.jpg",
+    "jpg",
+    DEFAULT_SETTINGS.imageFolder,
+  );
+  expect(read).not.toHaveBeenCalled();
+  expect(pasted).not.toHaveBeenCalled();
+  expect(t.markdown()).toContain("![](assets/image-1.jpg)");
 });
