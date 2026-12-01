@@ -1,43 +1,40 @@
 import { $prose } from "@milkdown/kit/utils";
 import { Plugin } from "@milkdown/kit/prose/state";
-import { KEYBOARD_UP_EVENT } from "../utils/events";
-
-/** How long the page takes to settle over the keyboard. */
-const SETTLE_MS = 250;
+import type { EditorView } from "@milkdown/kit/prose/view";
+import { keyboardUp, onNativeViewport } from "../platform/native-viewport";
 
 /**
- * The keyboard come up under a tap brings the caret's line into view again
- * once the page has its new height, and so does the page shrinking further
- * while it is up (a suggestion bar): the web view's own scroll counts the
- * keyboard, not the format bar riding on it (editor-scroll.ts does).
+ * The keyboard come up under a tap brings the caret's line into view again,
+ * and so does the page shrinking further while it is up (a suggestion bar):
+ * the web view's own scroll counts the keyboard, not the format bar riding
+ * on it (editor-scroll.ts does). The app says the keyboard is up and the
+ * window says its new height, in either order: each brings the caret.
  */
 export const keyboardCaretPlugin = $prose(
   () =>
     new Plugin({
       view(view) {
-        let timer = 0;
         let height = window.innerHeight;
-        const risen = () => {
-          clearTimeout(timer);
-          timer = window.setTimeout(() => {
-            if (view.hasFocus() && !view.composing)
-              view.dispatch(view.state.tr.scrollIntoView());
-          }, SETTLE_MS);
+        let wasUp = keyboardUp();
+        const bring = (v: EditorView) => {
+          if (v.hasFocus() && !v.composing)
+            v.dispatch(v.state.tr.scrollIntoView());
         };
+        const told = onNativeViewport((viewport) => {
+          const up = keyboardUp(viewport);
+          if (up && !wasUp) bring(view);
+          wasUp = up;
+        });
         const resized = () => {
           const shorter = window.innerHeight < height;
           height = window.innerHeight;
-          // The root's mark, set by the app as the keyboard comes and goes.
-          const up = document.documentElement.classList.contains("keyboard-up");
-          if (shorter && up) risen();
+          if (shorter && keyboardUp()) bring(view);
         };
-        window.addEventListener(KEYBOARD_UP_EVENT, risen);
         window.addEventListener("resize", resized);
         return {
           destroy() {
-            window.removeEventListener(KEYBOARD_UP_EVENT, risen);
+            told();
             window.removeEventListener("resize", resized);
-            clearTimeout(timer);
           },
         };
       },

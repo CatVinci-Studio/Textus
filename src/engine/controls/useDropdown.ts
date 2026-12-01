@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { useMergedRef, usePresence } from "../motion/usePresence";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { listMove } from "./list-keys";
 import { useFloatingList } from "./useFloatingList";
 
@@ -76,7 +76,7 @@ export function useDropdown({
 
   /** The list's keys; false for one it leaves to the caller (type-ahead). */
   const onListKey = (e: KeyboardEvent<HTMLElement>): boolean => {
-    if (isImeKeydown(e)) return true;
+    if (isImeKey(e)) return true;
     const moved = move(e.key, active);
     if (moved !== null) {
       e.preventDefault();

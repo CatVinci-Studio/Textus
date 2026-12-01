@@ -11,7 +11,7 @@ import {
   literalTextBefore,
 } from "../marks/enclosure-runs";
 import { caretAt, stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "../keys/ime";
+import { isImeKey } from "../../utils/ime";
 
 const DOLLAR = "$";
 
@@ -204,7 +204,7 @@ export const mathAutopairPlugin = $prose(
           return true;
         },
         handleKeyDown(view, event) {
-          if (event.key !== "Enter" || isImeKeyEvent(view, event)) return false;
+          if (event.key !== "Enter" || isImeKey(event, view)) return false;
           const state = stateWithLiveSelection(view);
           const { $from, empty } = state.selection;
           if (!empty) return false;

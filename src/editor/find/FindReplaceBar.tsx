@@ -11,7 +11,7 @@ import { useClipReveal } from "../../engine/motion/clip-reveal";
 import { useFindBarWrap } from "./useFindBarWrap";
 import { Tooltip } from "../../engine/controls/Tooltip";
 import "./FindReplaceBar.css";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 
 type FindReplaceBarLabels = Pick<
   Strings,
@@ -52,7 +52,7 @@ export function FindReplaceBar({ findReplace, labels }: FindReplaceBarProps) {
 
   // Enter that confirms an input method's word is the IME's, not Find's.
   function onFindKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Enter" && !isImeKeydown(e)) {
+    if (e.key === "Enter" && !isImeKey(e)) {
       e.preventDefault();
       if (e.shiftKey) findReplace.prev();
       else findReplace.next();
@@ -60,7 +60,7 @@ export function FindReplaceBar({ findReplace, labels }: FindReplaceBarProps) {
   }
 
   function onReplaceKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Enter" && !isImeKeydown(e)) {
+    if (e.key === "Enter" && !isImeKey(e)) {
       e.preventDefault();
       findReplace.replaceOne();
     }
@@ -69,7 +69,7 @@ export function FindReplaceBar({ findReplace, labels }: FindReplaceBarProps) {
   // Escape handled once here for both inputs; stopPropagation keeps bar
   // keystrokes out of the app-level shortcut dispatcher.
   function onBarKeyDown(e: React.KeyboardEvent) {
-    const composing = isImeKeydown(e);
+    const composing = isImeKey(e);
     if (e.key === "Escape" && !composing) {
       e.preventDefault();
       findReplace.close();

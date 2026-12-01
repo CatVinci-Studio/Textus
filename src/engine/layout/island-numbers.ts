@@ -3,6 +3,7 @@ import { panesOf } from "./tree";
 import { splitLayout } from "./store";
 import { createSubscribers } from "../../utils/store";
 import { onInput } from "../../utils/keys/input-modality";
+import { isImeKey } from "../../utils/ime";
 
 /**
  * The islands' numbers: with ⌘ (Ctrl) held alone for a moment and two or
@@ -119,7 +120,7 @@ export function watchIslandNumbers(
   const name = meta ? "Meta" : "Control";
   const down = (e: KeyboardEvent) => {
     const others =
-      e.altKey || e.shiftKey || (meta ? e.ctrlKey : e.metaKey) || e.isComposing;
+      e.altKey || e.shiftKey || (meta ? e.ctrlKey : e.metaKey) || isImeKey(e);
     const held = meta ? e.metaKey : e.ctrlKey;
     step({
       type: "key",

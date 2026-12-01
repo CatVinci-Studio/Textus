@@ -10,6 +10,7 @@ import { holeAround, placeCard, type Box } from "./tour-place";
 import { useGlide, useTargetBox, type TourFrame } from "./tour-glide";
 import { usePresenceProps } from "../engine/motion/usePresence";
 import "./TourLayer.css";
+import { isImeKey } from "../utils/ime";
 
 /** The hole's corner radius: --shape-m, as the ring's. */
 const RADIUS = 14;
@@ -109,7 +110,7 @@ function useTourView(
     const escape = (e: KeyboardEvent) =>
       e.key === "Escape" &&
       !e.defaultPrevented &&
-      !e.isComposing &&
+      !isImeKey(e) &&
       !(e.target as HTMLElement | null)?.closest?.(
         "input, textarea, [contenteditable='true']",
       ) &&

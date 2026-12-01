@@ -7,7 +7,7 @@ import { TABLE_TOOL_ICONS as ICONS } from "../../engine/controls/icons";
 import { Bubble } from "../../engine/controls/Bubble";
 import { Sheet } from "../../engine/controls/Sheet";
 import { SizeGrid, type GridSize } from "../../engine/controls/SizeGrid";
-import { isPhoneLayout } from "../../platform/phone-layout";
+import { usePhoneLayout } from "../../engine/controls/usePhoneLayout";
 import { useCloseOnOutsideClick } from "../../utils/hooks/useCloseOnOutsideClick";
 import type { Alignment } from "./table-edits";
 import { COPIED_MS } from "../widget-button";
@@ -142,7 +142,7 @@ function SizePicker({
     true,
     anchor,
   );
-  const phone = isPhoneLayout();
+  const phone = usePhoneLayout();
   const body = (
     <div ref={ref} className="table-size-body">
       <SizeGrid

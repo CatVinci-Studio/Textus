@@ -1,15 +1,7 @@
 import { useEffect, useRef } from "react";
 import { onFlush } from "../storage/pending-writes";
-import {
-  caretStaysWhereTextWas,
-  pinchFromTouches,
-} from "../platform/capabilities";
-import {
-  gesturePoint,
-  listenToTouchPinch,
-  watchFingers,
-  type PinchAt,
-} from "../engine/controls/touch-pinch";
+import { caretStaysWhereTextWas } from "../platform/capabilities";
+import { listenToPinch, type PinchAt } from "../engine/controls/pinch-input";
 import { textAnchor, type Anchor } from "../engine/scroll/anchor";
 import {
   changeAll,
@@ -327,9 +319,7 @@ export function useZoom(
       else if (pinchTab) setZoom(() => zoomRef.current, true, at, pinchTab);
       pinchTab = null;
     };
-    // iOS's gesture events carry no point: the fingers' middle, as their
-    // touches say, else the middle of the pane pinched.
-    const fingers = watchFingers(window);
+    // Where a pinch that says nothing of it is: the middle of the pane.
     const middleOfPane = () => {
       const tab = pinchTab ?? zoomTab(null, null);
       const box = (
@@ -341,25 +331,11 @@ export function useZoom(
         clientY: box.top + box.height / 2,
       };
     };
-    const gesture = (handle: (at: PinchAt) => void) => (e: Event) => {
-      e.preventDefault();
-      const { scale } = e as Event & PinchAt;
-      const point = gesturePoint(
-        e as Event & Partial<PinchAt>,
-        () => fingers.middle() ?? middleOfPane(),
-      );
-      handle({ scale, ...point });
-    };
-    const onGestureStart = gesture(pinchStart);
-    const onGestureChange = gesture(pinchChange);
-    const onGestureEnd = gesture(pinchEnd);
-    const unlistenTouchPinch = pinchFromTouches
-      ? listenToTouchPinch(window, {
-          start: pinchStart,
-          change: pinchChange,
-          end: pinchEnd,
-        })
-      : () => {};
+    const unlistenPinch = listenToPinch(
+      window,
+      { start: pinchStart, change: pinchChange, end: pinchEnd },
+      middleOfPane,
+    );
 
     // mod+wheel zoom. Exponential, so steps are proportional to the current
     // level. Chromium reports trackpad pinch as ctrl+wheel too. As in VS
@@ -422,9 +398,6 @@ export function useZoom(
       commitPreview();
     };
 
-    window.addEventListener("gesturestart", onGestureStart);
-    window.addEventListener("gesturechange", onGestureChange);
-    window.addEventListener("gestureend", onGestureEnd);
     window.addEventListener("wheel", onWheel, { passive: false });
     // A pinch whose end the window never hears (it lost the focus) lands
     // as it is, rather than staying drawn over the old layout.
@@ -437,13 +410,9 @@ export function useZoom(
     );
 
     return () => {
-      window.removeEventListener("gesturestart", onGestureStart);
-      window.removeEventListener("gesturechange", onGestureChange);
-      window.removeEventListener("gestureend", onGestureEnd);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("blur", landPinch);
-      unlistenTouchPinch();
-      fingers.stop();
+      unlistenPinch();
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(pinchRest);
       if (preview) endPreview(preview);

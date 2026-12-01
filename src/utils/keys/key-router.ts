@@ -1,5 +1,5 @@
 import { comboFromEvent } from "../shortcuts";
-import { isImeKeydown } from "../ime";
+import { isImeKey } from "../ime";
 import { noteInput } from "./input-modality";
 
 /**
@@ -78,7 +78,7 @@ function engineReserved(event: KeyboardEvent): boolean {
 }
 
 function pressOf(event: KeyboardEvent): KeyPress | null {
-  if (isImeKeydown(event)) return null;
+  if (isImeKey(event)) return null;
   const combo = comboFromEvent(event);
   if (!combo) return null;
   const target = event.target instanceof Element ? event.target : null;

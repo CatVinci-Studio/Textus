@@ -7,7 +7,7 @@ import {
 import { $prose } from "@milkdown/kit/utils";
 import type { EditorState } from "@milkdown/kit/prose/state";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "../keys/ime";
+import { isImeKey } from "../../utils/ime";
 import { revealMoved, revealSelection } from "../pointer-hold";
 
 const headingMarkerKey = new PluginKey("heading-marker");
@@ -90,7 +90,7 @@ export const headingMarkerPlugin = $prose(
           },
         },
         handleKeyDown(view, event) {
-          if (isImeKeyEvent(view, event)) return false;
+          if (isImeKey(event, view)) return false;
 
           // Backspace at the start of a heading makes it body text at any level, as
           // in Typora; Milkdown's keymap stepped it down one level at a time.

@@ -70,8 +70,6 @@ export const IMAGE_ACTION_EVENT = "textus:image-action";
 /// Opens the editor's menu for the caret, hung from the button (detail),
 /// standing in for the right-click a phone doesn't have.
 export const EDITOR_MORE_EVENT = "textus:editor-more";
-/** The phone's keyboard has come up (mobile/keyboard.ts). */
-export const KEYBOARD_UP_EVENT = "textus:keyboard-up";
 
 /// The AI of the tour's practice tab: "muted" keeps completion and the
 /// grammar check quiet; "live" is the real thing, as outside the tour.
@@ -150,7 +148,6 @@ interface AppEvents {
   [TABLE_ACTION_EVENT]: string;
   [IMAGE_ACTION_EVENT]: string;
   [EDITOR_MORE_EVENT]: HTMLElement;
-  [KEYBOARD_UP_EVENT]: undefined;
   [TOUR_SIGNAL_EVENT]: TourSignal;
   [ZEN_MODE_EVENT]: boolean;
   [FILE_CREATED_EVENT]: string;

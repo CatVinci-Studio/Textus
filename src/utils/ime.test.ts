@@ -1,23 +1,28 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { afterComposition, isImeKeydown } from "./ime";
+import { afterComposition, isImeKey } from "./ime";
 
-describe("isImeKeydown", () => {
+describe("isImeKey", () => {
   it("knows a composing key by its flag or by WebKit's keyCode 229", () => {
-    expect(
-      isImeKeydown(new KeyboardEvent("keydown", { isComposing: true })),
-    ).toBe(true);
-    expect(isImeKeydown(new KeyboardEvent("keydown", { keyCode: 229 }))).toBe(
+    expect(isImeKey(new KeyboardEvent("keydown", { isComposing: true }))).toBe(
       true,
     );
-    expect(isImeKeydown(new KeyboardEvent("keydown", { key: "a" }))).toBe(
-      false,
+    expect(isImeKey(new KeyboardEvent("keydown", { keyCode: 229 }))).toBe(true);
+    expect(isImeKey(new KeyboardEvent("keydown", { key: "a" }))).toBe(false);
+  });
+
+  it("knows Chromium's Process key and an editor's own composition", () => {
+    expect(isImeKey(new KeyboardEvent("keydown", { key: "Process" }))).toBe(
+      true,
     );
+    const key = new KeyboardEvent("keydown", { key: "a" });
+    expect(isImeKey(key, { composing: true })).toBe(true);
+    expect(isImeKey(key, { composing: false })).toBe(false);
   });
 
   it("reads a React event's native one", () => {
     const nativeEvent = new KeyboardEvent("keydown", { keyCode: 229 });
-    expect(isImeKeydown({ nativeEvent })).toBe(true);
+    expect(isImeKey({ nativeEvent })).toBe(true);
   });
 });
 

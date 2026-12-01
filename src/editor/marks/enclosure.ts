@@ -30,7 +30,7 @@ import {
   snapshotAdjacentEnclosures,
 } from "./enclosure-caret";
 import { caretAt, setCaret, stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "../keys/ime";
+import { isImeKey } from "../../utils/ime";
 import { revealMoved, revealSelection } from "../pointer-hold";
 import { LINK } from "../markdown/link-source";
 /**
@@ -302,7 +302,7 @@ export const enclosurePlugin = $prose(() => {
         },
       },
       handleKeyDown(view, event) {
-        if (isImeKeyEvent(view, event)) return false;
+        if (isImeKey(event, view)) return false;
         // Modified keys are line/word-level commands, never single phase steps.
         if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey)
           return false;

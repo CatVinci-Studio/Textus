@@ -33,7 +33,7 @@ import {
   useSelectionChip,
 } from "./useComposerState";
 import { defaultPickerLabels, type ChatComposerProps } from "./composer-types";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { pickerContent } from "./composer-picker-content";
 
 /** A tablet's sheet has no room for the model: it is picked in Settings
@@ -246,10 +246,8 @@ export function ChatComposer({
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    // Keys during an IME composition belong to the IME. WebKit can fire the
-    // confirming keydown after compositionend with isComposing false but
-    // keyCode still 229, so check both.
-    if (isImeKeydown(e)) return;
+    // Keys during an IME composition belong to the IME.
+    if (isImeKey(e)) return;
     if (mentions.onKeyDown(e)) return;
     // While a picker is open, the navigation keys, Enter and Escape drive it
     // instead of the chat.
@@ -299,6 +297,11 @@ export function ChatComposer({
   // in it, all as buttons over it (not in Quick Ask's one-line box).
   const followUps = !busy && input === "" ? suggestions : [];
   const offered = followUps[0] ?? null;
+  const placeholder = offered
+    ? `${offered}  (${labels.suggestionTab})`
+    : mode === "research"
+      ? labels.researchPlaceholder
+      : labels.placeholder;
 
   const modes: ModeChoice[] = modeValues.map((value) => ({
     value,
@@ -380,7 +383,7 @@ export function ChatComposer({
             setAttachments={setAttachments}
             truncatedLabel={labels.attachmentTruncated}
           />
-          <div className="inline-chat-input-wrap">
+          <div className="inline-chat-input-wrap" data-hint={placeholder}>
             <MentionLayer
               input={input}
               paths={mentions.paths}
@@ -390,13 +393,7 @@ export function ChatComposer({
               ref={inputRef}
               className={`inline-chat-input${offered ? " inline-chat-input-suggested" : ""}`}
               rows={1}
-              placeholder={
-                offered
-                  ? `${offered}  (${labels.suggestionTab})`
-                  : mode === "research"
-                    ? labels.researchPlaceholder
-                    : labels.placeholder
-              }
+              placeholder={placeholder}
               value={input}
               onChange={(e) => {
                 setInput(e.target.value);

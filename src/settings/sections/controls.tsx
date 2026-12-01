@@ -6,6 +6,7 @@ import { resolveStrings, type Strings } from "../../i18n/strings";
 import { ChevronIcon } from "../../engine/controls/icons";
 import { InfoTip } from "../../engine/controls/InfoTip";
 import { useStackWhenTall } from "../../engine/controls/fit-steps";
+import { isImeKey } from "../../utils/ime";
 
 /** For a field that takes a machine-read value rather than prose: iOS would
  *  capitalise and autocorrect it into an id the provider rejects. */
@@ -196,7 +197,7 @@ export function MaskedKeyInput({
     const el = ref.current;
     if (!el) return;
     const onBeforeInput = (e: InputEvent) => {
-      if (e.isComposing || e.inputType === "insertFromPaste") return;
+      if (isImeKey(e) || e.inputType === "insertFromPaste") return;
       e.preventDefault();
       const { value, onChange } = latest.current;
       const whole = wholeSelected(el) && el.value !== "";

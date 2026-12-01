@@ -25,7 +25,7 @@ import { nameCollator } from "../utils/name-order";
 import { matchFiles, searchEntries, type SearchEntry } from "./file-search";
 import { pinyinEngine } from "../utils/pinyin";
 import type { Strings } from "../i18n/strings";
-import { isImeKeydown } from "../utils/ime";
+import { isImeKey } from "../utils/ime";
 import { listMove } from "../engine/controls/list-keys";
 
 /** The index is built again on the next focus of the box once a file
@@ -203,7 +203,7 @@ export function FileSearch({
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (isImeKeydown(e)) return;
+    if (isImeKey(e)) return;
     const moved = listMove(e.key, active, matches.length, false);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();

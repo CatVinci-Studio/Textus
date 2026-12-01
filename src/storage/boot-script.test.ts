@@ -113,7 +113,7 @@ describe("the boot script and Interface Size", () => {
         const root = document.documentElement;
         root.removeAttribute("data-ui-size");
         root.style.removeProperty("--ui-text-scale");
-        (window as { __textusAndroid?: unknown }).__textusAndroid = {
+        (window as { __textusNative?: unknown }).__textusNative = {
           fontScale,
         };
         new Function(BOOT_JS)();
@@ -128,7 +128,7 @@ describe("the boot script and Interface Size", () => {
         });
         const app = normaliseSettings(settings);
         const scale = app.uiSizeFollowsSystem
-          ? stepFor(fontScale, UI_SYSTEM_SIZES.android)
+          ? stepFor(fontScale, UI_SYSTEM_SIZES.ios)
           : app.uiTextScale;
         const name = UI_SIZE_NAMES[UI_TEXT_SCALES.indexOf(scale)];
         expect(
@@ -136,6 +136,6 @@ describe("the boot script and Interface Size", () => {
           `${JSON.stringify(settings)} at ${fontScale}`,
         ).toBe(name === "medium" ? null : name);
       }
-    delete (window as { __textusAndroid?: unknown }).__textusAndroid;
+    delete (window as { __textusNative?: unknown }).__textusNative;
   });
 });

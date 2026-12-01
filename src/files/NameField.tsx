@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { showMessage } from "../engine/controls/app-dialog";
+import { isImeKey } from "../utils/ime";
 
 /** Where a name's own part ends: before its extension for a file
  *  ("plan.md" → "plan"), the whole name for a folder or a dotfile. */
@@ -79,7 +80,7 @@ export function NameField({
         onKeyDown={(e) => {
           // The tree's keys (arrows, type-ahead, its commands) stay out.
           e.stopPropagation();
-          if (e.nativeEvent.isComposing) return;
+          if (isImeKey(e)) return;
           if (e.key !== "Enter" && e.key !== "Escape") return;
           // Or the key goes on to the button of a notice this opens.
           e.preventDefault();

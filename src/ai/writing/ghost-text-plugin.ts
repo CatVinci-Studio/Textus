@@ -2,7 +2,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { requestRest } from "./request-rest";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
-import { isImeKeyEvent } from "../../editor/keys/ime";
+import { isImeKey } from "../../utils/ime";
 import { pausesFeatures } from "../../editor/large-doc";
 import { caretPlaced } from "../../editor/caret-placed";
 import { createDebouncedTask } from "../../utils/debounced-task";
@@ -236,7 +236,7 @@ export function createGhostTextPlugin(options: {
             keydown(view, event) {
               if (event.key !== "Tab" || event.shiftKey) return false;
               if (event.ctrlKey || event.metaKey || event.altKey) return false;
-              if (isImeKeyEvent(view, event)) return false;
+              if (isImeKey(event, view)) return false;
               const state = ghostTextKey.getState(view.state);
               const { selection } = view.state;
               if (!state?.suggestion || !selection.empty) return false;
@@ -251,7 +251,7 @@ export function createGhostTextPlugin(options: {
             },
           },
           handleKeyDown(view, event) {
-            if (isImeKeyEvent(view, event)) {
+            if (isImeKey(event, view)) {
               dismissForIme(view);
               return false;
             }

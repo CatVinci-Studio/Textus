@@ -19,7 +19,7 @@ import {
 import type { AgentMode } from "../../../prefs/SettingsContext";
 import "../AgentTurnView.css";
 import "../inline-chat.css";
-import { isImeKeydown } from "../../../utils/ime";
+import { isImeKey } from "../../../utils/ime";
 
 export interface InlineChatLabels extends ChatBodyLabels, CloseConfirmLabels {
   /** Accessible name / tooltip of the header's close button. */
@@ -160,7 +160,7 @@ export function InlineChat({
       // candidate), and a control that consumed the key says so.
       onKeyDown={(e) => {
         if (e.key !== "Escape" || e.defaultPrevented) return;
-        if (isImeKeydown(e)) return;
+        if (isImeKey(e)) return;
         e.preventDefault();
         if (confirm) confirm.onCancel();
         else onRequestClose();

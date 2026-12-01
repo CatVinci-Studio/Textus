@@ -5,7 +5,7 @@ import { isPhoneLayout } from "../../platform/phone-layout";
 import { Select } from "../../engine/controls/Select";
 import { usePresence, useMergedRef } from "../../engine/motion/usePresence";
 import { useFloatingList } from "../../engine/controls/useFloatingList";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { listMove } from "../../engine/controls/list-keys";
 
 interface LanguagePickerProps {
@@ -122,7 +122,7 @@ function LanguageMenu({
   }
 
   function onKey(e: KeyboardEvent<HTMLInputElement>) {
-    if (isImeKeydown(e)) return;
+    if (isImeKey(e)) return;
     const moved = listMove(e.key, active, shown.length, false);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();

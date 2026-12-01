@@ -364,11 +364,11 @@ export async function inlineImages(
   return template.innerHTML;
 }
 
-/** A page with no observer to size the column's type: the column measures
- *  it as a container, by the reader's window or the paper - the formula
- *  editor/column-type.ts works out in the app (column-container.ts). */
+/** A page with no observer to write the column's width (the app's
+ *  editor/column-type.ts): the column measures it as a container, by the
+ *  reader's window or the paper, for content-base.css's formulas. */
 const COLUMN_MEASURED =
-  ".editor-content { container-type: inline-size; --doc-auto-size: clamp(1.03125rem, calc(0.80875rem + 0.46875cqi / var(--content-zoom, 1)), 1.125rem); } ";
+  ".editor-content { container-type: inline-size; --doc-col-w: 100cqi; } ";
 
 // Wraps serialized editor content in a full themed document. `light` renders
 // the theme's light form, for a page printed on white.

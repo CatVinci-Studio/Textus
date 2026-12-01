@@ -1,4 +1,5 @@
 import { completionSources } from "../completion/sources";
+import { isImeKey } from "../../utils/ime";
 
 /**
  * Edit Path: a picture's target in a field over the picture, for one that
@@ -88,7 +89,7 @@ export function openImagePathField(
     options.done();
   };
   input.addEventListener("keydown", (event) => {
-    if (event.isComposing) return;
+    if (isImeKey(event)) return;
     if (event.key === "Enter") {
       event.preventDefault();
       event.stopPropagation();

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { usePhoneLayout } from "./usePhoneLayout";
 import { usePresenceState } from "../motion/usePresence";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { onInput } from "../../utils/keys/input-modality";
 import { giveFocusBack, noteFocus } from "./focus-return";
 import { openModal } from "./modal-stack";
@@ -79,7 +79,7 @@ export function useModalDialog(
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!active) return;
-    if (isImeKeydown(event)) return;
+    if (isImeKey(event)) return;
     if (event.key === "Escape" && !event.defaultPrevented) {
       event.preventDefault();
       event.stopPropagation();

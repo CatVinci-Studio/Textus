@@ -156,8 +156,8 @@
 }
 
 :is(.agent-panel-body, .chat-window-body, .create-studio)
-  :is(.inline-chat-input, .inline-chat-mentions) {
-  padding: 2px 2px 0;
+  .inline-chat-input-wrap {
+  --composer-pad: 2px 2px 0;
 }
 
 /* Inside the box the tools go frameless - one frame (the field's) is

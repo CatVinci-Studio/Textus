@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Lang, Strings } from "../../i18n/strings";
-import { tapKeepingFocus } from "../../engine/controls/tap";
+import { keepingFocus } from "../../engine/controls/tap";
 import type { PickerGroupId } from "./skill-picker";
 
 /** The pickers' words, in the UI language. */
@@ -138,9 +138,9 @@ export function ComposerPicker({
                     aria-selected={i === active}
                     data-picker-index={i}
                     className={`inline-chat-skill-item composer-picker-item${i === active ? " inline-chat-skill-item-active" : ""}`}
-                    // On press, not click: keeps focus (and on a phone the
-                    // keyboard) in the textarea.
-                    {...tapKeepingFocus(row.pick)}
+                    // Keeps focus (and on a phone the keyboard) in the
+                    // textarea.
+                    {...keepingFocus(row.pick)}
                   >
                     <span className="composer-picker-line">
                       <span className="inline-chat-skill-name">

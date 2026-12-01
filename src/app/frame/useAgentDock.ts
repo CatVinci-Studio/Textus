@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useAgentPanelState } from "../../ai/chat/panel/agent-panel";
 import { usePresence } from "../../engine/motion/usePresence";
-import { keyboardUp, whenKeyboardDown } from "../../mobile/keyboard";
+import { keyboardUp, whenKeyboardDown } from "../../platform/native-viewport";
 import { isMobileApp } from "../../platform/capabilities";
 import { pressAi } from "../islands/ai-tabs";
 

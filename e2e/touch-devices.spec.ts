@@ -187,9 +187,13 @@ test.describe("on a phone with its keyboard up", () => {
     await openApp(page);
     await page.locator(".ProseMirror:visible").tap();
     // The app says how much of the screen the keyboard covers.
-    await page.evaluate(() =>
-      dispatchEvent(new CustomEvent("textus-keyboard", { detail: 300 })),
-    );
+    await page.evaluate(() => {
+      (window as { __textusNative?: unknown }).__textusNative = {
+        ...{ top: 47, right: 0, bottom: 34, left: 0, fontScale: 1 },
+        ...{ keyboard: 300, hardwareKeyboard: false },
+      };
+      dispatchEvent(new Event("textus-native"));
+    });
     await page.keyboard.type("A first line");
     await page.locator(".tab-bar-add").first().tap();
     const fresh = page.locator(".ProseMirror:visible");
@@ -246,8 +250,11 @@ test.describe("a tablet's menu and sidebar", () => {
     await expect(page.locator(".tab-pill")).toHaveCount(2);
     // With it connected, a tab tapped to the front takes the keys.
     await page.evaluate(() => {
-      (window as { textusHardwareKeyboard?: boolean }).textusHardwareKeyboard =
-        true;
+      (window as { __textusNative?: unknown }).__textusNative = {
+        ...{ top: 24, right: 0, bottom: 20, left: 0, fontScale: 1 },
+        ...{ keyboard: 0, hardwareKeyboard: true },
+      };
+      dispatchEvent(new Event("textus-native"));
       (document.activeElement as HTMLElement | null)?.blur();
     });
     await page.locator(".tab-pill").first().tap();

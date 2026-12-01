@@ -17,7 +17,7 @@ import {
   type RevealState,
 } from "../reveal-state";
 import { showDocImage } from "../images/image-plugin";
-import { isImeKeyEvent } from "../keys/ime";
+import { isImeKey } from "../../utils/ime";
 import { stateWithLiveSelection } from "../live-selection";
 import { labelParts, type LabelPart } from "./link-label";
 import { LINK } from "./link-source";
@@ -404,7 +404,7 @@ export function createLinkRevealPlugin(docPath: () => string | null) {
             typeBesideDecodedLink(view, event as InputEvent),
         },
         handleKeyDown(view, event) {
-          if (isImeKeyEvent(view, event)) return false;
+          if (isImeKey(event, view)) return false;
           if (event.key === "Enter") {
             enterInLink(view);
             return false;

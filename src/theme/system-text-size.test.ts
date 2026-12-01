@@ -5,8 +5,8 @@ import { UI_SYSTEM_SIZES } from "../prefs/settings-values";
 import { normaliseSettings } from "../prefs/settings-normalise";
 
 describe("the system's text size as an Interface Size step", () => {
-  it("reads iOS's Text Size by its body text", () => {
-    const at = (pt: number) => stepFor(pt, UI_SYSTEM_SIZES.ios);
+  it("reads iOS's Text Size by its body text, as a factor of 17pt", () => {
+    const at = (pt: number) => stepFor(pt / 17, UI_SYSTEM_SIZES.ios);
     expect([14, 15].map(at)).toEqual([0.85, 0.85]);
     expect([16, 17].map(at)).toEqual([1, 1]);
     expect([19, 21].map(at)).toEqual([1.25, 1.25]);
@@ -22,17 +22,19 @@ describe("the system's text size as an Interface Size step", () => {
   });
 
   afterEach(() => {
-    delete window.__textusAndroid;
+    delete window.__textusNative;
   });
 
-  it("asks Android's app, and has none to follow on a desktop", () => {
+  it("asks the app, and has none to follow on a desktop", () => {
     expect(systemUiScale()).toBeNull();
-    window.__textusAndroid = {
+    window.__textusNative = {
       top: 0,
       right: 0,
       bottom: 0,
       left: 0,
-      fontScale: 1.3,
+      keyboard: 0,
+      hardwareKeyboard: false,
+      fontScale: 21 / 17,
     };
     expect(systemUiScale()).toBe(1.25);
   });

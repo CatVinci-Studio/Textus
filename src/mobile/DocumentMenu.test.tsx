@@ -32,11 +32,11 @@ vi.mock("../editor/tab-jump", () => ({ setTabJump: vi.fn() }));
 vi.mock("../editor/nav-history", () => ({ noteJump: vi.fn() }));
 
 beforeAll(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes("max-width"),
-    addEventListener() {},
-    removeEventListener() {},
-  })) as unknown as typeof window.matchMedia;
+  // A phone's width.
+  Object.defineProperty(window, "innerWidth", {
+    value: 390,
+    configurable: true,
+  });
 });
 afterEach(cleanup);
 

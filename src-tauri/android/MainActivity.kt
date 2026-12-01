@@ -30,7 +30,8 @@ class MainActivity : TauriActivity(), PageChrome {
   @Volatile private var bottom = 0f
   @Volatile private var left = 0f
   @Volatile private var right = 0f
-  private var keyboard = -1f
+  /** What the keyboard covers of the page, in CSS px. */
+  @Volatile private var keyboard = 0f
   private var page: WebView? = null
   /** The page's own light or dark, which may differ from the system's; null
    *  when it follows the system. */
@@ -63,9 +64,9 @@ class MainActivity : TauriActivity(), PageChrome {
   override fun onConfigurationChanged(newConfig: Configuration) {
     super.onConfigurationChanged(newConfig)
     barIcons()
-    // The system's font size changed: the page picks its Interface Size
-    // step again (`fontScale` in the view state).
-    page?.let { share(it, "new Event('textus-font-scale')") }
+    // The system's font size, or a hardware keyboard connected: the page
+    // reads both from the view state.
+    page?.let { share(it) }
   }
 
   /** Light icons on a dark page, dark on a light one. */
@@ -85,9 +86,9 @@ class MainActivity : TauriActivity(), PageChrome {
   // The page runs under the status bar and the navigation bar, its own
   // colours there, and ends at the keyboard, which the web view doesn't
   // make room for itself. It reports no safe area, so the page is told the
-  // bars' sizes and the font scale (`window.__textusAndroid`, read by
-  // platform/android-view.ts) when they change (`textus-insets`), and the
-  // keyboard's height (`textus-keyboard`). Nothing is put on the page's
+  // bars' sizes, the keyboard's height, a hardware keyboard and the font
+  // scale (`window.__textusNative`, read by platform/native-viewport.ts)
+  // whenever one changes (`textus-native`). Nothing is put on the page's
   // window for frames to call: what the page asks of the app goes through
   // the textus-files plugin's commands (PageChrome).
   override fun onWebViewCreate(webView: WebView) {
@@ -96,11 +97,11 @@ class MainActivity : TauriActivity(), PageChrome {
     // that grows icons and rows with it (theme/system-text-size.ts); the web
     // view's own zoom would grow the text a second time.
     webView.settings.textZoom = 100
-    share(webView, null)
+    share(webView)
     webView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> keepEdge() }
     ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
       val density = view.resources.displayMetrics.density
-      val was = listOf(top, bottom, left, right)
+      val was = listOf(top, bottom, left, right, keyboard)
       top = insets.getInsets(
         WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
       ).top / density
@@ -112,12 +113,8 @@ class MainActivity : TauriActivity(), PageChrome {
       right = sides.right / density
       val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
       (view.parent as? View)?.setPadding(0, 0, 0, ime)
-      if (was != listOf(top, bottom, left, right))
-        share(webView, "new Event('textus-insets')")
-      if (ime / density != keyboard) {
-        keyboard = ime / density
-        tell(webView, "new CustomEvent('textus-keyboard', {detail: $keyboard})")
-      }
+      keyboard = ime / density
+      if (was != listOf(top, bottom, left, right, keyboard)) share(webView)
       ViewCompat.onApplyWindowInsets(view, insets)
     }
   }
@@ -136,29 +133,34 @@ class MainActivity : TauriActivity(), PageChrome {
     )
   }
 
-  private fun tell(webView: WebView, event: String) {
-    webView.post { webView.evaluateJavascript("window.dispatchEvent($event)", null) }
-  }
-
   override fun viewState(): String =
     JSONObject()
       .put("top", top.toDouble())
       .put("right", right.toDouble())
       .put("bottom", bottom.toDouble())
       .put("left", left.toDouble())
+      .put("keyboard", keyboard.toDouble())
+      .put("hardwareKeyboard", hardwareKeyboard())
       .put("fontScale", resources.configuration.fontScale.toDouble())
       .toString()
 
+  private fun hardwareKeyboard(): Boolean {
+    val config = resources.configuration
+    return config.keyboard != Configuration.KEYBOARD_NOKEYS &&
+      config.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
+  }
+
   /** The view state on the page: before the first script of each load of
    *  the app's own page (its main frame and origin only), and on the page
-   *  as it is now, then `event` told. */
-  private fun share(webView: WebView, event: String?) {
-    val state = "window.__textusAndroid = ${viewState()};"
+   *  as it is now, then told. The page's resize may come before or after
+   *  it; the page acts on both. */
+  private fun share(webView: WebView) {
+    val state = "window.__textusNative = ${viewState()};"
     if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
       startScript?.remove()
       startScript = WebViewCompat.addDocumentStartJavaScript(webView, state, APP_ORIGINS)
     }
-    val told = event?.let { "window.dispatchEvent($it);" } ?: ""
+    val told = "window.dispatchEvent(new Event('textus-native'));"
     webView.post { webView.evaluateJavascript(state + told, null) }
   }
 

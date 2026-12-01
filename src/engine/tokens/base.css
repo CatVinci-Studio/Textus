@@ -198,19 +198,17 @@
 }
 
 /* Korean is written with spaces, but browsers break it between any two
-   syllables; keep-all breaks only at spaces. Set on every element, since
-   some components use word-break: break-word. Not in table cells, where it
-   made a Chinese cell one unbreakable run that outgrew the page. */
+   syllables; keep-all breaks only at spaces. Inherited from the root; a
+   component that sets running text's break asks var(--text-break). Not in
+   table cells, where it made a Chinese cell one unbreakable run that
+   outgrew the page. */
 :root:lang(ko) {
+  --text-break: keep-all;
+  word-break: keep-all;
   overflow-wrap: break-word;
 }
 
-:root:lang(ko) * {
-  word-break: keep-all;
-}
-
-:root:lang(ko) :is(.editor-content, .source-view .cm-content) :is(td, th),
-:root:lang(ko) :is(.editor-content, .source-view .cm-content) :is(td, th) * {
+:root:lang(ko) :is(.editor-content, .source-view .cm-content) :is(td, th) {
   word-break: normal;
 }
 

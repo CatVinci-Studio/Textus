@@ -14,7 +14,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { COMPOSE_RELOCATE_DELAY_MS } from "../marks/enclosure-caret";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "./ime";
+import { isImeKey } from "../../utils/ime";
 import { typedLinkEndingAt } from "../markdown/link-input-rule";
 
 /** Each opening bracket or quote and its partner. The full-width ones are
@@ -308,7 +308,7 @@ export const createBracketAutopairPlugin = (options: {
           if (
             event.key === "Enter" &&
             !event.shiftKey &&
-            !isImeKeyEvent(view, event)
+            !isImeKey(event, view)
           ) {
             const state = stateWithLiveSelection(view);
             const { from, empty } = state.selection;
@@ -324,7 +324,7 @@ export const createBracketAutopairPlugin = (options: {
             event.altKey ||
             event.ctrlKey ||
             event.metaKey ||
-            isImeKeyEvent(view, event)
+            isImeKey(event, view)
           )
             return false;
           const state = stateWithLiveSelection(view);

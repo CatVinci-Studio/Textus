@@ -22,7 +22,7 @@ import { pluginRecord } from "../store/plugin-records";
 import { pluginName, windowInfo } from "../store/plugin-records";
 import { localize } from "../store/manifest";
 import "./PluginListView.css";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { trackDrag } from "../../engine/drag/pointer-drag";
 import { listMove } from "../../engine/controls/list-keys";
 import { keyOf, usePluginListItems } from "./usePluginListItems";
@@ -188,7 +188,7 @@ export const PluginListPane = memo(function PluginListPane({
   const paged = usePagedRows(rows.length, active);
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (isImeKeydown(e) || !rows.length) return;
+    if (isImeKey(e) || !rows.length) return;
     const row = rows[Math.min(active, rows.length - 1)];
     const moved = listMove(e.key, active, rows.length, false);
     if (moved !== null) {

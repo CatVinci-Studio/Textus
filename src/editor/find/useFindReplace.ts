@@ -6,7 +6,7 @@ import {
 } from "./find-query";
 import type { FindBackend } from "./find-backend";
 import { scrollBehavior } from "../../engine/motion/motion";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { useLatest } from "../../utils/hooks/useLatest";
 import { findLeft, leaveFind } from "../tab-left";
 
@@ -277,7 +277,7 @@ function useShowing(
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       // Escape mid-composition cancels the IME candidate, not the bar.
-      if (isImeKeydown(e) || e.key !== "Escape") return;
+      if (isImeKey(e) || e.key !== "Escape") return;
       const at = e.target instanceof Element ? e.target : null;
       const ours =
         !!at && (!!at.closest(".find-replace-bar") || editor.contains(at));

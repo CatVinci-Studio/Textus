@@ -10,7 +10,7 @@ import { $prose } from "@milkdown/kit/utils";
 import { isEnclosureName } from "../marks/enclosure-runs";
 import { wrapInLinkSource } from "../marks/span-commands";
 import { caretAt, stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "./ime";
+import { isImeKey } from "../../utils/ime";
 import { toggleCodeSpan } from "./code-toggle";
 
 export { toggleCodeSpan };
@@ -299,7 +299,7 @@ export const formatShortcutPlugin = $prose(
       props: {
         handleKeyDown(view, event) {
           if (backquoteKey(event)) {
-            if (isImeKeyEvent(view, event)) return false;
+            if (isImeKey(event, view)) return false;
             const done = event.shiftKey
               ? toggleFormat(view, STRIKETHROUGH)
               : toggleCodeSpan(view);
@@ -308,7 +308,7 @@ export const formatShortcutPlugin = $prose(
           }
           if (!(event.metaKey || event.ctrlKey) || event.altKey) return false;
           if (event.key.toLowerCase() === "k" && !event.shiftKey) {
-            if (isImeKeyEvent(view, event) || !insertLink(view)) return false;
+            if (isImeKey(event, view) || !insertLink(view)) return false;
             event.preventDefault();
             return true;
           }
@@ -316,7 +316,7 @@ export const formatShortcutPlugin = $prose(
             event.key.toLowerCase()
           ];
           if (!spec) return false;
-          if (isImeKeyEvent(view, event)) return false;
+          if (isImeKey(event, view)) return false;
           // Taken even where nothing applies: the browser's own bold would
           // write tags the editor has no mark for.
           toggleFormat(view, spec);

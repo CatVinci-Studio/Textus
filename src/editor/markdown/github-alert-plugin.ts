@@ -10,7 +10,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import type { EditorState } from "@milkdown/kit/prose/state";
 import { escapeHtml } from "../../utils/html";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "../keys/ime";
+import { isImeKey } from "../../utils/ime";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import {
   calloutHeading,
@@ -328,8 +328,7 @@ export function createGithubAlertPlugin(labelOf: AlertLabel) {
           return githubAlertKey.getState(state)?.set;
         },
         handleKeyDown(view, event) {
-          if (event.key !== "Backspace" || isImeKeyEvent(view, event))
-            return false;
+          if (event.key !== "Backspace" || isImeKey(event, view)) return false;
           if (event.metaKey || event.ctrlKey || event.altKey) return false;
           const state = stateWithLiveSelection(view);
           const marker = markerBeforeCaret(state);

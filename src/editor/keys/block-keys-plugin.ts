@@ -17,7 +17,7 @@ import { splitBlock } from "@milkdown/kit/prose/commands";
 import { splitListItem } from "@milkdown/kit/prose/schema-list";
 import { $prose } from "@milkdown/kit/utils";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "./ime";
+import { isImeKey } from "../../utils/ime";
 import { modIsMeta } from "../../platform/os";
 import { paragraphToRule } from "../marks/md-span-blocks";
 import { leadingWhitespaceOfLastLine } from "../code/code-indent";
@@ -412,7 +412,7 @@ export const blockKeysPlugin = (options: {
             if (!event.repeat) shiftDownAt = event.timeStamp;
             return false;
           }
-          if (event.key !== "Enter" || isImeKeyEvent(view, event)) return false;
+          if (event.key !== "Enter" || isImeKey(event, view)) return false;
           if (
             event.shiftKey &&
             !event.metaKey &&

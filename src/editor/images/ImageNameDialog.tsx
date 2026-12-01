@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useModalDialog } from "../../engine/controls/useModalDialog";
 import { usePresenceProps } from "../../engine/motion/usePresence";
 import "./ImageNameDialog.css";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { DialogActions } from "../../engine/controls/DialogActions";
 
 export interface ImageNameRequest {
@@ -54,8 +54,7 @@ export function ImageNameDialog({
           onClick={(event) => event.stopPropagation()}
           onKeyDown={(event) => {
             modal.onKeyDown(event);
-            if (isImeKeydown(event) || event.nativeEvent.keyCode === 229)
-              return;
+            if (isImeKey(event)) return;
             if (
               event.key === "Enter" &&
               event.target instanceof HTMLInputElement

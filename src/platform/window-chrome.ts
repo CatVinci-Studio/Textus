@@ -6,7 +6,7 @@ import {
   isWindowsPlatform,
 } from "./os";
 import { hasAppMenu, isMobileApp } from "./capabilities";
-import { isPhoneLayout, onPhoneLayout } from "./phone-layout";
+import { isPhoneLayout, onLayoutClass } from "./phone-layout";
 import { readBoot } from "../storage/boot";
 /**
  * How much of the window frame this app draws itself. macOS keeps its native
@@ -73,7 +73,7 @@ export function publishWindowChrome(): void {
         : "native";
   };
   publish();
-  if (isMobileApp) onPhoneLayout(publish);
+  if (isMobileApp) onLayoutClass(publish);
   root.dataset.platform = platformName();
   // A finger's sizes (44pt targets, a taller bar) hang on this one mark.
   root.toggleAttribute("data-touch", isMobileApp);

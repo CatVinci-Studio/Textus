@@ -8,7 +8,7 @@ import {
 import type { Node, ResolvedPos } from "@milkdown/kit/prose/model";
 import { $prose } from "@milkdown/kit/utils";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "./ime";
+import { isImeKey } from "../../utils/ime";
 import { cursorTouches, isEnclosure } from "../marks/enclosure-runs";
 import { hiddenParts } from "../markdown/wikilink-reveal";
 import { hiddenLinkParts } from "../markdown/link-syntax";
@@ -115,7 +115,7 @@ export const inlineSourcePlugin = $prose(
         handleKeyDown(view, event) {
           if (event.metaKey || event.ctrlKey || event.altKey) return false;
           const command = onKey[event.key];
-          if (!command || isImeKeyEvent(view, event)) return false;
+          if (!command || isImeKey(event, view)) return false;
           return command(stateWithLiveSelection(view), view.dispatch);
         },
       },

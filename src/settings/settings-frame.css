@@ -340,7 +340,7 @@ button.settings-danger-button {
   margin-top: 2px;
   max-width: 462px;
   /* Running text, not a name: it breaks as text does. */
-  word-break: normal;
+  word-break: var(--text-break, normal);
   overflow-wrap: break-word;
 }
 

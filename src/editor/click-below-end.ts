@@ -4,10 +4,12 @@ import { $prose } from "@milkdown/kit/utils";
 import type { Node } from "@milkdown/kit/prose/model";
 import { isIOSApp, isMobileApp } from "../platform/capabilities";
 import { asDrawn, zoomedRectScale } from "../engine/zoom/zoomed-rects";
+import { TOUCH_SLOP_PX } from "../utils/gesture";
 
-/** Where and when a single finger went down: a tap, not a scroll. */
+/** Where and when a single finger went down: a tap, not a scroll. Read
+ *  from touch events, whose end alone can keep the system from placing
+ *  its own caret. */
 let down: { x: number; y: number; at: number } | null = null;
-const TAP_SLOP = 10;
 const TAP_MS = 500;
 
 function wasTap(touch: Touch): boolean {
@@ -15,7 +17,8 @@ function wasTap(touch: Touch): boolean {
   down = null;
   return (
     !!start &&
-    Math.hypot(touch.clientX - start.x, touch.clientY - start.y) < TAP_SLOP &&
+    Math.hypot(touch.clientX - start.x, touch.clientY - start.y) <=
+      TOUCH_SLOP_PX &&
     Date.now() - start.at < TAP_MS
   );
 }

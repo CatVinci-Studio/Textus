@@ -1,4 +1,3 @@
-import { autoTypeSize } from "../editor/column-type";
 import { ownerOf } from "../engine/scroll/scroll-owner";
 
 /**
@@ -102,13 +101,9 @@ export function showPreview(preview: ZoomPreview, zoom: number): void {
   const { stand, standType, column, textLeft, base, type } = preview;
   stand.style.setProperty("--content-zoom", String(zoom));
   const text = textBox(stand);
-  // The type follows the column's width over the zoom (column-type.ts):
+  // The type follows the column's width over the zoom (content-base.css):
   // drawn at the zoom alone, the letters shrank a little as it landed.
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  stand.style.setProperty(
-    "--doc-auto-size",
-    autoTypeSize(text.width, zoom, rem || 16),
-  );
+  stand.style.setProperty("--doc-col-w", `${text.width}px`);
   const landing = parseFloat(getComputedStyle(standType).fontSize);
   const scale =
     type && landing ? (zoom * landing) / (base * type) : zoom / base;

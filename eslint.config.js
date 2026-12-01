@@ -228,6 +228,12 @@ export default tseslint.config(
           message:
             "Fill a template with fill(template, { name }) (i18n/fill.ts).",
         },
+        {
+          selector:
+            "MemberExpression[property.name='isComposing'], BinaryExpression[right.value=229]",
+          message:
+            "Ask isImeKey(event, view?) (utils/ime.ts) whether a key belongs to an input method.",
+        },
       ],
     },
   },

@@ -9,7 +9,7 @@ import { redirectMisattributedInput } from "./enclosure";
 import { COMPOSE_RELOCATE_DELAY_MS } from "./enclosure-caret";
 import { hasPendingRunOpen, literalTextBefore } from "./enclosure-runs";
 import { caretAt, stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "../keys/ime";
+import { isImeKey } from "../../utils/ime";
 import {
   ONLY_CLOSERS,
   SPECS,
@@ -290,8 +290,7 @@ export const createMdSpanAutopairPlugin = (options: {
             },
           },
           handleKeyDown(view, event) {
-            if (event.key !== "Enter" || isImeKeyEvent(view, event))
-              return false;
+            if (event.key !== "Enter" || isImeKey(event, view)) return false;
             const state = stateWithLiveSelection(view);
             const { $from, empty } = state.selection;
             if (!empty) return false;

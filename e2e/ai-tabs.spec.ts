@@ -807,3 +807,39 @@ test("the composer's top edge drags its box taller", async ({ page }) => {
     .poll(async () => (await input.boundingBox())!.height)
     .toBeLessThan(before + 10);
 });
+
+// The composer is as tall as its text, line by line, with no scrollbar
+// until it reaches its most; CJK lines too, whose boxes aren't whole pixels.
+test("the composer grows with its text and scrolls only past its most", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await openApp(page);
+  await aiButton(page).click();
+  const input = page.locator(".agent-panel-body .inline-chat-input");
+  await input.click();
+  const box = () =>
+    input.evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      overflows: el.scrollHeight > el.clientHeight + 1,
+    }));
+  const empty = await box();
+  expect(empty.overflows).toBe(false);
+  await page.keyboard.type("中文一行");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("第二行");
+  const two = await box();
+  expect(two.height).toBeGreaterThan(empty.height + 10);
+  expect(two.overflows).toBe(false);
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Shift+Enter");
+    await page.keyboard.type("more");
+  }
+  const full = await box();
+  expect(full.overflows).toBe(true);
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+  await expect
+    .poll(async () => (await box()).height)
+    .toBeCloseTo(empty.height, 0);
+});

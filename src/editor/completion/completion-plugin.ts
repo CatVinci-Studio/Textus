@@ -6,7 +6,7 @@ import {
 } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { wikilinksIn } from "../markdown/wikilink";
 import { LINK } from "../markdown/link-source";
 import {
@@ -109,7 +109,7 @@ export function createCompletionPlugin(docPath: () => string | null) {
         props: {
           handleKeyDown(view, event) {
             if (
-              isImeKeydown(event) ||
+              isImeKey(event) ||
               event.metaKey ||
               event.ctrlKey ||
               event.altKey

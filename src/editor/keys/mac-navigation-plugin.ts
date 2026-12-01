@@ -3,7 +3,7 @@ import type { Node as ProseNode, ResolvedPos } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "./ime";
+import { isImeKey } from "../../utils/ime";
 import { isMacPlatform } from "../../platform/os";
 
 /** The displayed line's boundary. Native WebKit navigation can stop at the
@@ -121,7 +121,7 @@ export function createMacNavigationPlugin(isMac = isMacPlatform) {
           (event.key === "Home" || event.key === "End") &&
           (isMac() ? event.metaKey : event.ctrlKey) &&
           !event.altKey &&
-          !isImeKeyEvent(view, event)
+          !isImeKey(event, view)
         )
           return toDocumentEdge(view, event);
         const plainHomeEnd =
@@ -129,19 +129,14 @@ export function createMacNavigationPlugin(isMac = isMacPlatform) {
           !event.metaKey &&
           !event.ctrlKey &&
           !event.altKey;
-        if (
-          plainHomeEnd &&
-          isMac() &&
-          view.editable &&
-          !isImeKeyEvent(view, event)
-        )
+        if (plainHomeEnd && isMac() && view.editable && !isImeKey(event, view))
           return toLineOrBlockEdge(view, event);
         if (
           !isMac() ||
           !event.metaKey ||
           event.altKey ||
           event.ctrlKey ||
-          isImeKeyEvent(view, event) ||
+          isImeKey(event, view) ||
           !view.editable
         )
           return false;

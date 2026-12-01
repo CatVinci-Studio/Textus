@@ -21,7 +21,7 @@ const isAndroidApp = isAndroidPlatform();
 export const isMobileApp = isIOSApp || isAndroidApp;
 
 /** Two fingers' pinch comes only as touches: Android's web view sends no
- *  gesture events and no ctrl+wheel for it (engine/controls/touch-pinch.ts). */
+ *  gesture events and no ctrl+wheel for it (engine/controls/pinch-input.ts). */
 export const pinchFromTouches = isAndroidApp;
 
 /** The caret is placed only as the selection changes, so text zoomed

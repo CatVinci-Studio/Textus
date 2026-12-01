@@ -2,7 +2,7 @@ import { Overlay } from "./Overlay";
 import { useRef, useSyncExternalStore } from "react";
 import { useModalDialog } from "./useModalDialog";
 import { usePresence } from "../motion/usePresence";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { createRequestQueue } from "../../utils/store";
 import { DialogActions } from "./DialogActions";
 
@@ -210,7 +210,7 @@ export function AppDialogHost({ okLabel }: { okLabel: string }) {
               defaultValue={shown.input}
               placeholder={shown.placeholder}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !isImeKeydown(e)) ok();
+                if (e.key === "Enter" && !isImeKey(e)) ok();
               }}
             />
           )}

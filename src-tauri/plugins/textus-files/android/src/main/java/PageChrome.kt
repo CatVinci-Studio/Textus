@@ -7,8 +7,8 @@ package com.catvinci.textus.files
  * a plugin's frame or a site shown in the app reaches none of it.
  */
 interface PageChrome {
-  /** The bars' and cutout's room in CSS px and the system's font scale,
-   *  as the page keeps them (`window.__textusAndroid`), in JSON. */
+  /** The page's view state as it keeps it (`window.__textusNative`,
+   *  src/platform/native-viewport.ts), in JSON. */
   fun viewState(): String
 
   /** The page's Appearance: "light", "dark" or "system". */

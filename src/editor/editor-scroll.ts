@@ -4,6 +4,7 @@ import { NodeSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { ownerOf } from "../engine/scroll/scroll-owner";
 import { isPhoneLayout } from "../platform/phone-layout";
+import { keyboardUp } from "../platform/native-viewport";
 
 /**
  * Where the caret's line is kept when the view brings it into sight: below
@@ -42,7 +43,7 @@ export function scrollOptions(root: HTMLElement) {
 
 /** The room the phone's format bar takes at the page's foot. */
 function footRoom(root: HTMLElement): number {
-  if (!document.documentElement.classList.contains("keyboard-up")) return 5;
+  if (!keyboardUp()) return 5;
   const bar = root
     .closest(".split-pane")
     ?.querySelector<HTMLElement>(":scope > .format-bar");

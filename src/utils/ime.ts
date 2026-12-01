@@ -1,11 +1,26 @@
-/** Whether a keydown is part of an IME composition: keyCode 229 covers
- *  WebKit keydowns where isComposing lags. React's events carry the native
- *  one. */
-export function isImeKeydown(
-  event: KeyboardEvent | { nativeEvent: KeyboardEvent },
+type KeyLike = KeyboardEvent | InputEvent;
+
+/**
+ * Whether a key or input event belongs to an input method's composition,
+ * the one test every key handler asks. WebKit fires the confirming keydown
+ * after compositionend with isComposing false but keyCode 229; Chromium
+ * names the key an input method takes "Process"; an editor view knows its
+ * own composition before the event says so. React's events carry the
+ * native one.
+ */
+export function isImeKey(
+  event: KeyLike | { nativeEvent: KeyLike },
+  view?: { composing: boolean },
 ): boolean {
   const native = "nativeEvent" in event ? event.nativeEvent : event;
-  return native.isComposing || native.keyCode === 229;
+  if (view?.composing) return true;
+  // eslint-disable-next-line no-restricted-syntax -- the one place that reads it
+  if (native.isComposing) return true;
+  return (
+    native instanceof KeyboardEvent &&
+    // eslint-disable-next-line no-restricted-syntax -- the one place that reads it
+    (native.keyCode === 229 || native.key === "Process")
+  );
 }
 
 /** Whether an input method is composing somewhere in the page, and what

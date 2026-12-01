@@ -1,6 +1,6 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { isMobileApp } from "../platform/capabilities";
-import { hardwareKeyboard } from "../platform/hardware-keyboard";
+import { hardwareKeyboard, keyboardUp } from "../platform/native-viewport";
 
 /**
  * Whether the app may give an editor the keys on its own (a jump, a tab
@@ -9,9 +9,7 @@ import { hardwareKeyboard } from "../platform/hardware-keyboard";
  * is read first; a tap in the text brings the keyboard.
  */
 export const mayTakeKeys = (): boolean =>
-  !isMobileApp ||
-  hardwareKeyboard() ||
-  document.documentElement.classList.contains("keyboard-up");
+  !isMobileApp || hardwareKeyboard() || keyboardUp();
 
 export function takeKeys(view: EditorView): void {
   if (mayTakeKeys()) view.focus();
