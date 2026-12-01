@@ -2,6 +2,7 @@ import { firstBelow } from "../engine/scroll/anchor";
 import { ownerOf } from "../engine/scroll/scroll-owner";
 import { MIN_ZOOM, quietZoom } from "../engine/zoom/tab-zoom";
 import { rectsPerCssPx } from "../engine/zoom/zoomed-rects";
+import { typeProbe } from "../editor/column-type";
 import { zoomAnchor } from "./zoom-hold";
 
 /**
@@ -15,14 +16,23 @@ import { zoomAnchor } from "./zoom-hold";
  * they would. ProseMirror's DOM isn't touched: the selection, the caret
  * and the blocks are as they were when the rule goes, at the landing.
  *
- * Measured by e2e/webkit/live-pinch.run.ts in WKWebView: a frame's own
- * work is the restyle of every top-level block under the zoom (hidden
- * ones too) plus the layout of the window - about 11 ms at 100k
- * characters, 22-25 at 700k, 34-41 at 1.8M on an M-series Mac. Over
- * FRAME_BUDGET_MS twice running (the first frame, which applies the
- * window, not counted) the rest of the pinch is the compositor preview
- * (zoom-preview.ts) drawn over the page as laid out then, landing the
- * same way, by the fingers' character.
+ * The zoom itself never reaches the hidden blocks: WebKit restyles every
+ * child of an element whose zoom or custom properties change, display:
+ * none or not (about 3.6 µs a block with the app's styles: 29 ms a frame
+ * at 1.8M characters). So the column is held at the zoom the pinch began
+ * at (`data-live-pinch`, editor-column.css) and only the kept blocks are
+ * zoomed, each by a paused animation of its own `--content-zoom` (an
+ * animation, not a style attribute, which ProseMirror would read as an
+ * edit; not a stylesheet, whose change restyles the whole page). Laid out
+ * the same to the pixel as the column zoomed whole.
+ *
+ * Measured by e2e/webkit/live-pinch.run.ts in WKWebView on an M-series
+ * Mac: a frame's own work is the layout of the window, about 3-6 ms at
+ * any length (it was 11 ms at 100k characters, 22-25 at 700k, 34-41 at
+ * 1.8M with the column zoomed whole). Over FRAME_BUDGET_MS twice running
+ * (the first frame, which applies the window, not counted) the rest of
+ * the pinch is the compositor preview (zoom-preview.ts) drawn over the
+ * page as laid out then, landing the same way, by the fingers' character.
  */
 
 /** A frame's own work past this, twice running, is too slow to go on. */
@@ -30,7 +40,7 @@ const FRAME_BUDGET_MS = 12;
 /** Screens kept above and below the fingers at the zoom the window was
  *  set for; zoomed out past it, the window is set again, this much wider
  *  than the zoom needs, so it is set again seldom. */
-const SCREENS = 1;
+const SCREENS = 0.5;
 const WIDER = 1.5;
 
 export interface LivePinch {
@@ -81,7 +91,11 @@ export function startLivePinch(
     top: parseFloat(style.paddingTop) || 0,
     bottom: parseFloat(style.paddingBottom) || 0,
   };
-  const keep = (screens: number) => keepWindow(tab, column, band, screens, pad);
+  const held = holdColumn(column, base);
+  const keep = (screens: number) => {
+    const [first, last] = keepWindow(tab, column, band, screens, pad);
+    held.keep(blocks, first, last);
+  };
   // The least zoom the kept blocks fill the screen at.
   let reach = base;
   keep(1);
@@ -100,18 +114,23 @@ export function startLivePinch(
     to(zoom) {
       const started = performance.now();
       pinch.zoom = zoom;
+      // A frame that sets the window lays the page out under a new rule
+      // (every block it hides or shows let go of or styled): once, not a
+      // pace. The first frame is one.
+      let windowSet = frames.length === 0;
       if (zoom < reach) {
+        windowSet = true;
         const wider = (base / zoom) * WIDER;
         keep(wider);
         reach = base / wider;
       }
+      held.zoom(zoom);
       setZoom(zoom);
+      held.type();
       owner.holdNow(anchor);
       const spent = performance.now() - started;
       frames.push(spent);
-      // The first frame lays the page out under the window's rule for the
-      // first time (every block it hides let go of): once, not a pace.
-      if (frames.length > 1) slow = spent > FRAME_BUDGET_MS ? slow + 1 : 0;
+      if (!windowSet) slow = spent > FRAME_BUDGET_MS ? slow + 1 : 0;
       if (slow >= 2 && import.meta.env.DEV)
         (
           window as unknown as { __livePinch: { fellBack: boolean } }
@@ -119,6 +138,7 @@ export function startLivePinch(
       return slow < 2;
     },
     end(land) {
+      held.drop();
       drop(column, was);
       endHold();
       owner.change("zoom", land, anchor);
@@ -187,7 +207,7 @@ function keepWindow(
   band: Band,
   screens: number,
   pad: { top: number; bottom: number },
-): void {
+): [number, number] {
   const reach = band.height * SCREENS * screens;
   const { tops, bottoms, from, count, scale } = band;
   const firstIn = bottoms.findIndex((b) => b >= band.top - reach);
@@ -210,6 +230,73 @@ function keepWindow(
     .join("\n");
   column.style.paddingTop = `${pad.top + (first > 0 ? above : 0)}px`;
   column.style.paddingBottom = `${pad.bottom + (last < count - 1 ? below : 0)}px`;
+  return [first, last];
+}
+
+/** What the column's zoom derives, held at the zoom the pinch began at;
+ *  the custom properties a block reads it by are carried on each one. */
+const HELD = {
+  "--gutter": "--pinch-gutter",
+} as const;
+
+/** `column` (`.milkdown`) held at `base` for a pinch, its kept blocks
+ *  zoomed one by one: `zoom` each frame before the page's zoom is set,
+ *  `type` after it (the text size the column's width gives at the new
+ *  zoom, relative to the held one; 1 where a theme sets the size). */
+function holdColumn(column: HTMLElement, base: number) {
+  const frame = column.closest<HTMLElement>("[data-frame-column]");
+  const style = getComputedStyle(frame ?? column);
+  for (const [name, held] of Object.entries(HELD))
+    column.style.setProperty(held, style.getPropertyValue(name));
+  column.style.setProperty("--pinch-zoom", String(base));
+  column.setAttribute("data-live-pinch", "");
+  const themed = !!style.getPropertyValue("--doc-font-size").trim();
+  const probe = themed ? null : typeProbe(column);
+  const typeAt = (zoom: number) => probe?.at(zoom) ?? 0;
+  const baseType = typeAt(base);
+  let kept: Animation[] = [];
+  let values = { "--content-zoom": String(base), "--pinch-type": "1" };
+  const apply = () => {
+    const frames = [values, values];
+    for (const animation of kept)
+      (animation.effect as KeyframeEffect).setKeyframes(frames);
+  };
+  const stop = () => {
+    for (const animation of kept) animation.cancel();
+    kept = [];
+  };
+  return {
+    keep(blocks: HTMLElement, first: number, last: number) {
+      stop();
+      for (let i = first; i <= last; i++) {
+        const animation = blocks.children[i]!.animate([values, values], {
+          fill: "both",
+          duration: 1,
+          id: "live-pinch",
+        });
+        animation.pause();
+        kept.push(animation);
+      }
+    },
+    zoom(zoom: number) {
+      values = { ...values, "--content-zoom": String(zoom) };
+      apply();
+    },
+    type() {
+      const now = typeAt(Number(values["--content-zoom"]));
+      const type = baseType && now ? String(now / baseType) : "1";
+      if (type === values["--pinch-type"]) return;
+      values = { ...values, "--pinch-type": type };
+      apply();
+    },
+    drop() {
+      stop();
+      probe?.remove();
+      column.removeAttribute("data-live-pinch");
+      for (const held of ["--pinch-zoom", ...Object.values(HELD)])
+        column.style.removeProperty(held);
+    },
+  };
 }
 
 function drop(column: HTMLElement, was: { top: string; bottom: string }) {

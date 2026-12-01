@@ -6,20 +6,24 @@ import { useEffect, type RefObject } from "react";
 const MARGIN = 14;
 
 /**
- * How much the scroll container has to move for `panel` to be fully visible
- * (positive = down). A panel taller than the viewport shows its bottom, where
- * the composer and the accept/reject bar are.
+ * Brings `panel` (a box on screen) wholly into `scroller`'s view down to
+ * `bottom` (the dock's top, else the scroller's), `margin` clear of the
+ * edges, by the page's scroll owner. A panel taller than that shows its
+ * bottom, where the composer and the accept/reject bar are.
  */
-export function revealOffset(
+export function revealIn(
+  scroller: HTMLElement,
   panel: { top: number; bottom: number },
-  view: { top: number; bottom: number },
+  bottom = scroller.getBoundingClientRect().bottom,
   margin = scaledPx(MARGIN),
-): number {
-  const below = panel.bottom + margin - view.bottom;
-  if (below > 0) return below;
-  const above = view.top + margin - panel.top;
-  if (above > 0) return -above;
-  return 0;
+): void {
+  const area = scroller.getBoundingClientRect();
+  const foot = area.bottom - bottom + margin;
+  const tall = panel.bottom - panel.top > bottom - area.top - 2 * margin;
+  ownerOf(scroller)?.goTo(panel, tall ? "bottom" : "nearest", {
+    margin: tall ? foot : margin,
+    foot,
+  });
 }
 
 /**
@@ -41,7 +45,7 @@ export function useQuickAskReveal(ref: RefObject<HTMLElement | null>): void {
       const view = scroller.getBoundingClientRect();
       const onScreen = panel.bottom > view.top && panel.top < view.bottom;
       if (!force && !onScreen) return;
-      ownerOf(scroller)?.moveBy(revealOffset(panel, view));
+      revealIn(scroller, panel);
     };
 
     reveal(true);

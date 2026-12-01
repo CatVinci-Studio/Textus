@@ -8,10 +8,9 @@ import { replaceEachTr } from "./replace-each";
 import { followFind } from "./find-follow";
 import type { FindBackend } from "./find-backend";
 import type { EditorRunner } from "../useEditorRunner";
-import { duration } from "../../engine/motion/motion";
 import { ownerOf } from "../../engine/scroll/scroll-owner";
 import { revealSideways } from "../editor-scroll";
-import { makeReachable } from "../reveal-position";
+import { coordsOf, makeReachable } from "../reveal-position";
 
 const stateOf = (view: EditorView): FindState =>
   findReplaceKey.getState(view.state) ?? NO_FIND;
@@ -70,15 +69,14 @@ function makePmFind(run: EditorRunner): FindBackend {
       ) ?? "",
     reveal: (match, smooth) =>
       withView((view) => {
-        const glide = smooth ? duration("--dur-sheet") : 0;
-        makeReachable(view, match.from, match.to, glide);
+        makeReachable(view, match.from, match.to);
         const owner = ownerOf(view.dom);
         if (!owner) return;
         try {
           revealSideways(view, match.from);
           // The match in the middle of the page.
-          owner.goTo(view.coordsAtPos(match.from), "center", {
-            glide: glide ? "--dur-sheet" : undefined,
+          owner.goTo(coordsOf(view, match.from), "center", {
+            glide: smooth ? "--dur-sheet" : undefined,
           });
         } catch {
           // Not representable in the DOM right now.

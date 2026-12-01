@@ -1,4 +1,5 @@
 import { ownerOf } from "../../engine/scroll/scroll-owner";
+import type { Scope } from "../../utils/scope";
 import { rectsPerCssPx } from "../../engine/zoom/zoomed-rects";
 import { drawAllBlocks } from "./lazy-blocks-drawer";
 import {
@@ -54,7 +55,9 @@ interface Kept {
 interface Watchers {
   near: IntersectionObserver;
   views: Set<Element>;
-  rest: ReturnType<typeof setTimeout> | undefined;
+  /** The scroller's owner's scope: the observer, the listener, the rest. */
+  scope: Scope;
+  rest: (() => void) | undefined;
 }
 
 const kept = new WeakMap<Element, Kept>();
@@ -170,23 +173,35 @@ function letGoFar(scroller: Element, watching: Watchers) {
 function letGoAtRest(scroller: Element) {
   const watching = watchers.get(scroller);
   if (!watching) return;
-  clearTimeout(watching.rest);
-  watching.rest = setTimeout(() => letGoFar(scroller, watching), SETTLE_MS);
+  watching.rest?.();
+  watching.rest = watching.scope.timeout(
+    () => letGoFar(scroller, watching),
+    SETTLE_MS,
+  );
 }
 
-function watchersOf(scroller: Element): Watchers {
+/** The scroller's watchers, owned by its scroll owner's scope: gone with
+ *  it, every view in it let go. */
+function watchersOf(scroller: HTMLElement, scope: Scope): Watchers {
   let found = watchers.get(scroller);
   if (!found) {
     const watching: Watchers = {
-      near: new IntersectionObserver(onNear, {
-        root: scroller,
-        rootMargin: DRAW_MARGIN,
-      }),
+      near: scope.observe(
+        new IntersectionObserver(onNear, {
+          root: scroller,
+          rootMargin: DRAW_MARGIN,
+        }),
+      ),
       views: new Set(),
+      scope,
       rest: undefined,
     };
-    scroller.addEventListener("scroll", () => letGoAtRest(scroller), {
+    scope.listen(scroller, "scroll", () => letGoAtRest(scroller), {
       passive: true,
+    });
+    scope.add(() => {
+      watchers.delete(scroller);
+      for (const view of [...watching.views]) stopDrawing(view);
     });
     watchers.set(scroller, watching);
     found = watching;
@@ -196,23 +211,27 @@ function watchersOf(scroller: Element): Watchers {
 
 /**
  * Draws `el` as it comes within a screen of the screen and undraws it again
- * once scrolling rests with it four screens away, its size kept. `now`: drawn at once (on
- * screen, or cheap to draw), and let go the same way. Without an
- * IntersectionObserver or a scroller it draws once and stays.
+ * once scrolling rests with it four screens away, its size kept. `now`:
+ * drawn at once (on screen, or cheap to draw), and let go the same way.
+ * Watched until `scope` (its widget's, editor/scoped-view.ts) goes. Without
+ * an IntersectionObserver or an owned scroller it draws once and stays.
  */
 export function drawWhileNear(
   el: HTMLElement,
+  scope: Scope,
   editorDom: Element,
   draw: () => void,
   undraw: () => void,
   now = false,
 ): void {
-  const scroller = editorDom.closest(".editor-scroll");
-  if (!scroller || typeof IntersectionObserver === "undefined") {
+  const scroller = editorDom.closest<HTMLElement>(".editor-scroll");
+  const owner = ownerOf(scroller);
+  if (!scroller || !owner || typeof IntersectionObserver === "undefined") {
     draw();
     return;
   }
-  const watching = watchersOf(scroller);
+  const watching = watchersOf(scroller, owner.scope);
+  scope.add(() => stopDrawing(el));
   kept.set(el, { draw, undraw, drawn: now });
   watchers.set(el, watching);
   // Drawn at once wherever it is (a formula drawn before, its view made
@@ -225,9 +244,9 @@ export function drawWhileNear(
   watching.near.observe(el);
 }
 
-/** Lets go of a placeholder taken out of the document: one that never came
- *  near the screen would otherwise stay observed, its drawing held. */
-export function stopDrawing(node: Node): void {
+/** Lets go of a view taken out of the document (its widget's scope gone):
+ *  one that never came near the screen would otherwise stay observed. */
+function stopDrawing(node: Node): void {
   if (!(node instanceof Element)) return;
   const el = node;
   const watching = watchers.get(el);

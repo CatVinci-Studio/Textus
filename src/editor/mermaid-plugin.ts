@@ -3,7 +3,6 @@ import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
-import type { EditorView } from "@milkdown/kit/prose/view";
 import {
   applyReveal,
   revealAll,
@@ -14,7 +13,8 @@ import {
 import { fnv1a } from "../utils/hash";
 import { pausesFeatures } from "./large-doc";
 import { viewsWaitForScreen } from "./lazy/lazy-rules";
-import { registerDrawAll, stopDrawing } from "./lazy/draw-when-visible";
+import { registerDrawAll } from "./lazy/draw-when-visible";
+import { scopedWidget } from "./scoped-view";
 import { appearanceIsDark } from "../engine/tokens/appearance";
 import {
   diagramColours,
@@ -123,10 +123,10 @@ export function createMermaidPreviewPlugin(options: {
       if (touches(from, to)) return [];
       return [
         Decoration.node(from, to, { class: "mermaid-source-hidden" }),
-        Decoration.widget(
+        scopedWidget(
           to,
-          (view: EditorView, getPos: () => number | undefined) =>
-            diagramWidget(view, getPos, svg, {
+          (view, getPos, scope) =>
+            diagramWidget(view, getPos, scope, svg, {
               fold: `${options.path() ?? ""}\ndiagram:${fnv1a(code).toString(36)}`,
               source: node.textContent,
             }),
@@ -136,11 +136,6 @@ export function createMermaidPreviewPlugin(options: {
           {
             side: 1,
             key: `mermaid-${fnv1a(code).toString(36)}-${drawn.id}`,
-            // The drawing's box is what is watched (diagramWidget).
-            destroy: (dom) =>
-              stopDrawing(
-                (dom as Element).querySelector?.(".mermaid-preview") ?? dom,
-              ),
           },
         ),
       ];

@@ -7,7 +7,13 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { ownScroller, ScrollOwner } from "../engine/scroll/scroll-owner";
 import { scrollOptions } from "./editor-scroll";
 
-const moveBy = vi.spyOn(ScrollOwner.prototype, "moveBy");
+const moveTo = vi.spyOn(ScrollOwner.prototype, "moveTo");
+/** Each move asked for, where to (from a page at its top) and how. */
+const moves = () =>
+  moveTo.mock.calls.map(([to, glide]) => [
+    typeof to === "function" ? to() : to,
+    glide,
+  ]);
 
 const schema = new Schema({
   nodes: {
@@ -51,22 +57,22 @@ function page(caretTop: number, asked: number) {
 
 describe("the caret brought into sight", () => {
   it("glides the page to a caret below it, once per edit that asks", () => {
-    moveBy.mockClear();
+    moveTo.mockClear();
     const { view, handle } = page(560, 1);
     expect(handle(view)).toBe(true);
-    expect(moveBy).toHaveBeenCalledWith(85, "--dur-fast");
+    expect(moves()).toEqual([[85, "--dur-fast"]]);
     // The focus coming back asks nothing new: the page stays.
     expect(handle(view)).toBe(true);
-    expect(moveBy).toHaveBeenCalledTimes(1);
+    expect(moveTo).toHaveBeenCalledTimes(1);
   });
 
   it("glides up to a caret above it, and leaves one in sight alone", () => {
-    moveBy.mockClear();
+    moveTo.mockClear();
     const above = page(-40, 1);
     above.handle(above.view);
-    expect(moveBy).toHaveBeenCalledWith(-45, "--dur-fast");
+    expect(moves()).toEqual([[-45, "--dur-fast"]]);
     const inSight = page(200, 1);
     inSight.handle(inSight.view);
-    expect(moveBy).toHaveBeenCalledTimes(1);
+    expect(moveTo).toHaveBeenCalledTimes(1);
   });
 });

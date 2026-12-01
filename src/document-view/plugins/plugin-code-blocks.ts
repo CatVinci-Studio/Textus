@@ -23,10 +23,9 @@ import {
 import { $prose } from "@milkdown/kit/utils";
 import { cachedDocument } from "../../editor/markdown/doc-markdown";
 import { touchesNode } from "../../editor/changed-ranges";
-import {
-  drawWhileNear,
-  stopDrawing,
-} from "../../editor/lazy/draw-when-visible";
+import { scopedWidget } from "../../editor/scoped-view";
+import type { Scope } from "../../utils/scope";
+import { drawWhileNear } from "../../editor/lazy/draw-when-visible";
 import { currentStrings } from "../../i18n/current";
 import {
   codeBlockFrameless,
@@ -128,14 +127,14 @@ export function pluginCodeBlocks(docPath: { readonly current: string | null }) {
         // its own state (the view a database block shows) and fold.
         const widget = `${docPath.current ?? ""}\n${plugin}:${language}:${n}`;
         out.push(
-          Decoration.widget(
+          scopedWidget(
             end,
-            (view, getPos) => draw(view, getPos, plugin, language, widget),
+            (view, getPos, scope) =>
+              draw(view, getPos, scope, plugin, language, widget),
             {
               side: 1,
               key: widget,
               destroy: (node) => {
-                stopDrawing(node);
                 resizeHolds.get(node)?.();
                 resizeHolds.delete(node);
                 const gone = drawn.get(widget);
@@ -155,6 +154,7 @@ export function pluginCodeBlocks(docPath: { readonly current: string | null }) {
     function draw(
       view: EditorView,
       getPos: () => number | undefined,
+      scope: Scope,
       plugin: string,
       language: string,
       widget: string,
@@ -211,6 +211,7 @@ export function pluginCodeBlocks(docPath: { readonly current: string | null }) {
       // it (its state kept through setWebviewState).
       drawWhileNear(
         el,
+        scope,
         view.dom,
         () => {
           // Let go and drawn again, its room comes back first.

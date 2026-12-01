@@ -13,7 +13,8 @@ import {
   type RevealState,
   type Touches,
 } from "../reveal-state";
-import { drawWhileNear, stopDrawing } from "../lazy/draw-when-visible";
+import { drawWhileNear } from "../lazy/draw-when-visible";
+import { scopedWidget } from "../scoped-view";
 import { viewsWaitForScreen } from "../lazy/lazy-rules";
 import { katexNow, mathSourceHtml, onKatexReady } from "./katex-loader";
 import { renderFormula } from "./matrix-rows";
@@ -113,9 +114,9 @@ function decorateMath(
     fence
       ? Decoration.node(from, to, { class: "math-fence-hidden" })
       : Decoration.inline(from + 1, to - 1, { class: "math-source-hidden" }),
-    Decoration.widget(
+    scopedWidget(
       to,
-      (view: EditorView, getPos: () => number | undefined) => {
+      (view, getPos, scope) => {
         const el = document.createElement(displayMode ? "div" : "span");
         el.className = displayMode
           ? "math-block-rendered"
@@ -132,7 +133,14 @@ function decorateMath(
           renderCache.has(cacheKeyOf(source, displayMode)) ||
           !viewsWaitForScreen(view.state.doc);
         if (!now) el.innerHTML = mathSourceHtml(source);
-        drawWhileNear(el, view.dom, draw, () => el.replaceChildren(), now);
+        drawWhileNear(
+          el,
+          scope,
+          view.dom,
+          draw,
+          () => el.replaceChildren(),
+          now,
+        );
         caretToSourceOnClick(el, view, getPos);
         return el;
       },
@@ -141,7 +149,6 @@ function decorateMath(
       {
         side: -1,
         key: `math:${displayMode ? "B" : "I"}:${node.textContent}`,
-        destroy: stopDrawing,
       },
     ),
   ];

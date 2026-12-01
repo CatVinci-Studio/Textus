@@ -10,9 +10,6 @@ import { ownerOf } from "../../engine/scroll/scroll-owner";
 const NEAR = 48;
 /** Room kept below the writing while the page follows it. */
 const BELOW = 96;
-/** How long after a wheel, a key, a touch or a click a scroll is still the
- *  reader's own. */
-const INTENT_MS = 800;
 
 /** What is being written: new text still coming in, and the original a
  *  rewrite has reached (its reading cursor). */
@@ -33,16 +30,12 @@ export const streamFollowPlugin = $prose(streamFollow);
 class StreamFollow {
   private live = false;
   private following = false;
-  private intent = -Infinity;
   /** Where the page was last left, by the reader or by following. */
   private kept = 0;
   private frame: number | null = null;
   private scroller: HTMLElement | null = null;
 
   constructor(private view: EditorView) {
-    window.addEventListener("keydown", this.markIntent, true);
-    window.addEventListener("pointerdown", this.markIntent, true);
-    window.addEventListener("pointermove", this.markDrag, true);
     window.addEventListener("touchmove", this.letGo, {
       capture: true,
       passive: true,
@@ -66,9 +59,6 @@ class StreamFollow {
   }
 
   destroy() {
-    window.removeEventListener("keydown", this.markIntent, true);
-    window.removeEventListener("pointerdown", this.markIntent, true);
-    window.removeEventListener("pointermove", this.markDrag, true);
     window.removeEventListener("touchmove", this.letGo, true);
     window.removeEventListener("wheel", this.letGo, true);
     this.scroller?.removeEventListener("scroll", this.onScroll);
@@ -87,14 +77,9 @@ class StreamFollow {
     this.following = this.inView();
   }
 
-  private markIntent = () => {
-    this.intent = performance.now();
-  };
-
   /** No following until the reader's scroll lands, or a frame in between
    *  would set the page back and cut smooth scrolling short. */
   private letGo = () => {
-    this.intent = performance.now();
     this.following = false;
     this.speed = 0;
   };
@@ -117,11 +102,6 @@ class StreamFollow {
     return Math.min(over, Math.max(0, this.speed * s));
   }
 
-  /** Dragging the scrollbar or a selection is the reader's too. */
-  private markDrag = (e: PointerEvent) => {
-    if (e.buttons) this.intent = performance.now();
-  };
-
   /** The bottom of what is being written, in the viewport. */
   private edge(): number | null {
     let bottom: number | null = null;
@@ -143,11 +123,14 @@ class StreamFollow {
     const scroller = this.scroller;
     if (!scroller || !this.live) return;
     const top = scroller.scrollTop;
-    if (ownerOf(scroller)?.ownScroll("follow")) {
+    const owner = ownerOf(scroller);
+    if (owner?.ownScroll("follow")) {
       this.kept = top;
       return;
     }
-    const theirs = performance.now() - this.intent < INTENT_MS;
+    // Every scroll the app makes is the page's owner's: one it didn't
+    // write is the reader's (a wheel, a key, the scrollbar dragged).
+    const theirs = !owner?.ownScroll();
     // Up is away from the writing, however near it still is; down to it
     // takes it up again.
     if (theirs) this.following = top >= this.kept && this.inView();

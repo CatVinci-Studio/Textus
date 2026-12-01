@@ -1,7 +1,11 @@
 import { anchorOffset, blockAnchor, stillBlock, type Anchor } from "./anchor";
 import { userInputs } from "./user-input";
+import { Scope } from "../../utils/scope";
 import { glide, stopGlide } from "./scroll-glide";
 import type { DurationToken } from "../motion/motion";
+import { alignedTarget, type Align, type Box } from "./scroll-align";
+
+export type { Align };
 
 /**
  * The one writer of a document scroller's position. WebKit has no CSS
@@ -27,38 +31,11 @@ import type { DurationToken } from "../motion/motion";
 export type ChangeReason =
   "zoom" | "width" | "margin" | "draw" | "media" | "mode" | "show";
 
-/** Where `goTo` puts what it goes to. */
-export type Align =
-  "nearest" | "third" | "center" | "top" | "bottom" | { y: number };
-
-/** How far to scroll to put `at` at `align` in a scroller whose top is
- *  `top` and that shows `height` px. */
-function deltaFor(
-  at: { top: number; bottom: number },
-  align: Align,
-  top: number,
-  height: number,
-  margin: number,
-  foot: number,
-): number {
-  if (typeof align === "object") return at.top - top - align.y;
-  switch (align) {
-    case "nearest":
-      // Gone past an edge, it lands `margin` (`foot`) clear of it.
-      if (at.top < top) return at.top - (top + margin);
-      if (at.bottom > top + height - foot)
-        return at.bottom - (top + height - foot);
-      return 0;
-    case "third":
-      return at.top - (top + height / 3);
-    case "center":
-      return (at.top + at.bottom) / 2 - (top + height / 2);
-    case "top":
-      return at.top - (top + margin);
-    case "bottom":
-      return at.bottom - (top + height - margin);
-  }
-}
+/** Changes that come of the page's own drawing (a diagram or formula
+ *  rendered, blocks drawn as they come near): in a session (`begin`) they
+ *  wait for its end - a live pinch lays out the blocks it was given, by
+ *  their places among the editor's children. */
+const WAITS_FOR_SESSION: ReadonlySet<ChangeReason> = new Set(["draw", "media"]);
 
 /** Why the owner wrote: holding a place through a change, a deliberate
  *  move, following a linked scroller, or following writing as it comes. */
@@ -90,6 +67,9 @@ const owners = new WeakMap<Element, ScrollOwner>();
 
 export class ScrollOwner {
   readonly scroller: HTMLElement;
+  /** What watches this scroller on others' behalf (what is drawn as it
+   *  nears the screen): taken down as it stops being owned. */
+  readonly scope = new Scope("scroller");
   private readonly shape: OwnedScroller;
   /** The reading anchor, as last seen at rest. */
   private held: Anchor | null = null;
@@ -97,6 +77,10 @@ export class ScrollOwner {
   private own: number | null = null;
   private ownWhy: WriteReason = "hold";
   private depth = 0;
+  /** Sessions open (`begin`), and the drawing that waits for their end. */
+  private sessions = 0;
+  private waiting: (() => void)[] = [];
+  private flushFrame = 0;
   private guardTop: number | null = null;
   private guardInput = 0;
   private retake = 0;
@@ -108,8 +92,10 @@ export class ScrollOwner {
   }
 
   stop(): void {
+    this.scope.dispose();
     this.scroller.removeEventListener("scroll", this.scrolled);
     cancelAnimationFrame(this.retake);
+    cancelAnimationFrame(this.flushFrame);
     stopGlide(this.scroller);
   }
 
@@ -215,9 +201,14 @@ export class ScrollOwner {
   /**
    * Runs `mutate`, anything that reflows the page, with `anchor` (else the
    * reading anchor as it is now) held where it is: one read before, one
-   * after, one write. Inside another change, it joins it.
+   * after, one write. Inside another change, it joins it; drawing asked
+   * for in a session waits for its end (WAITS_FOR_SESSION).
    */
-  change(_reason: ChangeReason, mutate: () => void, anchor?: Anchor): void {
+  change(reason: ChangeReason, mutate: () => void, anchor?: Anchor): void {
+    if (this.sessions && WAITS_FOR_SESSION.has(reason)) {
+      this.waiting.push(mutate);
+      return;
+    }
     if (this.depth) {
       mutate();
       return;
@@ -265,12 +256,28 @@ export class ScrollOwner {
    */
   begin(): () => void {
     this.depth++;
+    this.sessions++;
     let ended = false;
     return () => {
       if (ended) return;
       ended = true;
       this.depth--;
+      if (--this.sessions === 0 && this.waiting.length) this.drawWaiting();
     };
+  }
+
+  /** The drawing a session held back, in the frame after it ends (the one
+   *  that lands it has its own write): one change, one write. */
+  private drawWaiting(): void {
+    cancelAnimationFrame(this.flushFrame);
+    this.flushFrame = requestAnimationFrame(() => {
+      this.flushFrame = 0;
+      if (this.sessions) return;
+      const runs = this.waiting.splice(0);
+      this.change("draw", () => {
+        for (const run of runs) run();
+      });
+    });
   }
 
   /** Puts `anchor` back at its line now, in one write, inside a change
@@ -324,7 +331,7 @@ export class ScrollOwner {
    *  `why` says whose move it is (a split view's follower, the writing
    *  followed) for those who tell their own moves apart. */
   moveTo(
-    top: number,
+    top: number | (() => number),
     glideFor?: DurationToken,
     why: WriteReason = "move",
   ): void {
@@ -339,7 +346,7 @@ export class ScrollOwner {
       );
     else {
       stopGlide(this.scroller);
-      this.write(top, why);
+      this.write(typeof top === "number" ? top : top(), why);
       this.take();
     }
   }
@@ -359,9 +366,12 @@ export class ScrollOwner {
    *   (`margin` from the top or bottom edge); `ifHidden` leaves it where
    *   it is when already wholly in sight;
    * - `{ y }`: its top `y` px below the scroller's top.
+   * `at` as a function is read again each frame of a glide: what is drawn
+   * on the way (a long document's blocks) moves it, and the page lands
+   * where it is then.
    */
   goTo(
-    at: { top: number; bottom: number },
+    at: Box | (() => Box | null),
     align: Align,
     opts: {
       margin?: number;
@@ -370,13 +380,8 @@ export class ScrollOwner {
       ifHidden?: boolean;
     } = {},
   ): void {
-    const box = this.scroller.getBoundingClientRect();
-    const height = this.scroller.clientHeight;
-    const { margin = 0, foot = 0 } = opts;
-    const hidden = at.top < box.top || at.bottom > box.top + height;
-    if (opts.ifHidden && !hidden) return;
-    const delta = deltaFor(at, align, box.top, height, margin, foot);
-    if (delta !== 0) this.moveBy(delta, opts.glide);
+    const target = alignedTarget(this.scroller, at, align, opts);
+    if (target) this.moveTo(target, opts.glide);
   }
 
   private after = () => this.take();

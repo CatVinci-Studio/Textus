@@ -6,6 +6,8 @@ import { userInputs } from "./user-input";
  * A scroller moved to a position in one eased stroke of fixed length,
  * however far, unlike native smooth scroll; the reader's next input hands
  * the scroll back. Written through the owner's `write` (scroll-owner.ts).
+ * A target given as a function is read again each frame: blocks drawn on
+ * the way (a long document's) move it, and the stroke lands where it is.
  */
 const gliding = new WeakMap<Element, () => void>();
 
@@ -15,15 +17,16 @@ export function stopGlide(el: Element): void {
 
 export function glide(
   el: HTMLElement,
-  to: number,
+  target: number | (() => number),
   write: (top: number) => void,
   done: () => void,
   token: DurationToken,
 ): void {
   stopGlide(el);
   const from = el.scrollTop;
-  if (!motionAllowed() || Math.abs(to - from) < 2) {
-    write(to);
+  const to = typeof target === "number" ? () => target : target;
+  if (!motionAllowed() || Math.abs(to() - from) < 2) {
+    write(to());
     done();
     return;
   }
@@ -41,7 +44,7 @@ export function glide(
         done();
         return;
       }
-      write(from + (to - from) * p);
+      write(from + (to() - from) * p);
       if (p >= 1) {
         stop();
         done();

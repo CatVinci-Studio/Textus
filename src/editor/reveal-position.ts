@@ -7,18 +7,23 @@ import { unfoldRange } from "./html/details-fold";
 /**
  * What every way to a place in the document does before it scrolls there:
  * opens the folded <details> around `from`-`to`, where it has no place on
- * screen, and draws it if a long document left it undrawn, kept drawn for
- * the `glideMs` of the scroll.
+ * screen, and draws it if a long document left it undrawn. What is drawn
+ * on the way moves it: the scroll reads it again each frame (goTo).
  */
-export function makeReachable(
-  view: EditorView,
-  from: number,
-  to: number,
-  glideMs: number,
-) {
+export function makeReachable(view: EditorView, from: number, to: number) {
   unfoldRange(view, from, to);
-  drawAround(view, from, glideMs);
+  drawAround(view, from);
 }
+
+/** Where `pos` is drawn now, for a goTo read each frame; null once the
+ *  view can't say (destroyed, or no longer in the document). */
+export const coordsOf = (view: EditorView, pos: number) => () => {
+  try {
+    return view.isDestroyed ? null : view.coordsAtPos(pos);
+  } catch {
+    return null;
+  }
+};
 
 /**
  * Brings `pos` into view in one eased stroke of fixed length (the browser's
@@ -33,19 +38,19 @@ export function revealPosition(
   place: "third" | "top" = "third",
 ) {
   const owner = ownerOf(view.dom);
-  makeReachable(view, pos, pos, duration("--dur-sheet"));
+  makeReachable(view, pos, pos);
   const { node } = view.domAtPos(pos);
   const block = (
     node instanceof Element ? node : node.parentElement
   )?.closest<HTMLElement>(".ProseMirror > *");
   if (owner && place === "top" && block) {
     const margin = parseFloat(getComputedStyle(block).scrollMarginTop) || 0;
-    owner.goTo(block.getBoundingClientRect(), "top", {
+    owner.goTo(() => block.getBoundingClientRect(), "top", {
       margin,
       glide: "--dur-sheet",
     });
   } else if (owner)
-    owner.goTo(view.coordsAtPos(pos), "third", {
+    owner.goTo(coordsOf(view, pos), "third", {
       glide: "--dur-sheet",
       ifHidden: true,
     });

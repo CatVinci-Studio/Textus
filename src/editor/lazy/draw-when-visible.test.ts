@@ -5,8 +5,8 @@ import {
   drawEverything,
   drawWhileNear,
   registerDrawAll,
-  stopDrawing,
 } from "./draw-when-visible";
+import { Scope } from "../../utils/scope";
 import { PENDING_ATTR, SETTLE_MS } from "./lazy-rules";
 
 // A stand-in IntersectionObserver the test drives by hand.
@@ -39,6 +39,11 @@ class FakeObserver {
   disconnect() {}
 }
 
+/** The widget the views are drawn for: its scope. */
+let widget = new Scope("widget");
+/** Stops the last editor's scroller being owned. */
+let unown = () => {};
+
 function editorIn(): HTMLElement {
   const scroller = document.createElement("div");
   scroller.className = "editor-scroll";
@@ -46,10 +51,14 @@ function editorIn(): HTMLElement {
   editor.className = "ProseMirror";
   scroller.append(editor);
   document.body.append(scroller);
+  unown = ownScroller(scroller, { blocks: () => editor });
   return editor;
 }
 
 afterEach(() => {
+  widget.dispose();
+  widget = new Scope("widget");
+  unown();
   vi.unstubAllGlobals();
   observed = [];
   document.body.replaceChildren();
@@ -75,7 +84,13 @@ function scrolled(editor: HTMLElement) {
 describe("drawWhileNear", () => {
   it("draws at once where nothing can tell what is on screen", () => {
     const draw = vi.fn();
-    drawWhileNear(document.createElement("span"), editorIn(), draw, none);
+    drawWhileNear(
+      document.createElement("span"),
+      widget,
+      editorIn(),
+      draw,
+      none,
+    );
     expect(draw).toHaveBeenCalledOnce();
   });
 
@@ -86,7 +101,7 @@ describe("drawWhileNear", () => {
     const el = editor.appendChild(document.createElement("div"));
     const draw = vi.fn();
     const undraw = vi.fn();
-    drawWhileNear(el, editor, draw, undraw);
+    drawWhileNear(el, widget, editor, draw, undraw);
     const [near] = observed;
     expect(el.hasAttribute(PENDING_ATTR)).toBe(true);
     near.fire(false);
@@ -152,7 +167,7 @@ describe("drawWhileNear", () => {
     });
     const el = editor.appendChild(document.createElement("div"));
     const draw = vi.fn();
-    drawWhileNear(el, editor, draw, none);
+    drawWhileNear(el, widget, editor, draw, none);
     scroller.getBoundingClientRect = () =>
       ({ top: 0, bottom: 500, height: 500 }) as DOMRect;
     scroller.setAttribute("data-stretched", "");
@@ -171,7 +186,7 @@ describe("drawWhileNear", () => {
     const el = editor.appendChild(document.createElement("div"));
     const draw = vi.fn();
     const undraw = vi.fn();
-    drawWhileNear(el, editor, draw, undraw, true);
+    drawWhileNear(el, widget, editor, draw, undraw, true);
     expect(draw).toHaveBeenCalledOnce();
     expect(el.hasAttribute(PENDING_ATTR)).toBe(false);
     observed[0].fire(true);
@@ -189,7 +204,7 @@ describe("drawWhileNear", () => {
     const editor = editorIn();
     const el = editor.appendChild(document.createElement("span"));
     const undraw = vi.fn();
-    drawWhileNear(el, editor, vi.fn(), undraw, true);
+    drawWhileNear(el, widget, editor, vi.fn(), undraw, true);
     placeAt(el, -99_999);
     scrolled(editor);
     vi.advanceTimersByTime(SETTLE_MS);
@@ -202,7 +217,7 @@ describe("drawWhileNear", () => {
     const editor = editorIn();
     const el = editor.appendChild(document.createElement("div"));
     const draw = vi.fn();
-    drawWhileNear(el, editor, draw, none);
+    drawWhileNear(el, widget, editor, draw, none);
     observed[0].fire(false, true);
     expect(draw).toHaveBeenCalledOnce();
     expect(el.hasAttribute(PENDING_ATTR)).toBe(false);
@@ -212,10 +227,21 @@ describe("drawWhileNear", () => {
     vi.stubGlobal("IntersectionObserver", FakeObserver);
     const editor = editorIn();
     const el = editor.appendChild(document.createElement("span"));
-    drawWhileNear(el, editor, vi.fn(), none);
+    drawWhileNear(el, widget, editor, vi.fn(), none);
     expect(observed).toHaveLength(1);
     el.remove();
-    stopDrawing(el);
+    widget.dispose();
+    expect(observed).toHaveLength(0);
+  });
+
+  it("lets go of every view in a scroller no longer owned", () => {
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+    const editor = editorIn();
+    const el = editor.appendChild(document.createElement("span"));
+    const disconnect = vi.spyOn(FakeObserver.prototype, "disconnect");
+    drawWhileNear(el, widget, editor, vi.fn(), none);
+    unown();
+    expect(disconnect).toHaveBeenCalledOnce();
     expect(observed).toHaveLength(0);
   });
 
@@ -228,7 +254,7 @@ describe("drawWhileNear", () => {
       editor.appendChild(document.createElement("span")),
     );
     const draw = vi.fn();
-    for (const el of els) drawWhileNear(el, editor, draw, none);
+    for (const el of els) drawWhileNear(el, widget, editor, draw, none);
     const diagrams = vi.fn(async () => {});
     registerDrawAll(editor, diagrams);
     await drawEverything(editor.parentElement!);

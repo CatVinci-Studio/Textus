@@ -1,5 +1,5 @@
 import type { EditorState, PluginView } from "@milkdown/kit/prose/state";
-import type { EditorView } from "@milkdown/kit/prose/view";
+import { Decoration, type EditorView } from "@milkdown/kit/prose/view";
 import { Scope } from "../utils/scope";
 
 /** What a scoped plugin view does as its editor changes. */
@@ -25,4 +25,44 @@ export function scopedView(
       destroy: () => scope.dispose(),
     };
   };
+}
+
+type WidgetSpec = Parameters<typeof Decoration.widget>[2] & {
+  destroy?: (node: Node) => void;
+};
+
+const widgetScopes = new WeakMap<Node, Scope>();
+
+/**
+ * A widget decoration whose DOM owns a scope (utils/scope.ts): what it
+ * sets up through `make`'s scope (watched as it nears the screen, held
+ * sizes) is taken down as ProseMirror destroys the widget, always - no
+ * widget remembers its own `destroy` for each thing it started.
+ */
+export function scopedWidget(
+  pos: number,
+  make: (
+    view: EditorView,
+    getPos: () => number | undefined,
+    scope: Scope,
+  ) => Node,
+  spec: WidgetSpec = {},
+): Decoration {
+  return Decoration.widget(
+    pos,
+    (view, getPos) => {
+      const scope = new Scope("widget");
+      const dom = make(view, getPos, scope);
+      widgetScopes.set(dom, scope);
+      return dom;
+    },
+    {
+      ...spec,
+      destroy: (node: Node) => {
+        widgetScopes.get(node)?.dispose();
+        widgetScopes.delete(node);
+        spec.destroy?.(node);
+      },
+    },
+  );
 }

@@ -74,7 +74,7 @@ function measureMetrics(view: EditorView): TextMetrics {
   };
 }
 
-export function heightOf(view: EditorView, node: ProseNode): number {
+function heightOf(view: EditorView, node: ProseNode): number {
   const known = sizes(view);
   const measured = known.heights.get(node);
   if (measured !== undefined) return measured;
@@ -87,17 +87,6 @@ export function heightOf(view: EditorView, node: ProseNode): number {
 function setHeight(dom: HTMLElement, height: number) {
   dom.style.height = `${Math.max(0, height)}px`;
   dom.style.marginBottom = height < 0 ? `${height}px` : "";
-}
-
-/** A placeholder's height set and kept for its block. */
-export function fitPlaceholder(
-  view: EditorView,
-  dom: HTMLElement,
-  node: ProseNode,
-  height: number,
-): void {
-  rememberHeight(view, node, height);
-  setHeight(dom, height);
 }
 
 function placeholderView(initial: ProseNode, view: EditorView): NodeView {

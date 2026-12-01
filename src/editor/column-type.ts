@@ -63,3 +63,27 @@ export function typeColumn(column: HTMLElement): ColumnType {
     stop: stopZoom,
   };
 }
+
+/** The auto text size, px, the stylesheet gives a document (`.milkdown`)
+ *  in `column` at `zoom`, for a live pinch (app/live-pinch.ts): read off a
+ *  probe the same rule sizes, beside the document, so the formula stays
+ *  the stylesheet's alone. A probe restyles only itself; `remove` takes it
+ *  away as the pinch lands. */
+export function typeProbe(doc: HTMLElement): {
+  at(zoom: number): number;
+  remove(): void;
+} {
+  const probe = document.createElement("div");
+  probe.className = "milkdown";
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText =
+    "position:absolute;visibility:hidden;pointer-events:none;height:0;overflow:hidden;contain:strict";
+  doc.after(probe);
+  return {
+    at(zoom) {
+      probe.style.setProperty("--content-zoom", String(zoom));
+      return parseFloat(getComputedStyle(probe).fontSize) || 0;
+    },
+    remove: () => probe.remove(),
+  };
+}

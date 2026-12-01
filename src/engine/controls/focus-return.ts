@@ -9,8 +9,9 @@ import { ownerOf } from "../scroll/scroll-owner";
  * until the reader's next input.
  */
 
-/** Runs `move` (a focus, a caret set) with `el`'s page held by its owner. */
-function inPlace(el: HTMLElement, move: () => void): void {
+/** Runs `move` (a focus, a caret set) with `el`'s page held by its owner:
+ *  the way every focus inside a document goes (editor/take-keys.ts). */
+export function inPlace(el: HTMLElement, move: () => void): void {
   const owner = ownerOf(el);
   if (owner) owner.guard(move);
   else move();

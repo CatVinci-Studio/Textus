@@ -4,6 +4,7 @@ import { zoomButton } from "./diagram-zoom";
 import { addBlockFold } from "./fold/block-fold";
 import { currentStrings } from "../i18n/current";
 import { drawWhileNear } from "./lazy/draw-when-visible";
+import type { Scope } from "../utils/scope";
 import { keepReadable } from "./mermaid-blocks";
 
 /**
@@ -14,6 +15,7 @@ import { keepReadable } from "./mermaid-blocks";
 export function diagramWidget(
   view: EditorView,
   getPos: () => number | undefined,
+  scope: Scope,
   svg: string,
   at: {
     /** What its fold is kept under. */
@@ -37,6 +39,7 @@ export function diagramWidget(
   // The box emptied is the one held: its margins and padding stay.
   drawWhileNear(
     container,
+    scope,
     view.dom,
     () => {
       container.innerHTML = svg;

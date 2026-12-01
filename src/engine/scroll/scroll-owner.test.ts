@@ -8,6 +8,13 @@ import {
   type ScrollOwner,
 } from "./scroll-owner";
 
+// Glides run here (jsdom reads as motion switched off).
+vi.mock("../motion/motion", async (original) => ({
+  ...(await original<typeof import("../motion/motion")>()),
+  motionAllowed: () => true,
+  duration: () => 200,
+}));
+
 /** A page laid out by hand: blocks of `heights` stacked in a scroller
  *  500 px tall at the viewport's top; every write counted. */
 function page(heights: number[], top = 0, shown = true) {
@@ -154,6 +161,58 @@ describe("a whole-page change", () => {
     expect([a.state.writes, b.state.writes]).toEqual([1, 1]);
     expect(topOf(a, 10)).toBe(0);
     expect(topOf(b, 5)).toBe(0);
+  });
+});
+
+describe("a session (a pinch laid out live)", () => {
+  it("keeps drawing asked for meanwhile until the frame after its end", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) =>
+      frames.push(cb),
+    );
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const p = page(Array(20).fill(100));
+    p.scrollTo(1000);
+    const read = topOf(p, 10);
+    const end = p.owner.begin();
+    const drawn = vi.fn(() => (p.state.heights[3] = 400));
+    p.owner.change("draw", drawn);
+    // A zoom inside it still runs: it is the session's own.
+    const zoomed = vi.fn();
+    p.owner.change("zoom", zoomed);
+    expect(zoomed).toHaveBeenCalledOnce();
+    expect(drawn).not.toHaveBeenCalled();
+    end();
+    expect(drawn).not.toHaveBeenCalled();
+    p.state.writes = 0;
+    for (const frame of frames.splice(0)) frame(0);
+    expect(drawn).toHaveBeenCalledOnce();
+    expect(topOf(p, 10)).toBe(read);
+    expect(p.state.writes).toBe(1);
+  });
+});
+
+describe("a glide to a place", () => {
+  it("lands where its target is, though blocks drawn on the way moved it", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) =>
+      frames.push(cb),
+    );
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const p = page(Array(40).fill(100));
+    p.owner.goTo(() => p.els[30].getBoundingClientRect(), "top", {
+      glide: "--dur-sheet",
+    });
+    let now = 0;
+    const tick = () => {
+      for (const frame of frames.splice(0)) frame((now += 50));
+    };
+    tick();
+    tick();
+    // A block above it drawn at its real height, mid-glide.
+    p.state.heights[5] = 500;
+    while (frames.length) tick();
+    expect(topOf(p, 30)).toBe(0);
   });
 });
 

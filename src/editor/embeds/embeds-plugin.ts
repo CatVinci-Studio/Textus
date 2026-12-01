@@ -21,7 +21,9 @@ import {
 import { embedFolded, setEmbedFolded } from "./embed-folds";
 import { embedProvider, onEmbedsChange } from "./embed-sources";
 import "./note-embed.css";
-import { drawWhileNear, stopDrawing } from "../lazy/draw-when-visible";
+import { drawWhileNear } from "../lazy/draw-when-visible";
+import { scopedWidget } from "../scoped-view";
+import type { Scope } from "../../utils/scope";
 import {
   applyReveal,
   caretToSourceOnClick,
@@ -65,7 +67,7 @@ function openSource(el: HTMLElement): void {
 }
 
 function embedWidget(state: EmbedView, source: string, docPath: string) {
-  return (view: EditorView, getPos: () => number | undefined) => {
+  return (view: EditorView, getPos: () => number | undefined, scope: Scope) => {
     const el = document.createElement("span");
     el.className = "note-embed";
     el.contentEditable = "false";
@@ -105,6 +107,7 @@ function embedWidget(state: EmbedView, source: string, docPath: string) {
     // within a few screens, its size held when let go.
     drawWhileNear(
       el,
+      scope,
       view.dom,
       fill,
       () => {
@@ -169,13 +172,10 @@ function noteDecorations(
     Decoration.inline(pos + 1, to - 1, {
       class: "obsidian-embed-source-hidden",
     }),
-    Decoration.widget(to, embedWidget(state, source, docPath), {
+    scopedWidget(to, embedWidget(state, source, docPath), {
       side: -1,
       key: `${docPath}\n${source}\n${state.generation}`,
-      destroy: (el) => {
-        stopDrawing(el);
-        releaseEmbed(el as HTMLElement);
-      },
+      destroy: (el) => releaseEmbed(el as HTMLElement),
     }),
   ];
 }

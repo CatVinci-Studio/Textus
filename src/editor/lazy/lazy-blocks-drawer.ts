@@ -15,9 +15,7 @@ import {
 } from "./lazy-rules";
 import {
   blockNodes,
-  fitPlaceholder,
   forgetHeights,
-  heightOf,
   lazyBlockNodeViews,
   rememberHeight,
 } from "./lazy-block-views";
@@ -98,28 +96,39 @@ const shown = (el: Element | null, step: (el: Element) => Element | null) => {
   return at;
 };
 
-/** The first after `el` with a height of its own to measure by: an empty
- *  one (a formula's hidden source) has margins that fold through it. */
-function measurableAfter(
-  el: Element | undefined,
-  passed: Map<Element, Element | null>,
-): Element | null {
-  const walked: Element[] = [];
-  let at = el?.nextElementSibling ?? null;
-  while (at && !passed.has(at) && !at.getBoundingClientRect().height) {
-    walked.push(at);
-    at = at.nextElementSibling;
-  }
-  const found = at && passed.has(at) ? passed.get(at)! : at;
-  for (const one of walked) passed.set(one, found);
-  return found;
+/** Two adjoining margins as CSS folds them into one: the largest
+ *  positive one and the most negative one, summed. */
+const fold = (a: number, b: number) => Math.max(a, b, 0) + Math.min(a, b, 0);
+
+/** The margin `el` keeps on `side` as laid out: its own, folded with its
+ *  first or last child's where nothing (padding, a border) parts their
+ *  edges - a list's last paragraph's margin is the list's. Read from the
+ *  boxes as drawn, so a block that contains its children's margins (a
+ *  table, a flow root) reads as its own margin alone. */
+export function foldedMargin(el: Element, side: "top" | "bottom"): number {
+  const style = getComputedStyle(el);
+  const own =
+    parseFloat(side === "top" ? style.marginTop : style.marginBottom) || 0;
+  const child = shown(
+    side === "top" ? el.firstElementChild : el.lastElementChild,
+    (at) =>
+      side === "top" ? at.nextElementSibling : at.previousElementSibling,
+  );
+  if (!child) return own;
+  const box = el.getBoundingClientRect();
+  const inner = child.getBoundingClientRect();
+  const flush =
+    side === "top"
+      ? Math.abs(inner.top - box.top) < 0.5
+      : Math.abs(inner.bottom - box.bottom) < 0.5;
+  return flush ? fold(own, foldedMargin(child, side)) : own;
 }
 
 /** The room a block takes between its neighbours: from the margin's edge
- *  of the one above to that of the one below. A placeholder has no
- *  margins, so the margins it shared with them are its own height. Two
- *  let go together meet at the upper one's margin edge, so a run's rooms
- *  add up to the run and the page keeps its height. In the editor's own
+ *  of the one above to that of the one below, their margins as they fold
+ *  (foldedMargin). A placeholder has no margins, so the margins it shared
+ *  with them are its own height, and a run's rooms add up to the run: the
+ *  page keeps its height and nothing below moves. In the editor's own
  *  units, as a placeholder's height is written: boxes read inside the
  *  zoom are divided by `scale` (rectsPerCssPx), margins are already. */
 export function slotOf(
@@ -133,15 +142,13 @@ export function slotOf(
     (at) => at.previousElementSibling,
   );
   const next = shown(el.nextElementSibling, (at) => at.nextElementSibling);
-  const margin = (at: Element, side: "marginTop" | "marginBottom") =>
-    parseFloat(getComputedStyle(at)[side]) || 0;
   const start = prev
-    ? prev.getBoundingClientRect().bottom / scale + margin(prev, "marginBottom")
-    : rect.top / scale - margin(el, "marginTop");
+    ? prev.getBoundingClientRect().bottom / scale + foldedMargin(prev, "bottom")
+    : rect.top / scale - foldedMargin(el, "top");
   const end =
     next && !released.has(next)
-      ? next.getBoundingClientRect().top / scale - margin(next, "marginTop")
-      : rect.bottom / scale + margin(el, "marginBottom");
+      ? next.getBoundingClientRect().top / scale - foldedMargin(next, "top")
+      : rect.bottom / scale + foldedMargin(el, "bottom");
   return end - start;
 }
 
@@ -224,11 +231,11 @@ const AROUND_JUMP = 15;
 
 /**
  * Before code measures `pos` to scroll there (the outline, find, a review
- * note): its block and those around it drawn, and nothing else drawn or
- * released for `glideMs` while the scroller glides there, since blocks
- * drawn on the way would move where it lands. Nothing for a short document.
+ * note): its block and those around it drawn, so it is measured as it will
+ * be. Blocks drawn on the way move it; the glide reads it again each frame
+ * (ScrollOwner.goTo). Nothing for a short document.
  */
-export function drawAround(view: EditorView, pos: number, glideMs = 0): void {
+export function drawAround(view: EditorView, pos: number): void {
   const drawer = drawers.get(view.dom);
   const state = lazyBlocksKey.getState(view.state);
   if (!drawer || !state?.active) return;
@@ -244,7 +251,6 @@ export function drawAround(view: EditorView, pos: number, glideMs = 0): void {
       .setMeta(lazyBlocksKey, { draw })
       .setMeta("addToHistory", false),
   );
-  drawer.pause(glideMs);
 }
 
 /** Every block of the editor `editorDom` drawn, for an export that copies
@@ -266,8 +272,6 @@ export class LazyBlocksDrawer implements PluginView {
   private frame = 0;
   private scrolledAt = -Infinity;
   private settle: ReturnType<typeof setTimeout> | undefined;
-  private pausedUntil = 0;
-  private resume: ReturnType<typeof setTimeout> | undefined;
   /** Set by drawAll: blocks are drawn, never released, until user input. */
   private holding = false;
   private readonly scroller: Element | null;
@@ -306,7 +310,6 @@ export class LazyBlocksDrawer implements PluginView {
   destroy(): void {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
-    clearTimeout(this.resume);
     this.scroller?.removeEventListener("scroll", this.onScroll);
     clearTimeout(this.settle);
     for (const type of USER_INPUT)
@@ -314,14 +317,6 @@ export class LazyBlocksDrawer implements PluginView {
     this.resize?.disconnect();
     this.unsettled();
     drawers.delete(this.view.dom);
-  }
-
-  /** Nothing drawn or released for `ms`; then what the screen shows. */
-  pause(ms: number): void {
-    if (ms <= 0) return;
-    this.pausedUntil = performance.now() + ms;
-    clearTimeout(this.resume);
-    this.resume = setTimeout(this.schedule, ms);
   }
 
   drawAll(): void {
@@ -340,7 +335,6 @@ export class LazyBlocksDrawer implements PluginView {
    *  is measured before the frame is drawn. */
   drawNow(): void {
     if (this.view.isDestroyed || !this.scroller || this.holding) return;
-    if (performance.now() < this.pausedUntil) return;
     // The scroll's end (onScroll's settle) draws it.
     const owner = ownerOf(this.scroller);
     // Pulled past an end, or a pinch laid out live: drawn once it is over.
@@ -368,44 +362,10 @@ export class LazyBlocksDrawer implements PluginView {
     );
   }
 
-  /** Blocks made placeholders of the room they took. Margins a block
-   *  shared with its neighbours fold differently around a placeholder, so
-   *  where the next block lands corrects each: all read, then written. */
+  /** Blocks made placeholders of the room they took (`plan` measured it,
+   *  slotOf): nothing below them moves. */
   private release(release: number[]) {
-    const { view } = this;
-    const root = view.dom;
-    const { doc } = view.state;
-    const indexes = release.map((pos) => topLevelIndex(doc, pos));
-    const before = blocksOf(view);
-    // Placeholders' heights are in the editor's units; what is read here
-    // inside the zoom is turned into them.
-    const scale = rectsPerCssPx(root);
-    let origin = root.getBoundingClientRect().top;
-    // Blocks without height walked past once, not once per release.
-    const passedBefore = new Map<Element, Element | null>();
-    const was = indexes.map((index) => {
-      const below = measurableAfter(before.elementOf[index], passedBefore);
-      return below ? below.getBoundingClientRect().top - origin : null;
-    });
     this.change({ release });
-    const after = blocksOf(view);
-    origin = root.getBoundingClientRect().top;
-    let carried = 0;
-    const passedAfter = new Map<Element, Element | null>();
-    const fixes = indexes.flatMap((index, i) => {
-      const el = after.elementOf[index] as HTMLElement | undefined;
-      const below = measurableAfter(el, passedAfter);
-      if (!el?.classList.contains(PLACEHOLDER_CLASS) || !below) return [];
-      if (was[i] === null) return [];
-      const error =
-        (below.getBoundingClientRect().top - origin - was[i]!) / scale;
-      const node = view.state.doc.child(index);
-      const height = heightOf(view, node) - (error - carried);
-      carried = error;
-      return [{ el, node, height }];
-    });
-    for (const { el, node, height } of fixes)
-      fitPlaceholder(view, el, node, height);
   }
 
   private readonly redraw = () => {
