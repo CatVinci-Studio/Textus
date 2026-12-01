@@ -1,5 +1,5 @@
 import { onAppearance } from "../engine/tokens/appearance";
-import { contentZoom, watchContentZoom } from "../engine/zoom/tab-zoom";
+import { contentZoom, onZoomLayout } from "../engine/zoom/tab-zoom";
 
 /**
  * The document's text size as its column's width gives it. It was a
@@ -107,6 +107,9 @@ export function typeColumn(column: HTMLElement): ColumnType {
     // Hidden (a tab in the back): nothing drawn to size; the size it had
     // stays on it, for when it is shown again at the same width.
     if (!(next > 0)) return;
+    // The same width told again (the observer after the zoom that read
+    // it), to a fraction of a pixel: nothing to size anew.
+    if (width !== null && Math.abs(next - width) < 0.5) return;
     width = next;
     widths.set(column, next);
     write();
@@ -115,10 +118,9 @@ export function typeColumn(column: HTMLElement): ColumnType {
       else shares.get(column)?.delete(el);
     }
   };
-  // The gutter grows with the zoom: the width it leaves is read now, or
-  // the type changed again a frame later, once the observer told it,
-  // under a scroll already held still (a pinch's landing bounced).
-  const stopZoom = watchContentZoom(() => {
+  // The gutter grows with the zoom: the width it leaves is read inside
+  // the zoom, before the page is held by it.
+  const stopZoom = onZoomLayout(() => {
     const now = width === null ? 0 : contentWidth(column);
     if (now > 0) resized(now);
     else write();

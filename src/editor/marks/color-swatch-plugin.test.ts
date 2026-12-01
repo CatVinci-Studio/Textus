@@ -1,3 +1,4 @@
+import { configChange } from "../config-channel";
 import { describe, expect, it } from "vitest";
 import { Schema, type Node as ProseNode } from "@milkdown/kit/prose/model";
 import { EditorState } from "@milkdown/kit/prose/state";
@@ -62,7 +63,7 @@ describe("colorSwatchPlugin", () => {
     const enabled: { mode: ColorSwatchMode } = { mode: "off" };
     let state = stateWith(["#ff"], enabled);
     enabled.mode = "everywhere";
-    state = state.apply(state.tr);
+    state = state.apply(configChange(state, ["colorSwatches"]));
     expect(swatches(state)).toEqual([]);
     // "#ff" -> "#fff"
     state = state.apply(state.tr.insertText("f", 7));
@@ -71,7 +72,7 @@ describe("colorSwatchPlugin", () => {
     state = state.apply(state.tr.insertText("yy", 1));
     expect(swatches(state)).toEqual([6]);
     enabled.mode = "off";
-    state = state.apply(state.tr);
+    state = state.apply(configChange(state, ["colorSwatches"]));
     expect(swatches(state)).toEqual([]);
   });
 
@@ -134,14 +135,14 @@ describe("colorSwatchPlugin", () => {
       ),
     ).toEqual(["widget", "#fff", "rgb(0 0 0 / 50%)"]);
     mode.mode = "everywhere";
-    state = state.apply(state.tr);
+    state = state.apply(configChange(state, ["colorSwatches"]));
     expect(plainSwatches(state)).toEqual([
       "#ff8800",
       "#fff",
       "rgb(0 0 0 / 50%)",
     ]);
     mode.mode = "off";
-    state = state.apply(state.tr);
+    state = state.apply(configChange(state, ["colorSwatches"]));
     expect(decorations(state)).toEqual([]);
   });
 

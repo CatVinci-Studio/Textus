@@ -245,8 +245,9 @@ how much of the rule applies. The rule has two parts:
   observer's report (WebKit on Linux may not run a frame to send one). Pictures load as the browser's
   `loading="lazy"` brings them.
 
-Either part, drawing or letting go, keeps what the reader sees where it is
-(`engine/controls/scroll-hold.ts`): WebKit has no CSS scroll anchoring.
+Either part, drawing or letting go, is a change asked of the page's scroll
+owner, which keeps what the reader sees where it is
+(`engine/scroll/scroll-owner.ts`): WebKit has no CSS scroll anchoring.
 
 Whatever copies the page or measures a place in it draws first, through
 the same two calls:

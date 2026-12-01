@@ -38,3 +38,26 @@ it("dims only the links to missing notes, and sends nothing when that stays the 
   expect(asked.mock.calls[0][1]).toEqual(["Here", "Gone"]);
   expect(dimmed(view.dom)).toEqual(["[[Gone]]"]);
 });
+
+it("dims nothing, and leaves no promise unhandled, when the names get no answer", async () => {
+  // As with no folder to look in: the backend's shape, or none, per name.
+  vi.spyOn(fs, "resolveNoteLinks").mockResolvedValue(
+    null as unknown as Awaited<ReturnType<typeof fs.resolveNoteLinks>>,
+  );
+  const unhandled = vi.fn();
+  process.on("unhandledRejection", unhandled);
+  try {
+    const editor = await createTestEditor(
+      "See [[Nowhere]] and [[Else]].\n",
+      {},
+      "/v/b.md",
+    );
+    editors.push(editor);
+    const view = editor.action((ctx) => ctx.get(editorViewCtx));
+    await new Promise((r) => setTimeout(r, 400));
+    expect(dimmed(view.dom)).toEqual([]);
+    expect(unhandled).not.toHaveBeenCalled();
+  } finally {
+    process.off("unhandledRejection", unhandled);
+  }
+});

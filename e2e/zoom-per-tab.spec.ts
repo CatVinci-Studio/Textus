@@ -79,9 +79,10 @@ test("a trackpad pinch right after a scroll zooms (Windows: ctrl+wheel in fracti
   await page.mouse.move(sheet.x + sheet.width / 2, sheet.y + sheet.height / 2);
   // Two fingers land and drift a little, then spread.
   await page.mouse.wheel(0, 3);
-  // Mid-pinch the column is only drawn larger: no relayout of the document.
-  // Read in the same task as the pinch: it rests (and lands) 150 ms after
-  // its last event, sooner than a loaded runner's next round trip.
+  // Mid-pinch the document is laid out at the pinch's zoom frame by frame
+  // (live-pinch.ts), never drawn scaled. Read in the same task as the
+  // pinch, before its first frame: it rests (and lands) 150 ms after its
+  // last event, sooner than a loaded runner's next round trip.
   const midPinch = await page.evaluate(
     ({ x, y }) => {
       const target = document.elementFromPoint(x, y)!;
@@ -106,7 +107,7 @@ test("a trackpad pinch right after a scroll zooms (Windows: ctrl+wheel in fracti
     { x: sheet.x + sheet.width / 2, y: sheet.y + sheet.height / 2 },
   );
   expect(parseFloat(midPinch.zoom)).toBe(1);
-  expect(midPinch.transform).toMatch(/matrix/);
+  expect(midPinch.transform).toBe("none");
   const column = page.locator(".editor-content").first();
   await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(1.1);
   await expect(column).toHaveCSS("transform", "none");
@@ -303,12 +304,12 @@ test.describe("a pinch on an Android phone", () => {
     await fingers("touchStart", 60);
     for (let apart = 70; apart <= 120; apart += 10)
       await fingers("touchMove", apart);
-    // Drawn larger while the fingers move, laid out once they lift.
+    // Laid out at the fingers' zoom while they move, never drawn scaled.
+    await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(1);
     await expect(page.locator(".editor-content").first()).toHaveCSS(
       "transform",
-      /matrix/,
+      "none",
     );
-    expect(await zoomOf(page, 0)).toBe(1);
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
@@ -348,12 +349,25 @@ test.describe("a pinch on an Android phone", () => {
           { x: x + apart / 2, y, id: 1 },
         ],
       });
+    // The text where the fingers came down, held there as they drift.
+    const mark = (at: { x: number; y: number }) => {
+      const hit = document.caretRangeFromPoint(at.x, at.y)!;
+      const char = document.createRange();
+      char.setStart(hit.startContainer, hit.startOffset);
+      char.setEnd(hit.startContainer, hit.startOffset + 1);
+      (window as unknown as { __held: Range }).__held = char;
+      return char.getBoundingClientRect().top;
+    };
+    const top = await page.evaluate(mark, { x, y: 400 });
     await fingers("touchStart", 60, 400);
     for (let step = 1; step <= 8; step++)
       await fingers("touchMove", 60 + step * 10, 400 - step * 20);
     // A pan lands on the compositor's next frames.
     await page.waitForTimeout(100);
-    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(1000);
+    const now = await page.evaluate(() =>
+      (window as unknown as { __held: Range }).__held.getBoundingClientRect(),
+    );
+    expect(Math.abs(now.top - top)).toBeLessThan(2);
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
@@ -459,9 +473,13 @@ test("zoomed together, a pinch begun just after another keeps the zoom the first
       );
     const zoom = () =>
       document.body.style.getPropertyValue("--content-zoom") || "1";
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
     pinch("gesturestart", 1);
     pinch("gesturechange", 1.5);
     pinch("gestureend", 1.5);
+    // It lands in a frame of its own.
+    await frame();
+    await frame();
     const landed = zoom();
     // The second pinch outlasts the first one's save (useZoom's 400 ms).
     pinch("gesturestart", 1);
@@ -469,11 +487,14 @@ test("zoomed together, a pinch begun just after another keeps the zoom the first
     await new Promise((r) => setTimeout(r, 600));
     const midPinch = zoom();
     pinch("gestureend", 1.2);
+    await frame();
+    await frame();
     return { landed, midPinch, end: zoom() };
   });
-  // Saved half way, every document was laid out under the drawn zoom.
+  // Laid out live, every document follows the pinch from what the first
+  // landed at; the first one's save waits for the second to land.
   expect(zooms.landed).toBe("1.5");
-  expect(zooms.midPinch).toBe("1.5");
+  expect(parseFloat(zooms.midPinch)).toBeCloseTo(1.8, 2);
   expect(parseFloat(zooms.end)).toBeCloseTo(1.8, 2);
 });
 
@@ -678,24 +699,23 @@ test.describe("a pinch on an iPhone, whose gesture events carry no point", () =>
         window.dispatchEvent(
           Object.assign(new Event(type, { cancelable: true }), { scale }),
         );
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
       pinch("gesturestart", 1);
       pinch("gesturechange", 1.5);
-      await new Promise((r) => requestAnimationFrame(r));
-      const origin =
-        pm.closest<HTMLElement>(".editor-content")!.style.transformOrigin;
-      // The text the preview drew at the pane's middle stays there.
+      await frame();
+      // Laid out at the pinch's zoom (live-pinch.ts): the text at the
+      // pane's middle stays there, through the pinch and its landing.
       const char = charAt();
       const before = char.getBoundingClientRect().top;
       pinch("gestureend", 1.5);
+      await frame();
+      await frame();
       return {
-        origin,
         top: scroller.scrollTop,
         by: Math.abs(char.getBoundingClientRect().top - before),
       };
     });
     expect(await zoomOf(page, 0)).toBe(1.5);
-    // Drawn growing from a point, not from nowhere.
-    expect(result.origin).toMatch(/^-?[\d.]+px -?[\d.]+px$/);
     expect(Number.isFinite(result.top)).toBe(true);
     expect(result.by).toBeLessThan(4);
   });

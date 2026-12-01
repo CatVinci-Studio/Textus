@@ -1,7 +1,12 @@
 import { useDeferredValue, useEffect, useRef } from "react";
 import { SplitPreview } from "./SplitPreview";
 import { DocSourceEditor } from "./lazy-doc-source-editor";
-import { elasticOverscroll } from "../../engine/controls/elastic-overscroll";
+import {
+  elasticOverscroll,
+  STRETCHED_ATTR,
+} from "../../engine/controls/elastic-overscroll";
+import { ownerOf, ownScroller } from "../../engine/scroll/scroll-owner";
+import { watchContentZoom } from "../../engine/zoom/tab-zoom";
 import "./SplitView.css";
 import { registerZoomPane } from "../../engine/zoom/zoom-panes";
 
@@ -36,11 +41,19 @@ export function SplitView({
   useEffect(() => {
     const scroller = previewRef.current;
     if (!scroller) return;
-    return registerZoomPane(tabId, {
+    const stopOwner = ownScroller(scroller, {
+      blocks: () => scroller.querySelector(".ProseMirror"),
+      stretched: () => scroller.hasAttribute(STRETCHED_ATTR),
+    });
+    const stopPane = registerZoomPane(tabId, {
       kind: "rendered",
       scroller,
       content: () => scroller.querySelector(".milkdown"),
     });
+    return () => {
+      stopPane();
+      stopOwner();
+    };
   }, [tabId]);
   // The preview gives at either end as the source beside it does, on a Mac.
   useEffect(() => {
@@ -50,31 +63,35 @@ export function SplitView({
     return elasticOverscroll(preview, content);
   }, []);
 
-  // The scrollTop each side was last moved to by the other. Its scroll event
-  // can arrive frames later (WebKitGTK), so it is matched by position, not a
-  // one-frame guard, to keep it from steering the user's side back.
-  const echo = useRef<{ source: number | null; preview: number | null }>({
-    source: null,
-    preview: null,
-  });
+  // The side the reader last scrolled leads; the other follows by
+  // proportion. A side moved to follow is known by its owner, so its own
+  // scroll event (frames later on WebKitGTK) never steers the leader back.
+  const leader = useRef<"source" | "preview">("source");
   function follow(
     from: HTMLElement,
     to: HTMLElement,
     side: "source" | "preview",
   ) {
-    const expected = echo.current[side];
-    echo.current[side] = null;
-    if (expected !== null && Math.abs(from.scrollTop - expected) < 2) return;
+    if (ownerOf(from)?.ownScroll("link")) return;
+    leader.current = side;
     const range = from.scrollHeight - from.clientHeight;
     const ratio = range > 0 ? from.scrollTop / range : 0;
     const target = Math.round(ratio * (to.scrollHeight - to.clientHeight));
-    const before = to.scrollTop;
-    if (Math.abs(before - target) < 1) return;
-    to.scrollTop = target;
-    // Read back: clamped at either end, or rounded to a device pixel.
-    if (to.scrollTop !== before)
-      echo.current[side === "source" ? "preview" : "source"] = to.scrollTop;
+    if (Math.abs(to.scrollTop - target) < 1) return;
+    ownerOf(to)?.moveTo(target, undefined, "link");
   }
+  // A zoom holds the pane under the pointer, which may not move at all:
+  // the other follows it once the zoom is laid out.
+  useEffect(() => {
+    const preview = previewRef.current;
+    if (!preview) return;
+    return watchContentZoom(() => {
+      const source = sourceScroller();
+      if (!source) return;
+      if (leader.current === "source") follow(source, preview, "source");
+      else follow(preview, source, "preview");
+    }, preview);
+  });
 
   return (
     <div ref={rootRef} className="split-view">

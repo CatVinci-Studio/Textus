@@ -1,3 +1,4 @@
+import { ownerOf } from "../../../engine/scroll/scroll-owner";
 import { scaledPx } from "../../../engine/tokens/chrome-scale";
 import { useEffect, type RefObject } from "react";
 
@@ -40,7 +41,7 @@ export function useQuickAskReveal(ref: RefObject<HTMLElement | null>): void {
       const view = scroller.getBoundingClientRect();
       const onScreen = panel.bottom > view.top && panel.top < view.bottom;
       if (!force && !onScreen) return;
-      scroller.scrollTop += revealOffset(panel, view);
+      ownerOf(scroller)?.moveBy(revealOffset(panel, view));
     };
 
     reveal(true);

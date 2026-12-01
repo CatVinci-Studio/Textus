@@ -38,7 +38,7 @@ import {
 import type { CodeBlockSeen } from "../../plugins/manager";
 import { PluginCodeBlock } from "../../plugins/views/plugin-views";
 import { framePlaceholder } from "../../plugins/views/frame-heights";
-import { holdOnResize } from "../../engine/controls/scroll-hold";
+import { watchSize } from "../../engine/scroll/scroll-owner";
 import { setDrawnBlocks } from "../../export/drawn-blocks";
 import "./plugin-code-blocks.css";
 import { markChangeSource } from "../../editor/change-source";
@@ -215,12 +215,7 @@ export function pluginCodeBlocks(docPath: { readonly current: string | null }) {
         () => {
           // Let go and drawn again, its room comes back first.
           holder.replaceChildren(framePlaceholder(widget));
-          // Watched from this size on: the change from the size it was held
-          // at as it came near is held by the drawing itself.
-          stopHold = holdOnResize(holder, {
-            scroller: () => el.closest(".editor-scroll"),
-            byHand: () => false,
-          });
+          stopHold = watchSize(holder);
           const root = createRoot(holder);
           const render = () => {
             const seen = blockAt(ctx, view, getPos, language);

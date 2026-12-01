@@ -31,3 +31,8 @@ export function registerZoomPane(tabId: string, pane: ZoomPane): () => void {
 export function zoomPanesOf(tabId: string): ZoomPane[] {
   return [...(panes.get(tabId) ?? [])];
 }
+
+/** Every tab's panes. */
+export function allZoomPanes(): ZoomPane[] {
+  return [...panes.values()].flatMap((own) => [...own]);
+}

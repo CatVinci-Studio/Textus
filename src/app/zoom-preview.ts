@@ -1,4 +1,5 @@
 import { autoTypeSize } from "../editor/column-type";
+import { ownerOf } from "../engine/scroll/scroll-owner";
 
 /**
  * A pinch's live look. Zooming the document lays the whole of it out again,
@@ -24,6 +25,8 @@ export interface ZoomPreview {
    *  off it and the empty document in it. */
   stand: HTMLElement;
   standType: HTMLElement;
+  /** Its scroller's owner holds nothing while the column is drawn scaled. */
+  endHold: () => void;
 }
 
 /** A preview for `tab` about viewport point (`x`, `y`); null where the real zoom is
@@ -62,7 +65,13 @@ export function startPreview(
   column.style.transformOrigin = `${textLeft - box.left}px ${y - box.top}px`;
   // No will-change: kept as one picture, the text blurred as it grew.
   // Drawn again at each step instead, sharp; still never laid out again.
+  const endHold =
+    ownerOf(column.parentElement)?.begin() ??
+    (() => {
+      /* no owner: nothing held */
+    });
   return {
+    endHold,
     tab,
     base,
     x,
@@ -112,4 +121,5 @@ export function endPreview(preview: ZoomPreview): void {
   style.transform = "";
   style.transformOrigin = "";
   preview.stand.remove();
+  preview.endHold();
 }

@@ -1,5 +1,4 @@
-import { pageIsTheHands } from "../../engine/controls/scroll-hold";
-import { holdStillWhile } from "./still-point";
+import { ownerOf } from "../../engine/scroll/scroll-owner";
 import { rectsPerCssPx } from "../../engine/zoom/zoomed-rects";
 import { drawAllBlocks } from "./lazy-blocks-drawer";
 import {
@@ -107,14 +106,9 @@ function latest(
  *  scroll heard when the page comes to rest. */
 function stillWhile(observer: IntersectionObserver, change: () => void) {
   const scroller = observer.root as Element | null;
-  if (scroller && pageIsTheHands(scroller)) {
-    scroller.addEventListener("scroll", () => stillWhile(observer, change), {
-      once: true,
-      passive: true,
-    });
-    return;
-  }
-  holdStillWhile(scroller?.querySelector(".ProseMirror"), scroller, change);
+  const owner = ownerOf(scroller);
+  if (!owner) change();
+  else owner.unstretched(() => owner.change("draw", change));
 }
 
 const onNear = (

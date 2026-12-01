@@ -8,7 +8,6 @@ import {
   type EditorState,
   type Transaction,
 } from "@milkdown/kit/prose/state";
-import { ReplaceAroundStep, ReplaceStep } from "@milkdown/kit/prose/transform";
 import { Decoration, type EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import {
@@ -22,7 +21,7 @@ import { isImeKeyEvent } from "../keys/ime";
 import { stateWithLiveSelection } from "../live-selection";
 import { labelParts, type LabelPart } from "./link-label";
 import { LINK } from "./link-source";
-import { nodesBetween } from "../top-level-blocks";
+import { writesInto } from "../changed-ranges";
 import {
   destRange,
   encodedRuns,
@@ -71,53 +70,14 @@ function labelsOf(sources: readonly string[]): Set<string> {
   );
 }
 
-/** Whether `fragment` holds a definition node anywhere. */
-function holdsDefinition(fragment: Fragment): boolean {
-  let found = false;
-  fragment.descendants((node) => {
-    found ||= node.type.name === DEFINITION;
-    return !found;
-  });
-  return found;
-}
+/** A textblock that is a `[ref]: url` definition's line. */
+const isDefinitionLine = (node: ProseNode) =>
+  node.isTextblock && node.firstChild?.type.name === DEFINITION;
 
-/** Steps past which one look at the whole document costs less than a walk
- *  from the top for each. */
-const MANY_STEPS = 16;
-
-/** Whether `tr` changed a definition's line, before or after its steps. */
+/** Whether `tr` changed a definition's line, before or after its steps:
+ *  what it wrote, worked out once per transaction (doc-index.ts). */
 export function touchesDefinition(tr: Transaction): boolean {
-  // A replacement only moves the nodes the document or its slice holds:
-  // with no definition among them, no step's documents have one. Walking
-  // each step's documents from the top cost a Replace All of 35,000
-  // matches most of a second.
-  if (
-    tr.steps.length > MANY_STEPS &&
-    tr.steps.every(
-      (step) =>
-        (step instanceof ReplaceStep || step instanceof ReplaceAroundStep) &&
-        !holdsDefinition(step.slice.content),
-    ) &&
-    !holdsDefinition(tr.before.content)
-  )
-    return false;
-  const inRange = (doc: ProseNode, from: number, to: number) => {
-    let hit = false;
-    nodesBetween(doc, from, Math.min(to, doc.content.size), (node) => {
-      hit ||= node.isTextblock && node.firstChild?.type.name === DEFINITION;
-      return !hit && !node.isTextblock;
-    });
-    return hit;
-  };
-  return tr.steps.some((step, i) => {
-    let hit = false;
-    step.getMap().forEach((oldFrom, oldTo, newFrom, newTo) => {
-      hit ||=
-        inRange(tr.docs[i], oldFrom, oldTo) ||
-        inRange(tr.docs[i + 1] ?? tr.doc, newFrom, newTo);
-    });
-    return hit;
-  });
+  return writesInto(tr, isDefinitionLine);
 }
 
 /** Each label's parts, kept while it is drawn: labels repeat and rarely

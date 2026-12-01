@@ -1,3 +1,4 @@
+import { writtenBy } from "./doc-index";
 import { describe, expect, it } from "vitest";
 import {
   Fragment,
@@ -263,8 +264,37 @@ describe("changedRangesOf", () => {
 });
 
 describe("changedRanges", () => {
-  // Each step's ranges mapped through every step after it, one by one: what
-  // the fast paths have to give.
+  // Each step's ranges mapped through every step after it, one by one,
+  // then sorted and merged where they meet: what the one walk per step
+  // (doc-index.ts) has to give.
+  const merged = (ranges: [number, number][]) =>
+    [...ranges]
+      .sort((a, b) => a[0] - b[0])
+      .reduce<[number, number][]>((out, [from, to]) => {
+        const last = out[out.length - 1];
+        if (last && from <= last[1]) last[1] = Math.max(last[1], to);
+        else out.push([from, to]);
+        return out;
+      }, []);
+  // The same in the document the transaction started from.
+  const referenceBefore = (tr: Transaction) => {
+    const ranges: [number, number][] = [];
+    // Through each earlier step's map inverted, last first.
+    const back = (i: number, pos: number, assoc: number) => {
+      for (let k = i - 1; k >= 0; k--)
+        pos = tr.mapping.maps[k].invert().map(pos, assoc);
+      return pos;
+    };
+    tr.mapping.maps.forEach((map, i) => {
+      map.forEach((oldStart, oldEnd) =>
+        ranges.push([back(i, oldStart, -1), back(i, oldEnd, 1)]),
+      );
+      const step = tr.steps[i];
+      if (step instanceof AttrStep)
+        ranges.push([back(i, step.pos, 1), back(i, step.pos + 1, -1)]);
+    });
+    return merged(ranges);
+  };
   const reference = (tr: Transaction) => {
     const ranges: [number, number][] = [];
     tr.mapping.maps.forEach((map, i) => {
@@ -316,7 +346,8 @@ describe("changedRanges", () => {
             ? pos - 1 - gap
             : pos + text.length + gap + (random(2) ? 0 : 1);
       }
-      expect(changedRanges(tr)).toEqual(reference(tr));
+      expect(changedRanges(tr)).toEqual(merged(reference(tr)));
+      expect(writtenBy(tr).before).toEqual(referenceBefore(tr));
     }
   });
 
@@ -327,7 +358,7 @@ describe("changedRanges", () => {
       .insertText("zz", codeAt + 2)
       .setNodeAttribute(codeAt, "language", "x")
       .insertText("q", 1);
-    expect(changedRanges(tr)).toEqual(reference(tr));
+    expect(changedRanges(tr)).toEqual(merged(reference(tr)));
   });
 });
 

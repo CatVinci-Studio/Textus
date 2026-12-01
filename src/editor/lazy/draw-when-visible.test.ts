@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ownScroller } from "../../engine/scroll/scroll-owner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   drawEverything,
@@ -145,6 +146,10 @@ describe("drawWhileNear", () => {
     vi.stubGlobal("IntersectionObserver", Rooted);
     const editor = editorIn();
     const scroller = editor.parentElement!;
+    const stop = ownScroller(scroller, {
+      blocks: () => editor,
+      stretched: () => scroller.hasAttribute("data-stretched"),
+    });
     const el = editor.appendChild(document.createElement("div"));
     const draw = vi.fn();
     drawWhileNear(el, editor, draw, none);
@@ -156,6 +161,7 @@ describe("drawWhileNear", () => {
     scroller.removeAttribute("data-stretched");
     scroller.dispatchEvent(new Event("scroll"));
     expect(draw).toHaveBeenCalledOnce();
+    stop();
   });
 
   it("drawn at once, it is still let go far from the screen", () => {

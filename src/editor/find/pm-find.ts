@@ -8,7 +8,8 @@ import { replaceEachTr } from "./replace-each";
 import { followFind } from "./find-follow";
 import type { FindBackend } from "./find-backend";
 import type { EditorRunner } from "../useEditorRunner";
-import { duration, glideScroll } from "../../engine/motion/motion";
+import { duration } from "../../engine/motion/motion";
+import { ownerOf } from "../../engine/scroll/scroll-owner";
 import { revealSideways } from "../editor-scroll";
 import { makeReachable } from "../reveal-position";
 
@@ -71,17 +72,14 @@ function makePmFind(run: EditorRunner): FindBackend {
       withView((view) => {
         const glide = smooth ? duration("--dur-sheet") : 0;
         makeReachable(view, match.from, match.to, glide);
-        const scroller = view.dom.closest<HTMLElement>(".editor-scroll");
-        if (!scroller) return;
+        const owner = ownerOf(view.dom);
+        if (!owner) return;
         try {
           revealSideways(view, match.from);
           // The match in the middle of the page.
-          const at = view.coordsAtPos(match.from);
-          const box = scroller.getBoundingClientRect();
-          const delta =
-            (at.top + at.bottom) / 2 - (box.top + scroller.clientHeight / 2);
-          if (glide) glideScroll(scroller, delta);
-          else scroller.scrollTop += delta;
+          owner.goTo(view.coordsAtPos(match.from), "center", {
+            glide: glide ? "--dur-sheet" : undefined,
+          });
         } catch {
           // Not representable in the DOM right now.
         }

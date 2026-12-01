@@ -4,9 +4,10 @@ import { EditorState, TextSelection } from "@milkdown/kit/prose/state";
 import { Schema } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 
-const glideScroll = vi.fn();
-vi.mock("../engine/motion/motion", () => ({ glideScroll }));
-const { scrollOptions } = await import("./editor-scroll");
+import { ownScroller, ScrollOwner } from "../engine/scroll/scroll-owner";
+import { scrollOptions } from "./editor-scroll";
+
+const moveBy = vi.spyOn(ScrollOwner.prototype, "moveBy");
 
 const schema = new Schema({
   nodes: {
@@ -26,6 +27,7 @@ function page(caretTop: number, asked: number) {
     ({ top: 0, bottom: 500, left: 0, right: 800 }) as DOMRect;
   const dom = document.createElement("div");
   scroller.append(dom);
+  ownScroller(scroller, { blocks: () => null });
   const doc = schema.node("doc", null, [
     schema.node("paragraph", null, [schema.text("words")]),
   ]);
@@ -49,30 +51,22 @@ function page(caretTop: number, asked: number) {
 
 describe("the caret brought into sight", () => {
   it("glides the page to a caret below it, once per edit that asks", () => {
-    glideScroll.mockClear();
+    moveBy.mockClear();
     const { view, handle } = page(560, 1);
     expect(handle(view)).toBe(true);
-    expect(glideScroll).toHaveBeenCalledWith(
-      expect.any(HTMLElement),
-      85,
-      "--dur-fast",
-    );
+    expect(moveBy).toHaveBeenCalledWith(85, "--dur-fast");
     // The focus coming back asks nothing new: the page stays.
     expect(handle(view)).toBe(true);
-    expect(glideScroll).toHaveBeenCalledTimes(1);
+    expect(moveBy).toHaveBeenCalledTimes(1);
   });
 
   it("glides up to a caret above it, and leaves one in sight alone", () => {
-    glideScroll.mockClear();
+    moveBy.mockClear();
     const above = page(-40, 1);
     above.handle(above.view);
-    expect(glideScroll).toHaveBeenCalledWith(
-      expect.any(HTMLElement),
-      -45,
-      "--dur-fast",
-    );
+    expect(moveBy).toHaveBeenCalledWith(-45, "--dur-fast");
     const inSight = page(200, 1);
     inSight.handle(inSight.view);
-    expect(glideScroll).toHaveBeenCalledTimes(1);
+    expect(moveBy).toHaveBeenCalledTimes(1);
   });
 });

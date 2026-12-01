@@ -141,7 +141,7 @@
 }
 
 /* Drawing near the screen holds what the reader sees still itself
-   (engine/controls/scroll-hold.ts); the browser's own anchoring would move it
+   (engine/scroll/scroll-owner.ts); the browser's own anchoring would move it
    a second time a frame later. */
 .editor-scroll {
   overflow-anchor: none;

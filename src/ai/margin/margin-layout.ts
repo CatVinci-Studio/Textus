@@ -1,6 +1,7 @@
 import type { Plural } from "../../i18n/plural";
 import { scaledPx } from "../../engine/tokens/chrome-scale";
-import { watchContentZoom } from "../../engine/zoom/tab-zoom";
+import { onZoomLayout } from "../../engine/zoom/tab-zoom";
+import { ownerOf } from "../../engine/scroll/scroll-owner";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useCloseOnOutsideClick } from "../../utils/hooks/useCloseOnOutsideClick";
 import type { EditorView } from "@milkdown/kit/prose/view";
@@ -319,17 +320,23 @@ export function useMarginRoom(
       setNoMargin(next);
       onNoMarginRef.current(next);
     };
-    check();
-    const ro = new ResizeObserver(check);
-    ro.observe(scrollEl);
-    ro.observe(contentEl);
-    ro.observe(view.dom);
+    // The column narrowed or widened rewraps the text above the reader:
+    // its scroll owner holds the reading place through it, here and as
+    // the window, the panels or the text width resize it.
+    const owner = ownerOf(scrollEl);
+    if (owner) owner.change("margin", check);
+    else check();
+    const how = { resized: check, rewraps: true };
+    const unwatch = owner
+      ? [scrollEl, contentEl, view.dom].map((el) => owner.watch(el, how))
+      : [];
     // A column held to a width for cards keeps its size through a zoom, so
-    // no resize says the zoom changed. Its own tab's zoom: zoom not
-    // together moves that, not the window's.
-    const stopZoom = watchContentZoom(check, contentEl);
+    // no resize says the zoom changed: checked inside the zoom, before the
+    // page is held by it. Its own tab's zoom: zoom not together moves
+    // that, not the window's.
+    const stopZoom = onZoomLayout(check, contentEl);
     return () => {
-      ro.disconnect();
+      for (const off of unwatch) off();
       stopZoom();
     };
   }, [view, scrollEl, contentEl, onNoMarginRef, cards]);

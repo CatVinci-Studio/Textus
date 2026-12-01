@@ -44,6 +44,7 @@ import { mayTakeKeys } from "../take-keys";
 import "./source-editor.css";
 import { sharedEnds } from "../../utils/lcs";
 import { registerZoomPane } from "../../engine/zoom/zoom-panes";
+import { ownScroller } from "../../engine/scroll/scroll-owner";
 import { followOutlineJumps } from "./source-jumps";
 
 /** A change the tab's markdown made, not the user. */
@@ -238,6 +239,11 @@ export function SourceEditor({
       view.focus();
     };
     registerSourceView(host, view, edit);
+    // Written only through its owner, or by CodeMirror itself.
+    const stopOwner = ownScroller(view.scrollDOM, {
+      blocks: () => null,
+      ownFocus: true,
+    });
     const stopZoomPane = tabId
       ? registerZoomPane(tabId, {
           kind: "source",
@@ -285,6 +291,7 @@ export function SourceEditor({
       stopJumps?.();
       stopFocus?.();
       stopZoomPane?.();
+      stopOwner();
       stopFormat();
       host.removeEventListener(SOURCE_EDIT_EVENT, onEdit);
       scroller.removeEventListener("scroll", onScrollEvent);

@@ -1,3 +1,4 @@
+import { configChanged } from "../config-channel";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
@@ -30,7 +31,8 @@ const numbered = (node: ProseNode, pos: number) => [
 
 /**
  * Marks each code block with a node decoration, which its view answers with
- * a gutter of line numbers. The setting is read on every transaction.
+ * a gutter of line numbers. The setting is read again as it changes
+ * (config-channel.ts).
  */
 export function createCodeLineNumbersPlugin(options: {
   enabled: () => boolean;
@@ -50,7 +52,9 @@ export function createCodeLineNumbersPlugin(options: {
             };
           },
           apply(tr, prev, _oldState, state) {
-            const enabled = options.enabled();
+            const enabled = configChanged(tr, "codeLineNumbers")
+              ? options.enabled()
+              : prev.enabled;
             if (enabled !== prev.enabled)
               return {
                 enabled,

@@ -1,4 +1,5 @@
 import { takeKeys } from "../take-keys";
+import { ownerOf } from "../../engine/scroll/scroll-owner";
 import type { Ctx } from "@milkdown/kit/ctx";
 import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
 import { TextSelection } from "@milkdown/kit/prose/state";
@@ -32,7 +33,7 @@ export function alignPrefixOffset(prefix: string, markdown: string): number {
   return expected;
 }
 
-export function scrollerOf(el: Element): HTMLElement | null {
+function scrollerOf(el: Element): HTMLElement | null {
   return el.closest<HTMLElement>(".editor-scroll");
 }
 
@@ -129,18 +130,14 @@ export function placeEditorCaret(
     view.state.tr.setSelection(TextSelection.near(doc.resolve(at))),
   );
   takeKeys(view);
-  const scroller = scroll ? scrollerOf(view.dom) : null;
-  if (!scroller) return;
-  const head = view.state.selection.head;
+  const owner = scroll ? ownerOf(view.dom) : null;
+  if (!owner) return;
   try {
-    const coords = view.coordsAtPos(head);
-    const box = scroller.getBoundingClientRect();
-    const target =
-      viewportY ??
-      (centre
-        ? box.height / 2 - (coords.bottom - coords.top) / 2
-        : box.height / 3);
-    scroller.scrollTop += coords.top - box.top - target;
+    const coords = view.coordsAtPos(view.state.selection.head);
+    owner.goTo(
+      coords,
+      viewportY !== null ? { y: viewportY } : centre ? "center" : "third",
+    );
   } catch {
     // No layout yet: the caret is set; scrolling is best effort.
   }

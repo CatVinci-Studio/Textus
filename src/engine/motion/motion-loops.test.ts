@@ -18,9 +18,7 @@ const OWN_LOOPS: Record<string, string> = {
   "ai/revision/stream-follow-plugin.ts tick": "follows a growing rewrite",
   // Waits a few frames for something to be drawn; nothing moves.
   "app/useSourceModes.ts place": "until the source view exists",
-  "app/hold-on-return.ts drawn": "until the page settles",
   "settings/SettingsSearch.tsx go": "until the entry is drawn",
-  "app/useZoom.ts follow": "until CodeMirror has measured, ten at most",
   // Development builds only: numbers frames while a test counts writes.
   "dev/scroll-writes.ts tick": "the scroll write counter's frames",
 };

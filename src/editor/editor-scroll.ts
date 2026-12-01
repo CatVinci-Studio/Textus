@@ -1,6 +1,8 @@
+import { Plugin } from "@milkdown/kit/prose/state";
+import { $prose } from "@milkdown/kit/utils";
 import { NodeSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { glideScroll } from "../engine/motion/motion";
+import { ownerOf } from "../engine/scroll/scroll-owner";
 import { isPhoneLayout } from "../platform/phone-layout";
 
 /**
@@ -106,15 +108,27 @@ export function revealSideways(
  * False where the page isn't the app's scroller: ProseMirror does it.
  */
 function glideToCaret(view: EditorView, top: number, foot: number): boolean {
-  const scroller = view.dom.closest<HTMLElement>(".editor-scroll");
-  if (!scroller) return false;
+  const owner = ownerOf(view.dom);
+  if (!owner) return false;
   revealSideways(view, view.state.selection.head, selectionBox(view));
-  const at = selectionBox(view);
-  const box = scroller.getBoundingClientRect();
-  const bottom = box.top + scroller.clientHeight;
-  if (at.top < box.top)
-    glideScroll(scroller, at.top - (box.top + top), "--dur-fast");
-  else if (at.bottom > bottom - (foot - 5))
-    glideScroll(scroller, at.bottom - (bottom - foot), "--dur-fast");
+  owner.goTo(selectionBox(view), "nearest", {
+    margin: top,
+    foot,
+    glide: "--dur-fast",
+  });
   return true;
 }
+
+/** The document edited: the page's scroll owner takes its reading anchor
+ *  again once laid out, so a later size change above holds the text as it
+ *  is now, not as it was before the edit. */
+export const anchorAfterEdits = $prose(
+  () =>
+    new Plugin({
+      view: () => ({
+        update(view, prev) {
+          if (view.state.doc !== prev.doc) ownerOf(view.dom)?.edited();
+        },
+      }),
+    }),
+);

@@ -83,15 +83,22 @@ function useFolderRestore(
       setSettings({ agentWorkspaceRoot: "" });
     // A reinstall moved Documents (iOS): the AI's folder follows it.
     else if (isIOSApp && settings.agentWorkspaceRoot)
-      void documentsDir().then((docs) => {
-        const was = settings.agentWorkspaceRoot;
-        const moved = ownFolderMoved(was, docs);
-        if (moved && moved !== was) setSettings({ agentWorkspaceRoot: moved });
-      });
+      // With no Documents folder to look in, it stays where it was.
+      void documentsDir().then(
+        (docs) => {
+          const was = settings.agentWorkspaceRoot;
+          const moved = ownFolderMoved(was, docs);
+          if (moved && moved !== was)
+            setSettings({ agentWorkspaceRoot: moved });
+        },
+        () => {},
+      );
     const saved = savedFolder(settings.restoreSessionOnStartup);
     if (folder !== null || !saved) return;
-    void documentsDir().then((docs) =>
-      setFolder((now) => now ?? ownFolderMoved(saved, docs)),
+    // With no Documents folder to look in, the folder as it was saved.
+    void documentsDir().then(
+      (docs) => setFolder((now) => now ?? ownFolderMoved(saved, docs)),
+      () => setFolder((now) => now ?? saved),
     );
   }, [
     folder,

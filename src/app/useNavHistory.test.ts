@@ -27,7 +27,7 @@ it("Back to another tab hands its place to its pane, not to a later frame", () =
       setActiveTabId,
     }),
   );
-  navHistory.leave({ tabId: "a", top: 700 });
+  navHistory.leave({ tabId: "a", place: { block: 7, into: 12 } });
   window.dispatchEvent(
     new KeyboardEvent("keydown", {
       key: "ArrowLeft",
@@ -36,7 +36,7 @@ it("Back to another tab hands its place to its pane, not to a later frame", () =
     }),
   );
   expect(setActiveTabId).toHaveBeenCalledWith("a");
-  expect(takeArrival("a")).toBe(700);
+  expect(takeArrival("a")).toEqual({ block: 7, into: 12 });
   expect(takeArrival("a")).toBeUndefined();
   expect(scroller.scrollTop).toBe(0);
   expect(frames).not.toHaveBeenCalled();

@@ -11,15 +11,15 @@ import {
 import { useSettings, type AgentMode } from "../prefs/SettingsContext";
 import { KatexFirst } from "../editor/math/KatexFirst";
 import { elasticOverscroll } from "../engine/controls/elastic-overscroll";
-import { placeIn, scrollToPlace } from "./reading-place";
-import { contentZoom, watchContentZoom } from "../engine/zoom/tab-zoom";
+import { drawingChanges, goToPlace, placeOf } from "../editor/reading-place";
 import type { ScrollPlace } from "../document/last-places";
+import { leaveReading, leftBy, readingLeft } from "../editor/tab-left";
 import {
-  leaveReading,
-  leftBy,
-  readingLeft,
-  type Reading,
-} from "../editor/tab-left";
+  ownerOf,
+  ownScroller,
+  type ScrollOwner,
+} from "../engine/scroll/scroll-owner";
+import { STRETCHED_ATTR } from "../engine/controls/elastic-overscroll";
 import { whenEditorBuilt } from "../editor/tab-editor";
 import { takeArrival } from "../editor/nav-history";
 import { lastScroll, rememberScroll } from "../document/last-places";
@@ -70,61 +70,68 @@ function sameProps(prev: EditorPaneProps, next: EditorPaneProps): boolean {
   );
 }
 
-/** `place`, read at zoom `was`, for the page drawn at `now`: how far into
- *  its block the top is grows with the zoom. */
-const placeAtZoom = (
-  place: ScrollPlace,
-  was: number,
-  now: number,
-): ScrollPlace => ({ ...place, into: Math.round((place.into * now) / was) });
-
-/** Puts `scroller` back at `reading`: by its offset when nothing that
- *  rewraps or resizes the text changed since, else by its place. */
-function goBackTo(scroller: HTMLElement, root: Element, reading: Reading) {
-  const zoom = contentZoom(scroller);
-  const zoomed = reading.zoom !== undefined && reading.zoom !== zoom;
-  if (reading.width === scroller.clientWidth && !zoomed)
-    scroller.scrollTop = reading.top;
-  else if (reading.place)
-    scrollToPlace(
-      scroller,
-      root,
-      zoomed ? placeAtZoom(reading.place, reading.zoom!, zoom) : reading.place,
-    );
-}
-
 /** The version of tab `tabId`'s file as it was read, or null. */
 const versionOf = (tabId: string) =>
   windowTabs<DocTab>().find((tab) => tab.id === tabId)?.disk?.version ?? null;
 
-/** The column's type (column-type.ts), sized as the pane mounts: before
- *  its first layout is used and before any place is scrolled back to, or
- *  the text would change size under the place once the observer spoke.
- *  Declared before the place is put back, so its layout effect runs first. */
-function useColumnType(
+/**
+ * The pane's scroller, written only by its scroll owner
+ * (engine/scroll/scroll-owner.ts), which holds the reading place through
+ * every change of width, zoom, column and drawing. The column's type
+ * (column-type.ts) is sized from the column's width the owner's observer
+ * reports, before the page is held, so the type is final when the place
+ * is read again.
+ */
+interface Owned {
+  owner: ScrollOwner;
+  type: ColumnType;
+}
+
+function useOwnedScroller(
   el: RefObject<HTMLDivElement | null>,
-): RefObject<ColumnType | null> {
-  const typed = useRef<ColumnType | null>(null);
+): RefObject<Owned | null> {
+  const owned = useRef<Owned | null>(null);
   useLayoutEffect(() => {
-    const column = el.current?.querySelector<HTMLElement>(
+    const scroller = el.current;
+    const column = scroller?.querySelector<HTMLElement>(
       ":scope > [data-frame-column]",
     );
-    if (!column) return;
+    if (!scroller || !column) return;
+    const stop = ownScroller(scroller, {
+      blocks: () => scroller.querySelector(".ProseMirror"),
+      changing: drawingChanges,
+      stretched: () => scroller.hasAttribute(STRETCHED_ATTR),
+    });
+    const owner = ownerOf(scroller)!;
     const type = typeColumn(column);
-    typed.current = type;
     type.ensure();
+    owned.current = { owner, type };
+    const unwatch = [
+      owner.watch(scroller, { rewraps: true }),
+      owner.watch(column, {
+        rewraps: true,
+        resized: (entry) =>
+          type.resized(
+            entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width,
+          ),
+      }),
+    ];
     return () => {
+      for (const off of unwatch) off();
       type.stop();
-      typed.current = null;
+      // Kept on the ref: the reading it holds is left for the tab's next
+      // editor as the pane goes, after this.
+      stop();
     };
   }, [el]);
-  return typed;
+  return owned;
 }
 
 /**
- * Where the tab is read. Shown again while its editor was kept, the scroll
- * is put back (WebKit resets a display: none scroller to the top). With a
- * new editor it goes back where the tab's last one was read, or a reopened
+ * Where the tab is read. Shown again while its editor was kept, the owner
+ * puts its reading place back (WebKit resets a display: none scroller to
+ * the top; a zoom or a new width while hidden reflowed it). With a new
+ * editor it goes back where the tab's last one was read, or a reopened
  * file where it was read last time - unless the reader or a link moved it
  * first.
  */
@@ -135,104 +142,73 @@ function useKeptScroll(
   content: string,
 ) {
   const el = useRef<HTMLDivElement | null>(null);
-  const typed = useColumnType(el);
+  const owned = useOwnedScroller(el);
   // Read once, as the pane mounts with its document.
-  const [opened] = useState<Reading | null>(() => {
+  const [opened] = useState<ScrollPlace | null>(() => {
     if (leftBy(tabId, content)) return readingLeft(tabId);
-    const place = filePath ? lastScroll(filePath, versionOf(tabId)) : null;
-    return place && { top: 0, width: 0, place };
+    return filePath ? lastScroll(filePath, versionOf(tabId)) : null;
   });
-  // As it is read now, taken while it is shown and laid out: by the time
-  // the editor goes, its tab is already drawn as one out of sight.
-  const reading = useRef<Reading>(opened ?? { top: 0, width: 0, place: null });
   const pending = useRef(opened);
-  const saveNow = useReadingFollowed(
-    el,
-    typed,
-    tabId,
-    filePath,
-    reading,
-    pending,
-  );
+  const saveNow = useReadingFollowed(el, owned, tabId, filePath, pending);
   // Left for the tab's next editor as this pane goes.
   useLayoutEffect(
     () => () => {
       saveNow.current();
-      leaveReading(tabId, reading.current);
+      const place =
+        pending.current ?? placeOf(owned.current?.owner.anchor() ?? null);
+      if (place) leaveReading(tabId, place);
     },
-    [tabId, saveNow],
+    [tabId, saveNow, owned],
   );
   useLayoutEffect(() => {
     const scroller = el.current;
+    const owner = owned.current?.owner;
+    const type = owned.current?.type;
     // Shown is enough, in whichever island: only one kept out of sight
     // waits to come back.
-    if (!scroller || (!isActive && scroller.clientHeight === 0)) return;
-    // Mounted out of sight and shown now: its type first.
-    typed.current?.ensure();
-    // Brought to the front by Back or Forward: shown where that place was.
-    const arrived = takeArrival(tabId);
-    if (arrived !== undefined) {
-      const at = {
-        top: arrived,
-        width: scroller.clientWidth,
-        zoom: contentZoom(scroller),
-        place: null,
-      };
-      if (pending.current) pending.current = at;
-      else reading.current = at;
-    }
+    if (
+      !scroller ||
+      !owner ||
+      !type ||
+      (!isActive && scroller.clientHeight === 0)
+    )
+      return;
     const goBack = () => {
       const to = pending.current;
       const root = scroller.querySelector(".ProseMirror");
-      if (!to || !root) return;
-      pending.current = null;
-      // The same document at the same width and zoom reads at the same
-      // offset; otherwise by the block that was at the top.
-      goBackTo(scroller, root, to);
-      reading.current = {
-        ...to,
-        top: scroller.scrollTop,
-        width: scroller.clientWidth,
-        zoom: contentZoom(scroller),
-      };
+      if (to && root && goToPlace(owner, root, to)) pending.current = null;
     };
+    // Brought to the front by Back or Forward: read where that place was.
+    pending.current = takeArrival(tabId) ?? pending.current;
     // Its cleanup runs while the pane is still drawn, before it is hidden.
     const leaving = () => saveNow.current();
-    if (pending.current) {
-      goBack();
-      if (!pending.current) return leaving;
-      const cancel = whenEditorBuilt(tabId, goBack);
-      return () => {
-        cancel();
-        leaving();
-      };
+    // Mounted out of sight and shown now: its type first, then the place
+    // held as it was read.
+    if (!pending.current) {
+      owner.change("show", type.ensure, owner.anchor() ?? undefined);
+      return leaving;
     }
-    // Zoomed while out of sight (zoom together): back by its place.
-    const root = scroller.querySelector(".ProseMirror");
-    const was = reading.current;
-    if (root && was.zoom !== undefined && was.zoom !== contentZoom(scroller)) {
-      goBackTo(scroller, root, was);
-      reading.current = {
-        ...was,
-        top: scroller.scrollTop,
-        zoom: contentZoom(scroller),
-      };
-    } else if (scroller.scrollTop !== was.top) scroller.scrollTop = was.top;
-    return leaving;
-  }, [isActive, tabId, saveNow, typed]);
+    type.ensure();
+    goBack();
+    if (!pending.current) return leaving;
+    const cancel = whenEditorBuilt(tabId, goBack);
+    return () => {
+      cancel();
+      leaving();
+    };
+  }, [isActive, tabId, saveNow, owned]);
   return el;
 }
 
-/** The reading followed as the reader scrolls, its place taken a pause
- *  after (the place is dearer to read than the offset). Returns what takes
- *  a place still to be taken now, as the pane goes out of sight. */
+/** The reading kept as the reader scrolls, a pause after (the place is
+ *  dearer to read than the offset). Returns what keeps a place still to
+ *  be kept now, as the pane goes out of sight. */
 function useReadingFollowed(
   el: RefObject<HTMLDivElement | null>,
-  typed: RefObject<ColumnType | null>,
+  owned: RefObject<Owned | null>,
   tabId: string,
   filePath: string | null,
-  reading: RefObject<Reading>,
-  pending: RefObject<Reading | null>,
+  pending: RefObject<ScrollPlace | null>,
 ): RefObject<() => void> {
   // The path now, for the scroll handler: a saved draft gets one.
   const path = useRef(filePath);
@@ -245,81 +221,28 @@ function useReadingFollowed(
     const save = () => {
       window.clearTimeout(timer);
       timer = undefined;
-      const root = scroller.querySelector(".ProseMirror");
-      if (!root || scroller.clientHeight === 0) return;
-      const place = placeIn(scroller, root);
-      reading.current = { ...reading.current, place };
+      const place = placeOf(owned.current?.owner.anchor() ?? null);
       const version = versionOf(tabId);
       if (place && path.current && version !== null)
         rememberScroll(path.current, place, version);
     };
     // Only while it is shown: a hidden one has nothing to say.
     const keep = () => {
-      // A scroll the new width made is the observer's below to answer.
-      if (
-        scroller.clientHeight === 0 ||
-        (reading.current.width &&
-          scroller.clientWidth !== reading.current.width)
-      )
-        return;
-      reading.current = {
-        ...reading.current,
-        top: scroller.scrollTop,
-        width: scroller.clientWidth,
-        zoom: contentZoom(scroller),
-      };
-      pending.current = null;
+      if (scroller.clientHeight === 0) return;
+      // Moved before the editor could go back: the reader's place wins.
+      if (!owned.current?.owner.ownScroll()) pending.current = null;
       window.clearTimeout(timer);
       timer = window.setTimeout(save, 300);
     };
-    // The column's width sizes its type (column-type.ts): told by this
-    // same observer, from the box it reports, as the column changes width.
-    const column = scroller.querySelector<HTMLElement>(
-      ":scope > [data-frame-column]",
-    );
-    // A new width (the device turned, an island resized) rewraps the
-    // text: the block that was at the top stays there, not the offset.
-    const rewrapped = new ResizeObserver((entries) => {
-      for (const entry of entries)
-        if (entry.target === column)
-          typed.current?.resized(
-            entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width,
-          );
-      const { width, place } = reading.current;
-      const root = scroller.querySelector(".ProseMirror");
-      if (scroller.clientHeight === 0 || scroller.clientWidth === width) return;
-      if (place && root && width && !pending.current)
-        scrollToPlace(scroller, root, place);
-      reading.current = {
-        ...reading.current,
-        top: scroller.scrollTop,
-        width: scroller.clientWidth,
-      };
-    });
-    rewrapped.observe(scroller);
-    if (column) rewrapped.observe(column);
-    // Zoomed while shown beside the one zoomed (zoom together): the zoom
-    // leaves scrollTop as it was, so the text slid under it. Back by its
-    // place; the pane under the pointer holds its own line after this.
-    const stopZoom = watchContentZoom((zoom) => {
-      const was = reading.current;
-      const root = scroller.querySelector(".ProseMirror");
-      if (scroller.clientHeight === 0 || !root || pending.current) return;
-      if (was.place && was.zoom !== undefined && was.zoom !== zoom)
-        scrollToPlace(scroller, root, placeAtZoom(was.place, was.zoom, zoom));
-      reading.current = { ...was, top: scroller.scrollTop, zoom };
-    }, scroller);
     scroller.addEventListener("scroll", keep, { passive: true });
     saveNow.current = () => {
       if (timer !== undefined) save();
     };
     return () => {
-      rewrapped.disconnect();
-      stopZoom();
       scroller.removeEventListener("scroll", keep);
       window.clearTimeout(timer);
     };
-  }, [el, typed, tabId, reading, pending]);
+  }, [el, owned, tabId, pending]);
   return saveNow;
 }
 

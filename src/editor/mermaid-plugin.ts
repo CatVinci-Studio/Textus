@@ -22,9 +22,9 @@ import {
   mermaidTheme,
 } from "./diagram-engine";
 import { drawingFor, keepDrawing, lastDrawing } from "./drawn-diagrams";
+import { heldWhile } from "../engine/scroll/scroll-owner";
 import { BoundedCache } from "../utils/bounded-cache";
 import { Scope } from "../utils/scope";
-import { holdStillWhile } from "./lazy/still-point";
 import {
   collectMermaidBlocks,
   drawingKey,
@@ -244,22 +244,12 @@ export function createMermaidPreviewPlugin(options: {
           scroller = next;
         }
 
-        // The new drawings with what the reader sees held where it is. A
-        // diagram's source that hides has no place after: its drawing,
-        // where the source began, is held instead.
+        // The new drawings with what the reader sees held where it is.
         function redraw() {
-          holdStillWhile(
-            editorView.dom,
-            editorView.dom.closest(".editor-scroll"),
-            () =>
-              editorView.dispatch(
-                editorView.state.tr.setMeta(mermaidKey, "rerender"),
-              ),
-            (el: Element | null) => {
-              while (el && !el.getClientRects().length)
-                el = el.nextElementSibling;
-              return el;
-            },
+          heldWhile(editorView.dom, () =>
+            editorView.dispatch(
+              editorView.state.tr.setMeta(mermaidKey, "rerender"),
+            ),
           );
         }
 
@@ -423,6 +413,9 @@ export function createMermaidPreviewPlugin(options: {
             );
           },
           destroy() {
+            // A pass still drawing is over: it ends as a newer pass's
+            // would, never dispatching to an editor that is gone.
+            renderSeq++;
             if (debounceTimer) clearTimeout(debounceTimer);
             clearTimeout(scrollTimer);
             clearTimeout(resizeTimer);

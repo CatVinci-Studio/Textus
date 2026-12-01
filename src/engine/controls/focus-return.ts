@@ -1,18 +1,31 @@
+import { ownerOf } from "../scroll/scroll-owner";
+
 /**
  * Moving the focus without scrolling, and giving it back: the one way the
- * window's surfaces (dialogs, menus, a tab brought to the front) do it, so
- * the scroll owner (rebuild section 2) can take every such move through
- * one place.
+ * window's surfaces (dialogs, menus, a tab brought to the front) do it.
+ * Inside a document's scroller the move goes through its scroll owner's
+ * guard: WebKit reveals an editor's selection as it takes the focus, now
+ * or a frame on, past `preventScroll`, and the owner takes that back
+ * until the reader's next input.
  */
+
+/** Runs `move` (a focus, a caret set) with `el`'s page held by its owner. */
+function inPlace(el: HTMLElement, move: () => void): void {
+  const owner = ownerOf(el);
+  if (owner) owner.guard(move);
+  else move();
+}
 
 /** Focuses `el`, scrolling nothing. `visible`: whether it shows the
  *  keyboard's ring, said outright - WebKit and Chromium guess differently
  *  for a focus moved by script. */
 export function focusQuietly(el: HTMLElement, visible?: boolean): void {
-  el.focus({
-    preventScroll: true,
-    ...(visible === undefined ? {} : { focusVisible: visible }),
-  } as FocusOptions);
+  inPlace(el, () =>
+    el.focus({
+      preventScroll: true,
+      ...(visible === undefined ? {} : { focusVisible: visible }),
+    } as FocusOptions),
+  );
 }
 
 /** Where the focus was, to come back to: the element and, in editable
@@ -44,12 +57,14 @@ export function focusLost(): boolean {
  *  gone from the page. */
 export function giveFocusBack(spot: FocusSpot | null): boolean {
   if (!spot?.el.isConnected) return false;
-  focusQuietly(spot.el);
-  const { caret } = spot;
-  if (caret && spot.el.contains(caret.startContainer)) {
-    const now = window.getSelection();
-    now?.removeAllRanges();
-    now?.addRange(caret);
-  }
+  const { el, caret } = spot;
+  inPlace(el, () => {
+    el.focus({ preventScroll: true });
+    if (caret && el.contains(caret.startContainer)) {
+      const now = window.getSelection();
+      now?.removeAllRanges();
+      now?.addRange(caret);
+    }
+  });
   return true;
 }

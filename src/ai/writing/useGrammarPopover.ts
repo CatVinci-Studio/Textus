@@ -1,5 +1,5 @@
 import { CJK_SCRIPT } from "../../utils/cjk";
-import { keepWhile } from "../../engine/controls/scroll-hold";
+import { ownerOf } from "../../engine/scroll/scroll-owner";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import {
   useCallback,
@@ -333,7 +333,7 @@ export function useGrammarPopover(
  *  puts back its own selection from before and scrolls to that, however
  *  far it is. */
 function focusInPlace(view: EditorView): void {
-  keepWhile(view.dom.closest<HTMLElement>(".editor-scroll"), () =>
-    view.focus(),
-  );
+  const owner = ownerOf(view.dom);
+  if (owner) owner.guard(() => view.focus());
+  else view.focus();
 }

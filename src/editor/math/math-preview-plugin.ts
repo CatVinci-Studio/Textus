@@ -156,7 +156,7 @@ function mathReveal(enabled: () => boolean): Reveal {
     match: isMath,
     decorate: (node, pos, touches) =>
       enabled() ? decorateMath(node, pos, touches) : [],
-    config: enabled,
+    settings: ["enableMath"],
   };
 }
 

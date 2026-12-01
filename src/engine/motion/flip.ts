@@ -1,4 +1,5 @@
 import { Component, type ReactNode, type RefObject } from "react";
+import { rectsPerCssPx } from "../zoom/zoomed-rects";
 import { removeWhenGone } from "./leave";
 import {
   animate,
@@ -133,7 +134,7 @@ export function play(
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
     // Measured on screen; moved in its own units, which a zoom it is drawn
     // at (the document's) scales.
-    const k = drawnScale(el);
+    const k = rectsPerCssPx(el);
     const from = onTranslate
       ? { translate: `${dx / k}px ${dy / k}px` }
       : { transform: `translate(${dx / k}px, ${dy / k}px)` };
@@ -269,17 +270,6 @@ function discloseIn(el: Element): void {
     ],
     { duration: "--dur-base", easing: "--ease-out" },
   );
-}
-
-/** How much bigger than laid out `el`'s place is drawn: the zoom it sits
- *  in, where the engine reports boxes as drawn; 1 where it reports them
- *  as laid out, or nothing scales it. */
-function drawnScale(el: Element): number {
-  const around = el.parentElement;
-  const laid = around?.offsetWidth;
-  if (!around || !laid) return 1;
-  const k = around.getBoundingClientRect().width / laid;
-  return Math.abs(k - 1) < 0.01 ? 1 : k;
 }
 
 /** What a removed element looked like and where it sat, taken before the

@@ -3,6 +3,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { duration, length, motionAllowed } from "../../engine/motion/motion";
 import { pendingEditKey } from "./pending-types";
+import { ownerOf } from "../../engine/scroll/scroll-owner";
 
 /** How near the bottom of the page the writing may be and still count as
  *  in view - a wheel's last step short of it. */
@@ -35,9 +36,6 @@ class StreamFollow {
   private intent = -Infinity;
   /** Where the page was last left, by the reader or by following. */
   private kept = 0;
-  /** A scrollTop this set itself, so its own scroll event is not taken
-   *  for the reader's. */
-  private own: number | null = null;
   private frame: number | null = null;
   private scroller: HTMLElement | null = null;
 
@@ -145,8 +143,7 @@ class StreamFollow {
     const scroller = this.scroller;
     if (!scroller || !this.live) return;
     const top = scroller.scrollTop;
-    if (this.own !== null && Math.abs(top - this.own) < 1) {
-      this.own = null;
+    if (ownerOf(scroller)?.ownScroll("follow")) {
       this.kept = top;
       return;
     }
@@ -186,9 +183,7 @@ class StreamFollow {
 
   private set(top: number) {
     const scroller = this.scroller!;
-    this.own = Math.round(top);
-    scroller.scrollTop = top;
+    ownerOf(scroller)?.moveTo(top, undefined, "follow");
     this.kept = scroller.scrollTop;
-    if (Math.abs(scroller.scrollTop - this.own) >= 1) this.own = null;
   }
 }

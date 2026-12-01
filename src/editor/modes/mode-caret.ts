@@ -45,10 +45,6 @@ export function captureEditorCaret(markdown: string): ModeSwitchCaret | null {
   return reporter?.(markdown) ?? null;
 }
 
-function zoomOf(el: Element): number {
-  return parseFloat(getComputedStyle(el).zoom) || 1;
-}
-
 /** The source editor's caret as a markdown offset. CodeMirror measures its
  *  own lines, so the mirror element a textarea needed is gone. */
 export function readSourceCaret(view: CmView): ModeSwitchCaret {
@@ -66,35 +62,31 @@ export function readSourceCaret(view: CmView): ModeSwitchCaret {
   return { offset, viewportY };
 }
 
+/** CodeMirror's own scroll to `pos`, `y` px below the pane's top: resolved
+ *  in its measure, with its heights, not ours (the class is the view's, so
+ *  this module doesn't load CodeMirror). */
+function scrollSourceTo(view: CmView, pos: number, y: number) {
+  const { scrollIntoView } = view.constructor as typeof CmView;
+  view.dispatch({ effects: scrollIntoView(pos, { y: "start", yMargin: y }) });
+}
+
 /** Places the source caret at a markdown offset and scrolls it to where the
- *  WYSIWYG caret was. `coordsAtPos` is in screen px, scrollTop in zoomed
- *  content px, hence the divide. */
+ *  WYSIWYG caret was. */
 export function applySourceCaret(view: CmView, caret: ModeSwitchCaret): void {
   const offset = Math.max(0, Math.min(caret.offset, view.state.doc.length));
   view.dispatch({ selection: { anchor: offset } });
   view.focus();
-  const scroller = view.scrollDOM;
-  const box = scroller.getBoundingClientRect();
-  const target = caret.viewportY ?? box.height / 3;
-  const zoom = zoomOf(scroller) || 1;
-  try {
-    const coords = view.coordsAtPos(offset);
-    if (coords) scroller.scrollTop += (coords.top - box.top - target) / zoom;
-  } catch {
-    // No layout yet: the caret is set; scrolling is best effort.
-  }
+  // Only a caret CodeMirror has drawn (near what shows): one far off stays
+  // where the view put its scroll back.
+  if (!view.coordsAtPos(offset)) return;
+  const height = view.scrollDOM.clientHeight;
+  scrollSourceTo(view, offset, caret.viewportY ?? height / 3);
 }
 
 /** Typewriter mode: the caret's line in the middle of the source pane. */
 export function centerSourceCaret(view: CmView): void {
-  const scroller = view.scrollDOM;
-  const box = scroller.getBoundingClientRect();
-  const zoom = zoomOf(scroller) || 1;
-  try {
-    const coords = view.coordsAtPos(view.state.selection.main.head);
-    if (coords)
-      scroller.scrollTop += (coords.top - box.top - box.height / 2) / zoom;
-  } catch {
-    // No layout yet.
-  }
+  const { scrollIntoView } = view.constructor as typeof CmView;
+  view.dispatch({
+    effects: scrollIntoView(view.state.selection.main.head, { y: "center" }),
+  });
 }

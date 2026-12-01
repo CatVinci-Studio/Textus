@@ -13,7 +13,6 @@ import { stateWithLiveSelection } from "../live-selection";
 import { isImeKeyEvent } from "../keys/ime";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import {
-  GITHUB_ALERTS,
   calloutHeading,
   readCalloutLine,
   type AlertType,
@@ -273,9 +272,10 @@ function alertReveal(
       });
       return decorations;
     },
+    // The labels are the interface's language's.
+    settings: ["language"],
     // A fold flipped draws everything again: rare, and a click.
-    config: () =>
-      GITHUB_ALERTS.map(labelOf).join("\n") + "|" + toggled().join(","),
+    config: () => toggled().join(","),
   };
 }
 

@@ -3,6 +3,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import { revealPosition } from "../reveal-position";
 import { takeKeys } from "../take-keys";
+import { ownerOf } from "../../engine/scroll/scroll-owner";
 import { markCaretPlaced } from "../caret-placed";
 import { headingIndex, headingSlug } from "./link-target";
 import { shownText } from "./link-source";
@@ -129,11 +130,13 @@ export function referencePos(doc: ProseNode, anchor: string): number | null {
  *  scrolls an editor to its caret as it takes the focus, so the glide that
  *  follows began from there - a leap past the heading, then back. */
 function caretInPlace(view: EditorView, select: () => void): void {
-  const scroller = view.dom.closest<HTMLElement>(".editor-scroll");
-  const top = scroller?.scrollTop ?? 0;
-  select();
-  takeKeys(view);
-  if (scroller && scroller.scrollTop !== top) scroller.scrollTop = top;
+  const focus = () => {
+    select();
+    takeKeys(view);
+  };
+  const owner = ownerOf(view.dom);
+  if (owner) owner.guard(focus);
+  else focus();
 }
 
 /** Scrolls to the document's `index`-th top-level heading, as the outline

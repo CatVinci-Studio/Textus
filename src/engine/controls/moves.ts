@@ -7,6 +7,7 @@ import {
   type EasingToken,
 } from "../motion/motion";
 import { measure, play } from "../motion/flip";
+import { rectsPerCssPx } from "../zoom/zoomed-rects";
 
 /** The few moves everything in Textus is made of: enter, exit, and mark (tint
  *  what is about to change, then `land`). Only opacity and transform animate;
@@ -284,22 +285,17 @@ function ghostLayer(root: HTMLElement): HTMLElement | null {
   // own pixels, which a zoom of the text scales.
   const at = layer.getBoundingClientRect();
   const to = root.getBoundingClientRect();
-  const scale = zoomOf(root, to);
+  const scale = rectsPerCssPx(root);
   layer.style.left = `${(to.left - at.left) / scale}px`;
   layer.style.top = `${(to.top - at.top) / scale}px`;
   return layer;
-}
-
-/** How much larger on screen `root` is than in its own pixels. */
-function zoomOf(root: HTMLElement, box: DOMRect): number {
-  return root.offsetWidth ? box.width / root.offsetWidth : 1;
 }
 
 function ghostIn(el: HTMLElement, layer: HTMLElement, root: HTMLElement) {
   const ghost = el.cloneNode(true) as HTMLElement;
   const box = el.getBoundingClientRect();
   const to = root.getBoundingClientRect();
-  const scale = zoomOf(root, to);
+  const scale = rectsPerCssPx(root);
   Object.assign(ghost.style, {
     position: "absolute",
     left: `${(box.left - to.left) / scale}px`,

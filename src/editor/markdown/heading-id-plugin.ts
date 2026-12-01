@@ -7,11 +7,10 @@ import {
 import { createTimer, type MilkdownPlugin } from "@milkdown/kit/ctx";
 import { Fragment, type Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
-import { ReplaceStep, type StepMap } from "@milkdown/kit/prose/transform";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { shownText } from "./link-source";
-import { nodesBetween } from "../top-level-blocks";
+import { writesInto } from "../changed-ranges";
 import { headingSlug } from "./link-target";
 
 const isHeading = (node: ProseNode) => node.type.name === "heading";
@@ -21,93 +20,11 @@ const isHeading = (node: ProseNode) => node.type.name === "heading";
  *  page's `#anchor` lands. */
 const headingId = (node: ProseNode) => headingSlug(shownText(node));
 
-/** Whether a step's ranges reach a heading in the documents before and
- *  after it: each looked at from its first block. */
-function stepTouches(
-  map: StepMap,
-  before: ProseNode,
-  after: ProseNode,
-): boolean {
-  let found = false;
-  map.forEach((oldStart, oldEnd, newStart, newEnd) => {
-    if (found) return;
-    const look = (doc: ProseNode, from: number, to: number) =>
-      nodesBetween(doc, from, to, (node) => {
-        if (isHeading(node)) found = true;
-        return !found && !node.isTextblock;
-      });
-    look(before, oldStart, oldEnd);
-    if (!found) look(after, newStart, newEnd);
-  });
-  return found;
-}
-
-/** Each heading's [from, to], in document order. */
-function headingSpans(doc: ProseNode): [number, number][] {
-  const spans: [number, number][] = [];
-  doc.descendants((node, pos) => {
-    if (isHeading(node)) spans.push([pos, pos + node.nodeSize]);
-    return !node.isTextblock;
-  });
-  return spans;
-}
-
-/** Up to this many steps, each is looked at in its own documents; past it,
- *  finding each one's first block in each of them costs more. */
-const FEW_STEPS = 16;
-
-/** Whether `tr` wrote into a heading, or removed or added one. A plain
- *  replacement is checked against the headings' spans, kept in step,
- *  rather than walking each step's documents from the top: a Replace All
- *  of 35,000 matches spent over half a second on those walks, here and in
- *  the table of contents. */
+/** Whether `tr` wrote into a heading, or removed or added one: what it
+ *  wrote, worked out once per transaction (doc-index.ts), looked at in the
+ *  documents before and after it. */
 export function touchesHeading(tr: Transaction): boolean {
-  // A key or a paste: each step looked at where it wrote. Every heading's
-  // span walked the whole document (into tables and lists) on each
-  // keystroke, here and in the table of contents.
-  if (tr.steps.length <= FEW_STEPS)
-    return tr.steps.some((_step, i) =>
-      stepTouches(
-        tr.mapping.maps[i] as StepMap,
-        tr.docs[i],
-        tr.docs[i + 1] ?? tr.doc,
-      ),
-    );
-  let spans: [number, number][] | null = null;
-  for (let i = 0; i < tr.steps.length; i++) {
-    const step = tr.steps[i];
-    const map = tr.mapping.maps[i] as StepMap;
-    if (!(step instanceof ReplaceStep)) {
-      if (stepTouches(map, tr.docs[i], tr.docs[i + 1] ?? tr.doc)) return true;
-      spans = null;
-      continue;
-    }
-    spans ??= headingSpans(tr.docs[i]);
-    // As the walk finds them: a heading reaching into [from, to) before,
-    // or one the inserted slice holds after (any other heading the new
-    // range reaches reached the old one).
-    const { from, to, slice } = step;
-    let first = 0;
-    let last = spans.length;
-    while (first < last) {
-      const mid = (first + last) >> 1;
-      if (spans[mid][1] > from) last = mid;
-      else first = mid + 1;
-    }
-    if (first < spans.length && spans[first][0] < to) return true;
-    let holds = false;
-    slice.content.descendants((node) => {
-      if (isHeading(node)) holds = true;
-      return !holds && !node.isTextblock;
-    });
-    if (holds) return true;
-    const shift = slice.size - (to - from);
-    for (let k = first; k < spans.length; k++) {
-      spans[k][0] += shift;
-      spans[k][1] += shift;
-    }
-  }
-  return false;
+  return writesInto(tr, isHeading);
 }
 
 const key = new PluginKey<number>("heading-id");

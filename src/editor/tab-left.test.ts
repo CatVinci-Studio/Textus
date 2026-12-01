@@ -72,7 +72,7 @@ it("keeps the tabs unseen longest to their text and place past the window's budg
   // A machine short of memory: 16 MB for the window's kept tabs.
   setMemoryState({ totalMb: 16_384, pressure: 2 });
   const MB = 1024 * 1024;
-  leaveReading("a", { top: 10, width: 600, place: null });
+  leaveReading("a", { block: 3, into: 10 });
   leaveTab("a", leftWith("ha", 7 * MB));
   leaveTab("b", leftWith("hb", 7 * MB));
   expect(written).toEqual([]);
@@ -80,7 +80,7 @@ it("keeps the tabs unseen longest to their text and place past the window's budg
   // "a" let go: its history written, its place still kept.
   expect(written).toEqual(["ha"]);
   expect(leftAtAll("a", "/a.md", "subscript")).toBeNull();
-  expect(readingLeft("a")?.top).toBe(10);
+  expect(readingLeft("a")?.into).toBe(10);
   expect(leftAtAll("c", "/a.md", "subscript")).not.toBeNull();
   // Left again, "b" is the newest: "c" goes next.
   leaveTab("b", leftWith(null, 7 * MB));

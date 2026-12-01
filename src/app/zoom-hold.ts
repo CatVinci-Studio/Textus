@@ -1,13 +1,33 @@
 import type { EditorView } from "@codemirror/view";
 import {
-  blockAt,
-  holdBlock,
-  holdText,
-  textAt,
-} from "../engine/controls/scroll-hold";
+  blockAnchor,
+  firstBelow,
+  textAnchor,
+  type Anchor,
+} from "../engine/scroll/anchor";
 
-/// How a zoom step keeps the text under the pointer where it was, in a
-/// rendered pane and in a source one (useZoom.ts).
+/// What a zoom step holds still under the pointer: in a rendered pane the
+/// anchor its scroll owner holds through the zoom (engine/scroll), in a
+/// source one the line handed to CodeMirror (useZoom.ts).
+
+/** The anchor at viewport point (`x`, `line`) in a rendered pane's
+ *  `content`: the character there, else the block under the line keeping
+ *  its share of its height (more than all of it below the last block). */
+export function zoomAnchor(
+  scroller: HTMLElement,
+  content: Element,
+  x: number,
+  line: number,
+): Anchor | null {
+  const top = scroller.getBoundingClientRect().top;
+  const text = textAnchor(content, x, line, top);
+  if (text) return text;
+  const blocks = content.querySelector(".ProseMirror");
+  const children = blocks?.children;
+  if (!blocks || !children?.length) return null;
+  const at = Math.min(firstBelow(children, line), children.length - 1);
+  return blockAnchor(children[at]!, blocks, line, top);
+}
 
 /** A source pane's anchor while a zoom waits for CodeMirror's measure. */
 const heldSource = new WeakMap<
@@ -15,50 +35,12 @@ const heldSource = new WeakMap<
   { pos: number; into: number; line: number; zoom: number }
 >();
 
-/** Whether CodeMirror has measured since a zoom step, and so scrolled
- *  `source` to the line the step held. */
-export const sourceMeasured = (source: HTMLElement) => !heldSource.has(source);
-
-/// Keeps the line at viewport y `line` in place: the character at `x` on
-/// it (or `held`, read off a pinch's preview), else the block under it
-/// keeps its share of its height. Scaling the offset alone drifts as text
-/// rewraps.
-export function holdRendered(
-  scroller: HTMLElement,
-  content: Element,
-  x: number,
-  line: number,
-  prev: number,
-  next: number,
-  setZoomVar: () => void,
-  held = textAt(content, x, line),
-) {
-  if (held) {
-    holdText(scroller, held, setZoomVar);
-    return;
-  }
-  const blocks = content.querySelector(".ProseMirror");
-  const block = blocks && blockAt(blocks, line);
-  if (block) {
-    holdBlock(scroller, block, line, setZoomVar);
-    return;
-  }
-  // Below the last block: the column's padding is outside the zoomed node,
-  // so only the distance INTO the content scales.
-  const top = scroller.getBoundingClientRect().top;
-  const anchor = line - top;
-  const contentTop = () =>
-    content.getBoundingClientRect().top - top + scroller.scrollTop;
-  const before = contentTop();
-  const into = Math.max(0, scroller.scrollTop + anchor - before);
-  setZoomVar();
-  scroller.scrollTop = contentTop() + (into * next) / prev - anchor;
-}
-
 /// The same for the source editor's scroller, whose text grows by its font
-/// size (the pane isn't zoomed). CodeMirror keeps a line of its own still
-/// while heights change and only knows the new ones once it measures, so
-/// the line under the pointer is handed to it to put back.
+/// size (the pane isn't zoomed). CodeMirror keeps its own scroller and
+/// only knows its new heights once it measures, so the line under the
+/// pointer is handed to its own scrollIntoView, resolved in that measure.
+/// Steps that come before it has measured keep the first one's anchor:
+/// until then its heights are the old zoom's.
 export function holdSource(
   source: HTMLElement,
   cm: EditorView,
@@ -67,8 +49,6 @@ export function holdSource(
   next: number,
   setZoomVar: () => void,
 ) {
-  // Steps that come before CodeMirror has measured keep the first one's
-  // anchor: until then its heights are the old zoom's.
   let held = heldSource.get(source);
   if (!held) {
     const block = cm.lineBlockAtHeight(line - cm.documentTop);

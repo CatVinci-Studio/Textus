@@ -82,6 +82,7 @@ import { createCodeLineNumbersPlugin } from "./code/code-line-numbers-plugin";
 import { tableCaretPlugin } from "./tables/table-caret";
 import { tableGrowth } from "./tables/table-growth";
 import { keyboardCaretPlugin } from "./keyboard-caret-plugin";
+import { anchorAfterEdits } from "./editor-scroll";
 import { tableKeys, tableRowPaste } from "./tables/table-keys";
 import { clickBelowEnd } from "./click-below-end";
 import {
@@ -292,6 +293,7 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
       .use(tableCaretPlugin)
       .use(editing(tableGrowth))
       .use(keyboardCaretPlugin)
+      .use(anchorAfterEdits)
       // Before the resize plugin: its press holds every column first.
       .use(editing(tableColumnFreeze))
       .use(editing(tableColumnResizing))

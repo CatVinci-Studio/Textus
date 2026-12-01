@@ -49,8 +49,11 @@ function exist(docPath: string, notes: string[]): Promise<boolean[]> {
   if (ask.length) {
     const answers = fs
       .resolveNoteLinks(docPath, ask, windowFolder(), true)
+      // One answer per name asked, in order; a name with none (or no
+      // answer at all: no folder to look in) counts as there - never
+      // dimmed for not knowing.
       .then(
-        (targets) => targets.map((t) => t?.exists ?? true),
+        (targets) => ask.map((_, i) => targets?.[i]?.exists ?? true),
         () => ask.map(() => true),
       );
     ask.forEach((note, i) =>
