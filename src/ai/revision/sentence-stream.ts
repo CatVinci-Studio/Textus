@@ -1,3 +1,5 @@
+import { composeSentences, type SentenceHunk } from "./sentence-diff";
+
 /** A rewrite by sentences laid out as it streams. The backend names each
  *  changed sentence before its text (agent/drafts.rs): an op replaces the
  *  original units [from, to) - an insertion where they are equal - so every
@@ -45,6 +47,19 @@ export function opsText(ops: readonly StreamOp[]): string {
   return ops.map((op) => op.text).join("");
 }
 
+/** A rewrite by sentences as it streams: its changes so far, and the run
+ *  with the completed ones made, as the backend composes them
+ *  (StreamEvent::EditHunks) - what a stop keeps. */
+export interface SentenceFeed {
+  ops: StreamOp[];
+  hunks?: SentenceHunk[];
+}
+
+/** The run as `hunks` have it, all their changes made. */
+export function hunksText(hunks: readonly SentenceHunk[]): string {
+  return composeSentences([...hunks], []).trimEnd();
+}
+
 /** The layout once `shown` characters of `opsText(ops)` are on screen.
  *  `finished`: the call is whole and shown whole, so every original has
  *  been passed. */
@@ -85,31 +100,4 @@ export function layoutOps(
     reached: finished ? units.length : reached,
     partial: null,
   };
-}
-
-/** The originals with `ops` made, as the backend composes them. */
-export function composeOps(
-  units: readonly string[],
-  ops: readonly StreamOp[],
-): string {
-  let out = "";
-  let at = 0;
-  for (const op of ops) {
-    out += units.slice(at, op.from).join("");
-    // The space or break the original had after it.
-    const gap = units[op.to - 1]?.match(/\s*$/)?.[0] ?? "";
-    out += op.text.trim() ? op.text.trim() + gap : "";
-    at = op.to;
-  }
-  return out + units.slice(at).join("");
-}
-
-/** What a stopped rewrite keeps: the originals with its completed changes
- *  made; a change cut off leaves its original. Null when none completed. */
-export function keptOps(
-  units: readonly string[],
-  ops: readonly StreamOp[],
-): string | null {
-  const done = ops.filter((op) => op.done);
-  return done.length > 0 ? composeOps(units, done) : null;
 }

@@ -11,6 +11,7 @@
 //! the fallback for a translation, a restructure, or a model that doesn't
 //! send sentences) is compared once, when finished, by the frontend.
 
+use super::compose::{compose, has_marker, hunks_text, named_op, Op, MARKER_IN_TEXT};
 use super::sentences::{parse_unit_id, unit_spans};
 use super::{is_picture, keep_pictures, Document, PICTURES_IN_RUN_KEY, PICTURES_KEPT_KEY};
 use serde::Serialize;
@@ -28,10 +29,21 @@ pub const UNITS_KEY: &str = "units";
 /// `SentenceHunk` (src/ai/revision/sentence-diff.ts). Joined, the `same`
 /// and `before` texts are the run; the `same` and `after` texts its new text.
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(test, derive(specta::Type))]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Hunk {
-    Same { text: String },
-    Change { before: String, after: String },
+    Same {
+        text: String,
+    },
+    Change {
+        before: String,
+        after: String,
+        /// A change of more than one unit: those units, as they make up
+        /// `before`, for the frontend to find each where it stands. The
+        /// sentences are this backend's (sentences.rs), never cut again.
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        parts: Vec<String>,
+    },
 }
 
 /// One unit of a run: its block (index in the document), its ordinal in
@@ -84,9 +96,6 @@ pub fn unit_texts(document: &Document, units: &[Unit]) -> Vec<String> {
 /// Told when a model quotes words inside a block instead of naming them.
 pub const QUOTE_IN_BLOCK: &str = "Not proposed: name what changes by its id, not by quoting it - a sentence by the id shown before it (`k3f9.2`; a block's first sentence is the block's own id), a block by its id. To change words inside a sentence, send that sentence's id with the whole sentence as it should read.";
 
-/// Told when the model wrote an id into the text.
-const MARKER_IN_TEXT: &str = "Not proposed: `text` has an id in it (`[#…]`). Ids only name places; write the text without them.";
-
 /// An id to an index into `units`: the block's first unit for a block id
 /// (`whole`: its whole span instead), or the unit it names.
 pub(crate) fn locate(
@@ -127,91 +136,15 @@ pub(crate) enum Bare {
     FirstUnit,
 }
 
-/// What joins two sentences of a text: nothing in CJK text, else a space.
-fn joiner(text: &str) -> &'static str {
-    if text.chars().any(crate::ai::rules::text::is_cjk) {
-        ""
-    } else {
-        " "
-    }
-}
-
-/// The whitespace a text ends with.
-fn trailing_ws(text: &str) -> &str {
-    &text[text.trim_end().len()..]
-}
-
-/// One edit by units: `units[range]` become `text` ("" takes them out).
-struct Op {
-    range: std::ops::Range<usize>,
-    text: String,
-}
-
-/// The hunks of `before` (whole units) becoming `text`. New text that is
-/// the one original sentence with more before or after it is that sentence
-/// kept and the rest added - exactly, by equal text.
-fn op_hunks(before: &str, whole_blocks: bool, text: &str) -> Vec<Hunk> {
-    let ws = trailing_ws(before);
-    let new = text.trim();
-    if new.is_empty() {
-        // Taking out a sentence keeps the block break after it, unless its
-        // whole block goes.
-        let after = if !whole_blocks && ws.contains('\n') {
-            ws
-        } else {
-            ""
-        };
-        return vec![Hunk::Change {
-            before: before.into(),
-            after: after.into(),
-        }];
-    }
-    let core = before.trim_end();
-    if new == core {
-        return vec![Hunk::Same {
-            text: before.into(),
-        }];
-    }
-    let spans = unit_spans(new, "paragraph");
-    if spans.len() > 1 && !core.is_empty() {
-        let (s0, e0) = spans[0];
-        let (sl, el) = spans[spans.len() - 1];
-        if new[s0..e0].trim_end() == core && !ws.contains('\n') {
-            return vec![
-                Hunk::Same {
-                    text: before.into(),
-                },
-                Hunk::Change {
-                    before: String::new(),
-                    after: format!("{}{ws}", new[e0..].trim_start()),
-                },
-            ];
-        }
-        if new[sl..el].trim_end() == core {
-            return vec![
-                Hunk::Change {
-                    before: String::new(),
-                    after: new[..sl].to_string(),
-                },
-                Hunk::Same {
-                    text: before.into(),
-                },
-            ];
-        }
-    }
-    vec![Hunk::Change {
-        before: before.into(),
-        after: format!("{new}{ws}"),
-    }]
-}
-
 /// The ops an item names: its `sentences`, or its own text at a sentence id.
+/// `fix` goes over the model's new text only, never over what stays.
 fn ops_of(
     document: &Document,
     units: &[Unit],
     action: &str,
     args: &Map<String, Value>,
     named: std::ops::Range<usize>,
+    fix: Fix<'_>,
 ) -> Result<Vec<Op>, String> {
     let text = args.get("text").and_then(Value::as_str).unwrap_or("");
     if let Some(list) = args.get("sentences") {
@@ -229,48 +162,17 @@ fn ops_of(
             };
             ops.push(Op {
                 range: locate(document, units, id, Bare::FirstUnit)?,
-                text: text.to_string(),
+                text: fix(text),
             });
         }
         return Ok(ops);
     }
-    let core = |r: &std::ops::Range<usize>| {
-        document.text[units[r.start].start..units[r.end - 1].end].to_string()
-    };
-    Ok(vec![match action {
-        "replace" => Op {
-            range: named,
-            text: text.into(),
-        },
-        "delete" => Op {
-            range: named,
-            text: String::new(),
-        },
-        // Next to a sentence, inside its paragraph: that sentence with the
-        // new one before or after it.
-        "insert_after" => {
-            let at = named.end - 1..named.end;
-            let kept = core(&at);
-            Op {
-                text: format!("{}{}{}", kept.trim_end(), joiner(&kept), text.trim()),
-                range: at,
-            }
-        }
-        "insert_before" => {
-            let at = named.start..named.start + 1;
-            let kept = core(&at);
-            Op {
-                text: format!("{}{}{}", text.trim(), joiner(&kept), kept.trim_end()),
-                range: at,
-            }
-        }
-        other => {
-            return Err(format!(
-                "Not proposed: `{other}` doesn't take a sentence id."
-            ))
-        }
-    }])
+    Ok(vec![named_op(document, units, action, named, &fix(text))?])
 }
+
+/// What the model's new text goes through before it is composed into the
+/// run (the document's conventions, agent::settle); identity elsewhere.
+pub type Fix<'a> = &'a mut dyn FnMut(&str) -> String;
 
 /// A propose_edit item with what its ids name filled in: `anchor` the run's
 /// text, `text` the run as it would read, and for an edit by sentences its
@@ -278,7 +180,16 @@ fn ops_of(
 /// Already resolved arguments resolve to themselves.
 pub fn resolve_edit(
     document: &Document,
+    args: Map<String, Value>,
+) -> Result<Map<String, Value>, String> {
+    resolve_edit_with(document, args, &mut str::to_string)
+}
+
+/// [`resolve_edit`] with the model's new text put through `fix` first.
+pub fn resolve_edit_with(
+    document: &Document,
     mut args: Map<String, Value>,
+    fix: Fix<'_>,
 ) -> Result<Map<String, Value>, String> {
     for key in ["anchor", "block", "last_block"] {
         if args.get(key).and_then(Value::as_str) == Some("") {
@@ -296,6 +207,11 @@ pub fn resolve_edit(
         .and_then(Value::as_str)
         .map(str::to_string)
     else {
+        // Undecided text, the end, the cursor: the text is all new.
+        if let Some(Value::String(text)) = args.get("text") {
+            let fixed = fix(text);
+            args.insert("text".into(), Value::String(fixed));
+        }
         return Ok(args);
     };
     let last = args
@@ -349,6 +265,10 @@ pub fn resolve_edit(
         || first_n.is_some()
         || last_n.is_some();
     if !by_units {
+        if let Some(Value::String(text)) = args.get("text") {
+            let fixed = fix(text);
+            args.insert("text".into(), Value::String(fixed));
+        }
         return Ok(whole_text(document, run, &action, args));
     }
     let units = run_units(document, run);
@@ -360,55 +280,10 @@ pub fn resolve_edit(
         };
         a.start..b.end
     };
-    let mut ops = ops_of(document, &units, &action, &args, named)?;
-    ops.sort_by_key(|op| op.range.start);
-    for pair in ops.windows(2) {
-        if pair[1].range.start < pair[0].range.end {
-            return Err("Not proposed: two items of `sentences` name the same sentence. Give each sentence once, its new text whole.".into());
-        }
-    }
-    for op in &ops {
-        if has_marker(&op.text) {
-            return Err(MARKER_IN_TEXT.into());
-        }
-        let picture = units[op.range.clone()]
-            .iter()
-            .any(|u| is_picture(&document.text[u.start..u.end]));
-        if picture {
-            return Err("Not proposed: a text edit never changes a picture. To change one, call generate_image with its block.".into());
-        }
-    }
-    let mut hunks = Vec::new();
-    let mut at = 0;
-    for op in &ops {
-        for u in &units[at..op.range.start] {
-            hunks.push(Hunk::Same {
-                text: document.text[u.start..u.end].into(),
-            });
-        }
-        let (a, b) = (&units[op.range.start], &units[op.range.end - 1]);
-        let whole_blocks = a.n == 1 && b.last_in_block;
-        hunks.extend(op_hunks(
-            &document.text[a.start..b.end],
-            whole_blocks,
-            &op.text,
-        ));
-        at = op.range.end;
-    }
-    for u in &units[at..] {
-        hunks.push(Hunk::Same {
-            text: document.text[u.start..u.end].into(),
-        });
-    }
-    let text: String = hunks
-        .iter()
-        .map(|h| match h {
-            Hunk::Same { text } => text.as_str(),
-            Hunk::Change { after, .. } => after.as_str(),
-        })
-        .collect();
+    let ops = ops_of(document, &units, &action, &args, named, fix)?;
+    let hunks = compose(document, &units, ops)?;
+    args.insert("text".into(), json!(hunks_text(&hunks)));
     args.insert("action".into(), json!("replace"));
-    args.insert("text".into(), json!(text.trim_end()));
     args.insert(HUNKS_KEY.into(), json!(hunks));
     args.insert(UNITS_KEY.into(), json!(unit_texts(document, &units)));
     Ok(args)
@@ -423,19 +298,6 @@ fn hunks_of(args: &Map<String, Value>) -> Option<String> {
         run.push_str(h.get("text").or_else(|| h.get("before"))?.as_str()?);
     }
     Some(run)
-}
-
-/// Whether text carries an id marker the model copied from the document.
-fn has_marker(text: &str) -> bool {
-    text.match_indices("[#").any(|(i, _)| {
-        let after = &text[i + 2..];
-        after.find(']').is_some_and(|n| {
-            (4..=12).contains(&n)
-                && after[..n]
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
-        })
-    })
 }
 
 /// An item whose `text` is the run's whole new text: a rewrite of a run

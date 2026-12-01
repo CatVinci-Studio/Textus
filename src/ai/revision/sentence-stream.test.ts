@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  composeOps,
-  keptOps,
   layoutOps,
   opsText,
   type StreamLayout,
@@ -86,7 +84,7 @@ describe("layoutOps", () => {
     expect(l.partial?.text).toBe("He climbed");
   });
 
-  it("ends as the backend composes the edit", () => {
+  it("ends with every original passed", () => {
     const end = layoutOps(UNITS, OPS, opsText(OPS).length, true);
     expect(end.reached).toBe(UNITS.length);
     expect(end.pieces.map((p) => p.before)).toEqual([
@@ -94,9 +92,6 @@ describe("layoutOps", () => {
       "",
       "The sea was calm.",
     ]);
-    expect(composeOps(UNITS, OPS)).toBe(
-      "The keeper woke before dawn. He climbed the stairs with care. The lamp was still warm. Gulls slept on the rail. The sea lay calm.",
-    );
   });
 
   it("takes a sentence out at once: its op has no text to wait for", () => {
@@ -120,18 +115,5 @@ describe("layoutOps", () => {
     const ops = [{ from: 1, to: 2, text: "他缓缓登梯。", done: true }];
     for (const l of layouts(units, ops))
       if (l.partial) expect(l.partial.rewrites).toBe(1);
-    expect(composeOps(units, ops)).toBe(
-      "灯塔看守人天亮前醒来。他缓缓登梯。灯还是温的。",
-    );
-  });
-});
-
-describe("keptOps", () => {
-  it("keeps the completed changes and the originals of the rest", () => {
-    const cut = [OPS[0], { ...OPS[1], text: "Gulls sl", done: false }];
-    expect(keptOps(UNITS, cut)).toBe(
-      "The keeper woke before dawn. He climbed the stairs with care. The lamp was still warm. The sea was calm.",
-    );
-    expect(keptOps(UNITS, [{ ...OPS[0], done: false }])).toBeNull();
   });
 });

@@ -11,9 +11,8 @@ import type { ToolCallFields } from "./acp-client";
  * methods): open documents as their editors have them, inside its folder.
  */
 
-/** What an agent reads or writes through Textus stays in its session's
- *  folder and out of hidden folders, as Textus AI's own tools do. */
-/** Whether `path` is in `folder` and out of its hidden folders. */
+/** Whether `path` is in `folder` and out of its hidden folders: what an
+ *  agent reads or writes through Textus stays there. */
 function insideFolder(folder: string, path: string): boolean {
   const rest = isInside(path, folder) ? path.slice(folder.length) : null;
   const parts = rest?.split(/[\\/]/).filter(Boolean) ?? [];

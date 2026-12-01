@@ -1,6 +1,9 @@
 //! What a server turned down, learned by trying: a request refused as made
 //! is sent once more without one feature, and when that one goes through,
-//! the feature is what the server refused - remembered for the session.
+//! the feature is what the server refused - remembered for the session, by
+//! the server (`AgentProvider::server`), never by the capability row it is
+//! read by: a custom endpoint that behaves like a catalog provider is
+//! still another server.
 //! Decided by the outcome of the second request, never by reading the
 //! error's words.
 
@@ -24,17 +27,17 @@ fn learned() -> &'static Mutex<Learned> {
     LEARNED.get_or_init(Default::default)
 }
 
-/// Whether `provider_id`'s `model` refused `feature` earlier this session.
-pub fn refused(provider_id: &str, model: &str, feature: Feature) -> bool {
+/// Whether `model` on `server` refused `feature` earlier this session.
+pub fn refused(server: &str, model: &str, feature: Feature) -> bool {
     learned()
         .lock()
-        .map(|set| set.contains(&(provider_id.to_string(), model.to_string(), feature)))
+        .map(|set| set.contains(&(server.to_string(), model.to_string(), feature)))
         .unwrap_or(false)
 }
 
-pub fn remember_refusal(provider_id: &str, model: &str, feature: Feature) {
+pub fn remember_refusal(server: &str, model: &str, feature: Feature) {
     if let Ok(mut set) = learned().lock() {
-        set.insert((provider_id.to_string(), model.to_string(), feature));
+        set.insert((server.to_string(), model.to_string(), feature));
     }
 }
 
@@ -53,7 +56,7 @@ pub fn refused_as_made(error: &str) -> bool {
 /// last is the one the server refused, and is remembered. `attempt` is told
 /// what is dropped so far.
 pub async fn with_fallback<T, F, Fut>(
-    provider_id: &str,
+    server: &str,
     model: &str,
     droppable: &[Feature],
     mut attempt: F,
@@ -67,7 +70,7 @@ where
         match attempt(dropped.clone()).await {
             Ok(result) => {
                 if let Some(&feature) = dropped.last() {
-                    remember_refusal(provider_id, model, feature);
+                    remember_refusal(server, model, feature);
                 }
                 return Ok(result);
             }

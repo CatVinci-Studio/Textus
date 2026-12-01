@@ -321,6 +321,16 @@ pub(super) async fn ai_agent_message_inner(
             };
             // `history` is cloned so the plain-chat fallback below still has
             // it; the loop would otherwise have consumed it.
+            // Whether a tool call ran: after one, the exchange has proposals
+            // the user sees, and a request without tools is no retry of it.
+            let tools_ran = std::sync::atomic::AtomicBool::new(false);
+            let mut told = report(on_event);
+            let on_loop = |event: LoopEvent<'_>| {
+                if matches!(event, LoopEvent::Turn(AgentTurn::ToolCall { .. })) {
+                    tools_ran.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+                told(event)
+            };
             match run_agent_loop_steered(
                 history.clone(),
                 user_turn,
@@ -328,23 +338,27 @@ pub(super) async fn ai_agent_message_inner(
                 step,
                 |call| tools.execute(&tool_ctx, call),
                 |name| tools.how_to_run(name),
-                report(on_event),
+                on_loop,
                 steered,
             )
             .await
             {
-                // A model whose tool support isn't known, refused as asked:
-                // answered once without tools. What it refused is learned
-                // when that goes through, so later requests skip the tools.
-                // Anything else - a key, a rate, a timeout - is said as it is.
+                // A model whose tool support isn't known, refused as asked
+                // before any tool ran: answered once without tools. Learned
+                // as refusing tools only when that request differs from the
+                // refused one in its tools alone. Anything else - a key, a
+                // rate, a timeout, a failure after tools ran - is said as it is.
                 Err(e)
-                    if agent.takes_tools().is_none()
-                        && aicompat::capabilities::refused_as_made(&e) =>
+                    if retried_without_tools(
+                        agent.takes_tools(),
+                        tools_ran.load(std::sync::atomic::Ordering::Relaxed),
+                        &e,
+                    ) =>
                 {
                     let turns = plain_chat(Some(&agent.model)).await;
-                    if turns.is_ok() {
+                    if turns.is_ok() && !has_tool_turns(&history) {
                         aicompat::capabilities::remember_refusal(
-                            &agent.id,
+                            agent.server(),
                             &agent.model,
                             aicompat::capabilities::Feature::Tools,
                         );
@@ -369,4 +383,21 @@ pub(super) async fn ai_agent_message_inner(
 }
 
 #[cfg(test)]
+mod e2e_fixtures;
+#[cfg(test)]
 mod tests;
+
+/// Whether a request with tools that failed with `error` is answered once
+/// without them: only a model whose tool support isn't known, refused as
+/// made before any tool ran.
+fn retried_without_tools(takes_tools: Option<bool>, tools_ran: bool, error: &str) -> bool {
+    takes_tools.is_none() && !tools_ran && aicompat::capabilities::refused_as_made(error)
+}
+
+/// Whether a history has tool turns: sent without tools, it is flattened,
+/// so a plain request then differs from one with tools in more than them.
+fn has_tool_turns(history: &[AgentTurn]) -> bool {
+    history
+        .iter()
+        .any(|t| matches!(t, AgentTurn::ToolCall { .. } | AgentTurn::ToolResult { .. }))
+}

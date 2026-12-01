@@ -50,6 +50,15 @@ pub struct AgentProvider {
 }
 
 impl AgentProvider {
+    /// The server requests go to, which is what learns refusals: a
+    /// compatible server by its address, a first-party API by its id.
+    pub fn server(&self) -> &str {
+        match &self.endpoint {
+            Endpoint::ChatCompletions { base_url, .. } => base_url,
+            _ => &self.id,
+        }
+    }
+
     /// Whether the model takes tools: the first-party APIs always do; a
     /// Chat Completions model as the table says, unless it refused them
     /// earlier this session. None: not known, so a request refused as made
@@ -58,7 +67,7 @@ impl AgentProvider {
         if !matches!(self.endpoint, Endpoint::ChatCompletions { .. }) {
             return Some(true);
         }
-        if capabilities::refused(&self.id, &self.model, Feature::Tools) {
+        if capabilities::refused(self.server(), &self.model, Feature::Tools) {
             return Some(false);
         }
         capabilities::model_tools(&self.id, &self.model)
@@ -76,9 +85,13 @@ impl AgentProvider {
         tools: &[ToolSpec],
         on_event: EventSink<'_>,
     ) -> Result<(StepResult, Option<StepUsage>), String> {
+        let table = capabilities::plan(&self.id, &self.model, self.thinking);
         let plan = Thinking {
             enforce_binding: self.enforce_binding,
-            ..capabilities::plan(&self.id, &self.model, self.thinking)
+            ..match capabilities::refused(self.server(), &self.model, Feature::Thinking) {
+                true => table.without_parameters(),
+                false => table,
+            }
         };
         let streams = self.streams();
         let mut droppable = Vec::new();
@@ -88,7 +101,7 @@ impl AgentProvider {
         if streams {
             droppable.push(Feature::Streaming);
         }
-        capabilities::with_fallback(&self.id, &self.model, &droppable, |dropped| {
+        capabilities::with_fallback(self.server(), &self.model, &droppable, |dropped| {
             let plan = if dropped.contains(&Feature::Thinking) {
                 plan.without_parameters()
             } else {
@@ -109,7 +122,7 @@ impl AgentProvider {
     fn streams(&self) -> bool {
         matches!(self.endpoint, Endpoint::ChatCompletions { .. })
             && self.native_search != Some(NativeSearch::CompatibleResponses)
-            && !capabilities::refused(&self.id, &self.model, Feature::Streaming)
+            && !capabilities::refused(self.server(), &self.model, Feature::Streaming)
     }
 
     async fn step_once(
@@ -272,7 +285,25 @@ mod tests {
             Some(true)
         );
         assert_eq!(compatible("custom", "llama-9").takes_tools(), None);
-        capabilities::remember_refusal("custom", "llama-9", Feature::Tools);
+        let local = compatible("custom", "llama-9");
+        capabilities::remember_refusal(local.server(), "llama-9", Feature::Tools);
         assert_eq!(compatible("custom", "llama-9").takes_tools(), Some(false));
+        // Learned of one server, not of every server read by its row: a
+        // custom endpoint behaving like DeepSeek is not DeepSeek.
+        let proxy = AgentProvider {
+            endpoint: Endpoint::ChatCompletions {
+                base_url: "http://localhost:8080/v1".into(),
+                api_key: None,
+                fields: capabilities::ChatFields::NONE,
+                stream_usage: false,
+            },
+            ..compatible("deepseek", "deepseek-v4-pro")
+        };
+        capabilities::remember_refusal(proxy.server(), "deepseek-v4-pro", Feature::Tools);
+        assert_eq!(proxy.takes_tools(), Some(false));
+        assert_eq!(
+            compatible("deepseek", "deepseek-v4-pro").takes_tools(),
+            Some(true)
+        );
     }
 }

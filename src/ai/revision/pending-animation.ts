@@ -6,11 +6,13 @@ import { UnitReveal } from "./unit-reveal";
 import { revealFrames } from "../../engine/motion/reveal";
 import { inlineSentence } from "./sentence-diff";
 import {
-  keptOps,
+  hunksText,
   layoutOps,
+  type SentenceFeed,
   type StreamLayout,
   type StreamOp,
 } from "./sentence-stream";
+import type { SentenceHunk } from "./sentence-diff";
 import { pendingEditKey, type PendingSentence } from "./pending-types";
 import { windowTabs } from "../../engine/layout/store";
 import { keepReveals } from "./kept-reveals";
@@ -52,6 +54,8 @@ interface InsertAnimation {
   /** A rewrite by sentences: its changes as they stream, `target` being
    *  their texts one after another. */
   ops: StreamOp[] | null;
+  /** ...and the run with the completed ones made (the backend's). */
+  hunks: SentenceHunk[] | null;
 }
 
 /** A rewrite being laid out sentence by sentence while it streams. */
@@ -106,6 +110,7 @@ export function newAnimation(
     stream: null,
     words: null,
     ops: null,
+    hunks: null,
   };
 }
 
@@ -340,18 +345,22 @@ export function streamPendingInsertText(
   done: boolean,
   final = done,
   /** A rewrite by sentences: its changes so far, `text` their texts. */
-  ops?: StreamOp[],
+  sentences?: SentenceFeed,
 ) {
   const existing = animations.get(callId);
   if (!existing) {
     const anim = newAnimation(callId, text, done);
     anim.awaitingFinal = done && !final;
-    anim.ops = ops ?? null;
+    anim.ops = sentences?.ops ?? null;
+    anim.hunks = sentences?.hunks ?? null;
     animations.set(callId, anim);
     return;
   }
   existing.awaitingFinal = done && !final;
-  if (ops) existing.ops = ops;
+  if (sentences) {
+    existing.ops = sentences.ops;
+    existing.hunks = sentences.hunks ?? existing.hunks;
+  }
   // `done` can reopen: a widget drawn early creates the entry with
   // done=true, or the reveal would settle mid-stream.
   updateAnimation(existing, text, done);
@@ -367,7 +376,7 @@ export function stopRewrite(callId: string): string | null | undefined {
   const anim = animations.get(callId);
   const s = anim?.stream;
   if (!s) return undefined;
-  s.stopped ??= keptOps(s.sentences, anim.ops ?? []);
+  s.stopped ??= anim.hunks ? hunksText(anim.hunks) : null;
   return s.stopped;
 }
 

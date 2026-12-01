@@ -62,6 +62,13 @@ pub enum StreamEvent {
         delta: String,
         done: bool,
     },
+    /// An edit by sentences with each op whose text is all in made, as the
+    /// finished call composes it: the run's units, same or changed. Sent
+    /// after the op that completes; what a stop keeps.
+    EditHunks {
+        call_id: String,
+        hunks: Vec<crate::ai::doc_blocks::edit::Hunk>,
+    },
     /// The edit's arguments are all in: it may land before the step ends.
     EditDone { call_id: String },
     /// A picture written into a propose_edit's text (images::inline) is

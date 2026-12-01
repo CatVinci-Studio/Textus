@@ -5,6 +5,7 @@ import { evaluateWhen } from "../contributions/when";
 import type { PluginScope } from "./broker-scope";
 import { lateContextItems } from "../../registry/context-menu-items";
 import { standIn } from "../../utils/stand-in";
+import type { CallOptions } from "./rpc";
 
 function scopeOf(id: string, granted: string[]) {
   const runCommand = vi.fn(() => Promise.resolve(null));
@@ -116,10 +117,14 @@ describe("ui.registerContextMenu", () => {
       ],
     });
     uiHandlers(scope)["ui.registerContextMenu"]({ where: "editor" });
+    let slowSignal: AbortSignal | undefined;
     const slow = standIn<PluginScope>({
       ...scope,
       id: "a.slow",
-      request: () => new Promise(() => {}),
+      request: (_method: string, _params: unknown, options?: CallOptions) => {
+        slowSignal = options?.signal;
+        return new Promise(() => {});
+      },
     });
     uiHandlers(slow)["ui.registerContextMenu"]({ where: "editor" });
     const found = lateContextItems("editor/context", {
@@ -129,6 +134,8 @@ describe("ui.registerContextMenu", () => {
     await vi.advanceTimersByTimeAsync(600);
     const items = (await found) ?? [];
     expect(items.map((i) => i.label)).toEqual(["Cite @smith2020"]);
+    // The late one is called off in its plugin, not left working.
+    expect(slowSignal?.aborted).toBe(true);
     items[0].onSelect();
     expect(runCommand).toHaveBeenCalledWith(
       "a.cite.open",

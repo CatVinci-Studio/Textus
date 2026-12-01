@@ -208,6 +208,39 @@ export type GeneratedImageData = {
 	height: number,
 };
 
+/**
+ *  One stretch of a run as an edit by sentences leaves it: the frontend's
+ *  `SentenceHunk` (src/ai/revision/sentence-diff.ts). Joined, the `same`
+ *  and `before` texts are the run; the `same` and `after` texts its new text.
+ */
+export type Hunk = Hunk_Serialize | Hunk_Deserialize;
+
+/**
+ *  One stretch of a run as an edit by sentences leaves it: the frontend's
+ *  `SentenceHunk` (src/ai/revision/sentence-diff.ts). Joined, the `same`
+ *  and `before` texts are the run; the `same` and `after` texts its new text.
+ */
+export type Hunk_Deserialize = { kind: "same"; text: string } | { kind: "change"; before: string; after: string; 
+/**
+ *  A change of more than one unit: those units, as they make up
+ *  `before`, for the frontend to find each where it stands. The
+ *  sentences are this backend's (sentences.rs), never cut again.
+ */
+parts: string[] };
+
+/**
+ *  One stretch of a run as an edit by sentences leaves it: the frontend's
+ *  `SentenceHunk` (src/ai/revision/sentence-diff.ts). Joined, the `same`
+ *  and `before` texts are the run; the `same` and `after` texts its new text.
+ */
+export type Hunk_Serialize = { kind: "same"; text: string } | { kind: "change"; before: string; after: string; 
+/**
+ *  A change of more than one unit: those units, as they make up
+ *  `before`, for the frontend to find each where it stands. The
+ *  sentences are this backend's (sentences.rs), never cut again.
+ */
+parts?: string[] };
+
 /**  How a service is asked for a picture. */
 export type ImageApi = 
 /**  OpenAI's Images API with a GPT image model. */
@@ -508,6 +541,12 @@ export type StreamEvent_Deserialize =
  *  now; `done` once that text is all in. Ops come in document order.
  */
 { type: "editOp"; callId: string; index: number; from: number; to: number; delta: string; done: boolean } | 
+/**
+ *  An edit by sentences with each op whose text is all in made, as the
+ *  finished call composes it: the run's units, same or changed. Sent
+ *  after the op that completes; what a stop keeps.
+ */
+{ type: "editHunks"; callId: string; hunks: Hunk_Deserialize[] } | 
 /**  The edit's arguments are all in: it may land before the step ends. */
 { type: "editDone"; callId: string } | 
 /**
@@ -562,6 +601,12 @@ export type StreamEvent_Serialize =
  *  now; `done` once that text is all in. Ops come in document order.
  */
 { type: "editOp"; callId: string; index: number; from: number; to: number; delta: string; done: boolean } | 
+/**
+ *  An edit by sentences with each op whose text is all in made, as the
+ *  finished call composes it: the run's units, same or changed. Sent
+ *  after the op that completes; what a stop keeps.
+ */
+{ type: "editHunks"; callId: string; hunks: Hunk_Serialize[] } | 
 /**  The edit's arguments are all in: it may land before the step ends. */
 { type: "editDone"; callId: string } | 
 /**

@@ -210,3 +210,34 @@ fn a_list_sent_as_json_text_is_read_as_the_list() {
     .unwrap();
     assert_eq!(v["text"], "The cat sat. It was warm. It slept.");
 }
+
+#[test]
+fn a_change_of_several_sentences_carries_them_as_they_were_cut() {
+    let d = doc();
+    let p = &d.blocks[1].id;
+    let v = resolve(
+        &d,
+        json!({"action": "replace", "block": p, "sentences": [
+            {"id": p, "text": "The cat slept."}]}),
+    )
+    .unwrap();
+    // One sentence: no parts. The whole block by a block id on its own:
+    let one = v[HUNKS_KEY][0].clone();
+    assert!(one.get("parts").is_none(), "{one}");
+    let v = resolve(
+        &d,
+        json!({"action": "replace", "block": format!("{p}.1"), "last_block": format!("{p}.3"), "text": "All of it."}),
+    )
+    .unwrap();
+    let change = v[HUNKS_KEY]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|h| h["kind"] == "change")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        change["parts"],
+        json!(["The cat sat. ", "It was warm. ", "Then it slept."])
+    );
+}

@@ -236,7 +236,8 @@ pub(super) fn document_tools<'a>() -> Vec<Tool<'a>> {
                 "required": ["edits"],
             }),
         },
-        access: Access::Proposes,
+        // What a joined edit made is recorded in its call (tools::joins).
+        access: Access::ProposesInItsCall,
         modes: EDITING_MODES,
         run: Run::Proposes(propose_edit),
     });

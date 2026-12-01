@@ -11,6 +11,7 @@ mod conventions;
 mod document;
 mod edits;
 mod folder;
+mod joins;
 use conventions::*;
 pub(crate) use document::*;
 pub(crate) use edits::*;
@@ -18,6 +19,7 @@ use folder::*;
 pub(crate) use folder::{
     references_tool, ADD_COMMENT_TOOL_NAME, READ_FILE_TOOL_NAME, SEARCH_REFERENCES_TOOL_NAME,
 };
+pub use joins::JOINED_KEY;
 
 mod ledger;
 pub(crate) use ledger::*;
@@ -136,12 +138,30 @@ pub enum Run<'a> {
     /// A proposal or a comment: Ok when it was made, Err with what the
     /// model has to answer when it was refused. A made one may settle the
     /// request ([`ToolOutput::settled`]).
-    Proposes(fn(&ToolContext, &str) -> Result<String, String>),
+    Proposes(fn(&ToolContext, &str) -> Result<Proposed, String>),
     /// Text and images for the model to look at (read_file).
     Seeing(fn(&ToolContext, &str) -> ToolOutput),
     /// Awaited, with what it needs captured: network work such as a search or a
     /// picture, which Stop drops in flight.
     Async(Box<dyn Fn(ToolCall) -> ToolFuture<'a> + Send + Sync + 'a>),
+}
+
+/// A proposal made: what the model is told, and for a tool that records
+/// what it made in its call ([`Access::ProposesInItsCall`]), the call's
+/// arguments as they are to be recorded.
+#[derive(Debug, Default)]
+pub struct Proposed {
+    pub text: String,
+    pub call_arguments: Option<String>,
+}
+
+impl From<String> for Proposed {
+    fn from(text: String) -> Self {
+        Self {
+            text,
+            call_arguments: None,
+        }
+    }
 }
 
 /// Whom a registry's tools are for, which decides what [`ToolRegistry::add`]
@@ -270,7 +290,10 @@ impl<'a> ToolRegistry<'a> {
             Some(Run::Proposes(run)) => match run(ctx, &call.arguments) {
                 // A comment settles only once the request can't edit or has
                 // proposed a change: otherwise the edits may be about to follow.
-                Ok(text) => ToolOutput {
+                Ok(Proposed {
+                    text,
+                    call_arguments,
+                }) => ToolOutput {
                     settled: call.name != ADD_COMMENT_TOOL_NAME || !self.edits() || {
                         ctx.proposed
                             .lock()
@@ -280,6 +303,7 @@ impl<'a> ToolRegistry<'a> {
                     settles_with_others: call.name == ADD_COMMENT_TOOL_NAME,
                     refused: Some(false),
                     text,
+                    call_arguments,
                     ..ToolOutput::default()
                 },
                 Err(refusal) => ToolOutput {

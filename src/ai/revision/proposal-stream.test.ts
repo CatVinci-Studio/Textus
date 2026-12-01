@@ -9,8 +9,15 @@ type Call =
       text: string;
       done: boolean;
       ops?: { from: number; to: number; text: string; done: boolean }[];
+      hunks?: unknown[];
     }
-  | { effect: "finalize"; callId: string; action: string; text?: string }
+  | {
+      effect: "finalize";
+      callId: string;
+      action: string;
+      text?: string;
+      hunks?: unknown[];
+    }
   | { effect: "discard"; callId: string };
 
 function machine() {
@@ -18,13 +25,13 @@ function machine() {
   const effects: ProposalStreamEffects = {
     place: (callId, p) =>
       calls.push({ effect: "place", callId, action: p.action, text: p.text }),
-    feed: (callId, text, done, _final, ops) =>
+    feed: (callId, text, done, _final, sentences) =>
       calls.push({
         effect: "feed",
         callId,
         text,
         done,
-        ...(ops ? { ops: ops.map((op) => ({ ...op })) } : {}),
+        ...(sentences ? { ops: sentences.ops.map((op) => ({ ...op })) } : {}),
       }),
     finalize: (callId, p) =>
       calls.push({
@@ -32,6 +39,7 @@ function machine() {
         callId,
         action: p.action,
         text: p.text,
+        ...(p.hunks ? { hunks: p.hunks } : {}),
       }),
     discard: (callId) => calls.push({ effect: "discard", callId }),
   };
@@ -75,11 +83,18 @@ describe("ProposalStream", () => {
     });
     stream.op("c1", { index: 0, from: 1, to: 2, delta: "", done: false });
     stream.op("c1", { index: 0, from: 1, to: 2, delta: "Deux.", done: true });
+    // The backend composes what completed; the text is its, never the window's.
+    const hunks = [
+      { kind: "same" as const, text: "One. " },
+      { kind: "change" as const, before: "Two. ", after: "Deux. " },
+      { kind: "same" as const, text: "Three." },
+    ];
+    stream.hunks("c1", hunks);
     stream.op("c1", { index: 1, from: 3, to: 3, delta: "Four", done: false });
     expect(calls.at(-1)).toEqual({
       effect: "feed",
       callId: "c1",
-      text: "One. Deux. Three.Four",
+      text: "One. Deux. Three.",
       done: false,
       ops: [
         { from: 1, to: 2, text: "Deux.", done: true },
@@ -91,6 +106,7 @@ describe("ProposalStream", () => {
     expect(calls.at(-1)).toMatchObject({
       effect: "finalize",
       text: "One. Deux. Three.",
+      hunks,
     });
   });
 

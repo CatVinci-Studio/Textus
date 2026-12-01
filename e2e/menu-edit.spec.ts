@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MAC, emit, openApp, pasteMarkdown, settled } from "./helpers";
 import { openPath } from "./plugin-helpers";
-import { STORY, streamRevise } from "./revise-mock";
+import { edits, STORY, streamRevise } from "./revise-mock";
 
 // On a Mac, ⌘Z, ⇧⌘Z and ⌘A reach the app as the native Edit menu's events
 // (menu.rs MAC_EDIT_ITEMS): these send those same events, so the islands
@@ -584,11 +584,6 @@ test("a look at the source and back keeps the document's undo and its caret", as
   await expect(line).toHaveText("The first line. ONE!");
 });
 
-/** A line of STORY, and the rewrite the reader's jump test streams in. */
-const LINE = "林阿姨把那台旧收音机搬到窗边，打开了工具盒。";
-const REWRITTEN_LINE =
-  "林阿姨把那台旧收音机移至窗边，又寻来一盏台灯照着，慢慢地拆开了工具盒。";
-
 test("Find Next from the menu reaches its match while the AI writes, and the page stays there", async ({
   page,
 }) => {
@@ -602,20 +597,11 @@ test("Find Next from the menu reaches its match while the AI writes, and the pag
     [STORY, ...filler, "The needle is here."].join("\n\n"),
   );
   await emit(page, "menu-toggle-agent-panel");
-  await streamRevise(
-    page,
-    [
-      {
-        id: "s1",
-        args: { action: "replace", anchor: LINE, text: REWRITTEN_LINE },
-        ops: {
-          units: [LINE],
-          ops: [{ from: 0, to: 1, text: REWRITTEN_LINE }],
-        },
-      },
-    ],
-    { chunk: 2, every: 40, hold: "慢慢" },
-  );
+  // A line of STORY rewritten.
+  await streamRevise(page, edits("story-line").calls, {
+    every: 40,
+    hold: "慢慢",
+  });
   const composer = page.locator(".agent-panel-view textarea");
   await composer.fill("Classical Chinese, please");
   await composer.press("Enter");

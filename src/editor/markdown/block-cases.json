@@ -1,0 +1,47 @@
+{
+  "_": "Block ids and paragraphs, as the editor (doc-blocks.ts) and the backend (src-tauri/src/ai/doc_blocks.rs) both make them: each side's tests read these cases, so the two never drift.",
+  "ids": {
+    "markdowns": [
+      "# Notes",
+      "The cat sat. It was warm.",
+      "雨下了一整夜，楼道里的灯坏了两盏。",
+      "The cat sat. It was warm.",
+      "- one\n- two",
+      "![Cat](cat.png)",
+      "Emoji 🎉 and ümlauts.",
+      "The cat sat. It was warm."
+    ],
+    "expected": [
+      "ra51",
+      "37em",
+      "kohf",
+      "37em-2",
+      "n2ts",
+      "i8n8",
+      "bhf7",
+      "37em-3"
+    ]
+  },
+  "paragraphs": [
+    {
+      "text": "One.\n\nTwo\nlines.\n\n\n\nThree.",
+      "expected": ["One.", "Two\nlines.", "Three."]
+    },
+    {
+      "text": "Before.\n\n```js\na();\n\nb();\n```\n\nAfter.",
+      "expected": ["Before.", "```js\na();\n\nb();\n```", "After."]
+    },
+    {
+      "text": "$$\nx = 1\n\ny = 2\n$$\n\nThen.",
+      "expected": ["$$\nx = 1\n\ny = 2\n$$", "Then."]
+    },
+    {
+      "text": "Inline $$x$$ maths.\n\nNext.",
+      "expected": ["Inline $$x$$ maths.", "Next."]
+    },
+    {
+      "text": "  \n\nIndented start.\n   \nAfter a line of spaces.",
+      "expected": ["Indented start.", "After a line of spaces."]
+    }
+  ]
+}

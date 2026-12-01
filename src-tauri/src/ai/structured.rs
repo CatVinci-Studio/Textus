@@ -140,7 +140,11 @@ pub(crate) async fn ask_provider(
                 Err(e) if agent.takes_tools().is_none() && capabilities::refused_as_made(&e) => {
                     let answer = in_text().await;
                     if answer.is_ok() {
-                        capabilities::remember_refusal(&agent.id, &agent.model, Feature::Tools);
+                        capabilities::remember_refusal(
+                            agent.server(),
+                            &agent.model,
+                            Feature::Tools,
+                        );
                     }
                     answer
                 }

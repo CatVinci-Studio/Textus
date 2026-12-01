@@ -91,14 +91,18 @@ export function uiHandlers(p: PluginScope) {
           name,
           registerLateContextItems(
             MENU_PLACES[name as keyof typeof MENU_PLACES],
-            async (target) => {
-              const items = await p.request<unknown>("$contextMenu", {
-                where: name,
-                target: {
-                  ...target,
-                  path: target.path ?? getActiveDocument()?.path ?? null,
+            async (target, signal) => {
+              const items = await p.request<unknown>(
+                "$contextMenu",
+                {
+                  where: name,
+                  target: {
+                    ...target,
+                    path: target.path ?? getActiveDocument()?.path ?? null,
+                  },
                 },
-              });
+                { signal },
+              );
               return menuItemsFrom(items).map((item) => ({
                 label: item.label,
                 plugin: p.id,

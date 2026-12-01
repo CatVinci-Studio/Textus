@@ -156,6 +156,39 @@ it("hands a completion provider the call's own signal: called off, it stops", as
   await expect(answered).resolves.toBeNull();
 });
 
+it("hands hover, outline and marks providers the call's signal: called off, they stop", async () => {
+  const given: (AbortSignal | undefined)[] = [];
+  const keep = (context?: { signal?: AbortSignal }) => {
+    given.push(context?.signal);
+    return null;
+  };
+  // cast: these three take providers this test's Textus type leaves out.
+  const editor = textus.editor as unknown as Record<
+    string,
+    (p: object) => { dispose(): void }
+  >;
+  const hover = editor.registerHover({
+    provideHover: (_t: unknown, c?: { signal?: AbortSignal }) => keep(c),
+  });
+  const outline = editor.registerOutline({
+    provideOutline: (_b: unknown, c?: { signal?: AbortSignal }) => keep(c),
+  });
+  const marks = editor.registerDecorations({
+    decorate: (_b: unknown, _d: unknown, c?: { signal?: AbortSignal }) =>
+      keep(c),
+  });
+  const call = new AbortController();
+  await handlers.$provideHover({ target: {} }, { signal: call.signal });
+  await handlers.$provideOutline({ blocks: [] }, { signal: call.signal });
+  await handlers.$decorate({ blocks: [] }, { signal: call.signal });
+  call.abort();
+  expect(given).toHaveLength(3);
+  expect(given.every((s) => s?.aborted)).toBe(true);
+  hover.dispose();
+  outline.dispose();
+  marks.dispose();
+});
+
 it("stops a fetch whose signal aborts, in the app too", async () => {
   let asked: { cancelId?: string } = {};
   answer = (_method, params) => {

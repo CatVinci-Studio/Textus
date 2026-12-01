@@ -4,8 +4,9 @@ import { diffSentenceLists, type SentenceHunk } from "./sentence-diff";
 import { ENDS_PARAGRAPH } from "./paragraph-align";
 import { splitSentences } from "./sentence-pairs";
 
-/** A rewrite diffed as the document is built: blocks first, then sentences,
- *  the same for a finished rewrite and a streaming one. */
+/** Whole new text diffed with its original once it is finished, as the
+ *  document is built: blocks first, then sentences. (An edit by sentences
+ *  comes with the backend's hunks.) */
 
 /** What a rewrite is compared by: its sentences, and each non-prose block as
  *  one unit. Joined, the units are `text` again. */

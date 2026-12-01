@@ -22,6 +22,7 @@ import {
   fileIn,
   launch,
   toWebp,
+  aiExchange,
 } from "./shot-kit";
 import { settled } from "../../helpers";
 
@@ -129,37 +130,7 @@ for (const lang of LANGS) {
       // The AI's conversation, opened as a person opens it.
       await page.getByRole("button", { name: "Textus AI" }).first().click();
       await canned(page, {
-        ai_agent_message: [
-          { kind: "User", text: s.ask },
-          {
-            kind: "ToolCall",
-            call_id: "e1",
-            name: "propose_edit",
-            arguments: JSON.stringify({
-              action: "replace",
-              anchor: s.anchor,
-              text: s.edited,
-              reason: s.reason,
-            }),
-          },
-          {
-            kind: "ToolResult",
-            call_id: "e1",
-            output: "Edit proposed",
-            refused: false,
-          },
-          {
-            kind: "ToolCall",
-            call_id: "c1",
-            name: "add_comment",
-            arguments: JSON.stringify({
-              anchor: s.commentAnchor,
-              comment: s.comment,
-            }),
-          },
-          { kind: "ToolResult", call_id: "c1", output: "Comment added" },
-          { kind: "Assistant", text: s.reply },
-        ],
+        ai_agent_message: aiExchange(s),
       });
       const composer = page.locator(".agent-panel-view textarea");
       await composer.fill(s.ask);

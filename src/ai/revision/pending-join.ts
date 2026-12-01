@@ -1,5 +1,4 @@
 import { editorViewCtx } from "@milkdown/kit/core";
-import { editedText } from "./joined-edit";
 import { placeProposals } from "./pending-place";
 import {
   documentMarkdown,
@@ -46,8 +45,11 @@ export function makeProposalJoins(
         const old = host.proposal.text ?? "";
         const text = rewrite(old);
         if (text === null || !host.replacement.includes(old)) continue;
-        // Placed again, so its sentence-by-sentence view is of the new text.
+        // Placed again, so its sentence-by-sentence view is of the new text:
+        // what the backend composed of the old one no longer is.
         const proposal = { ...host.proposal, text };
+        delete proposal.hunks;
+        delete proposal.units;
         const [placed] = placeProposals(
           ctx,
           state,
@@ -125,11 +127,15 @@ export function makeProposalJoins(
       );
   };
 
-  /** A text edit anchored in an undecided proposal, made in that proposal
-   *  rather than shown with nowhere to go. */
+  /** A text edit the backend made in an undecided proposal (`joined`):
+   *  that proposal reads with it now, rather than the edit shown with
+   *  nowhere to go. */
   const joinEdit = (callId: string, edit: EditProposal): boolean => {
-    if (edit.image || !edit.anchor) return false;
-    return joinInto(callId, edit.anchor, (text) => editedText(text, edit));
+    const joined = edit.joined;
+    if (edit.image || !edit.anchor || !joined) return false;
+    return joinInto(callId, edit.anchor, (text) =>
+      text === joined.into ? joined.text : null,
+    );
   };
 
   return { joinPicture, withdrawPictures, joinEdit };

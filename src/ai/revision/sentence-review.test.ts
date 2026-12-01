@@ -12,6 +12,7 @@ import { pendingEditKey } from "./pending-types";
 import { serializeBlocks } from "../../editor/markdown/doc-markdown";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import { plainText } from "./pending-place";
+import type { EditProposal } from "../types";
 
 // Two of five sentences changed: decided sentence by sentence (a
 // paragraph most of whose sentences changed is one change).
@@ -39,7 +40,10 @@ function markdown(e: Editor) {
   );
 }
 
-async function setup(anchor: string | undefined = NOTE) {
+async function setup(
+  anchor: string | undefined = NOTE,
+  more: Partial<EditProposal> = {},
+) {
   editor = await createTestEditor(`# 笔记\n\n${NOTE}\n\n**后记**。\n`);
   const e = editor;
   const hook = renderHook(() => usePendingEdits(runner(e)));
@@ -64,7 +68,13 @@ async function setup(anchor: string | undefined = NOTE) {
       [
         {
           callId: "c1",
-          proposal: { action: "replace", block, anchor, text: REWRITE },
+          proposal: {
+            action: "replace",
+            block,
+            anchor,
+            text: REWRITE,
+            ...more,
+          },
         },
       ],
       null,
@@ -139,6 +149,40 @@ describe("a rewrite decided sentence by sentence", () => {
     expect(caretIn()).toBe(REWRITE);
   });
 
+  it("an edit joined into it is in its sentences, and in what one taken writes", async () => {
+    // As the backend resolved it, sentence by sentence.
+    const hunks = [
+      {
+        kind: "change" as const,
+        before: "这一句其实是在呼应第一回，可以说是一个起点。",
+        after: "这一句呼应第一回，是一个起点。",
+      },
+      {
+        kind: "change" as const,
+        before: "宝玉初见黛玉便觉似曾相识。",
+        after: "宝玉初见黛玉便觉眼熟。",
+      },
+      { kind: "same" as const, text: "贾母一句胡说，轻轻带过。" + KEPT },
+    ];
+    const { hook, sync, e } = await setup(NOTE, { hunks });
+    act(() => {
+      hook.result.current.joinEdit("c2", {
+        action: "replace",
+        anchor: "便觉眼熟。",
+        text: "便觉熟悉。",
+        joined: { into: REWRITE, text: REWRITE.replace("眼熟", "熟悉") },
+      });
+    });
+    sync();
+    act(() => hook.result.current.decide("c1", 0, false));
+    sync();
+    act(() => hook.result.current.decide("c1", 1, true));
+    sync();
+    expect(markdown(e)).toContain(
+      "这一句其实是在呼应第一回，可以说是一个起点。宝玉初见黛玉便觉熟悉。",
+    );
+  });
+
   it("keeping every sentence is a rejection", async () => {
     const { hook, sync, e } = await setup();
     act(() => hook.result.current.decide("c1", 0, false));
@@ -147,6 +191,53 @@ describe("a rewrite decided sentence by sentence", () => {
     sync();
     expect(markdown(e)).toContain(NOTE);
     expect(hook.result.current.status("c1")).toBe("rejected");
+  });
+});
+
+describe("a change over several sentences", () => {
+  it("is found sentence by sentence as the backend cut them", async () => {
+    const units = ["One thing. ", "Another, e.g. this one! ", "A third?"];
+    editor = await createTestEditor(`# T\n\n${units.join("")}\n`);
+    const e = editor;
+    const hook = renderHook(() => usePendingEdits(runner(e)));
+    const block = e.action(
+      (ctx) => serializeBlocks(ctx, ctx.get(editorViewCtx).state.doc)[1].id,
+    );
+    act(() =>
+      hook.result.current.showPreviews(
+        [
+          {
+            callId: "c1",
+            proposal: {
+              action: "replace",
+              block,
+              anchor: units.join(""),
+              text: "All of it, said once.",
+              hunks: [
+                {
+                  kind: "change",
+                  before: units.join(""),
+                  after: "All of it, said once.",
+                  parts: units,
+                },
+              ],
+            },
+          },
+        ],
+        null,
+      ),
+    );
+    act(() =>
+      hook.result.current.syncFromPlugin(
+        e.action(
+          (ctx) =>
+            pendingEditKey.getState(ctx.get(editorViewCtx).state)?.previews ??
+            [],
+        ),
+      ),
+    );
+    const [change] = hook.result.current.sentences("c1") ?? [];
+    expect(change?.parts).toHaveLength(3);
   });
 });
 

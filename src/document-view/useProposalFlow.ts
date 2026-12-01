@@ -240,6 +240,8 @@ export function useDocumentPort({
     else if (event.type === "editText")
       proposalStream.text(event.callId, event.delta, event.done);
     else if (event.type === "editOp") proposalStream.op(event.callId, event);
+    else if (event.type === "editHunks")
+      proposalStream.hunks(event.callId, event.hunks);
     else if (event.type === "editDone") proposalStream.done(event.callId);
     else if (
       event.type === "turn" &&

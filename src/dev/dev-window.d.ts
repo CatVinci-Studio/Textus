@@ -74,9 +74,6 @@ declare global {
     [callback: `_${number}`]: ((response: unknown) => void) | undefined;
     __devEmitTauriEvent: (event: string, payload?: unknown) => void;
     __devListening: (event: string) => boolean;
-    // Methods, so the shim's narrower blocks type is accepted for them.
-    __devNameCall(blocks: unknown, args: object): object;
-    __devSettle(blocks: unknown, name: string, json: string): string;
     __devStorage?: DevStorage;
     __devRelease?: (cmd: string) => void;
 

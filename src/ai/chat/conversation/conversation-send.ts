@@ -194,13 +194,17 @@ export async function sendMessage(
       return kept;
     }
     ended = "failed";
+    const streamed = model.streamingNow?.turns ?? [];
+    // Tool calls already made - proposals on screen, files changed - enter
+    // history as a stop's would, so what the user sees is what the model is
+    // told of; the error still shows, to retry.
+    if (streamed.some((t) => t.kind === "ToolCall")) {
+      const kept = keepCancelledTurns(streamed, "");
+      model.setHistory((prev) => [...prev, ...kept]);
+    }
     // Files already changed before it failed: shown, marked and undoable
     // all the same (as revisions, kept for their files).
-    void afterFileChanges(
-      conversationId,
-      model.streamingNow?.turns ?? [],
-      revisions,
-    );
+    void afterFileChanges(conversationId, streamed, revisions);
     model.patch({
       error: errorText(err),
       retryable: { document, message: trimmed, images, options: sent },

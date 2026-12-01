@@ -53,7 +53,7 @@ pub(super) fn needs_text(action: &str) -> bool {
 /// Validates the proposal by the frontend's rules, so the model gets feedback
 /// instead of the user getting a revision that can't land: Ok when it is
 /// proposed, Err with what the model has to answer when it is refused.
-pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> Result<String, String> {
+pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> Result<Proposed, String> {
     let parsed: serde_json::Value = match serde_json::from_str(arguments) {
         Ok(v) => v,
         Err(_) => {
@@ -179,12 +179,20 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> Result<String,
     // "Even if it falls short": told the size, the model sent a second, shorter
     // overlapping proposal to meet a target.
     let mut unmade = String::new();
+    let joined = if joins {
+        Some(super::joins::join(ctx, action, anchor, text)?)
+    } else {
+        None
+    };
     if !text.is_empty() {
         let mut ledger = ctx.proposed.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(problem) = ledger.pictures_problem(text) {
             return Err(problem);
         }
-        ledger.texts.push(text.to_string());
+        // A joined edit's text is in its host's now, which the ledger keeps.
+        if joined.is_none() {
+            ledger.texts.push(text.to_string());
+        }
         unmade = ledger.take_unmade().unwrap_or_default();
         unmade.push_str(&ledger.pictures_placed(text));
     }
@@ -221,7 +229,10 @@ pub(super) fn propose_edit(ctx: &ToolContext, arguments: &str) -> Result<String,
     } else {
         ""
     };
-    Ok(format!("{EDIT_PROPOSED} - the user now sees it in the document.{into}{size}{unmade} (Counts here are for you, measured the way measure_text does; the user never sees this note, so don't refer to it.) This is your proposal for that passage in this reply - don't send another one for it, even if it falls short of a target: say so in your reply instead. In your reply, say in a sentence or two what you proposed and why; don't repeat the text or list what you kept.{pictures}"))
+    Ok(Proposed {
+        text: format!("{EDIT_PROPOSED} - the user now sees it in the document.{into}{size}{unmade} (Counts here are for you, measured the way measure_text does; the user never sees this note, so don't refer to it.) This is your proposal for that passage in this reply - don't send another one for it, even if it falls short of a target: say so in your reply instead. In your reply, say in a sentence or two what you proposed and why; don't repeat the text or list what you kept.{pictures}"),
+        call_arguments: joined.map(|joined| super::joins::recorded(parsed.clone(), joined)),
+    })
 }
 
 /// Whether `anchor` is quoted from exactly one place in text proposed and
@@ -231,7 +242,12 @@ fn quotes_undecided(ctx: &ToolContext, anchor: &str) -> bool {
     let found: usize = ledger
         .texts
         .iter()
-        .chain(ctx.undecided.iter().map(|edit| &edit.text))
+        .map(String::as_str)
+        .chain(
+            ctx.undecided
+                .iter()
+                .map(|edit| ledger.undecided_now(&edit.text)),
+        )
         .map(|text| text.matches(anchor).count())
         .sum();
     found == 1

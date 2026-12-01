@@ -24,7 +24,6 @@ import type { CustomEndpointStatus } from "../platform/bindings/auth";
 import type { PluginsState_Serialize } from "../platform/bindings/plugins";
 import type { FsEntry_Serialize } from "../platform/bindings/plugin-access";
 import type { SentBlock } from "../editor/markdown/doc-blocks";
-import { namedCall, settledArguments, settledTurns } from "./settle-calls";
 import { forgetShimSecrets, pluginApiShim } from "./plugin-shim-api";
 import { webPageCommand } from "./native-web-pages";
 import { makeDevSchedule } from "./schedule-shim";
@@ -1729,15 +1728,27 @@ export function installDevTauriShim(): void {
           __hold?: boolean;
           value?: unknown;
         } | null;
-        // Settled against the request's blocks, as the backend settles a model's.
-        if (cmd === "ai_agent_message") {
+        // A canned call may name its block by words it holds (`block:
+        // {holding}`): the request's block with those words, by its id.
+        if (cmd === "ai_agent_message" && value) {
           const blocks = ((
             args as { request?: { blocks?: SentBlock[] } } | undefined
           )?.request?.blocks ?? []) as SentBlock[];
-          value =
-            value && typeof value === "object" && "__hold" in value
-              ? { ...value, value: settledTurns(blocks, value.value) }
-              : (settledTurns(blocks, value) as typeof value);
+          value = JSON.parse(JSON.stringify(value), (_key, v: unknown) =>
+            typeof v === "string" && v.includes('"holding"')
+              ? JSON.stringify(
+                  JSON.parse(v, (_k, inner: unknown) =>
+                    inner && typeof inner === "object" && "holding" in inner
+                      ? blocks.find((b) =>
+                          b.markdown.includes(
+                            String((inner as { holding: unknown }).holding),
+                          ),
+                        )?.id
+                      : inner,
+                  ),
+                )
+              : v,
+          ) as typeof value;
         }
         // `{ __events: [...], value }` first sends each event through the
         // command's Channel (a paper's progress), then answers.
@@ -1976,9 +1987,6 @@ export function installDevTauriShim(): void {
       delete w[`_${id}`];
     },
   };
-  // For an e2e mock that plays the model: calls named and settled as the backend would.
-  w.__devNameCall = namedCall;
-  w.__devSettle = settledArguments;
   // Whether anything listens for `event` yet: one sent before is lost.
   w.__devListening = (event: string) => (listeners.get(event) ?? []).length > 0;
   w.__devEmitTauriEvent = (event: string, payload?: unknown) => {

@@ -2,8 +2,10 @@
 //! are its sentences (Unicode's sentence boundaries, UAX #29); any other
 //! block - a heading, a list, a table, code, a picture - is one unit. The
 //! units of a block, joined, are the block again, so the model can be shown
-//! an id before each and an edit by ids is exact. This is the only place
-//! sentences are found: the frontend is handed the units it lays out.
+//! an id before each and an edit by ids is exact. The frontend is handed
+//! the units of every edit the backend resolves (`units`, and a change's
+//! `parts`); only whole new text, compared once finished, is still cut in
+//! the frontend (src/ai/revision/sentence-pairs.ts).
 
 use regex::Regex;
 use std::sync::LazyLock;

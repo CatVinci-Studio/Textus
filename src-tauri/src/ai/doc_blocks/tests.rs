@@ -19,7 +19,12 @@ fn editor(blocks: &[(&str, &str)]) -> Document {
 }
 
 fn resolved(doc: &Document, args: Value) -> Value {
-    serde_json::from_str(&resolve_edit_arguments(doc, &args.to_string())).unwrap()
+    serde_json::from_str(&resolve_edit_arguments(
+        doc,
+        &args.to_string(),
+        &mut str::to_string,
+    ))
+    .unwrap()
 }
 
 #[test]
@@ -206,4 +211,32 @@ fn an_id_written_as_its_whole_marker_still_names_its_block() {
     assert_eq!(v["block"], id);
     assert_eq!(v["anchor"], "Two.");
     assert!(check_target(&doc, &v).is_ok());
+}
+
+/// The block ids and paragraphs the editor makes too: its tests read the
+/// same cases (src/editor/markdown/block-cases.json).
+#[test]
+fn ids_and_paragraphs_are_the_editors() {
+    let cases: Value = serde_json::from_str(include_str!(
+        "../../../../src/editor/markdown/block-cases.json"
+    ))
+    .unwrap();
+    let markdowns: Vec<&str> = cases["ids"]["markdowns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m.as_str().unwrap())
+        .collect();
+    assert_eq!(
+        json!(block_ids(markdowns.into_iter())),
+        cases["ids"]["expected"]
+    );
+    for case in cases["paragraphs"].as_array().unwrap() {
+        let text = case["text"].as_str().unwrap();
+        let found: Vec<&str> = paragraphs(text)
+            .into_iter()
+            .map(|(s, e)| &text[s..e])
+            .collect();
+        assert_eq!(json!(found), case["expected"], "{text:?}");
+    }
 }

@@ -221,28 +221,34 @@ var handlers = {
     if (onText) onText(params.text);
     return null;
   },
-  $inlineCompletion: async function (params) {
+  $inlineCompletion: async function (params, incoming) {
     var source = inlineCompletions.get(params.id);
     if (!source) return null;
     var text = await source.provide({
       before: params.before,
       after: params.after,
       path: params.path,
+      signal: incoming.signal,
     });
-    return typeof text === "string" ? text : null;
+    return typeof text === "string" && !incoming.signal.aborted ? text : null;
   },
-  $contextMenu: async function (params) {
+  $contextMenu: async function (params, incoming) {
     var provide = menuProviders[params.where];
-    return provide ? plain((await provide(params.target)) || []) : [];
+    if (!provide) return [];
+    var items = await provide(params.target, { signal: incoming.signal });
+    return incoming.signal.aborted ? [] : plain(items || []);
   },
   $insertBlockType: async function (params) {
     var type = blockTypes.get(params.id);
     if (type) await type.insert();
   },
-  $provideOutline: async function (params) {
+  $provideOutline: async function (params, incoming) {
     var all = [];
     for (var i = 0; i < outlineProviders.length; i++) {
-      var items = await outlineProviders[i].provideOutline(params.blocks);
+      if (incoming.signal.aborted) return [];
+      var items = await outlineProviders[i].provideOutline(params.blocks, {
+        signal: incoming.signal,
+      });
       if (Array.isArray(items)) all = all.concat(items);
     }
     return plain(all);
@@ -264,9 +270,12 @@ var handlers = {
     var markdown = await provide(params.file);
     return typeof markdown === "string" ? markdown : null;
   },
-  $provideHover: async function (params) {
+  $provideHover: async function (params, incoming) {
     for (var i = 0; i < hoverProviders.length; i++) {
-      var card = await hoverProviders[i].provideHover(params.target);
+      if (incoming.signal.aborted) return null;
+      var card = await hoverProviders[i].provideHover(params.target, {
+        signal: incoming.signal,
+      });
       if (card && typeof card.markdown === "string")
         return {
           title: card.title == null ? null : String(card.title),
@@ -275,21 +284,25 @@ var handlers = {
     }
     return null;
   },
-  $decorate: async function (params) {
+  $decorate: async function (params, incoming) {
     var out = [];
     for (var i = 0; i < decorationProviders.length; i++) {
+      if (incoming.signal.aborted) return [];
       var marks = await decorationProviders[i].decorate(
         params.blocks,
         params.document,
+        { signal: incoming.signal },
       );
       if (Array.isArray(marks)) out = out.concat(plain(marks));
     }
     return out;
   },
-  $diagnose: async function (params) {
+  $diagnose: async function (params, incoming) {
     var provider = diagnosticProviders.get(params.id);
     if (!provider) return [];
-    var found = await provider.check(params.blocks, params.document);
+    var found = await provider.check(params.blocks, params.document, {
+      signal: incoming.signal,
+    });
     return Array.isArray(found) ? plain(found) : [];
   },
   $willSave: async function (params) {

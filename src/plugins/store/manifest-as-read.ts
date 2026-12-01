@@ -6,7 +6,8 @@ import type { Contributes, PluginManifest } from "./manifest-types";
  * for the backend (src/dev/tauri-shim.ts). It checks nothing - the rules and
  * their tests are Rust's - and gives a manifest Rust takes the shape Rust
  * gives it: what is left out filled as Rust fills it, and the spellings Rust
- * evens out (a key's case, an extension's dot) evened out.
+ * evens out (a key's case, an extension's dot) evened out. Its test holds
+ * it to the backend's reading of manifest-read-cases.json.
  */
 export function manifestAsRead(
   fields: Record<string, unknown> & { id: string },

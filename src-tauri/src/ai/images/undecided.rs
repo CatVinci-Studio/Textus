@@ -31,10 +31,15 @@ impl ProposedText<'_> {
     /// Whether `anchor` is quoted from exactly one of them.
     pub(crate) fn quotes(&self, anchor: &str) -> bool {
         let ledger = self.this_request.lock().unwrap_or_else(|e| e.into_inner());
-        let found: Vec<&String> = ledger
+        let found: Vec<&str> = ledger
             .texts()
             .iter()
-            .chain(self.undecided.iter().map(|edit| &edit.text))
+            .map(String::as_str)
+            .chain(
+                self.undecided
+                    .iter()
+                    .map(|edit| ledger.undecided_now(&edit.text)),
+            )
             .filter(|text| text.contains(anchor))
             .collect();
         found.len() == 1 && found[0].matches(anchor).count() == 1
@@ -93,9 +98,20 @@ pub fn undecided_edits(history: &[AgentTurn]) -> Vec<UndecidedEdit> {
                 text: text.to_string(),
             });
         } else if note.contains(JOINED) {
-            if let Some((edit, made)) = edits.iter_mut().find_map(|edit| {
-                edited_text(&edit.text, action, anchor, text).map(|made| (edit, made))
-            }) {
+            // As recorded when it was made (tools::joins); a call saved
+            // before that made again.
+            let recorded = args.get(crate::ai::tools::JOINED_KEY);
+            let field_of = |key: &str| recorded?.get(key)?.as_str();
+            let made = match (field_of("into"), field_of("text")) {
+                (Some(into), Some(made)) => edits
+                    .iter_mut()
+                    .find(|edit| edit.text == into)
+                    .map(|edit| (edit, made.to_string())),
+                _ => edits.iter_mut().find_map(|edit| {
+                    edited_text(&edit.text, action, anchor, text).map(|made| (edit, made))
+                }),
+            };
+            if let Some((edit, made)) = made {
                 edit.text = made;
             }
         }
@@ -115,10 +131,7 @@ pub fn edited_text(text: &str, action: &str, anchor: &str, add: &str) -> Option<
     let paragraph = |t: &str| format!("\n\n{}", t.trim());
     Some(match action {
         "replace" => format!("{before}{add}{after}"),
-        "delete" => format!("{before}{after}")
-            .replace("\n\n\n\n", "\n\n")
-            .trim()
-            .to_string(),
+        "delete" => tidy(&format!("{before}{after}")),
         "insert_after" if add.contains("\n\n") || after.is_empty() || after.starts_with("\n\n") => {
             let end = after.find("\n\n").unwrap_or(after.len());
             format!(
@@ -145,6 +158,20 @@ pub fn edited_text(text: &str, action: &str, anchor: &str, add: &str) -> Option<
         "insert_before" => format!("{before}{add}{}{anchor}{after}", gap(add, anchor)),
         _ => return None,
     })
+}
+
+/// No empty paragraph left where a deleted passage was: three line breaks
+/// or more are one blank line, and none lead or trail.
+fn tidy(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut breaks = 0;
+    for c in text.trim_matches('\n').chars() {
+        breaks = if c == '\n' { breaks + 1 } else { 0 };
+        if breaks <= 2 {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// The space between `left` and `right` run together: one between two words of

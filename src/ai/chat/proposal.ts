@@ -44,6 +44,11 @@ export function parseProposal(argumentsJson: string): EditProposal | null {
     const units = Array.isArray(parsed.units)
       ? parsed.units.filter((u: unknown) => typeof u === "string")
       : undefined;
+    const joined =
+      typeof parsed.joined?.into === "string" &&
+      typeof parsed.joined?.text === "string"
+        ? { into: parsed.joined.into, text: parsed.joined.text }
+        : undefined;
     return {
       action,
       ...(block ? { block } : {}),
@@ -53,6 +58,7 @@ export function parseProposal(argumentsJson: string): EditProposal | null {
       reason,
       ...(hunks ? { hunks } : {}),
       ...(units?.length ? { units } : {}),
+      ...(joined ? { joined } : {}),
     };
   } catch {
     return null;

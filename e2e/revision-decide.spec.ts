@@ -6,7 +6,12 @@ import {
   pasteMarkdown,
   selectionRead,
 } from "./helpers";
-import { releaseRevise, streamRevise } from "./revise-mock";
+import {
+  edits,
+  proposedTurns,
+  releaseRevise,
+  streamRevise,
+} from "./revise-mock";
 
 /**
  * The writer decides a rewrite, and edits text it would change. Their edit
@@ -15,8 +20,8 @@ import { releaseRevise, streamRevise } from "./revise-mock";
 
 const editor = '[data-active-tab="true"] .ProseMirror';
 // Two of five sentences changed: decided sentence by sentence.
-const NOTE =
-  "这一句其实是在呼应第一回，可以说是一个起点。宝玉初见黛玉便觉似曾相识。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。";
+const { markdown: NOTE_DOC } = edits("note");
+const NOTE = NOTE_DOC.slice("# 笔记\n\n".length);
 const REWRITE =
   "这一句呼应第一回，是一个起点。宝玉初见黛玉便觉眼熟。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。";
 
@@ -67,35 +72,16 @@ async function propose(page: Page, path?: string) {
           position: { x: 0, y: 0 },
         });
       },
-      { path, text: `# 笔记\n\n${NOTE}\n` },
+      { path, text: `${NOTE_DOC}\n` },
     );
-  else await pasteMarkdown(page, `# 笔记\n\n${NOTE}`);
+  else await pasteMarkdown(page, NOTE_DOC);
   await expect(page.locator(editor)).toContainText(NOTE);
   await ask(page);
 }
 
 async function ask(page: Page) {
   await mockInvoke(page, {
-    ai_agent_message: [
-      { kind: "User", text: "polish" },
-      {
-        kind: "ToolCall",
-        call_id: "r1",
-        name: "propose_edit",
-        arguments: JSON.stringify({
-          action: "replace",
-          anchor: NOTE,
-          text: REWRITE,
-        }),
-      },
-      {
-        kind: "ToolResult",
-        call_id: "r1",
-        output: "Edit proposed",
-        refused: false,
-      },
-      { kind: "Assistant", text: "Polished." },
-    ],
+    ai_agent_message: proposedTurns("note", "polish", "Polished."),
   });
   const composer = page.locator(".agent-panel-view textarea");
   await composer.fill("Polish this");
@@ -150,27 +136,13 @@ test("an edit while a rewrite streams in is kept, and the rewrite still lands ar
     settings: { language: "en" },
     storage: { "textus-agent-panel-open": "1" },
   });
-  await pasteMarkdown(page, `# 笔记\n\n${NOTE}`);
+  await pasteMarkdown(page, NOTE_DOC);
   // By sentences, as the backend streams a polish: two changes, each
   // named before its text.
-  const units = NOTE.split(/(?<=。)/);
-  await streamRevise(
-    page,
-    [
-      {
-        id: "s1",
-        args: { action: "replace", anchor: NOTE, text: REWRITE },
-        ops: {
-          units,
-          ops: [
-            { from: 0, to: 1, text: "这一句呼应第一回，是一个起点。" },
-            { from: 1, to: 2, text: "宝玉初见黛玉便觉眼熟。" },
-          ],
-        },
-      },
-    ],
-    { chunk: 8, every: 10, hold: "便觉眼熟。" },
-  );
+  await streamRevise(page, edits("note-by-sentences").calls, {
+    every: 10,
+    hold: "便觉眼熟。",
+  });
   const composer = page.locator(".agent-panel-view textarea");
   await composer.fill("Polish this");
   await composer.press("Enter");
@@ -188,6 +160,37 @@ test("an edit while a rewrite streams in is kept, and the rewrite still lands ar
   await expect(page.locator(`${editor} p`)).toHaveText(
     "这一句呼应第一回，是一个起点。宝玉初见黛玉便觉眼熟。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识，再未分开。",
   );
+});
+
+test("a rewrite stopped mid-stream keeps the changes that completed, as the backend composed them", async ({
+  page,
+}) => {
+  await openApp(page, {
+    settings: { language: "en" },
+    storage: { "textus-agent-panel-open": "1" },
+  });
+  const { markdown, calls } = edits("note-cut-last");
+  await pasteMarkdown(page, markdown);
+  // The last sentence taken out, then the next paragraph rewritten: held
+  // and stopped while the second change is still being written.
+  await streamRevise(page, calls, { every: 10, hold: "后记改写" });
+  const composer = page.locator(".agent-panel-view textarea");
+  await composer.fill("Tighten this");
+  await composer.press("Enter");
+  await expect(
+    page.locator(".milkdown .pending-reading").first(),
+  ).toBeVisible();
+  await page
+    .locator(".agent-panel-view")
+    .getByRole("button", { name: "Stop" })
+    .click();
+  await expect(changes(page)).toContainText("1 change");
+  await acceptAll(page);
+  // The paragraph lost its last sentence and kept its break: two paragraphs.
+  await expect(page.locator(`${editor} p`)).toHaveText([
+    NOTE.replace("二人从此相识。", ""),
+    "后记一段。",
+  ]);
 });
 
 test("Reject leaves the text as it was; an accepted rewrite is what the file gets", async ({
@@ -222,38 +225,14 @@ test("a rewrite whose settled call names less than its draft did lands without a
     settings: { language: "en" },
     storage: { "textus-agent-panel-open": "1" },
   });
-  const first = "第一段说起点。它有两句话。";
-  const rest = Array.from(
-    { length: 20 },
-    (_, i) => `第 ${i} 段写了很多很多的内容。又一句话在这里。`,
-  );
-  await pasteMarkdown(page, `# 笔记\n\n${first}\n\n${rest.join("\n\n")}`);
+  await pasteMarkdown(page, edits("many-paragraphs").markdown);
   // Settled, the call names only the first paragraph, while the draft's
   // rewrite of them all is still typing in: laid out anew, not crashed.
-  await page.evaluate((anchor) => {
-    const w = window;
-    const settle = w.__devSettle;
-    w.__devSettle = (blocks, name, json) => {
-      const { text } = JSON.parse(settle(blocks, name, json));
-      const args = w.__devNameCall(blocks, { action: "replace", anchor, text });
-      return settle(blocks, name, JSON.stringify(args));
-    };
-  }, first);
-  const rewrite = [first, ...rest.map((p) => p.replace("很多很多", "许多"))];
-  await streamRevise(
-    page,
-    [
-      {
-        id: "s1",
-        args: {
-          action: "replace",
-          anchor: [first, ...rest].join("\n\n"),
-          text: rewrite.join("\n\n"),
-        },
-      },
-    ],
-    { chunk: 40, every: 10 },
-  );
+  const [draft] = edits("many-paragraphs").calls;
+  const [settled] = edits("many-paragraphs-settled-as-one").calls;
+  await streamRevise(page, [{ ...draft, arguments: settled.arguments }], {
+    every: 10,
+  });
   const composer = page.locator(".agent-panel-view textarea");
   await composer.fill("Polish this");
   await composer.press("Enter");

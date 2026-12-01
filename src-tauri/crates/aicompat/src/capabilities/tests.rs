@@ -223,7 +223,7 @@ fn a_refused_parameter_is_retried_without_and_not_sent_again() {
     ));
     assert_eq!(result.unwrap(), "answer");
     assert_eq!(*sent.borrow(), [vec![], vec![Feature::Thinking]]);
-    assert!(!plan("custom", "refuses-effort", ThinkingLevel::Deep).sends_parameters());
+    assert!(refused("custom", "refuses-effort", Feature::Thinking));
     assert!(!refused("custom", "refuses-effort", Feature::Streaming));
 }
 

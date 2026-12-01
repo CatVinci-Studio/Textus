@@ -385,14 +385,14 @@ fn cleaned(arguments: &str, keys: &[&str]) -> Option<Map<String, Value>> {
 }
 
 /// A propose_edit call's arguments with what its ids name filled in
-/// ([`edit::resolve_edit`]), the ids kept. Arguments whose ids name no place
+/// ([`edit::resolve_edit`]), the model's new text through `fix`, the ids kept. Arguments whose ids name no place
 /// are left for propose_edit to report; ones that aren't JSON are returned
 /// as they were.
-pub fn resolve_edit_arguments(document: &Document, arguments: &str) -> String {
+pub fn resolve_edit_arguments(document: &Document, arguments: &str, fix: edit::Fix<'_>) -> String {
     let Ok(Value::Object(args)) = serde_json::from_str::<Value>(arguments) else {
         return arguments.to_string();
     };
-    match edit::resolve_edit(document, args.clone()) {
+    match edit::resolve_edit_with(document, args.clone(), fix) {
         Ok(resolved) => reorder(resolved).to_string(),
         Err(_) => Value::Object(args).to_string(),
     }
@@ -479,6 +479,7 @@ fn markdown_kind(block: &str) -> &'static str {
     }
 }
 
+pub(crate) mod compose;
 pub mod edit;
 mod pictures;
 pub(crate) mod sentences;

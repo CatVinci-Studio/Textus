@@ -10,7 +10,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { emit, pasteMarkdown, PHONE, settled, TABLET } from "../../helpers";
-import { canned, fileIn, launch, SAMPLES } from "../website/shot-kit";
+import {
+  canned,
+  fileIn,
+  launch,
+  SAMPLES,
+  aiExchange,
+} from "../website/shot-kit";
 
 const OUT = path.resolve(process.env.SHOTS_OUT ?? "test-results/panel-shots");
 
@@ -341,37 +347,7 @@ for (const [width, device] of Object.entries(WIDTHS))
           if (await button.count()) await button.first().click();
           else await emit(page, "menu-toggle-agent-panel");
           await canned(page, {
-            ai_agent_message: [
-              { kind: "User", text: s.ask },
-              {
-                kind: "ToolCall",
-                call_id: "e1",
-                name: "propose_edit",
-                arguments: JSON.stringify({
-                  action: "replace",
-                  anchor: s.anchor,
-                  text: s.edited,
-                  reason: s.reason,
-                }),
-              },
-              {
-                kind: "ToolResult",
-                call_id: "e1",
-                output: "Edit proposed",
-                refused: false,
-              },
-              {
-                kind: "ToolCall",
-                call_id: "c1",
-                name: "add_comment",
-                arguments: JSON.stringify({
-                  anchor: s.commentAnchor,
-                  comment: s.comment,
-                }),
-              },
-              { kind: "ToolResult", call_id: "c1", output: "Comment added" },
-              { kind: "Assistant", text: s.reply },
-            ],
+            ai_agent_message: aiExchange(s),
           });
           await surface("ai-panel", async () => {
             const composer = page.locator(".agent-panel-view textarea");

@@ -984,3 +984,49 @@ export async function toWebp(browser: Browser, png: Buffer): Promise<Buffer> {
 
 export const fileIn = (folder: string, name: string) =>
   `/Users/me/Documents/${folder}/${name}.md`;
+
+/** The AI's answer to a sample's ask, as the backend settles a model's
+ *  calls: the note's paragraph rewritten, named by its block's id, and a
+ *  comment on a phrase of the block holding it (the dev shim puts in the
+ *  id of the block holding those words). */
+export function aiExchange(
+  s: Pick<
+    Sample,
+    "ask" | "anchor" | "edited" | "reason" | "commentAnchor" | "comment"
+  > & { reply: string },
+) {
+  const idOf = (holding: string) => ({ holding });
+  return [
+    { kind: "User", text: s.ask },
+    {
+      kind: "ToolCall",
+      call_id: "e1",
+      name: "propose_edit",
+      arguments: JSON.stringify({
+        action: "replace",
+        block: idOf(s.anchor),
+        anchor: s.anchor,
+        text: s.edited,
+        reason: s.reason,
+      }),
+    },
+    {
+      kind: "ToolResult",
+      call_id: "e1",
+      output: "Edit proposed",
+      refused: false,
+    },
+    {
+      kind: "ToolCall",
+      call_id: "c1",
+      name: "add_comment",
+      arguments: JSON.stringify({
+        block: idOf(s.commentAnchor),
+        anchor: s.commentAnchor,
+        comment: s.comment,
+      }),
+    },
+    { kind: "ToolResult", call_id: "c1", output: "Comment added" },
+    { kind: "Assistant", text: s.reply },
+  ];
+}

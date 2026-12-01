@@ -8,7 +8,14 @@ import { sentencePairs } from "./paragraph-align";
 
 export type SentenceHunk =
   | { kind: "same"; text: string }
-  | { kind: "change"; before: string; after: string };
+  | {
+      kind: "change";
+      before: string;
+      after: string;
+      /** The backend's units making up `before`, for a change of more
+       *  than one (doc_blocks/edit.rs); never cut again here. */
+      parts?: string[];
+    };
 
 /** A sentence as it is shown on its own: without the whitespace and the
  *  line break (`\` or `<br>`) it carries at its end, which stays the

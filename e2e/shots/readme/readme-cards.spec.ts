@@ -20,6 +20,7 @@ import {
   fileIn,
   launch,
   type Sample,
+  aiExchange,
 } from "../website/shot-kit";
 import { settled } from "../../helpers";
 
@@ -537,37 +538,7 @@ for (const lang of LANGS) {
 
     /** The AI's answer to the sample's ask: an edit to the note and a
      *  comment on the passage. */
-    const exchange = () => [
-      { kind: "User", text: sample.ask },
-      {
-        kind: "ToolCall",
-        call_id: "e1",
-        name: "propose_edit",
-        arguments: JSON.stringify({
-          action: "replace",
-          anchor: sample.anchor,
-          text: sample.edited,
-          reason: sample.reason,
-        }),
-      },
-      {
-        kind: "ToolResult",
-        call_id: "e1",
-        output: "Edit proposed",
-        refused: false,
-      },
-      {
-        kind: "ToolCall",
-        call_id: "c1",
-        name: "add_comment",
-        arguments: JSON.stringify({
-          anchor: sample.commentAnchor,
-          comment: sample.comment,
-        }),
-      },
-      { kind: "ToolResult", call_id: "c1", output: "Comment added" },
-      { kind: "Assistant", text: sample.reply },
-    ];
+    const exchange = () => aiExchange(sample);
 
     test("ai: edits and a comment", async ({ page }) => {
       await openNote(page, true);

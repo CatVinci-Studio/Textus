@@ -77,7 +77,12 @@ export interface LateMenuTarget {
   selectedText?: string;
 }
 
-type LateProvider = (target: LateMenuTarget) => Promise<ContributedItem[]>;
+/** Asked as a menu opens; `signal` aborts once the menu stops waiting, so
+ *  an answer no one will read is called off where it is being worked on. */
+type LateProvider = (
+  target: LateMenuTarget,
+  signal: AbortSignal,
+) => Promise<ContributedItem[]>;
 
 const lateProviders = new Map<LateMenuPlace, LateProvider[]>();
 
@@ -105,14 +110,19 @@ export function lateContextItems(
 ): Promise<ContributedItem[]> | null {
   const list = lateProviders.get(place) ?? [];
   if (!list.length) return null;
+  const waited = new AbortController();
+  const timer = setTimeout(() => waited.abort(), MENU_PROVIDER_WAIT_MS);
   const late = new Promise<ContributedItem[]>((resolve) =>
-    setTimeout(() => resolve([]), MENU_PROVIDER_WAIT_MS),
+    waited.signal.addEventListener("abort", () => resolve([])),
   );
   return Promise.all(
     list.map((provide) =>
-      Promise.race([provide(target).catch(() => []), late]),
+      Promise.race([provide(target, waited.signal).catch(() => []), late]),
     ),
-  ).then((groups) => groups.flat());
+  ).then((groups) => {
+    clearTimeout(timer);
+    return groups.flat();
+  });
 }
 
 /** For buttons that show without a menu being opened (view/title). */

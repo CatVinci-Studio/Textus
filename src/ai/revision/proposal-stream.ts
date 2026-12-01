@@ -1,6 +1,7 @@
 import { parsePartialToolArgs } from "../chat/partial-tool-args";
 import { withoutCitationMarkers } from "../citation-markers";
-import { composeOps, keptOps, type StreamOp } from "./sentence-stream";
+import { hunksText, type SentenceFeed, type StreamOp } from "./sentence-stream";
+import type { SentenceHunk } from "./sentence-diff";
 import { draftPictureProposal } from "./generated-images";
 import {
   resolveBlockTarget,
@@ -26,8 +27,8 @@ export interface ProposalStreamEffects {
     done: boolean,
     final?: boolean,
     /** A rewrite by sentences: its changes so far, `text` the run with
-     *  them made. */
-    ops?: StreamOp[],
+     *  the completed ones made. */
+    sentences?: SentenceFeed,
   ): void;
   /** A stop froze this draft: re-show it as a final, decidable proposal
    *  carrying the partially streamed text. */
@@ -48,6 +49,8 @@ interface Draft {
   text: string;
   /** A rewrite by sentences: its changes so far, by their index. */
   ops: StreamOp[];
+  /** ...and the run with the completed ones made, as the backend composed it. */
+  hunks?: SentenceHunk[];
 }
 
 /** A propose_edit placed by the backend (StreamEvent::EditPlace). */
@@ -157,6 +160,14 @@ export class ProposalStream {
     this.feedOps(callId, draft, false);
   }
 
+  /** The backend composed an edit by sentences' completed changes. */
+  hunks(callId: string, hunks: SentenceHunk[]): void {
+    const draft = this.drafts.get(callId);
+    if (!draft?.proposal?.units) return;
+    draft.hunks = hunks;
+    this.feedOps(callId, draft, false);
+  }
+
   /** A placed edit's arguments are all in: it lands. */
   done(callId: string): void {
     const draft = this.drafts.get(callId);
@@ -172,9 +183,8 @@ export class ProposalStream {
   }
 
   private feedOps(callId: string, draft: Draft, whole: boolean) {
-    const units = draft.proposal?.units ?? [];
-    const ops = draft.ops.filter(Boolean);
-    this.effects.feed(callId, composeOps(units, ops), whole, false, ops);
+    const kept = draft.hunks ? hunksText(draft.hunks) : draft.proposal?.anchor;
+    this.effects.feed(callId, kept ?? "", whole, false, sentencesOf(draft));
   }
 
   /** The completed call's authoritative arguments. Closes the reveal even
@@ -197,8 +207,8 @@ export class ProposalStream {
       return;
     }
     // A rewrite by sentences goes on typing out its changes.
-    const ops = draft?.proposal?.units ? draft.ops.filter(Boolean) : undefined;
-    this.effects.feed(callId, proposal.text ?? "", true, true, ops);
+    const sentences = draft && sentencesOf(draft);
+    this.effects.feed(callId, proposal.text ?? "", true, true, sentences);
   }
 
   /** A completed call's result came. One the backend refused may already be
@@ -219,10 +229,8 @@ export class ProposalStream {
       }
       const stopped = outcome === "stopped" ? stoppedProposal(draft) : null;
       if (stopped) {
-        const ops = draft.proposal?.units
-          ? draft.ops.filter(Boolean)
-          : undefined;
-        this.effects.feed(callId, stopped.text ?? "", true, true, ops);
+        const sentences = sentencesOf(draft);
+        this.effects.feed(callId, stopped.text ?? "", true, true, sentences);
         this.effects.finalize(callId, stopped);
       } else {
         this.effects.discard(callId);
@@ -259,8 +267,14 @@ function stoppedProposal(draft: Draft): EditProposal | null {
   const proposal = draft.proposal;
   if (!proposal) return null;
   if (proposal.units) {
-    const kept = keptOps(proposal.units, draft.ops.filter(Boolean));
-    return kept === null ? null : { ...proposal, text: kept };
+    const hunks = draft.hunks;
+    return hunks ? { ...proposal, text: hunksText(hunks), hunks } : null;
   }
   return { ...proposal, text: withoutCitationMarkers(draft.text) };
+}
+
+/** A rewrite by sentences' changes as they stand; undefined for whole text. */
+function sentencesOf(draft: Draft): SentenceFeed | undefined {
+  if (!draft.proposal?.units) return undefined;
+  return { ops: draft.ops.filter(Boolean), hunks: draft.hunks };
 }

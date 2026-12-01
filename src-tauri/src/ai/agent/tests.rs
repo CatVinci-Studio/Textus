@@ -1175,3 +1175,23 @@ fn only_a_mode_that_reads_the_document_is_told_to() {
             .contains("read_document")
     );
 }
+
+#[test]
+fn a_request_refused_as_made_goes_without_tools_only_before_any_tool_ran() {
+    let refused = "Custom endpoint request failed (400 Bad Request): {\"error\":\"bad\"}";
+    assert!(retried_without_tools(None, false, refused));
+    // After a tool ran the user sees its proposals: said as it is.
+    assert!(!retried_without_tools(None, true, refused));
+    // Known to take tools, or another kind of failure: said as it is.
+    assert!(!retried_without_tools(Some(true), false, refused));
+    assert!(!retried_without_tools(None, false, "timed out"));
+    // Learned only when the plain request differs from it by its tools.
+    let call = AgentTurn::ToolCall {
+        call_id: "c".into(),
+        name: "read_document".into(),
+        arguments: "{}".into(),
+        reasoning: None,
+    };
+    assert!(has_tool_turns(&[call]));
+    assert!(!has_tool_turns(&[AgentTurn::assistant("hi".to_string())]));
+}

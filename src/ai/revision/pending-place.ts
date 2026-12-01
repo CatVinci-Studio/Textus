@@ -159,7 +159,7 @@ function sentencesFor(
             ...(ranges[i].block
               ? { block: true, at: ranges[i].to }
               : (wholeParagraphs(doc, ranges[i], h.before, h.after) ??
-                changeParts(ctx, doc, ranges[i], h.before, h.after))),
+                changeParts(ctx, doc, ranges[i], h))),
           },
         ]
       : [],
@@ -204,10 +204,12 @@ function changeParts(
   ctx: Ctx,
   doc: ProseNode,
   range: { from: number; to: number },
-  before: string,
-  after: string,
+  change: { before: string; after: string; parts?: string[] },
 ): { parts?: { from: number; to: number }[]; at?: number } {
-  const sentences = splitSentences(before);
+  const { before, after } = change;
+  // The backend's units when it resolved the edit; whole new text is cut
+  // as it was compared.
+  const sentences = change.parts ?? splitSentences(before);
   if (sentences.length < 2) return {};
   const parts = findInOrder(
     doc,

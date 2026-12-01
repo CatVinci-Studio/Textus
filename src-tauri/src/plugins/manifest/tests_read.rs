@@ -467,3 +467,29 @@ fn floating_views_stay_small_and_their_own() {
         "\"desktop\", \"window\" or \"either\"",
     );
 }
+
+/// What the backend reads of the stand-in's cases
+/// (src/plugins/store/manifest-read-cases.json), kept in that file for the
+/// stand-in's test; out of date, `npm run bindings` writes it.
+#[test]
+fn the_stand_ins_cases_are_read_as_recorded() {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../src/plugins/store/manifest-read-cases.json");
+    let raw = std::fs::read_to_string(&path).unwrap();
+    let mut file: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    let read: Vec<serde_json::Value> = file["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| serde_json::to_value(super::read::read_value(c).unwrap()).unwrap())
+        .collect();
+    if file.get("read") == Some(&serde_json::json!(read)) {
+        return;
+    }
+    assert!(
+        std::env::var_os("TEXTUS_WRITE_BINDINGS").is_some(),
+        "src/plugins/store/manifest-read-cases.json is out of date: run `npm run bindings`"
+    );
+    file["read"] = serde_json::json!(read);
+    std::fs::write(&path, serde_json::to_string_pretty(&file).unwrap() + "\n").unwrap();
+}

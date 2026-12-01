@@ -11,6 +11,7 @@ import {
   type SentBlock,
 } from "./doc-blocks";
 import keepCases from "../../ai/keep-pictures-cases.json";
+import blockCases from "./block-cases.json";
 
 // Counted, to see how often a text is read line by line.
 vi.mock("../../utils/markdown-lines", async (original) => {
@@ -198,5 +199,19 @@ describe("keepPictures", () => {
         text: "Uno.\n\nDos.",
       })?.text,
     ).toBe("Uno.\n\n![a](a.png)\n\nDos.");
+  });
+});
+
+describe("the cases the backend runs too (block-cases.json)", () => {
+  it("gives each block the backend's id", () => {
+    expect(blockIds(blockCases.ids.markdowns)).toEqual(blockCases.ids.expected);
+  });
+
+  it("cuts text into the backend's paragraphs", () => {
+    for (const c of blockCases.paragraphs)
+      expect(
+        textParagraphs(c.text).map((p) => p.text),
+        c.text,
+      ).toEqual(c.expected);
   });
 });

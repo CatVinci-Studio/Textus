@@ -243,6 +243,28 @@ describe("a conversation's model", () => {
     expect(model.snapshot().retryable).toBeNull();
   });
 
+  it("keeps the tool calls made before a failure, with the error", async () => {
+    const model = modelAt();
+    agentMessage.mockImplementation(
+      (args: { onEvent: (e: StreamEvent) => void }) => {
+        args.onEvent({
+          type: "turn",
+          turn: {
+            kind: "ToolCall",
+            call_id: "c1",
+            name: "propose_edit",
+            arguments: '{"action":"append","text":"x"}',
+          },
+        });
+        return Promise.reject(new Error("400 Bad Request"));
+      },
+    );
+    expect(await model.actions.send(NO_DOCUMENT, "一")).toBeUndefined();
+    expect(model.snapshot().error).toContain("400");
+    const kinds = model.snapshot().history.map((t) => t.kind);
+    expect(kinds).toEqual(["User", "ToolCall", "ToolResult"]);
+  });
+
   it("keeps what streamed when stopped", async () => {
     const model = modelAt();
     agentMessage.mockImplementation(

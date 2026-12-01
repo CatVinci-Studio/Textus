@@ -8,7 +8,7 @@ import {
   pasteMarkdown,
   settled,
 } from "../helpers";
-import { STORY, STORY_CLASSICAL, streamRevise } from "../revise-mock";
+import { edits, proposedTurns, streamRevise } from "../revise-mock";
 import { FrameMeter, formatReports, type FrameReport } from "./frame-meter";
 
 /**
@@ -24,10 +24,7 @@ const ROUNDS = 3;
 
 const reports: FrameReport[] = [];
 
-const LONG_STORY = [STORY, STORY, STORY].join("\n\n");
-const LONG_CLASSICAL = [STORY_CLASSICAL, STORY_CLASSICAL, STORY_CLASSICAL].join(
-  "\n\n",
-);
+const LONG_STORY = edits("long-story").markdown;
 /** A document long enough that relaying it out is not free. */
 const LONG_DOC = Array.from({ length: 8 }, () => SAMPLE_DOC).join("\n\n");
 
@@ -234,26 +231,7 @@ test("typewriter-mode scrolling", async ({ page }) => {
 async function proposeLongRevision(page: Page) {
   await pasteMarkdown(page, `${LONG_DOC}\n\n${LONG_STORY}\n\n${LONG_DOC}`);
   await mockInvoke(page, {
-    ai_agent_message: [
-      { kind: "User", text: "go" },
-      {
-        kind: "ToolCall",
-        call_id: "c1",
-        name: "propose_edit",
-        arguments: JSON.stringify({
-          action: "replace",
-          anchor: LONG_STORY,
-          text: LONG_CLASSICAL,
-        }),
-      },
-      {
-        kind: "ToolResult",
-        call_id: "c1",
-        output: "Edit proposed",
-        refused: false,
-      },
-      { kind: "Assistant", text: "Done." },
-    ],
+    ai_agent_message: proposedTurns("long-story", "go", "Done."),
   });
 }
 
@@ -261,16 +239,7 @@ test("revision stream: cards, fades, connectors, count", async ({ page }) => {
   await open(page);
   await pasteMarkdown(page, `${LONG_DOC}\n\n${LONG_STORY}`);
   await emit(page, "menu-toggle-agent-panel");
-  await streamRevise(
-    page,
-    [
-      {
-        id: "s1",
-        args: { action: "replace", anchor: LONG_STORY, text: LONG_CLASSICAL },
-      },
-    ],
-    { chunk: 6, every: 16 },
-  );
+  await streamRevise(page, edits("long-story").calls, { every: 16 });
   await bench(
     page,
     "revision-stream",

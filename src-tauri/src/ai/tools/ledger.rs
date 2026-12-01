@@ -12,6 +12,9 @@ pub struct ProposalLedger {
     /// The new text of each proposal made: a picture may go next to a
     /// paragraph of it (ai::images), though it isn't in the document yet.
     pub(crate) texts: Vec<String>,
+    /// Earlier requests' undecided texts this request's edits went into:
+    /// each as it was, and as it reads now.
+    pub(crate) undecided_now: Vec<(String, String)>,
     /// The pictures this request wrote into its text (images::inline), by
     /// id.
     pub(crate) pictures: Vec<String>,
@@ -107,6 +110,23 @@ impl ProposalLedger {
         }
         None
     }
+    /// An earlier request's undecided text as it reads now, edits this
+    /// request made in it included.
+    pub fn undecided_now<'a>(&'a self, original: &'a str) -> &'a str {
+        self.undecided_now
+            .iter()
+            .find(|(was, _)| was == original)
+            .map_or(original, |(_, now)| now.as_str())
+    }
+
+    /// An earlier request's undecided text, reading `was`, reads `now`.
+    pub(crate) fn rewrite_undecided(&mut self, was: &str, now: &str) {
+        match self.undecided_now.iter_mut().find(|(_, n)| n == was) {
+            Some(entry) => entry.1 = now.to_string(),
+            None => self.undecided_now.push((was.to_string(), now.to_string())),
+        }
+    }
+
     /// Whether this request has proposed any change yet.
     pub fn proposed_any(&self) -> bool {
         !self.passages.is_empty() || !self.texts.is_empty()

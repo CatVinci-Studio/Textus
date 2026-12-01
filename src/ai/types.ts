@@ -30,6 +30,9 @@ export interface EditProposal {
   /** An edit by sentences: the run's original units, which its streaming
    *  changes name by index. */
   units?: string[];
+  /** An edit of a proposal still undecided, as the backend made it in that
+   *  proposal (tools/joins.rs): its text as it read, and with the edit. */
+  joined?: { into: string; text: string };
   /** A generate_image proposal's picture, held by the backend until Accept
    *  saves it; `text` names it by generatedImageSrc(id) until then. */
   image?: {
