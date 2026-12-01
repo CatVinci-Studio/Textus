@@ -31,7 +31,7 @@ const MARKER_EM: Record<string, number> = {
  * edited. Under a finger, ⋮⋮ alone stands by the block with the caret:
  * tapped, its menu; held, the block lifts to be moved.
  */
-function blockHandlesPlugin(grip: boolean) {
+export function blockHandlesPlugin(grip: boolean) {
   return new Plugin<Pulled | null>({
     key: pulled,
     // A block being pulled, as this editor shows it: a class set on its
@@ -108,6 +108,7 @@ class BlockHandles {
     this.area.addEventListener("pointermove", this.onMove);
     this.area.addEventListener("pointerleave", this.onLeave);
     view.dom.addEventListener("keydown", this.leave);
+    view.dom.addEventListener("focus", this.onFocus);
     this.grip.addEventListener("click", this.onClick);
     this.grip.addEventListener("pointerdown", this.onGrip);
     this.fold.addEventListener("click", this.onFold);
@@ -116,6 +117,12 @@ class BlockHandles {
   private readonly onFold = (e: MouseEvent) => {
     e.preventDefault();
     if (this.block) headingFold(this.view, this.block.pos)?.toggle();
+  };
+
+  // Under a finger the handle follows the focus too: it comes back to the
+  // editor (a menu closed) with no transaction for `update` to hear.
+  private readonly onFocus = () => {
+    if (this.touch) this.update();
   };
 
   private readonly onPress = (e: PointerEvent) => {
@@ -329,6 +336,7 @@ class BlockHandles {
     this.area.removeEventListener("pointermove", this.onMove);
     this.area.removeEventListener("pointerleave", this.onLeave);
     this.view.dom.removeEventListener("keydown", this.leave);
+    this.view.dom.removeEventListener("focus", this.onFocus);
     clearTimeout(this.dwell);
     this.handle.remove();
     openEditors.delete(this.view);
