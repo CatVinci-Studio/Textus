@@ -5,10 +5,11 @@
 
 // Touch and pointer gestures.
 
-/** A finger held still this long is a long press (a context menu), not a tap. */
-export const LONG_PRESS_MS = 450;
-/** How long a finger holds still to lift what it is on. */
-export const LIFT_HOLD_MS = 300;
+/** A finger held still this long is a hold, not a tap: it lifts what it
+ *  is on (a row, a tab, a block) or opens its menu, everywhere the same.
+ *  Android's own long press; iOS's is a little longer, a drag's lift a
+ *  little shorter. A press let go sooner is a tap. */
+export const HOLD_MS = 400;
 /** How long ⌘ is held alone before the numbers show. */
 export const ISLAND_NUMBERS_HOLD_MS = 500;
 /** Let go this soon where it was pressed, a press only opened the list. */
@@ -27,6 +28,9 @@ export const SUBMENU_SWAP_MS = 400;
 export const OVERSCROLL_RELEASE_MS = 450;
 /** A pause between wheel events this long starts a new swipe. */
 export const OVERSCROLL_NEW_SWIPE_MS = 80;
+/** How long something dragged rests at a paged scroller's edge before it
+ *  turns the page (a plugin's board, textus.drag). */
+export const DRAG_PAGE_FLIP_MS = 600;
 /** How long something dragged rests on a folded folder before it opens. */
 export const FOLDER_OPEN_UNDER_DRAG_MS = 500;
 /** How long the pointer stays past the window's edge before the rows
@@ -41,6 +45,10 @@ export const TYPE_AHEAD_MS = 1000;
 /** How long the mouse rests on a button before its tooltip shows, so
  *  crossing a toolbar on the way somewhere else shows nothing. */
 export const TOOLTIP_OPEN_MS = 400;
+/** How long the mouse rests on a block before its ⋮⋮ comes: shorter than
+ *  a tooltip, as the grip is the way to the block, not a label for it;
+ *  one passing over on its way elsewhere still brings nothing. */
+export const BLOCK_TOOLS_DWELL_MS = 100;
 /** After one tooltip hides, moving straight to the next button shows its
  *  tooltip at once: the user is reading the toolbar, not passing it. */
 export const TOOLTIP_WARM_MS = 500;
@@ -101,6 +109,10 @@ export const SCROLL_REST_MS = 200;
 /** A document's scroll place is remembered once scrolling rests this long,
  *  not at every frame of a fling. */
 export const SCROLL_PLACE_REST_MS = 300;
+/** A document's zoom is kept (the new tabs' default, the window's session)
+ *  once it has rested this long: a run of wheel or menu steps is saved
+ *  once, at the end. A pinch is kept as it lands. */
+export const ZOOM_REST_MS = 400;
 /** How long typing has to rest before a document is written back. */
 export const AUTOSAVE_IDLE_MS = 2000;
 /** How long an untitled draft rests, its first line alone, before it gets a
@@ -116,6 +128,9 @@ export const BATCH_WRITE_MS = 1000;
 /** How long the proposals settle before they are written down: a review
  *  bar run through them writes once at the end, not at every step. */
 export const PROPOSALS_WRITE_MS = 400;
+/** A document's own notes are written this long after the last change:
+ *  a run of edits to them is written once. */
+export const NOTES_WRITE_MS = 400;
 /** How long a closing window waits at most: a wedged IPC must never keep a
  *  window from closing. */
 export const FLUSH_TIMEOUT_MS = 2000;
@@ -124,6 +139,12 @@ export const FLUSH_TIMEOUT_MS = 2000;
 
 /** A streaming reply is drawn at most this often, however fast it comes. */
 export const LIVE_MARKDOWN_FRAME_MS = 100;
+/** An elapsed time shown in seconds ("Thinking 12 s") is redrawn this
+ *  often. */
+export const ELAPSED_TICK_MS = 1000;
+/** How long the document rests before the AI's library is matched
+ *  against it again. */
+export const LIBRARY_USE_REST_MS = 300;
 /** How long typing rests before an untitled draft is named, in the
  *  background, so Save As and autosave never wait on the AI. */
 export const TITLE_IDLE_MS = 4000;
@@ -160,6 +181,10 @@ export const FLOATING_PET_MS = 1200;
 export const WEB_PAGE_LOAD_MS = 15_000;
 /** How long after a key it was handed a plugin's actions are taken. */
 export const PLUGIN_ACT_WITHIN_MS = 3000;
+/** How long a completion source (the app's own, over the disk, or a
+ *  plugin's) has to answer: later, it is called off and its group shows
+ *  nothing, while the rest of the panel stands. */
+export const COMPLETION_ANSWER_MS = 3000;
 /** How long an opening menu waits for a provider before leaving it out. */
 export const MENU_PROVIDER_WAIT_MS = 500;
 /** How long the document has to open in the editor before it exports. */
@@ -167,6 +192,17 @@ export const CLI_EDITOR_WAIT_MS = 15_000;
 
 // The app.
 
+/** A window being resized is written down once it rests this long, and
+ *  at its first change. */
+export const WINDOW_RESIZE_REST_MS = 100;
+/** WebKit lets every input source in again as an element takes the focus,
+ *  some time after the focus event: a plugin's Roman-only input is set
+ *  again this long after (engine-quirks.md, I9). */
+export const INPUT_SOURCE_AFTER_FOCUS_MS = 50;
+
+/** The longest work left for an idle moment waits for one, in an engine
+ *  that says when it is idle: a window kept busy still gets it done. */
+export const IDLE_WAIT_MS = 3000;
 /** The longest the sheets wait for the restore before showing what is there. */
 export const RESTORE_WAIT_MS = 1000;
 /** How long the window stays hidden or unfocused before memory is given back. */

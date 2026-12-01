@@ -2,7 +2,7 @@ import { canHaptic } from "../../platform/capabilities";
 import { nativeFiles } from "../../platform/native-files";
 import { DRAG_START_PX, TOUCH_SLOP_PX } from "../../utils/gesture";
 import { trackDrag } from "./pointer-drag";
-import { LIFT_HOLD_MS } from "../../utils/timing";
+import { HOLD_MS } from "../../utils/timing";
 
 interface HoldDragHandlers {
   /** Held long enough: it lifts, ready to drag. */
@@ -17,13 +17,14 @@ interface HoldDragHandlers {
 /**
  * A finger resting on `down`'s place for `ms`: `held` runs, after a tap of
  * the device. A move past the touch slop or a second finger (a pinch) gives
- * the press back to the page; let go before then, `tapped` runs.
+ * the press back to the page; let go before then, `tapped` runs. Every
+ * hold in the app is this one, HOLD_MS long. Returns the stop (what was
+ * pressed went away).
  */
 export function holdStill(
   down: PointerEvent,
   { held, tapped }: { held: () => void; tapped?: () => void },
-  ms = LIFT_HOLD_MS,
-): void {
+): () => void {
   const from = { x: down.clientX, y: down.clientY };
   const stop = () => {
     clearTimeout(timer);
@@ -47,11 +48,12 @@ export function holdStill(
     stop();
     if (canHaptic) nativeFiles.haptic();
     held();
-  }, ms);
+  }, HOLD_MS);
   window.addEventListener("pointermove", moved);
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", stop);
   window.addEventListener("pointerdown", other, true);
+  return stop;
 }
 
 /**

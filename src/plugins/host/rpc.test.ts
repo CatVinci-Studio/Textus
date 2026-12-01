@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createEndpoint,
   isDeadline,
@@ -28,11 +28,11 @@ function hanging() {
       seen.signal = signal;
       return new Promise(() => {});
     },
+    /** Answered: what was sent before it has arrived. */
+    ping: () => "pong",
   };
   return { seen, handlers };
 }
-
-const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 describe("a call with a deadline", () => {
   it("rejects as a DeadlineError once it passes, and stops the work there", async () => {
@@ -42,8 +42,7 @@ describe("a call with a deadline", () => {
       .call("work", null, { deadline: Date.now() + 10 })
       .catch((e: unknown) => e);
     expect(isDeadline(err)).toBe(true);
-    await settled();
-    expect(seen.signal?.aborted).toBe(true);
+    await vi.waitFor(() => expect(seen.signal?.aborted).toBe(true));
   });
 
   it("is answered as usual when the answer comes in time", async () => {
@@ -60,7 +59,7 @@ describe("a call with a deadline", () => {
       .call("work", null, { deadline: Date.now() - 1 })
       .catch((e: unknown) => e);
     expect(isDeadline(err)).toBe(true);
-    await settled();
+    await window.call("ping");
     expect(seen.signal).toBeNull();
   });
 });
@@ -71,14 +70,13 @@ describe("a call with a signal", () => {
     const window = pair(handlers);
     const off = new AbortController();
     const call = window.call("work", null, { signal: off.signal });
-    await settled();
+    await window.call("ping");
     expect(seen.signal?.aborted).toBe(false);
     off.abort();
     const err = await call.catch((e: unknown) => e);
     expect((err as Error).name).toBe("AbortError");
     expect(isDeadline(err)).toBe(false);
-    await settled();
-    expect(seen.signal?.aborted).toBe(true);
+    await vi.waitFor(() => expect(seen.signal?.aborted).toBe(true));
   });
 });
 
@@ -88,7 +86,7 @@ it("aborts every handler still running when it closes", async () => {
   const frame = createEndpoint(channel.port2, handlers);
   const window = createEndpoint(channel.port1, {});
   void window.call("work").catch(() => {});
-  await settled();
+  await window.call("ping");
   frame.close();
   window.close();
   expect(seen.signal?.aborted).toBe(true);

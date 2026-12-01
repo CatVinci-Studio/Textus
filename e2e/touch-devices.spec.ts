@@ -7,6 +7,7 @@ import {
   restedOn,
   settled,
   TABLET,
+  timing,
 } from "./helpers";
 import { hasPlugin, openPath } from "./plugin-helpers";
 
@@ -306,8 +307,8 @@ test.describe("the file tree by touch", () => {
     const a = (await row("a.md").boundingBox())!;
     const from = { x: a.x + 30, y: a.y + a.height / 2 };
     await touch("touchStart", from.x, from.y);
-    // A finger held still long enough for its menu (hold-drag's 300 ms).
-    await page.clock.fastForward(300);
+    // A finger held still long enough for its menu.
+    await page.clock.fastForward(await timing(page, "HOLD_MS"));
     await touch("touchEnd", from.x, from.y);
     await expect(page.getByRole("menuitem", { name: "打开" })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -316,8 +317,8 @@ test.describe("the file tree by touch", () => {
     const notes = (await row("notes").boundingBox())!;
     const to = { x: notes.x + 30, y: notes.y + notes.height / 2 };
     await touch("touchStart", from.x, from.y);
-    // A finger held still long enough to lift (hold-drag's 300 ms).
-    await page.clock.fastForward(300);
+    // A finger held still long enough to lift.
+    await page.clock.fastForward(await timing(page, "HOLD_MS"));
     for (let i = 1; i <= 10; i++)
       await touch(
         "touchMove",
@@ -364,8 +365,8 @@ test.describe("the rail by touch", () => {
     const third = (await rail.locator("[data-rail-id]").nth(2).boundingBox())!;
     const x = first.x + first.width / 2;
     await touch("touchStart", x, first.y + first.height / 2);
-    // A finger held still long enough to lift (hold-drag's 300 ms).
-    await page.clock.fastForward(300);
+    // A finger held still long enough to lift.
+    await page.clock.fastForward(await timing(page, "HOLD_MS"));
     for (let i = 1; i <= 10; i++)
       await touch(
         "touchMove",
@@ -410,8 +411,8 @@ test.describe("dragging a tab by touch on a tablet", () => {
     const from = { x: pill.x + pill.width / 2, y: pill.y + pill.height / 2 };
     const to = { x: sheet.x + sheet.width - 30, y: sheet.y + sheet.height / 2 };
     await touch("touchStart", from.x, from.y);
-    // A finger held still long enough to lift (hold-drag's 300 ms).
-    await page.clock.fastForward(300);
+    // A finger held still long enough to lift.
+    await page.clock.fastForward(await timing(page, "HOLD_MS"));
     for (let i = 1; i <= 20; i++)
       await touch(
         "touchMove",
@@ -637,35 +638,37 @@ test.describe("reordering tabs on a phone", () => {
     await expect(scroller).toContainText("Paragraph 150");
     await scroller.evaluate((el) => (el.scrollTop = 2000));
     // A long press, then the finger along the row past the next tab.
-    await page
-      .locator(".tab-pill")
-      .first()
-      .evaluate(async (pill) => {
-        const next = pill.nextElementSibling!.getBoundingClientRect();
-        const { left, top, width, height } = pill.getBoundingClientRect();
-        const y = top + height / 2;
-        const at = (type: string, x: number) =>
-          pill.dispatchEvent(
-            new PointerEvent(type, {
+    const pill = page.locator(".tab-pill").first();
+    const { x, y, dx } = await pill.evaluate((el) => {
+      const next = el.nextElementSibling!.getBoundingClientRect();
+      const { left, top, width, height } = el.getBoundingClientRect();
+      return {
+        x: left + width / 2,
+        y: top + height / 2,
+        dx: next.width + width / 2 + 10,
+      };
+    });
+    const finger = (type: string, at: number) =>
+      pill.evaluate(
+        (el, [type, x, y]) =>
+          el.dispatchEvent(
+            new PointerEvent(type as string, {
               bubbles: true,
               cancelable: true,
               pointerType: "touch",
               pointerId: 7,
               isPrimary: true,
-              clientX: x,
-              clientY: y,
+              clientX: x as number,
+              clientY: y as number,
             }),
-          );
-        const x = left + width / 2;
-        const dx = next.width + width / 2 + 10;
-        at("pointerdown", x);
-        await new Promise((r) => setTimeout(r, 450));
-        for (let step = 1; step <= 10; step++) {
-          at("pointermove", x + (dx * step) / 10);
-          await new Promise((r) => setTimeout(r, 30));
-        }
-        at("pointerup", x + dx);
-      });
+          ),
+        [type, at, y] as const,
+      );
+    await finger("pointerdown", x);
+    await expect(pill).toHaveClass(/tab-pill-lifted/);
+    for (let step = 1; step <= 10; step++)
+      await finger("pointermove", x + (dx * step) / 10);
+    await finger("pointerup", x + dx);
     await expect(page.locator(".tab-pill").nth(1)).toContainText("a.md");
     expect(await scroller.evaluate((el) => el.scrollTop)).toBe(2000);
   });

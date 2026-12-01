@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import pageDragCore from "./page-drag-core.js?raw";
+import { PAGE_RULES_SOURCE } from "../page-rules";
+import { HOLD_MS } from "../../../utils/timing";
 import pageDrag from "./page-drag.js?raw";
 import { standIn } from "../../../utils/stand-in";
 
@@ -36,7 +38,8 @@ const drag = () => standIn<{ textus: { drag: Drag } }>(window).textus.drag;
 
 beforeAll(() => {
   standIn<{ textus: object }>(window).textus = {};
-  for (const code of [pageDragCore, pageDrag]) (0, eval)(code);
+  for (const code of [PAGE_RULES_SOURCE, pageDragCore, pageDrag])
+    (0, eval)(code);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -130,7 +133,10 @@ describe("a finger", () => {
     vi.useFakeTimers();
     const a = recorder();
     drag().track(pointer("pointerdown", 100, 100, "touch"), a.handlers);
-    vi.advanceTimersByTime(300);
+    // The app's one hold, not a copy of it.
+    vi.advanceTimersByTime(HOLD_MS - 1);
+    expect(a.calls).toEqual([]);
+    vi.advanceTimersByTime(1);
     const touch = new Event("touchmove", { cancelable: true });
     window.dispatchEvent(touch);
     expect(touch.defaultPrevented).toBe(true);
@@ -144,7 +150,7 @@ describe("a finger", () => {
 
     const b = recorder();
     drag().track(pointer("pointerdown", 100, 100, "touch"), b.handlers);
-    vi.advanceTimersByTime(300);
+    vi.advanceTimersByTime(HOLD_MS);
     fire("pointerup", 101, 100, "touch");
     expect(b.calls).toEqual([
       "start 100,100",

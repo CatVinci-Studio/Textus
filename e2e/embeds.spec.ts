@@ -199,6 +199,7 @@ test("a diagram drawn above the screen doesn't move what is on screen", async ({
   );
   // Mermaid arrives once the reader has scrolled past the diagram.
   await page.route(/\/\.vite\/deps\/mermaid\.js/, async (route) => {
+    // Latency: a slow disk's, the test's input.
     await new Promise((done) => setTimeout(done, 1500));
     await route.continue();
   });

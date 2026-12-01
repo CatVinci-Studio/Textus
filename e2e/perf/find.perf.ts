@@ -102,6 +102,7 @@ function arm(name: "replaceAll" | "undo" | "redo") {
 async function processGone(watch: { on: boolean }): Promise<never> {
   const start = renderers().map((r) => r.pid);
   while (watch.on) {
+    // Tempo: how often the renderers are looked at.
     await new Promise((r) => setTimeout(r, 2000));
     const now = new Set(renderers().map((r) => r.pid));
     if (watch.on && start.some((pid) => !now.has(pid)))

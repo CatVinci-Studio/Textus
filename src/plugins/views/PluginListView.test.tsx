@@ -5,6 +5,7 @@ import { configurePlugins } from "../store/plugin-records";
 import type { Strings } from "../../i18n/strings";
 import { askPlugin } from "../manager";
 import { PluginListPane, type PluginListItem } from "./PluginListView";
+import { HOLD_MS } from "../../utils/timing";
 
 const items: PluginListItem[] = [
   {
@@ -42,8 +43,12 @@ afterEach(() => vi.useRealTimers());
 it("opens a row's menu for a finger held on it, as a right-click does", () => {
   render(<PluginListPane plugin="catvinci.tags" view="tags" />);
   const [row, plain] = screen.getAllByRole("treeitem");
-  fireEvent.touchStart(row, { touches: [{ clientX: 30, clientY: 40 }] });
-  act(() => vi.advanceTimersByTime(600));
+  fireEvent.pointerDown(row, {
+    pointerType: "touch",
+    clientX: 30,
+    clientY: 40,
+  });
+  act(() => vi.advanceTimersByTime(HOLD_MS));
   fireEvent.touchEnd(row);
   expect(screen.getByRole("menuitem", { name: "Rename" })).toBeTruthy();
 
@@ -56,7 +61,11 @@ it("opens a row's menu for a finger held on it, as a right-click does", () => {
   });
 
   // A row with nothing to do has no menu to hold for.
-  fireEvent.touchStart(plain, { touches: [{ clientX: 30, clientY: 80 }] });
-  act(() => vi.advanceTimersByTime(600));
+  fireEvent.pointerDown(plain, {
+    pointerType: "touch",
+    clientX: 30,
+    clientY: 80,
+  });
+  act(() => vi.advanceTimersByTime(HOLD_MS));
   expect(screen.queryAllByRole("menuitem")).toHaveLength(0);
 });

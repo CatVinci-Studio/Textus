@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
-  type TouchEvent as ReactTouchEvent,
   type KeyboardEvent,
   type CSSProperties,
 } from "react";
@@ -27,7 +26,7 @@ import { trackDrag } from "../../engine/drag/pointer-drag";
 import { listMove } from "../../engine/controls/list-keys";
 import { keyOf, usePluginListItems } from "./usePluginListItems";
 import { liftedCopy } from "../../engine/drag/ghost";
-import { useLongPress } from "../../utils/hooks/useLongPress";
+import { useLongPress } from "../../engine/drag/useLongPress";
 
 /** A list item as a plugin gives it. */
 export interface PluginListItem {
@@ -282,9 +281,11 @@ export const PluginListPane = memo(function PluginListPane({
                 {...(item.actions?.length
                   ? {
                       ...press.handlers,
-                      onTouchStart: (e: ReactTouchEvent) => {
+                      onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
+                        if (info?.move)
+                          dragHandlers(item, key).onPointerDown(e);
                         pressed.current = item;
-                        press.handlers.onTouchStart(e);
+                        press.handlers.onPointerDown(e);
                       },
                     }
                   : {})}

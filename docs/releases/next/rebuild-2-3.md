@@ -1,6 +1,6 @@
 ### Improved
 
-- Pinching a document lays its text out at the new size as your fingers move, with the word under your fingers staying there, instead of showing a stretched picture of the page until the pinch ends. Very long documents, where that can't keep up, still show the stretched preview and land the same way.
+- Pinching a document lays its text out at the new size as your fingers move, with the word under your fingers staying there, instead of showing a stretched picture of the page until the pinch ends.
 
 ### Fixed
 

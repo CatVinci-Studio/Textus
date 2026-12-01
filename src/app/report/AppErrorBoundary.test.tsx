@@ -24,7 +24,7 @@ vi.mock("../../platform/ipc", async (real) => ({
   },
 }));
 
-const dialogBreaks = vi.hoisted(() => ({ now: false }));
+const dialogBreaks = vi.hoisted(() => ({ now: false, broke: 0 }));
 vi.mock("./ReportProblem", async (real) => {
   const { createElement } = await import("react");
   const actual = await real<typeof import("./ReportProblem")>();
@@ -33,7 +33,10 @@ vi.mock("./ReportProblem", async (real) => {
     ReportProblemDialog: (
       props: Parameters<typeof actual.ReportProblemDialog>[0],
     ) => {
-      if (dialogBreaks.now) throw new Error("the dialog's chunk failed");
+      if (dialogBreaks.now) {
+        dialogBreaks.broke++;
+        throw new Error("the dialog's chunk failed");
+      }
       return createElement(actual.ReportProblemDialog, props);
     },
   };
@@ -108,7 +111,7 @@ describe("AppErrorBoundary", () => {
       </AppErrorBoundary>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Report a Problem" }));
-    await new Promise((r) => setTimeout(r, 50));
+    await waitFor(() => expect(dialogBreaks.broke).toBeGreaterThan(0));
     expect(screen.getByText("cannot read the panel")).toBeInTheDocument();
     expect(screen.queryByText(/chunk failed/)).toBeNull();
     // And it can be asked for again.

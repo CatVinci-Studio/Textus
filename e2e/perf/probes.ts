@@ -180,6 +180,7 @@ export async function openDoc(page: Page, doc: LargeDoc, path: string) {
         return last ? last.start + last.duration : start + visible;
       };
       while (performance.now() - quietSince() < 1000)
+        // Tempo: how often the quiet is looked at.
         await new Promise((r) => setTimeout(r, 100));
       const heap = performance.memory?.usedJSHeapSize;
       return {

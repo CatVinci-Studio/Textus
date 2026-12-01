@@ -475,7 +475,7 @@ test("an unsaved document in front keeps the folder's conversation; + opens anot
     path: "/n/第三章.md",
     content: "# 第三章\n\n雨下到第三天。\n",
     savedContent: "# 第三章\n\n雨下到第三天。\n",
-    diskMtime: 1,
+    disk: { version: "v1", crlf: false, bom: false },
     sourceMode: false,
   });
   await expect(tabs(page)).toHaveText(["未命名", "第三章.md"]);

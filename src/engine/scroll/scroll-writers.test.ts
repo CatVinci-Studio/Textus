@@ -26,6 +26,10 @@ const DOCUMENT_CODE = [
   "engine/zoom",
   "engine/frame",
   "engine/drag",
+  "files",
+  "mobile",
+  "engine/controls",
+  "engine/layout",
 ];
 
 /** Scrollers in that code that are not a document's, and why. */
@@ -33,6 +37,11 @@ const NOT_A_DOCUMENT: Record<string, string> = {
   "engine/motion/copy.ts":
     "a motion copy (a lifted island), given its original's scroll",
   "app/tabs/tab-menu-items.ts": "the tab bar, to the tab a menu picked",
+  "files/tree-reveal.ts": "the file tree, to the row revealed",
+  "files/useTreeData.ts": "the file tree's own place, given back",
+  "engine/controls/quick-pick.tsx": "a pick list, to its chosen row",
+  "engine/controls/tabs/useRevealTab.ts": "the tab bar, to the tab shown",
+  "engine/controls/useFloatingList.ts": "a menu's list, to its active row",
   "engine/drag/edge-scroll.ts":
     "a list's or the tree's scroller near its edge; a document's page goes through its owner (scrollAlong)",
 };

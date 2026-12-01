@@ -22,7 +22,7 @@ import { ListMotion } from "../engine/motion/flip";
 import { fs } from "../platform/ipc";
 import { getUiState, setUiState } from "../storage/ui-state";
 import { basename, dirname } from "../utils/path";
-import { useLongPress } from "../utils/hooks/useLongPress";
+import { useLongPress } from "../engine/drag/useLongPress";
 import { nativeFiles } from "../platform/native-files";
 import {
   forgetIOSDocument,

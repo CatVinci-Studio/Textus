@@ -137,6 +137,7 @@ async function scrollThrough(page: Page, screens = 0.4) {
       '[data-active-tab="true"] > .editor-scroll',
     )!;
     scroller.scrollTop = 0;
+    // Measured over: the page let rest before the next measure.
     await new Promise((r) => setTimeout(r, 300));
     const box = scroller.getBoundingClientRect();
     // Down the middle of the screen, a few places.
@@ -175,6 +176,7 @@ async function jumpToEnd(page: Page) {
       '[data-active-tab="true"] > .editor-scroll',
     )!;
     scroller.scrollTop = 0;
+    // Measured over: the page let rest before the next measure.
     await new Promise((r) => setTimeout(r, 300));
     type PMNode = {
       type: { name: string };

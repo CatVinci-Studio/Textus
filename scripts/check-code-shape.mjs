@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MAX_LINES = 500;
@@ -49,6 +50,36 @@ const sources = [
 ].filter((p) => !isTest(p));
 
 const problems = [];
+
+/** Each setTimeout/setInterval in `text` whose delay is a number written
+ *  there, 10 ms or more: [line, ms]. */
+function literalDelays(path, text) {
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const found = [];
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && node.arguments.length >= 2) {
+      const callee = node.expression;
+      const name = ts.isIdentifier(callee)
+        ? callee.text
+        : ts.isPropertyAccessExpression(callee)
+          ? callee.name.text
+          : "";
+      const delay = node.arguments[1];
+      if (
+        (name === "setTimeout" || name === "setInterval") &&
+        ts.isNumericLiteral(delay) &&
+        Number(delay.text) >= 10
+      )
+        found.push([
+          file.getLineAndCharacterOfPosition(delay.getStart()).line + 1,
+          Number(delay.text),
+        ]);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+}
 
 // Lines.
 for (const path of sources) {
@@ -121,27 +152,33 @@ for (const path of sources) {
     });
 }
 
-// Listeners kept by hand (a Set added to, deleted from, looped over):
+// Listeners kept by hand (a Set added to, deleted from, looped over; or a
+// module's array of functions pushed to and spliced from):
 // createSubscribers in src/utils/store.ts does that. Registries that run
-// once or guard each call are not listeners.
+// once, guard each call or stop at the first that answers are not
+// listeners.
 const LISTENER_SET = /new Set<\((?:[^()]|\([^()]*\))*\) => void>\(\)/;
+const LISTENER_ARRAY =
+  /^(?:export )?(?:const|let) (\w+): \(\((?:[^()]|\([^()]*\))*\) => [^)]+\)\[\] = \[\];/;
 const REGISTRIES = new Set([
   "src/utils/store.ts",
   "src/utils/memory-idle.ts",
   "src/storage/pending-writes.ts",
   "src/document/reload-tabs.ts",
   "src/editor/math/katex-loader.ts",
+  // Back's closers, newest first, each asked until one closes something.
+  "src/mobile/back.ts",
 ]);
 for (const path of sources) {
   if (!/\.tsx?$/.test(path) || REGISTRIES.has(path)) continue;
-  readFileSync(join(root, path), "utf8")
-    .split("\n")
-    .forEach((line, i) => {
-      if (LISTENER_SET.test(line))
-        problems.push(
-          `${path}:${i + 1}: listeners kept by hand - use createSubscribers`,
-        );
-    });
+  const text = readFileSync(join(root, path), "utf8");
+  text.split("\n").forEach((line, i) => {
+    const list = LISTENER_ARRAY.exec(line)?.[1];
+    if (LISTENER_SET.test(line) || (list && text.includes(`${list}.splice(`)))
+      problems.push(
+        `${path}:${i + 1}: listeners kept by hand - use createSubscribers`,
+      );
+  });
 }
 
 // A hook's dependencies are what it reads: a value read but not followed
@@ -160,26 +197,35 @@ for (const path of sources) {
 }
 
 // An end-to-end test waits for what it means (settled, restedOn, a
-// locator, expect.poll), never a fixed pause; a timer of the app's own (a
-// hold, the undo grouping) is moved on by page.clock. The benches, perf
-// runs and screenshot scripts keep the real time that is their input - a
-// typist's pace, a window measured, a film held - said on the line above.
-const PAUSE = /\.waitForTimeout\(/;
-const OFF_SUITE = /^e2e\/(bench|perf|shots|frames)\//;
+// locator, expect.poll, the page's own __devAtRest), never a fixed pause,
+// in Node (waitForTimeout) or in the page (a Promise around a setTimeout);
+// a timer of the app's own (a hold, the undo grouping) is moved on by
+// page.clock. The benches, perf runs, screenshot scripts and the real
+// WebKit runner keep the real time that is their input - a typist's pace,
+// a window measured, a film held - said on the line above. In the suite a
+// pause is only an input (a slow network's Latency) or a library's timer
+// that sends no event (Waits out), said so above.
+const PAUSE =
+  /\.waitForTimeout\(|new Promise\(\s*\(?(\w+)\)?\s*=>\s*setTimeout\(\s*\1\s*,/;
+const OFF_SUITE = /^e2e\/(bench|perf|shots|frames|webkit)\//;
 const REAL_TIME =
   /^\s*\/\/ (Tempo|Measured over|Filmed|The graph plugin's force layout)\b/;
+const SUITE_INPUT = /^\s*\/\/ (Latency|Waits out):/;
+const reasonAbove = (lines, i, re) =>
+  [1, 2, 3].some((back) => re.test(lines[i - back] ?? ""));
 for (const path of walk("e2e").filter((p) => /\.ts$/.test(p))) {
   const lines = readFileSync(join(root, path), "utf8").split("\n");
   lines.forEach((line, i) => {
     if (!PAUSE.test(line)) return;
-    if (!OFF_SUITE.test(path))
-      problems.push(
-        `${path}:${i + 1}: a fixed pause - wait for what it means (settled, expect.poll), or move the app's timer on with page.clock`,
-      );
-    else if (
-      !REAL_TIME.test(lines[i - 1] ?? "") &&
-      !REAL_TIME.test(lines[i - 2] ?? "")
-    )
+    if (!OFF_SUITE.test(path)) {
+      if (
+        line.includes(".waitForTimeout(") ||
+        !reasonAbove(lines, i, SUITE_INPUT)
+      )
+        problems.push(
+          `${path}:${i + 1}: a fixed pause - wait for what it means (settled, expect.poll, __devAtRest), or move the app's timer on with page.clock`,
+        );
+    } else if (!reasonAbove(lines, i, REAL_TIME))
       problems.push(
         `${path}:${i + 1}: a fixed pause - wait for what it means (settled), or say above which real time it is (Tempo:, Measured over:, Filmed:)`,
       );
@@ -187,50 +233,55 @@ for (const path of walk("e2e").filter((p) => /\.ts$/.test(p))) {
 }
 
 // A product timing (a hold, a rest, a wait) is in src/utils/timing.ts with
-// why it is that long. Files that still define their own: the editor's and
-// the zoom's move with their rebuilds (the list only shrinks); the rest are
-// costs and rates, not timings.
-const TIMINGS_ELSEWHERE = new Set([
-  "src/app/islands/window-session.ts",
-  "src/app/live-pinch.ts", // a frame's cost budget
-  "src/app/useZoom.ts",
-  "src/editor/blocks/block-handles-plugin.ts",
-  "src/editor/click-below-end.ts",
-  "src/editor/code/code-grammar.ts", // highlighting's cost budgets
-  "src/editor/completion/completion-session.ts",
-  "src/editor/diagram-zoom.ts",
-  "src/editor/editor-listener.ts",
-  "src/editor/embeds/note-embed-render.ts",
-  "src/editor/hover/hover-card.ts",
-  "src/editor/hover/link-hover-plugin.ts",
-  "src/editor/keys/block-keys-plugin.ts",
-  "src/editor/lazy/lazy-rules.ts",
-  "src/editor/markdown/heading-id-plugin.ts",
-  "src/editor/markdown/missing-links.ts",
-  "src/editor/markdown/toc-plugin.ts",
-  "src/editor/marks/enclosure.ts",
-  "src/editor/mermaid-plugin.ts",
-  "src/editor/modes/SourceEditor.tsx",
-  "src/editor/pending-diagram.ts",
-  "src/editor/review-focus.ts",
-  "src/editor/widget-button.ts",
-  "src/engine/controls/hold-keyboard.ts",
-  "src/engine/controls/scroll-reveal.ts",
-  "src/engine/drag/edge-scroll.ts", // a frame's length and a gap's cap
-  "src/engine/motion/stream-reveal.ts",
-]);
-const TIMING = /^\s*(export )?const [A-Z_]+_MS\b/;
+// why it is that long: a constant named for one (`_MS`, `WAIT`, `DELAY`,
+// `TIMEOUT`), or a number written as a timer's delay (10 ms or more), in
+// the app or a plugin page's runtime. Files that still define their own,
+// at most this many: the editor's and the zoom's move with their rebuilds
+// (the counts only shrink); the rest are costs and rates, not timings.
+const TIMINGS_ELSEWHERE = {
+  "src/app/live-pinch.ts": 1, // a frame's cost budget
+  "src/app/useZoom.ts": 2,
+  "src/editor/click-below-end.ts": 1, // iOS's caret put back (quirk T11)
+  "src/editor/code/code-grammar.ts": 2, // highlighting's cost budgets
+  "src/editor/completion/completion-session.ts": 1,
+  "src/editor/diagram-zoom.ts": 1,
+  "src/editor/editor-listener.ts": 1,
+  "src/editor/hover/hover-card.ts": 1,
+  "src/editor/hover/link-hover-plugin.ts": 1,
+  "src/editor/keys/block-keys-plugin.ts": 1,
+  "src/editor/keys/ios-enter-before-block-plugin.ts": 1, // prosemirror-view's own (V1)
+  "src/editor/markdown/heading-id-plugin.ts": 1,
+  "src/editor/markdown/missing-links.ts": 1,
+  "src/editor/markdown/toc-plugin.ts": 1,
+  "src/editor/marks/enclosure.ts": 1,
+  "src/editor/mermaid-plugin.ts": 4,
+  "src/editor/modes/SourceEditor.tsx": 1,
+  "src/editor/pending-diagram.ts": 1,
+  "src/editor/review-focus.ts": 1,
+  "src/editor/widget-button.ts": 1,
+  "src/engine/controls/hold-keyboard.ts": 1,
+  "src/engine/controls/scroll-reveal.ts": 1,
+  "src/engine/drag/edge-scroll.ts": 2, // a frame's length and a gap's cap
+  "src/engine/motion/stream-reveal.ts": 3,
+  // A hidden frame draws no frames: its height is told by a timer too.
+  "src/plugins/host/runtime/webview-api.js": 1,
+};
+const TIMING =
+  /^\s*(export )?(const|var|let) [A-Z_]*(_MS|WAIT|DELAY|TIMEOUT)\s*=\s*[\d_]/;
 for (const path of sources) {
-  if (!/\.tsx?$/.test(path) || path === "src/utils/timing.ts") continue;
-  if (TIMINGS_ELSEWHERE.has(path)) continue;
-  readFileSync(join(root, path), "utf8")
-    .split("\n")
-    .forEach((line, i) => {
-      if (TIMING.test(line))
-        problems.push(
-          `${path}:${i + 1}: a timing outside the table - put it in src/utils/timing.ts with why it is that long`,
-        );
-    });
+  if (!/\.(tsx?|js)$/.test(path) || path === "src/utils/timing.ts") continue;
+  const text = readFileSync(join(root, path), "utf8");
+  const found = [
+    ...text
+      .split("\n")
+      .flatMap((line, i) => (TIMING.test(line) ? [i + 1] : [])),
+    ...literalDelays(path, text).map(([line]) => line),
+  ];
+  const allowed = TIMINGS_ELSEWHERE[path] ?? 0;
+  if (found.length > allowed)
+    problems.push(
+      `${path}:${found.join(",")}: ${found.length} timings outside the table (at most ${allowed}) - put them in src/utils/timing.ts with why they are that long`,
+    );
 }
 
 // A double cast (`as unknown as`) is a type the compiler can't be told: a

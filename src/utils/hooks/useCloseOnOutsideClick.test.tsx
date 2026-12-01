@@ -46,3 +46,26 @@ it("closes only the innermost overlay on one Escape", () => {
   top.unmount();
   unmount();
 });
+
+it("swallows the click of a finger's tap that closed it, and none once that press became a scroll", async () => {
+  vi.useFakeTimers();
+  try {
+    const onClose = vi.fn();
+    const { container } = render(<Probe onClose={onClose} />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const away = container.querySelector(".away")!;
+    const finger = new MouseEvent("pointerdown", { bubbles: true });
+    Object.assign(finger, { pointerType: "touch" });
+    away.dispatchEvent(finger);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    // The press scrolled instead: it is cancelled, and makes no click.
+    window.dispatchEvent(new Event("pointercancel"));
+    // A click soon after is the next one's, and reaches what it is on.
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    away.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});

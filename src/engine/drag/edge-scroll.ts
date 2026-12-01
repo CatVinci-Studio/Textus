@@ -3,8 +3,8 @@ import { ownerOf } from "../scroll/owners";
 
 /** How near a scroller's top or bottom edge the pointer starts it
  *  scrolling, in pixels, and the fastest it goes, in pixels a 60 Hz frame. */
-const EDGE = 36;
-const MAX_STEP = 40;
+export const EDGE = 36;
+export const MAX_STEP = 40;
 
 /**
  * Pixels a frame a pointer at `y` asks the scroller to move: more the
@@ -34,7 +34,7 @@ function scrollAlong(el: HTMLElement, axis: "x" | "y", by: number): void {
  *  120 Hz screen moves as fast as a 60 Hz one. A late frame moves no more
  *  than LONGEST_GAP_MS's worth. */
 const FRAME_MS = 1000 / 60;
-const LONGEST_GAP_MS = 50;
+export const LONGEST_GAP_MS = 50;
 
 /**
  * Something dragged near a scroller's top or bottom (a selection, a block,

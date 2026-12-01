@@ -165,5 +165,6 @@ export class WebKitHost {
 }
 
 /** Waits `ms` in Node, between events a real hand spaces out. */
+// Tempo: a hand's, the run's input.
 export const pause = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms));

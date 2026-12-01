@@ -3,6 +3,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { watchContentZoom } from "../engine/zoom/tab-zoom";
 import { caretBox } from "./drawn-caret-box";
+import { asDrawn, zoomedRectScale } from "../engine/zoom/zoomed-rects";
 import "./drawn-caret.css";
 
 /**
@@ -108,6 +109,18 @@ class DrawnCaret {
     return box.height > 0 ? box : null;
   }
 
+  /** pictureBeside, as drawn. */
+  private drawnPicture(scale: number): DOMRect | null {
+    const box = this.pictureBeside();
+    if (!box || scale === 1) return box;
+    return new DOMRect(
+      box.x * scale,
+      box.y * scale,
+      box.width * scale,
+      box.height * scale,
+    );
+  }
+
   private readonly place = () => {
     this.frame = 0;
     const { view } = this;
@@ -135,9 +148,14 @@ class DrawnCaret {
     const atEnd =
       $head.parentOffset === $head.parent.content.size &&
       !$head.nodeBefore?.text?.endsWith("\n");
+    // Boxes read inside the document's zoom, as drawn: an engine that
+    // reports them as laid out (zoomed-rects.ts) is told so once, here.
+    const scale = zoomedRectScale(view.dom);
     const own = view.coordsAtPos($head.pos, atEnd ? -1 : 1);
-    const at =
-      view.composing && live ? live : (this.wrappedAbove(live, own) ?? own);
+    const at = asDrawn(
+      view.composing && live ? live : (this.wrappedAbove(live, own) ?? own),
+      scale,
+    );
     // In the editor's own units: the document's zoom taken off. Its width
     // unrounded: offsetWidth's whole pixels put the caret off its pixel.
     const r = this.root.getBoundingClientRect();
@@ -157,7 +175,7 @@ class DrawnCaret {
     // Beside a picture it stands as tall as the picture, as in Word.
     const { x, y, height, width } = caretBox({
       at,
-      picture: this.pictureBeside(),
+      picture: this.drawnPicture(scale),
       fontSize,
       zoom,
       dpr: window.devicePixelRatio || 1,

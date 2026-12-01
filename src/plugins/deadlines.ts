@@ -18,6 +18,8 @@ export const DEADLINES = {
   willExport: 2000,
   convention: 5000,
   inline: 5000,
+  /** A note's embed: past it, the embed shows as its link's chip. */
+  embed: 3000,
   /** A remote folder's file provider, over the network. */
   provider: 60_000,
   databaseView: 5000,

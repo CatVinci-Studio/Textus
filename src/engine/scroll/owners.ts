@@ -25,6 +25,16 @@ export function ownerOf(el: Element | null | undefined): ScrollOwner | null {
   return null;
 }
 
+// The dev server's tests wait for a page moved to come to rest, what is
+// near drawn and what is far let go (the owner's one rest signal).
+if (import.meta.env.DEV && typeof window !== "undefined")
+  window.__devAtRest = (el) =>
+    new Promise<void>((done) => {
+      const owner = ownerOf(el);
+      if (owner) owner.atRest(() => done);
+      else done();
+    });
+
 export interface Watched {
   /** Told first, before the page is held: what derives from the size. */
   resized?: (entry: ResizeObserverEntry) => void;

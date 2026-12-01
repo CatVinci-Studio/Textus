@@ -1,6 +1,7 @@
 import { ChevronIcon } from "../../engine/controls/icons";
 import { useEffect, useState } from "react";
 import { thoughtSeconds, type Thought } from "./thought";
+import { ELAPSED_TICK_MS } from "../../utils/timing";
 
 export interface ThoughtRowLabels {
   /** "Thinking · {n} seconds", while the model thinks. */
@@ -26,7 +27,7 @@ export function ThoughtRow({
   useEffect(() => {
     if (!live) return;
     setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const timer = setInterval(() => setNow(Date.now()), ELAPSED_TICK_MS);
     return () => clearInterval(timer);
   }, [live]);
   const [open, setOpen] = useState(false);

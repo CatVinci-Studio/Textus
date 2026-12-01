@@ -9,9 +9,7 @@ import { trackDrag } from "../../drag/pointer-drag";
 import { useEffect, useRef } from "react";
 import { CloseIcon, LockIcon, PinIcon } from "../icons";
 import { Tooltip } from "../Tooltip";
-import { nativeFiles } from "../../../platform/native-files";
-import { canHaptic } from "../../../platform/capabilities";
-import { LIFT_HOLD_MS } from "../../../utils/timing";
+import { holdStill } from "../../drag/hold-drag";
 
 // One tab in the bar and what a pointer or finger does with it: a click
 // brings it to the front, a drag along the bar reorders, one down out of it
@@ -108,8 +106,9 @@ export function TabPill({
     startX: number;
     startY: number;
     reordering: boolean;
-    /** A finger's press, until it has held still long enough to lift. */
-    waiting?: ReturnType<typeof setTimeout>;
+    /** A finger's press, until it has held still long enough to lift:
+     *  the hold's stop. */
+    waiting?: () => void;
     lifted?: boolean;
   } | null>(null);
   const title = tab.title;
@@ -142,7 +141,7 @@ export function TabPill({
       el?.removeEventListener("touchmove", hold);
       el?.removeEventListener("touchend", end);
       // A tab gone under the finger doesn't lift afterwards.
-      clearTimeout(gesture.current?.waiting);
+      gesture.current?.waiting?.();
     };
   }, []);
 
@@ -154,12 +153,11 @@ export function TabPill({
     holding.current = true;
     lifted.current = true;
     elRef.current?.classList.add("tab-pill-lifted");
-    if (canHaptic) nativeFiles.haptic();
   }
 
   function letGo() {
     const g = gesture.current;
-    if (g?.waiting) clearTimeout(g.waiting);
+    g?.waiting?.();
     holding.current = false;
     elRef.current?.classList.remove("tab-pill-lifted");
   }
@@ -180,7 +178,7 @@ export function TabPill({
       startX: e.clientX,
       startY: e.clientY,
       reordering: false,
-      waiting: touch ? setTimeout(lift, LIFT_HOLD_MS) : undefined,
+      waiting: touch ? holdStill(e.nativeEvent, { held: lift }) : undefined,
     };
     if (touch) return;
     tracked.current = trackDrag(e.nativeEvent, {

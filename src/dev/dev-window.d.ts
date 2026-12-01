@@ -152,6 +152,9 @@ declare global {
     // declares it there too); listed here so e2e sees it.
     __textusNative?: NativeViewport;
     __devFrameMoving?: () => boolean;
+    __devAtRest?: (scroller: Element) => Promise<void>;
+    /** src/utils/timing.ts, the app's product timings. */
+    __devTiming?: Record<string, number>;
     __devOpenDocument?: (path: string) => void;
     __livePinch?: { frames: number[]; fellBack: boolean };
     __loadedModules?: () => string[];

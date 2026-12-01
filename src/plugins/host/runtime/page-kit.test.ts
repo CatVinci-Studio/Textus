@@ -4,6 +4,7 @@ import { TEXT_RUNTIME as textRuntime } from "../text-runtime";
 import pageKit from "./page-kit.js?raw";
 import pageTools from "./page-tools.js?raw";
 import pageDragCore from "./page-drag-core.js?raw";
+import { PAGE_RULES_SOURCE } from "../page-rules";
 import pageDrag from "./page-drag.js?raw";
 import { standIn } from "../../../utils/stand-in";
 
@@ -50,7 +51,14 @@ beforeAll(() => {
     language: "en",
     t: (key: string) => `«${key}»`,
   };
-  for (const code of [textRuntime, pageKit, pageTools, pageDragCore, pageDrag])
+  for (const code of [
+    textRuntime,
+    PAGE_RULES_SOURCE,
+    pageKit,
+    pageTools,
+    pageDragCore,
+    pageDrag,
+  ])
     (0, eval)(code);
 });
 

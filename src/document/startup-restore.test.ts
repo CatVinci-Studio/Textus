@@ -148,8 +148,11 @@ async function restore(
     }),
   );
   const { takeTabJump } = await import("../editor/tab-jump");
+  const { startupRestored } = await import("./reload-tabs");
   return {
     tabs: () => held.tabs,
+    /** The whole restore has run, the window's islands too. */
+    done: () => waitFor(() => expect(startupRestored()).toBe(true)),
     openPathInTab,
     tabsForPaths,
     openFile,
@@ -418,9 +421,8 @@ describe("startup restore into the initial tab", () => {
   it("leaves the blank tab when the last document is gone too", async () => {
     ipc.gone.add("/docs/a.md");
     ipc.takePendingWindow.mockResolvedValue({ paths: ["/docs/a.md"] });
-    const { tabs, replaceTabWithFile } = await restore();
-    await waitFor(() => expect(ipc.takeDraftSnapshots).toHaveBeenCalled());
-    await new Promise((r) => setTimeout(r, 20));
+    const { tabs, replaceTabWithFile, done } = await restore();
+    await done();
     expect(replaceTabWithFile).not.toHaveBeenCalled();
     expect(tabs()[0].path).toBeNull();
     ipc.gone.clear();
@@ -453,9 +455,8 @@ describe("startup restore into the initial tab", () => {
     const boot = window as Window & { __BOOT__?: unknown };
     boot.__BOOT__ = { settings: {}, label: "window-2", detachedTab: dragged };
     try {
-      const { tabs } = await restore();
-      await waitFor(() => expect(ipc.takeDetachedTab).toHaveBeenCalled());
-      await new Promise((r) => setTimeout(r, 20));
+      const { tabs, done } = await restore();
+      await done();
       // The editor isn't remounted: the tab was this one from the start.
       expect(tabs()[0]).toMatchObject({ id: "initial", reloadKey: 0 });
       expect(ipc.takeDraftSnapshots).not.toHaveBeenCalled();

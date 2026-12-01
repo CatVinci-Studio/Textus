@@ -12,8 +12,6 @@ import { forgetWithTab } from "../../utils/tab-scope";
 let windowZoom = 1;
 const zooms = new Map<string, number>();
 const subscribers = createSubscribers();
-/** Counts the changes, for a React store that watches them. */
-let version = 0;
 
 /** What derives the page's layout from a zoom (the column's type, the
  *  margin's room): run inside the zoom, before the scroll owners read the
@@ -25,7 +23,6 @@ let changing = 0;
 let owed = false;
 
 const publish = () => {
-  version++;
   subscribers.publish();
 };
 
@@ -66,11 +63,21 @@ export function quietZoom(): () => void {
 export const MIN_ZOOM = 0.5;
 export const MAX_ZOOM = 3;
 
-/** Changes once per zoom change: a store's snapshot of it. */
-export const zoomVersion = () => version;
-
 /** Calls `changed` after any zoom changes; returns the stop. */
 export const onZoom = subscribers.subscribe;
+
+/** The zoom has come to rest (useZoom: a pinch landed, a run of steps
+ *  stopped): what keeps it (the window's session) writes it now, never a
+ *  zoom half way through a gesture. */
+const landings = createSubscribers();
+let landed = 0;
+export function zoomLanded(): void {
+  landed++;
+  landings.publish();
+}
+export const onZoomLanded = landings.subscribe;
+/** Changes once per landing: a store's snapshot of it. */
+export const landedVersion = () => landed;
 
 /** The zoom new tabs start at, and every tab without its own. */
 export function setWindowZoom(zoom: number): void {

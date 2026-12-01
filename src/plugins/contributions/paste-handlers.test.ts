@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeViews, openView } from "../../editor/editor-view-kit";
 import "./editor-extensions";
 import {
@@ -20,7 +20,8 @@ async function pasted(text: string): Promise<string> {
   const t = await openView("one", { enableCompletion: false });
   t.caretAtEnd();
   t.paste(text);
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  // Once the plugins have answered, the paste is in.
+  await vi.waitFor(() => expect(t.markdown()).not.toBe("one"));
   return t.markdown();
 }
 

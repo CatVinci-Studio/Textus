@@ -107,7 +107,10 @@ describe("an imported theme", () => {
     start({ themeId: "t", theme: "light" });
     await vi.waitFor(() => expect(themeCss()).toContain("rgb(1, 1, 1)"));
     // Settled: both designs read once the first is shown.
-    await act(() => new Promise((done) => setTimeout(done, 50)));
+    await vi.waitFor(() =>
+      expect(themes.loadThemeCss).toHaveBeenCalledWith("t", "dark"),
+    );
+    await act(async () => {});
     act(() => setter.current!({ theme: "dark" }));
     expect(root.dataset.theme).toBe("dark");
     expect(themeCss()).toContain("rgb(2, 2, 2)");

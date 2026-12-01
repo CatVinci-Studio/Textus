@@ -17,7 +17,9 @@ import {
   setTabZoom,
   setWindowZoom,
   zoomChange,
+  zoomLanded,
 } from "../engine/zoom/tab-zoom";
+import { ZOOM_REST_MS } from "../utils/timing";
 import { windowTabs } from "../engine/layout/store";
 import {
   endPreview,
@@ -37,8 +39,6 @@ const MENU_STEP = 1.1;
 /// Wheel events this close together are one gesture: a scroll's own carry
 /// on as a scroll, whatever key goes down meanwhile.
 const SCROLL_GESTURE_MS = 250;
-/// Trailing delay before persisting, so only the resting value is saved.
-const PERSIST_DELAY_MS = 400;
 /// A wheel pinch (no gesture end of its own) has ended after this still.
 const PINCH_REST_MS = 150;
 
@@ -73,6 +73,7 @@ export function useZoom(
   useEffect(() => {
     if (!together) return;
     clearTabZooms();
+    zoomLanded();
   }, [together]);
 
   useEffect(() => {
@@ -175,6 +176,7 @@ export function useZoom(
         keepWindowZoomIn(windowTabs().map((tab) => tab.id));
       setWindowZoom(zoomRef.current);
       persistRef.current(zoomRef.current);
+      zoomLanded();
     };
     const unregisterFlush = onFlush(persistNow);
 
@@ -201,7 +203,7 @@ export function useZoom(
       zoomRef.current = snapped ? snap(zoom) : clamp(zoom);
       if (!raf) raf = requestAnimationFrame(applyFrame);
       clearTimeout(persistTimer);
-      persistTimer = setTimeout(persistNow, PERSIST_DELAY_MS);
+      persistTimer = setTimeout(persistNow, ZOOM_REST_MS);
       return true;
     };
 
@@ -270,7 +272,7 @@ export function useZoom(
       pinch.end(() => zoomOfTab(pinch.tab)(zoom), now || !!shown);
       if (caretStaysWhereTextWas) caretAgain(pinch.tab);
       clearTimeout(persistTimer);
-      persistTimer = setTimeout(persistNow, PERSIST_DELAY_MS);
+      persistTimer = setTimeout(persistNow, ZOOM_REST_MS);
     };
     // One layout a frame, at the latest zoom asked; two frames over the
     // budget hand the rest of the pinch to the preview, from there.

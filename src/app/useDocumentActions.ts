@@ -8,7 +8,6 @@ import { isInside, isWithin } from "../utils/path";
 import { notePathMoved, setPathMoveHooks } from "../plugins/app-bridge";
 import { useWindowEvent } from "../utils/hooks/useWindowEvent";
 import { ENTRY_TRASHED_EVENT } from "../utils/events";
-import { nextFrame } from "../utils/next-frame";
 
 /**
  * What happens to open tabs when the app itself renames, moves or deletes
@@ -153,7 +152,7 @@ function useIPhoneDocuments(
   openFile: (path: string) => Promise<void>,
   saveTab: (tabId: string) => Promise<boolean>,
 ) {
-  const { tabsRef, activeTabId, liveTabs } = tabState;
+  const { activeTabId, liveTabs } = tabState;
   // An entry that no longer exists is dropped from the list.
   const [documentsOpen, setDocumentsOpen] = useState(false);
   const openFromDocuments = useCallback(
@@ -168,10 +167,9 @@ function useIPhoneDocuments(
     const tab = liveTabs().find((tb) => tb.id === activeTabId);
     if (!tab) return;
     if ((!tab.path || tabIsDirty(tab)) && !(await saveTab(tab.id))) return;
-    // A first save lands in `tabs` on the next render.
-    await nextFrame();
-    const path = tabsRef.current.find((tb) => tb.id === tab.id)?.path;
+    // The window's tabs as they are now, a first save's path in them.
+    const path = liveTabs().find((tb) => tb.id === tab.id)?.path;
     if (path) await nativeFiles.share(path).catch(() => {});
-  }, [activeTabId, liveTabs, saveTab, tabsRef]);
+  }, [activeTabId, liveTabs, saveTab]);
   return { documentsOpen, setDocumentsOpen, openFromDocuments, shareActiveTab };
 }

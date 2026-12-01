@@ -25,6 +25,7 @@ menus, motion) are in
 | No provider id compared outside its adapter   | `check-code-shape.mjs`                |
 | No `any`; a double cast says why              | ESLint, `check-code-shape.mjs`        |
 | Product timings in one table                  | `check-code-shape.mjs`                |
+| Engine quirks registered by file and symbol   | `check-quirks.mjs`                    |
 | No import cycles                              | `check-cycles.mjs`                    |
 | No copied run of code instead of a shared one | `check-duplicates.mjs`                |
 | No unused file, export or dependency          | `knip`                                |

@@ -1,4 +1,4 @@
-/* global __textusText */
+/* global __textusText, PAGE_RULES */
 // What every plugin page gets from Textus without writing it (API 1.7):
 // strings by data-t, the app's tooltips, arrow keys in a switch or a list,
 // a bar that gives way as it narrows, and `textus.dates`. Plain
@@ -8,7 +8,8 @@
   "use strict";
   var api = window.textus;
   var dates = __textusText.dates;
-  var TOOLTIP_MS = 500;
+  // The app's own (page-rules.ts), put before this script.
+  var TOOLTIP_MS = PAGE_RULES.TOOLTIP_MS;
 
   // ---- Strings: [data-t] its text, [data-t-label] its name (and tooltip).
   function translate(root) {

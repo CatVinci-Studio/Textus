@@ -17,6 +17,7 @@ export interface SpeedDriver {
   key(text: string): Promise<void>;
 }
 
+// Tempo: a writer's pauses, the scenario's input.
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Page function: starts timing frames and keys. */
@@ -93,6 +94,7 @@ export async function scrollDocument(
   const markdown = `# Scrolling\n\n${mixedMillion(chars).markdown}`;
   await keep(driver);
   await driver.evaluate(openDoc, { path: "/bench/scroll.md", markdown });
+  // Measured over: the opened document let rest before it is scrolled.
   await driver.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), 2000);
   const scroller = '[data-active-tab="true"] .editor-scroll';
   const at = await driver.evaluate(middleOf, scroller);

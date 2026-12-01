@@ -73,8 +73,10 @@ it("keeps in the file a note whose passage isn't in the text now", async () => {
   expect(notesNow().map((n) => n.id)).toEqual(["here"]);
   // The notes change (as the plugin reports them): what is written still
   // holds the one that could not be placed.
+  const written = file.writes.length;
   hook.rerender({ notes: notesNow() });
-  await act(async () => void (await new Promise((r) => setTimeout(r, 450))));
+  // Written once the changes rest.
+  await vi.waitFor(() => expect(file.writes.length).toBeGreaterThan(written));
   const last = JSON.parse(file.writes.at(-1) ?? file.text!) as { id: string }[];
   expect(last.map((n) => n.id).sort()).toEqual(["gone", "here"]);
 });
@@ -116,8 +118,10 @@ it("takes a plugin's note while open, signed and kept with the writer's, and let
   expect(notesNow().find((n) => n.id === id)?.author).toBe("Review");
   expect(held.remove("gone")).toBe(true);
   expect(held.remove("nothing")).toBe(false);
+  const written = file.writes.length;
   hook.rerender({ notes: notesNow() });
-  await act(async () => void (await new Promise((r) => setTimeout(r, 450))));
+  // Written once the changes rest.
+  await vi.waitFor(() => expect(file.writes.length).toBeGreaterThan(written));
   const last = JSON.parse(file.writes.at(-1)!) as {
     id: string;
     author?: string;

@@ -1,5 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { onZoom, zoomsByPath, zoomVersion } from "../../engine/zoom/tab-zoom";
+import { useEffect, useSyncExternalStore } from "react";
+import {
+  landedVersion,
+  onZoomLanded,
+  zoomsByPath,
+} from "../../engine/zoom/tab-zoom";
 import type { DocTab } from "../../document/doc-tabs";
 import { session } from "../../platform/ipc";
 import { canUseWindows } from "../../platform/capabilities";
@@ -17,27 +21,6 @@ import { saveNode } from "../../engine/layout/saved";
 import { pathOf } from "../../document/window-restore";
 import { useKeyed } from "../../utils/hooks/useKeyed";
 
-/** How long the zoom rests before the session keeps it: a pinch without
- *  a preview zooms on every frame. */
-const ZOOM_REST_MS = 400;
-
-/** Changes once the documents' zoom has come to rest after a change. */
-function useZoomAtRest(): number {
-  const [version, setVersion] = useState(zoomVersion);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const stop = onZoom(() => {
-      clearTimeout(timer);
-      timer = setTimeout(() => setVersion(zoomVersion()), ZOOM_REST_MS);
-    });
-    return () => {
-      stop();
-      clearTimeout(timer);
-    };
-  }, []);
-  return version;
-}
-
 /**
  * Keeps this window's session written as it changes: its documents, its
  * islands, its folder, its zooms. The launch brings them back
@@ -52,7 +35,7 @@ export function useWindowSession(
   // overwrite the islands saved.
   const ready = useSyncExternalStore(subscribeStartupRestored, startupRestored);
   const layout = useSyncExternalStore(subscribeSplit, windowLayout);
-  const zoomed = useZoomAtRest();
+  const zoomed = useSyncExternalStore(onZoomLanded, landedVersion);
 
   // Written when what is saved changes, not as the same is made again.
   const shownPaths = tabs.flatMap((tab) => pathOf(tab) ?? []);

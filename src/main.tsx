@@ -8,6 +8,7 @@ import { loadLocale } from "./i18n/strings";
 import { lazyModule, startWarming } from "./lazy/lazy-module";
 import { installDevTauriShim } from "./dev/tauri-shim";
 import { installScrollWriteCounter } from "./dev/scroll-writes";
+import * as timing from "./utils/timing";
 import { installMemoryTable } from "./utils/memory-table";
 import { installPolyfills } from "./utils/polyfills";
 import { watchMemory } from "./app/watch-memory";
@@ -40,6 +41,8 @@ installDevTauriShim();
 if (import.meta.env.DEV) {
   installScrollWriteCounter();
   installMemoryTable();
+  // The tests move the app's timers on by the app's own lengths.
+  window.__devTiming = { ...timing };
 }
 // First of the window's listeners: the keys go through the router before
 // anything else hears them.

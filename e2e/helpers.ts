@@ -115,7 +115,7 @@ export async function pasteMarkdown(page: Page, markdown: string) {
     );
     const end = performance.now() + 3000;
     while (target.innerHTML === before && performance.now() < end)
-      await new Promise((resolve) => setTimeout(resolve, 16));
+      await new Promise((frame) => requestAnimationFrame(frame));
   }, markdown);
   await settled(page);
 }
@@ -187,6 +187,12 @@ export function settled(page: Page) {
   );
 }
 
+/** One of the app's product timings (src/utils/timing.ts), by name: what
+ *  a test moves page.clock on by. */
+export function timing(page: Page, name: string): Promise<number> {
+  return page.evaluate((name) => window.__devTiming![name], name);
+}
+
 /** The page has drawn its next frame. */
 export function nextFrame(page: Page) {
   return page.evaluate(
@@ -250,6 +256,8 @@ export async function selectionRead(page: Page) {
               domObserver: { flush(): void };
             }
           | undefined;
+        // Waits out: prosemirror-view puts its own selection back 20 ms
+        // after a focus, with no event to wait for.
         const settle = () =>
           setTimeout(() => {
             view?.domObserver.flush();

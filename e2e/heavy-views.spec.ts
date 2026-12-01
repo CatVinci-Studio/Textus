@@ -336,6 +336,7 @@ test("pictures loading above the screen as a document is read upward don't push 
   // Loaded only as they come near, and not at once: those above load on
   // the way up, a moment after the page has moved on.
   await page.route("https://pictures.test/**", async (route) => {
+    // Latency: the network's, the test's input.
     await new Promise((done) => setTimeout(done, 100));
     await route.fulfill({
       contentType: "image/svg+xml",

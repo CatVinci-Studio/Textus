@@ -42,7 +42,7 @@ export interface TabLeft {
 }
 
 /** Where a document is read: the block at the top and how far into it,
- *  good at any width or zoom (document-view/reading-place.ts). */
+ *  good at any width or zoom (editor/reading-place.ts). */
 type Reading = ScrollPlace;
 
 /** The find bar as its tab's editor left it. */

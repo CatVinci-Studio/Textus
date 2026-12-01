@@ -50,6 +50,7 @@ export interface Sample {
 const SETTLE_MS = 3000;
 
 async function sample(driver: Driver, phase: string): Promise<Sample> {
+  // Measured over: the process let rest before it is sampled.
   await driver.evaluate(
     (ms) => new Promise((r) => setTimeout(r, ms)),
     SETTLE_MS,
@@ -165,6 +166,7 @@ export async function mixedSession(
       }, `menu-zoom-${step}`);
     await driver.evaluate(scrollThrough, 120);
     await driver.evaluate(menu, "menu-save-file");
+    // Tempo: a writer pausing after a save.
     await driver.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), 500);
     await driver.evaluate(closeTab, undefined);
     samples.push(await sample(driver, `round ${i + 1}`));

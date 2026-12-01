@@ -14,6 +14,7 @@ import { GRIP_ICON_HTML } from "../../engine/controls/icons";
 import { foldCaret, labelFoldCaret } from "../fold/block-fold";
 import { headingFold } from "../fold/heading-fold";
 import { holdStill } from "../../engine/drag/hold-drag";
+import { BLOCK_TOOLS_DWELL_MS } from "../../utils/timing";
 import { taskBoxReach } from "../markdown/task-box";
 import "./block-handles.css";
 
@@ -22,13 +23,6 @@ const MARKER_EM: Record<string, number> = {
   bullet_list: 0.9,
   ordered_list: 1.6,
 };
-
-/** How long a finger rests on ⋮⋮ before the block lifts. */
-const HOLD_MS = 450;
-
-/** How long the mouse rests on a block before its tools come: one passing
- *  over on its way elsewhere brings nothing. */
-const DWELL_MS = 100;
 
 /**
  * ⋮⋮ in the margin beside the block the mouse rests on, with the block's
@@ -144,7 +138,7 @@ class BlockHandles {
     // Shown already: they follow from block to block at once.
     if (this.block || this.caret) return this.reveal();
     clearTimeout(this.dwell);
-    this.dwell = setTimeout(() => this.reveal(), DWELL_MS);
+    this.dwell = setTimeout(() => this.reveal(), BLOCK_TOOLS_DWELL_MS);
   };
 
   /** The block on the mouse's line, from the margin across, if any. */
@@ -305,11 +299,7 @@ class BlockHandles {
     // A finger: a tap is the menu, a rest lifts the block. The tap is
     // read from the finger itself: the click a web view makes of it may
     // land on the text instead.
-    holdStill(
-      e,
-      { held: () => drag(true), tapped: () => this.openMenu() },
-      HOLD_MS,
-    );
+    holdStill(e, { held: () => drag(true), tapped: () => this.openMenu() });
   };
 
   update() {

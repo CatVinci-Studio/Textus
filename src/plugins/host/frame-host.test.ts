@@ -88,12 +88,18 @@ describe("a plugin's code in its frame", () => {
 
   it("stays until its deactivate has answered, then goes", async () => {
     let answer = () => {};
+    let asked = false;
     const { host, frame } = await loaded({
-      $deactivate: () => new Promise<void>((resolve) => (answer = resolve)),
+      $deactivate: () =>
+        new Promise<void>((resolve) => {
+          asked = true;
+          answer = resolve;
+        }),
     });
     await host.ready;
     const stopped = host.stop();
-    await new Promise((r) => setTimeout(r, 20));
+    // Asked: the frame has its deactivate, and stays while it runs.
+    await vi.waitFor(() => expect(asked).toBe(true));
     expect(frame.isConnected).toBe(true);
     answer();
     await stopped;

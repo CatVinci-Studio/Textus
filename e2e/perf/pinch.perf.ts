@@ -60,6 +60,7 @@ for (const scenario of SCENARIOS)
         '[data-active-tab="true"] .editor-scroll',
       )!;
       scroller.scrollTop = scroller.scrollHeight * at;
+      // Measured over: the page let rest before the pinch is measured.
       await new Promise((r) => setTimeout(r, 1500));
     }, scenario.at);
     await settled(page);

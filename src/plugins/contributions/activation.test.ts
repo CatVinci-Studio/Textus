@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setActiveDocument, type ActiveDocumentAccess } from "../app-bridge";
 import type { PluginManifest } from "../store/manifest-types";
 import { activate } from "./activation";
@@ -13,9 +13,14 @@ const manifest = (activationEvents: string[]) =>
 
 const editor = {} as ActiveDocumentAccess;
 
+// An engine that says when it is idle: soon after it is asked.
+beforeEach(() => {
+  vi.stubGlobal("requestIdleCallback", (cb: () => void) => setTimeout(cb));
+});
 afterEach(() => {
   setActiveDocument(null);
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("a plugin that starts with a document in front (onEditor)", () => {

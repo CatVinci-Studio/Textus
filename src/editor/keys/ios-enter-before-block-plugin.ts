@@ -9,7 +9,7 @@ interface ViewInput {
   input?: { lastIOSEnter?: number };
 }
 
-const IOS_ENTER_WAIT = 200;
+const IOS_ENTER_WAIT_MS = 200;
 
 /** The caret at the end of a line whose next block is no line (a table). */
 function atEndBeforeBlock(state: EditorState): boolean {
@@ -29,7 +29,7 @@ export const iosEnterBeforeBlockPlugin = $prose(
             if (event.inputType !== "insertParagraph" || view.composing)
               return false;
             const pressed = (view as ViewInput).input?.lastIOSEnter ?? 0;
-            if (Date.now() - pressed > IOS_ENTER_WAIT) return false;
+            if (Date.now() - pressed > IOS_ENTER_WAIT_MS) return false;
             if (!atEndBeforeBlock(view.state)) return false;
             event.preventDefault();
             return true;

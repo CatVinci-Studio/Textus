@@ -12,7 +12,7 @@ var __textusText = {};
   };
   var TOKENS =
     /\[([^\]]*)\]|YYYY|YY|Q|MMMM|MMM|MM|M|Do|DD|D|dddd|ddd|gggg|GGGG|ww|w|WW|W|HH|H|hh|h|mm|ss|s|A|a/g;
-  var DAY_MS = 86400000;
+  var MS_PER_DAY = 86400000;
 
   /** Moment's ordinal day (Do) in each language; English's otherwise. */
   var ORDINAL = {
@@ -50,14 +50,14 @@ var __textusText = {};
     var dow = rule[0];
     var firstOf = function (year) {
       var anchor = new Date(year, 0, 7 + dow - rule[1]);
-      return utcDay(anchor) - ((anchor.getDay() - dow + 7) % 7) * DAY_MS;
+      return utcDay(anchor) - ((anchor.getDay() - dow + 7) % 7) * MS_PER_DAY;
     };
     var at = utcDay(date);
     var year = date.getFullYear();
     if (at >= firstOf(year + 1)) year += 1;
     else if (at < firstOf(year)) year -= 1;
     return {
-      week: Math.floor((at - firstOf(year)) / DAY_MS / 7) + 1,
+      week: Math.floor((at - firstOf(year)) / MS_PER_DAY / 7) + 1,
       year: year,
     };
   }

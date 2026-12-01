@@ -22,6 +22,7 @@ import {
   type LinksAmong,
   type NoteTarget,
 } from "../../files/link-targets";
+import { PLUGIN_ASK_REST_MS } from "../../utils/timing";
 
 /**
  * textus.metadata on the window's side: Rust's index of the open folder plus
@@ -306,7 +307,7 @@ function soon() {
     const [asker] = watchers;
     const root = getWindowAccess()?.rootPath();
     if (asker && root) void refreshMetadataIndex(asker, root).catch(() => {});
-  }, 400);
+  }, PLUGIN_ASK_REST_MS);
 }
 
 /** A plugin listens to metadata.onDidChange, a folder open or not yet. */

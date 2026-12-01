@@ -80,6 +80,7 @@ async function scrollThrough(page: Page) {
       '[data-active-tab="true"] > .editor-scroll',
     )!;
     scroller.scrollTop = 0;
+    // Measured over: the page let rest before the next measure.
     await new Promise((r) => setTimeout(r, 500));
     const frames: number[] = [];
     let last = performance.now();
@@ -242,6 +243,7 @@ test("images: large picture files dropped from a file manager", async ({
       const position = { x: box.x + box.width / 2, y: box.y + 20 };
       w.__devEmitTauriEvent("tauri://drag-enter", { paths, position });
       w.__devEmitTauriEvent("tauri://drag-over", { position });
+      // Tempo: a hand resting over the window before the drop.
       await new Promise((r) => setTimeout(r, 300));
       const start = performance.now();
       w.__devEmitTauriEvent("tauri://drag-drop", { paths, position });

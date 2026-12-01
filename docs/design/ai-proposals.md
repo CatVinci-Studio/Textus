@@ -296,7 +296,7 @@ by the pointer passing over it, it covered the very cards the pointer went
 on to. The card selected - clicked last, or pointed at by a bar's
 step, whichever came last - stays lit with its passage while it is read,
 not only while pointed at, and its passage is brought into view in one
-eased stroke of a fixed length (`glideScroll`), with its block pulsed. A
+eased stroke of a fixed length (the scroll owner's `goTo`), with its block pulsed. A
 group draws one line, from its first passage. While there are notes, they
 share the review bar over the bottom of the document with the changes
 (`ReviewBars`): its arrows step through both in the order of the text; it

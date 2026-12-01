@@ -1,3 +1,4 @@
+import { within } from "../deadlines";
 import { plugins as pluginsIpc } from "../../platform/ipc";
 import { withResources } from "../store/files";
 import { written } from "./broker-files";
@@ -118,7 +119,11 @@ export function viewHandlers(p: PluginScope) {
         .contributes.embeds.find((e) => e.id === name);
       if (!declared) throw new Error(`No embed ${name} in the manifest.`);
       setPluginEmbed(p.id, name, declared.targets, (target, signal) =>
-        p.request("$provideEmbed", { id: name, target }, { signal }),
+        p.request(
+          "$provideEmbed",
+          { id: name, target },
+          { ...within("embed"), signal },
+        ),
       );
     }),
     "views.unregisterEmbed": withParams({ id: "string" }, ({ id }) => {

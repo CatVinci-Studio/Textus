@@ -20,6 +20,7 @@ import { genreLabel } from "./paper-genres";
 import { citationOrder } from "./paper-document";
 import "./outline-card.css";
 import { toolActivityLabels, toolActivityText } from "../chat/tool-activity";
+import { ELAPSED_TICK_MS } from "../../utils/timing";
 
 /** How much of the work at hand is under way at once, and how much done:
  *  the questions while researching, the sections while drafting and
@@ -121,7 +122,7 @@ function useElapsed(since: number, on: boolean): string {
   useEffect(() => {
     if (!on) return;
     setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    const timer = window.setInterval(() => setNow(Date.now()), ELAPSED_TICK_MS);
     return () => window.clearInterval(timer);
   }, [on, since]);
   const seconds = Math.max(0, Math.floor((now - since) / 1000));

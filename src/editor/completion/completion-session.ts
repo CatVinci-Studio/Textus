@@ -1,3 +1,4 @@
+import { COMPLETION_ANSWER_MS } from "../../utils/timing";
 import { CompletionPanel } from "./completion-panel";
 import {
   pinyinInSlices,
@@ -24,8 +25,6 @@ import type {
 
 /** The most text either side of the caret a source is shown. */
 export const CONTEXT_CHARS = 200;
-/** An answer later than this is dropped, and its group shows nothing. */
-const ANSWER_MS = 3000;
 /** A list the provider filtered; a whole list the panel filters itself. */
 const MAX_ITEMS = 50;
 const MAX_LIST = 20_000;
@@ -239,7 +238,7 @@ export function completionSession(host: CompletionHost): CompletionSession {
     group.timer = setTimeout(() => {
       controller.abort();
       late(group, null);
-    }, ANSWER_MS);
+    }, COMPLETION_ANSWER_MS);
     answer.then(
       (value) => late(group, value),
       () => late(group, null),
