@@ -61,6 +61,7 @@ pub(crate) struct KeyScopeState {
     pub(crate) items: Vec<Gated>,
 }
 
+#[cfg(any(target_os = "macos", test))]
 impl KeyScopeState {
     /// The scope of window `label`: a window that never said is a field
     /// (nothing in it is a document the Format items could act on).
