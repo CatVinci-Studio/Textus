@@ -16,10 +16,13 @@ export interface HandledBlock {
 const LISTS = /^(bullet_list|ordered_list)$/;
 const isItem = (node: ProseNode) => node.type.name === "list_item";
 
-/** The handled block around `pos`, or the block (a rule, a formula) that
- *  starts there. */
+/** The handled block around `pos`, or the block (a rule, a formula, a
+ *  list item) that starts there: a handled block's own `pos` finds it
+ *  again, which the block menu relies on (#896). */
 export function blockAround(doc: ProseNode, pos: number): HandledBlock | null {
   const at = Math.max(0, Math.min(pos, doc.content.size));
+  const starting = doc.nodeAt(at);
+  if (starting && isItem(starting)) return { pos: at, node: starting };
   const $pos = doc.resolve(at);
   for (let depth = $pos.depth; depth > 0; depth--)
     if (isItem($pos.node(depth)))

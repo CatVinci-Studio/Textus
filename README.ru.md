@@ -11,8 +11,7 @@
 
 <p align="center">
   <a href="https://textus.md"><strong>Сайт</strong></a> ·
-  <a href="https://github.com/CatVinci-Studio/Textus/releases/latest"><strong>Скачать</strong></a> ·
-  <a href="https://github.com/CatVinci-Studio/Textus/issues/648"><strong>Поддержать</strong></a>
+  <a href="https://github.com/CatVinci-Studio/Textus/releases/latest"><strong>Скачать</strong></a>
 </p>
 
 <p align="center">
@@ -102,15 +101,7 @@
 
 Больше плагинов и тем: [textus.md/extensions](https://textus.md/ru/extensions/).
 
-## Спонсоры
-
-Textus бесплатен и открыт. [Поддержите нас](https://github.com/CatVinci-Studio/Textus/issues/648), чтобы помочь его развитию.
-
-**Главный спонсор:** [Anthropic](https://www.anthropic.com/), по программе Anthropic Startup Program.
-
-<p align="center"><img src="docs/images/readme/sponsors/sponsors.svg" alt="Sponsors" width="800"></p>
-
-### Другая поддержка
+## Благодарности
 
 Этот проект признаёт и поддерживает [сообщество LINUX DO](https://linux.do/).
 

@@ -142,10 +142,6 @@ export const hasDocumentsList = isIOSApp;
 /** A tap's light haptic (a tab picked up): both phones' plugins give one. */
 export const canHaptic = isMobileApp;
 
-/** The sponsor link: not on iOS, whose store rules keep payment outside
- *  the app from being linked to. */
-export const canLinkSponsor = !isIOSApp;
-
 /** Textus AI at all: not on iOS, which goes through App Review without it.
  *  Off, the master switch stays off (settings-normalise.ts) and the AI
  *  lessons, Settings page and chat history go with it. */

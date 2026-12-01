@@ -11,8 +11,7 @@
 
 <p align="center">
   <a href="https://textus.md"><strong>Site</strong></a> ·
-  <a href="https://github.com/CatVinci-Studio/Textus/releases/latest"><strong>Baixar</strong></a> ·
-  <a href="https://github.com/CatVinci-Studio/Textus/issues/648"><strong>Apoiar</strong></a>
+  <a href="https://github.com/CatVinci-Studio/Textus/releases/latest"><strong>Baixar</strong></a>
 </p>
 
 <p align="center">
@@ -102,15 +101,7 @@ Para usos avançados, conecte servidores MCP ou traga o Claude Code e o Codex pa
 
 Mais plugins e temas: [textus.md/extensions](https://textus.md/pt/extensions/).
 
-## Patrocinadores
-
-O Textus é gratuito e de código aberto. [Apoie-nos](https://github.com/CatVinci-Studio/Textus/issues/648) para ajudar no seu desenvolvimento.
-
-**Patrocinador principal:** [Anthropic](https://www.anthropic.com/), pelo Anthropic Startup Program.
-
-<p align="center"><img src="docs/images/readme/sponsors/sponsors.svg" alt="Sponsors" width="800"></p>
-
-### Outros apoios
+## Agradecimentos
 
 Este projeto reconhece e apoia a [comunidade LINUX DO](https://linux.do/).
 

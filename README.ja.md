@@ -11,8 +11,7 @@
 
 <p align="center">
   <a href="https://textus.md"><strong>公式サイト</strong></a> ·
-  <a href="https://github.com/CatVinci-Studio/Textus/releases/latest"><strong>ダウンロード</strong></a> ·
-  <a href="https://github.com/CatVinci-Studio/Textus/issues/648"><strong>スポンサー</strong></a>
+  <a href="https://github.com/CatVinci-Studio/Textus/releases/latest"><strong>ダウンロード</strong></a>
 </p>
 
 <p align="center">
@@ -102,15 +101,7 @@
 
 ほかのプラグインとテーマ：[textus.md/extensions](https://textus.md/ja/extensions/)。
 
-## スポンサー
-
-Textusは無料のオープンソースです。開発を支えていただけるなら、[スポンサーになってください](https://github.com/CatVinci-Studio/Textus/issues/648)。
-
-**プレミアスポンサー：** [Anthropic](https://www.anthropic.com/)（Anthropic Startup Program を通じて）。
-
-<p align="center"><img src="docs/images/readme/sponsors/sponsors.svg" alt="Sponsors" width="800"></p>
-
-### その他の支援
+## 謝辞
 
 本プロジェクトは [LINUX DO コミュニティ](https://linux.do/) を認め、支援しています。
 

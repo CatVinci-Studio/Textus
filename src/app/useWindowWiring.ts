@@ -1,4 +1,3 @@
-import { canLinkSponsor } from "../platform/capabilities";
 import { useEntriesFromOtherWindows } from "./useEntriesFromOtherWindows";
 import { holdOnReturn } from "./hold-on-return";
 import { useFrontWindowMenu } from "./menu/front-window-menu";
@@ -261,8 +260,6 @@ function useMenuBridgeFor(
     startWelcomeTutorial: docs.startWelcomeTutorial,
     openCommunity: () => void links.openCommunityPage(settings.language),
     openTutorials: () => void links.openTutorialsPage(settings.language),
-    openSponsor: () =>
-      canLinkSponsor && void links.openSponsorPage(settings.language),
     onOpenDocuments: () => actions.setDocumentsOpen(true),
     shareActiveTab: actions.shareActiveTab,
   });

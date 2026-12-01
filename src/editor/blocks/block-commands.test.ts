@@ -34,6 +34,16 @@ describe("a block's handle", () => {
     expect(blockOf(v, "quoted").node.type.name).toBe("blockquote");
   });
 
+  it("finds each handled block again at its own position, a list item too (#896)", async () => {
+    const v = await openView(
+      "Intro\n\n- one\n  - inner\n- two\n\n> quoted\n\n---\n",
+    );
+    for (const text of ["Intro", "one", "inner", "two", "quoted"]) {
+      const block = blockOf(v, text);
+      expect(blockAround(v.view.state.doc, block.pos)).toEqual(block);
+    }
+  });
+
   it("moves a block where it is let go, one undo step, its source kept as written", async () => {
     const v = await openView("Title\n=====\n\nFirst.\n\nSecond.\n");
     run(

@@ -305,15 +305,13 @@ pub(crate) fn dispatch(app_handle: &tauri::AppHandle, id: &str, origin: Origin) 
         }
     } else if id == "new-window" {
         let _ = crate::editor_windows::open_new_window(app_handle);
-    } else if matches!(id, "help-community" | "help-tutorials" | "help-sponsor") {
+    } else if matches!(id, "help-community" | "help-tutorials") {
         // A window knows the UI's language; with none open (macOS keeps
         // running after the last one closes), the site picks it.
         if target_editor_window(app_handle, origin).is_some() {
             emit_to_target(app_handle, origin, &format!("menu-{id}"));
         } else if id == "help-community" {
             let _ = commands::links::open_community(app_handle, None);
-        } else if id == "help-sponsor" {
-            let _ = commands::links::open_sponsor(app_handle, None);
         } else {
             let _ = commands::links::open_tutorials(app_handle, None, None);
         }

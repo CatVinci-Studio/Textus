@@ -306,6 +306,30 @@ test("⋮⋮ alone in the margin turns its block into another kind or deletes it
   expect(await sourceOf(page)).toBe("## Middle\n\n- Omega");
 });
 
+test("a list item's menu duplicates and deletes the item (#896)", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { language: "en" } });
+  await pasteMarkdown(page, "Intro\n\n- one\n- two");
+  const item = async (text: string) => {
+    const box = (await page
+      .locator(`${editor} li`, { hasText: text })
+      .first()
+      .boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + box.height / 2);
+    await expect(page.locator(handle)).toBeVisible();
+    await page.locator(`${handle} .block-handle-grip`).click();
+  };
+  await item("one");
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
+  await settled(page);
+  expect(await sourceOf(page)).toBe("Intro\n\n- one\n- one\n- two");
+  await item("two");
+  await page.getByRole("menuitem", { name: "Delete Block" }).click();
+  await settled(page);
+  expect(await sourceOf(page)).toBe("Intro\n\n- one\n- one");
+});
+
 test("the handles come with the fold caret over a block's line, and stay away while typing", async ({
   page,
 }) => {

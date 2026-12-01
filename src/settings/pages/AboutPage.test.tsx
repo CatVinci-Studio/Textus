@@ -10,7 +10,6 @@ const openAboutLink = vi.hoisted(() => vi.fn());
 vi.mock("../../platform/ipc", () => ({
   links: {
     openAboutLink,
-    openSponsorPage: vi.fn(),
     openCommunityPage: vi.fn(),
   },
 }));

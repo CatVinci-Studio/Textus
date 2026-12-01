@@ -49,7 +49,6 @@ pub(super) fn group() -> Group {
                 crate::menu::set_menu_key_scope,
                 crate::menu::set_menu_accelerators,
                 crate::commands::links::open_community_page,
-                crate::commands::links::open_sponsor_page,
                 crate::commands::links::open_about_link,
                 crate::commands::links::open_web_link,
                 crate::commands::links::open_tutorials_page,
