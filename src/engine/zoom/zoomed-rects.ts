@@ -16,6 +16,15 @@ export function zoomedRectScale(inside: HTMLElement): number {
   return Math.abs(drawn - laid) < Math.abs(drawn - laid * zoom) ? zoom : 1;
 }
 
+/** How much bigger than its own CSS px a box read inside the zoom is: the
+ *  zoom where the engine reports boxes as drawn (Chromium, so Windows), 1
+ *  where it reports them as laid out (macOS's and iOS's WebKit). A size read
+ *  there is divided by it before it is written back as CSS px inside the
+ *  zoom, or the zoom would apply twice. */
+export function rectsPerCssPx(inside: HTMLElement): number {
+  return contentZoom(inside) / zoomedRectScale(inside);
+}
+
 interface Box {
   left: number;
   top: number;

@@ -42,23 +42,23 @@ export const commands = {
 	 *  Every installed plugin: `plugins/` and the developer folders in
 	 *  `state.json`. Unreadable manifests are left out; a developer folder wins.
 	 */
-	plugins_installed: () => __TAURI_INVOKE<InstalledPlugin[]>("plugins_installed"),
+	plugins_installed: () => __TAURI_INVOKE<InstalledPlugin_Serialize[]>("plugins_installed"),
 	/**
 	 *  Copies a plugin folder or unpacks a `.textusplugin` into `plugins/<id>/`,
 	 *  replacing an earlier version. Its switch and grants are left as they were.
 	 */
-	plugin_install: (path: string) => __TAURI_INVOKE<InstalledPlugin>("plugin_install", { path }),
+	plugin_install: (path: string) => __TAURI_INVOKE<InstalledPlugin_Serialize>("plugin_install", { path }),
 	/**
 	 *  Writes `files` into a folder of their own, then installs it as a package
 	 *  is installed, replacing an earlier draft of the same plugin.
 	 */
-	plugin_install_files: (files: PluginFile[]) => __TAURI_INVOKE<InstalledPlugin>("plugin_install_files", { files }),
+	plugin_install_files: (files: PluginFile[]) => __TAURI_INVOKE<InstalledPlugin_Serialize>("plugin_install_files", { files }),
 	/**
 	 *  Load a plugin folder…: the plugin runs from where it is, so changes show on
 	 *  reload. It starts off, like any new plugin - over one already here as
 	 *  well: other code under its id gets none of its permissions or secrets.
 	 */
-	plugin_load_dev: (path: string) => __TAURI_INVOKE<InstalledPlugin>("plugin_load_dev", { path }),
+	plugin_load_dev: (path: string) => __TAURI_INVOKE<InstalledPlugin_Serialize>("plugin_load_dev", { path }),
 	/**
 	 *  Removes a plugin: its entry, its storage and, unless loaded from a
 	 *  developer's folder, its files.
@@ -101,7 +101,12 @@ export const commands = {
 	 *  Installs `id` from the catalog last fetched after checking its package,
 	 *  marked Official when the catalog says it is CatVinci's.
 	 */
-	plugin_install_catalog: (id: string) => __TAURI_INVOKE<InstalledPlugin>("plugin_install_catalog", { id }),
+	plugin_install_catalog: (id: string) => __TAURI_INVOKE<InstalledPlugin_Serialize>("plugin_install_catalog", { id }),
+	/**
+	 *  The Textus a plugin's engine range asks for, when not this one: for a
+	 *  plugin written in Create mode, before it is installed.
+	 */
+	plugin_needs_textus: (range: string) => __TAURI_INVOKE<string | null>("plugin_needs_textus", { range }),
 	/**
 	 *  When a developer's plugin folder last changed (newest file, in ms, ignoring
 	 *  node_modules and .git), so the window reloads it. None for other plugins.
@@ -304,6 +309,11 @@ export type CatalogEntry_Serialize = {
 	 *  newer one than (fitting.rs).
 	 */
 	versions: EarlierVersion_Serialize[],
+	/**
+	 *  The Textus it needs, when not this one (fitting.rs): set here, never
+	 *  read from the catalog.
+	 */
+	needsTextus: string | null,
 };
 
 /**  An earlier version the catalog keeps (textus-plugins scripts/history.mjs). */
@@ -332,7 +342,10 @@ export type EarlierVersion_Serialize = {
 };
 
 /**  One installed plugin, as Settings › Plugins lists it. */
-export type InstalledPlugin = {
+export type InstalledPlugin = InstalledPlugin_Serialize | InstalledPlugin_Deserialize;
+
+/**  One installed plugin, as Settings › Plugins lists it. */
+export type InstalledPlugin_Deserialize = {
 	id: string,
 	/**  Where its files are. */
 	dir: string,
@@ -340,6 +353,27 @@ export type InstalledPlugin = {
 	manifest: string,
 	/**  Loaded from a folder in developer mode, not copied in. */
 	dev: boolean,
+	/**
+	 *  The Textus its `engines.textus` asks for, when not this one; None
+	 *  when it runs here (catalog/fitting.rs reads the range).
+	 */
+	needsTextus?: string | null,
+};
+
+/**  One installed plugin, as Settings › Plugins lists it. */
+export type InstalledPlugin_Serialize = {
+	id: string,
+	/**  Where its files are. */
+	dir: string,
+	/**  `textus-plugin.json` as written. */
+	manifest: string,
+	/**  Loaded from a folder in developer mode, not copied in. */
+	dev: boolean,
+	/**
+	 *  The Textus its `engines.textus` asks for, when not this one; None
+	 *  when it runs here (catalog/fitting.rs reads the range).
+	 */
+	needsTextus: string | null,
 };
 
 /**  One tool a server offers. */

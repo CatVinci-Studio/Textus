@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { asDrawn, zoomedRectScale } from "./zoomed-rects";
+import { asDrawn, rectsPerCssPx, zoomedRectScale } from "./zoomed-rects";
 import { setWindowZoom } from "./tab-zoom";
 
 function element(drawnWidth: number, laidWidth: number): HTMLElement {
@@ -32,5 +32,13 @@ describe("zoomedRectScale", () => {
     expect(
       asDrawn({ left: 100, top: 20, right: 200, bottom: 40 }, 1.5),
     ).toEqual({ left: 150, top: 30, right: 300, bottom: 60 });
+  });
+});
+
+describe("rectsPerCssPx", () => {
+  it("is the zoom where boxes are read as drawn, so a size written back isn't zoomed twice", () => {
+    setWindowZoom(1.5);
+    expect(rectsPerCssPx(element(900, 600))).toBe(1.5);
+    expect(rectsPerCssPx(element(600, 600))).toBe(1);
   });
 });

@@ -88,31 +88,27 @@ fn a_redirect_never_drops_from_https_to_http() {
     assert!(!downgrades(&http, &url("https://nas.example.com/dav/")));
 }
 
+/// The cases the window's hidden-files.test.ts runs through its side.
+fn hidden_rules() -> serde_json::Value {
+    serde_json::from_str(include_str!(
+        "../../../../src/plugins/store/hidden-rules.json"
+    ))
+    .unwrap()
+}
+
+fn strings(value: &serde_json::Value) -> Vec<String> {
+    serde_json::from_value(value.clone()).unwrap()
+}
+
 #[test]
 fn a_plugin_reaches_no_hidden_file_but_the_folders_own_settings() {
     let root = tempfile::tempdir().unwrap();
-    for hidden in [
-        ".git/hooks/post-commit",
-        ".git/config",
-        "notes/.vscode/tasks.json",
-        ".env",
-        ".obsidian/plugins/x/data.json",
-    ] {
-        assert!(
-            in_folder(root.path(), Path::new(hidden)).is_err(),
-            "{hidden}"
-        );
+    let cases = &hidden_rules()["inFolderCases"];
+    for open in strings(&cases["open"]) {
+        assert!(in_folder(root.path(), Path::new(&open)).is_ok(), "{open}");
     }
-    assert!(in_folder(root.path(), Path::new("notes/a.md")).is_ok());
-    assert!(in_folder(root.path(), Path::new(".textus/sync.json")).is_ok());
-    assert!(in_folder(root.path(), Path::new(".obsidian/app.json")).is_ok());
-    for shut in [
-        ".obsidian/workspace.json",
-        ".obsidian/community-plugins.json",
-        ".obsidian/plugins/x/main.js",
-        "sub/.obsidian/app.json",
-    ] {
-        assert!(in_folder(root.path(), Path::new(shut)).is_err(), "{shut}");
+    for shut in strings(&cases["shut"]) {
+        assert!(in_folder(root.path(), Path::new(&shut)).is_err(), "{shut}");
     }
     std::fs::create_dir_all(root.path().join(".textus/plugins/a.b")).unwrap();
     assert!(plugin_path(root.path(), Path::new(".textus/plugins/a.b/x.json"), "a.b").is_ok());
@@ -168,30 +164,12 @@ fn a_hidden_file_granted_by_name_is_readable_and_only_that() {
 #[test]
 fn no_plugin_may_ask_for_a_file_that_holds_keys_or_tokens() {
     use super::paths::hidden_file_path;
-    for ok in [
-        ".vitepress/config.ts",
-        ".obsidian/app.json",
-        ".github/workflows/ci.yml",
-    ] {
-        assert!(hidden_file_path(ok), "{ok}");
+    let cases = &hidden_rules()["hiddenFileCases"];
+    for ok in strings(&cases["asked"]) {
+        assert!(hidden_file_path(&ok), "{ok}");
     }
-    for secret in [
-        ".git/config",
-        ".git-credentials",
-        ".env.local",
-        ".ssh/id_ed25519",
-        ".config/gh/hosts.yml",
-        ".cursor/mcp.json",
-        ".mcp.json",
-        ".zsh_history",
-        ".vault-token",
-        ".terraformrc",
-        ".aws/credentials",
-        ".certs/site.pem",
-        "notes/visible.md",
-        ".a/../b",
-    ] {
-        assert!(!hidden_file_path(secret), "{secret}");
+    for secret in strings(&cases["refused"]) {
+        assert!(!hidden_file_path(&secret), "{secret}");
     }
 }
 

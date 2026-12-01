@@ -65,6 +65,16 @@ class ShareArgs {
 }
 
 @InvokeArg
+class AppearanceArgs {
+  var mode: String = "system"
+}
+
+@InvokeArg
+class EdgeSwipeArgs {
+  var on: Boolean = false
+}
+
+@InvokeArg
 class CreateArgs {
   lateinit var name: String
 }
@@ -396,6 +406,29 @@ class TextusFilesPlugin(private val activity: Activity) : Plugin(activity) {
       activity.window.decorView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
       invoke.resolve()
     }
+  }
+
+  // ---- The page's chrome, done by the app's activity (PageChrome)
+
+  private val chrome get() = activity as? PageChrome
+
+  /** The bars' icons follow the page's Appearance. */
+  @Command
+  fun appearance(invoke: Invoke) {
+    chrome?.setAppearance(invoke.parseArgs(AppearanceArgs::class.java).mode)
+    invoke.resolve()
+  }
+
+  @Command
+  fun edgeSwipe(invoke: Invoke) {
+    chrome?.setEdgeSwipe(invoke.parseArgs(EdgeSwipeArgs::class.java).on)
+    invoke.resolve()
+  }
+
+  /** What the activity last told the page, asked for again. */
+  @Command
+  fun viewState(invoke: Invoke) {
+    invoke.resolve(JSObject(chrome?.viewState() ?: "{}"))
   }
 }
 

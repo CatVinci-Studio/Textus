@@ -1,6 +1,8 @@
 import { isHiddenFilePath } from "./hidden-files";
 import { pluginString } from "../host/plugin-string";
 import PERMISSIONS from "./permissions.json";
+import RULES from "./manifest-rules.json";
+import { grants } from "../grants";
 /**
  * A plugin's manifest, `textus-plugin.json`, read and checked before any of
  * the plugin runs. User-facing strings may be `%key%`, looked up in `l10n`.
@@ -13,6 +15,13 @@ import { ManifestError, list, object, text } from "./manifest-json";
  *  backend's (plugins/manifest.rs reads permissions.json too). */
 const PLAIN_PERMISSIONS = PERMISSIONS.plain as readonly PlainPermission[];
 const PLUGIN_PLATFORMS = PERMISSIONS.platforms as readonly PluginPlatform[];
+
+/** What makes a plugin the desktop's only: a field it has, or a permission
+ *  it names (manifest-rules.json). */
+type DesktopOnly = { error: string } & (
+  { field: string } | { permission: string }
+);
+const DESKTOP_ONLY = RULES.desktopOnly as readonly DesktopOnly[];
 
 type PlainPermission =
   | "editor.read"
@@ -64,9 +73,10 @@ const ID = /^[a-z0-9][a-z0-9-]{0,63}\.[a-z0-9][a-z0-9-]{0,63}$/;
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
 /** The manifest in `raw` (the file's text or its parsed JSON), checked;
- *  throws ManifestError saying what is wrong. Everything but `contributes`
- *  is checked again by `plugins::manifest::check` in Rust before a plugin is
- *  installed or loaded; change both. */
+ *  throws ManifestError saying what is wrong. Everything but the shape of
+ *  `contributes` is checked again by `plugins::manifest::check` in Rust
+ *  before a plugin is installed or loaded; the rules between fields are
+ *  data both read (manifest-rules.json, permissions.json). */
 export function parseManifest(raw: string | unknown): PluginManifest {
   let json: unknown = raw;
   if (typeof raw === "string") {
@@ -102,17 +112,21 @@ export function parseManifest(raw: string | unknown): PluginManifest {
       reason: text(need.reason, `requires[${i}].reason`, true) || undefined,
     };
   });
-  // Background code, or Textus kept running in the background: the
-  // desktop's, unless platforms says otherwise. Background code can't run
-  // anywhere else; a plugin that only asks to keep Textus running works
+  // What makes a plugin the desktop's only (manifest-rules.json, which the
+  // backend's check reads too). Keeping Textus running in the background
+  // makes desktop the default, but a plugin that only asks for that works
   // without it where there is no tray, and naming ios says so.
-  const inBackground =
-    !!background || requires.some((r) => r.setting === "runInBackground");
-  // An agent is a program on the computer: the desktop's too.
-  const agents = permissions.includes("agents");
+  const desktopOnly = DESKTOP_ONLY.filter((rule) =>
+    "field" in rule
+      ? m[rule.field] !== undefined
+      : permissions.includes(rule.permission as Permission),
+  );
+  const desktopByDefault =
+    desktopOnly.length > 0 ||
+    requires.some((r) => r.setting === "runInBackground");
   const platforms: readonly PluginPlatform[] =
     m.platforms === undefined
-      ? inBackground || agents
+      ? desktopByDefault
         ? ["desktop"]
         : PLUGIN_PLATFORMS
       : list(m.platforms, "platforms").map((p) => {
@@ -122,14 +136,8 @@ export function parseManifest(raw: string | unknown): PluginManifest {
             );
           return p as PluginPlatform;
         });
-  if (background && platforms.includes("ios"))
-    throw new ManifestError(
-      "The background is the desktop's only: platforms can't name ios.",
-    );
-  if (agents && platforms.includes("ios"))
-    throw new ManifestError(
-      "Agents are the desktop's only: platforms can't name ios.",
-    );
+  if (desktopOnly.length && platforms.includes("ios"))
+    throw new ManifestError(desktopOnly[0].error);
   const l10n: PluginManifest["l10n"] = {};
   if (m.l10n !== undefined)
     for (const [lang, table] of Object.entries(object(m.l10n, "l10n"))) {
@@ -143,10 +151,15 @@ export function parseManifest(raw: string | unknown): PluginManifest {
   if (m.needsTextusAi !== undefined && typeof m.needsTextusAi !== "boolean")
     throw new ManifestError("needsTextusAi is true or false.");
   const contributes = parseContributes(m.contributes, id);
-  if (contributes.embeds.length && !permissions.includes("files.read"))
-    throw new ManifestError("contributes.embeds needs files.read.");
-  if (contributes.agents.length && !permissions.includes("agents"))
-    throw new ManifestError("contributes.agents needs agents.");
+  for (const need of RULES.contributionNeeds) {
+    const listed = (contributes as unknown as Record<string, unknown[]>)[
+      need.contributes
+    ];
+    if (listed?.length && !grants(permissions, need.permission as Permission))
+      throw new ManifestError(
+        `contributes.${need.contributes} needs ${need.permission}.`,
+      );
+  }
   return {
     id,
     name: text(m.name, "name"),

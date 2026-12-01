@@ -19,6 +19,9 @@
     "git.sync",
     "ssh"
   ],
+  "includes": {
+    "files.write": ["files.read"]
+  },
   "platforms": ["desktop", "ios"],
   "hosts": {
     "valid": [

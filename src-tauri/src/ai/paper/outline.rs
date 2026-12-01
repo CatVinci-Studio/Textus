@@ -7,9 +7,10 @@ use super::checks::counts_characters;
 use super::genre::Scale;
 use super::handover::{hand_over, Checked, Task};
 use super::prompts;
-use super::stream::{after_key, AfterKey, LastSent, ThinkingTail};
+use super::stream::{LastSent, ThinkingTail};
 use super::{Dossier, FigureKind, Outline, Paper, PaperEvent};
 use crate::ai::agent::Model;
+use crate::ai::json_stream::{JsonStream, Pat};
 use aicompat::agent::{ProviderEvent, ToolSpec};
 use serde_json::json;
 use std::sync::Mutex;
@@ -375,9 +376,10 @@ pub(crate) struct OutlineWatch<'a> {
 #[derive(Default)]
 struct DraftState {
     attempt: u32,
-    args: String,
-    /// Where scanning `args` picks up: everything before it is read.
-    scanned: usize,
+    /// submit_outline's arguments, read as they come.
+    args: JsonStream,
+    /// The thesis or the title still arriving.
+    partial: String,
     thesis: Option<String>,
     titles: Vec<String>,
     sent: (Option<String>, usize),
@@ -409,10 +411,9 @@ impl<'a> OutlineWatch<'a> {
                         ..DraftState::default()
                     };
                 }
-                ProviderEvent::ToolArgs { delta, .. } => state.args.push_str(delta),
+                ProviderEvent::ToolArgs { delta, .. } => state.read(delta),
                 ProviderEvent::Citation { .. } => return,
             }
-            state.scan();
             let changed = state.sent != (state.thesis.clone(), state.titles.len());
             if !changed || !state.last.due(DRAFT_EVERY) {
                 return;
@@ -430,45 +431,26 @@ impl<'a> OutlineWatch<'a> {
 }
 
 impl DraftState {
-    /// Reads the whole `"thesis"` and `"title"` strings that arrived since
-    /// the last scan. Each fragment is scanned once, from the last key on,
-    /// so a long outline costs no more than its length.
-    fn scan(&mut self) {
-        loop {
-            let rest = &self.args[self.scanned..];
-            let Some((key, at)) = ["\"thesis\"", "\"title\""]
-                .iter()
-                .filter_map(|k| rest.find(k).map(|i| (*k, i)))
-                .min_by_key(|(_, i)| *i)
-            else {
-                // Keep the tail that may be a key cut in half.
-                self.scanned = self.args.len().saturating_sub(8);
-                while !self.args.is_char_boundary(self.scanned) {
-                    self.scanned -= 1;
-                }
-                return;
-            };
-            let start = self.scanned + at;
-            let end = match after_key(&self.args[start + key.len()..]) {
-                // The value hasn't all arrived: wait for more from the key.
-                AfterKey::Pending | AfterKey::Text { end: None, .. } => {
-                    self.scanned = start;
-                    return;
-                }
-                AfterKey::Other { at } => at,
-                AfterKey::Text {
-                    text,
-                    end: Some(end),
-                } => {
-                    if key == "\"thesis\"" {
-                        self.thesis = Some(text).filter(|t| !t.trim().is_empty());
-                    } else {
-                        self.titles.push(text);
-                    }
-                    end
-                }
-            };
-            self.scanned = start + key.len() + end;
+    /// Reads the next fragment of the arguments: the thesis and each
+    /// section's title, once whole.
+    fn read(&mut self, delta: &str) {
+        const THESIS: &[Pat] = &[Pat::Key("thesis")];
+        const TITLE: &[Pat] = &[Pat::Key("sections"), Pat::Item, Pat::Key("title")];
+        for piece in self.args.push(delta) {
+            let thesis = piece.at(THESIS);
+            if !thesis && !piece.at(TITLE) {
+                continue;
+            }
+            self.partial.push_str(&piece.text);
+            if !piece.done {
+                continue;
+            }
+            let text = std::mem::take(&mut self.partial);
+            if thesis {
+                self.thesis = Some(text).filter(|t| !t.trim().is_empty());
+            } else {
+                self.titles.push(text);
+            }
         }
     }
 }

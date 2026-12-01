@@ -29,8 +29,14 @@ export const pinchFromTouches = isAndroidApp;
 export const caretStaysWhereTextWas = isIOSApp;
 
 /** A system Back (Android's button or gesture), which the page answers
- *  first (mobile/back.ts). */
+ *  first (mobile/back.ts); kept off the edge a swipe opens the sidebar from
+ *  (mobile/usePushedSidebar.ts). */
 export const hasSystemBack = isAndroidApp;
+
+/** The system may make the page anew without a reload (Android, when a
+ *  font or display size changes), with an empty sessionStorage: the app's
+ *  process keeps the window's tabs (document/reload-tabs.ts). */
+export const pageRemadeInPlace = isAndroidApp;
 
 /** More than one OS window, and windows as something the app manages
  *  (title, close, size, session restore). iOS has one fixed webview. */

@@ -9,6 +9,7 @@ pub mod doc_title;
 pub mod file_changes;
 pub mod images;
 pub(crate) mod json_reply;
+pub(crate) mod json_stream;
 pub mod kept_proposals;
 #[cfg(test)]
 mod live_eval;

@@ -25,8 +25,7 @@ const ALLOWED: Record<string, string> = {
   "platform/ipc-files.ts": "the Files app's documents",
   "platform/ipc-ai-workspace.ts": "the project folder is picked in Files",
   "platform/mobile-viewport.ts":
-    "the safe area from WebKit's env(), Android's from its bridge",
-  "theme/apply-appearance.ts": "its keyboard takes the window's dark or light",
+    "the safe area from WebKit's env(), Android's from its app",
   "theme/system-text-size.ts":
     "iOS's text size is read from WebKit's body style, Android's from its app",
   "theme/imported-theme.ts":

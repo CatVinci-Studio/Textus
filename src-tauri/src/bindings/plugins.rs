@@ -28,6 +28,7 @@ pub(super) fn group() -> Group {
             crate::plugins::catalog::skills::skill_catalog,
             crate::plugins::catalog::skills::skill_install_catalog,
             crate::plugins::catalog::plugin_install_catalog,
+            crate::plugins::catalog::plugin_needs_textus,
             crate::plugins::dev::plugin_dev_stamp,
             crate::plugins::ai_tools::plugin_ai_tools_set,
             crate::plugins::ai_tools::plugin_ai_tool_result,

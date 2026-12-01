@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pluginString } from "../host/plugin-string";
 import CASES from "./manifest-cases.json";
-import { compareVersions, engineSatisfied } from "./versions";
+import { compareVersions } from "./versions";
 import {
   isPermission,
   localize,
@@ -525,26 +525,6 @@ describe("versions", () => {
     expect(compareVersions("1.3.13-rc.12", "1.3.13-rc.2")).toBe(1);
     expect(compareVersions("1.3.0-rc.1", "1.3.0-rc.beta")).toBe(-1);
     expect(compareVersions("1.3.0-rc", "1.3.0-rc.1")).toBe(-1);
-    expect(engineSatisfied(">=1.3.13-rc.2", "1.3.13-rc.12")).toBe(true);
-  });
-
-  it("match a plugin's engine range, a beta counting as its release", () => {
-    expect(engineSatisfied("^1.3.0", "1.3.0-beta.1")).toBe(true);
-    expect(engineSatisfied("^1.3.0", "1.4.2")).toBe(true);
-    expect(engineSatisfied("^1.3.0", "2.0.0")).toBe(false);
-    expect(engineSatisfied("^1.4.0", "1.3.0")).toBe(false);
-    expect(engineSatisfied(">=1.3.0", "2.1.0")).toBe(true);
-    expect(engineSatisfied("1.3.x", "1.3.7")).toBe(true);
-    expect(engineSatisfied("1.3.x", "1.4.0")).toBe(false);
-    expect(engineSatisfied("*", "9.0.0")).toBe(true);
-  });
-
-  it("tell the betas apart when the range names one", () => {
-    expect(engineSatisfied(">=1.3.0-beta.2", "1.3.0-beta.1")).toBe(false);
-    expect(engineSatisfied(">=1.3.0-beta.2", "1.3.0-beta.2")).toBe(true);
-    expect(engineSatisfied(">=1.3.0-beta.2", "1.3.0")).toBe(true);
-    expect(engineSatisfied("^1.3.0-beta.2", "1.3.0-beta.1")).toBe(false);
-    expect(engineSatisfied("^1.3.0-beta.2", "1.4.0")).toBe(true);
   });
 });
 

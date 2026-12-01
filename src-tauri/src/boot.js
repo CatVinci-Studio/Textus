@@ -31,8 +31,10 @@ window.__textusBoot = function (boot, themeCss) {
   // scale, iOS's body text; null on a desktop.
   function systemSize(root) {
     var sizes = tables.uiSystemSizes || {};
-    if (window.TextusAndroid && window.TextusAndroid.fontScale)
-      return { size: window.TextusAndroid.fontScale(), bounds: sizes.android };
+    // Android's app sets it before this script (MainActivity.kt).
+    var android = window.__textusAndroid;
+    if (android && android.fontScale)
+      return { size: android.fontScale, bounds: sizes.android };
     var ios =
       /^(iPhone|iPad|iPod)/.test(navigator.platform) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

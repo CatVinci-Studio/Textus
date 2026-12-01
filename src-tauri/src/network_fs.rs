@@ -81,7 +81,11 @@ pub(crate) fn is_network(_path: &Path) -> bool {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn on_network_drive(path: String) -> bool {
-    tauri::async_runtime::spawn_blocking(move || is_network(Path::new(&path)))
+    static ASKED: std::sync::LazyLock<crate::slow_reads::SlowReads<String, bool>> =
+        std::sync::LazyLock::new(Default::default);
+    let key = path.clone();
+    ASKED
+        .read(key, move || Ok(is_network(Path::new(&path))))
         .await
         .unwrap_or(false)
 }

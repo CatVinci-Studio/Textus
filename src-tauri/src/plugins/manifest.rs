@@ -4,10 +4,12 @@
 //! that skipped its own check still can't install a manifest asking for a
 //! permission Textus doesn't have.
 //!
-//! Mirrors `parseManifest` in `src/plugins/store/manifest.ts`; change both.
-//! What a plugin adds to the interface (`contributes`) is left to the window,
-//! which checks it before drawing any of it (`invalidInWindow` in the shared
-//! cases).
+//! The window's `parseManifest` (`src/plugins/store/manifest.ts`) checks the
+//! same; the rules between fields are data both read (`manifest-rules.json`,
+//! `permissions.json`), and the shared cases hold the rest together. The
+//! shape of what a plugin adds to the interface (`contributes`) is left to
+//! the window, which checks it before drawing any of it (`invalidInWindow`
+//! in the shared cases).
 
 use super::require_id;
 use serde_json::{Map, Value};
@@ -18,6 +20,8 @@ use serde_json::{Map, Value};
 struct Lists {
     plain: Vec<String>,
     platforms: Vec<String>,
+    /// What a permission includes: files.write, files.read.
+    includes: std::collections::HashMap<String, Vec<String>>,
 }
 
 static LISTS: std::sync::LazyLock<Lists> = std::sync::LazyLock::new(|| {
@@ -25,7 +29,51 @@ static LISTS: std::sync::LazyLock<Lists> = std::sync::LazyLock::new(|| {
         .expect("src/plugins/store/permissions.json is the permissions' list")
 });
 
+/// The rules between a manifest's fields: one file with the frontend's.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Rules {
+    desktop_only: Vec<DesktopOnly>,
+    contribution_needs: Vec<ContributionNeed>,
+}
+
+/// What makes a plugin the desktop's only: a field it has, or a permission
+/// it names.
+#[derive(serde::Deserialize)]
+struct DesktopOnly {
+    field: Option<String>,
+    permission: Option<String>,
+    error: String,
+}
+
+/// A contribution that works only with a permission.
+#[derive(serde::Deserialize)]
+struct ContributionNeed {
+    contributes: String,
+    permission: String,
+}
+
+static RULES: std::sync::LazyLock<Rules> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!(
+        "../../../src/plugins/store/manifest-rules.json"
+    ))
+    .expect("src/plugins/store/manifest-rules.json is the manifest's rules")
+});
+
 const REQUIRED_SETTINGS: &[&str] = &["runInBackground"];
+
+/// Whether `granted` covers `permission`: itself, or one that includes it
+/// (permissions.json's `includes`: writing files includes reading them).
+pub fn grants<S: AsRef<str>>(granted: &[S], permission: &str) -> bool {
+    granted.iter().any(|g| {
+        let g = g.as_ref();
+        g == permission
+            || LISTS
+                .includes
+                .get(g)
+                .is_some_and(|inc| inc.iter().any(|p| p == permission))
+    })
+}
 
 /// Whether `value` is a permission a plugin may name: one of the plain ones,
 /// `commands:` a plugin, `hidden:` a hidden file to read, or `network:` and
@@ -148,7 +196,7 @@ pub fn check(manifest: &str) -> Result<(), String> {
     // Background code runs on the desktop only; a plugin that only asks to
     // keep Textus running (requires runInBackground) may name ios, where it
     // runs without (src/plugins/store/manifest.ts, the same rule).
-    let background = optional_text(m.get("background"), "background")?;
+    optional_text(m.get("background"), "background")?;
     for (i, r) in list(m.get("requires"), "requires")?.iter().enumerate() {
         let need = object(r, &format!("requires[{i}]"))?;
         let setting = text(need.get("setting"), &format!("requires[{i}].setting"))?;
@@ -160,6 +208,10 @@ pub fn check(manifest: &str) -> Result<(), String> {
         }
         optional_text(need.get("reason"), &format!("requires[{i}].reason"))?;
     }
+    let permissions: Vec<&str> = list(m.get("permissions"), "permissions")?
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
     if m.get("platforms").is_some() {
         let platforms = list(m.get("platforms"), "platforms")?;
         for p in platforms {
@@ -170,10 +222,17 @@ pub fn check(manifest: &str) -> Result<(), String> {
                 return Err(format!("No platform {p}: desktop or ios."));
             }
         }
-        if background.is_some() && platforms.iter().any(|p| p == "ios") {
-            return Err(
-                "The background is the desktop's only: platforms can't name ios.".to_string(),
-            );
+        let desktop_only = RULES.desktop_only.iter().find(|rule| {
+            rule.field.as_ref().is_some_and(|f| m.contains_key(f))
+                || rule
+                    .permission
+                    .as_ref()
+                    .is_some_and(|p| permissions.contains(&p.as_str()))
+        });
+        if let Some(rule) = desktop_only {
+            if platforms.iter().any(|p| p == "ios") {
+                return Err(rule.error.clone());
+            }
         }
     }
 
@@ -206,15 +265,17 @@ pub fn check(manifest: &str) -> Result<(), String> {
     }
     if let Some(contributes) = m.get("contributes") {
         let contributes = object(contributes, "contributes")?;
-        let embeds = contributes
-            .get("embeds")
-            .and_then(Value::as_array)
-            .is_some_and(|e| !e.is_empty());
-        let reads = list(m.get("permissions"), "permissions")?
-            .iter()
-            .any(|p| matches!(p.as_str(), Some("files.read" | "files.write")));
-        if embeds && !reads {
-            return Err("contributes.embeds needs files.read.".into());
+        for need in &RULES.contribution_needs {
+            let listed = contributes
+                .get(&need.contributes)
+                .and_then(Value::as_array)
+                .is_some_and(|e| !e.is_empty());
+            if listed && !grants(&permissions, &need.permission) {
+                return Err(format!(
+                    "contributes.{} needs {}.",
+                    need.contributes, need.permission
+                ));
+            }
         }
     }
 
@@ -257,6 +318,59 @@ mod tests {
         }
         for extra in cases["invalid"].as_array().unwrap() {
             assert!(check(&manifest(extra)).is_err(), "took {extra}");
+        }
+    }
+
+    /// The walk manifest-rules.test.ts makes over the same files: a rule
+    /// added to them is kept on both sides, or both fail.
+    #[test]
+    fn every_rule_between_fields_is_kept() {
+        let cases: Value = serde_json::from_str(include_str!(
+            "../../../src/plugins/store/manifest-cases.json"
+        ))
+        .unwrap();
+        let manifest = |extra: Value| {
+            let mut m = cases["base"].clone();
+            for (k, v) in extra.as_object().unwrap() {
+                m[k] = v.clone();
+            }
+            m.to_string()
+        };
+        for rule in &RULES.desktop_only {
+            let mut what = serde_json::json!({});
+            if let Some(field) = &rule.field {
+                what[field] = "x.js".into();
+            }
+            if let Some(p) = &rule.permission {
+                what["permissions"] = serde_json::json!([p]);
+            }
+            let mut ios = what.clone();
+            ios["platforms"] = serde_json::json!(["desktop", "ios"]);
+            assert_eq!(check(&manifest(ios)), Err(rule.error.clone()));
+            what["platforms"] = serde_json::json!(["desktop"]);
+            assert_eq!(check(&manifest(what)), Ok(()));
+        }
+        for need in &RULES.contribution_needs {
+            let example = &cases["contributions"][&need.contributes];
+            assert!(!example.is_null(), "an example of {}", need.contributes);
+            let contributes = serde_json::json!({ &need.contributes: [example] });
+            assert_eq!(
+                check(&manifest(serde_json::json!({ "contributes": contributes }))),
+                Err(format!(
+                    "contributes.{} needs {}.",
+                    need.contributes, need.permission
+                ))
+            );
+            let covering = LISTS
+                .includes
+                .iter()
+                .filter(|(_, inc)| inc.contains(&need.permission))
+                .map(|(p, _)| p.clone())
+                .chain([need.permission.clone()]);
+            for p in covering {
+                let with = serde_json::json!({ "contributes": contributes, "permissions": [p] });
+                assert_eq!(check(&manifest(with)), Ok(()), "{p}");
+            }
         }
     }
 

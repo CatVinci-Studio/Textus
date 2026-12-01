@@ -42,7 +42,6 @@ const {
   catalogSnapshot,
   installFromCatalog,
   loadCatalog,
-  neededTextus,
   offeredItems,
   searchCatalog,
   sortCatalog,
@@ -54,6 +53,8 @@ const NEWER = `${major}.${minor + 1}.0`;
 
 const entry = (id: string, version: string, engine: string) => ({
   id,
+  // What the backend reads off the range (catalog/fitting.rs).
+  needsTextus: engine === `>=${NEWER}` ? NEWER : null,
   version,
   official: true,
   size: 1,
@@ -98,14 +99,6 @@ describe("catalog versions this Textus can run", () => {
     expect(ipc.installFromCatalog).not.toHaveBeenCalled();
     await installFromCatalog("catvinci.ok");
     expect(ipc.installFromCatalog).toHaveBeenCalledWith("catvinci.ok");
-  });
-
-  it("needs nothing newer for a plugin that runs here", () => {
-    expect(
-      neededTextus({
-        manifest: { engine: `>=${APP_VERSION}` },
-      } as Parameters<typeof neededTextus>[0]),
-    ).toBeNull();
   });
 });
 

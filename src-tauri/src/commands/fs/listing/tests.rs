@@ -164,10 +164,10 @@ fn twelve_open_folders_four_deep_cost_twelve_folder_reads() {
 #[tokio::test]
 async fn a_folder_that_never_answers_times_out_instead_of_holding_the_tree() {
     let started = std::time::Instant::now();
-    let read = within(Duration::from_millis(100), || {
-        std::thread::sleep(Duration::from_secs(5));
-        Ok(())
-    })
+    let read = within(
+        Duration::from_millis(100),
+        std::future::pending::<Result<(), String>>(),
+    )
     .await;
     assert!(read.unwrap_err().contains("timed out"));
     assert!(started.elapsed() < Duration::from_secs(2));

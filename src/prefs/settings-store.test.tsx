@@ -575,8 +575,8 @@ describe("interface text size", () => {
   });
 
   it("takes the system's text size's step where there is one, until a size is picked", () => {
-    const bridge = window as { TextusAndroid?: unknown };
-    bridge.TextusAndroid = { fontScale: () => 2, setAppearance: () => {} };
+    const told = window as { __textusAndroid?: unknown };
+    told.__textusAndroid = { fontScale: 2 };
     try {
       boot({ languageChosen: true });
       render(
@@ -590,7 +590,7 @@ describe("interface text size", () => {
       act(() => lastSet({ uiSizeFollowsSystem: false, uiTextScale: 0.85 }));
       expect(root.dataset.uiSize).toBe("small");
     } finally {
-      delete bridge.TextusAndroid;
+      delete told.__textusAndroid;
     }
   });
 

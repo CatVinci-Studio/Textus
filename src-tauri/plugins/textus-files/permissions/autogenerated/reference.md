@@ -22,6 +22,8 @@ Everything Textus's iOS and Android document access needs.
 - `allow-share`
 - `allow-haptic`
 - `allow-appearance`
+- `allow-edge-swipe`
+- `allow-view-state`
 
 ## Permission Table
 
@@ -158,6 +160,32 @@ Enables the delete_entry command without any pre-configured scope.
 <td>
 
 Denies the delete_entry command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`textus-files:allow-edge-swipe`
+
+</td>
+<td>
+
+Enables the edge_swipe command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`textus-files:deny-edge-swipe`
+
+</td>
+<td>
+
+Denies the edge_swipe command without any pre-configured scope.
 
 </td>
 </tr>
@@ -470,6 +498,32 @@ Enables the trash command without any pre-configured scope.
 <td>
 
 Denies the trash command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`textus-files:allow-view-state`
+
+</td>
+<td>
+
+Enables the view_state command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`textus-files:deny-view-state`
+
+</td>
+<td>
+
+Denies the view_state command without any pre-configured scope.
 
 </td>
 </tr>

@@ -7,7 +7,7 @@ use crate::app_dirs::AppDirs;
 use crate::ext_stats;
 
 mod download;
-mod fitting;
+pub(crate) mod fitting;
 pub(crate) mod pages;
 pub(crate) mod skills;
 use download::{checked, download_counted, fetch, hex};
@@ -82,6 +82,10 @@ pub struct CatalogEntry {
     /// newer one than (fitting.rs).
     #[serde(default)]
     pub versions: Vec<fitting::EarlierVersion>,
+    /// The Textus it needs, when not this one (fitting.rs): set here, never
+    /// read from the catalog.
+    #[serde(default, skip_deserializing)]
+    pub needs_textus: Option<String>,
 }
 
 /// One skill in the catalog, listed beside the plugins in the market.
@@ -170,7 +174,7 @@ fn parse_all(text: &str) -> Result<(Vec<CatalogEntry>, Vec<SkillEntry>), String>
                 }
                 None => false,
             });
-            Some(fitting::fitted(p, env!("CARGO_PKG_VERSION")))
+            Some(fitting::fitted(p, fitting::APP))
         })
         .collect();
     let skills = catalog
@@ -310,6 +314,14 @@ pub(super) fn installed_version(root: &std::path::Path, id: &str) -> Option<Stri
     let text = std::fs::read_to_string(root.join(id).join(super::MANIFEST)).ok()?;
     let manifest: Value = serde_json::from_str(&text).ok()?;
     Some(manifest.get("version")?.as_str()?.to_string())
+}
+
+/// The Textus a plugin's engine range asks for, when not this one: for a
+/// plugin written in Create mode, before it is installed.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub fn plugin_needs_textus(range: String) -> Option<String> {
+    fitting::needs_textus(&range, fitting::APP)
 }
 
 #[cfg(test)]

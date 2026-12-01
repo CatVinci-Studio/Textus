@@ -172,12 +172,7 @@ mod tests {
         std::fs::write(dir.join("host.js"), "exports.activate = () => {};").unwrap();
         std::fs::write(dir.join("lib/a.js"), "x").unwrap();
         std::fs::write(dir.join("icon.png"), [0x89u8, 0x50, 0xff, 0xfe]).unwrap();
-        InstalledPlugin {
-            id: id.into(),
-            dir: dir.to_string_lossy().into_owned(),
-            manifest,
-            dev: false,
-        }
+        crate::plugins::install::installed(id.into(), dir, manifest, false)
     }
 
     #[test]

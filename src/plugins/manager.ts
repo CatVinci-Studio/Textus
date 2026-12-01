@@ -3,7 +3,11 @@ import { fill } from "../i18n/fill";
 import { explainError } from "../utils/error-explain";
 import { logPluginError } from "./store/plugin-log";
 import { version as APP_VERSION } from "../../package.json";
-import { plugins as pluginsIpc, type PluginsState } from "../platform/ipc";
+import {
+  plugins as pluginsIpc,
+  type InstalledPlugin,
+  type PluginsState,
+} from "../platform/ipc";
 import { runCommand } from "../registry/commands";
 import { showMessage } from "../engine/controls/app-dialog";
 import { commandRegistered, commandUnregistered } from "./dynamic-commands";
@@ -52,19 +56,18 @@ import { pluginSetting, setPluginSetting } from "./plugin-setting-values";
 // ---------------------------------------------------------------------------
 
 function makeRecord(
-  id: string,
-  origin: PluginOrigin,
-  text: string,
+  plugin: InstalledPlugin,
   state: PluginsState,
-  dir?: string,
 ): PluginRecord {
+  const { id, dir } = plugin;
+  const origin: PluginOrigin = plugin.dev ? "dev" : "installed";
   const entry = state.plugins[id];
   const granted = (entry?.granted ?? []) as Permission[];
   try {
-    const manifest = parseManifest(text);
+    const manifest = parseManifest(plugin.manifest);
     if (manifest.id !== id)
       throw new Error(`id "${manifest.id}" is not its folder's, "${id}".`);
-    const compatible = fitsHere(manifest);
+    const compatible = fitsHere(manifest, plugin.needsTextus);
     return {
       id,
       origin,
@@ -130,10 +133,7 @@ export function loadPlugins(reload = false): Promise<void> {
       return;
     }
     const records: PluginRecord[] = [];
-    for (const p of installed)
-      records.push(
-        makeRecord(p.id, p.dev ? "dev" : "installed", p.manifest, state, p.dir),
-      );
+    for (const p of installed) records.push(makeRecord(p, state));
     records.sort((a, b) => compareNames(pluginName(a), pluginName(b)));
     const was = pluginsSnapshot();
     const before = new Map(was.records.map((r) => [r.id, r]));

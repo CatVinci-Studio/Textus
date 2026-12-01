@@ -82,6 +82,7 @@ macro_rules! with_plugin_commands {
             $crate::plugins::ssh::plugin_ssh_close,
             $crate::plugins::git::git_trust_repository,
             $crate::plugins::catalog::plugin_install_catalog,
+            $crate::plugins::catalog::plugin_needs_textus,
             $crate::plugins::dev::plugin_load_dev,
             $crate::plugins::install::plugin_uninstall,
             $crate::plugins::uri::plugin_take_uris,

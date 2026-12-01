@@ -55,16 +55,14 @@ pub struct PluginEntry {
 
 impl PluginsState {
     /// Whether `id` is on and was granted `permission` - what every
-    /// privileged call checks first. Writing files includes reading them,
-    /// as the window's own check (api-permissions.ts grants) has it.
+    /// privileged call checks first. A permission that includes it counts
+    /// (manifest::grants, the window's grants.ts reads the same list).
     pub fn allows(&self, id: &str, permission: &str) -> bool {
         self.all_on
-            && self.plugins.get(id).is_some_and(|p| {
-                p.enabled
-                    && p.granted.iter().any(|g| {
-                        g == permission || (permission == "files.read" && g == "files.write")
-                    })
-            })
+            && self
+                .plugins
+                .get(id)
+                .is_some_and(|p| p.enabled && super::manifest::grants(&p.granted, permission))
     }
 
     /// Whether `id` is on at all.

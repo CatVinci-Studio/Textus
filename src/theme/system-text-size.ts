@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { androidBridge } from "../platform/android-bridge";
+import { androidView } from "../platform/android-view";
 import { isIOSApp } from "../platform/capabilities";
 import {
   UI_SYSTEM_SIZES,
@@ -29,8 +29,8 @@ function iosBodySize(): number {
 /** The Interface Size the system's text size picks, or null where there is
  *  none to follow (a desktop). */
 export function systemUiScale(): UiTextScale | null {
-  const android = androidBridge();
-  if (android) return stepFor(android.fontScale(), UI_SYSTEM_SIZES.android);
+  const android = androidView();
+  if (android) return stepFor(android.fontScale, UI_SYSTEM_SIZES.android);
   if (!isIOSApp) return null;
   const size = iosBodySize();
   return size > 0 ? stepFor(size, UI_SYSTEM_SIZES.ios) : null;

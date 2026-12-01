@@ -12,22 +12,47 @@ use std::path::{Component, Path, PathBuf};
 pub(crate) fn in_folder(root: &Path, path: &Path) -> Result<PathBuf, String> {
     let resolved = inside(root, path)?;
     let base = std::fs::canonicalize(root).map_err(|e| e.to_string())?;
-    let hidden = resolved
+    let shut = resolved
         .strip_prefix(&base)
-        .map(|rel| {
-            !obsidian_setting(rel)
-                && rel.components().enumerate().any(|(i, c)| {
-                    matches!(c, Component::Normal(n)
-                        if n.to_string_lossy().starts_with('.') && !(i == 0 && n == ".textus"))
-                })
-        })
+        .map(|rel| shut_in_folder(&rel.to_string_lossy().replace('\\', "/")))
         .unwrap_or(true);
-    if hidden {
+    if shut {
         return Err(
             "Files and folders whose names start with \".\" aren't open to plugins.".to_string(),
         );
     }
     Ok(resolved)
+}
+
+/// The rules for hidden files, one file with the window's
+/// (src/plugins/store/hidden-rules.json).
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HiddenRules {
+    never: String,
+    open_folders: Vec<String>,
+    open_files: Vec<String>,
+}
+
+static RULES: std::sync::LazyLock<HiddenRules> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!(
+        "../../../../src/plugins/store/hidden-rules.json"
+    ))
+    .expect("src/plugins/store/hidden-rules.json is the hidden files' rules")
+});
+
+/// Whether `rel` (from the folder's top, forward slashes) is shut to
+/// plugins: in something hidden, unless one of the folder's own hidden
+/// folders (.textus, the user's writing a sync carries) or a setting
+/// another app shares (Obsidian's, with no secrets and nothing that runs).
+/// The window's shutInFolder reads the same rules.
+pub(crate) fn shut_in_folder(rel: &str) -> bool {
+    if RULES.open_files.iter().any(|f| f == rel) {
+        return false;
+    }
+    rel.split('/').enumerate().any(|(i, part)| {
+        part.starts_with('.') && !(i == 0 && RULES.open_folders.iter().any(|f| f == part))
+    })
 }
 
 /// `path` in the open folder for plugin `id`: as [`in_folder`], and not in
@@ -47,24 +72,6 @@ pub(crate) fn plugin_path(root: &Path, path: &Path, id: &str) -> Result<PathBuf,
         }
     }
     Ok(resolved)
-}
-
-/// Obsidian's settings a vault shares between devices: no secrets, nothing
-/// that runs (community-plugins.json and plugins/ stay shut).
-const OBSIDIAN_SETTINGS: [&str; 7] = [
-    "app.json",
-    "appearance.json",
-    "hotkeys.json",
-    "bookmarks.json",
-    "graph.json",
-    "core-plugins.json",
-    "types.json",
-];
-
-fn obsidian_setting(rel: &Path) -> bool {
-    let parts: Vec<_> = rel.components().collect();
-    matches!(parts.as_slice(), [Component::Normal(dir), Component::Normal(name)]
-        if *dir == ".obsidian" && OBSIDIAN_SETTINGS.iter().any(|s| *name == *s))
 }
 
 /// Hidden files other apps keep at a folder's top that hold no secrets and
@@ -94,13 +101,9 @@ pub(crate) fn read_only_hidden(root: &str, path: &str) -> bool {
 }
 
 /// Hidden names never open to a plugin, wherever they are: keys, tokens,
-/// what runs, other plugins' storage. One rule with the frontend's
-/// (store/hidden-files.ts).
+/// what runs, other plugins' storage (hidden-rules.json's `never`).
 static NEVER_HIDDEN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    regex::Regex::new(
-        r"(?i)^(?:\.git|\.git-credentials|\.ssh|\.aws|\.gnupg|\.docker|\.kube|\.config|\.textus|\.env.*|\.netrc|\.npmrc|\.pypirc|\.pgpass|\.htpasswd|\.vault-token|\.terraformrc|.*_history|\.?mcp\.json|credentials.*|.*\.(?:pem|key|p12|pfx))$",
-    )
-    .expect("a valid pattern")
+    regex::Regex::new(&format!("(?i){}", RULES.never)).expect("a valid pattern")
 });
 
 /// Whether a plugin may ask for `hidden:<path>`: a file under a hidden

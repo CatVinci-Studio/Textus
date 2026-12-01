@@ -5,6 +5,7 @@ import { type DirEntryInfo } from "./bindings/files";
 import { isIOSApp, isMobileApp } from "./capabilities";
 import { basename, nameContentUrl } from "../utils/path";
 import { documentsDir, insideDocuments } from "./documents-path";
+import type { AndroidView } from "./android-view";
 
 /**
  * iOS and Android document access. Files-app picks are `file://` URLs read
@@ -91,6 +92,13 @@ export const nativeFiles = {
    *  follows it. Never fails. */
   appearance: (mode: string): void =>
     void call<void>("appearance", { mode }).catch(() => {}),
+  /** Android: the back gesture kept off the left edge while `on` (a swipe
+   *  from there opens the sidebar). Never fails. */
+  edgeSwipe: (on: boolean): void =>
+    void call<void>("edge_swipe", { on }).catch(() => {}),
+  /** Android: what the app last told the page (window.__textusAndroid),
+   *  asked for again. */
+  viewState: () => call<AndroidView>("view_state"),
   /** A file named `name` in the app's temporary folder, to share from. */
   scratchPath: async (name: string): Promise<string> =>
     join(await tempDir(), name),

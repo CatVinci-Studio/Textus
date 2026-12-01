@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { androidBridge } from "../platform/android-bridge";
+import { pageRemadeInPlace } from "../platform/capabilities";
 import { drafts } from "../platform/ipc";
 import { tabIsDirty, type DocTab, type HelpDoc } from "./doc-tabs";
 import type { PluginTabView } from "../plugins/app-bridge";
@@ -73,11 +73,9 @@ export function keptTabs(
   };
 }
 
-/** Android may make the page anew without a reload (a font or display
- *  size changed), with an empty sessionStorage: the app's process keeps the
- *  tabs instead, asked through its own commands (not the Android bridge,
- *  which a web page opened in the app sees too). */
-const processKeeps = () => androidBridge() !== null;
+/** Where the page may be made anew without a reload, the app's process
+ *  keeps the tabs instead, asked through its own commands. */
+const processKeeps = () => pageRemadeInPlace;
 
 function session(): Storage | null {
   try {

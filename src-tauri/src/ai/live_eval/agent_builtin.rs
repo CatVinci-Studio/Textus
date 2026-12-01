@@ -139,12 +139,12 @@ pub(crate) fn checkout_plugins() -> Vec<crate::plugins::install::InstalledPlugin
         .filter_map(|e| {
             let dir = e.path();
             let manifest = std::fs::read_to_string(dir.join("textus-plugin.json")).ok()?;
-            Some(crate::plugins::install::InstalledPlugin {
-                id: e.file_name().to_string_lossy().into_owned(),
-                dir: dir.to_string_lossy().into_owned(),
+            Some(crate::plugins::install::installed(
+                e.file_name().to_string_lossy().into_owned(),
+                &dir,
                 manifest,
-                dev: false,
-            })
+                false,
+            ))
         })
         .collect();
     out.sort_by(|a, b| a.id.cmp(&b.id));

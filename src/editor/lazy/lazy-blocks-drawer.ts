@@ -3,6 +3,7 @@ import type { EditorState, PluginView } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { pageIsTheHands } from "../../engine/controls/scroll-hold";
 import { frameClock } from "../../engine/frame/clock";
+import { rectsPerCssPx } from "../../engine/zoom/zoomed-rects";
 import { firstBelow, holdStillWhile } from "./still-point";
 import { flushDomSelection } from "../modes/mode-switch";
 import {
@@ -118,11 +119,14 @@ function measurableAfter(
  *  of the one above to that of the one below. A placeholder has no
  *  margins, so the margins it shared with them are its own height. Two
  *  let go together meet at the upper one's margin edge, so a run's rooms
- *  add up to the run and the page keeps its height. */
+ *  add up to the run and the page keeps its height. In the editor's own
+ *  units, as a placeholder's height is written: boxes read inside the
+ *  zoom are divided by `scale` (rectsPerCssPx), margins are already. */
 export function slotOf(
   el: Element,
   rect: DOMRect,
   released: ReadonlySet<Element> = new Set(),
+  scale = 1,
 ): number {
   const prev = shown(
     el.previousElementSibling,
@@ -132,12 +136,12 @@ export function slotOf(
   const margin = (at: Element, side: "marginTop" | "marginBottom") =>
     parseFloat(getComputedStyle(at)[side]) || 0;
   const start = prev
-    ? prev.getBoundingClientRect().bottom + margin(prev, "marginBottom")
-    : rect.top - margin(el, "marginTop");
+    ? prev.getBoundingClientRect().bottom / scale + margin(prev, "marginBottom")
+    : rect.top / scale - margin(el, "marginTop");
   const end =
     next && !released.has(next)
-      ? next.getBoundingClientRect().top - margin(next, "marginTop")
-      : rect.bottom + margin(el, "marginBottom");
+      ? next.getBoundingClientRect().top / scale - margin(next, "marginTop")
+      : rect.bottom / scale + margin(el, "marginBottom");
   return end - start;
 }
 
@@ -203,8 +207,9 @@ export function plan(
     going.push({ from: decoration.from, el, rect, node: doc.child(index) });
   }
   const released = new Set(going.map((g) => g.el));
+  const scale = going.length ? rectsPerCssPx(view.dom) : 1;
   for (const { from, el, rect, node } of going) {
-    rememberHeight(view, node, slotOf(el, rect, released));
+    rememberHeight(view, node, slotOf(el, rect, released, scale));
     release.push(from);
   }
   if (!draw.length && !release.length) return null;
@@ -390,6 +395,9 @@ export class LazyBlocksDrawer implements PluginView {
     const { doc } = view.state;
     const indexes = release.map((pos) => topLevelIndex(doc, pos));
     const before = blocksOf(view);
+    // Placeholders' heights are in the editor's units; what is read here
+    // inside the zoom is turned into them.
+    const scale = rectsPerCssPx(root);
     let origin = root.getBoundingClientRect().top;
     // Blocks without height walked past once, not once per release.
     const passedBefore = new Map<Element, Element | null>();
@@ -407,7 +415,8 @@ export class LazyBlocksDrawer implements PluginView {
       const below = measurableAfter(el, passedAfter);
       if (!el?.classList.contains(PLACEHOLDER_CLASS) || !below) return [];
       if (was[i] === null) return [];
-      const error = below.getBoundingClientRect().top - origin - was[i]!;
+      const error =
+        (below.getBoundingClientRect().top - origin - was[i]!) / scale;
       const node = view.state.doc.child(index);
       const height = heightOf(view, node) - (error - carried);
       carried = error;

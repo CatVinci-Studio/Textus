@@ -1,4 +1,5 @@
-import { androidBridge } from "./android-bridge";
+import { androidView } from "./android-view";
+import { nativeFiles } from "./native-files";
 import { isIOSApp, isMobileApp } from "./capabilities";
 
 /**
@@ -15,6 +16,9 @@ export function installMobileViewport(): void {
       "width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover",
     );
   if (isIOSApp) watchWebKitInsets();
+  // Android tells its own page before its first script; a page served from
+  // elsewhere (a development server) asks.
+  else if (!androidView()) void askAndroidView();
   safeArea();
   window.addEventListener("resize", safeArea);
   // The app says when its bars change: a half turn or a fold may not
@@ -62,15 +66,23 @@ export function applyInsets(
  *  the app says how tall the status bar and the navigation bar are, and
  *  what the cutout or a side navigation bar takes at either side. */
 function androidInsets(): Insets | null {
-  const android = androidBridge();
+  const android = androidView();
   return android
     ? {
-        top: android.top(),
-        right: android.right(),
-        bottom: android.bottom(),
-        left: android.left(),
+        top: android.top,
+        right: android.right,
+        bottom: android.bottom,
+        left: android.left,
       }
     : null;
+}
+
+async function askAndroidView(): Promise<void> {
+  const state = await nativeFiles.viewState().catch(() => null);
+  if (!state || androidView()) return;
+  window.__textusAndroid = state;
+  safeArea();
+  window.dispatchEvent(new Event("textus-font-scale"));
 }
 
 /** A hidden box as big as WebKit's safe area: WebKit fills the insets in

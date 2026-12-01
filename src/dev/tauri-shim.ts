@@ -1260,6 +1260,9 @@ export function installDevTauriShim(): void {
         );
       case "plugin_install_catalog":
         return installFromDevCatalog(id);
+      // The dev catalog's plugins all run on this Textus.
+      case "plugin_needs_textus":
+        return Promise.resolve(null);
       case "plugin_catalog_icon":
         return devCatalog().then(async (entries) => {
           const url = entries.find((e) => e.id === id)?.icon;

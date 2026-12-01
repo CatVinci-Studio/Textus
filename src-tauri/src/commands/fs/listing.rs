@@ -4,14 +4,16 @@
 
 use serde::Serialize;
 use std::path::Path;
+use std::sync::LazyLock;
 use std::time::Duration;
 use tauri::ipc::Channel;
 
 use super::require_non_empty;
+use crate::slow_reads::SlowReads;
 
 /// Shape shared with `src/platform/bindings/files.ts` (generated) and the
 /// tree's store (`src/files/tree-listings.ts`).
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 #[cfg_attr(test, derive(specta::Type))]
 pub struct DirEntryInfo {
     name: String,
@@ -94,9 +96,12 @@ pub async fn list_dirs(
                     let timed_out = error == TIMED_OUT;
                     let at = path.clone();
                     // A look of its own at the drive, which may hang too.
-                    let why = within(WHY_TIMEOUT, move || {
-                        Ok(super::unreadable::why_unreadable(Path::new(&at), timed_out))
-                    })
+                    let why = within(
+                        WHY_TIMEOUT,
+                        WHYS.read(at.clone(), move || {
+                            Ok(super::unreadable::why_unreadable(Path::new(&at), timed_out))
+                        }),
+                    )
                     .await
                     .ok()
                     .flatten();
@@ -129,20 +134,33 @@ const WHY_TIMEOUT: Duration = Duration::from_secs(3);
 /// The error of a listing given up on after `LIST_TIMEOUT`.
 const TIMED_OUT: &str = "Listing the folder timed out";
 
+/// Listings under way, by folder and whether with times: asked again while
+/// one hangs, the tree waits on it rather than starting another.
+static LISTINGS: LazyLock<SlowReads<(String, bool), Vec<DirEntryInfo>>> =
+    LazyLock::new(SlowReads::default);
+
+/// Looks at why a folder couldn't be read, under way by folder.
+static WHYS: LazyLock<SlowReads<String, Option<super::unreadable::Unreadable>>> =
+    LazyLock::new(SlowReads::default);
+
 async fn list_soon(path: String, times: bool) -> Result<Vec<DirEntryInfo>, String> {
-    within(LIST_TIMEOUT, move || list_dir_now(Path::new(&path), times)).await
+    let key = (path.clone(), times);
+    within(
+        LIST_TIMEOUT,
+        LISTINGS.read(key, move || list_dir_now(Path::new(&path), times)),
+    )
+    .await
 }
 
-/// `read` on a blocking thread, given up after `limit`; the thread is left
-/// to finish on its own, as a read stuck in the system can't be cancelled.
-async fn within<T: Send + 'static>(
+/// `read`'s answer, given up after `limit`; the read itself goes on
+/// (SlowReads), as one stuck in the system can't be cancelled.
+async fn within<T>(
     limit: Duration,
-    read: impl FnOnce() -> Result<T, String> + Send + 'static,
+    read: impl std::future::Future<Output = Result<T, String>>,
 ) -> Result<T, String> {
-    match tokio::time::timeout(limit, tauri::async_runtime::spawn_blocking(read)).await {
-        Ok(done) => done.map_err(|e| e.to_string())?,
-        Err(_) => Err(TIMED_OUT.to_string()),
-    }
+    tokio::time::timeout(limit, read)
+        .await
+        .unwrap_or_else(|_| Err(TIMED_OUT.to_string()))
 }
 
 /// Whether the directory read already carries each entry's metadata

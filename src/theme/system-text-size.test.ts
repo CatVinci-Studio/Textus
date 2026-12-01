@@ -22,13 +22,17 @@ describe("the system's text size as an Interface Size step", () => {
   });
 
   afterEach(() => {
-    delete (window as { TextusAndroid?: unknown }).TextusAndroid;
+    delete window.__textusAndroid;
   });
 
   it("asks Android's app, and has none to follow on a desktop", () => {
     expect(systemUiScale()).toBeNull();
-    (window as { TextusAndroid?: unknown }).TextusAndroid = {
-      fontScale: () => 1.3,
+    window.__textusAndroid = {
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      fontScale: 1.3,
     };
     expect(systemUiScale()).toBe(1.25);
   });

@@ -14,6 +14,7 @@ const item = (id: string, extra: object): CatalogItem => ({
   size: 1,
   screenshots: [],
   hasReadme: false,
+  needsTextus: null,
   manifest: parseManifest({
     id,
     name: id,

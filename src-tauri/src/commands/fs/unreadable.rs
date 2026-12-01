@@ -11,7 +11,7 @@ use std::path::{Component, PathBuf};
 
 /// Shape shared with `src/files/tree-listings.ts` (through the generated
 /// bindings).
-#[derive(Serialize, Debug, PartialEq, Eq)]
+#[derive(Serialize, Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(test, derive(specta::Type))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Unreadable {

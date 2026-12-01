@@ -61,7 +61,7 @@ async function runOne(
   if (!granted.includes("background")) return;
   const manifest = parseManifest(plugin.manifest);
   // Registered before an update of Textus, or on a system it doesn't fit.
-  if (!fitsHere(manifest)) return;
+  if (!fitsHere(manifest, plugin.needsTextus)) return;
   const { runBackground } = await host.load();
   await runBackground({
     info: { manifest, origin: plugin.dev ? "dev" : "installed", granted },

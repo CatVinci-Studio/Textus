@@ -5,16 +5,24 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.View
-import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.ScriptHandler
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import com.catvinci.textus.files.PageChrome
+import org.json.JSONObject
+
+/** The app's own page, where Tauri serves it: the only origin told the
+ *  view state before its first script. */
+private val APP_ORIGINS = setOf("http://tauri.localhost", "https://tauri.localhost")
 
 // Copied over the generated one by scripts/android-prepare.sh.
-class MainActivity : TauriActivity() {
+class MainActivity : TauriActivity(), PageChrome {
   /** The status bar's (or cutout's) and the navigation bar's heights, and
    *  what the cutout or a side navigation bar takes at either side (a phone
    *  on its side), in CSS px. */
@@ -29,6 +37,9 @@ class MainActivity : TauriActivity() {
   private var pageDark: Boolean? = null
   /** The phone layout's sidebar opens with a swipe in from the left edge. */
   private var edgeSwipe = false
+  /** The view state set before the page's first script, replaced as it
+   *  changes. */
+  private var startScript: ScriptHandler? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -53,8 +64,8 @@ class MainActivity : TauriActivity() {
     super.onConfigurationChanged(newConfig)
     barIcons()
     // The system's font size changed: the page picks its Interface Size
-    // step again (`fontScale` below).
-    page?.let { tell(it, "new Event('textus-font-scale')") }
+    // step again (`fontScale` in the view state).
+    page?.let { share(it, "new Event('textus-font-scale')") }
   }
 
   /** Light icons on a dark page, dark on a light one. */
@@ -73,42 +84,19 @@ class MainActivity : TauriActivity() {
 
   // The page runs under the status bar and the navigation bar, its own
   // colours there, and ends at the keyboard, which the web view doesn't
-  // make room for itself. It reports no safe area, so the page reads the
-  // bars' sizes from TextusAndroid (android-bridge.ts), told when they change
-  // (`textus-insets`), and the keyboard's height (`textus-keyboard`).
+  // make room for itself. It reports no safe area, so the page is told the
+  // bars' sizes and the font scale (`window.__textusAndroid`, read by
+  // platform/android-view.ts) when they change (`textus-insets`), and the
+  // keyboard's height (`textus-keyboard`). Nothing is put on the page's
+  // window for frames to call: what the page asks of the app goes through
+  // the textus-files plugin's commands (PageChrome).
   override fun onWebViewCreate(webView: WebView) {
     page = webView
     // The page sizes its text by the system's font size itself, as a step
     // that grows icons and rows with it (theme/system-text-size.ts); the web
     // view's own zoom would grow the text a second time.
     webView.settings.textZoom = 100
-    webView.addJavascriptInterface(
-      object {
-        @JavascriptInterface fun top(): Float = top
-        @JavascriptInterface fun bottom(): Float = bottom
-        @JavascriptInterface fun left(): Float = left
-        @JavascriptInterface fun right(): Float = right
-        @JavascriptInterface fun fontScale(): Float = resources.configuration.fontScale
-        @JavascriptInterface fun setEdgeSwipe(on: Boolean) {
-          runOnUiThread {
-            edgeSwipe = on
-            keepEdge()
-          }
-        }
-        /** The page's Appearance: "light", "dark" or "system". */
-        @JavascriptInterface fun setAppearance(mode: String) {
-          runOnUiThread {
-            pageDark = when (mode) {
-              "dark" -> true
-              "light" -> false
-              else -> null
-            }
-            barIcons()
-          }
-        }
-      },
-      "TextusAndroid",
-    )
+    share(webView, null)
     webView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> keepEdge() }
     ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
       val density = view.resources.displayMetrics.density
@@ -125,7 +113,7 @@ class MainActivity : TauriActivity() {
       val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
       (view.parent as? View)?.setPadding(0, 0, 0, ime)
       if (was != listOf(top, bottom, left, right))
-        tell(webView, "new Event('textus-insets')")
+        share(webView, "new Event('textus-insets')")
       if (ime / density != keyboard) {
         keyboard = ime / density
         tell(webView, "new CustomEvent('textus-keyboard', {detail: $keyboard})")
@@ -150,5 +138,45 @@ class MainActivity : TauriActivity() {
 
   private fun tell(webView: WebView, event: String) {
     webView.post { webView.evaluateJavascript("window.dispatchEvent($event)", null) }
+  }
+
+  override fun viewState(): String =
+    JSONObject()
+      .put("top", top.toDouble())
+      .put("right", right.toDouble())
+      .put("bottom", bottom.toDouble())
+      .put("left", left.toDouble())
+      .put("fontScale", resources.configuration.fontScale.toDouble())
+      .toString()
+
+  /** The view state on the page: before the first script of each load of
+   *  the app's own page (its main frame and origin only), and on the page
+   *  as it is now, then `event` told. */
+  private fun share(webView: WebView, event: String?) {
+    val state = "window.__textusAndroid = ${viewState()};"
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+      startScript?.remove()
+      startScript = WebViewCompat.addDocumentStartJavaScript(webView, state, APP_ORIGINS)
+    }
+    val told = event?.let { "window.dispatchEvent($it);" } ?: ""
+    webView.post { webView.evaluateJavascript(state + told, null) }
+  }
+
+  override fun setAppearance(mode: String) {
+    runOnUiThread {
+      pageDark = when (mode) {
+        "dark" -> true
+        "light" -> false
+        else -> null
+      }
+      barIcons()
+    }
+  }
+
+  override fun setEdgeSwipe(on: Boolean) {
+    runOnUiThread {
+      edgeSwipe = on
+      keepEdge()
+    }
   }
 }

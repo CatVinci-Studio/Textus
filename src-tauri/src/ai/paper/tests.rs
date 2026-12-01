@@ -1813,9 +1813,9 @@ fn the_outline_is_told_as_its_arguments_stream() {
         call_id: "c",
         name: "submit",
     });
-    watch.push(tool_args(r#"{"sections": [{"title": "A"}, {"title": 3}]}"#));
+    watch.push(tool_args(r#"{"sections": [{"title": "A"}, {"title": 3}, "#));
     std::thread::sleep(std::time::Duration::from_millis(260));
-    watch.push(tool_args(r#"[{"title": "B"}"#));
+    watch.push(tool_args(r#"{"title": "B"}"#));
     let events = events.into_inner().unwrap();
     assert_eq!(
         events.last(),
@@ -1830,24 +1830,6 @@ fn the_outline_is_told_as_its_arguments_stream() {
 #[test]
 fn a_section_is_shown_as_its_writer_streams_it() {
     use aicompat::agent::ProviderEvent;
-    assert_eq!(
-        stream::string_value(
-            r#"{"markdown": "Line one\nsays \"hi\" \u00e9"#,
-            "\"markdown\""
-        ),
-        "Line one\nsays \"hi\" é"
-    );
-    // An escape cut in half waits for the rest.
-    assert_eq!(
-        stream::string_value(r#"{"markdown": "ab\u00"#, "\"markdown\""),
-        "ab"
-    );
-    assert_eq!(
-        stream::string_value(r#"{"markdown": "ab\"#, "\"markdown\""),
-        "ab"
-    );
-    assert_eq!(stream::string_value(r#"{"mark"#, "\"markdown\""), "");
-
     let events = std::sync::Mutex::new(Vec::new());
     let send = |e: PaperEvent| events.lock().unwrap().push(e);
     let watch = draft::SectionWatch::new(2, &send);
@@ -1856,7 +1838,10 @@ fn a_section_is_shown_as_its_writer_streams_it() {
         call_id: "c",
         name: "submit",
     });
-    watch.push(tool_args(r#"{"markdown": "Green roofs"#));
+    // A value that spells the key is not the key.
+    watch.push(tool_args(
+        r#"{"format": "markdown", "markdown": "Green roofs"#,
+    ));
     // Too soon after the last: held back.
     watch.push(tool_args(" cool"));
     assert_eq!(

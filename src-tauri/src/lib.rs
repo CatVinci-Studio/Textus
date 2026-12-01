@@ -41,6 +41,7 @@ mod network_fs;
 mod plugins;
 mod schedule;
 mod settings;
+mod slow_reads;
 mod spawn;
 #[cfg(desktop)]
 mod tab_drag;

@@ -24,6 +24,9 @@ pub struct InstalledPlugin {
     pub manifest: String,
     /// Loaded from a folder in developer mode, not copied in.
     pub dev: bool,
+    /// The Textus its `engines.textus` asks for, when not this one; None
+    /// when it runs here (catalog/fitting.rs reads the range).
+    pub needs_textus: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -59,12 +62,17 @@ fn agent_commands(manifest: &str) -> String {
         .unwrap_or_default()
 }
 
-pub(super) fn installed(id: String, dir: &Path, manifest: String, dev: bool) -> InstalledPlugin {
+pub(crate) fn installed(id: String, dir: &Path, manifest: String, dev: bool) -> InstalledPlugin {
+    use super::catalog::fitting;
+    let needs_textus = serde_json::from_str::<serde_json::Value>(&manifest)
+        .ok()
+        .and_then(|m| fitting::needs_textus(fitting::engine_of(&m), fitting::APP));
     InstalledPlugin {
         id,
         dir: dir.to_string_lossy().to_string(),
         manifest,
         dev,
+        needs_textus,
     }
 }
 

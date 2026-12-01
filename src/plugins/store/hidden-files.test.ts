@@ -1,29 +1,19 @@
 import { expect, it } from "vitest";
-import { isHiddenFilePath } from "./hidden-files";
+import RULES from "./hidden-rules.json";
+import { isHiddenFilePath, shutInFolder } from "./hidden-files";
 
-// One rule with the Rust side's (plugins/access/tests.rs): the same names.
+// The cases plugins/access/tests.rs runs through the backend's rules.
+
 it("lets a plugin ask for a hidden file by name, never one that holds keys or tokens", () => {
-  for (const ok of [
-    ".vitepress/config.ts",
-    ".obsidian/app.json",
-    ".github/workflows/ci.yml",
-  ])
+  for (const ok of RULES.hiddenFileCases.asked)
     expect(isHiddenFilePath(ok), ok).toBe(true);
-  for (const secret of [
-    ".git/config",
-    ".git-credentials",
-    ".env.local",
-    ".ssh/id_ed25519",
-    ".config/gh/hosts.yml",
-    ".cursor/mcp.json",
-    ".mcp.json",
-    ".zsh_history",
-    ".vault-token",
-    ".terraformrc",
-    ".aws/credentials",
-    ".certs/site.pem",
-    "notes/visible.md",
-    ".a/../b",
-  ])
+  for (const secret of RULES.hiddenFileCases.refused)
     expect(isHiddenFilePath(secret), secret).toBe(false);
+});
+
+it("keeps plugins out of hidden files of the folder, but its own and shared settings", () => {
+  for (const open of RULES.inFolderCases.open)
+    expect(shutInFolder(open), open).toBe(false);
+  for (const shut of RULES.inFolderCases.shut)
+    expect(shutInFolder(shut), shut).toBe(true);
 });

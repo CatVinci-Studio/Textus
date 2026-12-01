@@ -21,4 +21,6 @@ permissions = [
   "allow-share",
   "allow-haptic",
   "allow-appearance",
+  "allow-edge-swipe",
+  "allow-view-state",
 ]

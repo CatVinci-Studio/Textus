@@ -113,8 +113,8 @@ describe("the boot script and Interface Size", () => {
         const root = document.documentElement;
         root.removeAttribute("data-ui-size");
         root.style.removeProperty("--ui-text-scale");
-        (window as { TextusAndroid?: unknown }).TextusAndroid = {
-          fontScale: () => fontScale,
+        (window as { __textusAndroid?: unknown }).__textusAndroid = {
+          fontScale,
         };
         new Function(BOOT_JS)();
         (
@@ -136,6 +136,6 @@ describe("the boot script and Interface Size", () => {
           `${JSON.stringify(settings)} at ${fontScale}`,
         ).toBe(name === "medium" ? null : name);
       }
-    delete (window as { TextusAndroid?: unknown }).TextusAndroid;
+    delete (window as { __textusAndroid?: unknown }).__textusAndroid;
   });
 });

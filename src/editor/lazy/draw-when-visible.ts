@@ -1,5 +1,6 @@
 import { pageIsTheHands } from "../../engine/controls/scroll-hold";
 import { holdStillWhile } from "./still-point";
+import { rectsPerCssPx } from "../../engine/zoom/zoomed-rects";
 import { drawAllBlocks } from "./lazy-blocks-drawer";
 import {
   DRAW_SCREENS,
@@ -71,10 +72,13 @@ function drawNow(el: Element) {
   entry.draw();
 }
 
-/** The height each kept when it goes, so the page doesn't move. All read
- *  before any is written, or each write would lay the page out again. */
+/** The height each kept when it goes, so the page doesn't move: in its
+ *  own units, the zoom it is read inside taken off. All read before any is
+ *  written, or each write would lay the page out again. */
 function holdSizes(boxes: HTMLElement[]) {
-  const heights = boxes.map((box) => box.getBoundingClientRect().height);
+  const heights = boxes.map(
+    (box) => box.getBoundingClientRect().height / rectsPerCssPx(box),
+  );
   boxes.forEach((box, i) => {
     // Its padding and border inside the height held, as they were drawn.
     box.style.boxSizing = "border-box";

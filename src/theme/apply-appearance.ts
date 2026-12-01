@@ -1,5 +1,4 @@
 import { columnContainerFor } from "./column-container";
-import { androidBridge } from "../platform/android-bridge";
 import { nativeFiles } from "../platform/native-files";
 import { useEffect, useLayoutEffect } from "react";
 import { useLatest } from "../utils/hooks/useLatest";
@@ -14,7 +13,7 @@ import {
 import { BUILTIN_CONTENT_THEMES } from "../prefs/builtin-themes";
 import { UI_SIZE_NAMES, UI_TEXT_SCALES } from "../prefs/settings-values";
 import { clearThemeChrome } from "../engine/tokens/palette";
-import { isIOSApp } from "../platform/capabilities";
+import { isMobileApp } from "../platform/capabilities";
 import { lazyModule } from "../lazy/lazy-module";
 import { holdTransitionsOnThemeChange } from "./restyle-hold";
 import { useSystemUiScale } from "./system-text-size";
@@ -166,10 +165,9 @@ function useApplyAppearance(
     } else {
       root.setAttribute("data-theme", settings.theme);
     }
-    // Android's bar icons go light on a dark page (MainActivity).
-    androidBridge()?.setAppearance(settings.theme);
-    // iOS's keyboard takes the window's dark or light.
-    if (isIOSApp) nativeFiles.appearance(settings.theme);
+    // iOS's keyboard takes the window's dark or light; Android's bar icons
+    // go light on a dark page (MainActivity).
+    if (isMobileApp) nativeFiles.appearance(settings.theme);
   }, [settings.theme]);
 
   usePageAttributes(settings);
