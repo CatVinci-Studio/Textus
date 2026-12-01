@@ -507,7 +507,7 @@ test("a database's column heads centre their icon on their name, a Chinese one t
       const icon = th.querySelector(".tx-icon")!.getBoundingClientRect();
       return name.top + name.height / 2 - (icon.top + icon.height / 2);
     });
-    expect(Math.abs(off)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(off)).toBeLessThanOrEqual(0.5);
   }
 });
 

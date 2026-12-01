@@ -15,26 +15,29 @@ import {
  * here changed, and a file asked for from a card, go to it.
  */
 export function useFilesToEditor(editorLabel: RefObject<string | null>): void {
-  const send = (event: string, payload: unknown) => {
-    if (editorLabel.current) sendToWindow(editorLabel.current, event, payload);
-  };
   useEffect(
     () =>
       relayFileChanges((written, revised) =>
-        send(CHAT_TO_EDITOR.filesChanged, { written, revised }),
+        sendTo(editorLabel, CHAT_TO_EDITOR.filesChanged, { written, revised }),
       ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [editorLabel],
   );
   // The files asked for here open in the editor's window, as asked.
   useEffect(
     () =>
       setDocumentOpener((path, request) =>
-        send(CHAT_TO_EDITOR.openDocument, { path, ...request }),
+        sendTo(editorLabel, CHAT_TO_EDITOR.openDocument, { path, ...request }),
       ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [editorLabel],
   );
+}
+
+function sendTo(
+  editorLabel: RefObject<string | null>,
+  event: string,
+  payload: unknown,
+) {
+  if (editorLabel.current) sendToWindow(editorLabel.current, event, payload);
 }
 
 /** The editor's side: files a reply in its detached chat changed are

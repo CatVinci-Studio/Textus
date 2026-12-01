@@ -37,6 +37,7 @@ import {
 import { inViewport, useIslandFrame } from "../frame/useIslandFrame";
 import type { RoomCheck } from "../frame/frame-store";
 import { foldPanels } from "./fold";
+import { useKeyed } from "../../utils/hooks/useKeyed";
 import { useHeldShare, withHeld } from "./held-share";
 import "./split-panes.css";
 
@@ -131,8 +132,7 @@ export function IslandArea({
         `${key}:${pane.id}:${pane.front ?? ""}:${pane.tabs.join(",")}:${place.inner}:${place.plain}:${!!place.sheet}`,
     )
     .join(" ");
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- by shape alone
-  const drawn = useMemo(() => content(places), [content, shape]);
+  const drawn = useDrawnByShape(content, places, shape);
   // What the docks beside the area leave room for (useNarrowSidebar).
   const need =
     room &&
@@ -225,6 +225,17 @@ function boxOf(room: IslandRoom, rows: boolean): Rect {
     w: Math.max(0, room.w - 2 * room.inset),
     h: Math.max(0, room.h - top - room.foot),
   };
+}
+
+/** The islands drawn again when one comes, goes or changes its tabs - not
+ *  as they only move or resize: the window's clock places them. */
+function useDrawnByShape(
+  content: IslandContent,
+  places: Parameters<IslandContent>[0],
+  shape: string,
+): ReactNode {
+  const shaped = useKeyed(places, shape);
+  return useMemo(() => content(shaped), [content, shaped]);
 }
 
 /** Solved again as an island's content measures a new least width, and

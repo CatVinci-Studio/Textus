@@ -133,20 +133,24 @@ function useFileMatches(
   const deferredQuery = useDeferredValue(query);
   // Bumped once a large index's pinyin keys are all in: asked again.
   const [pinyinReady, setPinyinReady] = useReducer((n: number) => n + 1, 0);
+  // The index as of its pinyin keys: the same query finds more once they
+  // are in.
+  const searched = useMemo(
+    () => ({ index, pinyinReady }),
+    [index, pinyinReady],
+  );
   return useMemo(
     () =>
-      index.kind === "ready"
+      searched.index.kind === "ready"
         ? matchFiles(
-            index.entries,
+            searched.index.entries,
             deferredQuery,
             "all",
             undefined,
             setPinyinReady,
           )
         : [],
-    // pinyinReady: the same query finds more once the keys are in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [index, deferredQuery, pinyinReady],
+    [searched, deferredQuery],
   );
 }
 

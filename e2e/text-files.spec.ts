@@ -47,7 +47,15 @@ async function withTexFiles(page: Page, plugin: boolean) {
       if (window.top !== window) return;
       const w = window as unknown as Record<string, unknown>;
       w.__devFs = files;
-      if (!plugin) return;
+      // No plugin at all: the catalog's TeX plugin, offered as the file
+      // opens, was turned down for good (its card's "never").
+      if (!plugin) {
+        localStorage.setItem(
+          "textus-plugin-card-answers",
+          JSON.stringify({ "open:.tex": "never" }),
+        );
+        return;
+      }
       w.__devPlugins = [
         {
           id: manifest.id,

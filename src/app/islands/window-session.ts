@@ -15,6 +15,7 @@ import {
 } from "../../engine/layout/store";
 import { saveNode } from "../../engine/layout/saved";
 import { pathOf } from "../../document/window-restore";
+import { useKeyed } from "../../utils/hooks/useKeyed";
 
 /** How long the zoom rests before the session keeps it: a pinch without
  *  a preview zooms on every frame. */
@@ -53,14 +54,16 @@ export function useWindowSession(
   const layout = useSyncExternalStore(subscribeSplit, windowLayout);
   const zoomed = useZoomAtRest();
 
-  const paths = tabs.flatMap((tab) => pathOf(tab) ?? []);
-  const key = JSON.stringify([paths, layout.root, folder, zoomed]);
+  // Written when what is saved changes, not as the same is made again.
+  const shownPaths = tabs.flatMap((tab) => pathOf(tab) ?? []);
+  const paths = useKeyed(shownPaths, JSON.stringify(shownPaths));
+  const root = useKeyed(layout.root, JSON.stringify(layout.root));
   useEffect(() => {
     if (!canUseWindows || !ready) return;
     const byId = new Map(
       windowTabs<DocTab>().map((tab) => [tab.id, pathOf(tab)]),
     );
-    const tree = saveNode(layout.root, (id) => byId.get(id) ?? null);
+    const tree = saveNode(root, (id) => byId.get(id) ?? null);
     const zooms = zoomsByPath((id) => byId.get(id) ?? null);
     void trackWrite(
       session.updateWindow({
@@ -69,6 +72,6 @@ export function useWindowSession(
         folder,
       }),
     ).catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- by its key
-  }, [key, ready]);
+    // zoomed: the zooms, which the store holds.
+  }, [paths, root, folder, zoomed, ready]);
 }

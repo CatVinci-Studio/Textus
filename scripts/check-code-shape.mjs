@@ -144,6 +144,21 @@ for (const path of sources) {
     });
 }
 
+// A hook's dependencies are what it reads: a value read but not followed
+// goes through useEffectEvent, a list rebuilt each render through useKeyed
+// (src/utils/hooks/useKeyed.ts), never a silenced exhaustive-deps.
+for (const path of sources) {
+  if (!/\.tsx?$/.test(path)) continue;
+  readFileSync(join(root, path), "utf8")
+    .split("\n")
+    .forEach((line, i) => {
+      if (/eslint-disable.*react-hooks\/exhaustive-deps/.test(line))
+        problems.push(
+          `${path}:${i + 1}: exhaustive-deps silenced - follow what the hook reads (useEffectEvent, useKeyed)`,
+        );
+    });
+}
+
 // A fixed pause in an end-to-end test says what real time it stands for
 // (the undo grouping, a hold, a notice's life) on the line above; else it
 // waits for what it means instead (settled, an expect.poll). The suite run on
@@ -167,5 +182,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  `code shape: ${sources.length} files within ${MAX_LINES} lines, components within ${MAX_HOOKS} hooks, no provider ids compared, listeners shared, e2e pauses explained`,
+  `code shape: ${sources.length} files within ${MAX_LINES} lines, components within ${MAX_HOOKS} hooks, no provider ids compared, listeners shared, hook dependencies whole, e2e pauses explained`,
 );

@@ -56,14 +56,13 @@ function byModified(a: DirEntryInfo, b: DirEntryInfo): number {
 
 /** A folder's entries as the tree shows them: in the file manager's order
  *  for the UI language, not byte order ("第2章" before "第10章"), folders
- *  first; drawn again when a plugin opening folders as documents comes. */
+ *  first. */
 function useShownEntries(
   entries: DirEntryInfo[] | null,
   tree: Pick<ReturnType<typeof useTree>, "showHidden" | "scope" | "sort">,
 ): DirEntryInfo[] | null {
   const { settings } = useSettings();
   const collator = nameCollator(localeOf(settings.language));
-  const folderDocuments = useFolderDocumentKinds();
   const { showHidden, scope, sort } = tree;
   return useMemo(() => {
     if (!entries) return null;
@@ -77,9 +76,7 @@ function useShownEntries(
         (sort === "modified" && a.is_dir === b.is_dir ? byModified(a, b) : 0) ||
         compareEntries(collator, a, b),
     );
-    // A plugin's kinds change what the rows are, not this list's inputs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entries, collator, showHidden, scope, sort, folderDocuments]);
+  }, [entries, collator, showHidden, scope, sort]);
 }
 
 /** Whether a folder is open, and what is being named in it. The root is
@@ -129,8 +126,7 @@ function useFolderOpen(
     collapsedSeen.current = tree.collapsed;
     versionSeen.current = version;
     if (depth > 0) setOpen(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the version as it folds
-  }, [tree.collapsed, depth]);
+  }, [tree.collapsed, depth, version]);
   const { openFolders, openMemory } = tree;
   useEffect(
     () => (open ? openFolders.add(path) : undefined),
@@ -169,6 +165,9 @@ export const DirNode = memo(function DirNode({
     activePath,
   );
   const sorted = useShownEntries(loaded?.entries ?? null, tree);
+  // The rows a plugin opening folders as documents makes files of
+  // (folderDocumentOf below): drawn again as one comes or goes.
+  useFolderDocumentKinds();
 
   // Rows that must be drawn: the open document's, and the way to it.
   const onWay = onTheWay(activePath, tree.reveal, tree.draft?.dir);
