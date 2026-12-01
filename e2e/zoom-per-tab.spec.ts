@@ -517,7 +517,28 @@ test("a zoom from the menu mid pinch, or the window losing the pinch's end, land
 
 test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
   /** Sends the steps; the zoom drawn a frame later. */
-  const pinchBy = (page: Page, deltas: number[]) =>
+  const pinchBy = async (
+    page: Page,
+    deltas: number[],
+    frame?: () => Promise<void>,
+  ) => {
+    await dispatchPinch(page, deltas);
+    if (frame) await frame();
+    else
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+    return page.evaluate(() => {
+      const scroller = [
+        ...document.querySelectorAll<HTMLElement>(
+          ".editor-scroll, .cm-scroller",
+        ),
+      ].find((el) => el.offsetWidth > 0)!;
+      const tab = scroller.closest<HTMLElement>("[data-tab-id]")!;
+      return parseFloat(
+        getComputedStyle(tab).getPropertyValue("--content-zoom"),
+      );
+    });
+  };
+  const dispatchPinch = (page: Page, deltas: number[]) =>
     page.evaluate(async (deltas) => {
       const scroller = [
         ...document.querySelectorAll<HTMLElement>(
@@ -528,20 +549,6 @@ test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
       const x = box.left + box.width / 2;
       const y = box.top + box.height / 2;
       const target = document.elementFromPoint(x, y)!;
-      const tab = scroller.closest<HTMLElement>("[data-tab-id]")!;
-      // Every zoom the pinch draws, as it is set: on a slow machine the
-      // frame read below can come after it has rested and landed.
-      const drawn: number[] = [];
-      const seen = new MutationObserver(() =>
-        drawn.push(
-          parseFloat(getComputedStyle(tab).getPropertyValue("--content-zoom")),
-        ),
-      );
-      seen.observe(tab, { attributes: true, attributeFilter: ["style"] });
-      seen.observe(document.body, {
-        attributes: true,
-        attributeFilter: ["style"],
-      });
       for (const deltaY of deltas)
         target.dispatchEvent(
           new WheelEvent("wheel", {
@@ -553,13 +560,6 @@ test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
             cancelable: true,
           }),
         );
-      await new Promise((r) => requestAnimationFrame(r));
-      await new Promise((r) => setTimeout(r, 0));
-      seen.disconnect();
-      return (
-        drawn[0] ??
-        parseFloat(getComputedStyle(tab).getPropertyValue("--content-zoom"))
-      );
     }, deltas);
 
   test("in Source mode settles on 100% once it rests, not a hair off it", async ({
@@ -569,11 +569,15 @@ test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
     await openApp(page, { settings: { menuBarShown: false } });
     await emit(page, "menu-toggle-source-mode");
     await expect(page.locator(".cm-scroller:visible")).toBeVisible();
-    // Read in the same task: it rests (and lands) 150 ms after its step.
-    const midPinch = await pinchBy(page, [-8.5]);
+    // The page's clock held: a frame is drawn before the pinch rests
+    // (150 ms on), as on any screen - a headless runner's frames can come
+    // later than that, and the pinch then landed before it was drawn.
+    await page.clock.install();
+    const midPinch = await pinchBy(page, [-8.5], () => page.clock.runFor(20));
     expect(midPinch).toBeGreaterThan(1.01);
+    await page.clock.runFor(400);
     // Left at 101%, the text stayed a little blurred.
-    await expect.poll(() => zoomOf(page, 0)).toBe(1);
+    expect(await zoomOf(page, 0)).toBe(1);
   });
 
   test("keeps its drawn zoom through a step that happens to be whole", async ({
