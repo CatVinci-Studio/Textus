@@ -221,3 +221,24 @@ it("reads a finger let go before the hold as a tap, and a rest at the one hold l
   expect(tapped).toHaveBeenCalledTimes(1);
   vi.useRealTimers();
 });
+
+it("holds through another pointer's moves and lift: WebKit's mouse is not the finger", () => {
+  vi.useFakeTimers();
+  const event = (type: string, pointerId: number, pointerType: string) =>
+    standIn<PointerEvent>(
+      Object.assign(new MouseEvent(type, { clientX: 300, buttons: 1 }), {
+        pointerId,
+        pointerType,
+      }),
+    );
+  const held = vi.fn();
+  const tapped = vi.fn();
+  holdStill(event("pointerdown", 7, "touch"), { held, tapped });
+  window.dispatchEvent(event("pointermove", 1, "mouse"));
+  window.dispatchEvent(event("pointerup", 1, "mouse"));
+  window.dispatchEvent(event("pointercancel", 1, "mouse"));
+  vi.advanceTimersByTime(HOLD_MS);
+  expect(tapped).not.toHaveBeenCalled();
+  expect(held).toHaveBeenCalledTimes(1);
+  vi.useRealTimers();
+});
