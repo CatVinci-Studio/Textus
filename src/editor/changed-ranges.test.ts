@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { Schema, type Node as ProseNode } from "@milkdown/kit/prose/model";
+import {
+  Fragment,
+  Schema,
+  Slice,
+  type Node as ProseNode,
+} from "@milkdown/kit/prose/model";
 import { EditorState, type Transaction } from "@milkdown/kit/prose/state";
 import { AttrStep } from "@milkdown/kit/prose/transform";
 import { Decoration, type DecorationSet } from "@milkdown/kit/prose/view";
@@ -9,8 +14,10 @@ import {
   decorateAll,
   touchedBlocks,
   redecorateChanged,
+  redrawBlocks,
   touchesNode,
 } from "./changed-ranges";
+import { ReplaceEachStep, type Replacement } from "./find/replace-each";
 
 const schema = new Schema({
   nodes: {
@@ -185,6 +192,58 @@ describe("touchesNode, a change of many steps", () => {
     const reaching = replaceAll(0);
     reaching.delete(1, 2);
     expect(touchesNode(reaching, isCode)).toBe(true);
+  });
+});
+
+describe("a change of many places in one step", () => {
+  const doc = schema.node("doc", null, [
+    schema.node("code_block", null, [schema.text("a\nb")]),
+    ...Array.from({ length: 300 }, () =>
+      schema.node("code_block", null, [schema.text("abcdefgh")]),
+    ),
+    schema.node("paragraph", null, [schema.text("abcdefgh")]),
+  ]);
+  /** One letter in each block from the `first`th on, as one step. */
+  const replaceEach = (first: number) => {
+    const replacements: Replacement[] = [];
+    doc.forEach((_node, pos, i) => {
+      if (i >= first)
+        replacements.push({
+          from: pos + 2,
+          to: pos + 3,
+          slice: new Slice(Fragment.from(schema.text("x")), 0, 0),
+        });
+    });
+    return EditorState.create({ doc }).tr.step(
+      new ReplaceEachStep(replacements),
+    );
+  };
+
+  it("is looked at as one span, not mapped back range by range", () => {
+    const far = replaceEach(301);
+    expect(touchesNode(far, isCode)).toBe(false);
+    const many = replaceEach(1);
+    many.mapping.invert = () => {
+      throw new Error("mapped back range by range");
+    };
+    expect(touchesNode(many, isCode)).toBe(true);
+  });
+
+  it("redraws its blocks looking each decoration up once, not in every block", () => {
+    const tr = replaceEach(1);
+    const set = decorateAll(tr.before, isCode, mark).map(tr.mapping, tr.doc);
+    const blocks = touchedBlocks(tr.doc, changedRanges(tr), isCode);
+    let read = 0;
+    const counted = new Proxy(blocks, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) read++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const redrawn = redrawBlocks(set, tr.doc, counted, isCode, mark);
+    expect(ranges(redrawn)).toEqual(ranges(decorateAll(tr.doc, isCode, mark)));
+    // 300 blocks, 301 decorations: a few reads each, not 300.
+    expect(read).toBeLessThan(20 * blocks.length);
   });
 });
 

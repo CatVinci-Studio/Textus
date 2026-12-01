@@ -11,6 +11,7 @@ import { ReplaceStep, type StepMap } from "@milkdown/kit/prose/transform";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { shownText } from "./link-source";
+import { nodesBetween } from "../top-level-blocks";
 import { headingSlug } from "./link-target";
 
 const isHeading = (node: ProseNode) => node.type.name === "heading";
@@ -21,7 +22,7 @@ const isHeading = (node: ProseNode) => node.type.name === "heading";
 const headingId = (node: ProseNode) => headingSlug(shownText(node));
 
 /** Whether a step's ranges reach a heading in the documents before and
- *  after it: a walk of each from its top. */
+ *  after it: each looked at from its first block. */
 function stepTouches(
   map: StepMap,
   before: ProseNode,
@@ -31,7 +32,7 @@ function stepTouches(
   map.forEach((oldStart, oldEnd, newStart, newEnd) => {
     if (found) return;
     const look = (doc: ProseNode, from: number, to: number) =>
-      doc.nodesBetween(from, to, (node) => {
+      nodesBetween(doc, from, to, (node) => {
         if (isHeading(node)) found = true;
         return !found && !node.isTextblock;
       });

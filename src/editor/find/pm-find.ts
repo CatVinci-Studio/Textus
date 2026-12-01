@@ -4,6 +4,7 @@ import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { findReplaceKey } from "./find-replace-plugin";
 import { NO_FIND, type FindState } from "./find-query";
+import { replaceEachTr } from "./replace-each";
 import type { FindBackend } from "./find-backend";
 import type { EditorRunner } from "../useEditorRunner";
 import { duration, glideScroll } from "../../engine/motion/motion";
@@ -35,10 +36,13 @@ function makePmFind(run: EditorRunner): FindBackend {
     state: () => withView(stateOf) ?? NO_FIND,
     replace: (edits) =>
       withView((view) => {
-        let tr = view.state.tr;
-        // Last first, so a replacement never shifts those still to come.
-        for (const edit of [...edits].sort((a, b) => b.from - a.from))
-          tr = tr.insertText(edit.text, edit.from, edit.to);
+        let tr = edits.length > 1 ? replaceEachTr(view.state, edits) : null;
+        if (!tr) {
+          tr = view.state.tr;
+          // Last first, so a replacement never shifts those still to come.
+          for (const edit of [...edits].sort((a, b) => b.from - a.from))
+            tr = tr.insertText(edit.text, edit.from, edit.to);
+        }
         view.dispatch(closeHistory(tr));
         view.focus();
       }),

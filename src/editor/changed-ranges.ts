@@ -186,19 +186,19 @@ function unitsIn(
   return found;
 }
 
-/** Past this many steps, mapping each changed range back through all of
- *  them costs more than looking at everything between the first and last
+/** Past this many changed ranges, mapping each back through the steps
+ *  costs more than looking at everything between the first and last
  *  change: a Replace All of thousands. */
-const MANY_STEPS = 64;
+const MANY_RANGES = 64;
 
 /** `after` (changedRanges) in the document `tr` started from. Past
- *  MANY_STEPS, the one range from its first change to its last: wider,
+ *  MANY_RANGES, the one range from its first change to its last: wider,
  *  which can only find more, and finding a node only draws it again. */
 function rangesBefore(
   tr: Transaction,
   after: readonly [number, number][],
 ): (readonly [number, number])[] {
-  if (tr.steps.length <= MANY_STEPS) {
+  if (after.length <= MANY_RANGES) {
     const back = tr.mapping.invert();
     return after.map(([from, to]) => [back.map(from, -1), back.map(to, 1)]);
   }
@@ -258,10 +258,26 @@ export function replaceDrawn(
     for (const deco of set.find(from, to))
       if (drawnFor(deco, from, to)) stale.push(deco);
   if (stale.length <= REMOVE_AT_MOST) return set.remove(stale).add(doc, fresh);
-  const kept = set
-    .find()
-    .filter((deco) => !blocks.some(([from, to]) => drawnFor(deco, from, to)));
+  const sorted = [...blocks].sort((a, b) => a[0] - b[0]);
+  const kept = set.find().filter((deco) => !inBlocks(deco, sorted));
   return DecorationSet.create(doc, [...kept, ...fresh]);
+}
+
+/** Whether `deco` is drawnFor one of `blocks` (sorted, apart):
+ *  only the first block ending at or after its start can be the one, or
+ *  the next if that one ends right where it starts. Checking every block
+ *  for every decoration cost a Replace All's 10,000 blocks half a second. */
+function inBlocks(deco: Decoration, blocks: readonly [number, number][]) {
+  let low = 0;
+  let high = blocks.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (blocks[mid][1] < deco.from) low = mid + 1;
+    else high = mid;
+  }
+  return [blocks[low], blocks[low + 1]].some(
+    (block) => !!block && drawnFor(deco, block[0], block[1]),
+  );
 }
 
 /**

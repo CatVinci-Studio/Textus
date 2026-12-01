@@ -153,4 +153,22 @@ describe("applyReveal", () => {
     const next = applyReveal(tr, prev, state, state.apply(tr), switched);
     expect(next.set.find()).toHaveLength(0);
   });
+
+  it("draws a change of thousands of places anew, not mapping the set through each", () => {
+    const doc = schema.node(
+      "doc",
+      null,
+      Array.from({ length: 1200 }, (_, i) => p(`n${i % 10}`, m("x"))),
+    );
+    const state = EditorState.create({ doc });
+    const prev = revealAll(state, reveal);
+    // One letter in each paragraph, one step each.
+    const tr = state.tr;
+    doc.forEach((_node, pos) => tr.insertText("q", pos + 1, pos + 2));
+    for (const set of [prev.set, prev.touched])
+      set.map = () => {
+        throw new Error("mapped through every place");
+      };
+    step(state, prev, tr);
+  });
 });

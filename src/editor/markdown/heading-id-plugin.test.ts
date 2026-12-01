@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { Schema, type Node as ProseNode } from "@milkdown/kit/prose/model";
+import {
+  Fragment,
+  Schema,
+  Slice,
+  type Node as ProseNode,
+} from "@milkdown/kit/prose/model";
 import { EditorState, type Transaction } from "@milkdown/kit/prose/state";
 import { touchesHeading, withHeadingIds } from "./heading-id-plugin";
+import { ReplaceEachStep } from "../find/replace-each";
 
 const schema = new Schema({
   nodes: {
@@ -100,6 +106,42 @@ describe("touchesHeading", () => {
     // Both answers came up.
     expect(touched).toBeGreaterThan(10);
     expect(touched).toBeLessThan(290);
+  });
+
+  it("looks up a step of many ranges from each range's block, not the top", () => {
+    const doc = schema.node(
+      "doc",
+      null,
+      Array.from({ length: 200 }, (_, i) =>
+        schema.node(i === 150 ? "heading" : "paragraph", null, [
+          schema.text("abcdef"),
+        ]),
+      ),
+    );
+    // One letter in each block from the `first`th on, in one step.
+    const replaceEach = (first: number) =>
+      EditorState.create({ doc }).tr.step(
+        new ReplaceEachStep(
+          Array.from({ length: 200 - first }, (_, i) => ({
+            from: (first + i) * 8 + 2,
+            to: (first + i) * 8 + 3,
+            slice: new Slice(Fragment.from(schema.text("x")), 0, 0),
+          })),
+        ),
+      );
+    for (const [first, touches] of [
+      [160, false],
+      [100, true],
+    ] as const) {
+      const tr = replaceEach(first);
+      for (const d of [tr.before, tr.doc])
+        d.nodesBetween = () => {
+          throw new Error("walked from the top");
+        };
+      expect(touchesHeading(tr)).toBe(touches);
+      for (const d of [tr.before, tr.doc])
+        delete (d as Partial<ProseNode>).nodesBetween;
+    }
   });
 
   it("is true for a paragraph turned into a heading", () => {

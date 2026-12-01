@@ -106,6 +106,25 @@ describe("drawing a long document's blocks lazily", () => {
     expect(drawn(state)).toContain(1999);
   });
 
+  it("draws only the ends of many small changes through the document", () => {
+    let state = start(2000);
+    // One letter in every paragraph, last first, as Replace All writes.
+    const tr = state.tr;
+    for (let i = 1999; i >= 0; i--) {
+      const at = blockStart(state, i) + 2;
+      tr.insertText("x", at, at + 1);
+    }
+    state = state.apply(tr);
+    expect(drawn(state).length).toBeLessThan(50);
+    expect(drawn(state)).toContain(1999);
+    // A few, near or far, are all drawn.
+    const few = state.tr;
+    for (const i of [1990, 1000, 5])
+      few.insertText("y", blockStart(state, i) + 2, blockStart(state, i) + 3);
+    state = state.apply(few);
+    expect(drawn(state)).toEqual(expect.arrayContaining([1000, 1990]));
+  });
+
   it("stays on until the document is a tenth below the threshold", () => {
     let state = start(2000);
     // 1,600 paragraphs: below the threshold, above nine tenths of it.
