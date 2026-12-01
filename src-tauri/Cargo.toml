@@ -7,7 +7,6 @@ edition = "2021"
 
 [workspace]
 members = ["crates/aicompat", "plugins/textus-files"]
-exclude = ["patches/wry"]
 resolver = "2"
 
 # Shipped builds (tauri build, tauri ios build) are sized for download:
@@ -335,8 +334,11 @@ tauri-specta = { version = "=2.0.0-rc.26", features = ["typescript"] }
 # AgentTurn and the types it holds, for the AI commands' bindings.
 aicompat = { path = "crates/aicompat", features = ["specta"] }
 
-# wry 0.57.0 with its open PR #1924: on Windows, Chinese/Japanese input could
-# break for good after switching between two Textus windows. Drop this once a
-# wry release has the fix (patches/wry/PATCHED.md).
+# wry with its open PR #1924, one commit on the release tauri resolves: on
+# Windows, Chinese/Japanese input could break for good after switching
+# between two Textus windows (wry#1908). The branch is wry's tag plus that
+# commit and nothing else; drop this once a wry release has the fix. A
+# `cargo` warning that the patch "was not used" means tauri moved to a wry
+# the branch isn't based on: rebase the commit onto that tag.
 [patch.crates-io]
-wry = { path = "patches/wry" }
+wry = { git = "https://github.com/CatVinci-Studio/wry", rev = "3cea3291564b034dbbfeb6a2e9a7e996449cb0cd" }

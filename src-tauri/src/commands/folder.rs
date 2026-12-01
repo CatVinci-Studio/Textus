@@ -94,6 +94,7 @@ pub async fn search_folder_text(
 }
 
 /// The window labelled `label` is gone: its search state goes with it.
+#[cfg(desktop)]
 pub(crate) fn window_gone(label: &str) {
     folder_search::window_gone(label);
 }

@@ -42,6 +42,7 @@ pub(super) fn of_window(label: &str) -> Arc<Searches> {
 }
 
 /// The window labelled `label` is gone, and its last search's files with it.
+#[cfg(desktop)]
 pub(super) fn window_gone(label: &str) {
     WINDOWS
         .lock()

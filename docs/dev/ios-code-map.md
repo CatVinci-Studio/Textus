@@ -135,7 +135,7 @@ The `ios` job in CI (`.github/workflows/ci.yml`) runs on `macos-26`. It first se
 
 ### Debugging on the simulator
 
-A debug build's web view is open to Web Inspector; a release build's is not. Nothing in Textus sets this: Tauri turns on wry's `devtools` in builds with `debug_assertions`, and wry then sets `WKWebView.isInspectable` (`src-tauri/patches/wry/src/wkwebview/mod.rs`). `Cargo.toml` doesn't enable Tauri's `devtools` feature, so release builds (TestFlight, the App Store) stay closed. Keep it that way.
+A debug build's web view is open to Web Inspector; a release build's is not. Nothing in Textus sets this: Tauri turns on wry's `devtools` in builds with `debug_assertions`, and wry then sets `WKWebView.isInspectable` (in wry's WKWebView backend). `Cargo.toml` doesn't enable Tauri's `devtools` feature, so release builds (TestFlight, the App Store) stay closed. Keep it that way.
 
 - **Safari:** with the simulator booted, Safari's **Develop** menu lists the simulator and Textus's page.
 - **From a script** (no desktop needed): a booted simulator's `webinspectord` listens on a Unix socket, which `lsof -aUc launchd_sim | grep webinspectord_sim` finds. The protocol is a 4-byte big-endian length followed by a binary plist `{__selector, __argument}`. Send `_rpc_reportIdentifier:` and `_rpc_getConnectedApplications:`, ask for the Textus app's pages with `_rpc_forwardGetListing:`, and open one with `_rpc_forwardSocketSetup:`. The first listing can come back empty, so wait for the one that names `tauri://localhost`. After that, Web Inspector's JSON messages go through `_rpc_forwardSocketData:` wrapped in `Target.sendMessageToTarget`, so `Runtime.evaluate` can tap buttons and measure the page. `xcrun simctl io <udid> screenshot` takes the picture.
