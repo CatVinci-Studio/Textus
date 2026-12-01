@@ -25,7 +25,7 @@ fn a_change_names_the_open_folder_it_is_in_as_the_tree_knows_it() {
     let none = |_: &Path| false;
     let made = event(EventKind::Create(CreateKind::File), &["/real/notes/a.md"]);
     assert_eq!(
-        touched(&made, &known(), none),
+        touched(&made, &known(), none, |_| false),
         Some(vec!["/link/notes".to_string()])
     );
     // A watched folder removed: it and the folder it was in.
@@ -34,7 +34,7 @@ fn a_change_names_the_open_folder_it_is_in_as_the_tree_knows_it() {
         &["/real/notes/drafts"],
     );
     assert_eq!(
-        touched(&gone, &known(), none),
+        touched(&gone, &known(), none, |_| false),
         Some(vec![
             "/link/notes".to_string(),
             "/link/notes/drafts".to_string()
@@ -47,20 +47,20 @@ fn reads_own_writes_and_unwatched_folders_change_nothing() {
     let none = |_: &Path| false;
     let empty = Some(Vec::new());
     let read = event(EventKind::Access(AccessKind::Any), &["/real/notes/a.md"]);
-    assert_eq!(touched(&read, &known(), none), empty);
+    assert_eq!(touched(&read, &known(), none, |_| false), empty);
     let temp = event(
         EventKind::Create(CreateKind::File),
         &["/real/notes/.a.md.1-0.tmp"],
     );
-    assert_eq!(touched(&temp, &known(), none), empty);
+    assert_eq!(touched(&temp, &known(), none, |_| false), empty);
     let below = event(
         EventKind::Create(CreateKind::File),
         &["/real/notes/.git/index"],
     );
-    assert_eq!(touched(&below, &known(), none), empty);
+    assert_eq!(touched(&below, &known(), none, |_| false), empty);
     let saved = event(EventKind::Modify(ModifyKind::Any), &["/real/notes/a.md"]);
     assert_eq!(
-        touched(&saved, &known(), |p: &Path| p.ends_with("a.md")),
+        touched(&saved, &known(), |p: &Path| p.ends_with("a.md"), |_| false),
         empty
     );
 }
@@ -69,14 +69,16 @@ fn reads_own_writes_and_unwatched_folders_change_nothing() {
 fn a_lost_track_reads_every_folder_again() {
     let none = |_: &Path| false;
     let lost: notify::Result<Event> = Err(notify::Error::generic("overflow"));
-    assert_eq!(touched(&lost, &known(), none), None);
+    assert_eq!(touched(&lost, &known(), none, |_| false), None);
     let rescan = Ok(Event::new(EventKind::Other).set_flag(notify::event::Flag::Rescan));
-    assert_eq!(touched(&rescan, &known(), none), None);
+    assert_eq!(touched(&rescan, &known(), none, |_| false), None);
 }
 
-/// Runs `coalesce` over the known folders; what it sends comes back on the
-/// receiver.
-fn gather() -> (
+/// Runs `coalesce` over the known folders, every path there unless `gone`
+/// names it; what it sends comes back on the receiver.
+fn gather_with(
+    gone: &'static [&'static str],
+) -> (
     mpsc::UnboundedSender<notify::Result<Event>>,
     std_mpsc::Receiver<DirsChanged>,
 ) {
@@ -87,11 +89,35 @@ fn gather() -> (
         rx,
         known,
         |_: &Path| false,
+        move |path: &Path| !gone.iter().any(|g| path == Path::new(g)),
         move |c| {
             let _ = out.send(c);
         },
     ));
     (tx, sent)
+}
+
+fn gather() -> (
+    mpsc::UnboundedSender<notify::Result<Event>>,
+    std_mpsc::Receiver<DirsChanged>,
+) {
+    gather_with(&[])
+}
+
+/// Windows' ReplaceFile puts a saved file's new text in its place by way
+/// of a passing name of its own, made and gone again within the save: a
+/// name that came and went in one batch is nothing for the tree.
+#[tokio::test(start_paused = true)]
+async fn a_name_that_came_and_went_within_a_batch_changes_nothing() {
+    let (tx, sent) = gather_with(&["/real/notes/~RF1a2b.TMP"]);
+    tx.send(made("/real/notes/~RF1a2b.TMP")).unwrap();
+    tx.send(event(
+        EventKind::Remove(RemoveKind::File),
+        &["/real/notes/~RF1a2b.TMP"],
+    ))
+    .unwrap();
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(sent.try_recv().is_err());
 }
 
 fn made(path: &str) -> notify::Result<Event> {
@@ -208,7 +234,7 @@ fn only_what_makes_or_writes_a_file_can_be_the_apps_own() {
     let own = |_: &Path| true;
     let gone = event(EventKind::Remove(RemoveKind::File), &["/real/notes/a.md"]);
     assert_eq!(
-        touched(&gone, &known(), own),
+        touched(&gone, &known(), own, |_| false),
         Some(vec!["/link/notes".into()])
     );
     let from = event(
@@ -216,7 +242,7 @@ fn only_what_makes_or_writes_a_file_can_be_the_apps_own() {
         &["/real/notes/a.md"],
     );
     assert_eq!(
-        touched(&from, &known(), own),
+        touched(&from, &known(), own, |_| false),
         Some(vec!["/link/notes".into()])
     );
     // macOS's rename names no side: one no longer there was renamed away.
@@ -225,7 +251,7 @@ fn only_what_makes_or_writes_a_file_can_be_the_apps_own() {
         &["/real/notes/no-such-file.md"],
     );
     assert_eq!(
-        touched(&away, &known(), own),
+        touched(&away, &known(), own, |_| false),
         Some(vec!["/link/notes".into()])
     );
     let both = event(
@@ -233,11 +259,14 @@ fn only_what_makes_or_writes_a_file_can_be_the_apps_own() {
         &["/real/notes/a.md", "/real/notes/drafts/a.md"],
     );
     assert_eq!(
-        touched(&both, &known(), own),
+        touched(&both, &known(), own, |_| false),
         Some(vec!["/link/notes".into()])
     );
     let written = event(EventKind::Create(CreateKind::File), &["/real/notes/a.md"]);
-    assert_eq!(touched(&written, &known(), own), Some(Vec::new()));
+    assert_eq!(
+        touched(&written, &known(), own, |_| false),
+        Some(Vec::new())
+    );
 }
 
 /// Windows reports the file a save renamed over as removed: while the file
@@ -256,10 +285,10 @@ fn an_own_file_reported_removed_but_still_there_was_written_over() {
         EventKind::Modify(ModifyKind::Name(RenameMode::From)),
     ] {
         let replaced = event(kind, &[&name]);
-        assert_eq!(touched(&replaced, &known, own), Some(Vec::new()));
+        assert_eq!(touched(&replaced, &known, own, |_| false), Some(Vec::new()));
         std::fs::remove_file(&file).unwrap();
         assert_eq!(
-            touched(&replaced, &known, own),
+            touched(&replaced, &known, own, |_| false),
             Some(vec!["/link/notes".into()])
         );
         std::fs::write(&file, "# Own").unwrap();
