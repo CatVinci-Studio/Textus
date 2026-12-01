@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { onFlush } from "../storage/pending-writes";
 import { caretStaysWhereTextWas } from "../platform/capabilities";
 import { listenToPinch, type PinchAt } from "../engine/controls/pinch-input";
-import { textAnchor, type Anchor } from "../engine/scroll/anchor";
+import type { Anchor } from "../engine/scroll/anchor";
 import { ownerOf, type ScrollOwner } from "../engine/scroll/scroll-owner";
 import { changeAll } from "../engine/scroll/owner-changes";
 import { holdSource, zoomAnchor } from "./zoom-hold";
@@ -21,12 +21,6 @@ import {
 } from "../engine/zoom/tab-zoom";
 import { ZOOM_REST_MS } from "../utils/timing";
 import { windowTabs } from "../engine/layout/store";
-import {
-  endPreview,
-  showPreview,
-  startPreview,
-  type ZoomPreview,
-} from "./zoom-preview";
 
 /// Document zoom, each tab its own (or, with zoomTogether, all documents
 /// one), scoped to the editor content; the window chrome stays at 100%. Published as `--content-zoom` on the tab's own
@@ -86,14 +80,10 @@ export function useZoom(
     // The tab the next apply zooms, and to what.
     let target: HTMLElement | null = null;
 
-    // The character a pinch's preview showed at its line, held as it lands.
-    let previewText: Anchor | null = null;
-
     const apply = () => {
       const tab = target;
       if (!tab) return;
       zoomTo(tab);
-      previewText = null;
       if (caretStaysWhereTextWas) caretAgain(tab);
     };
 
@@ -134,14 +124,12 @@ export function useZoom(
           mutate = () =>
             holdSource(pane.scroller, pane.view, line, prev, next, setZoomVar);
         else if (owner) {
-          const held =
-            previewText ??
-            zoomAnchor(
-              pane.scroller,
-              pane.content()!,
-              anchorClientX ?? box.left + box.width / 2,
-              line,
-            );
+          const held = zoomAnchor(
+            pane.scroller,
+            pane.content()!,
+            anchorClientX ?? box.left + box.width / 2,
+            line,
+          );
           if (held) anchors.set(owner, held);
         }
       }
@@ -153,9 +141,6 @@ export function useZoom(
       apply();
     };
 
-    // A pinch drawn as a preview (zoom-preview.ts) until it ends: then the
-    // real zoom, at once, holding the line the preview held.
-    let preview: ZoomPreview | null = null;
     let pinchRest: ReturnType<typeof setTimeout> | undefined;
     // A pinch laid out live (live-pinch.ts): the rendered pane, each frame.
     let live: LivePinch | null = null;
@@ -164,10 +149,10 @@ export function useZoom(
     // Saves a pending zoom, from the timer or when the window closes: the
     // zoom new tabs start at. Tabs on the old default keep it.
     const persistNow = () => {
-      // Mid-pinch the zoom is a half-way one, drawn over the old layout:
-      // set on the window, it would be laid out under the drawn scale. The
-      // pinch's landing asks for the save again.
-      if (persistTimer === undefined || preview || live) return;
+      // Mid-pinch the zoom is a half-way one, laid out on the kept blocks
+      // alone: set on the window, it would be laid out under the pinch's
+      // rule. The pinch's landing asks for the save again.
+      if (persistTimer === undefined || live) return;
       clearTimeout(persistTimer);
       persistTimer = undefined;
       // Each on its own: the tabs on the old default keep it. Together, the
@@ -188,10 +173,9 @@ export function useZoom(
       point: { clientX: number; clientY: number } | null = null,
       tab = zoomTab(point?.clientX ?? null, point?.clientY ?? null),
     ): boolean => {
-      // A pinch still drawn lands first: any other zoom would be laid out
-      // under its scale and take over the zoom it was to land at.
+      // A pinch still on lands first: any other zoom would be laid out
+      // under its rule and take over the zoom it was to land at.
       landLive();
-      commitPreview();
       // Not a document (the start page, Settings, a conversation): no zoom.
       if (!tab) return false;
       // Steps that come before the next frame build on each other.
@@ -205,35 +189,6 @@ export function useZoom(
       clearTimeout(persistTimer);
       persistTimer = setTimeout(persistNow, ZOOM_REST_MS);
       return true;
-    };
-
-    const commitPreview = () => {
-      const shown = preview;
-      if (!shown) return;
-      preview = null;
-      clearTimeout(pinchRest);
-      const point = { clientX: shown.x, clientY: shown.line };
-      // Read while still drawn scaled: what the fingers see, panned or not.
-      const scroller = shown.column.closest(".editor-scroll");
-      previewText = scroller
-        ? textAnchor(
-            shown.column,
-            point.clientX,
-            point.clientY,
-            scroller.getBoundingClientRect().top,
-          )
-        : null;
-      endPreview(shown);
-      setZoom(() => zoomRef.current, true, point, shown.tab);
-      // In this frame, or the column shows at its old size for one.
-      if (raf) {
-        cancelAnimationFrame(raf);
-        applyFrame();
-      }
-    };
-    const previewTo = (zoom: number) => {
-      zoomRef.current = clamp(zoom);
-      showPreview(preview!, zoomRef.current);
     };
 
     // The zoom a live pinch lays `tab` out at, frame by frame.
@@ -250,7 +205,7 @@ export function useZoom(
       y: number,
     ) => {
       live = startLivePinch(tab, base, x, y, zoomOfTab(tab));
-      if (live) liveTo(base, x, y);
+      if (live) liveTo(base);
       return live;
     };
     // Lands a live pinch, snapped, the fingers' character held: at the
@@ -263,32 +218,23 @@ export function useZoom(
       cancelAnimationFrame(liveFrame);
       liveFrame = 0;
       clearTimeout(pinchRest);
-      const shown = preview;
-      if (shown) endPreview(shown);
-      preview = null;
       const zoom = (zoomRef.current = snap(zoomRef.current));
-      // Past a preview, the page shows as it is laid out now: landed at
-      // once, or a frame would show it at the zoom the pinch fell back at.
-      pinch.end(() => zoomOfTab(pinch.tab)(zoom), now || !!shown);
+      pinch.end(() => zoomOfTab(pinch.tab)(zoom), now);
       if (caretStaysWhereTextWas) caretAgain(pinch.tab);
       clearTimeout(persistTimer);
       persistTimer = setTimeout(persistNow, ZOOM_REST_MS);
     };
-    // One layout a frame, at the latest zoom asked; two frames over the
-    // budget hand the rest of the pinch to the preview, from there.
-    const liveTo = (zoom: number, x: number, y: number) => {
+    // A frame at the latest zoom asked: laid out, or drawn as a picture of
+    // the last layout while that one's overrun is paid back - then another
+    // frame, which lays it out, fingers moving or not.
+    const liveStep = () => {
+      liveFrame = 0;
+      if (live && !live.to(zoomRef.current))
+        liveFrame = requestAnimationFrame(liveStep);
+    };
+    const liveTo = (zoom: number) => {
       zoomRef.current = clamp(zoom);
-      if (preview) showPreview(preview, zoomRef.current);
-      if (preview || liveFrame) return;
-      liveFrame = requestAnimationFrame(() => {
-        liveFrame = 0;
-        const pinch = live;
-        if (!pinch || preview || pinch.to(zoomRef.current)) return;
-        // The rest drawn as a preview over the page as it is laid out now;
-        // it lands as a live pinch does, by the fingers' character.
-        preview = startPreview(pinch.tab, pinch.zoom, x, y);
-        if (preview) showPreview(preview, zoomRef.current);
-      });
+      if (!liveFrame) liveFrame = requestAnimationFrame(liveStep);
     };
 
     // The restored zoom is the starting state, not a step to anchor.
@@ -303,15 +249,12 @@ export function useZoom(
       pinchTab = zoomTab(clientX, clientY);
       pinchBase = pinchTab ? contentZoom(pinchTab) : 1;
       landLive();
-      commitPreview();
-      if (pinchTab && !startLive(pinchTab, pinchBase, clientX, clientY))
-        preview = startPreview(pinchTab, pinchBase, clientX, clientY);
+      if (pinchTab) startLive(pinchTab, pinchBase, clientX, clientY);
       return pinchTab !== null;
     };
     const pinchChange = (at: PinchAt) => {
       const { scale } = at;
-      if (scale > 0 && live) liveTo(pinchBase * scale, at.clientX, at.clientY);
-      else if (scale > 0 && preview) previewTo(pinchBase * scale);
+      if (scale > 0 && live) liveTo(pinchBase * scale);
       else if (scale > 0 && pinchTab)
         setZoom(() => pinchBase * scale, false, at, pinchTab);
     };
@@ -319,7 +262,6 @@ export function useZoom(
       // Landed in the page's next frame (the scroll owner's), the last
       // step's zoom with it.
       if (live) landLive(false);
-      else if (preview) commitPreview();
       else if (pinchTab) setZoom(() => zoomRef.current, true, at, pinchTab);
       pinchTab = null;
     };
@@ -357,18 +299,16 @@ export function useZoom(
         return;
       }
       // Mid-pinch, a step that happens to be whole is still the pinch's.
-      const pinch =
-        e.ctrlKey &&
-        (!Number.isInteger(e.deltaY) || preview !== null || live !== null);
+      const pinch = e.ctrlKey && (!Number.isInteger(e.deltaY) || live !== null);
       if (!pinch && e.timeStamp - lastScroll < SCROLL_GESTURE_MS) return;
-      if (pinch && pinchPreview(e)) return;
+      if (pinch && pinchLive(e)) return;
       // A pinch moves in small steps: snapped, each would fall back.
       if (!setZoom((z) => z * Math.exp(-e.deltaY * 0.0015), !pinch, e)) return;
       e.preventDefault();
       if (pinch) settleWhenStill(e, target);
     };
 
-    // A pinch with no preview (Source, split view) zooms live, unsnapped:
+    // A pinch not laid out live (Source, split view) zooms whole, unsnapped:
     // once it rests, it lands snapped, as a gesture's end has it.
     const settleWhenStill = (at: WheelEvent, tab: HTMLElement | null) => {
       const point = { clientX: at.clientX, clientY: at.clientY };
@@ -379,28 +319,21 @@ export function useZoom(
       );
     };
 
-    // Chromium's pinch, laid out live (or as a preview) until it rests.
-    const pinchPreview = (e: WheelEvent): boolean => {
-      if (!preview && !live) {
+    // Chromium's pinch, laid out live until it rests.
+    const pinchLive = (e: WheelEvent): boolean => {
+      if (!live) {
         const tab = zoomTab(e.clientX, e.clientY);
         const base = tab ? contentZoom(tab) : 1;
-        if (tab && !startLive(tab, base, e.clientX, e.clientY))
-          preview = startPreview(tab, base, e.clientX, e.clientY);
-        if (!preview && !live) return false;
+        if (!tab || !startLive(tab, base, e.clientX, e.clientY)) return false;
         zoomRef.current = base;
       }
       e.preventDefault();
-      const zoom = zoomRef.current * Math.exp(-e.deltaY * 0.0015);
-      if (live) liveTo(zoom, e.clientX, e.clientY);
-      else previewTo(zoom);
+      liveTo(zoomRef.current * Math.exp(-e.deltaY * 0.0015));
       clearTimeout(pinchRest);
       pinchRest = setTimeout(landPinch, PINCH_REST_MS);
       return true;
     };
-    const landPinch = () => {
-      landLive(false);
-      commitPreview();
-    };
+    const landPinch = () => landLive(false);
 
     window.addEventListener("wheel", onWheel, { passive: false });
     // A pinch whose end the window never hears (it lost the focus) lands
@@ -419,7 +352,6 @@ export function useZoom(
       unlistenPinch();
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(pinchRest);
-      if (preview) endPreview(preview);
       landLive();
       clearTimeout(persistTimer);
       unregisterFlush();

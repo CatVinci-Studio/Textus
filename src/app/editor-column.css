@@ -113,21 +113,21 @@
   text-indent: 2em !important;
 }
 
-/* A live pinch (app/live-pinch.ts): the column held at the zoom the pinch
-   began at, so a frame restyles only the blocks it shows; each of those
-   carries the frame's zoom as its own --content-zoom (and --pinch-type,
-   the text size the new width gives over the held one). Unspecific, the
-   size: a heading's own rule wins. */
+/* A live pinch (app/pinch-column.ts): the column held at the zoom and
+   width the pinch began at, so a frame restyles only the blocks it shows;
+   each of those carries the frame's zoom as its own --content-zoom (and
+   its type's size, --pinch-size) - a block held at its size (a formula, a
+   diagram, a picture) carries no zoom, and keeps the held one. */
 .editor-content .milkdown[data-live-pinch] {
   zoom: var(--pinch-zoom) !important;
   --content-zoom: var(--pinch-zoom) !important;
   --gutter: var(--pinch-gutter) !important;
+  --doc-col-w: var(--pinch-col-w) !important;
 }
 
 .editor-content .milkdown[data-live-pinch] > .ProseMirror > * {
   zoom: calc(var(--content-zoom) / var(--pinch-zoom));
-}
-
-:where(.milkdown[data-live-pinch] > .ProseMirror) > * {
-  font-size: calc(1em * var(--pinch-type, 1));
+  /* Its own size as the pinch began (a heading's too) times the type's
+     growth, in the column's em. */
+  font-size: calc(1em * var(--pinch-size));
 }

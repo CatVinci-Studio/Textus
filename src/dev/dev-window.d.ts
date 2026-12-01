@@ -156,7 +156,7 @@ declare global {
     /** src/utils/timing.ts, the app's product timings. */
     __devTiming?: Record<string, number>;
     __devOpenDocument?: (path: string) => void;
-    __livePinch?: { frames: number[]; fellBack: boolean };
+    __livePinch?: { frames: number[]; pictures: number };
     __loadedModules?: () => string[];
   }
 }

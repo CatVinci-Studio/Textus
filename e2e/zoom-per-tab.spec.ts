@@ -22,6 +22,10 @@ const zoomOf = (page: Page, i: number) =>
       ),
     );
 
+/** A column drawn as laid out, not as a scaled picture: no transform, or
+ *  the one of scale 1 a live pinch holds on it (live-pinch.ts). */
+const AS_LAID = /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/;
+
 async function zoomIn(page: Page, x: number, y: number) {
   await page.mouse.move(x, y);
   await page.keyboard.down("Control");
@@ -95,7 +99,7 @@ test("a trackpad pinch right after a scroll zooms (Windows: ctrl+wheel in fracti
   // Two fingers land and drift a little, then spread.
   await page.mouse.wheel(0, 3);
   // Mid-pinch the document is laid out at the pinch's zoom frame by frame
-  // (live-pinch.ts), never drawn scaled. Read in the same task as the
+  // (live-pinch.ts), not drawn scaled. Read in the same task as the
   // pinch, before its first frame: it rests (and lands) 150 ms after its
   // last event, sooner than a loaded runner's next round trip.
   const midPinch = await page.evaluate(
@@ -122,7 +126,7 @@ test("a trackpad pinch right after a scroll zooms (Windows: ctrl+wheel in fracti
     { x: sheet.x + sheet.width / 2, y: sheet.y + sheet.height / 2 },
   );
   expect(parseFloat(midPinch.zoom)).toBe(1);
-  expect(midPinch.transform).toBe("none");
+  expect(midPinch.transform).toMatch(AS_LAID);
   const column = page.locator(".editor-content").first();
   await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(1.1);
   await expect(column).toHaveCSS("transform", "none");
@@ -326,11 +330,11 @@ test.describe("a pinch on an Android phone", () => {
     await fingers("touchStart", 60);
     for (let apart = 70; apart <= 120; apart += 10)
       await fingers("touchMove", apart);
-    // Laid out at the fingers' zoom while they move, never drawn scaled.
+    // Laid out at the fingers' zoom while they move, not drawn scaled.
     await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(1);
     await expect(page.locator(".editor-content").first()).toHaveCSS(
       "transform",
-      "none",
+      AS_LAID,
     );
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchEnd",

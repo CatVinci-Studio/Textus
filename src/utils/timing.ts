@@ -113,6 +113,11 @@ export const SCROLL_PLACE_REST_MS = 300;
  *  once it has rested this long: a run of wheel or menu steps is saved
  *  once, at the end. A pinch is kept as it lands. */
 export const ZOOM_REST_MS = 400;
+/** What of a frame a live pinch's layout may take (a 60 Hz frame is
+ *  16.7 ms; the rest is the input's and the compositor's). A layout that
+ *  took more is paid back by frames that draw the last one scaled, no
+ *  layout, so on average no more than this goes to layout a frame. */
+export const PINCH_LAYOUT_MS = 12;
 /** How long typing has to rest before a document is written back. */
 export const AUTOSAVE_IDLE_MS = 2000;
 /** How long an untitled draft rests, its first line alone, before it gets a
