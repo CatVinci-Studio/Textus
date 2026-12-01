@@ -74,9 +74,11 @@ fn a_lost_track_reads_every_folder_again() {
     assert_eq!(touched(&rescan, &known(), none), None);
 }
 
-/// Runs `coalesce` over the known folders; what it sends comes back on the
-/// receiver.
-fn gather() -> (
+/// Runs `coalesce` over the known folders, every path there unless `gone`
+/// names it; what it sends comes back on the receiver.
+fn gather_with(
+    gone: &'static [&'static str],
+) -> (
     mpsc::UnboundedSender<notify::Result<Event>>,
     std_mpsc::Receiver<DirsChanged>,
 ) {
@@ -87,11 +89,35 @@ fn gather() -> (
         rx,
         known,
         |_: &Path| false,
+        move |path: &Path| !gone.iter().any(|g| path == Path::new(g)),
         move |c| {
             let _ = out.send(c);
         },
     ));
     (tx, sent)
+}
+
+fn gather() -> (
+    mpsc::UnboundedSender<notify::Result<Event>>,
+    std_mpsc::Receiver<DirsChanged>,
+) {
+    gather_with(&[])
+}
+
+/// Windows' ReplaceFile puts a saved file's new text in its place by way
+/// of a passing name of its own, made and gone again within the save: a
+/// name that came and went in one batch is nothing for the tree.
+#[tokio::test(start_paused = true)]
+async fn a_name_that_came_and_went_within_a_batch_changes_nothing() {
+    let (tx, sent) = gather_with(&["/real/notes/~RF1a2b.TMP"]);
+    tx.send(made("/real/notes/~RF1a2b.TMP")).unwrap();
+    tx.send(event(
+        EventKind::Remove(RemoveKind::File),
+        &["/real/notes/~RF1a2b.TMP"],
+    ))
+    .unwrap();
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(sent.try_recv().is_err());
 }
 
 fn made(path: &str) -> notify::Result<Event> {
