@@ -1,4 +1,5 @@
 import { DRAG_START_PX } from "../../utils/gesture";
+import { pushKeyScope } from "../../utils/keys/key-router";
 // Dragging with pointer events, not HTML drag and drop: the window's own
 // file drop takes that over (macOS shows a copy cursor, nothing lands). A
 // press becomes a drag once it moves DRAG_START_PX; letting go ends it, Esc
@@ -66,7 +67,7 @@ export function trackDrag(
     window.removeEventListener("pointercancel", cancel);
     window.removeEventListener("pointerdown", pressed, true);
     for (const [type, fn] of onOrigin) origin?.removeEventListener(type, fn);
-    window.removeEventListener("keydown", key, true);
+    unscope();
     window.removeEventListener("contextmenu", noMenu, true);
     if (!dragging) return;
     handlers.end(x, y, dropped, e);
@@ -79,17 +80,22 @@ export function trackDrag(
   // A new press while this one is still followed: its release went
   // unheard, and the drag ends where it was, dropping nothing.
   const pressed = (e: PointerEvent) => finish(last.x, last.y, false, e);
+  // Esc while dragging: back where it started. A scope over the window's
+  // keys while the drag lasts, taken before the page sees it.
+  const unscope = pushKeyScope({
+    key: (press) => {
+      if (press.combo !== "escape" || !dragging) return false;
+      finish(from.x, from.y, false);
+      return true;
+    },
+  });
   const onOrigin = [
     ["pointermove", move],
     ["pointerup", up],
     ["pointercancel", cancel],
     ["touchmove", hold],
   ] as [string, EventListener][];
-  const key = (e: KeyboardEvent) => {
-    if (e.key !== "Escape" || !dragging) return;
-    e.preventDefault();
-    finish(from.x, from.y, false);
-  };
+
   // A finger held still a moment is a long press to Android's web view: its
   // menu would take the touch over, and the lift would never come.
   const noMenu = (e: Event) => e.preventDefault();
@@ -100,7 +106,6 @@ export function trackDrag(
   window.addEventListener("pointerdown", pressed, true);
   for (const [type, fn] of onOrigin)
     origin?.addEventListener(type, fn, { passive: false });
-  window.addEventListener("keydown", key, true);
   return { cancel: () => finish(last.x, last.y, false) };
 }
 

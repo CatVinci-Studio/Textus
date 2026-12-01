@@ -143,14 +143,6 @@ function PointerMenu({
       style={{ ...pos, ...origin }}
       label={heading ?? title}
       heading={heading && <div className="context-menu-heading">{heading}</div>}
-      onKeyDown={(e) => {
-        if (e.key !== "Escape") return;
-        // Closed here: the document's listener is re-armed a tick after
-        // each render, and an Escape in that gap was lost.
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-      }}
     />,
     menuHost(anchor),
   );

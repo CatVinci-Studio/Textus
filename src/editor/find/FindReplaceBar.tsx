@@ -66,15 +66,11 @@ export function FindReplaceBar({ findReplace, labels }: FindReplaceBarProps) {
     }
   }
 
-  // Escape handled once here for both inputs; stopPropagation keeps bar
-  // keystrokes out of the app-level shortcut dispatcher.
+  // The bar's typing stays out of the window's after-page bindings (⌘B
+  // would bold the document); its Escape goes on to the bar's layer
+  // (useFindReplace).
   function onBarKeyDown(e: React.KeyboardEvent) {
-    const composing = isImeKey(e);
-    if (e.key === "Escape" && !composing) {
-      e.preventDefault();
-      findReplace.close();
-    }
-    e.stopPropagation();
+    if (e.key !== "Escape") e.stopPropagation();
   }
 
   const countLabel = status.error

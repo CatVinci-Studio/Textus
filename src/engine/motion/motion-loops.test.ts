@@ -17,7 +17,6 @@ const OWN_LOOPS: Record<string, string> = {
   "engine/drag/edge-scroll.ts run": "the shared edge scroll",
   "ai/revision/stream-follow-plugin.ts tick": "follows a growing rewrite",
   // Waits a few frames for something to be drawn; nothing moves.
-  "app/useSourceModes.ts place": "until the source view exists",
   "settings/SettingsSearch.tsx go": "until the entry is drawn",
   // Development builds only: numbers frames while a test counts writes.
   "dev/scroll-writes.ts tick": "the scroll write counter's frames",

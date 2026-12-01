@@ -253,8 +253,8 @@ export function ChatComposer({
     // instead of the chat.
     if (pickerOpen) {
       if (e.key === "Escape") {
+        // Taken: the window's layers leave an Escape the page took.
         e.preventDefault();
-        e.stopPropagation();
         setDismissedInput(input);
         return;
       }

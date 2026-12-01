@@ -5,6 +5,7 @@ import { fingerDown, onTrackpadTouch } from "../platform/trackpad";
 import { scaledPx } from "../engine/tokens/chrome-scale";
 import { isMacPlatform } from "../platform/os";
 import { listenToPinch } from "../engine/controls/pinch-input";
+import { pushKeyScope } from "../utils/keys/key-router";
 import "./diagram-zoom.css";
 
 /** How far a diagram can be zoomed out and in. */
@@ -252,21 +253,14 @@ export function openDiagramViewer(
   stage.addEventListener("dblclick", fit);
 
   const previous = document.activeElement as HTMLElement | null;
-  const onKey = (event: KeyboardEvent) => {
-    const step = turn && ARROW_STEPS[event.key];
-    if (event.key !== "Escape" && !step) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (step) turn?.(step);
-    else dismiss();
-  };
+  let unscope = () => {};
   let closed = false;
   function dismiss() {
     if (closed) return;
     closed = true;
     stopTrackpad();
     stopPinch();
-    document.removeEventListener("keydown", onKey, true);
+    unscope();
     layer.classList.add("diagram-viewer-leaving");
     removeWhenGone(layer);
     previous?.focus?.({ preventScroll: true });
@@ -305,7 +299,19 @@ export function openDiagramViewer(
   layer.addEventListener("click", (event) => {
     if (event.target === layer) dismiss();
   });
-  document.addEventListener("keydown", onKey, true);
+  // A modal layer: every key is its, the arrows turn the pages, Escape and
+  // Android's Back close it.
+  unscope = pushKeyScope({
+    modal: true,
+    owns: () => true,
+    close: dismiss,
+    key: ({ event }) => {
+      const step = turn && ARROW_STEPS[event.key];
+      if (!step) return false;
+      turn(step);
+      return true;
+    },
+  });
   layerRoot("modal").append(layer);
   fit();
   // The copy loaded later than it opened: fitted again, unless moved since.

@@ -34,6 +34,8 @@ import {
   documentActionFailed,
   renameDocument,
 } from "./document-actions";
+import { useKeyScope } from "../utils/keys/useKeyScope";
+import { Overlay } from "../engine/controls/Overlay";
 import "./DocumentList.css";
 
 /**
@@ -142,6 +144,8 @@ export function DocumentList({
   const [view, setView] = useState<View>(loadView);
   // Rendered inside a Presence: it goes back down as it closes.
   const presence = usePresenceProps<HTMLDivElement>();
+  // A page over the window, and a layer: Escape and Android's Back close it.
+  useKeyScope(presence["data-state"] === "open", { close: onClose });
 
   // Switching between rows and tiles crossfades the body rather than moving
   // each document.
@@ -207,84 +211,91 @@ export function DocumentList({
     ];
   }
 
+  // A page over the whole window, in its own layer: over the app and its
+  // find bar by the layers' order, under the menus and alerts it opens.
   return (
-    <div
-      {...presence}
-      className="document-list"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t.docListTitle}
-    >
-      <header className="document-list-header">
-        <button
-          type="button"
-          className="document-list-icon-button"
-          aria-label={t.docListClose}
-          onClick={onClose}
-        >
-          <CloseIcon />
-        </button>
-        <h2>{t.docListTitle}</h2>
-        <button
-          type="button"
-          className="document-list-icon-button document-list-open-other"
-          aria-label={t.docListOpenOther}
-          onClick={onOpenOther}
-        >
-          <FolderOpenIcon />
-        </button>
-      </header>
-      <div className="document-list-toolbar">
-        <span className="document-list-count">
-          {entries && entries.length > 0
-            ? plural(t.docCount, entries.length, settings.language)
-            : ""}
-        </span>
-        <Segmented
-          kind="choice"
-          equal
-          label={t.menuView}
-          value={view}
-          onChange={switchView}
-          options={[
-            { id: "list", label: t.docViewList, icon: <ListViewIcon /> },
-            { id: "grid", label: t.docViewGrid, icon: <GridViewIcon /> },
-          ]}
-        />
-      </div>
-      <div ref={bodyRef} className={`document-list-body document-list-${view}`}>
-        {/* A deleted document fades out where it was while the rest move
-            up into its place. */}
-        <ListMotion
-          ids={entries?.map((entry) => entry.path) ?? []}
-          container={bodyRef}
-          ghostClass="document-item-ghost"
-          ghostsUnder={false}
-        />
-        {entries !== null && entries.length === 0 && (
-          <p className="tx-empty">{t.docListEmpty}</p>
-        )}
-        {entries?.map((entry) => (
-          <DocumentItem
-            key={entry.path}
-            view={view}
-            entry={entry}
-            active={entry.path === activePath}
-            fresh={seen.current !== null && !seen.current.has(entry.path)}
-            detail={[
-              when(entry.mtime),
-              entry.local ? "Textus" : basename(dirname(entry.path)),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            date={when(entry.mtime)}
-            onOpen={() => onOpen(entry.path)}
-            actions={() => actions(entry)}
-            moreLabel={t.docMore}
+    <Overlay layer="page">
+      <div
+        {...presence}
+        className="document-list"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.docListTitle}
+      >
+        <header className="document-list-header">
+          <button
+            type="button"
+            className="document-list-icon-button"
+            aria-label={t.docListClose}
+            onClick={onClose}
+          >
+            <CloseIcon />
+          </button>
+          <h2>{t.docListTitle}</h2>
+          <button
+            type="button"
+            className="document-list-icon-button document-list-open-other"
+            aria-label={t.docListOpenOther}
+            onClick={onOpenOther}
+          >
+            <FolderOpenIcon />
+          </button>
+        </header>
+        <div className="document-list-toolbar">
+          <span className="document-list-count">
+            {entries && entries.length > 0
+              ? plural(t.docCount, entries.length, settings.language)
+              : ""}
+          </span>
+          <Segmented
+            kind="choice"
+            equal
+            label={t.menuView}
+            value={view}
+            onChange={switchView}
+            options={[
+              { id: "list", label: t.docViewList, icon: <ListViewIcon /> },
+              { id: "grid", label: t.docViewGrid, icon: <GridViewIcon /> },
+            ]}
           />
-        ))}
+        </div>
+        <div
+          ref={bodyRef}
+          className={`document-list-body document-list-${view}`}
+        >
+          {/* A deleted document fades out where it was while the rest move
+            up into its place. */}
+          <ListMotion
+            ids={entries?.map((entry) => entry.path) ?? []}
+            container={bodyRef}
+            ghostClass="document-item-ghost"
+            ghostsUnder={false}
+          />
+          {entries !== null && entries.length === 0 && (
+            <p className="tx-empty">{t.docListEmpty}</p>
+          )}
+          {entries?.map((entry) => (
+            <DocumentItem
+              key={entry.path}
+              view={view}
+              entry={entry}
+              active={entry.path === activePath}
+              fresh={seen.current !== null && !seen.current.has(entry.path)}
+              detail={[
+                when(entry.mtime),
+                entry.local ? "Textus" : basename(dirname(entry.path)),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              date={when(entry.mtime)}
+              onOpen={() => onOpen(entry.path)}
+              actions={() => actions(entry)}
+              moreLabel={t.docMore}
+            />
+          ))}
+        </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 

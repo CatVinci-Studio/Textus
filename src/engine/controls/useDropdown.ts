@@ -3,6 +3,7 @@ import { useMergedRef, usePresence } from "../motion/usePresence";
 import { isImeKey } from "../../utils/ime";
 import { listMove } from "./list-keys";
 import { useFloatingList } from "./useFloatingList";
+import { useKeyScope } from "../../utils/keys/useKeyScope";
 
 interface DropdownOptions {
   count: number;
@@ -23,8 +24,8 @@ interface DropdownOptions {
 /**
  * A dropdown's state and keys: the trigger opens it on the arrows, Enter or
  * Space; the list steps with the arrows and Home and End, chooses with
- * Enter or Space, closes with Escape (only itself, not a dialog around it)
- * or Tab. It opens beside its trigger and shrinks back into it.
+ * Enter or Space, closes with Escape or Android's Back (a layer: only
+ * itself, not a dialog around it) or Tab. It opens beside its trigger and shrinks back into it.
  */
 export function useDropdown({
   count,
@@ -64,6 +65,7 @@ export function useDropdown({
     close();
     choose(index);
   };
+  useKeyScope(open, { close: () => close() });
   /** Where `key` moves from `at`, over disabled rows; null for no move. */
   const move = (key: string, at: number) => {
     let next = listMove(key, at, count);
@@ -84,10 +86,6 @@ export function useDropdown({
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       pick(active);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      close();
     } else if (e.key === "Tab") close();
     else return false;
     return true;

@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { layerRoot } from "../tokens/layers";
-import { pushKeyScope } from "../../utils/keys/key-router";
+import { useKeyScope } from "../../utils/keys/useKeyScope";
 import { usePresenceProps } from "../motion/usePresence";
 import "./sheet.css";
 
@@ -25,18 +25,9 @@ export function Sheet({
 }) {
   const presence = usePresenceProps<HTMLDivElement>();
   const open = presence["data-state"] === "open";
-  // Both in the commit that shows it: a key a moment later is already its.
-  // Escape: a layer over the window's keys, the innermost one closing.
-  useLayoutEffect(() => {
-    if (!open) return;
-    return pushKeyScope({
-      keyLeft: (press) => {
-        if (press.combo !== "escape") return false;
-        onClose();
-        return true;
-      },
-    });
-  }, [onClose, open]);
+  // A layer from the commit that shows it: Escape and Android's Back close
+  // the innermost one - this sheet, not the dialog it was opened from.
+  useKeyScope(open, { close: onClose });
   // The click a tap makes after the finger lifts can reach a sheet that the
   // same tap opened: only a press made on it counts (a key's click too).
   const pressed = useRef(false);

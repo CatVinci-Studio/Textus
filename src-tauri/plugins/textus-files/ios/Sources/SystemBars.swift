@@ -54,6 +54,13 @@ final class SystemBars {
   /// what UIKit keeps at the foot for the screen's rounded corners, so the
   /// buttons there stay clear of the corner. An iPad's stay as given.
   private func tellInsets(_ window: UIWindow) {
+    viewport.insets = SystemBars.insets(of: window)
+  }
+
+  /// `window`'s safe area as the page keeps clear of it: the camera's
+  /// depth on its side only. The one reading of the insets - the page's
+  /// first snapshot is made from it too (NativeViewport).
+  static func insets(of window: UIWindow) -> UIEdgeInsets {
     let safe = window.safeAreaInsets
     var top = safe.top
     var left = safe.left
@@ -67,7 +74,7 @@ final class SystemBars {
       left = turn == .landscapeRight ? depth : corner
       right = turn == .landscapeLeft ? depth : corner
     }
-    viewport.insets = UIEdgeInsets(top: top, left: left, bottom: safe.bottom, right: right)
+    return UIEdgeInsets(top: top, left: left, bottom: safe.bottom, right: right)
   }
 
   /// The controller's setter for one of its BOOL preferences, where it has

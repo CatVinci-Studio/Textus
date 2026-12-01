@@ -10,6 +10,8 @@ import "./layers.css";
  * stacks inside it (the bar, the sidebar, a lifted island) stays inside.
  */
 export const LAYERS = [
+  // A page over the whole app: the phone's documents list.
+  "page",
   // The islands' numbers over the documents.
   "marks",
   // Notes and corner cards.

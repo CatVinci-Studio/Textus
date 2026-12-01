@@ -19,7 +19,7 @@ import {
 import type { AgentMode } from "../../../prefs/SettingsContext";
 import "../AgentTurnView.css";
 import "../inline-chat.css";
-import { isImeKey } from "../../../utils/ime";
+import { useKeyScope } from "../../../utils/keys/useKeyScope";
 
 export interface InlineChatLabels extends ChatBodyLabels, CloseConfirmLabels {
   /** Accessible name / tooltip of the header's close button. */
@@ -121,6 +121,13 @@ export function InlineChat({
   const panelRef = useRef<HTMLDivElement>(null);
   useQuickAskReveal(panelRef);
   useQuickAskDock(panelRef, docked, onDockResize);
+  // A layer: Escape anywhere in the panel - not only in the composer - and
+  // Android's Back ask to close it. An IME composition owns its own Escape
+  // (cancel the candidate), and a control that took the key says so.
+  useKeyScope(true, {
+    close: () => (confirm ? confirm.onCancel() : onRequestClose()),
+    escapeFrom: (at) => !!at && !!panelRef.current?.contains(at),
+  });
 
   const actions = (
     <>
@@ -155,16 +162,6 @@ export function InlineChat({
     <div
       className={`inline-chat${docked ? " quick-ask-dock" : ""}`}
       ref={panelRef}
-      // Escape anywhere in the panel - not only in the composer - asks to
-      // close it. An IME composition owns its own Escape (cancel the
-      // candidate), and a control that consumed the key says so.
-      onKeyDown={(e) => {
-        if (e.key !== "Escape" || e.defaultPrevented) return;
-        if (isImeKey(e)) return;
-        e.preventDefault();
-        if (confirm) confirm.onCancel();
-        else onRequestClose();
-      }}
     >
       <div className="inline-chat-shell floating-surface">
         {/* Docked, the buttons share the composer's top row with the

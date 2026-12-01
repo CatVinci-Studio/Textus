@@ -136,6 +136,7 @@ export function windowBindings(
       test: (press) => press.combo === key.combo,
       run: () => runMenuAction({ native: key.id }),
       afterPage: key.editor,
+      always: key.always,
     })),
     // F6 / Shift+F6: the keyboard's way out of the editor, where Tab indents.
     {

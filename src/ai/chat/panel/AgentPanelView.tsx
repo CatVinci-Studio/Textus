@@ -1,7 +1,7 @@
 import { IconButton } from "../../../engine/controls/IconButton";
 import { PanelHeader } from "../../../engine/controls/PanelHeader";
-import { useEffect, type ReactNode } from "react";
-import { useLatest } from "../../../utils/hooks/useLatest";
+import { type ReactNode } from "react";
+import { useKeyScope } from "../../../utils/keys/useKeyScope";
 import {
   DetachIcon,
   PlusIcon,
@@ -21,20 +21,11 @@ export type AgentPanelTab = "chat" | "memory";
 /** Esc goes back to the conversation while Memory shows, unless something
  *  took it first (a field, a menu) or focus is elsewhere in the window. */
 function useEscapeBack(on: boolean, back: () => void) {
-  const latest = useLatest(back);
-  useEffect(() => {
-    if (!on) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      const at = document.activeElement;
-      if (at && at !== document.body && !at.closest(".agent-panel-view"))
-        return;
-      e.preventDefault();
-      latest.current();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [on, latest]);
+  useKeyScope(on, {
+    close: back,
+    escapeFrom: (at) =>
+      !at || at === document.body || !!at.closest(".agent-panel-view"),
+  });
 }
 
 /**

@@ -4,19 +4,57 @@ import { afterEach, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { useModalDialog } from "./useModalDialog";
 import { bindKeys } from "../../utils/keys/key-router";
+import { Sheet } from "./Sheet";
+import { back } from "../../mobile/back";
 
 afterEach(cleanup);
 
-function Dialog({ onClose = () => {} }: { onClose?: () => void }) {
+function Dialog({
+  onClose = () => {},
+  sheet,
+}: {
+  onClose?: () => void;
+  /** A sheet opened from it (a colour field's card on a phone). */
+  sheet?: () => void;
+}) {
   const [shown, setShown] = useState(true);
   const modal = useModalDialog(onClose);
   return (
     <div {...modal} role="dialog" aria-modal="true">
       {shown && <button onClick={() => setShown(false)}>Gone</button>}
       <input aria-label="name" />
+      {sheet && (
+        <Sheet className="probe" label="card" onClose={sheet}>
+          <button>In the sheet</button>
+        </Sheet>
+      )}
     </div>
   );
 }
+
+it("closes a sheet opened inside it on Escape or Back, not itself", () => {
+  const onClose = vi.fn();
+  const sheet = vi.fn();
+  const { getByText, rerender } = render(<Dialog onClose={onClose} />);
+  rerender(<Dialog onClose={onClose} sheet={sheet} />);
+  getByText("In the sheet").dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
+  expect(sheet).toHaveBeenCalledTimes(1);
+  expect(onClose).not.toHaveBeenCalled();
+  act(() => void back());
+  expect(sheet).toHaveBeenCalledTimes(2);
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it("closes on an Escape its field left alone", () => {
+  const onClose = vi.fn();
+  const { getByLabelText } = render(<Dialog onClose={onClose} />);
+  getByLabelText("name").dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
 
 it("takes the focus back when a control is removed under it, as its content changes", async () => {
   const { getByText, getByRole } = render(<Dialog />);

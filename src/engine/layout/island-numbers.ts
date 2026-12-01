@@ -3,6 +3,7 @@ import { panesOf } from "./tree";
 import { splitLayout } from "./store";
 import { createSubscribers } from "../../utils/store";
 import { onInput } from "../../utils/keys/input-modality";
+import { modalOpen } from "../../utils/keys/key-router";
 import { isImeKey } from "../../utils/ime";
 import { ISLAND_NUMBERS_HOLD_MS } from "../../utils/timing";
 
@@ -130,9 +131,12 @@ export function watchIslandNumbers(
   };
   const end = () => step({ type: "end" });
   // What the key router hears (utils/keys/input-modality.ts).
+  // Not under a modal dialog: it has the keys, ⌘1-6 included.
   const stop = onInput((input) => {
-    if (input.kind === "keydown") down(input.event);
-    else if (input.kind === "keyup") {
+    if (input.kind === "keydown") {
+      if (modalOpen()) end();
+      else down(input.event);
+    } else if (input.kind === "keyup") {
       if (input.event.key === name) end();
     } else end();
   });

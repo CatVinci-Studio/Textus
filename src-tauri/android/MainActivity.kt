@@ -148,7 +148,13 @@ class MainActivity : TauriActivity(), PageChrome {
       startScript = WebViewCompat.addDocumentStartJavaScript(webView, state, APP_ORIGINS)
     }
     val told = "window.dispatchEvent(new Event('textus-native'));"
-    webView.post { webView.evaluateJavascript(state + told, null) }
+    // Told only to the app's own page, as the start script is: never to
+    // another document the view may hold.
+    webView.post {
+      val origin = webView.url?.let { android.net.Uri.parse(it) }
+        ?.let { "${it.scheme}://${it.host}" }
+      if (origin in APP_ORIGINS) webView.evaluateJavascript(state + told, null)
+    }
   }
 
   override fun setAppearance(mode: String) {

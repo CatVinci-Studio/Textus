@@ -236,7 +236,7 @@ export function ProjectBar({
             onChange={(e) => setEntryName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
-                e.stopPropagation();
+                e.preventDefault();
                 setNaming(false);
               }
             }}

@@ -2,13 +2,12 @@ import {
   startTransition,
   useCallback,
   useDeferredValue,
-  useEffect,
   useId,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { pushKeyScope } from "../utils/keys/key-router";
+import { useKeyScope } from "../utils/keys/useKeyScope";
 import { useWindowEvent } from "../utils/hooks/useWindowEvent";
 import { TOGGLE_FIND_REPLACE_EVENT } from "../utils/events";
 import { matchEntries, type SearchEntry } from "./settings-search";
@@ -25,17 +24,15 @@ function useFindKey(owns: () => boolean) {
   }, []);
   // Ctrl/⌘+F finds in Settings while it is open, not in the document behind
   // it: a scope over the window's keys (Edit › Find's own key included).
-  useEffect(
-    () =>
-      pushKeyScope({
-        key: (press) => {
-          if (press.combo !== "mod+f" || !owns()) return false;
-          focusSearch();
-          return true;
-        },
-      }),
-    [focusSearch, owns],
-  );
+  // Opened with Settings, and kept in that place: a dialog opened from
+  // Settings stays over it whatever Settings draws next.
+  useKeyScope(true, {
+    key: (press) => {
+      if (press.combo !== "mod+f" || !owns()) return false;
+      focusSearch();
+      return true;
+    },
+  });
   useWindowEvent(TOGGLE_FIND_REPLACE_EVENT, () => owns() && focusSearch());
 
   return searchInput;

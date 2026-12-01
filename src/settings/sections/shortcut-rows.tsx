@@ -1,6 +1,6 @@
 import { Tooltip } from "../../engine/controls/Tooltip";
 import { fill } from "../../i18n/fill";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   defaultShortcuts,
   type ShortcutAction,
@@ -13,7 +13,7 @@ import {
   formatCombo,
   isReservedCombo,
 } from "../../utils/shortcuts";
-import { pushKeyScope } from "../../utils/keys/key-router";
+import { useKeyScope } from "../../utils/keys/useKeyScope";
 import { modIsMeta } from "../../platform/os";
 import { keyOwner } from "../../prefs/key-owner";
 
@@ -160,9 +160,8 @@ function ShortcutRecorder({
   }
 
   // While recording, every key is the recorder's: a scope over the window's.
-  useEffect(() => {
-    if (!recording) return;
-    return pushKeyScope({ key: (press) => record(press.combo, press.event) });
+  useKeyScope(recording, {
+    key: (press) => record(press.combo, press.event),
   });
 
   /** A key pressed while recording; always taken. */

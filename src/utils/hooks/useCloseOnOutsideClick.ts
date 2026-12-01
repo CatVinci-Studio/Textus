@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { pushKeyScope, type KeyPress } from "../keys/key-router";
+import { useEffect, useRef } from "react";
+import { useKeyScope } from "../keys/useKeyScope";
 
 /// "Click outside (or press Escape) to close" for menus and popovers - the
 /// one way every overlay closes; attach the ref to the element holding both
@@ -15,25 +15,15 @@ export function useCloseOnOutsideClick<T extends HTMLElement>(
 ) {
   const ref = useRef<T>(null);
 
-  // Escape from the commit that shows it: a key pressed the moment it
-  // opens is already its. A layer over the window's keys (key-router.ts):
-  // one Escape closes the innermost overlay only. Pressed outside it (the
+  // A layer from the commit that shows it (key-router.ts): one Escape, or
+  // Android's Back, closes the innermost overlay only. Pressed outside it (the
   // editor keeps focus under its context menu) it is taken first, before
   // the editor's own Escape; inside, a field in the overlay keeps it.
-  useLayoutEffect(() => {
-    if (!open || !closeOnEscape) return;
-    const escape = (press: KeyPress) => {
-      if (press.combo !== "escape") return false;
-      onClose();
-      return true;
-    };
-    const outside = (target: Node | null) =>
-      !target || (!ref.current?.contains(target) && !isInside(target, inside));
-    return pushKeyScope({
-      key: (press) => outside(press.target) && escape(press),
-      keyLeft: escape,
-    });
-  }, [onClose, closeOnEscape, open, inside]);
+  useKeyScope(open && closeOnEscape, {
+    close: onClose,
+    escapeFirst: (target) =>
+      !target || (!ref.current?.contains(target) && !isInside(target, inside)),
+  });
 
   useEffect(() => {
     if (!open) return;

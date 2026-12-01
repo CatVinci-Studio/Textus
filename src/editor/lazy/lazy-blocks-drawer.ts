@@ -1,3 +1,4 @@
+import { onInput } from "../../utils/keys/input-modality";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorState, PluginView } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
@@ -261,14 +262,12 @@ export function drawAllBlocks(editorDom: Element): void {
  *  every block would read as on screen: all drawn, all measured. */
 const SCROLLERS = ".editor-scroll, .split-preview";
 
-/** Input that means the user is back at the page, not an export. */
-const USER_INPUT = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
-
 export class LazyBlocksDrawer implements PluginView {
   private scrolledAt = -Infinity;
   private settle: ReturnType<typeof setTimeout> | undefined;
   /** Set by drawAll: blocks are drawn, never released, until user input. */
   private holding = false;
+  private readonly unheard: () => void;
   private readonly scroller: Element | null;
   private readonly resize: ResizeObserver | null;
   private width = 0;
@@ -288,8 +287,11 @@ export class LazyBlocksDrawer implements PluginView {
         ? null
         : new ResizeObserver(this.onResize);
     this.resize?.observe(view.dom);
-    for (const type of USER_INPUT)
-      this.scroller?.addEventListener(type, this.letGo, { passive: true });
+    // Input on its page means the user is back at it, not an export.
+    this.unheard = onInput((input) => {
+      const at = "event" in input ? input.event.target : null;
+      if (at instanceof Node && this.scroller?.contains(at)) this.letGo();
+    });
     drawers.set(view.dom, this);
     this.ask();
   }
@@ -302,8 +304,7 @@ export class LazyBlocksDrawer implements PluginView {
     this.loop.stop();
     this.scroller?.removeEventListener("scroll", this.onScroll);
     clearTimeout(this.settle);
-    for (const type of USER_INPUT)
-      this.scroller?.removeEventListener(type, this.letGo);
+    this.unheard();
     this.resize?.disconnect();
     drawers.delete(this.view.dom);
   }

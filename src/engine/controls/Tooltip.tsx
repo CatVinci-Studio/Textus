@@ -19,6 +19,8 @@ import { Presence } from "../motion/usePresence";
 import { formatCombo } from "../../utils/shortcuts";
 import "./Tooltip.css";
 import { useTipTimer } from "./useTipTimer";
+import { useKeyScope } from "../../utils/keys/useKeyScope";
+import { onInput } from "../../utils/keys/input-modality";
 import { TOOLTIP_OPEN_MS } from "../../utils/timing";
 import { TOOLTIP_WARM_MS } from "../../utils/timing";
 
@@ -102,28 +104,7 @@ export function Tooltip({
     setOpen(false);
   }, [setOpen, timerRef]);
 
-  // Esc hides it wherever the focus is, but is only taken for itself when the
-  // button has focus. A scroll that moves the button hides it too.
-  useEffect(() => {
-    if (!open) return;
-    const at = anchor.current?.getBoundingClientRect();
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (document.activeElement === anchor.current) e.preventDefault();
-      close();
-    };
-    const onScroll = () => {
-      const now = anchor.current?.getBoundingClientRect();
-      if (now && at && now.top === at.top && now.left === at.left) return;
-      close();
-    };
-    document.addEventListener("keydown", onKey, true);
-    window.addEventListener("scroll", onScroll, true);
-    return () => {
-      document.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("scroll", onScroll, true);
-    };
-  }, [open, close]);
+  useTipDismiss(open, close, anchor);
 
   const hidden =
     props["aria-hidden"] === true || props["aria-hidden"] === "true";
@@ -223,4 +204,36 @@ function TooltipBubble({
       {keys && <kbd className="tx-kbd">{formatCombo(keys)}</kbd>}
     </Bubble>
   );
+}
+
+/** Esc hides an open tip wherever the focus is (heard, not taken), but is
+ *  only taken for itself when its button has focus: a layer for that
+ *  Escape. A scroll that moves the button hides it too. */
+function useTipDismiss(
+  open: boolean,
+  close: () => void,
+  anchor: RefObject<HTMLElement | null>,
+) {
+  useKeyScope(open, {
+    close,
+    escapeFrom: (target) => !!target && target === anchor.current,
+  });
+  useEffect(() => {
+    if (!open) return;
+    const at = anchor.current?.getBoundingClientRect();
+    const unheard = onInput(
+      (input) =>
+        input.kind === "keydown" && input.event.key === "Escape" && close(),
+    );
+    const onScroll = () => {
+      const now = anchor.current?.getBoundingClientRect();
+      if (now && at && now.top === at.top && now.left === at.left) return;
+      close();
+    };
+    window.addEventListener("scroll", onScroll, true);
+    return () => {
+      unheard();
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [open, close, anchor]);
 }

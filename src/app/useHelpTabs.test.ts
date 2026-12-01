@@ -16,6 +16,7 @@ it("one guide is added though asked for twice before its text came", async () =>
   let active = "";
   const tabState = standIn<TabState>({
     tabs,
+    liveTabs: () => tabs,
     setTabs: (next: DocTab[] | ((prev: DocTab[]) => DocTab[])) => {
       tabs = typeof next === "function" ? next(tabs) : next;
     },

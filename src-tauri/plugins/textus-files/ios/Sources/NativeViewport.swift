@@ -8,13 +8,16 @@ import WebKit
 // system's text size. Same shape as src/platform/native-viewport.ts and
 // MainActivity.kt's viewState().
 //
-// The page has it before its first script (a user script with the values
-// at launch), is sent it again after every load and on every change, and
-// can ask for it (`view_state`).
+// The page has it before its first script (a user script holding the
+// values now, replaced as they change, so a reload or a restarted web
+// content process starts from the current ones), is sent it again after
+// every load and on every change, and can ask for it (`view_state`).
 final class NativeViewport {
   private weak var webview: WKWebView?
   private var observers: [NSObjectProtocol] = []
   private var loadObservation: NSKeyValueObservation?
+  /// The document-start script holding the snapshot, as last added.
+  private var startScript: WKUserScript?
 
   var insets = UIEdgeInsets.zero {
     didSet { if insets != oldValue { send() } }
@@ -28,12 +31,9 @@ final class NativeViewport {
     if let window = UIApplication.shared.connectedScenes
       .compactMap({ ($0 as? UIWindowScene)?.windows.first }).first
     {
-      insets = window.safeAreaInsets
+      insets = SystemBars.insets(of: window)
     }
-    webview.configuration.userContentController.addUserScript(
-      WKUserScript(
-        source: "window.__textusNative = \(json());",
-        injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    keepStartScript()
     let center = NotificationCenter.default
     for name in [
       Notification.Name.GCKeyboardDidConnect, .GCKeyboardDidDisconnect,
@@ -76,7 +76,25 @@ final class NativeViewport {
     return text
   }
 
+  /// Puts the snapshot now in the document-start script, in place of the
+  /// last one. WebKit removes user scripts only all at once: the others
+  /// (Tauri's own) go back as they were, in their order.
+  private func keepStartScript() {
+    guard let controller = webview?.configuration.userContentController else { return }
+    let script = WKUserScript(
+      source: "window.__textusNative = \(json());",
+      injectionTime: .atDocumentStart, forMainFrameOnly: true)
+    if let old = startScript {
+      let others = controller.userScripts.filter { $0 !== old }
+      controller.removeAllUserScripts()
+      others.forEach(controller.addUserScript)
+    }
+    controller.addUserScript(script)
+    startScript = script
+  }
+
   private func send() {
+    keepStartScript()
     webview?.evaluateJavaScript(
       "window.__textusNative = \(json()); window.dispatchEvent(new Event('textus-native'))")
   }

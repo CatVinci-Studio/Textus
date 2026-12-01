@@ -1,6 +1,7 @@
 import { comboFromEvent } from "../shortcuts";
 import { isImeKey } from "../ime";
-import { noteInput } from "./input-modality";
+import { listenToInput } from "./input-modality";
+import { createSubscribers } from "../store";
 
 /**
  * The window's one keyboard router: the only listener on the window that
@@ -31,6 +32,21 @@ export interface KeyScope {
   keyLeft?: (press: KeyPress) => boolean;
   /** Keys left to the scope's own controls: no binding runs for them. */
   owns?: (press: KeyPress) => boolean;
+  /** A layer's way out (a dialog, a sheet, a menu, a popover, the find
+   *  bar): Escape the page left alone, and Android's Back, close the
+   *  innermost layer open - the one opened last, whatever the DOM order. */
+  close?: () => void;
+  /** Whether an Escape aimed at `target` is this layer's; by default any
+   *  is. One that isn't passes it by (a find bar, for an Escape pressed
+   *  in another island). */
+  escapeFrom?: (target: Element | null) => boolean;
+  /** Whether an Escape aimed at `target` closes the layer on its way in,
+   *  before the page sees it: an overlay the focus stays outside of (the
+   *  editor keeps it under its context menu). */
+  escapeFirst?: (target: Element | null) => boolean;
+  /** A modal dialog: it owns every key, and the window's key scope is
+   *  "modal" while it is open (keyScopeNow, the menu bar's). */
+  modal?: boolean;
 }
 
 export interface KeyBinding {
@@ -41,21 +57,37 @@ export interface KeyBinding {
   run: (press: KeyPress) => void;
   /** Runs only when nothing on the page took the key. */
   afterPage?: boolean;
+  /** Runs behind a modal dialog too (Quit: a Mac's bar keeps it on there,
+   *  menu.json's `always`). */
+  always?: boolean;
 }
 
 const scopes: KeyScope[] = [];
 /** Keys the router answered on their way in: its own record, apart from
  *  default-prevention, which other code uses for its own reasons. */
 const taken = new WeakSet<KeyboardEvent>();
+/** Keys kept from the engine (reload, print) on their way in: prevented
+ *  for the engine, still routed back at the window. */
+const reserved = new WeakSet<KeyboardEvent>();
 const bindings = new Set<readonly KeyBinding[]>();
+const scopesChanged = createSubscribers();
 
-/** Opens a scope over the ones open; returns its close. */
+/** Hears each scope opened or closed (the menu bar's "modal"). */
+export const onScopesChanged = scopesChanged.subscribe;
+
+/** Opens a scope over the ones open; returns its close. A scope keeps the
+ *  place it opened in: one whose handlers change is not pushed again
+ *  (useKeyScope reads them through a ref), or it would rise above the
+ *  layers opened after it. */
 export function pushKeyScope(scope: KeyScope): () => void {
   listen();
   scopes.push(scope);
+  scopesChanged.publish();
   return () => {
     const at = scopes.lastIndexOf(scope);
-    if (at >= 0) scopes.splice(at, 1);
+    if (at < 0) return;
+    scopes.splice(at, 1);
+    scopesChanged.publish();
   };
 }
 
@@ -85,10 +117,20 @@ function pressOf(event: KeyboardEvent): KeyPress | null {
   return { combo, event, target };
 }
 
-function first(press: KeyPress, afterPage: boolean): KeyBinding | undefined {
+/** The first binding for `press`: of those that run after the page or
+ *  before it; behind a modal dialog, only one that runs `always`. */
+function first(
+  press: KeyPress,
+  afterPage: boolean,
+  modal: boolean,
+): KeyBinding | undefined {
   for (const group of bindings)
     for (const binding of group)
-      if (!!binding.afterPage === afterPage && binding.test(press))
+      if (
+        !!binding.afterPage === afterPage &&
+        (!modal || binding.always) &&
+        binding.test(press)
+      )
         return binding;
   return undefined;
 }
@@ -98,54 +140,86 @@ function take(event: KeyboardEvent): void {
   event.preventDefault();
 }
 
+/** Whether `scope`, a layer, closes on this Escape. */
+function escapes(scope: KeyScope, press: KeyPress, left: boolean): boolean {
+  if (!scope.close || press.combo !== "escape") return false;
+  if (scope.escapeFrom && !scope.escapeFrom(press.target)) return false;
+  if (!left && !scope.escapeFirst?.(press.target)) return false;
+  scope.close();
+  return true;
+}
+
 /** What the scopes open say to a key, innermost first: one took it, one
- *  leaves it to its own controls, or none has it. `left`: the key is back
- *  at the window, nothing on the page having taken it. */
-function scopesOn(press: KeyPress, left = false): "took" | "left" | null {
+ *  leaves it to its own controls (a modal dialog: "modal"), or none has
+ *  it. `left`: the key is back at the window, nothing on the page having
+ *  taken it. */
+function scopesOn(
+  press: KeyPress,
+  left = false,
+): "took" | "left" | "modal" | null {
   for (let i = scopes.length - 1; i >= 0; i--) {
     const scope = scopes[i];
+    if (escapes(scope, press, left)) return "took";
     if ((left ? scope.keyLeft : scope.key)?.(press)) return "took";
-    if (scope.owns?.(press)) return "left";
+    if (scope.owns?.(press)) return scope.modal ? "modal" : "left";
   }
   return null;
 }
 
-/** A key's way through the scopes and the bindings that run first. */
-function routeKey(event: KeyboardEvent): void {
-  noteInput({ kind: "keydown", event });
-  if (reserveEngineKeys && engineReserved(event)) event.preventDefault();
+/** A key through the scopes, then the bindings of its phase. */
+function route(event: KeyboardEvent, left: boolean): void {
   const press = pressOf(event);
   if (!press) return;
-  const scoped = scopesOn(press);
+  const scoped = scopesOn(press, left);
   if (scoped === "took") take(event);
-  if (scoped) return;
-  const binding = first(press, false);
+  if (scoped === "took" || scoped === "left") return;
+  const binding = first(press, left, scoped === "modal");
   if (!binding) return;
   take(event);
   binding.run(press);
 }
 
+/** A key on its way in: the scopes and the bindings that run first. */
+function routeKey(event: KeyboardEvent): void {
+  if (reserveEngineKeys && engineReserved(event)) {
+    event.preventDefault();
+    reserved.add(event);
+  }
+  route(event, false);
+}
+
 /** A key the page left alone, back at the window. */
 function routeKeyLeft(event: KeyboardEvent): void {
-  if (event.defaultPrevented || taken.has(event)) return;
-  const press = pressOf(event);
-  if (!press) return;
-  const scoped = scopesOn(press, true);
-  if (scoped === "took") take(event);
-  if (scoped) return;
-  const binding = first(press, true);
-  if (!binding) return;
-  take(event);
-  binding.run(press);
+  if (taken.has(event)) return;
+  if (event.defaultPrevented && !reserved.has(event)) return;
+  route(event, true);
+}
+
+/** Closes the innermost layer open, as Escape would with nothing on the
+ *  page taking it (Android's Back): no key is made up, and none is heard.
+ *  False when no layer is open. */
+export function closeLayer(): boolean {
+  for (let i = scopes.length - 1; i >= 0; i--) {
+    const close = scopes[i].close;
+    if (!close) continue;
+    close();
+    return true;
+  }
+  return false;
+}
+
+/** Whether a layer that owns every key (a modal dialog) is open. */
+export function modalOpen(): boolean {
+  return scopes.some((scope) => scope.modal);
 }
 
 let reserveEngineKeys = false;
 let installed = false;
 
 /**
- * Listens on the window, once, before anything else does: keys going down
- * (on the way in, and back out for what the page left), keys let go, a
- * pointer pressed, the window left. `reserveEngine`: the engine's reload
+ * Listens on the window, once, before anything else does: keys going down,
+ * on the way in and back out for what the page left (after the input
+ * hub, input-modality.ts, has heard them). `reserveEngine`: the engine's reload
  * and print keys never reach it (a release build).
  */
 export function installKeyRouter(reserveEngine: boolean): void {
@@ -158,19 +232,10 @@ export function installKeyRouter(reserveEngine: boolean): void {
 function listen(): void {
   if (installed) return;
   installed = true;
+  // The input hub first: a key is heard before it is routed.
+  listenToInput();
   window.addEventListener("keydown", routeKey, true);
   window.addEventListener("keydown", routeKeyLeft);
-  window.addEventListener(
-    "keyup",
-    (event) => noteInput({ kind: "keyup", event }),
-    true,
-  );
-  window.addEventListener(
-    "pointerdown",
-    () => noteInput({ kind: "pointer" }),
-    true,
-  );
-  window.addEventListener("blur", () => noteInput({ kind: "left" }));
 }
 
 export function resetKeyRouterForTests(): void {

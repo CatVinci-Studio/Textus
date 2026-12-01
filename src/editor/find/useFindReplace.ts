@@ -6,8 +6,8 @@ import {
 } from "./find-query";
 import type { FindBackend } from "./find-backend";
 import { scrollBehavior } from "../../engine/motion/motion";
-import { isImeKey } from "../../utils/ime";
 import { useLatest } from "../../utils/hooks/useLatest";
+import { useKeyScope } from "../../utils/keys/useKeyScope";
 import { findLeft, leaveFind } from "../tab-left";
 
 interface FindReplaceStatus {
@@ -270,22 +270,14 @@ function useShowing(
     else show();
   }, [query, show, step, openRef]);
 
-  // Escape closes the bar from it or from its document, once focus has
-  // moved there; one pressed in a dialog, a menu or another island is
-  // theirs.
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      // Escape mid-composition cancels the IME candidate, not the bar.
-      if (isImeKey(e) || e.key !== "Escape") return;
-      const at = e.target instanceof Element ? e.target : null;
-      const ours =
-        !!at && (!!at.closest(".find-replace-bar") || editor.contains(at));
-      if (ours) close();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, close, editor]);
+  // A layer: Escape closes the bar from it or from its document, once
+  // focus has moved there (one pressed in another island passes it by), and
+  // so does Android's Back. Mid-composition it cancels the IME's word.
+  useKeyScope(open, {
+    close,
+    escapeFrom: (at) =>
+      !!at && (!!at.closest(".find-replace-bar") || editor.contains(at)),
+  });
   return { focusRequest, close, dismiss, show, showReplace, findNext };
 }
 

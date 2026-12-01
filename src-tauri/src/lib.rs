@@ -116,6 +116,9 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
             }
             if matches!(event, tauri::WindowEvent::Focused(true)) {
                 editor_windows::note_focused(window.label());
+                // The bar shows where the keys are in the window in front.
+                #[cfg(desktop)]
+                menu::window_focused(app, window.label());
             }
             if matches!(
                 event,
@@ -133,6 +136,8 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
                     commands::chat_window::forget_chat_window(app, window.label(), &state);
                 }
                 commands::folder::window_gone(window.label());
+                #[cfg(desktop)]
+                menu::window_gone(app, window.label());
                 #[cfg(desktop)]
                 commands::floating_window::close_owned_by(app, window.label());
                 #[cfg(desktop)]
@@ -211,12 +216,6 @@ fn desktop_setup(
     mcp::secrets::seal_saved(app.handle());
 
     menu::install(app)?;
-
-    // The menu bar was set by install() after build_with_app_chrome could hide
-    // it, so hide it on every existing window now.
-    for (_, window) in app.webview_windows() {
-        crate::editor_windows::hide_native_menu_bar(&window);
-    }
 
     // Background mode costs one settings read while off.
     if background::enabled(app.handle()) {

@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { keyScopeNow } from "./front-window-menu";
+import {
+  pushKeyScope,
+  resetKeyRouterForTests,
+} from "../../utils/keys/key-router";
 
 afterEach(() => {
   document.body.innerHTML = "";
-  document.documentElement.removeAttribute("data-modal-open");
+  resetKeyRouterForTests();
 });
 
 it("tells the menu bar where the keys are: the document, a field, a dialog", () => {
@@ -13,7 +17,8 @@ it("tells the menu bar where the keys are: the document, a field, a dialog", () 
   expect(keyScopeNow()).toBe("document");
   document.querySelector<HTMLElement>(".search")!.focus();
   expect(keyScopeNow()).toBe("field");
-  document.documentElement.setAttribute("data-modal-open", "");
+  // Any modal layer: a dialog, the picture viewer.
+  pushKeyScope({ owns: () => true, modal: true });
   expect(keyScopeNow()).toBe("modal");
 });
 

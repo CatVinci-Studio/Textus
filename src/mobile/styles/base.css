@@ -75,9 +75,6 @@
   --mobile-top: calc(var(--safe-top) + var(--mobile-bar));
   /* No grey flash over whatever a finger lands on. */
   -webkit-tap-highlight-color: transparent;
-  /* A full-screen page (the documents list) covers the find bar (300);
-     dialogs, menus and sheets are the window's layers, over it. */
-  --z-phone-page: 350;
 }
 
 /* 16px is the least WebKit will show a focused field at without zooming

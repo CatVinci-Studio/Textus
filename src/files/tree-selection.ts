@@ -220,7 +220,7 @@ export function useTreeSelection(root: string, activePath: string | null) {
   });
   const onTreeKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Escape" && picking) {
-      e.stopPropagation();
+      e.preventDefault();
       return selection.clear();
     }
     onKeyDown(e);

@@ -164,8 +164,9 @@ export const commands = {
 	 */
 	set_menu_checks: (checks: { [key in string]: boolean }) => __TAURI_INVOKE<void>("set_menu_checks", { checks }),
 	/**
-	 *  Where the keys are in the front window, sent as they move. macOS only:
-	 *  elsewhere the page's key router asks its own scopes.
+	 *  Where the keys are in the calling window, sent as they move; the bar
+	 *  shows it while that window is in front. macOS only: elsewhere the
+	 *  page's key router asks its own scopes.
 	 */
 	set_menu_key_scope: (scope: MenuKeyScope) => __TAURI_INVOKE<void>("set_menu_key_scope", { scope }),
 	/**
@@ -511,7 +512,10 @@ export type MemoryState = {
 	pressure: number,
 };
 
-/**  Where the keys are, as the frontend reports it. */
+/**
+ *  Where the keys are, as the frontend reports it (its TS type is
+ *  generated from this: src/platform/bindings).
+ */
 export type MenuKeyScope = 
 /**  The document, or the window's own controls. */
 "document" | 

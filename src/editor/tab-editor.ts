@@ -68,9 +68,14 @@ export function focusTabEditor(tabId: string): boolean {
   return !!at && at !== document.body && at.isConnected;
 }
 
+/** Whether `tabId`'s editor is built (it can take the keys). */
+export function editorIsBuilt(tabId: string): boolean {
+  return !!editors.get(tabId)?.focus;
+}
+
 /** Resolves once `tabId`'s editor is built: at once when it is. */
 export function editorBuilt(tabId: string): Promise<void> {
-  if (editors.get(tabId)?.focus) return Promise.resolve();
+  if (editorIsBuilt(tabId)) return Promise.resolve();
   return new Promise((ready) => whenEditorBuilt(tabId, ready));
 }
 

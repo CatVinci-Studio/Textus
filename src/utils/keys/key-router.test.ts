@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   bindKeys,
+  closeLayer,
   installKeyRouter,
   pushKeyScope,
   resetKeyRouterForTests,
@@ -75,6 +76,64 @@ describe("the key router", () => {
     const run = vi.fn();
     bindKeys([{ test: (k) => k.combo === "mod+p", run }]);
     press("p");
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the innermost layer on an Escape the page left, and on Back", () => {
+    const dialog = vi.fn();
+    const sheet = vi.fn();
+    pushKeyScope({ owns: () => true, close: dialog, modal: true });
+    const offSheet = pushKeyScope({ close: sheet });
+    const escape = () => press("Escape", document.body, false);
+    expect(escape().defaultPrevented).toBe(true);
+    expect(sheet).toHaveBeenCalledTimes(1);
+    expect(dialog).not.toHaveBeenCalled();
+    // A field that took its own Escape keeps it.
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.addEventListener("keydown", (e) => e.preventDefault(), {
+      once: true,
+    });
+    press("Escape", field, false);
+    expect(sheet).toHaveBeenCalledTimes(1);
+    offSheet();
+    expect(closeLayer()).toBe(true);
+    expect(dialog).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes an Escape by a layer it isn't aimed at", () => {
+    const bar = vi.fn();
+    const under = vi.fn();
+    pushKeyScope({ close: under });
+    pushKeyScope({ close: bar, escapeFrom: (at) => at?.id === "bar" });
+    press("Escape", document.body, false);
+    expect(bar).not.toHaveBeenCalled();
+    expect(under).toHaveBeenCalledTimes(1);
+  });
+
+  it("behind a modal dialog runs only the bindings marked always (Quit)", () => {
+    const quit = vi.fn();
+    const save = vi.fn();
+    bindKeys([
+      { test: (k) => k.combo === "mod+q", run: quit, always: true },
+      { test: (k) => k.combo === "mod+s", run: save },
+    ]);
+    const close = pushKeyScope({ owns: () => true, modal: true });
+    press("q");
+    press("s");
+    expect(quit).toHaveBeenCalledTimes(1);
+    expect(save).not.toHaveBeenCalled();
+    close();
+    // A scope that isn't modal (a plugin holding the keys) keeps them all.
+    pushKeyScope({ owns: () => true });
+    press("q");
+    expect(quit).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs an after-page binding on a key kept from the engine", () => {
+    const run = vi.fn();
+    bindKeys([{ test: (k) => k.combo === "mod+r", run, afterPage: true }]);
+    expect(press("r").defaultPrevented).toBe(true);
     expect(run).toHaveBeenCalledTimes(1);
   });
 

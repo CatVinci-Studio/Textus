@@ -19,7 +19,7 @@ export function useHelpTabs(opts: {
   stopTutorial: () => void;
 }) {
   const { tabState, language, stopTutorial } = opts;
-  const { setTabs, setActiveTabId } = tabState;
+  const { setTabs, setActiveTabId, liveTabs } = tabState;
 
   // Switching the UI language swaps the text of every unedited open guide.
   const guideOpen = tabState.tabs.some((tab) => tab.helpDoc);
@@ -66,20 +66,14 @@ export function useHelpTabs(opts: {
           savedContent: content,
           helpDoc: doc,
         };
-        // Checked against the tab list being updated, not the last render's.
-        let target = fresh.id;
-        setTabs((prev) => {
-          const existing = prev.find((tab) => tab.helpDoc === doc);
-          if (existing) {
-            target = existing.id;
-            return prev;
-          }
-          return [...prev, fresh];
-        });
-        setActiveTabId(() => target);
+        // Decided once, from the live tab list (not the last render's):
+        // the one already open, else the fresh one, added.
+        const existing = liveTabs().find((tab) => tab.helpDoc === doc);
+        if (!existing) setTabs((prev) => [...prev, fresh]);
+        setActiveTabId(existing?.id ?? fresh.id);
       });
     },
-    [language, stopTutorial, setTabs, setActiveTabId],
+    [language, stopTutorial, setTabs, setActiveTabId, liveTabs],
   );
 
   return { openHelpTab };

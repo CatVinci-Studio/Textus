@@ -59,7 +59,7 @@ export function useModalDialog(
       target.setAttribute("data-quiet-focus", "");
       target.addEventListener("blur", speak, { once: true });
     }
-    const close = openModal(dialog);
+    const close = openModal(dialog, () => onCloseRef.current());
     return () => {
       close();
       unheard();
@@ -80,11 +80,6 @@ export function useModalDialog(
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!active) return;
     if (isImeKey(event)) return;
-    if (event.key === "Escape" && !event.defaultPrevented) {
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    }
     if (event.key !== "Tab" || event.defaultPrevented) return;
     const elements = Array.from(
       ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [],

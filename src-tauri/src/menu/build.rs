@@ -22,8 +22,13 @@ pub(crate) fn install(app: &tauri::App) -> tauri::Result<()> {
 }
 
 /// Builds the menu bar with `labels` and makes it the app's, Open Recent filled
-/// from the persisted list.
+/// from the persisted list. Only a Mac has one: Windows and Linux draw the
+/// menu in the page from the same table (src/registry/menu/menu.json) and
+/// answer its keys there, so no native bar is built to be hidden.
 pub(crate) fn set_menu(app: &AppHandle, labels: &HashMap<String, String>) -> tauri::Result<()> {
+    if !cfg!(target_os = "macos") {
+        return Ok(());
+    }
     let checked = app.state::<ViewChecks>().0.lock().unwrap().checked.clone();
     let accelerators = app.state::<MenuAccelerators>().0.lock().unwrap().clone();
     let built = build(app, labels, &checked, &accelerators)?;
@@ -95,8 +100,10 @@ impl Builder<'_> {
         match name {
             "open-recent" => self.open_recent = Some(sub.clone()),
             "plugins" => self.plugins = Some(sub.clone()),
-            _ => {}
+            _ => return Ok(sub),
         }
+        // Filled apart, item by item: turned off whole behind a dialog.
+        self.gated.push(Gated::Submenu(sub.clone(), Needs::Window));
         Ok(sub)
     }
 
@@ -169,12 +176,14 @@ impl Builder<'_> {
                 }
             }
             "pandoc" => {
+                // An export acts on the window, as File › Export's own do.
                 for format in crate::export_formats::pandoc_formats() {
                     let id = format!("{EXPORT_PANDOC_PREFIX}{}", format.format);
-                    out.push(Box::new(
-                        MenuItemBuilder::with_id(&id, self.text(&id, &format.menu))
-                            .build(self.app)?,
-                    ));
+                    let item = MenuItemBuilder::with_id(&id, self.text(&id, &format.menu))
+                        .build(self.app)?;
+                    self.gated
+                        .push(Gated::Item(item.clone(), None, Needs::Window));
+                    out.push(Box::new(item));
                 }
                 let plugins = self
                     .app
@@ -183,9 +192,11 @@ impl Builder<'_> {
                     .unwrap_or_default();
                 for format in plugins {
                     let id = format!("{PLUGIN_EXPORT_PREFIX}{}", format.key);
-                    out.push(Box::new(
-                        MenuItemBuilder::with_id(&id, menu_text(&format.label)).build(self.app)?,
-                    ));
+                    let item =
+                        MenuItemBuilder::with_id(&id, menu_text(&format.label)).build(self.app)?;
+                    self.gated
+                        .push(Gated::Item(item.clone(), None, Needs::Window));
+                    out.push(Box::new(item));
                 }
             }
             _ => {}

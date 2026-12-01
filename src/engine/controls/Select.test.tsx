@@ -4,17 +4,26 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Select } from "./Select";
+import {
+  pushKeyScope,
+  resetKeyRouterForTests,
+} from "../../utils/keys/key-router";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetKeyRouterForTests();
+});
 
 // A conditional option that renders nothing, as `{cond && <option/>}` does.
 const showHidden: boolean = Math.random() > 2;
 
 function renderSelect(value = "b") {
   const onChange = vi.fn();
-  const onOuterKey = vi.fn();
+  // The dialog around it: a layer opened before the list.
+  const onOuterClose = vi.fn();
+  pushKeyScope({ owns: () => true, close: onOuterClose });
   render(
-    <div onKeyDown={(e) => onOuterKey(e.key)}>
+    <div>
       <Select value={value} onChange={onChange} aria-label="Letter">
         <option value="a">Alpha</option>
         <>
@@ -25,7 +34,7 @@ function renderSelect(value = "b") {
       </Select>
     </div>,
   );
-  return { onChange, onOuterKey };
+  return { onChange, onOuterClose };
 }
 
 describe("Select", () => {
@@ -45,7 +54,7 @@ describe("Select", () => {
   });
 
   it("works from the keyboard, and Escape closes only the list", () => {
-    const { onChange, onOuterKey } = renderSelect();
+    const { onChange, onOuterClose } = renderSelect();
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
     const list = screen.getByRole("listbox");
     fireEvent.keyDown(list, { key: "ArrowDown" });
@@ -55,8 +64,8 @@ describe("Select", () => {
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
     fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
     expect(screen.queryByRole("listbox")).toBeNull();
-    // The dialog around a select must not hear that Escape.
-    expect(onOuterKey).not.toHaveBeenCalledWith("Escape");
+    // The dialog around a select must not close on that Escape.
+    expect(onOuterClose).not.toHaveBeenCalled();
   });
 
   it("closes on a press outside, without choosing", () => {

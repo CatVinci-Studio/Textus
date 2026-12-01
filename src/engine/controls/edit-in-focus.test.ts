@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EDIT_ACTION_EVENT, FOCUSED_EDIT_EVENT } from "../../utils/events";
 import { editInFocus, typingOutsideDocument } from "./edit-in-focus";
+import { pushKeyScope } from "../../utils/keys/key-router";
 
 describe("editInFocus", () => {
   let seen: string[];
@@ -57,12 +58,13 @@ describe("editInFocus", () => {
 
   it("does nothing behind an open dialog", () => {
     const dialog = document.createElement("div");
-    dialog.setAttribute("aria-modal", "true");
     const button = document.createElement("button");
     dialog.append(button);
     document.body.append(dialog);
+    const close = pushKeyScope({ owns: () => true, modal: true });
     button.focus();
     editInFocus("undo");
+    close();
     expect(seen).toEqual([]);
     expect(document.execCommand).not.toHaveBeenCalled();
   });

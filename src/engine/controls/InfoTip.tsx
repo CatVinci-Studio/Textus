@@ -116,13 +116,6 @@ export function InfoTip({
         onBlur={() => {
           if (!pinned.current) close();
         }}
-        // One Escape closes the card, not also the dialog it sits in.
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && open) {
-            e.preventDefault();
-            close();
-          }
-        }}
       >
         ?
       </button>

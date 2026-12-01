@@ -27,24 +27,30 @@ export function holdOnReturn(scrollers: string): () => void {
     );
     document.addEventListener("scroll", follow, true);
   };
-  // The page's focus comes back before the window says so: from then on a
-  // scroll is the webview's, not the reader's.
   const unfollow = () => document.removeEventListener("scroll", follow, true);
-  window.addEventListener("focus", unfollow, true);
   const back = () => {
     unfollow();
     for (const [el, top] of kept)
       if (el.isConnected) ownerOf(el)?.guard(() => {}, top);
     kept = new Map();
   };
-  // The window's own focus, not the page's: a plugin's frame taking the
-  // keys is not leaving.
+  // Back as the page's focus comes back, in the DOM's own focus event:
+  // before the webview's scroll to the caret, and before the reader's
+  // first press, which the window's event (over IPC) could come after -
+  // the guard would then hold the page against that press. Only once the
+  // window was left (kept), and with the window in front.
+  const returned = () => {
+    if (kept.size > 0 && document.hasFocus()) back();
+  };
+  window.addEventListener("focus", returned, true);
+  // Leaving is the window's own blur, not the page's: a plugin's frame
+  // taking the keys is not leaving. Its focus is the fallback return.
   const unlisten = thisWindow().onFocusChanged(({ payload: focused }) =>
     focused ? back() : keep(),
   );
   return () => {
     unfollow();
-    window.removeEventListener("focus", unfollow, true);
+    window.removeEventListener("focus", returned, true);
     unlistenAll(unlisten)();
   };
 }

@@ -22,6 +22,8 @@ export interface MenuKey {
   id: NativeMenuId;
   /** The document's editor answers it first (menu-table.ts). */
   editor: boolean;
+  /** Answers behind a dialog too (Quit), as a Mac's bar has it. */
+  always: boolean;
 }
 
 function items(nodes: readonly TableNode[]): TableItem[] {
@@ -61,6 +63,7 @@ export function menuKeys(platform: MenuPlatform): MenuKey[] {
         combo: pageCombo(keys, platform),
         id: item.id as NativeMenuId,
         editor: !!item.editor,
+        always: !!item.always,
       })),
     );
 }

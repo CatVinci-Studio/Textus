@@ -19,6 +19,7 @@ import {
   usePresenceState,
 } from "../motion/usePresence";
 import { useLatest } from "../../utils/hooks/useLatest";
+import { useKeyScope } from "../../utils/keys/useKeyScope";
 import { useMenuAim } from "./menu-aim";
 import { submenuPlace } from "./placement";
 import { CheckIcon, ChevronIcon } from "./icons";
@@ -55,18 +56,21 @@ export function menuHost(opener?: Element | null): Element {
   );
 }
 
-/** The group whose submenu is open, and whether it swaps in at once. */
+/** The group whose submenu is open, whether it swaps in at once, the
+ *  submenu's element and the level's rows. */
 function useOpenGroup() {
   const [open, setOpenNow] = useState<Open>(null);
   const [instant, setInstant] = useState(false);
   const closedAt = useRef(-Infinity);
+  const subEl = useRef<HTMLDivElement | null>(null);
+  const rows = useRef(new Map<number, HTMLButtonElement>());
   const setOpen = (next: Open) => {
     const now = performance.now();
     if (open) closedAt.current = now;
     setInstant(next !== null && now - closedAt.current < SUBMENU_SWAP_MS);
     setOpenNow(next);
   };
-  return { open, setOpen, instant };
+  return { open, setOpen, instant, subEl, rows };
 }
 
 /**
@@ -117,9 +121,7 @@ export function MenuPanel({
   useScrollFade(ref, "y", !nested);
   // Leaving, it takes its open submenu out with it.
   const leaving = usePresenceState() === "closing";
-  const { open, setOpen, instant } = useOpenGroup();
-  const subEl = useRef<HTMLDivElement | null>(null);
-  const rows = useRef(new Map<number, HTMLButtonElement>());
+  const { open, setOpen, instant, subEl, rows } = useOpenGroup();
   // A pointer on its way to the open submenu leaves it open (menu-aim.ts).
   const aim = useMenuAim<number>(
     (index) => {
@@ -130,15 +132,34 @@ export function MenuPanel({
     () => subEl.current,
   );
 
+  /** Folds the open group; the keys, if they were in it, go back to its
+   *  row. */
+  const fold = () => {
+    if (open && subEl.current?.contains(document.activeElement))
+      rows.current.get(open.index)?.focus({ preventScroll: true });
+    aim.hold();
+    setOpen(null);
+  };
+  // An open group is a layer over its menu: Escape, Android's Back, folds
+  // it (a phone's inline one, or a submenu the pointer opened) before a
+  // second one closes the whole menu. An Escape is this level's where the
+  // keys are in it or in what it opened: in the first list, it folds every
+  // section the pointer opened from there.
+  useKeyScope(open !== null && !leaving, {
+    close: fold,
+    escapeFrom: (at) =>
+      !at ||
+      at === document.body ||
+      !!ref.current?.contains(at) ||
+      !!subEl.current?.contains(at),
+  });
+
   function keyDown(e: KeyboardEvent<HTMLDivElement>) {
-    // Escape, Android's Back, folds a phone's open group before it closes
-    // the menu; Escape or ← folds a submenu the pointer opened while the
-    // keys are still here, before a second Escape closes the whole menu.
-    if (open && (e.key === "Escape" || (!inline && e.key === "ArrowLeft"))) {
+    // ← folds a submenu the pointer opened while the keys are still here.
+    if (open && !inline && e.key === "ArrowLeft") {
       e.preventDefault();
       e.stopPropagation();
-      aim.hold();
-      setOpen(null);
+      fold();
       return;
     }
     const next = menuKeyStep(e.key, ref.current, MENU_ROWS);
@@ -256,15 +277,8 @@ export function MenuPanel({
               aim.hold();
               setOpen(null);
             }}
-            onLost={() => {
-              // Its row scrolled out of sight: the keys go back to the menu.
-              if (subEl.current?.contains(document.activeElement))
-                rows.current
-                  .get(sub.open.index)
-                  ?.focus({ preventScroll: true });
-              aim.hold();
-              setOpen(null);
-            }}
+            // Its row scrolled out of sight: the keys go back to the menu.
+            onLost={fold}
             onEnter={aim.hold}
           />
         )}
@@ -422,7 +436,7 @@ function SubMenu({
       }
       onMouseEnter={onEnter}
       onKeyDown={(e) => {
-        if (e.key !== "ArrowLeft" && e.key !== "Escape") return;
+        if (e.key !== "ArrowLeft") return;
         e.preventDefault();
         e.stopPropagation();
         onBack();

@@ -7,7 +7,10 @@ import {
   setPendingCaret,
   takePendingCaret,
 } from "../editor/modes/mode-caret";
-import { sourceViewAt } from "../editor/modes/source-view-registry";
+import {
+  sourceViewAt,
+  whenSourceBuilt,
+} from "../editor/modes/source-view-registry";
 import {
   setCurrentViewMode,
   viewModeFields,
@@ -111,18 +114,11 @@ export function useSourceModes(tabState: TabState) {
     if (!activeSourceMode) return;
     const caret = takePendingCaret();
     if (!caret) return;
-    // Source mode loads CodeMirror on first use, so look for its editor
-    // each frame for a few seconds.
-    let frames = 180;
-    let frame = 0;
-    const place = () => {
-      const activeTab = tabElement();
-      const source = activeTab ? sourceViewAt(activeTab) : null;
-      if (source) applySourceCaret(source.view, caret);
-      else if (--frames > 0) frame = requestAnimationFrame(place);
-    };
-    frame = requestAnimationFrame(place);
-    return () => cancelAnimationFrame(frame);
+    // As the tab's source editor is built: CodeMirror loads with source
+    // mode's first use. A tab switched away from first drops the wait.
+    return whenSourceBuilt(tabElement, (source) =>
+      applySourceCaret(source.view, caret),
+    );
   }, [activeSourceMode, activeTabId]);
 
   return { toggleSourceMode, toggleSplitView, toggleReadOnly, chooseViewMode };

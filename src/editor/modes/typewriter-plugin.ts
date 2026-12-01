@@ -1,3 +1,4 @@
+import { onInput } from "../../utils/keys/input-modality";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import { ownerOf } from "../../engine/scroll/scroll-owner";
@@ -46,16 +47,17 @@ export function createTypewriterPlugin(options: { enabled: () => boolean }) {
           // scrolled text under the pointer and a drag ran away. Cleared by any key
           // or a press outside the document.
           let pointerPlaced = false;
-          const onPointerDown = (event: PointerEvent) => {
-            pointerPlaced =
-              event.target instanceof Node &&
-              editorView.dom.contains(event.target);
-          };
           const onKey = () => {
             pointerPlaced = false;
           };
-          window.addEventListener("pointerdown", onPointerDown, true);
-          window.addEventListener("keydown", onKey, true);
+          // As the window's input hub hears them (input-modality.ts).
+          const unheard = onInput((input) => {
+            if (input.kind === "keydown") onKey();
+            else if (input.kind === "pointer")
+              pointerPlaced =
+                input.event.target instanceof Node &&
+                editorView.dom.contains(input.event.target);
+          });
           // A phone's keyboard may type without a usable keydown.
           editorView.dom.addEventListener("beforeinput", onKey);
           return {
@@ -74,8 +76,7 @@ export function createTypewriterPlugin(options: { enabled: () => boolean }) {
             },
             destroy() {
               window.removeEventListener("resize", onResize);
-              window.removeEventListener("pointerdown", onPointerDown, true);
-              window.removeEventListener("keydown", onKey, true);
+              unheard();
               editorView.dom.removeEventListener("beforeinput", onKey);
             },
           };

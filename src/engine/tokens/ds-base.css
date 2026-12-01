@@ -30,9 +30,7 @@
      (dialogs, menus, notes, tooltips, sheets, its edges) is drawn in the
      window's layers, ordered by their mount points (tokens/layers.ts), not
      by numbers here. */
-  /* The phone's own stack under its title row: its pages, Quick Ask docked
-     over them. */
-  --z-phone-page: 40;
+  /* The phone's Quick Ask docked over the AI page, under its title row. */
   --z-phone-dock: 41;
   --z-bar: 45;
   /* The rail and the sidebar, over the bar's edge. */

@@ -1,5 +1,9 @@
 import { tabElement } from "../../engine/layout/tab-element";
-import { focusTabEditor, whenEditorBuilt } from "../../editor/tab-editor";
+import {
+  editorIsBuilt,
+  focusTabEditor,
+  whenEditorBuilt,
+} from "../../editor/tab-editor";
 import { tabInUse, windowLayout } from "../../engine/layout/store";
 import { panesOf } from "../../engine/layout/tree";
 import { mayTakeKeys } from "../../editor/take-keys";
@@ -64,12 +68,16 @@ export function focusTab(
   const pill = () => document.activeElement === pillOf(tabId);
   const stops: (() => void)[] = [];
   waiting = () => stops.splice(0).forEach((stop) => stop());
-  stops.push(
-    whenEditorBuilt(tabId, () => {
-      if (tabInUse() === tabId && (focusGone() || pill()))
-        focusTabEditor(tabId);
-    }),
-  );
+  // An editor not built yet, or going with a view being rebuilt, takes the
+  // keys as it is built; one built that may not take them now (a phone's
+  // keyboard down) waits for no later rebuild.
+  if (mayTake() || !editorIsBuilt(tabId))
+    stops.push(
+      whenEditorBuilt(tabId, () => {
+        if (tabInUse() === tabId && (focusGone() || pill()))
+          focusTabEditor(tabId);
+      }),
+    );
   /** `committed`: the islands have just drawn what is in front. */
   const place = (committed: boolean) => {
     // Another tab is in use by now (a click elsewhere): the keys are its.
@@ -96,6 +104,13 @@ export function focusTab(
     });
     fields.observe(view!, { childList: true, subtree: true });
     stops.push(() => fields.disconnect());
+    // Watched only while the tab is in front: a tab with no field (a
+    // page's) would keep it until the next tab asked.
+    stops.push(
+      drawn.subscribe(() => {
+        if (tabInUse() !== tabId) waiting();
+      }),
+    );
   };
   const stopDrawn = drawn.subscribe(() => place(true));
   stops.push(stopDrawn);

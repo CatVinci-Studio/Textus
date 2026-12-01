@@ -89,3 +89,17 @@ fn the_key_scope_turns_off_what_would_act_behind() {
     let bold = super::table::find_item("toggle-mark:bold").expect("bold");
     assert!(bold.editor);
 }
+
+/// The bar shows the focused window's scope; a window that never said
+/// where its keys are (a plugin's) counts as a field, so Format's keys
+/// can't reach a document from it.
+#[test]
+fn each_window_has_its_own_key_scope() {
+    use super::scope::{KeyScopeState, MenuKeyScope as S};
+    let mut state = KeyScopeState::default();
+    state.windows.insert("main".into(), S::Document);
+    state.windows.insert("chat-1".into(), S::Field);
+    assert_eq!(state.of("main"), S::Document);
+    assert_eq!(state.of("chat-1"), S::Field);
+    assert_eq!(state.of("plugin-view"), S::Field);
+}
