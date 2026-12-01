@@ -23,6 +23,7 @@ import {
   launch,
   toWebp,
 } from "./shot-kit";
+import { settled } from "../../helpers";
 
 /** What each shot needs from a language's Sample. */
 const NEEDS = {
@@ -61,7 +62,7 @@ async function shoot(page: Page, browser: Browser, lang: string, name: Shot) {
   // No pointer resting on anything, no stray focus ring.
   await page.mouse.move(0, 450);
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(300);
+  await settled(page);
   const fonts = await page.evaluate(() => {
     const faces: { family: string; status: string }[] = [];
     document.fonts.forEach((face) =>
@@ -343,6 +344,7 @@ for (const lang of LANGS) {
       // Read: the notes and the ones they name but don't have yet.
       await expect(graph.locator("#stats")).toHaveText(/\d/);
       // The layout settles, then fills the pane as Fit does.
+      // The graph plugin's force layout runs on its own clock and tells no end: its time to settle.
       await page.waitForTimeout(5000);
       await graph.locator("#fit").click();
       await caretAtEnd(page);

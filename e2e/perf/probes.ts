@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { Selection } from "prosemirror-state";
 import type { LargeDoc } from "./large-docs";
+import { settled } from "../helpers";
 
 // What the benchmarks measure with, in the page and from the test: long
 // tasks, input-to-frame latency, per-plugin time in each dispatch, and
@@ -218,5 +219,5 @@ export async function caretToMiddle(page: Page) {
     );
     view.focus();
   });
-  await page.waitForTimeout(500);
+  await settled(page);
 }

@@ -63,6 +63,33 @@ export function dropIntent(): DropIntent {
   };
 }
 
+/** The dwells being waited out: each a check due once the pointer has
+ *  rested long enough. */
+const due = new Set<ReturnType<typeof setTimeout>>();
+
+/** Runs `check` once a dwell's `again` ms are out (the `again` a settle
+ *  answers). Returns what cancels it: a move that asks again, the drag's
+ *  end. */
+export function dwellAgain(check: () => void, again: number): () => void {
+  const timer = setTimeout(() => {
+    due.delete(timer);
+    check();
+  }, again);
+  due.add(timer);
+  return () => {
+    clearTimeout(timer);
+    due.delete(timer);
+  };
+}
+
+/** Whether a dwell is still being waited out. */
+export const dwelling = (): boolean => due.size > 0;
+
+// The dev server's tests wait for a dwell to run out (e2e/helpers.ts
+// restedOn), not for a guess at how long it takes.
+if (import.meta.env.DEV && typeof window !== "undefined")
+  window.__devDwelling = dwelling;
+
 /** How long a drag come onto the documents rests on the edge it entered by
  *  before that edge opens an island (ms): crossing it on the way in is
  *  quicker, and the islands making room for a moment flashed. */

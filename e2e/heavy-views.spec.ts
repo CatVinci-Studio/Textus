@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { MAC, emit, openApp, pasteMarkdown, settled } from "./helpers";
+import {
+  MAC,
+  emit,
+  nextFrame,
+  openApp,
+  pasteMarkdown,
+  settled,
+} from "./helpers";
 
 // Formulas, diagrams, HTML and embedded notes are drawn only within a few
 // screens of the view: a document holding hundreds keeps a page the size
@@ -79,8 +86,8 @@ test("formulas far from the screen are let go where they were drawn, and drawn a
     // The wheel, as a reader scrolls: WebKit on Linux runs no frame for a
     // script's scroll alone.
     await page.mouse.wheel(0, 600);
-    // Real time: a frame or so a step.
-    await page.waitForTimeout(20);
+    // A frame a step.
+    await nextFrame(page);
   }
   await expect.poll(() => katex.count()).toBeLessThan(100);
   const first = page.locator(".ProseMirror .math-block-rendered").first();
@@ -245,6 +252,8 @@ const jumpWhile = (page: Page, by: number) =>
 test("a long document read upward through blocks out of sight: what is on screen stays still, and at rest nothing is redrawn @perf", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1000, height: 700 });
   await openApp(page, { settings: { menuBarShown: false } });
@@ -271,8 +280,8 @@ test("a long document read upward through blocks out of sight: what is on screen
   // At rest, nothing drawn or let go, frame after frame, once those far
   // away are let go.
   await settled(page);
-  // Real time: they go a moment after the last scroll (SETTLE_MS).
-  await page.waitForTimeout(400);
+  // They go once the scroll has rested (draw-when-visible's SETTLE_MS).
+  await page.clock.fastForward(400);
   const changes = await page.evaluate(async () => {
     const seen: string[] = [];
     const watch = new MutationObserver((records) => {

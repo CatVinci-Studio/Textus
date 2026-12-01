@@ -260,18 +260,13 @@ test("switching tabs back and forth, no tab changes width @perf", async ({
   page,
 }) => {
   const tabs = await threeTabs(page);
-  const frames = await recordFrames(
-    page,
-    tabs,
-    async () => {
-      for (const at of [0, 2, 1, 2]) {
-        await page.locator(".tab-pill").nth(at).click();
-        // Real time: a moment on each tab, as the recording measures it.
-        await page.waitForTimeout(250);
-      }
-    },
-    400,
-  );
+  const frames = await recordFrames(page, tabs, async () => {
+    for (const at of [0, 2, 1, 2]) {
+      await page.locator(".tab-pill").nth(at).click();
+      // Each switch played out before the next.
+      await settled(page);
+    }
+  });
   kept(frames, "tab0", "tab1", "tab2");
   const resized = sameWidth(frames, ["tab0", "tab1", "tab2"]);
   report("f. switching tabs", {

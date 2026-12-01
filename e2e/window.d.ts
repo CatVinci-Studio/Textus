@@ -13,6 +13,8 @@ interface Window {
   __widths: number[][];
   __islands: Set<number>;
   __covered: string[];
+  /** Whether the covered-rows watch still records. */
+  __watch: boolean;
   __copies: string[];
   __read: number;
   __done: Promise<number>;

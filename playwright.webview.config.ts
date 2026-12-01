@@ -17,7 +17,6 @@ const outDir = `.cache/webview-dist-${port}`;
 export default defineConfig({
   ...base,
   outputDir: "test-results/webview-run",
-  ignoreSnapshots: true,
   projects: [
     {
       name: "old-chromium",

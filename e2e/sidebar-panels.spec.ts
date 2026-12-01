@@ -842,8 +842,8 @@ test.describe("on a phone", () => {
     await page.locator(".tab-pill").last().locator(".tab-pill-close").tap();
     const text = page.locator(".ProseMirror:visible p", { hasText: "some" });
     await expect(text).toBeVisible();
-    // Long enough for any late focus of its own to have come.
-    await page.waitForTimeout(2000);
+    // Built and come to rest: any late focus of its own has come.
+    await settled(page);
     await cdp?.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     await expect(editor).not.toBeFocused();
     await text.tap();
@@ -1019,12 +1019,13 @@ test("a folder folding above, the folders' rows below glide up whole, none drawn
   await row("B").click();
   await expect(row("b5")).toBeVisible();
   await settled(page);
-  // Watched frame by frame as A folds: the name in each of B's rows is
-  // what the window shows at its middle, not the next row's box.
+  // Watched frame by frame as A folds, until the glide has come to rest:
+  // the name in each of B's rows is what the window shows at its middle,
+  // not the next row's box.
   await page.evaluate(() => {
     const w = window;
     w.__covered = [];
-    const end = performance.now() + 600;
+    w.__watch = true;
     const look = () => {
       for (const label of document.querySelectorAll<HTMLElement>(
         '[data-drop-dir="/proj/B"] .dir-children .tree-label',
@@ -1037,14 +1038,16 @@ test("a folder folding above, the folders' rows below glide up whole, none drawn
         if (hit && !label.closest(".tree-row")!.contains(hit))
           w.__covered!.push(label.textContent ?? "");
       }
-      if (performance.now() < end) requestAnimationFrame(look);
+      if (w.__watch) requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
   });
   await row("A").click();
-  // Real time: the watch above runs 600 ms, through the whole glide.
-  await page.waitForTimeout(700);
-  const covered = await page.evaluate(() => window.__covered);
+  await settled(page);
+  const covered = await page.evaluate(() => {
+    window.__watch = false;
+    return window.__covered;
+  });
   expect(covered).toEqual([]);
 });
 

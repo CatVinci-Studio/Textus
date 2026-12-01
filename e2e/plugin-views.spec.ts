@@ -360,8 +360,9 @@ test("a plugin's page asked for beside, with no room for it, opens as a tab and 
   await page.getByRole("menuitem", { name: "Preview MDX" }).click();
   await expect(page.locator(".tab-pill")).toHaveCount(2);
   await expect(page.locator(".tab-pill-active")).not.toContainText("page.mdx");
-  // Read once: a notice goes by itself after a while.
-  await page.waitForTimeout(300);
+  // Nothing is said: no notice, once the page is open and at rest.
+  await expect(tabFrame(page).locator("body")).toContainText("Some words");
+  await settled(page);
   expect(await page.locator(".notice").count()).toBe(0);
   // Alone in front, it still draws the document it was asked for from.
   await expect(tabFrame(page).locator("body")).toContainText("Some words");

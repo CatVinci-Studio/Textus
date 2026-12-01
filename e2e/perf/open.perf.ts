@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, type Page } from "@playwright/test";
-import { openApp } from "../helpers";
+import { openApp, settled } from "../helpers";
 import { mixedDoc, type LargeDoc } from "./large-docs";
 import { installProbes, openDoc, pct } from "./probes";
 
@@ -60,7 +60,7 @@ async function switchBack(page: Page) {
       .querySelector('[data-active-tab="true"] .ProseMirror')
       ?.textContent?.includes("A short note."),
   );
-  await page.waitForTimeout(500);
+  await settled(page);
   return page.evaluate(async () => {
     const start = performance.now();
     window.dispatchEvent(

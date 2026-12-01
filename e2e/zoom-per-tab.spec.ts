@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { emit, openApp, pasteMarkdown, PHONE } from "./helpers";
+import { emit, openApp, pasteMarkdown, PHONE, settled } from "./helpers";
 
 // Each tab keeps its own zoom: zooming the document on the right leaves
 // the one on the left as it was - unless documents zoom together; over
@@ -20,11 +20,15 @@ async function zoomIn(page: Page, x: number, y: number) {
   await page.keyboard.down("Control");
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
   await page.keyboard.up("Control");
-  // Real time: a pinch ends once the wheel has been still a moment (useZoom's 250 ms).
-  await page.waitForTimeout(600);
+  // The wheel still past the rest that ends a pinch (useZoom), on the
+  // page's clock: each test that zooms installs it. Then the landing drawn.
+  await page.clock.fastForward(500);
+  await settled(page);
 }
 
 test("a zoom changes only the tab it is over", async ({ page }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, { settings: { menuBarShown: false } });
   await emit(page, "menu-split-right");
@@ -39,6 +43,8 @@ test("a zoom changes only the tab it is over", async ({ page }) => {
 test("zoomed together, a zoom over one document sizes them all", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, {
     settings: { menuBarShown: false, zoomTogether: true },
@@ -53,6 +59,8 @@ test("zoomed together, a zoom over one document sizes them all", async ({
 });
 
 test("over Settings, a zoom does nothing", async ({ page }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, { settings: { menuBarShown: false } });
   await emit(page, "menu-settings");
@@ -116,6 +124,8 @@ test("a trackpad pinch right after a scroll zooms (Windows: ctrl+wheel in fracti
 test("zoomed in a narrow window, the text's margin still holds a block's fold caret", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 700, height: 760 });
   await openApp(page, { settings: { menuBarShown: false } });
   const sheet = (await page.locator("section.island").first().boundingBox())!;
@@ -358,7 +368,7 @@ test.describe("a pinch on an Android phone", () => {
     for (let step = 1; step <= 8; step++)
       await fingers("touchMove", 60 + step * 10, 400 - step * 20);
     // A pan lands on the compositor's next frames.
-    await page.waitForTimeout(100);
+    await settled(page);
     const now = await page.evaluate(() =>
       window.__held!.getBoundingClientRect(),
     );
@@ -422,6 +432,8 @@ test("a trackpad's pinch over text as wide as the pane lands where the pinch dre
 test("in split view, a zoom over the source keeps the line under the pointer", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, { settings: { menuBarShown: false } });
   await page.locator(".ProseMirror:visible").click();
@@ -718,6 +730,8 @@ test.describe("a pinch on an iPhone, whose gesture events carry no point", () =>
 test("zoomed together, the other documents, beside or kept behind, stay at the place they were read at", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 1200, height: 760 });
   await page.addInitScript(() => {
     const doc = (name: string) =>

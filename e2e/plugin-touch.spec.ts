@@ -88,6 +88,8 @@ test.describe("on a tablet", () => {
     page,
     browserName,
   }) => {
+    // The app's own timers moved on at once, not waited out (page.clock).
+    await page.clock.install();
     test.skip(browserName !== "chromium", "touch input by CDP");
     test.skip(!hasPlugin("catvinci.kanban"), "no plugins checkout");
     await openBoard(page);
@@ -99,8 +101,8 @@ test.describe("on a tablet", () => {
     const y = done.y + done.height / 2;
     const from = done.x + 8;
     await touch("touchStart", from, y);
-    // Real time: a finger held still long enough to lift (page-drag's 300 ms).
-    await page.waitForTimeout(700);
+    // A finger held still long enough to lift (page-drag's 300 ms).
+    await page.clock.fastForward(300);
     const to = todo.x - 20;
     for (let i = 1; i <= 10; i++)
       await touch("touchMove", from + ((to - from) * i) / 10, y);

@@ -6,6 +6,7 @@ import { timed, type Counters, type Timing } from "./engine-meter";
 import { installEngineProbe, probeStart, probeStop } from "./engine-probe";
 import { traceFrames, type TraceSummary } from "./engine-trace";
 import { formatEngine, summarise } from "./engine-report";
+import { settled } from "../helpers";
 
 /**
  * The engine benchmark's run, for one browser engine: each gesture timed
@@ -48,7 +49,7 @@ async function traced(
   await browser.startTracing(page, { categories: CATEGORIES });
   await page.evaluate(() => performance.mark("engine-bench-start"));
   await act();
-  await page.waitForTimeout(500);
+  await settled(page);
   await page.evaluate(() => performance.mark("engine-bench-end"));
   const buffer = await browser.stopTracing();
   if (KEEP_TRACES) writeFileSync(`${OUT}/${name}.trace.json`, buffer);
@@ -58,7 +59,7 @@ async function traced(
 async function probed(page: Page, act: () => Promise<void>) {
   await page.evaluate(probeStart);
   await act();
-  await page.waitForTimeout(500);
+  await settled(page);
   return page.evaluate(probeStop);
 }
 

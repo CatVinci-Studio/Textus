@@ -1,4 +1,5 @@
 import type { CDPSession, Page } from "@playwright/test";
+import { settled } from "../helpers";
 
 /**
  * Frame timing for the motion benchmark: every frame's interval, long tasks
@@ -72,12 +73,11 @@ export class FrameMeter {
     return new FrameMeter(page, cdp);
   }
 
-  /** Runs `action` with the meter on, then lets `settleMs` of frames go
-   *  by so the motion it started is measured to its end. */
+  /** Runs `action` with the meter on, and the motion it started until it
+   *  rests, so it is measured to its end. */
   async measure(
     name: string,
     action: () => Promise<void>,
-    settleMs = 400,
   ): Promise<FrameReport> {
     await this.page.evaluate(() => {
       const sink: Sink = {
@@ -136,7 +136,7 @@ export class FrameMeter {
     const before = await metrics(this.cdp);
     const start = Date.now();
     await action();
-    await this.page.waitForTimeout(settleMs);
+    await settled(this.page);
     const ms = Date.now() - start;
     const after = await metrics(this.cdp);
     const raw = await this.page.evaluate(() => {

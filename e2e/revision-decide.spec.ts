@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { emit, mockInvoke, openApp, pasteMarkdown } from "./helpers";
+import {
+  emit,
+  mockInvoke,
+  openApp,
+  pasteMarkdown,
+  selectionRead,
+} from "./helpers";
 import { releaseRevise, streamRevise } from "./revise-mock";
 
 /**
@@ -39,6 +45,8 @@ async function typeAfter(page: Page, needle: string, text: string) {
     },
     { selector: editor, needle },
   );
+  // Typed where the range was put, not where the editor last had its caret.
+  await selectionRead(page);
   await page.keyboard.type(text);
 }
 

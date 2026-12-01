@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { test, type Page } from "@playwright/test";
 import { mixedDoc } from "./large-docs";
 import { pct } from "./probes";
+import { settled } from "../helpers";
 
 // Startup: navigation to the editor taking a typed character, with no
 // documents, one, and a last session of many tabs restored. Asserts nothing.
@@ -99,7 +100,7 @@ async function start(
       await new Promise((r) => requestAnimationFrame(r));
     return performance.now() - at;
   }, editor);
-  await page.waitForTimeout(1500);
+  await settled(page);
   return page.evaluate((typed) => {
     const marks = window.__startup;
     const nav = performance.getEntriesByType(

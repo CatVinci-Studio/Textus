@@ -3,7 +3,7 @@ import type { Selection } from "prosemirror-state";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { openApp } from "../helpers";
+import { openApp, settled } from "../helpers";
 import { mixedDoc, plainDoc, type LargeDoc } from "./large-docs";
 import { caretToMiddle, installProbes, openDoc, pct, r1 } from "./probes";
 
@@ -72,11 +72,11 @@ async function typeInMiddle(page: Page, doc: LargeDoc) {
   for (let i = 0; i < CHARS; i++) {
     await page.keyboard.type(text[i % text.length]);
     await page.evaluate(() => window.__bench.settled());
-    // About a fast typist's pace: the editor's own timers (debounced
-    // reports, previews) get to run between keys, as they would.
+    // Tempo: about a fast typist's pace; the editor's own timers
+    // (debounced reports, previews) get to run between keys, as they would.
     await page.waitForTimeout(60);
   }
-  await page.waitForTimeout(1500);
+  await settled(page);
   return page.evaluate((start) => {
     const b = window.__bench;
     const tasks = b.longTasks.filter((t) => t.start >= start);
@@ -99,6 +99,7 @@ async function pressEnter(page: Page, count: number) {
   for (let i = 0; i < count; i++) {
     await page.keyboard.press("Enter");
     await page.evaluate(() => window.__bench.settled());
+    // Tempo: Enter at a fast typist's pace.
     await page.waitForTimeout(100);
   }
   return page.evaluate(() => [...window.__bench.latencies]);
@@ -120,6 +121,7 @@ async function typeWithIme(page: Page, count: number) {
     });
     await cdp.send("Input.insertText", { text: "中" });
     await page.evaluate(() => window.__bench.settled());
+    // Tempo: a character at a fast typist's pace.
     await page.waitForTimeout(60);
   }
   await cdp.detach();
@@ -263,7 +265,7 @@ async function switchTabs(page: Page, count: number) {
       throw new Error("Ctrl+Tab never brought the tab to the front");
     }, toLarge);
     if (toLarge) times.push(ms);
-    await page.waitForTimeout(300);
+    await settled(page);
   }
   return times;
 }
@@ -273,6 +275,7 @@ async function switchTabs(page: Page, count: number) {
 async function saveAfterEdit(page: Page, path: string) {
   const times: number[] = [];
   for (let i = 0; i < 5; i++) {
+    // Tempo: a writer's pause before the next key.
     await page.waitForTimeout(400);
     await page.keyboard.type("x");
     times.push(

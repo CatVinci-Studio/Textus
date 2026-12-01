@@ -107,9 +107,11 @@ function imageSrcs(page: Page): Promise<string[]> {
 test("undo after a slow screenshot save never brings its blob: src back", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await pasteScreenshotWithSlowSave(page);
   // Past the history's grouping delay, so the swap would be its own step.
-  await page.waitForTimeout(800);
+  await page.clock.fastForward(800);
   await releaseSave(page);
   await expect.poll(() => imageSrcs(page)).toEqual(["assets/shot.png"]);
   await page.keyboard.press("ControlOrMeta+z");

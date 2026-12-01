@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, type Page } from "@playwright/test";
-import { openApp } from "../helpers";
+import { openApp, settled } from "../helpers";
 import { pluginsAtStart } from "../plugin-helpers";
 import { pluginsCheckout } from "../../vite.dev-plugins";
 import { largeFolder, largeLinkedDoc, noteTitle } from "./large-folder";
@@ -73,6 +73,7 @@ const results: Record<string, unknown>[] = [];
 
 async function idle(page: Page, ms: number) {
   const start = await page.evaluate(() => performance.now());
+  // Measured over: `ms` of the window sitting idle.
   await page.waitForTimeout(ms);
   return page.evaluate((start) => {
     const tasks = window.__bench.longTasks.filter((t) => t.start >= start);
@@ -92,7 +93,7 @@ async function openPluginPanels(page: Page) {
   const count = await tabs.count();
   for (let i = 3; i < count; i++) {
     await tabs.nth(i).click();
-    await page.waitForTimeout(1500);
+    await settled(page);
   }
   return Math.max(0, count - 3);
 }
@@ -108,9 +109,10 @@ async function typeMiddle(page: Page) {
   for (let i = 0; i < CHARS; i++) {
     await page.keyboard.type(text[i % text.length]);
     await page.evaluate(() => window.__bench.settled());
+    // Tempo: a character at a fast typist's pace.
     await page.waitForTimeout(60);
   }
-  await page.waitForTimeout(1500);
+  await settled(page);
   return page.evaluate((start) => {
     const b = window.__bench;
     const tasks = b.longTasks.filter((t) => t.start >= start);
@@ -165,7 +167,7 @@ for (const set of SETS) {
       window.__devFs = files;
     }, folder);
     await page.evaluate(() => window.__devEmitTauriEvent("menu-open-folder"));
-    await page.waitForTimeout(1000);
+    await settled(page);
     const opened = await openDoc(page, doc, docPath);
     const panels = await openPluginPanels(page);
     const idleMs = await idle(page, 8000);

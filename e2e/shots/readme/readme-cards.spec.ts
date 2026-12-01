@@ -21,6 +21,7 @@ import {
   launch,
   type Sample,
 } from "../website/shot-kit";
+import { settled } from "../../helpers";
 
 /** Site language code -> the README's folder under docs/images/readme. */
 const README_DIR: Record<string, string> = {
@@ -217,7 +218,7 @@ async function card(
 ) {
   await scrollIn(targets[0]);
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(300);
+  await settled(page);
   const png = await page.screenshot({
     clip: await around(page, targets, margin, name),
   });
@@ -489,7 +490,7 @@ for (const lang of LANGS) {
       await page.keyboard.press("ControlOrMeta+Home");
       // The pointer off the page: a picture under it shows its handles.
       await page.mouse.move(2, 2);
-      await page.waitForTimeout(600);
+      await settled(page);
       await windowCard(page, lang, "writing");
     });
 
@@ -582,6 +583,7 @@ for (const lang of LANGS) {
         await expect(
           doc(page).locator(".pending-sentence").first(),
         ).toBeAttached();
+        // Filmed: the passage held for a viewer to read.
         await page.waitForTimeout(1200);
       });
       await composer.blur();
@@ -590,7 +592,7 @@ for (const lang of LANGS) {
       await doc(page).evaluate((d) =>
         d.closest(".editor-scroll")?.scrollTo(0, 0),
       );
-      await page.waitForTimeout(400);
+      await settled(page);
       await windowCard(page, lang, "hero");
       // The edits taken: the review comment beside its sentence is left.
       await page.locator(".agent-proposal-actions button").first().click();
@@ -598,7 +600,7 @@ for (const lang of LANGS) {
       await doc(page)
         .locator("h1")
         .evaluate((h) => h.scrollIntoView({ block: "start" }));
-      await page.waitForTimeout(400);
+      await settled(page);
       await windowCard(page, lang, "ai-review");
     });
 
@@ -617,9 +619,11 @@ for (const lang of LANGS) {
           "data-suggestion",
           extra.continuation,
         );
+        // Filmed: the suggestion held for a viewer to read.
         await page.waitForTimeout(1400);
         await page.keyboard.press("Tab");
         await expect(page.locator(".ghost-text")).toHaveCount(0);
+        // Filmed: the accepted text held for a viewer.
         await page.waitForTimeout(300);
       });
     });
@@ -661,9 +665,11 @@ for (const lang of LANGS) {
       await windowFilm(page, lang, "ai-grammar", async () => {
         await page.keyboard.type(sentence, { delay: 45 });
         await expect(underline).toHaveText(wrong);
+        // Filmed: the underline held for a viewer.
         await page.waitForTimeout(500);
         await underline.hover();
         await expect(popover).toBeVisible();
+        // Filmed: the popover held for a viewer to read.
         await page.waitForTimeout(400);
       });
     });
@@ -733,7 +739,7 @@ for (const lang of LANGS) {
         }),
       );
       await expect(providers.locator(".providers-detail")).toBeVisible();
-      await page.waitForTimeout(400);
+      await settled(page);
       await windowCard(page, lang, "ai-models");
     });
 
@@ -782,11 +788,14 @@ for (const lang of LANGS) {
       await expect(graph.locator("canvas")).toBeVisible();
       await expect(graph.locator("#stats")).toHaveText(/\d/);
       // The layout settles, then fills the tab as Fit does.
+      // The graph plugin's force layout runs on its own clock and tells no end: its time to settle.
       await page.waitForTimeout(5000);
       await graph.locator("#fit").click();
+      // The graph plugin's force layout settles again at this size.
       await page.waitForTimeout(1500);
       // Once more, the layout settled at this size.
       await graph.locator("#fit").click();
+      // The graph plugin's force layout settles again.
       await page.waitForTimeout(1200);
       await windowCard(page, lang, "plugin-graph");
     });
@@ -821,6 +830,7 @@ for (const lang of LANGS) {
           await link.hover();
           await expect(preview).toBeVisible({ timeout: 1500 });
         }).toPass();
+        // Filmed: the preview held for a viewer.
         await page.waitForTimeout(600);
       });
     });
@@ -901,7 +911,7 @@ views:
         .first()
         .click()
         .catch(() => {});
-      await page.waitForTimeout(800);
+      await settled(page);
       await windowCard(page, lang, "plugin-database");
     });
 
@@ -973,7 +983,7 @@ views:
       await expect(
         history.locator("#versions > li:not(.day-head)").first(),
       ).toBeVisible();
-      await page.waitForTimeout(500);
+      await settled(page);
       await windowCard(page, lang, "plugin-history");
     });
   });

@@ -79,8 +79,7 @@ checks only their format (`light` in `scripts/ci-changes.mjs`).
 Documentation alone (`docs`) checks format, links and the source files
 the developer docs name (`scripts/check-links.mjs`) and the unit tests that read `docs/`, with no
 build or e2e. A run with no test in it
-fails; a test that passes only on its retry is listed as flaky, a warning
-on the pull request, and goes on the watch list.
+fails, and so does a test that fails once: nothing is run again.
 
 A contributor runs **`npm run check`** before pushing, and the e2e flows
 near what they changed.
@@ -96,9 +95,8 @@ near what they changed.
 The e2e flows run as the machine they are on: on a Mac the browser
 reports a Mac, so ⌘ is the shortcut key and `HOME` and `END` in
 `e2e/helpers.ts` are its keys. Native menus and window chrome are checked
-in the real app. Screenshot baselines are Linux's alone and are
-skipped on a Mac (`ignoreSnapshots` in `playwright.config.ts`); keep them
-few - each one shows a whole screen someone would notice changing.
+in the real app. The suite compares no screenshots: layout is checked as
+numbers (boxes, counts), which hold in every engine and on every machine.
 
 A flow that takes more than about 15 seconds says so with `test.slow()` and
 a line on why; a check of timing or frames is `@perf`, never a plain
@@ -540,15 +538,12 @@ branch, six (one per picture) with the old picture hold.
 
 ## Flaky tests
 
-On CI, a Playwright test that fails is run once more. If the second run
-passes, the job stays green and the test is reported as **flaky**: the
-`list` reporter names it in the summary at the end of the log, and the
-`github` reporter adds an annotation to the run. Locally there is no retry,
-so a failure on your machine is always a failure. The setting is `retries`
-in `playwright.config.ts`.
-
-A flaky test is still a bug - in the test, or in the app. Don't ignore the
-annotation. To find out how flaky a test is, run it many times:
+A Playwright test is never run again after a failure, on CI or locally
+(`retries: 0` in `playwright.config.ts`): a test that fails only sometimes
+fails the pull request. It is a bug - in the test, or in the app - and is
+fixed at its cause: a test waits for the state it means (`settled`,
+`expect.poll`, a locator's own waiting), never for a fixed time. To find
+out how flaky a test is, run it many times:
 
 ```sh
 PLAYWRIGHT_PORT=1445 npx playwright test e2e/menu-edit.spec.ts \

@@ -86,6 +86,8 @@ test("a table's tools align the caret's column, size it, and delete it", async (
 test("a row's grip picks the row, and pulled it moves the row; a column's the same", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   const table = await open(
     page,
     "intro\n\n| h | k |\n| --- | --- |\n| 1 | x |\n| 2 | y |\n| 3 | z |\n",
@@ -178,7 +180,7 @@ test("a row's grip picks the row, and pulled it moves the row; a column's the sa
   expect(Math.abs(pressed - h1.width)).toBeLessThan(2);
   await page.mouse.move(edge.x + 40, edge.y, { steps: 6 });
   // Held past the history's grouping: still one undo step.
-  await page.waitForTimeout(700);
+  await page.clock.fastForward(700);
   await page.mouse.up();
   const after = (await heads.nth(0).boundingBox())!;
   expect(Math.abs(after.width - (h0.width + 40))).toBeLessThan(3);
@@ -490,7 +492,7 @@ test.describe("on a touch screen", () => {
     );
     await expect(table.locator("tr")).toHaveCount(5);
     // Nothing else moves it on a phone: no pointer passes over the table.
-    await page.waitForTimeout(300);
+    await settled(page);
     expect(await gripAtCaret()).toBe("at caret");
   });
 });

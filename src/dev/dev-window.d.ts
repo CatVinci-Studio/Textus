@@ -149,6 +149,7 @@ declare global {
     // Probes the app installs in a development build.
     __pmView?: EditorView;
     __scrollWrites?: ScrollWrites;
+    __devDwelling?: () => boolean;
     __textusMemory?: () => Record<string, HolderSize>;
     // The mobile apps set this in every build (platform/native-viewport.ts
     // declares it there too); listed here so e2e sees it.

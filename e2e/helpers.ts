@@ -187,12 +187,20 @@ export function settled(page: Page) {
   );
 }
 
+/** The page has drawn its next frame. */
+export function nextFrame(page: Page) {
+  return page.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => done())),
+  );
+}
+
 /** A drag's pointer has rested on a place long enough to take it (the
- *  drop's dwell, 150 ms at most: drop-intent.ts) and the room it opens has
- *  stopped moving. */
+ *  drop's dwell run out: drop-intent.ts) and the room it opens has stopped
+ *  moving. */
 export async function restedOn(page: Page) {
-  // Real time: the dwell is a timer, with nothing drawn until it fires.
-  await page.waitForTimeout(200);
+  await page.waitForFunction(
+    () => !(window as { __devDwelling?: () => boolean }).__devDwelling?.(),
+  );
   await settled(page);
 }
 

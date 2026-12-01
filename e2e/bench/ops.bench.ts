@@ -108,6 +108,7 @@ test("everyday operations on a weak machine", async ({ page }) => {
 
   await cdp.send("Performance.enable");
   const before = (await cdp.send("Performance.getMetrics")).metrics;
+  // Measured over: five seconds of the window sitting idle.
   await page.waitForTimeout(5000);
   const after = (await cdp.send("Performance.getMetrics")).metrics;
   const get = (m: { name: string; value: number }[], n: string) =>

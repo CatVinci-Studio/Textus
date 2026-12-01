@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
+import { settled } from "../helpers";
 import type { Frame } from "./claims";
 
 /**
  * Records where blocks are in every frame of a motion: `targets` names a
- * selector each, `act` starts the motion, and for `ms` after it each
- * frame's boxes are kept (claims.ts checks them). A target is looked up
+ * selector each, `act` starts the motion, and until it has come to rest
+ * each frame's boxes are kept (claims.ts checks them). A target is looked up
  * anew each frame, so one the motion adds is recorded from its first.
  */
 declare global {
@@ -17,11 +18,10 @@ export async function recordFrames(
   page: Page,
   targets: Record<string, string>,
   act: () => Promise<void>,
-  ms = 700,
 ): Promise<Frame[]> {
   await page.evaluate(startRecording, targets);
   await act();
-  await page.waitForTimeout(ms);
+  await settled(page);
   return page.evaluate(() => window.__frames.stop());
 }
 

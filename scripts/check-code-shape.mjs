@@ -159,20 +159,29 @@ for (const path of sources) {
     });
 }
 
-// A fixed pause in an end-to-end test says what real time it stands for
-// (the undo grouping, a hold, a notice's life) on the line above; else it
-// waits for what it means instead (settled, an expect.poll). The suite run on
-// every pull request: not the benches, perf runs or screenshot scripts.
+// An end-to-end test waits for what it means (settled, restedOn, a
+// locator, expect.poll), never a fixed pause; a timer of the app's own (a
+// hold, the undo grouping) is moved on by page.clock. The benches, perf
+// runs and screenshot scripts keep the real time that is their input - a
+// typist's pace, a window measured, a film held - said on the line above.
 const PAUSE = /\.waitForTimeout\(/;
 const OFF_SUITE = /^e2e\/(bench|perf|shots|frames)\//;
-for (const path of walk("e2e").filter(
-  (p) => /\.ts$/.test(p) && !OFF_SUITE.test(p),
-)) {
+const REAL_TIME =
+  /^\s*\/\/ (Tempo|Measured over|Filmed|The graph plugin's force layout)\b/;
+for (const path of walk("e2e").filter((p) => /\.ts$/.test(p))) {
   const lines = readFileSync(join(root, path), "utf8").split("\n");
   lines.forEach((line, i) => {
-    if (PAUSE.test(line) && !/^\s*\/\//.test(lines[i - 1] ?? ""))
+    if (!PAUSE.test(line)) return;
+    if (!OFF_SUITE.test(path))
       problems.push(
-        `${path}:${i + 1}: a fixed pause - wait for what it means (settled, expect.poll), or say on the line above what real time it is`,
+        `${path}:${i + 1}: a fixed pause - wait for what it means (settled, expect.poll), or move the app's timer on with page.clock`,
+      );
+    else if (
+      !REAL_TIME.test(lines[i - 1] ?? "") &&
+      !REAL_TIME.test(lines[i - 2] ?? "")
+    )
+      problems.push(
+        `${path}:${i + 1}: a fixed pause - wait for what it means (settled), or say above which real time it is (Tempo:, Measured over:, Filmed:)`,
       );
   });
 }

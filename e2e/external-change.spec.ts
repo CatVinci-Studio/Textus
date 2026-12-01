@@ -152,6 +152,8 @@ test("switching between documents leaves each where it was read", async ({
 test("a narrower window keeps the paragraph that was at the top, not the offset", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   const words =
     "a long line of words that wraps again when the page narrows ".repeat(6);
   const doc = Array.from({ length: 80 }, (_, i) => `P${i} ${words}`).join(
@@ -181,19 +183,10 @@ test("a narrower window keeps the paragraph that was at the top, not the offset"
   await page.mouse.wheel(0, 4000);
   await expect.poll(atTop).not.toBe("P0");
   await settled(page);
-  // The paragraph at the top is taken a pause after the scroll stops, not
-  // on every frame of it; a slow machine is still scrolling, so it is read
-  // once it stays put that long.
-  let before = await atTop();
-  await expect
-    .poll(async () => {
-      const was = before;
-      // Real time: longer than EditorPane's 300 ms pause.
-      await page.waitForTimeout(400);
-      before = await atTop();
-      return before === was;
-    })
-    .toBe(true);
+  // The paragraph at the top is taken a pause after the scroll stops
+  // (EditorPane's 300 ms), not on every frame of it.
+  await page.clock.fastForward(400);
+  const before = await atTop();
   await page.setViewportSize({ width: 820, height: 760 });
   await expect.poll(atTop).toBe(before);
   await page.setViewportSize({ width: 1280, height: 760 });
@@ -203,6 +196,8 @@ test("a narrower window keeps the paragraph that was at the top, not the offset"
 test("a document comes back with its caret, its undo and its redo", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   const long = (name: string) =>
     `# ${name}\n\n${Array.from({ length: 120 }, (_, i) => `${name} line ${i}.`).join("\n\n")}\n`;
   await page.addInitScript((docs) => (window.__devFs = docs), {
@@ -229,7 +224,7 @@ test("a document comes back with its caret, its undo and its redo", async ({
   await page.keyboard.press("End");
   await page.keyboard.type(" ONE");
   // Past the editor's undo grouping (500 ms): the two words undo apart.
-  await page.waitForTimeout(700);
+  await page.clock.fastForward(700);
   await page.keyboard.type(" TWO");
   await expect(line).toHaveText("A line 60. ONE TWO");
   await settled(page);
@@ -289,6 +284,8 @@ test("a document comes back with its caret, its undo and its redo", async ({
 test("the editor taking the focus scrolls nothing; typing brings the caret into sight", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   const text = Array.from({ length: 200 }, (_, i) => `Line ${i}.`).join("\n\n");
   await page.addInitScript((body) => {
     window.__devFs = {
@@ -306,9 +303,9 @@ test("the editor taking the focus scrolls nothing; typing brings the caret into 
   await page.mouse.wheel(0, -20000);
   await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(0);
   await settled(page);
-  // Real time: ProseMirror takes a focus within 300 ms of a click as the
-  // click's own, and keeps the caret the browser placed.
-  await page.waitForTimeout(300);
+  // Past the 300 ms in which ProseMirror takes a focus as a click's own,
+  // keeping the caret the browser placed.
+  await page.clock.fastForward(300);
   // Focus given to the element itself, the page's selection gone meanwhile
   // (a menu or a dialog took it): the browser starts the caret at the top,
   // and the editor, putting its own back, must not scroll to it.

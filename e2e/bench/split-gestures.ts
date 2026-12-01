@@ -54,7 +54,6 @@ async function openDoc(page: Page, doc: { path: string; markdown: string }) {
       look();
     });
   }, doc);
-  await page.waitForTimeout(1500);
   await settled(page);
 }
 
@@ -88,11 +87,14 @@ async function caretIn(page: Page, pane: number) {
 /** Types a phrase at a typist's pace and takes it out again. */
 async function typeAndBack(page: Page) {
   await page.keyboard.type(TYPED, { delay: KEY_MS });
+  // Tempo: a writer's pause after the last key.
   await page.waitForTimeout(REST_MS);
   for (let i = 0; i < TYPED.length; i++) {
     await page.keyboard.press("Backspace");
+    // Tempo: a key at a time, as a writer deletes.
     await page.waitForTimeout(KEY_MS);
   }
+  // Tempo: a writer's pause after the last key.
   await page.waitForTimeout(REST_MS);
 }
 
@@ -103,13 +105,15 @@ async function wheelOver(page: Page, selector: string) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   for (let i = 0; i < 40; i++) {
     await page.mouse.wheel(0, 100);
+    // Tempo: a wheel's notch each frame, as a reader scrolls.
     await page.waitForTimeout(16);
   }
   for (let d = 240; d > 2; d *= 0.92) {
     await page.mouse.wheel(0, -d);
+    // Tempo: a wheel's notch each frame, as a reader scrolls.
     await page.waitForTimeout(16);
   }
-  await page.waitForTimeout(300);
+  await settled(page);
 }
 
 export const SPLIT_GESTURES: Gesture[] = [
@@ -138,9 +142,9 @@ export const SPLIT_GESTURES: Gesture[] = [
     play: async (page) => {
       for (let i = 0; i < 3; i++) {
         await caretIn(page, 1);
-        await page.waitForTimeout(400);
+        await settled(page);
         await caretIn(page, 0);
-        await page.waitForTimeout(400);
+        await settled(page);
       }
     },
   },
@@ -152,10 +156,10 @@ export const SPLIT_GESTURES: Gesture[] = [
       for (let i = 0; i < 2; i++) {
         await emit(page, "menu-split-right");
         await expect(page.locator("section.island")).toHaveCount(2);
-        await page.waitForTimeout(600);
+        await settled(page);
         await emit(page, "menu-close-tab");
         await expect(page.locator("section.island")).toHaveCount(1);
-        await page.waitForTimeout(600);
+        await settled(page);
       }
     },
   },
@@ -173,7 +177,7 @@ export const SPLIT_GESTURES: Gesture[] = [
             width: Math.round(from + ((to - from) * i) / 20),
             height: 900,
           });
-      await page.waitForTimeout(300);
+      await settled(page);
     },
   },
   {
@@ -183,6 +187,7 @@ export const SPLIT_GESTURES: Gesture[] = [
       await twoDocuments(page);
       await caretIn(page, 0);
     },
+    // Measured over: five seconds of the window sitting with a split.
     play: (page) => page.waitForTimeout(5000),
   },
   {
@@ -194,7 +199,6 @@ export const SPLIT_GESTURES: Gesture[] = [
       await expect(page.locator(".split-preview .ProseMirror")).toHaveCount(1, {
         timeout: 60_000,
       });
-      await page.waitForTimeout(1500);
       await settled(page);
       const line = page.locator(".split-source .cm-line").nth(4);
       await line.click();
@@ -211,7 +215,6 @@ export const SPLIT_GESTURES: Gesture[] = [
       await expect(page.locator(".split-preview .ProseMirror")).toHaveCount(1, {
         timeout: 60_000,
       });
-      await page.waitForTimeout(1500);
       await settled(page);
     },
     play: (page) => wheelOver(page, ".split-source .cm-scroller"),
@@ -223,7 +226,7 @@ export const SPLIT_GESTURES: Gesture[] = [
       await openDoc(page, LEFT);
       // Open: a page after the first in the same browser may already show
       // it, remembered.
-      await page.waitForTimeout(1000);
+      await settled(page);
       if (!(await page.locator(".ai-tab textarea").first().isVisible()))
         await emit(page, "menu-toggle-agent-panel");
       await expect(page.locator(".ai-tab textarea").first()).toBeVisible({

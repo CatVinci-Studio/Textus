@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, type Page } from "@playwright/test";
-import { openApp } from "../helpers";
+import { openApp, settled } from "../helpers";
 import { pct } from "./probes";
 
 // Pictures: a document of many large ones opened and scrolled through, and
@@ -146,7 +146,7 @@ test("images: a document of many large pictures", async ({
       },
       { markdown, count: COUNT },
     );
-    await page.waitForTimeout(1000);
+    await settled(page);
     const frames = await scrollThrough(page);
     runs.push({
       visible,

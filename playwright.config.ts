@@ -26,10 +26,9 @@ export default defineConfig({
   fullyParallel: true,
   // Four locally: the whole run in minutes; CI's runners take two.
   workers: process.env.CI ? 2 : 4,
-  // On CI a test that passes only on its retry is listed apart (flaky, a
-  // warning on the pull request by the github reporter) without blocking
-  // a merge; locally a failure is a failure.
-  retries: process.env.CI ? 1 : 0,
+  // No retries, on CI either: a test that fails once is a bug, in the test
+  // or in the app.
+  retries: 0,
   reporter: process.env.CI ? [["list"], ["github"]] : [["list"]],
   use: {
     baseURL: `http://localhost:${port}`,
@@ -38,7 +37,7 @@ export default defineConfig({
     locale: "zh-CN",
     timezoneId: "Asia/Shanghai",
     colorScheme: "light",
-    // A failed attempt on CI leaves its trace, a retry that passed too.
+    // A failure on CI leaves its trace.
     trace: process.env.CI ? "retain-on-failure" : "off",
   },
   projects: [

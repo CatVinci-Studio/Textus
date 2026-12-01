@@ -122,8 +122,9 @@ test("messages sent during a reply wait their turn; a failure holds them until t
   // The second fails: the third waits, and says why.
   await expect(queue.locator(".chat-queue-text")).toHaveText(["third"]);
   await expect(queue.locator(".inline-chat-action")).toBeVisible();
-  // Real time: long enough for a send that must not happen to show.
-  await page.waitForTimeout(500);
+  // The failed reply over and the window at rest: nothing went on.
+  await expect(page.locator(".ai-tab .agent-streaming")).toHaveCount(0);
+  await settled(page);
   await expect(turns).not.toContainText("third");
   // Going on sends it.
   await queue.locator(".inline-chat-action").click();
@@ -139,8 +140,9 @@ test("messages sent during a reply wait their turn; a failure holds them until t
   await box.press("Enter");
   await expect(queue.locator(".chat-queue-text")).toHaveText(["fourth"]);
   await expect(queue.locator(".inline-chat-action")).toBeVisible();
-  // Real time: long enough for a send that must not happen to show.
-  await page.waitForTimeout(500);
+  // The failed reply over and the window at rest: nothing went on.
+  await expect(page.locator(".ai-tab .agent-streaming")).toHaveCount(0);
+  await settled(page);
   await expect(turns).not.toContainText("fourth");
   // Going on, then two more wait behind it; one is sent now, into the
   // reply running, and the other keeps its place.
@@ -253,6 +255,8 @@ test("Zen shows the tab in use alone, and the split comes back after", async ({
   await open(page);
   await aiButton(page).click();
   await expect(islands(page)).toHaveCount(2);
+  // The AI's island in place before the document is clicked.
+  await settled(page);
   await page.locator(".ProseMirror").first().click();
   // The document's island is the one in use before Zen picks it.
   await expect(

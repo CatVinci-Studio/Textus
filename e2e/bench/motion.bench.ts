@@ -1,7 +1,13 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { SAMPLE_DOC, mockInvoke, openApp, pasteMarkdown } from "../helpers";
+import {
+  SAMPLE_DOC,
+  mockInvoke,
+  openApp,
+  pasteMarkdown,
+  settled,
+} from "../helpers";
 import { STORY, STORY_CLASSICAL, streamRevise } from "../revise-mock";
 import { FrameMeter, formatReports, type FrameReport } from "./frame-meter";
 
@@ -50,7 +56,7 @@ async function bench(
   page: Page,
   name: string,
   action: () => Promise<void>,
-  { settleMs, warmUp = true }: { settleMs?: number; warmUp?: boolean } = {},
+  { warmUp = true }: { warmUp?: boolean } = {},
 ) {
   if (warmUp) await action();
   const meter = await FrameMeter.attach(page, CPU);
@@ -64,7 +70,7 @@ async function bench(
           `-${name.replace(/\W+/g, "-")}.trace.json`,
         ),
       });
-  const report = await meter.measure(name, action, settleMs);
+  const report = await meter.measure(name, action);
   if (TRACE) await page.context().browser()!.stopTracing();
   reports.push(report);
 }
@@ -84,7 +90,7 @@ test("sidebar open and close", async ({ page }) => {
   await bench(page, "sidebar", async () => {
     for (let i = 0; i < ROUNDS * 2; i++) {
       await emit(page, "menu-toggle-sidebar");
-      await page.waitForTimeout(450);
+      await settled(page);
     }
   });
 });
@@ -95,7 +101,7 @@ test("AI panel open and close", async ({ page }) => {
   await bench(page, "ai-panel", async () => {
     for (let i = 0; i < ROUNDS * 2; i++) {
       await emit(page, "menu-toggle-agent-panel");
-      await page.waitForTimeout(450);
+      await settled(page);
     }
   });
 });
@@ -113,6 +119,7 @@ async function dragEdge(page: Page, handle: string, by: number) {
   ])
     for (let i = 1; i <= 30; i++) {
       await page.mouse.move(x + from + ((to - from) * i) / 30, y);
+      // Tempo: a pointer's step each frame, as a hand drags.
       await page.waitForTimeout(16);
     }
   await page.mouse.up();
@@ -125,7 +132,7 @@ test("the sidebar and the AI's island resized by their edges", async ({
   await pasteMarkdown(page, LONG_DOC);
   await emit(page, "menu-toggle-sidebar");
   await emit(page, "menu-toggle-agent-panel");
-  await page.waitForTimeout(500);
+  await settled(page);
   await bench(page, "sidebar-drag", () =>
     dragEdge(page, ".sidebar-resizer", 120),
   );
@@ -141,9 +148,9 @@ test("Settings open and close", async ({ page }) => {
   await bench(page, "settings", async () => {
     for (let i = 0; i < ROUNDS; i++) {
       await emit(page, "menu-settings");
-      await page.waitForTimeout(450);
+      await settled(page);
       await page.keyboard.press("Escape");
-      await page.waitForTimeout(350);
+      await settled(page);
     }
   });
 });
@@ -153,13 +160,13 @@ test("tab switching", async ({ page }) => {
   await pasteMarkdown(page, LONG_DOC);
   for (let i = 0; i < 3; i++) {
     await emit(page, "menu-new-file");
-    await page.waitForTimeout(200);
+    await settled(page);
     await pasteMarkdown(page, LONG_DOC);
   }
   await bench(page, "tabs", async () => {
     for (let i = 0; i < ROUNDS * 4; i++) {
       await page.keyboard.press("Control+Tab");
-      await page.waitForTimeout(250);
+      await settled(page);
     }
   });
 });
@@ -172,9 +179,9 @@ test("menus and popovers", async ({ page }) => {
     // bar is native, with no button in the window).
     for (let i = 0; i < ROUNDS * 2; i++) {
       await page.locator(".ProseMirror p").first().click({ button: "right" });
-      await page.waitForTimeout(250);
+      await settled(page);
       await page.keyboard.press("Escape");
-      await page.waitForTimeout(200);
+      await settled(page);
     }
   });
 });
@@ -188,13 +195,15 @@ test("InfoTip", async ({ page }) => {
     .click();
   const tip = page.locator(".info-tip-button").first();
   await tip.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(400);
+  await settled(page);
   await bench(page, "infotip", async () => {
     for (let i = 0; i < ROUNDS * 2; i++) {
       await tip.hover();
-      await page.waitForTimeout(350);
+      await expect(page.getByRole("tooltip")).toBeVisible();
+      await settled(page);
       await page.mouse.move(5, 5);
-      await page.waitForTimeout(250);
+      await expect(page.getByRole("tooltip")).toHaveCount(0);
+      await settled(page);
     }
   });
 });
@@ -205,7 +214,7 @@ test("theme and appearance switching", async ({ page }) => {
   await bench(page, "appearance", async () => {
     for (let i = 0; i < ROUNDS * 2; i++) {
       await page.emulateMedia({ colorScheme: i % 2 ? "light" : "dark" });
-      await page.waitForTimeout(350);
+      await settled(page);
     }
   });
 });
@@ -283,7 +292,7 @@ test("scrolling a long document with margin cards", async ({ page }) => {
   await expect(page.locator(".review-bar-accept")).toBeEnabled();
   await emit(page, "menu-toggle-agent-panel");
   await expect(page.locator(".revision-note")).toHaveCount(24);
-  await page.waitForTimeout(600);
+  await settled(page);
   const scroller = page.locator('[data-active-tab="true"] > .editor-scroll');
   const box = (await scroller.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -291,6 +300,7 @@ test("scrolling a long document with margin cards", async ({ page }) => {
     for (const dir of [1, -1])
       for (let i = 0; i < 40; i++) {
         await page.mouse.wheel(0, dir * 120);
+        // Tempo: a wheel's notch each frame, as a reader scrolls.
         await page.waitForTimeout(16);
       }
   });
@@ -301,6 +311,7 @@ test("scrolling a long document with margin cards", async ({ page }) => {
   await bench(page, "margin-hover", async () => {
     for (let i = 0; i < 8; i++) {
       await cards.nth(i).hover();
+      // Tempo: the pointer passes over the cards at a reader's pace.
       await page.waitForTimeout(150);
     }
   });
@@ -385,9 +396,10 @@ test("diagram build-up", async ({ page }) => {
     async () => {
       for (let i = 0; i <= lines.length; i++) {
         await page.evaluate(() => window.__nextLine());
+        // Tempo: the stream's lines at a model's pace.
         await page.waitForTimeout(150);
       }
     },
-    { settleMs: 800, warmUp: false },
+    { warmUp: false },
   );
 });

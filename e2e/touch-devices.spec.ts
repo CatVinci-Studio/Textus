@@ -281,6 +281,8 @@ test.describe("the file tree by touch", () => {
     page,
     browserName,
   }) => {
+    // The app's own timers moved on at once, not waited out (page.clock).
+    await page.clock.install();
     test.skip(browserName !== "chromium", "touch input by CDP");
     await page.addInitScript(() => {
       const w = window;
@@ -304,8 +306,8 @@ test.describe("the file tree by touch", () => {
     const a = (await row("a.md").boundingBox())!;
     const from = { x: a.x + 30, y: a.y + a.height / 2 };
     await touch("touchStart", from.x, from.y);
-    // Real time: a finger held still long enough for its menu (hold-drag's 300 ms).
-    await page.waitForTimeout(450);
+    // A finger held still long enough for its menu (hold-drag's 300 ms).
+    await page.clock.fastForward(300);
     await touch("touchEnd", from.x, from.y);
     await expect(page.getByRole("menuitem", { name: "打开" })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -314,8 +316,8 @@ test.describe("the file tree by touch", () => {
     const notes = (await row("notes").boundingBox())!;
     const to = { x: notes.x + 30, y: notes.y + notes.height / 2 };
     await touch("touchStart", from.x, from.y);
-    // Real time: a finger held still long enough to lift (hold-drag's 300 ms).
-    await page.waitForTimeout(450);
+    // A finger held still long enough to lift (hold-drag's 300 ms).
+    await page.clock.fastForward(300);
     for (let i = 1; i <= 10; i++)
       await touch(
         "touchMove",
@@ -336,6 +338,8 @@ test.describe("the rail by touch", () => {
     page,
     browserName,
   }) => {
+    // The app's own timers moved on at once, not waited out (page.clock).
+    await page.clock.install();
     test.skip(browserName !== "chromium", "touch input by CDP");
     await openApp(page);
     const rail = page.getByRole("navigation", { name: "图标栏" });
@@ -360,8 +364,8 @@ test.describe("the rail by touch", () => {
     const third = (await rail.locator("[data-rail-id]").nth(2).boundingBox())!;
     const x = first.x + first.width / 2;
     await touch("touchStart", x, first.y + first.height / 2);
-    // Real time: a finger held still long enough to lift (hold-drag's 300 ms).
-    await page.waitForTimeout(450);
+    // A finger held still long enough to lift (hold-drag's 300 ms).
+    await page.clock.fastForward(300);
     for (let i = 1; i <= 10; i++)
       await touch(
         "touchMove",
@@ -384,6 +388,8 @@ test.describe("dragging a tab by touch on a tablet", () => {
     page,
     browserName,
   }) => {
+    // The app's own timers moved on at once, not waited out (page.clock).
+    await page.clock.install();
     // A finger's own event stream, which stays with the node it began on.
     test.skip(browserName !== "chromium", "touch input by CDP");
     await openApp(page);
@@ -404,8 +410,8 @@ test.describe("dragging a tab by touch on a tablet", () => {
     const from = { x: pill.x + pill.width / 2, y: pill.y + pill.height / 2 };
     const to = { x: sheet.x + sheet.width - 30, y: sheet.y + sheet.height / 2 };
     await touch("touchStart", from.x, from.y);
-    // Real time: a finger held still long enough to lift (hold-drag's 300 ms).
-    await page.waitForTimeout(450);
+    // A finger held still long enough to lift (hold-drag's 300 ms).
+    await page.clock.fastForward(300);
     for (let i = 1; i <= 20; i++)
       await touch(
         "touchMove",

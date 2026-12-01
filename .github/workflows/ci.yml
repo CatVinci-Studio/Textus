@@ -252,8 +252,7 @@ jobs:
       - if: steps.browser.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
-      # Every failed attempt's error context (the page as it was) and
-      # trace, a test that passed on its retry included.
+      # Every failure's error context (the page as it was) and trace.
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -357,7 +356,7 @@ jobs:
         run: npx playwright install-deps webkit
       - if: steps.browser.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps webkit
-      - run: npx playwright test --project=webkit --ignore-snapshots --shard=${{ matrix.shard }}/3
+      - run: npx playwright test --project=webkit --shard=${{ matrix.shard }}/3
         env:
           E2E_WEBKIT: "1"
           E2E_FULL: ${{ needs.changes.outputs.full == 'true' && '1' || '' }}
@@ -570,12 +569,10 @@ jobs:
 
   # Android: the same proof for the APK (scripts/android-prepare.sh): the
   # project is generated fresh (gen/android is not committed) and built for
-  # arm64, debug and unsigned by our key. Not a required check while the
-  # Android port is young.
+  # arm64, debug and unsigned by our key.
   android:
     needs: changes
     if: needs.changes.outputs.full == 'true'
-    continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:

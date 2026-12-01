@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openApp, pasteMarkdown, PHONE } from "../helpers";
+import { openApp, pasteMarkdown, PHONE, settled } from "../helpers";
 import { mixedDoc } from "./large-docs";
 
 // A phone's pinch on a long document, frame by frame: each gesturechange's
@@ -23,7 +23,7 @@ async function openLong(page: Page) {
   await expect(
     page.locator('[data-active-tab="true"] .ProseMirror'),
   ).toContainText("k_{999}", { timeout: 60_000 });
-  await page.waitForTimeout(3000);
+  await settled(page);
 }
 
 interface Scenario {
@@ -62,7 +62,7 @@ for (const scenario of SCENARIOS)
       scroller.scrollTop = scroller.scrollHeight * at;
       await new Promise((r) => setTimeout(r, 1500));
     }, scenario.at);
-    await page.waitForTimeout(1500);
+    await settled(page);
     console.log(scenario.name, JSON.stringify(await measure(page, scenario)));
   });
 

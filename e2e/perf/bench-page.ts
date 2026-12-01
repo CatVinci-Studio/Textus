@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { devices, expect, type Page } from "@playwright/test";
 import { preview, type PreviewServer } from "vite";
+import { settled } from "../helpers";
 
 // What the find benchmark needs apart from its steps: the production build
 // served (`node scripts/bench-engine-build.mjs`), the engine and its
@@ -232,7 +233,7 @@ export async function openDocument(page: Page, path: string, markdown: string) {
   await expect(
     page.locator('[data-active-tab="true"] .ProseMirror').first(),
   ).toContainText(first, { timeout: 120_000 });
-  await page.waitForTimeout(ENGINE === "webkit" ? 6000 : 4000);
+  await settled(page);
 }
 
 export const PNG = Buffer.from(

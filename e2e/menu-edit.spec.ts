@@ -553,6 +553,8 @@ test.describe("the phone's menu", () => {
 test("a look at the source and back keeps the document's undo and its caret", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.addInitScript(() => {
     window.__devFs = {
       "/work/a.md": "# A\n\nThe first line.\n",
@@ -566,7 +568,7 @@ test("a look at the source and back keeps the document's undo and its caret", as
   await page.keyboard.press("End");
   await page.keyboard.type(" ONE");
   // Past the editor's undo grouping (500 ms): the two words undo apart.
-  await page.waitForTimeout(700);
+  await page.clock.fastForward(700);
   await page.keyboard.type(" TWO");
   await expect(line).toHaveText("The first line. ONE TWO");
   await emit(page, "menu-toggle-source-mode");
@@ -624,8 +626,10 @@ test("Find Next from the menu reaches its match while the AI writes, and the pag
   await docs(page).first().locator("p", { hasText: "Filler line 0." }).click();
   await emit(page, "menu-find-replace");
   await page.keyboard.type("needle");
-  // Past the reader's last key: the jump is the menu's alone.
-  await page.waitForTimeout(1000);
+  // The search as typed done, and where it moved the page come to rest:
+  // the jump after is the menu's alone.
+  await expect(page.locator(".find-replace-count")).toHaveText("1 / 1");
+  await settled(page);
   await emit(page, "menu-find-next");
   const needle = docs(page).first().locator("p", { hasText: "needle" });
   await expect(needle).toBeInViewport();

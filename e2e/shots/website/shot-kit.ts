@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { openApp } from "../../helpers";
+import { openApp, settled } from "../../helpers";
 import { pluginsAtStart, type PluginsAtStart } from "../../plugin-helpers";
 
 /** One language's texts, all Markdown. `anchor`, `commentAnchor`,
@@ -927,7 +927,7 @@ export async function caretAfter(page: Page, words: string, last = false) {
   );
   expect(placed, `"${words}" is not in the document`).toBe(true);
   // The editor takes the caret up on the next selectionchange.
-  await page.waitForTimeout(200);
+  await settled(page);
 }
 
 /** The end of the document's last top-level paragraph. */
