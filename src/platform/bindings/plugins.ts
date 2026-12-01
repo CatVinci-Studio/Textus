@@ -417,6 +417,13 @@ export type PluginEntry_Deserialize = {
 	 *  Never set by the window.
 	 */
 	official?: boolean,
+	/**
+	 *  What each grant approved, by permission (approval.rs): a new version
+	 *  keeps only the grants it still matches.
+	 */
+	approved?: { [key in string]: string },
+	/**  Where the code the grants were given for came from (approval.rs). */
+	source?: string | null,
 };
 
 export type PluginEntry_Serialize = {
@@ -433,6 +440,13 @@ export type PluginEntry_Serialize = {
 	 *  Never set by the window.
 	 */
 	official?: boolean,
+	/**
+	 *  What each grant approved, by permission (approval.rs): a new version
+	 *  keeps only the grants it still matches.
+	 */
+	approved?: { [key in string]: string },
+	/**  Where the code the grants were given for came from (approval.rs). */
+	source?: string,
 };
 
 /**  One format a plugin adds to File › Export, as the frontend sends it. */

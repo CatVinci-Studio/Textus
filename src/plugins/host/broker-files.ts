@@ -335,8 +335,8 @@ export function fileHandlers(p: PluginScope) {
       });
     },
     "files.willSave": ({ on }: Params) => {
-      setWillSave(p.id, on === true, (request) =>
-        p.request<string | null>("$willSave", request),
+      setWillSave(p.id, on === true, (request, options) =>
+        p.request<string | null>("$willSave", request, options),
       );
     },
     // Loaded only when a plugin asks: the fonts are about 300 KB.
@@ -345,8 +345,8 @@ export function fileHandlers(p: PluginScope) {
         m.katexInlineCss(),
       ),
     "export.willExport": ({ on }: Params) => {
-      setWillExport(p.id, on === true, (page) =>
-        p.request("$willExport", page),
+      setWillExport(p.id, on === true, (page, options) =>
+        p.request("$willExport", page, options),
       );
     },
     "net.fetch": async (r: Params) => {

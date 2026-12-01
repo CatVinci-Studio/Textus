@@ -289,11 +289,6 @@ pub fn run() {
                     crate::ai::file_changes::forget_old_records(&data)
                 });
             }
-            // AI skills only where there is Textus AI: never on iOS.
-            #[cfg(not(target_os = "ios"))]
-            tauri::async_runtime::spawn(plugins::moved_skills::install_moved_skills(
-                app.handle().clone(),
-            ));
             plugins::document_types::refresh(app.handle());
             memory_level::watch(app.handle().clone());
             // Windows/Linux pass an associated file as argv; macOS parks its

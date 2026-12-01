@@ -1,5 +1,7 @@
 import { setExportStep, type ExportPage } from "../../export/export-step";
 import { inIdOrder } from "./will-save";
+import { within } from "../deadlines";
+import type { CallOptions } from "../host/rpc";
 
 /**
  * Plugins that add CSS to an HTML or PDF export or change its HTML. Each is
@@ -7,12 +9,9 @@ import { inIdOrder } from "./will-save";
  * it and at most two seconds, so none holds an export up.
  */
 type Answer = { html?: string | null; css?: string | null } | null;
-type Ask = (page: ExportPage) => Promise<Answer>;
+type Ask = (page: ExportPage, options: CallOptions) => Promise<Answer>;
 
 const listeners = new Map<string, Ask>();
-
-/** How long an export waits for one plugin. */
-const WILL_EXPORT_MS = 2000;
 
 export function setWillExport(plugin: string, on: boolean, ask: Ask): void {
   if (on) listeners.set(plugin, ask);
@@ -30,12 +29,9 @@ async function runWillExport(
   let html = page.html;
   let css = "";
   for (const [, ask] of inIdOrder(listeners)) {
-    const answer = await Promise.race([
-      ask({ ...page, html }).catch(() => null),
-      new Promise<null>((resolve) =>
-        setTimeout(() => resolve(null), WILL_EXPORT_MS),
-      ),
-    ]);
+    const answer = await ask({ ...page, html }, within("willExport")).catch(
+      () => null,
+    );
     if (typeof answer?.html === "string") html = answer.html;
     if (typeof answer?.css === "string") css += `\n${answer.css}`;
   }

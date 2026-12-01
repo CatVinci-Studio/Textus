@@ -1,3 +1,5 @@
+import { within } from "../deadlines";
+import { isDeadline, type CallOptions } from "./rpc";
 import {
   optionalStr,
   str,
@@ -17,14 +19,11 @@ interface DatabaseView {
   plugin: string;
   label: string;
   icon: string | null;
-  render(data: unknown): Promise<unknown>;
+  render(data: unknown, options: CallOptions): Promise<unknown>;
 }
 
 /** By `<plugin id>#<view id>`. */
 const views = new Map<string, DatabaseView>();
-
-/** How long a view may take to draw its rows. */
-const RENDER_WAIT_MS = 5000;
 
 /** Takes a stopped plugin's database views away. */
 export function stopPluginDatabaseViews(plugin: string): void {
@@ -45,7 +44,8 @@ export function databaseViewHandlers(p: PluginScope) {
         plugin: p.id,
         label: optionalStr(label) ?? own,
         icon: optionalStr(icon) ?? null,
-        render: (data) => p.request("$databaseView", { id: own, data }),
+        render: (data, options) =>
+          p.request("$databaseView", { id: own, data }, options),
       });
     },
     "views.unregisterDatabaseView": ({ id }: Params) => {
@@ -61,15 +61,13 @@ export function databaseViewHandlers(p: PluginScope) {
     "views.renderDatabaseView": async ({ id, data }: Params) => {
       const view = views.get(str(id, "id"));
       if (!view) throw new Error(`No database view ${String(id)}.`);
-      const html = await Promise.race([
-        view.render(data),
-        new Promise<never>((_, reject) =>
-          setTimeout(
-            () => reject(new Error(`${view.label} took too long.`)),
-            RENDER_WAIT_MS,
-          ),
-        ),
-      ]);
+      const html = await view
+        .render(data, within("databaseView"))
+        .catch((err: unknown) => {
+          throw isDeadline(err)
+            ? new Error(`${view.label} took too long.`)
+            : err;
+        });
       if (typeof html !== "string")
         throw new Error(`${view.label} drew nothing.`);
       return cleanHtml(html);

@@ -2,7 +2,6 @@
 // one function): the link to the window, the page's log and its menu.
 
 var app = null;
-var queue = [];
 var receivers = new Set();
 var held = [];
 // Messages kept for a page that has no receiver yet.
@@ -18,19 +17,25 @@ var loaded = new Promise(function (resolve) {
   else window.addEventListener("load", resolve, { once: true });
 });
 
-function send(method, params) {
-  if (app) app.notify(method, params);
-  else queue.push([method, params]);
-}
-
-// A call that waits for the window, as send does.
+// The window's endpoint once it is handed over (webview-api.js): what the
+// page sends before then waits for it, in order.
 var onConnected = null;
 var connected = new Promise(function (resolve) {
   onConnected = resolve;
 });
+function send(method, params) {
+  connected.then(function (link) {
+    link.notify(method, params);
+  });
+}
+// The page's input the window acts on, by kind (views/frame-input.ts).
+function input(kind, params) {
+  params.kind = kind;
+  send("input", params);
+}
 function call(method, params) {
-  return connected.then(function () {
-    return app.call(method, params);
+  return connected.then(function (link) {
+    return link.call(method, params);
   });
 }
 
@@ -71,7 +76,7 @@ function closeMenu(event) {
   if (!menuOpen) return;
   if (event.type === "keydown" && event.key !== "Escape") return;
   menuOpen = false;
-  send("menuClose", {});
+  input("menuClose", {});
 }
 window.addEventListener("pointerdown", closeMenu, true);
 // A finger's press, which the window can't see either: a block shows its
@@ -79,7 +84,7 @@ window.addEventListener("pointerdown", closeMenu, true);
 window.addEventListener(
   "pointerdown",
   function (event) {
-    if (event.pointerType !== "mouse") send("pressed", {});
+    if (event.pointerType !== "mouse") input("pressed", {});
   },
   true,
 );

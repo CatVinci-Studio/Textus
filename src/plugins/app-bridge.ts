@@ -11,6 +11,7 @@ import type { EditProposal } from "../ai/types";
 import type { ChangeSource } from "../editor/change-source";
 import type { AppState } from "../platform/ipc-schedule";
 import { FILE_CREATED_EVENT } from "../utils/events";
+import { createSubscribers } from "../utils/store";
 
 /** Where something opens: a tab of its own, beside the front tab, or in its place. */
 export type Where = "tab" | "beside" | "current";
@@ -131,7 +132,13 @@ export function setActiveDocument(
 ): void {
   if (access === null && owner && activeDocument !== owner) return;
   activeDocument = access;
+  if (access) documentShown.publish();
 }
+
+const documentShown = createSubscribers();
+
+/** Called each time an editor comes to the front; returns the stop. */
+export const onActiveDocument = documentShown.subscribe;
 
 export function getActiveDocument(): ActiveDocumentAccess | null {
   return activeDocument;

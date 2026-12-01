@@ -1921,7 +1921,6 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   pluginOpenInstall: "インストールして開く",
   pluginOpenTurnOnButton: "オンにして開く",
   pluginCardLine: "おすすめのプラグイン：{name}",
-  pluginCardMovedLine: "{name}はプラグインになりました",
   conventionsCardLine:
     "このフォルダーの {app} 設定では、画像を {folder} に保存します",
   conventionsCardDetails:
@@ -1977,7 +1976,6 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   pluginAllow: "許可",
   pluginPermissionsAsk: "{name} は次の権限を求めています：",
   pluginFailedNotice: "{name} はオフになりました：{reason}",
-  pluginStoppedAnswering: "応答しなくなりました",
   pluginTooManyErrors: "エラーが多すぎました",
   pluginQuickPickEmpty: "一致するものがありません。",
   pluginPermEditorRead: "表示中の文書と選択範囲を読む",

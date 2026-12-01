@@ -20,9 +20,6 @@ import {
 // Where a plugin's page is shown: a panel, its settings, a tab. Each makes
 // its webview as it mounts and closes it as it unmounts.
 
-/** How long before asking again a plugin that hadn't set its page up. */
-const RETRY_MS = 600;
-
 /** A webview made when this mounts, given to the plugin to fill, and closed
  *  when this unmounts. */
 export function useResolvedWebview(
@@ -66,25 +63,26 @@ export function useResolvedWebview(
     const made = createWebview(plugin, kind, key, resource);
     // An answer for a page already let go (remounted, moved) is not this
     // one's: its "No webview" must not cover the page that replaced it.
-    let current = true;
+    // Let go, the plugin stops waiting to fill it too.
+    const gone = new AbortController();
     setRecord(made);
     setError(null);
-    resolveWebview(made, {
-      view,
-      viewType,
-      state: initialState.current,
-      target: initialTarget.current,
-      codeBlock: initialBlock.current,
-    }).catch((err) => {
-      if (!current) return;
-      const message = String((err as Error)?.message ?? err);
-      // Asked before the plugin had set its page up: once more, quietly.
-      if (attempt === 0 && /No webview provider/.test(message))
-        window.setTimeout(() => setAttempt(1), RETRY_MS);
-      else setError(message);
+    resolveWebview(
+      made,
+      {
+        view,
+        viewType,
+        state: initialState.current,
+        target: initialTarget.current,
+        codeBlock: initialBlock.current,
+      },
+      gone.signal,
+    ).catch((err) => {
+      if (!gone.signal.aborted)
+        setError(String((err as Error)?.message ?? err));
     });
     return () => {
-      current = false;
+      gone.abort();
       disposeWebview(made.id);
     };
   }, [plugin, kind, key, view, viewType, resource, attempt, runs]);

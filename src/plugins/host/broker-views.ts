@@ -26,8 +26,6 @@ import {
   type PluginScope,
 } from "./broker-scope";
 
-let nextEmbedAsk = 1;
-
 /**
  * A plugin's calls about what it shows: a webview's page, title and messages,
  * a file editor's file, its list views, a drawn code block's source.
@@ -105,15 +103,9 @@ export function viewHandlers(p: PluginScope) {
         .manifest()
         .contributes.embeds.find((e) => e.id === name);
       if (!declared) throw new Error(`No embed ${name} in the manifest.`);
-      setPluginEmbed(p.id, name, declared.targets, (target, signal) => {
-        const request = nextEmbedAsk++;
-        signal.addEventListener(
-          "abort",
-          () => void p.request("$cancelEmbed", { request }).catch(() => {}),
-          { once: true },
-        );
-        return p.request("$provideEmbed", { id: name, target, request });
-      });
+      setPluginEmbed(p.id, name, declared.targets, (target, signal) =>
+        p.request("$provideEmbed", { id: name, target }, { signal }),
+      );
     },
     "views.unregisterEmbed": ({ id }: Params) => {
       forgetEmbed(p.id, str(id, "id"));

@@ -1969,7 +1969,6 @@ type /name in a conversation to use one.
   pluginOpenInstall: "Install and open",
   pluginOpenTurnOnButton: "Turn on and open",
   pluginCardLine: "Plugin suggestion: {name}",
-  pluginCardMovedLine: "{name} is a plugin now",
   conventionsCardLine:
     "This folder's {app} settings store pictures in {folder}",
   conventionsCardDetails:
@@ -2024,7 +2023,6 @@ type /name in a conversation to use one.
   pluginAllow: "Allow",
   pluginPermissionsAsk: "{name} asks to:",
   pluginFailedNotice: "{name} was turned off: {reason}",
-  pluginStoppedAnswering: "it stopped answering",
   pluginTooManyErrors: "it failed too often",
   pluginQuickPickEmpty: "Nothing matches.",
   pluginPermEditorRead: "Read the document in front and its selection",

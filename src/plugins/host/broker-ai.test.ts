@@ -95,12 +95,11 @@ it("offers a plugin's inline completion until the plugin stops", async () => {
   await expect(
     source.provide({ before: "June", after: "", path: null }),
   ).resolves.toBe("rhymes with moon");
-  expect(request).toHaveBeenCalledWith("$inlineCompletion", {
-    id: "rhyme",
-    before: "June",
-    after: "",
-    path: null,
-  });
+  expect(request).toHaveBeenCalledWith(
+    "$inlineCompletion",
+    { id: "rhyme", before: "June", after: "", path: null },
+    { deadline: expect.any(Number) },
+  );
   expect(chosenSource("textus")).toBe("textus");
   stopPluginAi("a.translate");
   // Gone: nothing is offered, not Textus AI in its place.

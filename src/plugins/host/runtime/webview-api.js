@@ -43,8 +43,8 @@ var api = {
   postMessage: function (message) {
     send("message", { message: message });
   },
-  // onDidReceiveMessage (1.7) as host.js's webview names it; onMessage
-  // stays for older pages.
+  // onDidReceiveMessage (1.7) as host.js's webview names it. onMessage
+  // stays while a published page calls it: catvinci.database's view.js.
   onMessage: function (callback) {
     return api.onDidReceiveMessage(callback);
   },
@@ -124,49 +124,42 @@ window.addEventListener("message", function receive(event) {
   window.removeEventListener("message", receive);
   state = data.state === undefined ? null : data.state;
   api.language = data.language || "en";
-  app = createEndpoint(
-    event.ports[0],
-    {
-      message: function (params) {
-        // Before the page listens, kept for its first listener; a page
-        // that listens only for DOM messages keeps no more than a few.
-        if (!receivers.size && held.push(params.message) > HELD) held.shift();
-        receivers.forEach(function (receive) {
-          receive(params.message);
-        });
-        // Also as a DOM event, as VS Code's webviews get them.
-        window.dispatchEvent(
-          new MessageEvent("message", { data: params.message }),
-        );
-      },
-      theme: function (params) {
-        setTheme(params.css, params.dark);
-      },
-      visible: function (params) {
-        if (api.visible === !!params.visible) return;
-        api.visible = !!params.visible;
-        visibility.forEach(function (callback) {
-          callback(api.visible);
-        });
-      },
-      // A page drawn in the document takes the document's zoom itself:
-      // its frame is kept out of the window's, so it draws sharp.
-      zoom: function (params) {
-        document.documentElement.style.zoom =
-          params.zoom === 1 ? "" : String(params.zoom);
-      },
-      export: function (params) {
-        return loaded.then(function () {
-          return exporter ? exporter({ theme: params.theme }) : null;
-        });
-      },
+  app = createEndpoint(event.ports[0], {
+    message: function (params) {
+      // Before the page listens, kept for its first listener; a page
+      // that listens only for DOM messages keeps no more than a few.
+      if (!receivers.size && held.push(params.message) > HELD) held.shift();
+      receivers.forEach(function (receive) {
+        receive(params.message);
+      });
+      // Also as a DOM event, as VS Code's webviews get them.
+      window.dispatchEvent(
+        new MessageEvent("message", { data: params.message }),
+      );
     },
-    0,
-  );
-  onConnected();
-  queue.splice(0).forEach(function (args) {
-    app.notify(args[0], args[1]);
+    theme: function (params) {
+      setTheme(params.css, params.dark);
+    },
+    visible: function (params) {
+      if (api.visible === !!params.visible) return;
+      api.visible = !!params.visible;
+      visibility.forEach(function (callback) {
+        callback(api.visible);
+      });
+    },
+    // A page drawn in the document takes the document's zoom itself:
+    // its frame is kept out of the window's, so it draws sharp.
+    zoom: function (params) {
+      document.documentElement.style.zoom =
+        params.zoom === 1 ? "" : String(params.zoom);
+    },
+    export: function (params) {
+      return loaded.then(function () {
+        return exporter ? exporter({ theme: params.theme }) : null;
+      });
+    },
   });
+  onConnected(app);
 });
 
 // The page's height, for a frame that fits what it shows (a code block
@@ -267,7 +260,3 @@ window.textus = api;
 window.acquireTextusApi = function () {
   return api;
 };
-window.parent.postMessage(
-  { textus: "ready", key: "__TEXTUS_FRAME_KEY__" },
-  "*",
-);

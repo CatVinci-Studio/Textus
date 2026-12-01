@@ -2066,7 +2066,6 @@ para usar una.
   pluginOpenInstall: "Instalar y abrir",
   pluginOpenTurnOnButton: "Activar y abrir",
   pluginCardLine: "Plugin recomendado: {name}",
-  pluginCardMovedLine: "{name} ahora es un plugin",
   conventionsCardLine:
     "Los ajustes de {app} de esta carpeta guardan las imágenes en {folder}",
   conventionsCardDetails:
@@ -2122,7 +2121,6 @@ para usar una.
   pluginAllow: "Permitir",
   pluginPermissionsAsk: "{name} pide:",
   pluginFailedNotice: "Se desactivó {name}: {reason}",
-  pluginStoppedAnswering: "dejó de responder",
   pluginTooManyErrors: "falló demasiadas veces",
   pluginQuickPickEmpty: "Nada coincide.",
   pluginPermEditorRead: "Leer el documento abierto y su selección",

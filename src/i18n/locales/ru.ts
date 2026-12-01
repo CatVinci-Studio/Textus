@@ -2072,7 +2072,6 @@ export default {
   pluginOpenInstall: "Установить и открыть",
   pluginOpenTurnOnButton: "Включить и открыть",
   pluginCardLine: "Рекомендуемый плагин: {name}",
-  pluginCardMovedLine: "{name} теперь плагин",
   conventionsCardLine:
     "Настройки {app} этой папки сохраняют изображения в {folder}",
   conventionsCardDetails:
@@ -2129,7 +2128,6 @@ export default {
   pluginAllow: "Разрешить",
   pluginPermissionsAsk: "{name} запрашивает:",
   pluginFailedNotice: "{name} выключен: {reason}",
-  pluginStoppedAnswering: "он перестал отвечать",
   pluginTooManyErrors: "он слишком часто давал сбой",
   pluginQuickPickEmpty: "Ничего не найдено.",
   pluginPermEditorRead: "Читать открытый документ и выделенный текст",

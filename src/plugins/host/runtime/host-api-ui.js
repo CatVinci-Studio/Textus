@@ -254,6 +254,49 @@ textus.layout = {
   onDidTouchFloating: on("floatingTouch"),
 };
 
+// Asks for a provider the plugin has yet to register: one whose activate
+// registers it after an await it doesn't wait for is asked before then.
+// Each waits for its registration until `until` (as Date.now() counts) or
+// its call is called off.
+var providerWaits = new Map();
+function provided(map, id, until, signal, missing) {
+  var now = map.get(id);
+  if (now) return Promise.resolve(now);
+  return new Promise(function (resolve, reject) {
+    var waits = providerWaits.get(map) || [];
+    providerWaits.set(map, waits);
+    var timer = null;
+    var wait = { id: id, resolve: resolve };
+    var fail = function () {
+      clearTimeout(timer);
+      var at = waits.indexOf(wait);
+      if (at >= 0) waits.splice(at, 1);
+      reject(new Error(missing));
+    };
+    wait.resolve = function (provider) {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", fail);
+      resolve(provider);
+    };
+    waits.push(wait);
+    timer = setTimeout(fail, Math.max(0, (Number(until) || 0) - Date.now()));
+    signal.addEventListener("abort", fail);
+  });
+}
+/** `map` has `id`'s provider now: what waited for it gets it. */
+function register(map, id, provider) {
+  map.set(id, provider);
+  var waits = providerWaits.get(map) || [];
+  waits
+    .filter(function (wait) {
+      return wait.id === id;
+    })
+    .forEach(function (wait) {
+      waits.splice(waits.indexOf(wait), 1);
+      wait.resolve(provider);
+    });
+}
+
 textus.views = {
   registerList: function (id, provider) {
     var key = String(id);
@@ -281,13 +324,13 @@ textus.views = {
     return handle;
   },
   registerWebview: function (id, provider) {
-    webviewProviders.set(String(id), provider);
+    register(webviewProviders, String(id), provider);
     return disposable(function () {
       webviewProviders.delete(String(id));
     });
   },
   registerFileEditor: function (viewType, provider) {
-    fileEditorProviders.set(String(viewType), provider);
+    register(fileEditorProviders, String(viewType), provider);
     return disposable(function () {
       fileEditorProviders.delete(String(viewType));
     });

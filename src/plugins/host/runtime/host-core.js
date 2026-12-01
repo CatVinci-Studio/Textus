@@ -4,7 +4,12 @@
 
 var API_VERSION = "1.12";
 var app = null;
-var waiting = [];
+// The window's endpoint once it is handed over (host-handlers.js): what the
+// plugin's code calls before then waits for it, in order.
+var onConnected = null;
+var connected = new Promise(function (resolve) {
+  onConnected = resolve;
+});
 var module = { exports: {} };
 var commands = new Map();
 var lists = new Map();
@@ -37,10 +42,7 @@ var decorationProviders = [];
 var diagnosticProviders = new Map();
 var syntaxes = new Map();
 var completionProviders = new Map();
-// Asks the panel may still call off, by request.
-var completionAsks = new Map();
 var embedProviders = new Map();
-var embedAsks = new Map();
 var aiTools = new Map();
 var uriHandlers = [];
 var willSave = [];
@@ -68,19 +70,14 @@ var context = null;
 var env = {};
 
 function call(method, params) {
-  if (app) return app.call(method, params);
-  return new Promise(function (resolve, reject) {
-    waiting.push(function () {
-      app.call(method, params).then(resolve, reject);
-    });
+  return connected.then(function (link) {
+    return link.call(method, params);
   });
 }
 function notify(method, params) {
-  if (app) app.notify(method, params);
-  else
-    waiting.push(function () {
-      app.notify(method, params);
-    });
+  connected.then(function (link) {
+    link.notify(method, params);
+  });
 }
 // A call whose failure is no one's business - but a refused permission
 // goes to the plugin's log, where its author finds why nothing happens.

@@ -11,7 +11,10 @@ const running = () => {
   );
   const notify = vi.fn();
   const call = () => Promise.resolve();
-  (host as unknown as { endpoint: unknown }).endpoint = { notify, call };
+  (host as unknown as { frameHost: unknown }).frameHost = {
+    endpoint: { notify, call },
+    stop: () => Promise.resolve(),
+  };
   return { host, notify };
 };
 

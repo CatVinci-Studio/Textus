@@ -18,24 +18,19 @@ import type {
  * ask can be called off, and the plugin hears so.
  */
 
+/** `signal` calls the ask off, the plugin's work with it (rpc.ts). */
 type Ask = (
   plugin: string,
   id: string,
-  context: CompletionContext & { request: number },
+  context: CompletionContext,
+  signal: AbortSignal,
 ) => Promise<unknown>;
 
 let ask: Ask | null = null;
-let cancel: ((plugin: string, request: number) => void) | null = null;
-let nextRequest = 1;
 
-/** The way to run a plugin's provider, starting it first, and to tell it
- *  an answer is no longer wanted. */
-export function setCompletionAsker(
-  run: Ask | null,
-  callOff: ((plugin: string, request: number) => void) | null = null,
-): void {
+/** The way to run a plugin's provider, starting it first. */
+export function setCompletionAsker(run: Ask | null): void {
   ask = run;
-  cancel = callOff;
 }
 
 const ICON = /^[a-z-]{1,24}$/;
@@ -102,11 +97,7 @@ export function pluginCompletionSources(): readonly CompletionSource[] {
         localize(manifest, c.title ?? manifest.name, windowInfo().language()),
       provide: (context, signal) => {
         if (!ask) return null;
-        const request = nextRequest++;
-        signal.addEventListener("abort", () => cancel?.(r.id, request), {
-          once: true,
-        });
-        return ask(r.id, c.id, { ...context, request }).then(
+        return ask(r.id, c.id, context, signal).then(
           (value) => pluginAnswer(r.id, value),
           () => null,
         );

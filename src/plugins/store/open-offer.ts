@@ -49,10 +49,7 @@ function catalogEditorFor(
 
 /** Installs the card's plugin, or turns it on, asking for its permissions
  *  first; whether it is on now. */
-export async function takeUp(
-  request: CardRequest,
-  t: Strings,
-): Promise<boolean> {
+async function takeUp(request: CardRequest, t: Strings): Promise<boolean> {
   try {
     if (request.installed) await setPluginEnabled(request.plugin, true);
     else await installFromCatalog(request.plugin);

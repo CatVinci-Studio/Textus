@@ -42,40 +42,9 @@ fn patches_merge_top_level_fields_and_bump_the_revision() {
     // null removes a field.
     stores.patch_settings(&obj(json!({ "zoom": null })));
     assert_eq!(
-        without_seed(stores.settings.snapshot().0),
+        stores.settings.snapshot().0,
         json!({ "theme": "dark", "shortcuts": { "a": "z" } })
     );
-}
-
-/// Settings without what a new profile is seeded with.
-fn without_seed(mut settings: Value) -> Value {
-    if let Some(map) = settings.as_object_mut() {
-        map.remove(crate::plugins::moved_skills::MOVED_KEY);
-    }
-    settings
-}
-
-#[test]
-fn a_new_profile_has_no_moved_skills_to_bring_over_and_an_old_one_does() {
-    let moved = crate::plugins::moved_skills::MOVED_KEY;
-    let dir = temp_dir();
-    let stores = Stores::load(&dir, &dir);
-    let all = crate::plugins::moved_skills::all_seen_to();
-    assert_eq!(stores.settings.snapshot().0[moved], all);
-    // Written out with the first change, as any setting.
-    stores.patch_settings(&obj(json!({ "theme": "dark" })));
-    stores.flush_all();
-    let file = read_file(&settings_path(&dir));
-    assert_eq!(file["settings"][moved], all);
-    // A settings file from before the move: its skills still to install.
-    let old = temp_dir();
-    std::fs::write(
-        settings_path(&old),
-        json!({ "schemaVersion": SCHEMA_VERSION, "settings": { "theme": "dark" } }).to_string(),
-    )
-    .unwrap();
-    let stores = Stores::load(&old, &old);
-    assert!(stores.settings.snapshot().0[moved].is_null());
 }
 
 #[test]
@@ -93,10 +62,7 @@ fn writes_are_debounced_and_flushed() {
     }
     let file = read_file(&settings_path(&dir));
     assert_eq!(file["schemaVersion"], json!(SCHEMA_VERSION));
-    assert_eq!(
-        without_seed(file["settings"].clone()),
-        json!({ "theme": "dark" })
-    );
+    assert_eq!(file["settings"].clone(), json!({ "theme": "dark" }));
 
     // An explicit flush (the exit path) writes immediately.
     stores.patch_settings(&obj(json!({ "theme": "light" })));

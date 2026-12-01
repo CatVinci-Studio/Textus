@@ -7,6 +7,7 @@
  */
 import { firstAnswer } from "./first-answer";
 import { pluginHandlers } from "./plugin-handlers";
+import type { CallOptions } from "../host/rpc";
 
 /** As the drop sees a file; `fromSystem`: from a file manager, not yet
  *  copied anywhere. */
@@ -24,7 +25,10 @@ export interface DropMatch {
   extensions: readonly string[];
 }
 
-type Provide = (file: DroppedFileInfo) => Promise<string | null>;
+type Provide = (
+  file: DroppedFileInfo,
+  options: CallOptions,
+) => Promise<string | null>;
 
 const handlers = pluginHandlers<{ match: DropMatch; provide: Provide }>();
 
@@ -84,7 +88,7 @@ export function dropClaimed(name: string, kind: string): boolean {
 /** The first Markdown a plugin has for `file`, in plugin id order; null:
  *  Textus writes it as it would. */
 export function provideDrop(file: DroppedFileInfo): Promise<string | null> {
-  return firstAnswer(takers(file.name, file.kind), ({ provide }) =>
-    provide(file),
+  return firstAnswer(takers(file.name, file.kind), ({ provide }, options) =>
+    provide(file, options),
   );
 }

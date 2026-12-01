@@ -1,5 +1,7 @@
 import type { SentBlock } from "../../editor/markdown/doc-blocks";
 import { createSubscribers } from "../../utils/store";
+import { within } from "../deadlines";
+import { isDeadline, type CallOptions } from "../host/rpc";
 
 /**
  * The plugins that mark the document's text: asked for the blocks in sight,
@@ -37,6 +39,7 @@ type Ask = (
   blocks: SentBlock[],
   all: readonly SentBlock[],
   path: string | null,
+  options: CallOptions,
 ) => Promise<PluginDecoration[]>;
 
 const providers = new Map<string, Ask>();
@@ -69,7 +72,6 @@ export async function decorate(
   blocks: SentBlock[],
   doc: readonly SentBlock[],
   path: string | null = null,
-  timeoutMs = 1500,
 ): Promise<{
   answers: (PluginDecoration & { plugin: string })[];
   late: string[];
@@ -77,12 +79,9 @@ export async function decorate(
   const late: string[] = [];
   const all = await Promise.all(
     [...providers].map(async ([plugin, ask]) => {
-      const marks = await Promise.race([
-        ask(blocks, doc, path).catch(() => []),
-        new Promise<null>((resolve) =>
-          setTimeout(() => resolve(null), timeoutMs),
-        ),
-      ]);
+      const marks = await ask(blocks, doc, path, within("decorate")).catch(
+        (err: unknown) => (isDeadline(err) ? null : []),
+      );
       if (marks === null) late.push(plugin);
       return (Array.isArray(marks) ? marks : [])
         .filter((m) => m && typeof m.block === "string")

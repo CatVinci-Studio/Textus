@@ -1827,7 +1827,6 @@ export default {
   pluginOpenInstall: "安裝並開啟",
   pluginOpenTurnOnButton: "開啟並開啟檔案",
   pluginCardLine: "外掛推薦：{name}",
-  pluginCardMovedLine: "{name}現在是外掛了",
   conventionsCardLine: "此資料夾的 {app} 設定將圖片存放在 {folder}",
   conventionsCardDetails:
     "目前設定：{current}。採用後將儲存到此資料夾的 .textus/settings.json，隨資料夾保留。",
@@ -1880,7 +1879,6 @@ export default {
   pluginAllow: "允許",
   pluginPermissionsAsk: "{name} 請求以下權限：",
   pluginFailedNotice: "{name} 已被關閉：{reason}",
-  pluginStoppedAnswering: "它不再回應",
   pluginTooManyErrors: "它出錯太多次",
   pluginQuickPickEmpty: "沒有符合的項目。",
   pluginPermEditorRead: "讀取目前的文件和選取的內容",

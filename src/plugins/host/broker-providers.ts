@@ -1,3 +1,5 @@
+import { within } from "../deadlines";
+import { isDeadline } from "./rpc";
 import {
   RESERVED_SCHEMES,
   setFarProvider,
@@ -16,8 +18,6 @@ import { str, type Params, type PluginScope } from "./broker-scope";
  */
 
 const SCHEME = /^[a-z][a-z0-9+.-]{1,30}$/;
-/** How long one call may take: a remote folder answers slower than a disk. */
-const WAIT_MS = 60_000;
 
 /** Each scheme's plugin. */
 const owners = new Map<string, string>();
@@ -95,12 +95,11 @@ export function providerHandlers(p: PluginScope) {
       setFarProvider(
         s,
         providerFiles((op, args) =>
-          Promise.race([
-            p.request("$provider", { scheme: s, op, args }),
-            new Promise<never>((_, reject) =>
-              setTimeout(() => reject(new Error(`${s}: no answer.`)), WAIT_MS),
-            ),
-          ]),
+          p
+            .request("$provider", { scheme: s, op, args }, within("provider"))
+            .catch((err: unknown) => {
+              throw isDeadline(err) ? new Error(`${s}: no answer.`) : err;
+            }),
         ),
       );
     },

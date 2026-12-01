@@ -1,6 +1,8 @@
 import { fs } from "../../platform/ipc";
 import type { Found_Deserialize } from "../../platform/bindings/files";
 import { nameConventionsApp } from "../../prefs/image-folder";
+import { within } from "../deadlines";
+import type { CallOptions } from "../host/rpc";
 
 /**
  * Plugins' readers of other apps' folder conventions
@@ -13,7 +15,7 @@ interface Reader {
   plugin: string;
   marker: string;
   notes: boolean;
-  read(root: string, text: string): Promise<unknown>;
+  read(root: string, text: string, options: CallOptions): Promise<unknown>;
 }
 
 /** By app: `<plugin id>#<reader id>`. */
@@ -21,9 +23,6 @@ const readers = new Map<string, Reader>();
 /** The last list sent to the core, waited for before asking it. */
 let sent: Promise<unknown> = Promise.resolve();
 let changed: () => void = () => {};
-
-/** How long a reader may take to answer. */
-const READ_WAIT_MS = 5000;
 
 /** Called with each change to the readers, once set. */
 export function onConventionReadersChange(listener: () => void): void {
@@ -75,12 +74,9 @@ export async function readPendingConventions(path: string): Promise<void> {
     pending.map(async ({ app, root, text }) => {
       const reader = readers.get(app);
       if (!reader) return;
-      const found = await Promise.race([
-        reader.read(root, text).catch(() => null),
-        new Promise<null>((resolve) =>
-          setTimeout(() => resolve(null), READ_WAIT_MS),
-        ),
-      ]);
+      const found = await reader
+        .read(root, text, within("convention"))
+        .catch(() => null);
       const answer =
         found && typeof found === "object"
           ? (found as Found_Deserialize)

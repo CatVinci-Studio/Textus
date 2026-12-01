@@ -26,7 +26,7 @@ const deps = {
     Promise.reject(new Error("No folder is open. [noFolder]")),
   start: async () => {},
 };
-afterEach(() => withdrawContributions("local.todo", deps));
+afterEach(() => withdrawContributions("local.todo"));
 
 it("says a plugin command's failure in the user's language, under the plugin's name", async () => {
   const manifest = parseManifest(

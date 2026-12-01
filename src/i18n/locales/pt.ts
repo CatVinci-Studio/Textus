@@ -2044,7 +2044,6 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   pluginOpenInstall: "Instalar e abrir",
   pluginOpenTurnOnButton: "Ativar e abrir",
   pluginCardLine: "Plugin recomendado: {name}",
-  pluginCardMovedLine: "{name} agora é um plugin",
   conventionsCardLine:
     "As configurações do {app} desta pasta guardam as imagens em {folder}",
   conventionsCardDetails:
@@ -2100,7 +2099,6 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   pluginAllow: "Permitir",
   pluginPermissionsAsk: "{name} pede para:",
   pluginFailedNotice: "{name} foi desativado: {reason}",
-  pluginStoppedAnswering: "parou de responder",
   pluginTooManyErrors: "falhou vezes demais",
   pluginQuickPickEmpty: "Nada corresponde.",
   pluginPermEditorRead: "Ler o documento aberto e a seleção",

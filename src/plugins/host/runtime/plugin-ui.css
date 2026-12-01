@@ -10,7 +10,7 @@
 }
 
 /* Scroll bars as Textus draws its own (ds-surfaces.css): thin, and shown
-   only while their scroller moves (webview.js) or under the pointer. */
+   only while their scroller moves (engine/controls/scroll-reveal.ts) or under the pointer. */
 ::-webkit-scrollbar {
   width: 12px;
   height: 12px;

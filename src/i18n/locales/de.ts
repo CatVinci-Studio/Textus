@@ -2019,7 +2019,6 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   pluginOpenInstall: "Installieren und öffnen",
   pluginOpenTurnOnButton: "Einschalten und öffnen",
   pluginCardLine: "Plugin-Empfehlung: {name}",
-  pluginCardMovedLine: "{name} ist jetzt ein Plugin",
   conventionsCardLine:
     "Die {app}-Einstellungen dieses Ordners legen Bilder in {folder} ab",
   conventionsCardDetails:
@@ -2075,7 +2074,6 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   pluginAllow: "Erlauben",
   pluginPermissionsAsk: "{name} möchte:",
   pluginFailedNotice: "{name} wurde ausgeschaltet: {reason}",
-  pluginStoppedAnswering: "es antwortete nicht mehr",
   pluginTooManyErrors: "es ist zu oft fehlgeschlagen",
   pluginQuickPickEmpty: "Keine Treffer.",
   pluginPermEditorRead: "Das angezeigte Dokument und seine Auswahl lesen",

@@ -1,6 +1,7 @@
 import type { Endpoint } from "../host/rpc";
 import { createSubscribers } from "../../utils/store";
 import { keepFresh } from "../../utils/keep-fresh";
+import { DEADLINES } from "../deadlines";
 
 /**
  * The webviews plugins have open, by id. A webview's state is kept by its
@@ -21,8 +22,9 @@ export interface WebviewRecord {
   resource?: string;
   /** The frame's channel, while one is connected. */
   endpoint: Endpoint | null;
-  /** Messages posted before the frame connected. */
-  outbox: unknown[];
+  /** The messages posted to the page, each sent once it is connected, in
+   *  the order posted. */
+  posted: Promise<void>;
 }
 
 const records = new Map<string, WebviewRecord>();
@@ -61,7 +63,7 @@ export function createWebview(
     html: null,
     resource,
     endpoint: null,
-    outbox: [],
+    posted: Promise.resolve(),
   };
   records.set(record.id, record);
   changed();
@@ -95,26 +97,34 @@ export function setWebviewTitle(id: string, title: string): void {
   changed();
 }
 
-/** Posts to the frame, or keeps it for when the frame connects. */
+/** Posts to the page once its frame is connected. */
 export function postToWebview(id: string, message: unknown): void {
   const record = records.get(id);
   if (!record) return;
-  if (record.endpoint) record.endpoint.notify("message", { message });
-  else record.outbox.push(message);
+  record.posted = record.posted
+    .then(() => whenConnected(id))
+    .then((endpoint) => endpoint?.notify("message", { message }));
 }
 
-/** The webview's frame once it is connected; null when it isn't within
- *  `ms`, or the webview goes. */
-function whenConnected(id: string, ms: number): Promise<Endpoint | null> {
-  const now = records.get(id)?.endpoint;
-  if (now) return Promise.resolve(now);
+/** The webview's frame once it is connected; null when the webview goes,
+ *  or `deadline` (as Date.now() counts) passes first. */
+function whenConnected(
+  id: string,
+  deadline = Infinity,
+): Promise<Endpoint | null> {
+  const record = records.get(id);
+  if (!record || record.endpoint)
+    return Promise.resolve(record?.endpoint ?? null);
   return new Promise((resolve) => {
     const done = (endpoint: Endpoint | null) => {
       clearTimeout(timer);
       stop();
       resolve(endpoint);
     };
-    const timer = setTimeout(() => done(null), ms);
+    const timer =
+      deadline === Infinity
+        ? undefined
+        : setTimeout(() => done(null), deadline - Date.now());
     const stop = subscribeWebviews(() => {
       const record = records.get(id);
       if (!record) done(null);
@@ -128,16 +138,14 @@ function whenConnected(id: string, ms: number): Promise<Endpoint | null> {
 export async function webviewPicture(
   id: string,
   theme: "light" | "dark",
-  ms = 10_000,
+  ms = DEADLINES.picture,
 ): Promise<string | null> {
-  const started = Date.now();
-  const endpoint = await whenConnected(id, ms);
+  const deadline = Date.now() + ms;
+  const endpoint = await whenConnected(id, deadline);
   if (!endpoint) return null;
-  const left = ms - (Date.now() - started);
-  const answer = await Promise.race([
-    endpoint.call("export", { theme }).catch(() => null),
-    new Promise((resolve) => setTimeout(() => resolve(null), left)),
-  ]);
+  const answer = await endpoint
+    .call("export", { theme }, { deadline })
+    .catch(() => null);
   return typeof answer === "string" ? answer : null;
 }
 
@@ -145,9 +153,6 @@ export function webviewConnected(id: string, endpoint: Endpoint | null): void {
   const record = records.get(id);
   if (!record) return;
   record.endpoint = endpoint;
-  if (endpoint)
-    for (const message of record.outbox.splice(0))
-      endpoint.notify("message", { message });
   changed();
 }
 

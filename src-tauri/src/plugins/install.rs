@@ -3,7 +3,7 @@
 //! (`manifest::check`) before a plugin is put in place or loaded; listing
 //! reads only its id and version, so Settings can still show what is wrong.
 
-use super::state;
+use super::{approval, state};
 use super::{data_dir, plugins_root, require_id, MANIFEST};
 use serde::{Deserialize, Serialize};
 use std::io::Read;
@@ -55,13 +55,6 @@ pub(super) fn read_checked_manifest(dir: &Path) -> Result<(ManifestId, String), 
 }
 
 /// The programs a manifest's agents run: `contributes.agents`, as written.
-fn agent_commands(manifest: &str) -> String {
-    serde_json::from_str::<serde_json::Value>(manifest)
-        .ok()
-        .and_then(|m| m.pointer("/contributes/agents").map(|a| a.to_string()))
-        .unwrap_or_default()
-}
-
 pub(crate) fn installed(id: String, dir: &Path, manifest: String, dev: bool) -> InstalledPlugin {
     use super::catalog::fitting;
     let needs_textus = serde_json::from_str::<serde_json::Value>(&manifest)
@@ -164,30 +157,18 @@ pub(super) fn install_sync(
         let dir = plugin_dir_in(&staging)?;
         let (head, text) = read_checked_manifest(&dir)?;
         let target = root.join(&head.id);
-        let agents_before = read_manifest(&target)
-            .ok()
-            .map(|(_, old)| agent_commands(&old));
+        let before = read_manifest(&target).ok().map(|(_, old)| old);
+        let source = match origin {
+            Origin::Catalog => approval::CATALOG.to_string(),
+            Origin::File => approval::package_source(&dir)?,
+        };
         swap_in(&dir, &target, &staging.with_extension("old"))?;
-        // New programs to run are asked for again, an update or not.
-        let agents_changed = agents_before.is_some_and(|before| before != agent_commands(&text));
-        // Installed now, so no longer a developer folder, and not Official until the
-        // catalog says so. A file is code from anywhere under the same id:
-        // off, asked again for what it may do, and given no secret kept for
-        // the code before it.
-        let from_file = origin == Origin::File;
-        let had = state::update(app, |state| {
-            state.plugins.get_mut(&head.id).map(|entry| {
-                if from_file {
-                    entry.enabled = false;
-                    entry.granted.clear();
-                } else if agents_changed {
-                    entry.granted.retain(|g| g != "agents");
-                }
-                entry.dev_path = None;
-                entry.official = false;
+        let other_code = state::update(app, |state| {
+            state.plugins.get_mut(&head.id).is_some_and(|entry| {
+                approval::code_changed(entry, before.as_deref(), &text, &source)
             })
         })?;
-        if from_file && had.is_some() {
+        if other_code {
             super::files::forget_secrets(app, &head.id)?;
         }
         Ok(installed(head.id, &target, text, false))

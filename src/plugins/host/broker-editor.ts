@@ -185,22 +185,24 @@ export function editorHandlers(p: PluginScope) {
         p.id,
         str(id, "id"),
         pastePattern(str(pattern, "pattern")),
-        (text) => p.request<string | null>("$providePaste", { id, text }),
+        (text, options) =>
+          p.request<string | null>("$providePaste", { id, text }, options),
       ),
     "editor.unregisterPasteHandler": ({ id }: Params) =>
       removePasteHandler(p.id, str(id, "id")),
     "editor.registerDropHandler": ({ id, match }: Params) =>
-      addDropHandler(p.id, str(id, "id"), dropMatch(match), (file) =>
-        p.request<string | null>("$provideDrop", {
-          id,
-          file: file satisfies DroppedFileInfo,
-        }),
+      addDropHandler(p.id, str(id, "id"), dropMatch(match), (file, options) =>
+        p.request<string | null>(
+          "$provideDrop",
+          { id, file: file satisfies DroppedFileInfo },
+          options,
+        ),
       ),
     "editor.unregisterDropHandler": ({ id }: Params) =>
       removeDropHandler(p.id, str(id, "id")),
     "editor.registerOutline": () =>
-      addOutlineProvider(p.id, (blocks) =>
-        p.request<unknown>("$provideOutline", { blocks }),
+      addOutlineProvider(p.id, (blocks, options) =>
+        p.request<unknown>("$provideOutline", { blocks }, options),
       ),
     "editor.unregisterOutline": () => removeOutlineProvider(p.id),
     "editor.blockTypes": () => blockTypeList(),
@@ -235,17 +237,19 @@ export function editorHandlers(p: PluginScope) {
     "editor.registerHover": () => {
       addHoverProvider(
         p.id,
-        (target) => p.request<HoverCard | null>("$provideHover", { target }),
+        (target, options) =>
+          p.request<HoverCard | null>("$provideHover", { target }, options),
         p.manifest().contributes.hovers.length > 0,
       );
     },
     "editor.unregisterHover": () => removeHoverProvider(p.id),
     "editor.registerDecorations": () => {
-      addDecorationProvider(p.id, (blocks, all, path) =>
-        p.request<PluginDecoration[]>("$decorate", {
-          blocks,
-          document: { blocks: all, path },
-        }),
+      addDecorationProvider(p.id, (blocks, all, path, options) =>
+        p.request<PluginDecoration[]>(
+          "$decorate",
+          { blocks, document: { blocks: all, path } },
+          options,
+        ),
       );
     },
     "editor.unregisterDecorations": () => removeDecorationProvider(p.id),
@@ -254,12 +258,12 @@ export function editorHandlers(p: PluginScope) {
       addDiagnosticProvider(`${p.id}\n${name}`, {
         plugin: p.id,
         name: p.name(),
-        ask: (blocks, all, path) =>
-          p.request<PluginDiagnostic[]>("$diagnose", {
-            id: name,
-            blocks,
-            document: { blocks: all, path },
-          }),
+        ask: (blocks, all, path, options) =>
+          p.request<PluginDiagnostic[]>(
+            "$diagnose",
+            { id: name, blocks, document: { blocks: all, path } },
+            options,
+          ),
       });
     },
     "editor.unregisterDiagnostics": ({ id }: Params) =>

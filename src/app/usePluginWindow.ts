@@ -130,16 +130,14 @@ function useWindowTasks() {
     };
   }, []);
   useEffect(() => {
-    setCompletionAsker(
-      (id, source, context) =>
-        askPlugin(
-          id,
-          "$provideCompletions",
-          { id: source, ...context },
-          "editor.read",
-        ),
-      (id, request) =>
-        void askPlugin(id, "$cancelCompletions", { request }).catch(() => {}),
+    setCompletionAsker((id, source, context, signal) =>
+      askPlugin(
+        id,
+        "$provideCompletions",
+        { id: source, ...context },
+        "editor.read",
+        { signal },
+      ),
     );
     return () => setCompletionAsker(null);
   }, []);
@@ -284,12 +282,7 @@ export function usePluginWindow({
       }),
       pickWithCommands,
     });
-    // Then, once, move the official plugins from before API 1.0 to their rewrites.
-    // And offer, once, the plugins features of the core became.
-    void loadPlugins()
-      .then(() => windowTasks.load())
-      .then((tasks) => tasks.afterPluginsLoad(tRef.current))
-      .catch(() => {});
+    void loadPlugins().catch(() => {});
   }, [tRef, languageRef, settingsRef]);
 
   useEffect(() => {

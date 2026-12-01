@@ -63,3 +63,22 @@ describe("a webview's page", () => {
     );
   });
 });
+
+describe("a webview page's scroll bars", () => {
+  it("show while it scrolls by the window's own rule, not a copy of it", async () => {
+    const pageKit = (await import("./runtime/page-kit.js?raw")).default;
+    expect(pageKit).not.toMatch(/is-scrolling/);
+    const page = webviewDocument("<p>x</p>", {
+      themeCss: "",
+      dark: false,
+      frameHosts: [],
+      language: "en",
+      l10n: {},
+    });
+    const script = /\(function revealScrollBars[\s\S]*?\)\("\*"\);/.exec(page);
+    expect(script).not.toBeNull();
+    new Function(script![0])();
+    document.dispatchEvent(new Event("scroll"));
+    expect(document.documentElement.classList).toContain("is-scrolling");
+  });
+});

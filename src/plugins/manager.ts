@@ -12,6 +12,8 @@ import { runCommand } from "../registry/commands";
 import { showMessage } from "../engine/controls/app-dialog";
 import { commandRegistered, commandUnregistered } from "./dynamic-commands";
 import type { PluginHost } from "./host/broker";
+import type { CallOptions } from "./host/rpc";
+import { within } from "./deadlines";
 import { lazyModule } from "../lazy/lazy-module";
 import { type PluginOrigin } from "./store/files";
 import { parseManifest, type Permission } from "./store/manifest";
@@ -286,12 +288,13 @@ export async function askPlugin(
   method: string,
   params: unknown,
   needs?: Permission,
+  options?: CallOptions,
 ): Promise<unknown> {
   const record = await loadedRecord(id);
   if (!pluginMayRun(record)) throw new Error(`${id} is turned off.`);
   if (needs && !grants(record.granted, needs))
     throw new Error(`${id} was not granted ${needs}.`);
-  return (await host(record)).request(method, params);
+  return (await host(record)).request(method, params, options);
 }
 
 export function runPluginCommand(
@@ -322,19 +325,26 @@ export async function resolveWebview(
     target?: unknown;
     codeBlock?: CodeBlockSeen;
   },
+  signal?: AbortSignal,
 ): Promise<void> {
+  const registeredBy = within("register").deadline;
   const plugin = await loadedRecord(record.plugin);
   if (!pluginMayRun(plugin)) throw new Error(`${record.plugin} is turned off.`);
   const running = await host(plugin);
   // Gone while the plugin started: drawn now, nothing would let it go.
   if (!webview(record.id)) return;
   if (record.kind === "editor")
-    await running.request("$resolveFileEditor", {
-      viewType: target.viewType,
-      webview: record.id,
-      path: record.resource,
-      target: target.target ?? null,
-    });
+    await running.request(
+      "$resolveFileEditor",
+      {
+        viewType: target.viewType,
+        webview: record.id,
+        path: record.resource,
+        target: target.target ?? null,
+        registeredBy,
+      },
+      { signal },
+    );
   else if (record.kind === "settings")
     await running.request("$resolveSettingsPage", { webview: record.id });
   else if (record.kind === "codeBlock")
@@ -343,11 +353,16 @@ export async function resolveWebview(
       ...target.codeBlock,
     });
   else
-    await running.request("$resolveWebview", {
-      view: target.view,
-      webview: record.id,
-      state: webviewState(record.key) ?? target.state ?? null,
-    });
+    await running.request(
+      "$resolveWebview",
+      {
+        view: target.view,
+        webview: record.id,
+        state: webviewState(record.key) ?? target.state ?? null,
+        registeredBy,
+      },
+      { signal },
+    );
 }
 
 /** A code block as its plugin is shown it (textus CodeBlock). */
@@ -417,5 +432,5 @@ export function apply(record: PluginRecord) {
 
 /** A plugin's contributions out. */
 export function withdraw(id: string) {
-  withdrawContributions(id, contributionDeps);
+  withdrawContributions(id);
 }

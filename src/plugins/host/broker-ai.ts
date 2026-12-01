@@ -1,3 +1,5 @@
+import { within } from "../deadlines";
+import { isDeadline } from "./rpc";
 import { showConfirm } from "../../engine/controls/app-dialog";
 import { fill } from "../../i18n/fill";
 import { hasTextusAi } from "../../platform/capabilities";
@@ -38,9 +40,6 @@ export function promptOf(value: unknown): string {
     .concat("Assistant:")
     .join("\n\n");
 }
-
-/** A plugin's answer waits this long before the suggestion is dropped. */
-const INLINE_WAIT_MS = 5000;
 
 /** Each plugin's inline sources, by `<plugin id>#<its id>`. */
 const inline = new Map<string, () => void>();
@@ -106,14 +105,20 @@ export function aiModelHandlers(p: PluginScope) {
           plugin: p.id,
           label: optionalStr(label) ?? p.name(),
           provide: (request) =>
-            Promise.race([
-              p
-                .request<unknown>("$inlineCompletion", { id: own, ...request })
-                .then((text) => (typeof text === "string" ? text : null)),
-              new Promise<null>((resolve) =>
-                setTimeout(() => resolve(null), INLINE_WAIT_MS),
+            p
+              .request<unknown>(
+                "$inlineCompletion",
+                { id: own, ...request },
+                within("inline"),
+              )
+              .then(
+                (text) => (typeof text === "string" ? text : null),
+                (err: unknown) => {
+                  // Past its time the suggestion is dropped, not an error.
+                  if (isDeadline(err)) return null;
+                  throw err;
+                },
               ),
-            ]),
         }),
       );
     },

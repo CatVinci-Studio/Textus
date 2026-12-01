@@ -1822,7 +1822,6 @@ export default {
   pluginOpenInstall: "安装并打开",
   pluginOpenTurnOnButton: "开启并打开",
   pluginCardLine: "插件推荐：{name}",
-  pluginCardMovedLine: "{name}现在是插件了",
   conventionsCardLine: "此文件夹的 {app} 设置将图片存放在 {folder}",
   conventionsCardDetails:
     "当前设置：{current}。采用后将保存到此文件夹的 .textus/settings.json，随文件夹保留。",
@@ -1875,7 +1874,6 @@ export default {
   pluginAllow: "允许",
   pluginPermissionsAsk: "{name} 请求以下权限：",
   pluginFailedNotice: "{name} 已被关闭：{reason}",
-  pluginStoppedAnswering: "它不再响应",
   pluginTooManyErrors: "它出错太多次",
   pluginQuickPickEmpty: "没有匹配项。",
   pluginPermEditorRead: "读取当前文档和选中的内容",

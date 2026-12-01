@@ -4,20 +4,20 @@ import {
   hasHoverProviders,
   provideHover,
   removeHoverProvider,
-  setHoverStarter,
+  startOnHover,
 } from "./hover-providers";
 
+let stopWaiting = () => {};
 afterEach(() => {
   removeHoverProvider("test.cards");
-  setHoverStarter(0, null);
+  stopWaiting();
 });
 
 describe("hover cards from plugins", () => {
   it("start a plugin waiting for the first hover, and ask it then", async () => {
     let started = 0;
-    setHoverStarter(1, async () => {
+    stopWaiting = startOnHover(async () => {
       started++;
-      setHoverStarter(0, null);
       addHoverProvider("test.cards", async (target) =>
         target.type === "link" ? { title: "A", markdown: target.url } : null,
       );

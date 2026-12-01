@@ -24,8 +24,8 @@ export function conventionReaderHandlers(p: PluginScope) {
         plugin: p.id,
         marker: str(marker, "marker"),
         notes: notes === true,
-        read: (root, text) =>
-          p.request("$conventionRead", { id: own, root, text }),
+        read: (root, text, options) =>
+          p.request("$conventionRead", { id: own, root, text }, options),
       });
     },
     "files.unregisterConventionReader": ({ id }: Params) => {

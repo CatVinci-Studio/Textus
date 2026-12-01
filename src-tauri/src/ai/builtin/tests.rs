@@ -48,9 +48,6 @@ fn every_mode_has_its_built_in_skills() {
     assert!(of(AgentMode::Write).is_empty());
     assert_eq!(of(AgentMode::Review), ["proofread"]);
     assert_eq!(of(AgentMode::Create), ["theme", "plugin", "skill"]);
-    for name in MOVED_TO_MARKET {
-        assert!(find(name).is_none(), "{name} is in the market now");
-    }
 }
 
 #[test]
