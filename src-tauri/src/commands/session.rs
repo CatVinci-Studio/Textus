@@ -12,8 +12,9 @@ use {
 };
 
 /// One window as the next launch brings it back: its documents' paths, how
-/// its islands were laid out (the frontend's own shape, by path), and the
-/// folder it had open. Untitled tabs are not kept.
+/// its islands were laid out and each document's own zoom (the frontend's
+/// own shape, by path: app/islands/window-session.ts), and the folder it
+/// had open. Untitled tabs are not kept.
 #[derive(Serialize, Deserialize, Clone, Default, PartialEq, Debug)]
 #[cfg_attr(test, derive(specta::Type))]
 pub struct WindowSession {

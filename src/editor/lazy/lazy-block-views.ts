@@ -9,13 +9,8 @@ import type {
   NodeViewConstructor,
 } from "@milkdown/kit/prose/view";
 import { estimateHeight, type TextMetrics } from "./estimate-height";
-import {
-  flipOf,
-  isBlockDrawn,
-  lazyBlocksKey,
-  topLevelIndex,
-  topLevelStarts,
-} from "./lazy-blocks-state";
+import { flipOf, isBlockDrawn, lazyBlocksKey } from "./lazy-blocks-state";
+import { topLevelIndex, topLevelStarts } from "../top-level-blocks";
 import { PLACEHOLDER_CLASS } from "./lazy-rules";
 
 // The views of a long document's top-level blocks: a placeholder of the

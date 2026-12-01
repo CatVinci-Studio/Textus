@@ -339,10 +339,15 @@ export function pluginCodeBlocks(docPath: { readonly current: string | null }) {
         const stop = onCodeBlockLanguages(() =>
           view.dispatch(view.state.tr.setMeta(key, true)),
         );
+        let done: HTMLElement | null = null;
         return {
           update(_view, prevState) {
             if (drawn.size && !prevState.doc.eq(view.state.doc)) tell();
-            placeDone(view);
+            done = placeDone(
+              view,
+              key.getState(view.state)?.open ?? null,
+              done,
+            );
           },
           destroy() {
             stop();
@@ -446,16 +451,26 @@ function removeBlock(view: EditorView, getPos: () => number | undefined) {
 }
 
 /** The opened source's way back to its drawing (Esc does the same): last
- *  of the code block's own tools, at their right. */
-function placeDone(view: EditorView) {
-  for (const actions of view.dom.querySelectorAll<HTMLElement>(
-    ".code-block-actions",
-  )) {
-    const open = !!actions.closest(`.${OPEN_SOURCE_CLASS}`);
-    const button = actions.querySelector(".plugin-code-done");
-    if (open && !button) actions.append(doneButton(view));
-    else if (!open && button) button.remove();
-  }
+ *  of the code block's own tools, at their right. Only the open block has
+ *  it, found by its place: a look through the whole page for every
+ *  block's tools cost each keystroke in a long document. `open` is the
+ *  block's start; returns the button, given back next time as `placed`. */
+export function placeDone(
+  view: EditorView,
+  open: number | null,
+  placed: HTMLElement | null,
+): HTMLElement | null {
+  const block = open === null ? null : view.nodeDOM(open);
+  const actions =
+    block instanceof HTMLElement && block.classList.contains(OPEN_SOURCE_CLASS)
+      ? block.querySelector<HTMLElement>(".code-block-actions")
+      : null;
+  if (placed && placed.parentElement === actions) return placed;
+  placed?.remove();
+  if (!actions) return null;
+  const button = doneButton(view);
+  actions.append(button);
+  return button;
 }
 
 function doneButton(view: EditorView): HTMLElement {

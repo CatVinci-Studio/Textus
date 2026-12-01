@@ -247,19 +247,26 @@ function rewriteWith(
   }
   if (edits.length === 0) return { text, count: 0 };
 
+  // From the end, each piece once, joined at the end: splicing each edit
+  // into the whole text, and testing every code span per edit, was
+  // O(edits x text). Code spans come in document order, never nested.
   const code = codeRanges(text);
-  const inCode = (offset: number) =>
-    code.some(([s, e]) => s <= offset && offset < e);
-  let out = text;
+  let span = code.length - 1;
+  const inCode = (offset: number) => {
+    while (span >= 0 && code[span][0] > offset) span--;
+    return span >= 0 && offset < code[span][1];
+  };
+  const pieces: string[] = [];
   let count = 0;
-  let last = Infinity;
+  let last = text.length;
   for (const e of edits.sort((a, b) => b.start - a.start)) {
     if (e.end > last || inCode(e.start)) continue;
-    out = out.slice(0, e.start) + e.text + out.slice(e.end);
+    pieces.push(text.slice(e.end, last), e.text);
     last = e.start;
     count++;
   }
-  return { text: out, count };
+  pieces.push(text.slice(0, last));
+  return { text: pieces.reverse().join(""), count };
 }
 
 /** Where `path` went when `from` became `to` (a file, or a folder and all in it). */

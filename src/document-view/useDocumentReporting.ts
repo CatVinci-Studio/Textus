@@ -9,9 +9,14 @@ import { leaveTab } from "../editor/tab-left";
 import { singleTildeCtx } from "../editor/opened-from";
 import {
   readSourceBlocks,
+  sourceBlocksFrom,
+  sourceStretches,
   writePreservingSource,
 } from "../editor/markdown/source-preserving";
-import type { SourceBlocks } from "../editor/markdown/source-parts";
+import type {
+  SourceBlocks,
+  SourceStretches,
+} from "../editor/markdown/source-parts";
 import type { EditorRunner } from "../editor/useEditorRunner";
 import { useLatest } from "../utils/hooks/useLatest";
 
@@ -22,11 +27,15 @@ export interface DocumentReporting {
   reportedMarkdownRef: { current: string | null };
   /** The text this editor opened with. */
   openedValueRef: { readonly current: string };
-  /** The editor has mounted with `doc`, read from the opened file. */
-  onMounted: (ctx: Ctx, doc: ProseNode) => void;
+  /** The editor has mounted with `doc`, read from the opened file, or as
+   *  the tab's last editor left it with that pairing (`kept`). */
+  onMounted: (ctx: Ctx, doc: ProseNode, kept?: SourceStretches | null) => void;
   reportDoc: (ctx: Ctx, doc: ProseNode) => void;
   /** What a save writes for `doc`: the file's own text where unchanged. */
   textOf: (ctx: Ctx, doc: ProseNode) => string;
+  /** How the opened text pairs with `doc`, to leave for the tab's next
+   *  editor; null unless `doc` is the one it opened as. */
+  keepSource: (doc: ProseNode) => SourceStretches | null;
 }
 
 /** What a save writes for a doc: the opened file, paired block by block
@@ -48,9 +57,14 @@ function useFileText(openedValueRef: { readonly current: string }) {
     [],
   );
   const pair = useCallback(
-    (ctx: Ctx, doc: ProseNode) => {
+    (ctx: Ctx, doc: ProseNode, kept?: SourceStretches | null) => {
       mountDocRef.current = doc;
-      sourceRef.current = null;
+      sourceRef.current =
+        kept?.text === openedValueRef.current
+          ? sourceBlocksFrom(kept, doc)
+          : null;
+      pendingRef.current = null;
+      if (sourceRef.current) return;
       const run = () => {
         if (pendingRef.current !== run) return;
         pendingRef.current = null;
@@ -77,7 +91,16 @@ function useFileText(openedValueRef: { readonly current: string }) {
     },
     [openedValueRef],
   );
-  return { pair, textOf };
+  /** The pairing to leave with `doc` for the tab's next editor: only
+   *  while `doc` is still the one it was worked out for. */
+  const keep = useCallback(
+    (doc: ProseNode): SourceStretches | null =>
+      sourceRef.current && doc === mountDocRef.current
+        ? sourceStretches(sourceRef.current)
+        : null,
+    [],
+  );
+  return { pair, textOf, keep };
 }
 
 export function useDocumentReporting(
@@ -90,11 +113,11 @@ export function useDocumentReporting(
   const reportedDocRef = useRef<ProseNode | null>(null);
   const reportedMarkdownRef = useRef<string | null>(null);
   const openedValueRef = useRef(initialValue);
-  const { pair, textOf } = useFileText(openedValueRef);
+  const { pair, textOf, keep } = useFileText(openedValueRef);
   const onMounted = useCallback(
-    (ctx: Ctx, doc: ProseNode) => {
+    (ctx: Ctx, doc: ProseNode, kept?: SourceStretches | null) => {
       reportedDocRef.current = doc;
-      pair(ctx, doc);
+      pair(ctx, doc, kept);
     },
     [pair],
   );
@@ -113,6 +136,7 @@ export function useDocumentReporting(
     onMounted,
     reportDoc,
     textOf,
+    keepSource: keep,
   };
 }
 
@@ -125,6 +149,7 @@ export function useEditorFlush(
     reportedMarkdownRef,
     openedValueRef,
     reportDoc,
+    keepSource,
   }: DocumentReporting,
   /** The file it shows: what it leaves is for that file only. */
   filePathRef: { readonly current: string | null },
@@ -158,6 +183,8 @@ export function useEditorFlush(
         selection: state.selection.toJSON(),
         history: leaveHistory(state),
         singleTilde: ctx.get(singleTildeCtx.key),
+        source:
+          markdown === openedValueRef.current ? keepSource(state.doc) : null,
       });
     });
   });

@@ -18,17 +18,18 @@ export function createPersistedList<T, Saved extends T = T>(
     /** What makes two entries the same one. */
     keyOf: (entry: T) => string;
     /** Order kept on every change, e.g. most recent first. */
-    sort?: (a: T, b: T) => number;
+    sort: (a: T, b: T) => number;
     /** The form an entry is stored in, applied to every write and, file-backed,
      *  to loaded entries, which are written back if it changes them. Must return
      *  an entry already in that form unchanged (the same object). */
     normalise?: <E extends T>(entry: E) => E;
-    /** File-backed, the part of a saved entry the list holds when Rust keeps the
-     *  rest elsewhere. The localStorage fallback keeps whole entries. */
-    listed?: (entry: Saved) => T;
+    /** File-backed, the part of a saved entry the list holds, Rust keeping
+     *  the rest elsewhere. The localStorage fallback keeps whole entries. */
+    listed: (entry: Saved) => T;
     /** How an entry loaded in an older form is written back in the one
-     *  `normalise` gives it; by default, an upsert of it. */
-    rewrite?: (stored: T, normalised: T) => Promise<unknown>;
+     *  `normalise` gives it: the list holds only what `listed` keeps, which
+     *  is not a whole entry to save again. */
+    rewrite: (stored: T, normalised: T) => Promise<unknown>;
   },
 ) {
   const listeners = createSubscribers();
@@ -41,7 +42,7 @@ export function createPersistedList<T, Saved extends T = T>(
 
   function tidy(list: unknown[]): T[] {
     const valid = list.filter(options.isEntry);
-    if (options.sort) valid.sort(options.sort);
+    valid.sort(options.sort);
     return valid.slice(0, options.max);
   }
 
@@ -120,9 +121,6 @@ export function createPersistedList<T, Saved extends T = T>(
   /** An entry loaded in an older form: in its new one here at once, and
    *  written back. */
   function rewrite(stored: T) {
-    // Without `rewrite` a list holds whole entries: what it holds is saved.
-    if (!options.rewrite)
-      return change({ type: "upsert", entry: stored as Saved });
     const entry = options.normalise!(stored);
     const op: Op<T> = { type: "upsert", entry };
     request?.ops.push(op);
@@ -138,7 +136,7 @@ export function createPersistedList<T, Saved extends T = T>(
       op = { type: "upsert", entry: options.normalise(op.entry) };
     if (readBoot()) {
       const local: Op<T> =
-        op.type === "upsert" && options.listed
+        op.type === "upsert"
           ? { type: "upsert", entry: options.listed(op.entry) }
           : op;
       entries = apply(entries, local);

@@ -37,10 +37,6 @@ import type { NoteLinkOut } from "./note-links";
  * pictures inlined, and the app's styles carried along.
  */
 
-export function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 // Inlines every same-origin stylesheet's rules into one string.
 function collectInlinedCss(): string {
   let css = "";

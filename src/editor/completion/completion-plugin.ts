@@ -74,9 +74,7 @@ export function pickedText(
   return tr.setSelection(TextSelection.create(tr.doc, end)).scrollIntoView();
 }
 
-export function createCompletionPlugin(
-  docPath: () => string | null = () => null,
-) {
+export function createCompletionPlugin(docPath: () => string | null) {
   return $prose(
     () =>
       new Plugin({

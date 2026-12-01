@@ -14,16 +14,37 @@ import {
  * `play` in a layout effect after React commits.
  */
 
-type Snapshot = Map<Element, DOMRect>;
+/** An element's place on screen, and how opaque it was drawn there when
+ *  that was asked for. */
+type Measured = DOMRect & { opacity?: number };
+type Snapshot = Map<Element, Measured>;
 
 const FLIP_ID = "flip";
 
 /** Where each element is on screen now, any slide in flight included -
- *  so a second change mid-slide continues from where things are. */
-export function measure(elements: Iterable<Element>): Snapshot {
+ *  so a second change mid-slide continues from where things are. With
+ *  `fadesIn`, where copies of the ones taken away will fade out: how far
+ *  each had faded in by then, inside it (`play`'s departIn). */
+export function measure(
+  elements: Iterable<Element>,
+  fadesIn?: Element | null,
+): Snapshot {
   const rects: Snapshot = new Map();
-  for (const el of elements) rects.set(el, el.getBoundingClientRect());
+  for (const el of elements) {
+    const rect: Measured = el.getBoundingClientRect();
+    if (fadesIn) rect.opacity = opacityIn(el, fadesIn);
+    rects.set(el, rect);
+  }
   return rects;
+}
+
+/** How opaque `el` is drawn, its own opacity and its boxes' up to `layer`:
+ *  rows a folder opened a moment ago are still fading in. */
+function opacityIn(el: Element, layer: Element): number {
+  let opacity = 1;
+  for (let at: Element | null = el; at && at !== layer; at = at.parentElement)
+    opacity *= parseFloat(getComputedStyle(at).opacity) || 0;
+  return Number.isFinite(opacity) ? opacity : 1;
 }
 
 /** The slides `play` started on `elements` stopped: each drawn at once
@@ -37,24 +58,17 @@ export function stopFlips(elements: Iterable<Element>): void {
 type Timing = { duration?: DurationToken | number; easing?: EasingToken };
 
 /** Slides every element of `before` that moved from its old place to its new
- *  one. `timingFor` gives one element its own timing. */
+ *  one. */
 export function play(
   before: Snapshot,
   {
     duration = "--dur-settle",
     easing = "--ease-settle",
-    timingFor,
     prepare,
-    resizes,
     onTranslate = false,
     arrived,
     departIn,
   }: Timing & {
-    timingFor?: (el: Element) => Timing | undefined;
-    /** Ones that change size as they move and are only a box (an island's
-     *  sheet): their size eases too, on the same clock - moved alone, an
-     *  edge jumped while the rest slid. */
-    resizes?: (el: Element) => boolean;
     /** Lays out what follows the change (measured lengths set as styles)
      *  before the new places are read: settled later, it jumped. */
     prepare?: () => void;
@@ -93,13 +107,7 @@ export function play(
       if (!up) discloseIn(el);
     }
   }
-  type Move = {
-    el: Element;
-    dx: number;
-    dy: number;
-    size?: [DOMRect, DOMRect];
-  };
-  const moves: Move[] = [];
+  const moves: { el: Element; dx: number; dy: number }[] = [];
   for (const el of targets) {
     const was = before.get(el)!;
     const now = el.getBoundingClientRect();
@@ -108,12 +116,7 @@ export function play(
     if (unplaced(was) || unplaced(now)) continue;
     const dx = was.left - now.left;
     const dy = was.top - now.top;
-    const resized =
-      !!resizes?.(el) &&
-      (Math.abs(was.width - now.width) >= 0.5 ||
-        Math.abs(was.height - now.height) >= 0.5);
-    if (resized || Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5)
-      moves.push({ el, dx, dy, size: resized ? [was, now] : undefined });
+    if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) moves.push({ el, dx, dy });
   }
   // One inside another that slides too moves with it: only its own share
   // is its to play, or it would travel twice.
@@ -126,33 +129,66 @@ export function play(
     }
     return move;
   });
-  for (const { el, dx, dy, size } of own) {
-    if (!size && Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-    const timing = timingFor?.(el);
+  for (const { el, dx, dy } of own) {
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
     // Measured on screen; moved in its own units, which a zoom it is drawn
     // at (the document's) scales.
     const k = drawnScale(el);
-    const box = (r: DOMRect) => ({
-      width: `${r.width / k}px`,
-      height: `${r.height / k}px`,
-    });
     const from = onTranslate
       ? { translate: `${dx / k}px ${dy / k}px` }
       : { transform: `translate(${dx / k}px, ${dy / k}px)` };
     const to = onTranslate ? { translate: "0px 0px" } : { transform: "none" };
-    animate(
+    // Drawn off its place by its own slide and its boxes' together.
+    const off = shift.get(el)!;
+    const fill = fixedFill(el, off.dx, off.dy, k);
+    const run = animate(
       el,
       [
-        { ...from, ...(size && box(size[0])) },
-        { ...to, ...(size && box(size[1])) },
+        { ...from, ...fill?.[0] },
+        { ...to, ...fill?.[1] },
       ],
-      {
-        duration: timing?.duration ?? duration,
-        easing: timing?.easing ?? easing,
-        id: FLIP_ID,
-      },
+      { duration, easing, id: FLIP_ID },
     );
+    if (run && fill) markGliding(el, run);
   }
+}
+
+/** On an element with a `fixed` background (the frame's gradient) while a
+ *  slide moves it: on a transformed element fixed is drawn as scroll, the
+ *  whole gradient squeezed into its box. Its styles size the background to
+ *  the window instead, and the slide places it against the window's corner
+ *  as the element moves (fixedFill). */
+const GLIDING = "data-gliding";
+const glides = new WeakMap<Element, Animation>();
+
+/** The background positions that keep `el`'s fixed background where the
+ *  window has it, as it slides from `dx`, `dy` (on screen) off its place to
+ *  it; none for an element without one. */
+function fixedFill(
+  el: Element,
+  dx: number,
+  dy: number,
+  k: number,
+): [Keyframe, Keyframe] | null {
+  if (!getComputedStyle(el).backgroundAttachment.includes("fixed")) return null;
+  const at = el.getBoundingClientRect();
+  const corner = (x: number, y: number) => ({
+    backgroundPosition: `${-x / k}px ${-y / k}px`,
+  });
+  return [corner(at.left + dx, at.top + dy), corner(at.left, at.top)];
+}
+
+function markGliding(el: Element, run: Animation): void {
+  el.setAttribute(GLIDING, "");
+  glides.set(el, run);
+  // A slide cancelled by the next one ends after that one began: only the
+  // element's latest slide takes the mark away.
+  const done = () => {
+    if (glides.get(el) !== run) return;
+    glides.delete(el);
+    el.removeAttribute(GLIDING);
+  };
+  run.finished.then(done, done);
 }
 
 const unplaced = (box: DOMRect) => box.width === 0 && box.height === 0;
@@ -175,9 +211,11 @@ const OWN = ["id", "role", "tabindex", "data-path", "data-flip-id"];
 
 /** A copy of `el`, taken away or hidden, fading out over `--dur-instant`
  *  where it stood (`was`), first in `layer`: what glides is drawn over it. */
-function fadeOutCopy(el: Element, was: DOMRect, layer: Element): void {
+function fadeOutCopy(el: Element, was: Measured, layer: Element): void {
   const copy = el.cloneNode(true) as HTMLElement;
-  for (const name of OWN) copy.removeAttribute(name);
+  // Its rows' too: a folder's box holds its row.
+  for (const part of [copy, ...copy.querySelectorAll("*")])
+    for (const name of OWN) part.removeAttribute(name);
   copy.classList.add(GHOST);
   copy.setAttribute("aria-hidden", "true");
   copy.inert = true;
@@ -188,14 +226,14 @@ function fadeOutCopy(el: Element, was: DOMRect, layer: Element): void {
     width: `${was.width}px`,
     height: `${was.height}px`,
     pointerEvents: "none",
+    // Its own stacking (a sticky folder row's) would lift it over them.
+    zIndex: "auto",
   });
   layer.insertBefore(copy, layer.firstChild);
-  // Placed in whatever box holds it, as it scrolls.
-  const box = (copy.offsetParent as HTMLElement | null) ?? document.body;
-  const at = box.getBoundingClientRect();
-  copy.style.left = `${was.left - at.left - box.clientLeft + box.scrollLeft}px`;
-  copy.style.top = `${was.top - at.top - box.clientTop + box.scrollTop}px`;
-  const run = animate(copy, [{ opacity: 1 }, { opacity: 0 }], {
+  placeAt(copy, was);
+  // From where the row's own fade in had got to: folded just after it
+  // opened, from 1 it flashed back before it faded.
+  const run = animate(copy, [{ opacity: was.opacity ?? 1 }, { opacity: 0 }], {
     duration: "--dur-instant",
     easing: "--ease-in",
     fill: "forwards",
@@ -206,6 +244,17 @@ function fadeOutCopy(el: Element, was: DOMRect, layer: Element): void {
       () => copy.remove(),
       () => copy.remove(),
     );
+}
+
+/** Puts `copy`, absolutely placed and in the page, where `was` is on
+ *  screen: measured against the box that holds it as that box is after the
+ *  change, which may have moved or shrunk (a stack held to the window's
+ *  foot), and as it scrolls. */
+function placeAt(copy: HTMLElement, was: DOMRect): void {
+  const box = (copy.offsetParent as HTMLElement | null) ?? document.body;
+  const at = box.getBoundingClientRect();
+  copy.style.left = `${was.left - at.left - box.clientLeft + box.scrollLeft}px`;
+  copy.style.top = `${was.top - at.top - box.clientTop + box.scrollTop}px`;
 }
 
 /** Something disclosed under what opened it: it settles down a short way
@@ -237,14 +286,16 @@ function drawnScale(el: Element): number {
  *  commit that removes it. */
 interface Ghost {
   node: HTMLElement;
-  left: number;
-  top: number;
+  /** Where it was on screen. */
+  was: DOMRect;
   width: number;
   height: number;
 }
 
-/** A copy of `el` and its place in its offset parent, for an exit played
- *  after React has removed the original. */
+/** A copy of `el` and its place on screen, for an exit played after React
+ *  has removed the original. Not its place in its offset parent: that
+ *  parent may move as the original goes (the notes' stack, held to the
+ *  window's foot, shrinks down to it), and the copy landed that much off. */
 function captureGhost(el: HTMLElement): Ghost {
   const node = el.cloneNode(true) as HTMLElement;
   // Not one of the list's own items: later measurements must not see it.
@@ -252,16 +303,15 @@ function captureGhost(el: HTMLElement): Ghost {
   node.removeAttribute("id");
   return {
     node,
-    left: el.offsetLeft,
-    top: el.offsetTop,
+    was: el.getBoundingClientRect(),
     width: el.offsetWidth,
     height: el.offsetHeight,
   };
 }
 
 /** Puts a captured copy back where its original was, out of the layout, until
- *  `className`'s animation ends or `exitMs`. `parent` must be the original's
- *  positioned offset parent; `under` puts the copy beneath the survivors. */
+ *  `className`'s animation ends or `exitMs`. `parent` must be positioned;
+ *  `under` puts the copy beneath the survivors. */
 function releaseGhost(
   ghost: Ghost,
   parent: HTMLElement,
@@ -275,14 +325,13 @@ function releaseGhost(
   node.inert = true;
   Object.assign(node.style, {
     position: "absolute",
-    left: `${ghost.left}px`,
-    top: `${ghost.top}px`,
     width: `${ghost.width}px`,
     height: `${ghost.height}px`,
     margin: "0",
     pointerEvents: "none",
   });
   parent.insertBefore(node, under ? parent.firstChild : null);
+  placeAt(node, ghost.was);
   removeWhenGone(node, exitMs);
 }
 
@@ -310,10 +359,6 @@ export class FlipOnChange extends Component<{
   easing?: EasingToken;
   /** True while the change follows the pointer itself: no slide. */
   still?: () => boolean;
-  /** See play's `prepare`. */
-  prepare?: () => void;
-  /** See play's `resizes`. */
-  resizes?: (el: Element) => boolean;
   /** New targets after the change come in (play's `arrived`). */
   enters?: boolean;
   /** Where targets the change took away fade out (play's `departIn`). */
@@ -326,19 +371,17 @@ export class FlipOnChange extends Component<{
       this.props.still?.()
     )
       return null;
-    return measure(this.props.targets());
+    return measure(this.props.targets(), this.props.departIn?.());
   }
 
   componentDidUpdate(_: unknown, __: unknown, before: Snapshot | null) {
     if (!before) return;
     // After the commit's other layout effects (a parent's may be what moves the
     // layout), but before the frame is painted.
-    const { duration, easing, prepare, resizes, enters, targets } = this.props;
+    const { duration, easing, enters, targets } = this.props;
     const arrived = enters ? targets : undefined;
     const departIn = this.props.departIn?.();
-    queueMicrotask(() =>
-      play(before, { duration, easing, prepare, resizes, arrived, departIn }),
-    );
+    queueMicrotask(() => play(before, { duration, easing, arrived, departIn }));
   }
 
   render(): ReactNode {

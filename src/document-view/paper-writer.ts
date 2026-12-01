@@ -12,6 +12,7 @@ import type {
 } from "../platform/bindings/ai-paper";
 import {
   applyPaperEvent,
+  countsCharacters,
   newPaperId,
   paperCardTurns,
   paperLanguage,
@@ -237,7 +238,7 @@ export function paperWriter(latest: { readonly current: PaperLatest }) {
           genre: paper.genre ?? null,
           form,
           outline,
-          unit: /^(zh|ja|ko)/.test(paper.language)
+          unit: countsCharacters(paper.language)
             ? strings.paperUnitCharacters
             : strings.paperUnitWords,
           ...(paper.stage === "done"
@@ -269,7 +270,7 @@ export function paperWriter(latest: { readonly current: PaperLatest }) {
       paperId: key,
       // A genre picked shows on the card at once; the model's, once chosen.
       genre,
-      unit: /^(zh|ja|ko)/.test(language)
+      unit: countsCharacters(language)
         ? strings.paperUnitCharacters
         : strings.paperUnitWords,
     }));

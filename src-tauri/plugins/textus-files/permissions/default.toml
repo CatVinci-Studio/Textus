@@ -7,6 +7,7 @@ permissions = [
   "allow-pick-folder",
   "allow-create-document",
   "allow-read-text",
+  "allow-modified",
   "allow-read-data",
   "allow-write-text",
   "allow-list-folder",

@@ -598,7 +598,10 @@ describe("startup restore into the initial tab", () => {
   it("brings the drafts back in their tabs' order, the front one in front, kept once", async () => {
     localStorage.setItem(
       "textus-tab-order",
-      JSON.stringify({ ids: ["old-b", "old-c", "old-a"], active: "old-c" }),
+      JSON.stringify({
+        keys: ["id:old-b", "id:old-c", "id:old-a"],
+        active: "id:old-c",
+      }),
     );
     ipc.takeDraftSnapshots.mockResolvedValue(
       ["a", "b", "c"].map((x) => ({

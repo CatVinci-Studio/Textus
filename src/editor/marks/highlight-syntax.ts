@@ -17,11 +17,8 @@ import type {
   Extension as FromMarkdownExtension,
   Handle as FromMarkdownHandle,
 } from "mdast-util-from-markdown";
-import type {
-  ConstructName,
-  Handle as ToMarkdownHandle,
-  Options as ToMarkdownExtension,
-} from "mdast-util-to-markdown";
+import type { Options as ToMarkdownExtension } from "mdast-util-to-markdown";
+import { CONSTRUCTS_WITHOUT_SPANS, wrappedSpan } from "./span-to-markdown";
 import type { Parent, PhrasingContent } from "mdast";
 
 declare module "micromark-util-types" {
@@ -61,15 +58,6 @@ const EQUALS = 61; // "="
 function isCjkCode(code: number | null): boolean {
   return code !== null && code >= 0 && isWide(String.fromCodePoint(code));
 }
-
-const CONSTRUCTS_WITHOUT_HIGHLIGHT: ConstructName[] = [
-  "autolink",
-  "destinationLiteral",
-  "destinationRaw",
-  "reference",
-  "titleQuote",
-  "titleApostrophe",
-];
 
 /** micromark syntax: "==...==" as a "highlight" token, by gfm-strikethrough's
  *  flanking-run algorithm. */
@@ -231,26 +219,9 @@ export function highlightToMarkdown(): ToMarkdownExtension {
         character: "=",
         after: "=(?!\\s)",
         inConstruct: "phrasing",
-        notInConstruct: CONSTRUCTS_WITHOUT_HIGHLIGHT,
+        notInConstruct: CONSTRUCTS_WITHOUT_SPANS,
       },
     ],
-    handlers: { mark: handleMark },
+    handlers: { mark: wrappedSpan("highlight", "==") },
   };
 }
-
-type HandleWithPeek = ToMarkdownHandle & { peek?: ToMarkdownHandle };
-
-const handleMark: HandleWithPeek = function (node, _parent, state, info) {
-  const tracker = state.createTracker(info);
-  const exit = state.enter("highlight");
-  let value = tracker.move("==");
-  value += state.containerPhrasing(node as Mark, {
-    ...tracker.current(),
-    before: value,
-    after: "=",
-  });
-  value += tracker.move("==");
-  exit();
-  return value;
-};
-handleMark.peek = () => "=";

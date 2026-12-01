@@ -1,4 +1,4 @@
-import { lcsSteps, wholeChange } from "../../utils/lcs";
+import { keySteps } from "../../utils/lcs";
 /** A place that differs: the document's blocks [from, to) were the earlier
  *  text's [baseFrom, baseTo). */
 export interface Hunk {
@@ -8,14 +8,15 @@ export interface Hunk {
   baseTo: number;
 }
 
-/** Where `now` differs from `base`, block by block (longest common run). */
+/** Where `now` differs from `base`, block by block (longest common run).
+ *  Past what one table can diff, `anchored` still finds each place (for
+ *  marks to review); without it the middle is one place. */
 export function blockHunks(
   base: readonly string[],
   now: readonly string[],
+  { anchored = false } = {},
 ): Hunk[] {
-  const steps =
-    lcsSteps(base.length, now.length, (i, j) => base[i] === now[j], "insert") ??
-    wholeChange(base.length, now.length);
+  const steps = keySteps(base, now, "insert", anchored);
   const hunks: Hunk[] = [];
   let i = 0;
   let j = 0;

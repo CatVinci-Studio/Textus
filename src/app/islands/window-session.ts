@@ -1,4 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  onZoom,
+  restoreZooms,
+  zoomsByPath,
+  zoomVersion,
+} from "../../engine/zoom/tab-zoom";
 import type { DocTab } from "../../document/doc-tabs";
 import { session } from "../../platform/ipc";
 import { takeWindowSession } from "../../document/launch-window";
@@ -63,6 +69,27 @@ export function withTabInFront(
   };
 }
 
+/** How long the zoom rests before the session keeps it: a pinch without
+ *  a preview zooms on every frame. */
+const ZOOM_REST_MS = 400;
+
+/** Changes once the documents' zoom has come to rest after a change. */
+function useZoomAtRest(): number {
+  const [version, setVersion] = useState(zoomVersion);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = onZoom(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setVersion(zoomVersion()), ZOOM_REST_MS);
+    });
+    return () => {
+      stop();
+      clearTimeout(timer);
+    };
+  }, []);
+  return version;
+}
+
 /**
  * Brings this window's islands back once the launch has opened its
  * documents, then keeps its session written as it changes - not before, so
@@ -72,14 +99,32 @@ export function useWindowSession(
   tabs: readonly DocTab[],
   folder: string | null,
   activate: (id: string) => void,
+  /** Every document zoomed together (settings.zoomTogether): no tab keeps
+   *  a zoom of its own. */
+  zoomTogether: boolean,
 ): void {
   const [ready, setReady] = useState(false);
   const layout = useSyncExternalStore(subscribeSplit, windowLayout);
+  const zoomed = useZoomAtRest();
+  const together = useRef(zoomTogether);
+  together.current = zoomTogether;
 
   useEffect(() => {
     const restore = async () => {
       const taken = await takeWindowSession();
       const raw = taken?.layout ?? null;
+      // Each document's own zoom, by its file: the zoom kept in settings
+      // is only the one new tabs start at.
+      if (!together.current && raw && typeof raw === "object")
+        restoreZooms(
+          (raw as { zooms?: unknown }).zooms,
+          new Map(
+            windowTabs<DocTab>().flatMap((tab) => {
+              const path = pathOf(tab);
+              return path ? [[path, tab.id] as const] : [];
+            }),
+          ),
+        );
       const saved = readSavedSplit(raw);
       // One island: the restore already opened its front document in the
       // tab in use; nothing here pulls focus from what the user picked.
@@ -129,17 +174,18 @@ export function useWindowSession(
   }, [activate]);
 
   const paths = tabs.flatMap((tab) => pathOf(tab) ?? []);
-  const key = JSON.stringify([paths, layout.root, folder]);
+  const key = JSON.stringify([paths, layout.root, folder, zoomed]);
   useEffect(() => {
     if (!canUseWindows || !ready) return;
     const byId = new Map(
       windowTabs<DocTab>().map((tab) => [tab.id, pathOf(tab)]),
     );
     const tree = saveNode(layout.root, (id) => byId.get(id) ?? null);
+    const zooms = zoomsByPath((id) => byId.get(id) ?? null);
     void trackWrite(
       session.updateWindow({
         paths: [...new Set(paths)],
-        layout: tree ? { tree } : null,
+        layout: tree ? { tree, zooms } : null,
         folder,
       }),
     ).catch(() => undefined);

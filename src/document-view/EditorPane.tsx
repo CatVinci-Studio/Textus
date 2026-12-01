@@ -12,6 +12,8 @@ import { useSettings, type AgentMode } from "../prefs/SettingsContext";
 import { KatexFirst } from "../editor/math/KatexFirst";
 import { elasticOverscroll } from "../engine/controls/elastic-overscroll";
 import { placeIn, scrollToPlace } from "./reading-place";
+import { contentZoom, watchContentZoom } from "../engine/zoom/tab-zoom";
+import type { ScrollPlace } from "../document/last-places";
 import {
   leaveReading,
   leftBy,
@@ -65,6 +67,29 @@ function sameProps(prev: EditorPaneProps, next: EditorPaneProps): boolean {
   return (Object.keys(next) as (keyof EditorPaneProps)[]).every(
     (key) => key === "initialValue" || prev[key] === next[key],
   );
+}
+
+/** `place`, read at zoom `was`, for the page drawn at `now`: how far into
+ *  its block the top is grows with the zoom. */
+const placeAtZoom = (
+  place: ScrollPlace,
+  was: number,
+  now: number,
+): ScrollPlace => ({ ...place, into: Math.round((place.into * now) / was) });
+
+/** Puts `scroller` back at `reading`: by its offset when nothing that
+ *  rewraps or resizes the text changed since, else by its place. */
+function goBackTo(scroller: HTMLElement, root: Element, reading: Reading) {
+  const zoom = contentZoom(scroller);
+  const zoomed = reading.zoom !== undefined && reading.zoom !== zoom;
+  if (reading.width === scroller.clientWidth && !zoomed)
+    scroller.scrollTop = reading.top;
+  else if (reading.place)
+    scrollToPlace(
+      scroller,
+      root,
+      zoomed ? placeAtZoom(reading.place, reading.zoom!, zoom) : reading.place,
+    );
 }
 
 /** The modified time of tab `tabId`'s file as it was read, or null. */
@@ -148,14 +173,14 @@ function useKeptScroll(
       const root = scroller.querySelector(".ProseMirror");
       if (!to || !root) return;
       pending.current = null;
-      // The same document at the same width reads at the same offset;
-      // otherwise by the block that was at the top.
-      if (to.width === scroller.clientWidth) scroller.scrollTop = to.top;
-      else if (to.place) scrollToPlace(scroller, root, to.place);
+      // The same document at the same width and zoom reads at the same
+      // offset; otherwise by the block that was at the top.
+      goBackTo(scroller, root, to);
       reading.current = {
         ...to,
         top: scroller.scrollTop,
         width: scroller.clientWidth,
+        zoom: contentZoom(scroller),
       };
     };
     // Its cleanup runs while the pane is still drawn, before it is hidden.
@@ -169,8 +194,17 @@ function useKeptScroll(
         leaving();
       };
     }
-    const { top } = reading.current;
-    if (scroller.scrollTop !== top) scroller.scrollTop = top;
+    // Zoomed while out of sight (zoom together): back by its place.
+    const root = scroller.querySelector(".ProseMirror");
+    const was = reading.current;
+    if (root && was.zoom !== undefined && was.zoom !== contentZoom(scroller)) {
+      goBackTo(scroller, root, was);
+      reading.current = {
+        ...was,
+        top: scroller.scrollTop,
+        zoom: contentZoom(scroller),
+      };
+    } else if (scroller.scrollTop !== was.top) scroller.scrollTop = was.top;
     return leaving;
   }, [isActive, tabId, saveNow, typed]);
   return el;
@@ -219,6 +253,7 @@ function useReadingFollowed(
         ...reading.current,
         top: scroller.scrollTop,
         width: scroller.clientWidth,
+        zoom: contentZoom(scroller),
       };
       pending.current = null;
       window.clearTimeout(timer);
@@ -250,12 +285,24 @@ function useReadingFollowed(
     });
     rewrapped.observe(scroller);
     if (column) rewrapped.observe(column);
+    // Zoomed while shown beside the one zoomed (zoom together): the zoom
+    // leaves scrollTop as it was, so the text slid under it. Back by its
+    // place; the pane under the pointer holds its own line after this.
+    const stopZoom = watchContentZoom((zoom) => {
+      const was = reading.current;
+      const root = scroller.querySelector(".ProseMirror");
+      if (scroller.clientHeight === 0 || !root || pending.current) return;
+      if (was.place && was.zoom !== undefined && was.zoom !== zoom)
+        scrollToPlace(scroller, root, placeAtZoom(was.place, was.zoom, zoom));
+      reading.current = { ...was, top: scroller.scrollTop, zoom };
+    }, scroller);
     scroller.addEventListener("scroll", keep, { passive: true });
     saveNow.current = () => {
       if (timer !== undefined) save();
     };
     return () => {
       rewrapped.disconnect();
+      stopZoom();
       scroller.removeEventListener("scroll", keep);
       window.clearTimeout(timer);
     };

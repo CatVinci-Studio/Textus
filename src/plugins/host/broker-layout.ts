@@ -4,12 +4,11 @@ import type { PluginTabInfo } from "../app-bridge";
 import { mayOpen } from "../may-open";
 import { emitToThisWindow } from "../../platform/menu-events";
 import { SHOW_SIDEBAR_TAB_EVENT, sendAppEvent } from "../../utils/events";
-import { links } from "../../platform/ipc";
+import { links, plugins as pluginsIpc } from "../../platform/ipc";
 import { splitLayout } from "../../engine/layout/store";
 import { panesOf } from "../../engine/layout/tree";
 import { getWindowAccess, type PluginLocation } from "../app-bridge";
 import { localize } from "../store/manifest";
-import { hostAllowed } from "../store/permissions";
 import {
   closeFloating,
   floatingSide,
@@ -105,11 +104,13 @@ export function layoutHandlers(p: PluginScope) {
     "layout.showSidebarTab": ({ id }: Params) => {
       sendAppEvent(SHOW_SIDEBAR_TAB_EVENT, str(id, "id"));
     },
-    "layout.openWebPage": ({ url, where, title }: Params) => {
+    "layout.openWebPage": async ({ url, where, title }: Params) => {
       const address = webPageUrl(str(url, "url"));
       if (!address) throw new Error("Only an https:// page opens in a tab.");
-      const { hostname: host, port } = new URL(address);
-      if (!hostAllowed(p.info.granted, host, Number(port || 443)))
+      const host = new URL(address).hostname;
+      // Rust holds the plugin's requests to its grants; a page is held to
+      // the same rule there, not to a copy of it here.
+      if (!(await pluginsIpc.urlAllowed(p.id, address)))
         throw new Error(`${p.id} was not granted network:${host}.`);
       access().openPluginTab(
         {

@@ -1,7 +1,6 @@
-import { pinyinEngine } from "../../utils/pinyin";
 import { CompletionPanel } from "./completion-panel";
 import {
-  preparePinyin,
+  pinyinInSlices,
   prepareList,
   type PreparedList,
 } from "../../utils/list-filter";
@@ -130,7 +129,6 @@ export function completionSession(host: CompletionHost): CompletionSession {
    *  the next thing typed may. */
   let took = false;
   let loadingTimer: ReturnType<typeof setTimeout> | null = null;
-  let pinyinTimer: ReturnType<typeof setTimeout> | null = null;
 
   const stop = (group: LiveGroup) => {
     group.controller.abort();
@@ -190,30 +188,19 @@ export function completionSession(host: CompletionHost): CompletionSession {
   };
   /** Pinyin keys for the whole lists, a slice at a time between
    *  keystrokes; the rows again once they're all there. */
-  const preparePinyinSoon = () => {
-    if (pinyinTimer) return;
-    if (!pinyinEngine.peek()) {
-      void pinyinEngine.load().then(preparePinyinSoon, () => {});
-      return;
-    }
-    pinyinTimer = setTimeout(() => {
-      pinyinTimer = null;
-      let done = true;
-      for (const group of groups.values())
-        if (group.list && !preparePinyin(group.list, performance.now() + 4))
-          done = false;
-      if (!done) preparePinyinSoon();
-      else if (groups.size && !arrowed) relayout();
-    }, 0);
-  };
+  const pinyin = pinyinInSlices(
+    () => [...groups.values()].flatMap((group) => group.list ?? []),
+    () => {
+      if (groups.size && !arrowed) relayout();
+    },
+  );
   const answered = (group: LiveGroup, answer: CompletionAnswer) => {
     group.pending = false;
     if (group.timer) clearTimeout(group.timer);
     if (answer && !Array.isArray(answer) && answer.complete === true) {
       filtersItself.delete(group.match.source.id);
       group.list = prepareOnce(answer.items);
-      if (group.list.pinyin.length < group.list.items.length)
-        preparePinyinSoon();
+      if (group.list.pinyin.length < group.list.items.length) pinyin.start();
     } else {
       if (answer) filtersItself.add(group.match.source.id);
       group.items = cleanItems(answer, MAX_ITEMS);
@@ -357,7 +344,7 @@ export function completionSession(host: CompletionHost): CompletionSession {
     },
     destroy() {
       close();
-      if (pinyinTimer) clearTimeout(pinyinTimer);
+      pinyin.stop();
       panel.destroy();
     },
   };

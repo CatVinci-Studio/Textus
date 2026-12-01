@@ -8,6 +8,7 @@ import {
   type EditorState,
   type Transaction,
 } from "@milkdown/kit/prose/state";
+import { ReplaceAroundStep, ReplaceStep } from "@milkdown/kit/prose/transform";
 import { Decoration, type EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import {
@@ -21,6 +22,7 @@ import { isImeKeyEvent } from "../keys/ime";
 import { stateWithLiveSelection } from "../live-selection";
 import { labelParts, type LabelPart } from "./link-label";
 import { LINK } from "./link-source";
+import { nodesBetween } from "../top-level-blocks";
 import {
   destRange,
   encodedRuns,
@@ -69,11 +71,39 @@ function labelsOf(sources: readonly string[]): Set<string> {
   );
 }
 
+/** Whether `fragment` holds a definition node anywhere. */
+function holdsDefinition(fragment: Fragment): boolean {
+  let found = false;
+  fragment.descendants((node) => {
+    found ||= node.type.name === DEFINITION;
+    return !found;
+  });
+  return found;
+}
+
+/** Steps past which one look at the whole document costs less than a walk
+ *  from the top for each. */
+const MANY_STEPS = 16;
+
 /** Whether `tr` changed a definition's line, before or after its steps. */
-function touchesDefinition(tr: Transaction): boolean {
+export function touchesDefinition(tr: Transaction): boolean {
+  // A replacement only moves the nodes the document or its slice holds:
+  // with no definition among them, no step's documents have one. Walking
+  // each step's documents from the top cost a Replace All of 35,000
+  // matches most of a second.
+  if (
+    tr.steps.length > MANY_STEPS &&
+    tr.steps.every(
+      (step) =>
+        (step instanceof ReplaceStep || step instanceof ReplaceAroundStep) &&
+        !holdsDefinition(step.slice.content),
+    ) &&
+    !holdsDefinition(tr.before.content)
+  )
+    return false;
   const inRange = (doc: ProseNode, from: number, to: number) => {
     let hit = false;
-    doc.nodesBetween(from, Math.min(to, doc.content.size), (node) => {
+    nodesBetween(doc, from, Math.min(to, doc.content.size), (node) => {
       hit ||= node.isTextblock && node.firstChild?.type.name === DEFINITION;
       return !hit && !node.isTextblock;
     });

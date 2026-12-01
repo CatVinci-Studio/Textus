@@ -296,6 +296,15 @@ describe("links after a rename", () => {
     );
   });
 
+  it("follows every link between many code spans, and none inside them", () => {
+    const part = (i: number, link: string) =>
+      `${i} [[${link}]] \`[[plan]] ${i}\` [a](${link}.md)`;
+    const text = [0, 1, 2, 3, 4].map((i) => part(i, "plan")).join("\n\n");
+    expect(rw(text, "/r/x.md", "/r/plan.md", "/r/p.md")).toBe(
+      [0, 1, 2, 3, 4].map((i) => part(i, "p")).join("\n\n"),
+    );
+  });
+
   it("updates a link whose label contains code", () => {
     const text = "[`plan`](plan.md) and `[[plan]]` and [[plan]]";
     expect(rw(text, "/r/x.md", "/r/plan.md", "/r/Roadmap.md")).toBe(

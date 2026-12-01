@@ -60,7 +60,11 @@ test("a move and the links it updated are taken back with Undo, and done again w
 test("a delete is put back from the Trash with Undo, or its notice's Undo", async ({
   page,
 }) => {
-  await openFolder(page, { "/proj/a.md": "# A\n", "/proj/b.md": "# B\n" });
+  await openFolder(page, {
+    "/proj/a.md": "# A\n",
+    "/proj/b.md": "# B\n",
+    "/proj/notes/n.md": "# N\n",
+  });
   const trash = async (name: string) => {
     await row(page, name).click({ button: "right" });
     await page.getByRole("menuitem", { name: "Move to Trash" }).click();
@@ -80,6 +84,19 @@ test("a delete is put back from the Trash with Undo, or its notice's Undo", asyn
   await expect(row(page, "a.md")).toBeFocused();
   await page.keyboard.press("ControlOrMeta+z");
   await expect(row(page, "b.md")).toBeVisible();
+
+  // On a drive with no Trash (an SMB share), a folder goes for good once
+  // the user says so.
+  await page.evaluate(() => {
+    (window as unknown as { __devNoTrash: boolean }).__devNoTrash = true;
+  });
+  await row(page, "notes").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Move to Trash" }).click();
+  await page.getByRole("button", { name: "Move to Trash" }).click();
+  await expect(page.getByText("is on a drive with no Trash")).toBeVisible();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(row(page, "notes")).toHaveCount(0);
+  expect(Object.keys(await disk(page))).not.toContain("/proj/notes/n.md");
 });
 
 test("the tree's undo outlives switching to another panel and back", async ({

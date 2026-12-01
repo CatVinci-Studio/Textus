@@ -9,10 +9,12 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 mod cache;
+mod lookup;
 pub(crate) use cache::cached_index;
 use cache::index_cut;
 #[cfg(test)]
 use cache::{touch_cached, CachedIndex};
+use lookup::VaultIndex;
 
 /// Image types a vault embed shows: the frontend's one list.
 static IMAGE_TYPES: std::sync::LazyLock<serde_json::Map<String, serde_json::Value>> =
@@ -175,8 +177,9 @@ fn folder_distance(from: &[&str], to: &[&str]) -> usize {
 }
 
 /// The file names a link may mean, in the order tried: a note in each of
-/// its spellings, `.md` first (`[[Note v1.2]]` is `Note v1.2.md`), then
-/// the name as written.
+/// its spellings, `.md` first (`[[Note v1.2]]` is `Note v1.2.md`), then a
+/// plugin's document types, then the name as written. `noteFileNames` in
+/// `src/utils/note-link.ts` tries the same.
 fn file_names(link: &str, kind: LinkKind) -> Vec<String> {
     match kind {
         LinkKind::Note if !is_note(Path::new(link)) => {
@@ -218,20 +221,21 @@ fn folders(rel: &str) -> Vec<&str> {
 }
 
 /// The indexed file at `rel` in any of its spellings, without case.
-fn direct(index: &[String], rel: Option<String>, kind: LinkKind) -> Option<&str> {
+fn direct(index: &VaultIndex, rel: Option<String>, kind: LinkKind) -> Option<&str> {
     let rel = rel?;
-    file_names(&rel, kind).iter().find_map(|name| {
-        let lower = name.to_lowercase();
-        index
-            .iter()
-            .find(|p| p.to_lowercase() == lower)
-            .map(String::as_str)
-    })
+    file_names(&rel, kind)
+        .iter()
+        .find_map(|name| index.at_path(&name.to_lowercase()))
 }
 
 /// A name, or a path's tail, compared without case as Obsidian does. Ties go
 /// to the nearest, then shortest, then alphabetical path.
-fn by_name<'a>(index: &'a [String], link: &str, from_dir: &str, kind: LinkKind) -> Option<&'a str> {
+fn by_name<'a>(
+    index: &'a VaultIndex,
+    link: &str,
+    from_dir: &str,
+    kind: LinkKind,
+) -> Option<&'a str> {
     let names = file_names(link, kind);
     // A note's spellings (.md, .markdown) compete as one; a name as written is
     // only tried after them.
@@ -241,37 +245,27 @@ fn by_name<'a>(index: &'a [String], link: &str, from_dir: &str, kind: LinkKind) 
         vec![&names[..]]
     };
     groups.into_iter().find_map(|group| {
-        let wanted: Vec<(String, String)> = group
+        let wanted: Vec<String> = group
             .iter()
-            .map(|name| {
-                let lower = name.trim_start_matches("./").to_lowercase();
-                let tail = format!("/{lower}");
-                (lower, tail)
-            })
+            .map(|name| name.trim_start_matches("./").to_lowercase())
             .collect();
-        index
+        wanted
             .iter()
-            .filter(|rel| {
-                let rel = rel.to_lowercase();
-                wanted
-                    .iter()
-                    .any(|(lower, tail)| rel == *lower || rel.ends_with(tail))
-            })
+            .flat_map(|lower| index.ending_with(lower))
             .min_by_key(|rel| {
                 (
                     folder_distance(&folders(from_dir), &folders(folder_of(rel))),
                     rel.encode_utf16().count(),
-                    rel.as_str(),
+                    *rel,
                 )
             })
-            .map(String::as_str)
     })
 }
 
 /// Picks the indexed file `link` means from the vault-relative file `from`,
 /// as `pickNote` in `link-resolve.ts` does.
 fn pick_from_index<'a>(
-    index: &'a [String],
+    index: &'a VaultIndex,
     link: &str,
     wiki: bool,
     from: &str,
@@ -304,7 +298,7 @@ fn resolve_with(
     link: &str,
     kind: LinkKind,
     wiki: bool,
-    index: &mut dyn FnMut(&Path, bool) -> Arc<Vec<String>>,
+    index: &mut dyn FnMut(&Path, bool) -> Arc<VaultIndex>,
 ) -> Option<PathBuf> {
     let link = link.trim();
     if link.is_empty() || (Path::new(link).is_absolute() && !link.starts_with('/')) {
@@ -415,6 +409,31 @@ fn new_note_folder(root: &Path) -> Option<PathBuf> {
     }
 }
 
+/// Where `link` leads from the document: its file, or for a note that isn't
+/// there, where following it creates it.
+fn note_link_target(
+    doc: &Path,
+    folder: Option<&Path>,
+    link: &str,
+    wiki: bool,
+) -> Option<NoteLinkTarget> {
+    if let Some(found) = resolve_with(doc, folder, link, LinkKind::Note, wiki, &mut cached_index) {
+        return Some(NoteLinkTarget {
+            path: found.to_string_lossy().to_string(),
+            exists: true,
+        });
+    }
+    // The vault is larger than what was looked through: the note may
+    // well be there, and making it here would make a second one.
+    if vault_root(doc, folder).is_some_and(|root| index_cut(&root)) {
+        return None;
+    }
+    new_note_path(doc, folder, link, wiki).map(|p| NoteLinkTarget {
+        path: p.to_string_lossy().to_string(),
+        exists: false,
+    })
+}
+
 /// The file a wikilink's or a Markdown link's note part names, as an absolute
 /// path; for one that isn't there, where following it creates it.
 #[tauri::command]
@@ -427,25 +446,35 @@ pub async fn resolve_note_link(
 ) -> Result<Option<NoteLinkTarget>, String> {
     super::fs::require_non_empty(&doc_path)?;
     tauri::async_runtime::spawn_blocking(move || {
+        note_link_target(
+            Path::new(&doc_path),
+            folder.as_deref().map(Path::new),
+            &link,
+            wiki,
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// `resolve_note_link` for each of `links`, in one call: a note's
+/// wikilinks, thousands of them, asked one by one cost a round trip each.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub async fn resolve_note_links(
+    doc_path: String,
+    links: Vec<String>,
+    folder: Option<String>,
+    wiki: bool,
+) -> Result<Vec<Option<NoteLinkTarget>>, String> {
+    super::fs::require_non_empty(&doc_path)?;
+    tauri::async_runtime::spawn_blocking(move || {
         let doc = Path::new(&doc_path);
         let folder = folder.as_deref().map(Path::new);
-        if let Some(found) =
-            resolve_with(doc, folder, &link, LinkKind::Note, wiki, &mut cached_index)
-        {
-            return Some(NoteLinkTarget {
-                path: found.to_string_lossy().to_string(),
-                exists: true,
-            });
-        }
-        // The vault is larger than what was looked through: the note may
-        // well be there, and making it here would make a second one.
-        if vault_root(doc, folder).is_some_and(|root| index_cut(&root)) {
-            return None;
-        }
-        new_note_path(doc, folder, &link, wiki).map(|p| NoteLinkTarget {
-            path: p.to_string_lossy().to_string(),
-            exists: false,
-        })
+        links
+            .iter()
+            .map(|link| note_link_target(doc, folder, link, wiki))
+            .collect()
     })
     .await
     .map_err(|e| e.to_string())

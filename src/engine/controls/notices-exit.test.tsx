@@ -40,6 +40,74 @@ it("a note going sinks out where it was rather than vanishing", () => {
   }
 });
 
+it("a note going leaves its copy where it stood, though the stack shrinks under it", () => {
+  vi.useFakeTimers();
+  // jsdom lays nothing out: the stack stands on the window's foot at 500,
+  // its notes 40 px tall, one under another, so it grows upward.
+  const notes = () => [
+    ...document.querySelectorAll(".notice:not(.notice-leaving)"),
+  ];
+  const rect = (top: number, height: number) =>
+    ({
+      top,
+      bottom: top + height,
+      left: 0,
+      right: 300,
+      width: 300,
+      height,
+    }) as DOMRect;
+  const spies = [
+    vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Element) {
+        const top = 500 - 40 * notes().length;
+        if (this.classList.contains("notice-stack"))
+          return rect(top, 500 - top);
+        const i = notes().indexOf(this);
+        return i < 0 ? rect(0, 0) : rect(top + 40 * i, 40);
+      }),
+    // As a browser has them: each note's place in the stack it is in.
+    vi
+      .spyOn(HTMLElement.prototype, "offsetParent", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.closest(".notice-stack") === this
+          ? null
+          : this.closest(".notice-stack");
+      }),
+    vi
+      .spyOn(HTMLElement.prototype, "offsetTop", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return Math.max(0, notes().indexOf(this)) * 40;
+      }),
+  ];
+  Object.defineProperty(HTMLElement.prototype, "getAnimations", {
+    configurable: true,
+    value(this: HTMLElement) {
+      return this.classList.contains("notice-leaving")
+        ? [{ finished: new Promise(() => {}) }]
+        : [];
+    },
+  });
+  try {
+    const { container } = render(<NoticeHost />);
+    act(() => showNotice("First."));
+    act(() => void vi.advanceTimersByTime(1000));
+    act(() => showNotice("Second."));
+    // The first goes: it stood at 420, the top of a stack then 80 tall,
+    // which is now 40 tall from 460.
+    act(() => void vi.advanceTimersByTime(3600));
+    const leaving = container.querySelector<HTMLElement>(".notice-leaving");
+    expect(leaving?.textContent).toContain("First.");
+    expect(leaving!.style.top).toBe("-40px");
+  } finally {
+    // The second goes too: the next test starts with none.
+    act(() => void vi.advanceTimersByTime(5000));
+    for (const spy of spies) spy.mockRestore();
+    delete (HTMLElement.prototype as { getAnimations?: unknown }).getAnimations;
+    vi.useRealTimers();
+  }
+});
+
 it("exactly one status while a note shows, none while none does", () => {
   const { container } = render(<NoticeHost />);
   expect(screen.queryAllByRole("status")).toHaveLength(0);

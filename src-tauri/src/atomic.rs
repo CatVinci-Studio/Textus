@@ -25,11 +25,23 @@ pub(crate) fn real_path(path: &Path) -> Option<PathBuf> {
     })
 }
 
+/// Bytes of the target's name kept in its temp file's: the stamp, counter
+/// and dots add up to ~36 more, and a name may be at most 255 (bytes on
+/// ext4, characters on APFS, UTF-16 units on NTFS - none more than bytes).
+const TMP_NAME_KEEP: usize = 200;
+
 fn tmp_path(target: &Path) -> PathBuf {
     let name = target
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("file");
+    // A name near the limit would leave no room for the temp file's own:
+    // cut, on a character, so the save of a long name still goes through.
+    let mut keep = name.len().min(TMP_NAME_KEEP);
+    while !name.is_char_boundary(keep) {
+        keep -= 1;
+    }
+    let name = &name[..keep];
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
@@ -76,9 +88,10 @@ fn existing_target(target: &Path) -> std::io::Result<(PathBuf, Option<std::fs::P
 }
 
 /// `by`: the label of the window whose save it is, when one asked for it.
+/// `fill` writes the new contents into the temp file.
 fn write_via_temp(
     target: &Path,
-    contents: &[u8],
+    fill: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
     secret: bool,
     by: Option<&str>,
 ) -> std::io::Result<()> {
@@ -110,13 +123,15 @@ fn write_via_temp(
         #[cfg(not(unix))]
         let _ = secret;
         let mut file = options.open(&tmp)?;
-        file.write_all(contents)?;
+        fill(&mut file)?;
+        let existed = permissions.is_some();
         if let Some(permissions) = permissions {
             file.set_permissions(permissions)?;
+            keep_meta::carry_over(target, &file);
         }
         file.sync_all()?;
         drop(file);
-        std::fs::rename(&tmp, target)
+        keep_meta::replace(&tmp, target, existed)
     })();
     match result {
         Ok(()) => {
@@ -132,13 +147,31 @@ fn write_via_temp(
 
 /// Sync version, for the handful of call sites that aren't already async.
 pub fn write_sync(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_via_temp(target, contents.as_ref(), false, None)
+    write_via_temp(
+        target,
+        |file| file.write_all(contents.as_ref()),
+        false,
+        None,
+    )
+}
+
+/// `write_sync` of the file `from`'s bytes, streamed from it rather than
+/// held whole: a picture copied in from disk never passes through memory
+/// or the webview.
+pub(crate) fn copy_sync(from: &Path, target: &Path) -> std::io::Result<()> {
+    let mut source = std::fs::File::open(from)?;
+    write_via_temp(
+        target,
+        |file| std::io::copy(&mut source, file).map(|_| ()),
+        false,
+        None,
+    )
 }
 
 /// For credentials and API keys: the temp file is created owner-only (0600)
 /// from the start, so the secret is never world-readable.
 pub fn write_secret_sync(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_via_temp(target, contents.as_ref(), true, None)
+    write_via_temp(target, |file| file.write_all(contents.as_ref()), true, None)
 }
 
 /// Async version, on the blocking pool: fsync can take tens of milliseconds
@@ -156,9 +189,16 @@ pub async fn write_by(
 ) -> std::io::Result<()> {
     let target = target.to_path_buf();
     let contents = contents.as_ref().to_vec();
-    tokio::task::spawn_blocking(move || write_via_temp(&target, &contents, false, by.as_deref()))
-        .await
-        .map_err(std::io::Error::other)?
+    tokio::task::spawn_blocking(move || {
+        write_via_temp(
+            &target,
+            |file| file.write_all(&contents),
+            false,
+            by.as_deref(),
+        )
+    })
+    .await
+    .map_err(std::io::Error::other)?
 }
 
 /// Creates `<temp dir>/<prefix><random><suffix>` with `create`, which must
@@ -293,6 +333,10 @@ impl Drop for TempDir {
     }
 }
 
+mod keep_meta;
+mod rename;
+pub(crate) use rename::{rename_new, rename_or_respell, respelled, same_file};
+
 #[cfg(test)]
 mod tests;
 
@@ -317,31 +361,11 @@ pub(crate) fn move_or_copy(from: &std::path::Path, to: &std::path::Path) -> std:
     }
 }
 
-/// Whether `a` and `b` are one file (one name differing only in case on a
-/// disk that doesn't tell case apart).
-pub(crate) fn same_file(a: &std::path::Path, b: &std::path::Path) -> bool {
-    let (Ok(a), Ok(b)) = (std::fs::symlink_metadata(a), std::fs::symlink_metadata(b)) else {
-        // The other name isn't there at all: nothing to overwrite.
-        return true;
-    };
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        a.dev() == b.dev() && a.ino() == b.ino()
-    }
-    // Windows' disks don't tell case apart.
-    #[cfg(not(unix))]
-    {
-        let _ = (a, b);
-        true
-    }
-}
-
 /// A user's file or folder moved to `to`: renamed, or onto another disk
 /// copied (links as links) with the original then put in the Trash. With no
 /// Trash the copy is taken back and the original stays.
 pub(crate) fn move_entry(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
-    let Err(error) = std::fs::rename(from, to) else {
+    let Err(error) = rename_or_respell(from, to) else {
         return Ok(());
     };
     // Something already at `to` is never copied over, nor taken back.
@@ -349,11 +373,13 @@ pub(crate) fn move_entry(from: &std::path::Path, to: &std::path::Path) -> std::i
         return Err(error);
     }
     copy_whole(from, to)?;
-    if try_trash(from) {
+    let Err(why) = try_trash(from) else {
         return Ok(());
-    }
+    };
     take_back(to);
-    Err(error)
+    // Why the original couldn't go (a share with no Trash: `noTrash`), not
+    // the rename's "Cross-device link", which says nothing to the user.
+    Err(std::io::Error::other(why))
 }
 
 /// `from` copied to `to` as it is: a folder with all inside, a link as a link.
@@ -402,15 +428,15 @@ fn take_back(copy: &std::path::Path) {
     };
 }
 
-/// Whether `path` went to the Trash; false where there is none (and in
+/// `path` to the Trash, or why not: `noTrash` where there is none (and in
 /// tests, whose files aren't the user's).
-pub(crate) fn try_trash(path: &std::path::Path) -> bool {
+pub(crate) fn try_trash(path: &std::path::Path) -> Result<(), String> {
     #[cfg(all(desktop, not(test)))]
-    return trash::delete(path).is_ok();
+    return crate::commands::trash_place::trash_one(path).map(drop);
     #[cfg(any(not(desktop), test))]
     {
         let _ = path;
-        false
+        Err(crate::errors::error("noTrash"))
     }
 }
 
@@ -457,8 +483,9 @@ pub(crate) fn user_file_to_trash(
     shown: Option<&std::path::Path>,
 ) -> Result<(), String> {
     may_trash(path, shown)?;
+    // The tree's way, so a drive with no Trash says `noTrash` here too.
     #[cfg(desktop)]
-    return trash::delete(path).map_err(|e| e.to_string());
+    return crate::commands::trash_place::trash_one(path).map(drop);
     #[cfg(not(desktop))]
     Err(crate::errors::error("noTrash"))
 }

@@ -45,6 +45,8 @@ function makeList() {
     keyOf: (e) => e.id,
     isEntry: (e): e is Entry => typeof (e as Entry)?.id === "string",
     sort: (a, b) => b.at - a.at,
+    listed: (e) => e,
+    rewrite: () => Promise.resolve(),
   });
 }
 
@@ -113,7 +115,9 @@ describe("with Rust (file-backed)", () => {
         max: 3,
         keyOf: (e) => e.id,
         isEntry: (e): e is Entry => typeof (e as Entry)?.id === "string",
+        sort: () => 0,
         listed: ({ id, at }) => ({ id, at }),
+        rewrite: () => Promise.resolve(),
       },
     );
     list.upsert({ id: "a", at: 1, body: "long" });
@@ -202,6 +206,9 @@ describe("with Rust (file-backed)", () => {
     // "old:" is the form an earlier build stored.
     const normalise = <E extends Doc>(e: E): E =>
       e.path.startsWith("old:") ? { ...e, path: `new:${e.path.slice(4)}` } : e;
+    const rewrite = vi.fn<(stored: Doc, normalised: Doc) => Promise<void>>(() =>
+      Promise.resolve(),
+    );
     const makeDocs = () =>
       createPersistedList<Doc>("test-docs", {
         kind: "chat",
@@ -210,6 +217,8 @@ describe("with Rust (file-backed)", () => {
         isEntry: (e): e is Doc => typeof (e as Doc)?.id === "string",
         sort: (a, b) => b.at - a.at,
         normalise,
+        listed: (e) => e,
+        rewrite,
       });
 
     it("stores every entry written in the normal form", () => {
@@ -239,18 +248,25 @@ describe("with Rust (file-backed)", () => {
         { id: "c", at: 1, path: "new:z" },
       ]);
       // Only the outdated ones, as they were (same time, same place).
-      expect(vi.mocked(storage.historyUpsert).mock.calls).toEqual([
-        ["chat", { id: "a", at: 3, path: "new:x" }],
-        ["chat", { id: "c", at: 1, path: "new:z" }],
+      expect(rewrite.mock.calls).toEqual([
+        [
+          { id: "a", at: 3, path: "old:x" },
+          { id: "a", at: 3, path: "new:x" },
+        ],
+        [
+          { id: "c", at: 1, path: "old:z" },
+          { id: "c", at: 1, path: "new:z" },
+        ],
       ]);
+      expect(storage.historyUpsert).not.toHaveBeenCalled();
       // Loaded again (a reload), there is nothing left to rewrite.
-      vi.mocked(storage.historyUpsert).mockClear();
+      rewrite.mockClear();
       vi.mocked(storage.historyList).mockResolvedValue(list.get());
       handlers["history-changed"]({
         payload: { kind: "chat", op: { type: "reload" }, from: "" },
       });
       await flush();
-      expect(storage.historyUpsert).not.toHaveBeenCalled();
+      expect(rewrite).not.toHaveBeenCalled();
     });
 
     it("never brings back an entry removed while the list was loading", async () => {
@@ -266,6 +282,7 @@ describe("with Rust (file-backed)", () => {
       await flush();
       expect(list.get()).toEqual([]);
       expect(storage.historyUpsert).not.toHaveBeenCalled();
+      expect(rewrite).not.toHaveBeenCalled();
     });
   });
 });

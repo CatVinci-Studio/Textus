@@ -551,6 +551,12 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   outlineNoHeadings: "この文書にはまだ見出しがありません。",
   treeRefresh: "更新",
   treeRetry: "再試行",
+  treeDriveGone:
+    "「{name}」の接続が切れました。再接続されると自動で表示されます。",
+  treeDriveNotResponding:
+    "ネットワークドライブが応答しません。接続を確認するか、再試行してください。",
+  treeFolderGone:
+    "このフォルダーはもうありません。移動、名前の変更、または削除された可能性があります。",
   menuOpenFolder: "フォルダーを開く…",
   menuCloseFolder: "フォルダーを閉じる",
   menuParagraph: "段落",
@@ -609,6 +615,12 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
     "フォルダー「{name}」とその中身をすべてゴミ箱に入れますか？ゴミ箱から元に戻せます。",
   treeTrashManyConfirm: {
     other: "{n} 項目をゴミ箱に入れますか？ゴミ箱から元に戻せます。",
+  },
+  treeNoTrashConfirm:
+    "「{name}」があるドライブにはゴミ箱がありません。完全に削除しますか？元に戻せません。",
+  treeNoTrashManyConfirm: {
+    other:
+      "この {n} 項目があるドライブにはゴミ箱がありません。完全に削除しますか？元に戻せません。",
   },
   errorPermission:
     "Textus にはこのファイルまたはフォルダーへのアクセス権がありません。権限を確認するか、別の場所を選んでください。",

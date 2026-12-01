@@ -20,11 +20,8 @@ import {
   lazyBlockNodeViews,
   rememberHeight,
 } from "./lazy-block-views";
-import {
-  lazyBlocksKey,
-  topLevelIndex,
-  topLevelStarts,
-} from "./lazy-blocks-state";
+import { lazyBlocksKey } from "./lazy-blocks-state";
+import { topLevelIndex, topLevelStarts } from "../top-level-blocks";
 
 // Tells the lazy-blocks plugin what is on screen: placeholders within a
 // screen of it get drawn, drawn blocks three screens away go back to

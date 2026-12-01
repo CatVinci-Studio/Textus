@@ -12,7 +12,9 @@ import {
   parseBlocks,
   sameBlock,
   type Piece,
+  type SaveMemo,
   type SourceBlocks,
+  type SourceStretches,
   type SourceUnit,
 } from "./source-parts";
 import { compose, checkJoins } from "./source-compose";
@@ -119,12 +121,53 @@ export function readSourceBlocks(
     text,
     units,
     byNode,
-    memo: {
-      runs: new WeakMap(),
-      joins: new WeakMap(),
-      definitions: new WeakMap(),
-      counts: new Map(),
-    },
+    memo: freshMemo(),
+  };
+}
+
+function freshMemo(): SaveMemo {
+  return {
+    runs: new WeakMap(),
+    joins: new WeakMap(),
+    definitions: new WeakMap(),
+    counts: new Map(),
+  };
+}
+
+/** `source` with its nodes left out, to keep past its editor. */
+export function sourceStretches(source: SourceBlocks): SourceStretches {
+  return {
+    text: source.text,
+    units: source.units.map(({ nodes, start, end }) => ({
+      count: nodes.length,
+      start,
+      end,
+    })),
+  };
+}
+
+/** `stretches` paired again, block for block, with `doc`: a document equal
+ *  to the one they were read from. Null when its blocks don't add up. */
+export function sourceBlocksFrom(
+  stretches: SourceStretches,
+  doc: ProseNode,
+): SourceBlocks | null {
+  const total = stretches.units.reduce((sum, unit) => sum + unit.count, 0);
+  if (total !== doc.childCount) return null;
+  const units: SourceUnit[] = [];
+  const byNode = new Map<ProseNode, number>();
+  let index = 0;
+  for (const { count, start, end } of stretches.units) {
+    const nodes = Array.from({ length: count }, (_, k) => doc.child(index + k));
+    byNode.set(nodes[0], units.length);
+    units.push({ nodes, start, end });
+    index += count;
+  }
+  return {
+    text: stretches.text,
+    units,
+    byNode,
+    memo: freshMemo(),
   };
 }
 

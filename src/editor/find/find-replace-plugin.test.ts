@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { Schema } from "@milkdown/kit/prose/model";
-import { EditorState } from "@milkdown/kit/prose/state";
-import { computeMatches } from "./find-replace-plugin";
+import { EditorState, type Transaction } from "@milkdown/kit/prose/state";
+import {
+  computeMatches,
+  findReplace,
+  findReplaceKey,
+} from "./find-replace-plugin";
 import { expandReplacement } from "./find-query";
 
 const schema = new Schema({
@@ -61,5 +65,168 @@ describe("regex replace", () => {
       "<10>",
       "<20>",
     ]);
+  });
+});
+
+describe("the search follows edits", () => {
+  const nested = new Schema({
+    nodes: {
+      doc: { content: "block+" },
+      paragraph: { content: "text*", group: "block" },
+      quote: { content: "block+", group: "block" },
+      text: {},
+    },
+  });
+  const p = (text: string) =>
+    nested.node("paragraph", null, text ? nested.text(text) : []);
+  const start = () =>
+    EditorState.create({
+      doc: nested.node("doc", null, [
+        p("a cat sat"),
+        nested.node("quote", null, [p("cat cat"), p("no")]),
+        p("cats and cat"),
+        p("cat"),
+      ]),
+      plugins: [findReplace()],
+    });
+  const searched = (state: EditorState, query: string, useRegex = false) =>
+    state.apply(
+      state.tr.setMeta(findReplaceKey, {
+        type: "search",
+        query,
+        caseSensitive: false,
+        useRegex,
+      }),
+    );
+  /** Each highlight drawn: where, and its class. */
+  const shown = (state: EditorState) =>
+    findReplaceKey
+      .getState(state)!
+      .decorations.find()
+      .map((d) => {
+        const { type } = d as unknown as { type: { attrs: { class: string } } };
+        return [d.from, d.to, type.attrs.class];
+      })
+      .sort((x, y) => Number(x[0]) - Number(y[0]));
+  /** What a fresh search of the whole document draws now. */
+  const fresh = (state: EditorState) => {
+    const find = findReplaceKey.getState(state)!;
+    const { matches } = computeMatches(
+      state.doc,
+      find.query,
+      find.caseSensitive,
+      find.useRegex,
+    );
+    return {
+      matches,
+      shown: matches
+        .map((m, i) => [
+          m.from,
+          m.to,
+          i === find.activeIndex
+            ? "find-match find-match-active"
+            : "find-match",
+        ])
+        // An empty match has nothing to highlight.
+        .filter(([from, to]) => to !== from),
+    };
+  };
+
+  it("matches a fresh search after every kind of edit, highlights too", () => {
+    // A seeded walk of edits: typing, deleting across blocks, splitting,
+    // whole blocks added, joins, several steps in one transaction.
+    let seed = 7;
+    const random = (n: number) => {
+      seed = (seed * 16807) % 2147483647;
+      return seed % n;
+    };
+    const edits = [
+      (tr: Transaction, at: number) =>
+        tr.insertText(["c", "at", "cat ", " "][random(4)], at),
+      (tr: Transaction, at: number) =>
+        tr.delete(at, Math.min(at + 1 + random(6), tr.doc.content.size)),
+      (tr: Transaction, at: number) => tr.split(at),
+      (tr: Transaction, at: number) =>
+        tr.insert(at, p(["cat", "", "a cat"][random(3)])),
+      (tr: Transaction, at: number) => tr.join(at),
+    ];
+    for (const [query, regex] of [
+      ["cat", false],
+      ["c?a", true],
+      ["(?=t)", true],
+    ] as const) {
+      let state = searched(start(), query, regex);
+      for (let round = 0; round < 300; round++) {
+        const tr = state.tr;
+        for (let k = 1 + random(2); k > 0; k--) {
+          try {
+            edits[random(edits.length)](tr, random(tr.doc.content.size + 1));
+          } catch {
+            // Not a place that edit can be made.
+          }
+        }
+        if (!tr.docChanged) continue;
+        state = state.apply(tr);
+        if (random(5) === 0)
+          state = state.apply(
+            state.tr.setMeta(findReplaceKey, {
+              type: "setActive",
+              index: random(4),
+            }),
+          );
+        const now = fresh(state);
+        expect(findReplaceKey.getState(state)!.matches).toEqual(now.matches);
+        expect(shown(state)).toEqual(now.shown);
+      }
+    }
+  });
+
+  it("matches a fresh search after an edit changing hundreds of matches, and its undo", () => {
+    let state = searched(
+      EditorState.create({
+        doc: nested.node(
+          "doc",
+          null,
+          Array.from({ length: 200 }, () => p("cat a cat b cat")),
+        ),
+        plugins: [findReplace()],
+      }),
+      "cat",
+    );
+    const original = state.doc;
+    // Every match replaced, last first, in one transaction; then put back.
+    const matches = findReplaceKey.getState(state)!.matches;
+    const tr = state.tr;
+    for (const m of [...matches].reverse()) tr.insertText("dog", m.from, m.to);
+    state = state.apply(tr);
+    expect(fresh(state).matches).toHaveLength(0);
+    expect(findReplaceKey.getState(state)!.matches).toEqual([]);
+    expect(shown(state)).toEqual([]);
+    state = state.apply(
+      state.tr.replaceWith(0, state.doc.content.size, original.content),
+    );
+    const now = fresh(state);
+    expect(now.matches).toHaveLength(600);
+    expect(findReplaceKey.getState(state)!.matches).toEqual(now.matches);
+    expect(shown(state)).toEqual(now.shown);
+  });
+
+  it("keeps the highlights of the blocks an edit didn't touch", () => {
+    let state = searched(start(), "cat");
+    // The last block's: the current match is the first, drawn anew.
+    const end = state.doc.content.size;
+    const before = findReplaceKey
+      .getState(state)!
+      .decorations.find(end - 4, end - 1);
+    state = state.apply(state.tr.insertText("cat ", 3));
+    const after = findReplaceKey
+      .getState(state)!
+      .decorations.find(end, end + 3);
+    expect(after).toHaveLength(1);
+    // find() hands out copies at absolute positions; the drawing inside
+    // is the one made before the edit, not made again.
+    const drawing = (d: (typeof after)[number]) =>
+      (d as unknown as { type: object }).type;
+    expect(drawing(after[0])).toBe(drawing(before[0]));
   });
 });

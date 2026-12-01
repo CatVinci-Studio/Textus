@@ -25,10 +25,10 @@ use commands::export::export_save_dialog;
 use commands::export::{detect_pandoc, export_via_pandoc, open_pandoc_install_page, reveal_in_dir};
 use commands::fs::listing::{list_dir, list_dirs};
 use commands::fs::{
-    file_mtime_ms, migrate_draft_images, open_css_file_dialog, open_file_dialog,
+    create_text_file, file_mtime_ms, migrate_draft_images, open_css_file_dialog, open_file_dialog,
     open_image_file_dialog, open_settings_file_dialog, read_binary_file_base64, read_text_file,
-    save_file_dialog, save_pasted_image, save_settings_file_dialog, write_base64_file,
-    write_text_file,
+    save_file_dialog, save_image_file, save_pasted_image, save_settings_file_dialog,
+    write_base64_file, write_text_file,
 };
 use commands::image_host::{image_host_key_id, upload_image};
 #[cfg(desktop)]
@@ -76,13 +76,16 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::picture_size::picture_size,
         read_binary_file_base64,
         write_text_file,
+        create_text_file,
         write_base64_file,
         save_pasted_image,
+        save_image_file,
         commands::fs::dropped::save_dropped_file,
         commands::fs::copy_into::tree_copy_entry,
         commands::fs::drag_out::start_file_drag_out,
         commands::vault::resolve_vault_image,
         commands::vault::resolve_note_link,
+        commands::vault::resolve_note_links,
         commands::link_root::document_link_root,
         conventions::folder_conventions,
         conventions::project_settings_read,

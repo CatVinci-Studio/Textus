@@ -7,6 +7,8 @@ import {
   type Transaction,
 } from "@milkdown/kit/prose/state";
 import { Step, StepMap } from "@milkdown/kit/prose/transform";
+// Replace All's step, registered for Step.fromJSON below.
+import "./find/replace-each";
 
 // An editor's undo and redo history taken out as plain data when the editor
 // goes, and given to the next editor of the same document as its starting

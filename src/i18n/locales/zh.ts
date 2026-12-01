@@ -514,6 +514,9 @@ export default {
   outlineNoHeadings: "这篇文档还没有标题。",
   treeRefresh: "刷新",
   treeRetry: "重试",
+  treeDriveGone: "「{name}」已断开连接，重新连上后会自动显示。",
+  treeDriveNotResponding: "网络盘没有响应，请检查网络连接，或者重试。",
+  treeFolderGone: "这个文件夹已经不在了，可能被移动、改名或删除。",
   menuOpenFolder: "打开文件夹…",
   menuCloseFolder: "关闭文件夹",
   menuParagraph: "段落",
@@ -570,6 +573,11 @@ export default {
     "把文件夹“{name}”和其中的所有内容移到废纸篓吗？之后可以从废纸篓里放回。",
   treeTrashManyConfirm: {
     other: "把这 {n} 项移到废纸篓吗？之后可以从废纸篓里放回。",
+  },
+  treeNoTrashConfirm:
+    "“{name}”所在的磁盘没有废纸篓。要直接删除吗？删除后无法恢复。",
+  treeNoTrashManyConfirm: {
+    other: "这 {n} 项所在的磁盘没有废纸篓。要直接删除吗？删除后无法恢复。",
   },
   errorPermission:
     "Textus 没有权限访问这个文件或文件夹。请检查它的权限，或换一个位置。",

@@ -4,6 +4,7 @@ import {
   applyPaperEvent,
   newPaperId,
   paperCardTurns,
+  countsCharacters,
   paperLanguage,
   paperWrittenTurns,
   paperRun,
@@ -155,5 +156,13 @@ describe("the paper store", () => {
     expect(paperLanguage("ヒートアイランド", "en")).toBe("ja");
     expect(paperLanguage("Green roofs", "zh")).toBe("en");
     expect(paperLanguage("Green roofs", "de")).toBe("de");
+  });
+
+  it("counts a paper in characters where Rust measures it so, case aside", () => {
+    // Rust lower-cases the tag before it measures, so the card does too.
+    expect(countsCharacters("ZH-Hant")).toBe(true);
+    expect(countsCharacters("ja")).toBe(true);
+    expect(countsCharacters("ko-KR")).toBe(true);
+    expect(countsCharacters("en")).toBe(false);
   });
 });

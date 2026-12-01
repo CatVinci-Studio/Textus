@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-modified"
+description = "Enables the modified command without any pre-configured scope."
+commands.allow = ["modified"]
+
+[[permission]]
+identifier = "deny-modified"
+description = "Denies the modified command without any pre-configured scope."
+commands.deny = ["modified"]

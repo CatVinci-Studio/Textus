@@ -1,6 +1,7 @@
 import { drawPreview } from "../../editor/preview-editor";
 import { katexFirstLoad } from "../../editor/math/katex-loader";
-import { cloneEditorContent, nextFrame } from "../../export/standalone-html";
+import { cloneEditorContent } from "../../export/standalone-html";
+import { nextFrame } from "../../utils/next-frame";
 import { CHROME_STYLE_ID, themeChromeCss } from "../../engine/tokens/palette";
 import { withCurrentVariables } from "../../theme/legacy-variables";
 import { adaptTyporaCss } from "../../theme/typora-compat";

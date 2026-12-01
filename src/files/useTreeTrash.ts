@@ -11,7 +11,7 @@ import { showNotice } from "../engine/controls/notices";
 import { useSettingsIfAny } from "../prefs/SettingsContext";
 import { useLatest } from "../utils/hooks/useLatest";
 import { basename } from "../utils/path";
-import { trashEach } from "./file-undo";
+import { trashOrDeleteRefused } from "./file-undo";
 import { failureText, trashable, trashFromTree } from "./tree-shared";
 import { outermost, type TreeRow, type TreeSelection } from "./tree-selection";
 import type { FileUndo } from "./useFileUndo";
@@ -36,6 +36,13 @@ function question(rows: readonly TreeRow[], t: Strings) {
   };
 }
 
+/** The question once a drive with no Trash (an SMB share) refused `rows`:
+ *  delete them for good. */
+const forGoodQuestion = (rows: readonly TreeRow[], t: Strings) =>
+  rows.length > 1
+    ? counted(t.treeNoTrashManyConfirm, rows.length)
+    : fill(t.treeNoTrashConfirm, { name: basename(rows[0]!.path) });
+
 /**
  * Rows to the Trash from the tree, after asking (Settings › General, or the
  * question's Don't Ask Again; a delete for good is always asked): one after
@@ -56,8 +63,17 @@ export function useTreeTrash(input: {
     const trashAll = async (rows: readonly TreeRow[]) => {
       const { root, t, reload, fileUndo } = latest.current;
       const next = fileUndo.rowBeside(rows.map((row) => row.path));
-      const { trashed, known, failed } = await trashEach(rows, (paths) =>
-        trashFromTree(paths, root, reload),
+      // Finder's way: asked once; only what a drive with no Trash refused
+      // is deleted.
+      const { trashed, known, failed } = await trashOrDeleteRefused(
+        rows,
+        (paths, forGood) => trashFromTree(paths, root, reload, forGood),
+        (rest) =>
+          showConfirm(forGoodQuestion(rest, t), {
+            okLabel: t.docDeleteOk,
+            cancelLabel: t.cancel,
+            danger: true,
+          }),
       );
       if (failed)
         await showMessage(failureText(t, failed.error, basename(failed.path)));

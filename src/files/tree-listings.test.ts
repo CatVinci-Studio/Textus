@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { TreeListings, type Lister } from "./tree-listings";
+import en from "../i18n/locales/en";
+import type { Strings } from "../i18n/strings";
+import {
+  TreeListings,
+  unreadableText,
+  type Lister,
+  type Listing,
+} from "./tree-listings";
 
 /** A lister answering at once, each folder holding one file; the batches
  *  it was handed. */
@@ -87,4 +94,24 @@ it("an older answer that comes after a newer request is passed over", async () =
   await tick();
   expect(store.get("/a")?.entries[0].name).toBe("2");
   expect(store.get("/a")?.key).toBe("2");
+});
+
+it("says why a folder can't be read: the drive gone by its name, not answering, the folder gone, else the error", () => {
+  const t = en as unknown as Strings;
+  const failed = (why?: Listing["why"]): Listing => ({
+    key: "k",
+    entries: [],
+    failed: "Permission denied",
+    ...(why && { why }),
+  });
+  expect(unreadableText(failed({ kind: "driveGone", drive: "Exams" }), t)).toBe(
+    t.treeDriveGone.replace("{name}", "Exams"),
+  );
+  expect(unreadableText(failed({ kind: "notResponding" }), t)).toBe(
+    t.treeDriveNotResponding,
+  );
+  expect(unreadableText(failed({ kind: "folderGone" }), t)).toBe(
+    t.treeFolderGone,
+  );
+  expect(unreadableText(failed(), t)).toBe("Permission denied");
 });

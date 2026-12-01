@@ -13,6 +13,8 @@ const disk = vi.hoisted(() => ({
   folders_asked: 0,
   /** Calls that asked for every entry's time, a stat each. */
   timed: 0,
+  /** Why a folder can't be read, as the backend would say. */
+  why: null as null | { kind: "driveGone"; drive: string },
 }));
 function entriesOf(path: string): DirEntryInfo[] {
   const names = disk.folders.get(path);
@@ -45,6 +47,7 @@ vi.mock("../platform/ipc", () => ({
         path: string;
         entries?: DirEntryInfo[];
         error?: string;
+        why?: unknown;
       }) => void,
     ) => {
       disk.calls++;
@@ -54,7 +57,7 @@ vi.mock("../platform/ipc", () => ({
         paths.map((path) =>
           later(() => entriesOf(path)).then(
             (entries) => each({ path, entries }),
-            (err: Error) => each({ path, error: err.message }),
+            (err: Error) => each({ path, error: err.message, why: disk.why }),
           ),
         ),
       );
@@ -73,13 +76,16 @@ vi.mock("./TreeRows", async (real) => {
   return { ...rows, FileNode: memo(Counted) };
 });
 vi.mock("../prefs/SettingsContext", () => ({
-  useSettings: () => ({ t: {}, settings: { language: "en" } }),
+  useSettings: () => ({
+    t: { treeDriveGone: "{name} is disconnected" },
+    settings: { language: "en" },
+  }),
 }));
 
 const { DirNode } = await import("./TreeNodes");
 const { TreeContext, TreeRowActionsContext } = await import("./tree-shared");
 const { OpenFolders } = await import("./useDiskWatch");
-const { treeListings } = await import("./tree-listings");
+const { treeListings, RETRY_MS } = await import("./tree-listings");
 const { ROWS_AT_ONCE } = await import("./TreeRowsInSight");
 
 beforeEach(() => {
@@ -88,6 +94,7 @@ beforeEach(() => {
   disk.calls = 0;
   disk.folders_asked = 0;
   disk.timed = 0;
+  disk.why = null;
   drawn.rows = 0;
 });
 afterEach(() => {
@@ -249,13 +256,51 @@ it("a folder that can't be read says why, and is read again when it opens again"
   await wait(LATENCY);
   click(container, "/e/gone");
   await wait(LATENCY);
-  expect(container.querySelector(".tx-list-note")).not.toBeNull();
+  expect(container.querySelector(".tree-failed")).not.toBeNull();
   disk.folders.set("/e/gone", ["back.md"]);
   click(container, "/e/gone");
   click(container, "/e/gone");
   await wait(LATENCY);
   expect(rowShown(container, "/e/gone/back.md")).toBe(true);
-  expect(container.querySelector(".tx-list-note")).toBeNull();
+  expect(container.querySelector(".tree-failed")).toBeNull();
+});
+
+it("a share gone shows only why, none of its old rows, and shows again on its own once back", async () => {
+  disk.folders.set("/s", ["exams/", "a.md"]);
+  disk.folders.set("/s/exams", ["guide/", "q.md"]);
+  disk.folders.set("/s/exams/guide", ["c.md"]);
+  const { container, rerender } = render(<Tree root="/s" />);
+  await wait(LATENCY);
+  click(container, "/s/exams");
+  await wait(LATENCY);
+  click(container, "/s/exams/guide");
+  await wait(LATENCY);
+  expect(rowShown(container, "/s/exams/guide/c.md")).toBe(true);
+
+  // The share drops: every open folder fails to read, the backend saying
+  // the drive is gone.
+  const kept = new Map(disk.folders);
+  disk.folders.clear();
+  disk.why = { kind: "driveGone", drive: "s" };
+  rerender(<Tree root="/s" refreshed={1} />);
+  await wait(LATENCY);
+  expect(container.querySelectorAll(".tree-failed")).toHaveLength(1);
+  expect(container.querySelector(".tree-failed")!.textContent).toContain(
+    "s is disconnected",
+  );
+  expect(container.querySelector("[data-path]")).toBeNull();
+  expect(treeListings.get("/s")?.why).toEqual({
+    kind: "driveGone",
+    drive: "s",
+  });
+
+  // Back: read again with no Try Again, the folders open as they were.
+  for (const [k, v] of kept) disk.folders.set(k, v);
+  disk.why = null;
+  await wait(RETRY_MS[0] + LATENCY);
+  await wait(LATENCY * 3);
+  expect(container.querySelector(".tree-failed")).toBeNull();
+  expect(rowShown(container, "/s/exams/guide/c.md")).toBe(true);
 });
 
 it("a big folder mounts only the rows it shows; a tab switch draws only the rows it changes, a reread with no change none", async () => {

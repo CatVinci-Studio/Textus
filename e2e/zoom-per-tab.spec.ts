@@ -361,3 +361,421 @@ test.describe("a pinch on an Android phone", () => {
     await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(1);
   });
 });
+
+test("a trackpad's pinch over text as wide as the pane lands where the pinch drew it, across too and at the same size", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await openApp(page, {
+    settings: { menuBarShown: false, contentWidth: "full" },
+  });
+  const editor = page.locator(".ProseMirror:visible");
+  await editor.click();
+  await pasteMarkdown(page, Array(30).fill("Words ".repeat(60)).join("\n\n"));
+  // The column can't grow past the pane: its text starts at its gutter,
+  // so a preview grown from the column's middle went off to the left and
+  // jumped back as it landed.
+  const edges = await editor.evaluate(async (pm) => {
+    const at = {
+      clientX: pm.getBoundingClientRect().left + 40,
+      clientY: innerHeight / 2,
+    };
+    const pinch = (type: string, scale: number) =>
+      window.dispatchEvent(
+        Object.assign(new Event(type, { cancelable: true }), at, { scale }),
+      );
+    pinch("gesturestart", 1);
+    for (let step = 1; step <= 5; step++)
+      pinch("gesturechange", 1 + (step * 0.3) / 5);
+    await new Promise((r) => requestAnimationFrame(r));
+    // A letter's height: the type's size over the zoom (column-type.ts)
+    // is drawn as it will land, not shrunk a little as it does.
+    const letter = document.createRange();
+    const first = pm.querySelector("p")!.firstChild!;
+    letter.setStart(first, 0);
+    letter.setEnd(first, 1);
+    const drawn = pm.getBoundingClientRect().left;
+    const tall = letter.getBoundingClientRect().height;
+    pinch("gestureend", 1.3);
+    return {
+      drawn,
+      landed: pm.getBoundingClientRect().left,
+      tall,
+      landedTall: letter.getBoundingClientRect().height,
+    };
+  });
+  expect(await zoomOf(page, 0)).toBeCloseTo(1.3, 2);
+  expect(Math.abs(edges.landed - edges.drawn)).toBeLessThan(2);
+  // Chromium rounds a zoomed letter's box to whole pixels: within one.
+  expect(Math.abs(edges.landedTall - edges.tall)).toBeLessThan(0.9);
+});
+
+test("in split view, a zoom over the source keeps the line under the pointer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await openApp(page, { settings: { menuBarShown: false } });
+  await page.locator(".ProseMirror:visible").click();
+  await pasteMarkdown(
+    page,
+    Array.from({ length: 300 }, (_, i) => `Line ${i}`).join("\n"),
+  );
+  await emit(page, "menu-toggle-split-view");
+  const scroller = page.locator(".split-source .cm-scroller");
+  await expect(scroller).toBeVisible();
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight / 3));
+  const box = (await scroller.boundingBox())!;
+  const x = box.x + 60;
+  const y = box.y + box.height * 0.7;
+  const lineAt = () =>
+    page.evaluate(
+      ({ x, y }) =>
+        document.elementFromPoint(x, y)?.closest(".cm-line")?.textContent,
+      { x, y },
+    );
+  await expect.poll(lineAt).toMatch(/^Line \d+/);
+  const before = await lineAt();
+  // CodeMirror scrolls its pane to the held line in its own next measure:
+  // the split's follow must not put back where the pane was before it.
+  await zoomIn(page, x, y);
+  expect(await zoomOf(page, 0)).toBeGreaterThan(1.1);
+  expect(await lineAt()).toBe(before);
+});
+
+test("zoomed together, a pinch begun just after another keeps the zoom the first landed at until it lands itself", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await openApp(page, {
+    settings: { menuBarShown: false, zoomTogether: true },
+  });
+  const editor = page.locator(".ProseMirror:visible");
+  const zooms = await editor.evaluate(async (pm) => {
+    const box = pm.getBoundingClientRect();
+    const at = { clientX: box.left + 40, clientY: box.top + 40 };
+    const pinch = (type: string, scale: number) =>
+      window.dispatchEvent(
+        Object.assign(new Event(type, { cancelable: true }), at, { scale }),
+      );
+    const zoom = () =>
+      document.body.style.getPropertyValue("--content-zoom") || "1";
+    pinch("gesturestart", 1);
+    pinch("gesturechange", 1.5);
+    pinch("gestureend", 1.5);
+    const landed = zoom();
+    // The second pinch outlasts the first one's save (useZoom's 400 ms).
+    pinch("gesturestart", 1);
+    pinch("gesturechange", 1.2);
+    await new Promise((r) => setTimeout(r, 600));
+    const midPinch = zoom();
+    pinch("gestureend", 1.2);
+    return { landed, midPinch, end: zoom() };
+  });
+  // Saved half way, every document was laid out under the drawn zoom.
+  expect(zooms.landed).toBe("1.5");
+  expect(zooms.midPinch).toBe("1.5");
+  expect(parseFloat(zooms.end)).toBeCloseTo(1.8, 2);
+});
+
+test("a zoom from the menu mid pinch, or the window losing the pinch's end, lands the pinch first", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await openApp(page, { settings: { menuBarShown: false } });
+  const editor = page.locator(".ProseMirror:visible");
+  const column = page.locator(".editor-content:visible").first();
+  const pinchTo = (scale: number) =>
+    editor.evaluate((pm, scale) => {
+      const box = pm.getBoundingClientRect();
+      const at = { clientX: box.left + 40, clientY: box.top + 40 };
+      for (const [type, s] of [
+        ["gesturestart", 1],
+        ["gesturechange", scale],
+      ] as const)
+        window.dispatchEvent(
+          Object.assign(new Event(type, { cancelable: true }), at, {
+            scale: s,
+          }),
+        );
+    }, scale);
+  const landedWhole = async () => {
+    await expect(column).toHaveCSS("transform", "none");
+    await expect(
+      page.locator('.editor-content[aria-hidden="true"]'),
+    ).toHaveCount(0);
+  };
+  await pinchTo(1.5);
+  await emit(page, "menu-zoom-in");
+  await expect.poll(() => zoomOf(page, 0)).toBeCloseTo(1.65, 2);
+  await landedWhole();
+  // No gesture end: the window lost the fingers' pinch.
+  await pinchTo(1.2);
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await expect.poll(() => zoomOf(page, 0)).toBeCloseTo(1.98, 2);
+  await landedWhole();
+});
+
+test.describe("Windows' trackpad pinch (ctrl+wheel in fractions)", () => {
+  /** Sends the steps; the zoom drawn a frame later. */
+  const pinchBy = async (
+    page: Page,
+    deltas: number[],
+    frame?: () => Promise<void>,
+  ) => {
+    await dispatchPinch(page, deltas);
+    if (frame) await frame();
+    else
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+    return page.evaluate(() => {
+      const scroller = [
+        ...document.querySelectorAll<HTMLElement>(
+          ".editor-scroll, .cm-scroller",
+        ),
+      ].find((el) => el.offsetWidth > 0)!;
+      const tab = scroller.closest<HTMLElement>("[data-tab-id]")!;
+      return parseFloat(
+        getComputedStyle(tab).getPropertyValue("--content-zoom"),
+      );
+    });
+  };
+  const dispatchPinch = (page: Page, deltas: number[]) =>
+    page.evaluate(async (deltas) => {
+      const scroller = [
+        ...document.querySelectorAll<HTMLElement>(
+          ".editor-scroll, .cm-scroller",
+        ),
+      ].find((el) => el.offsetWidth > 0)!;
+      const box = scroller.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      const target = document.elementFromPoint(x, y)!;
+      for (const deltaY of deltas)
+        target.dispatchEvent(
+          new WheelEvent("wheel", {
+            deltaY,
+            ctrlKey: true,
+            clientX: x,
+            clientY: y,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+    }, deltas);
+
+  test("in Source mode settles on 100% once it rests, not a hair off it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 760 });
+    await openApp(page, { settings: { menuBarShown: false } });
+    await emit(page, "menu-toggle-source-mode");
+    await expect(page.locator(".cm-scroller:visible")).toBeVisible();
+    // The page's clock held: a frame is drawn before the pinch rests
+    // (150 ms on), as on any screen - a headless runner's frames can come
+    // later than that, and the pinch then landed before it was drawn.
+    await page.clock.install();
+    const midPinch = await pinchBy(page, [-8.5], () => page.clock.runFor(20));
+    expect(midPinch).toBeGreaterThan(1.01);
+    await page.clock.runFor(400);
+    // Left at 101%, the text stayed a little blurred.
+    expect(await zoomOf(page, 0)).toBe(1);
+  });
+
+  test("keeps its drawn zoom through a step that happens to be whole", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 760 });
+    await openApp(page, { settings: { menuBarShown: false } });
+    // In one task: the pinch rests 150 ms after its last step.
+    await pinchBy(page, [...Array(12).fill(-8.5), -1, -8.5]);
+    await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(1.1);
+    await expect(page.locator(".editor-content:visible").first()).toHaveCSS(
+      "transform",
+      "none",
+    );
+  });
+});
+
+test("each document's own zoom is kept with the window's session and comes back at launch", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.__devFs = { "/w/a.md": "# A\n", "/w/b.md": "# B\n" };
+    // The last session: a beside b, b zoomed on its own.
+    w.__devInvokeResults = {
+      update_window_session: null,
+      take_pending_window: {
+        paths: ["/w/a.md", "/w/b.md"],
+        layout: {
+          tree: {
+            direction: "row",
+            sizes: [0.5, 0.5],
+            children: [
+              { paths: ["/w/a.md"], front: "/w/a.md" },
+              { paths: ["/w/b.md"], front: "/w/b.md" },
+            ],
+          },
+          zooms: { "/w/b.md": 1.5 },
+        },
+      },
+    };
+  });
+  await openApp(page, { settings: { menuBarShown: false } });
+  const sheets = page.locator("section.island");
+  await expect(sheets).toHaveCount(2);
+  await expect.poll(() => zoomOf(page, 1)).toBe(1.5);
+  expect(await zoomOf(page, 0)).toBe(1);
+  // Zoomed again, the session written keeps it, by the document's path.
+  await emit(page, "menu-zoom-in");
+  const kept = () =>
+    page.evaluate(() => {
+      const calls = ((window as unknown as { __devInvokeCalls?: unknown[] })
+        .__devInvokeCalls ?? []) as {
+        cmd: string;
+        session: { layout: { zooms?: Record<string, number> } | null };
+      }[];
+      return calls.filter((c) => c.cmd === "update_window_session").at(-1)
+        ?.session.layout?.zooms;
+    });
+  await expect.poll(kept).toMatchObject({
+    "/w/a.md": expect.any(Number),
+    "/w/b.md": 1.5,
+  });
+});
+
+test.describe("a pinch on an iPhone, whose gesture events carry no point", () => {
+  test.use(PHONE);
+
+  test("zooms about the pane's middle, its preview and its landing alike", async ({
+    page,
+  }) => {
+    await openApp(page);
+    const editor = page.locator(".ProseMirror:visible");
+    await editor.tap();
+    await pasteMarkdown(
+      page,
+      Array(40).fill("Words to read, line after line. ".repeat(6)).join("\n\n"),
+    );
+    const result = await editor.evaluate(async (pm) => {
+      const scroller = pm.closest<HTMLElement>(".editor-scroll")!;
+      scroller.scrollTop = scroller.scrollHeight / 2;
+      await new Promise((r) => setTimeout(r, 300));
+      const pane = scroller.getBoundingClientRect();
+      const middle = pane.top + pane.height / 2;
+      const charAt = () => {
+        const hit = document.caretRangeFromPoint(
+          pane.left + pane.width / 2,
+          middle,
+        )!;
+        const char = document.createRange();
+        char.setStart(hit.startContainer, hit.startOffset);
+        char.setEnd(hit.startContainer, hit.startOffset + 1);
+        return char;
+      };
+      // iOS's GestureEvent: a scale, and no clientX or clientY.
+      const pinch = (type: string, scale: number) =>
+        window.dispatchEvent(
+          Object.assign(new Event(type, { cancelable: true }), { scale }),
+        );
+      pinch("gesturestart", 1);
+      pinch("gesturechange", 1.5);
+      await new Promise((r) => requestAnimationFrame(r));
+      const origin =
+        pm.closest<HTMLElement>(".editor-content")!.style.transformOrigin;
+      // The text the preview drew at the pane's middle stays there.
+      const char = charAt();
+      const before = char.getBoundingClientRect().top;
+      pinch("gestureend", 1.5);
+      return {
+        origin,
+        top: scroller.scrollTop,
+        by: Math.abs(char.getBoundingClientRect().top - before),
+      };
+    });
+    expect(await zoomOf(page, 0)).toBe(1.5);
+    // Drawn growing from a point, not from nowhere.
+    expect(result.origin).toMatch(/^-?[\d.]+px -?[\d.]+px$/);
+    expect(Number.isFinite(result.top)).toBe(true);
+    expect(result.by).toBeLessThan(4);
+  });
+});
+
+test("zoomed together, the other documents, beside or kept behind, stay at the place they were read at", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await page.addInitScript(() => {
+    const doc = (name: string) =>
+      Array.from(
+        { length: 60 },
+        (_, i) => `${name} ${i}: ${"words to read on and on ".repeat(8)}`,
+      ).join("\n\n");
+    const w = window as unknown as Record<string, unknown>;
+    w.__devFs = {
+      "/w/a.md": doc("A"),
+      "/w/b.md": doc("B"),
+      "/w/c.md": doc("C"),
+    };
+    // a on the left; b and c on the right, b in front.
+    w.__devInvokeResults = {
+      update_window_session: null,
+      take_pending_window: {
+        paths: ["/w/a.md", "/w/b.md", "/w/c.md"],
+        layout: {
+          tree: {
+            direction: "row",
+            sizes: [0.5, 0.5],
+            children: [
+              { paths: ["/w/a.md"], front: "/w/a.md" },
+              { paths: ["/w/b.md", "/w/c.md"], front: "/w/b.md" },
+            ],
+          },
+        },
+      },
+    };
+  });
+  await openApp(page, {
+    settings: { menuBarShown: false, zoomTogether: true },
+  });
+  const sheets = page.locator("section.island");
+  await expect(sheets).toHaveCount(2);
+  const pane = (name: string) =>
+    page
+      .locator(".editor-scroll", { has: page.getByText(`${name} 0:`) })
+      .first();
+  const tab = (name: string) =>
+    page.locator('[role="tab"]').filter({
+      has: page.locator(".tab-pill-title", { hasText: new RegExp(`^${name}`) }),
+    });
+  // The paragraph at the top of a document's pane.
+  const atTop = (name: string) =>
+    pane(name).evaluate((scroller) => {
+      const top = scroller.getBoundingClientRect().top;
+      const block = [...scroller.querySelectorAll(".ProseMirror > p")].find(
+        (p) => p.getBoundingClientRect().bottom > top,
+      );
+      return block?.textContent?.split(":")[0];
+    });
+  const scrollTo = (name: string) =>
+    pane(name).evaluate(async (scroller) => {
+      scroller.scrollTop = scroller.scrollHeight / 2;
+      await new Promise((r) => setTimeout(r, 500));
+    });
+  await expect(pane("B")).toBeVisible();
+  await scrollTo("B");
+  const b = await atTop("B");
+  await tab("c").click();
+  await expect(pane("C")).toBeVisible();
+  await scrollTo("A");
+  const a = await atTop("A");
+  const right = (await sheets.nth(1).boundingBox())!;
+  await zoomIn(page, right.x + right.width / 2, right.y + right.height / 2);
+  expect(await zoomOf(page, 0)).toBeGreaterThan(1.1);
+  // Beside: where it was read.
+  expect(await atTop("A")).toBe(a);
+  // Kept behind, and shown again: the same.
+  await tab("b").click();
+  await expect(pane("B")).toBeVisible();
+  expect(await atTop("B")).toBe(b);
+});

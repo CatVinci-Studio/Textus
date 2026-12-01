@@ -8,11 +8,12 @@ import type { ImageHost } from "../prefs/SettingsContext";
 import type * as Generated from "./bindings/files";
 import { isIOSApp, isMobileApp } from "./capabilities";
 import { nativeFiles, newDocumentPath } from "./native-files";
-import { farEntries, farFiles, isFarUrl } from "./far-files";
+import { farEntries, farFiles, farModifiedMs, isFarUrl } from "./far-files";
 import { parentDir } from "../utils/path";
 import { scopedFolder } from "./scoped-folder";
 import { command, desktopActionCommand, desktopQueryCommand } from "./ipc-call";
 import { onOpenFolder, openFolderOnDisk } from "./open-folder";
+import { linkCommands } from "./ipc-links";
 
 /**
  * Backend commands for files and what the app keeps on disk: documents,
@@ -138,10 +139,13 @@ export const fs = {
    *  refuses the tree's own root. A phone has none: there a document is
    *  deleted (the tree asks first), a folder never. Returns where the
    *  Trash keeps each that went, for `putBack`, when that is known, and
-   *  why the next didn't go. Rust side: `Trashing` (commands/tree_ops.rs). */
+   *  why the next didn't go. Rust side: `Trashing` (commands/tree_ops.rs).
+   *  `forGood`: deleted instead, after a drive with no Trash refused
+   *  (`noTrash`) and the user said so. */
   trashEntries: (
     paths: readonly string[],
     root: string,
+    forGood = false,
   ): Promise<{ places: (string | null)[]; error: unknown }> =>
     isIOSApp
       ? eachInTurn(paths, (path) => nativeFiles.trash(path).then(() => null))
@@ -151,7 +155,7 @@ export const fs = {
               .deleteEntry(path)
               .then(() => null),
           )
-        : command("tree_trash_entries", [...paths], root).then(
+        : command("tree_trash_entries", [...paths], root, forGood).then(
             ({ places, error }) => ({ places, error: error ?? undefined }),
           ),
   /** What `trashEntries` sent to the Trash (kept at `place`) back at `path`;
@@ -186,8 +190,6 @@ export const fs = {
     isFarUrl(root)
       ? scopedFolder.documents(root)
       : command("folder_documents", root),
-  // No change watching for picked documents: the coordinator serialises
-  // our writes with iCloud's, and the app re-reads on open.
   /** A picture's size from its file's header, before it loads; null where
    *  that can't be read (SVG, a far file). */
   pictureSize: (
@@ -202,7 +204,7 @@ export const fs = {
       ? Promise.resolve(true)
       : command("on_network_drive", dir).catch(() => false),
   fileMtimeMs: (path: string): Promise<number | null> =>
-    isFarUrl(path) ? Promise.resolve(null) : command("file_mtime_ms", path),
+    isFarUrl(path) ? farModifiedMs(path) : command("file_mtime_ms", path),
   readTextFile: (path: string): Promise<string> =>
     isFarUrl(path)
       ? farFiles(path).readText(path)
@@ -211,7 +213,9 @@ export const fs = {
    *  the drafts'. Desktop only. */
   openWordDocument: (path: string) => command("open_word_document", path),
   readBinaryFileBase64: (path: string) =>
-    command("read_binary_file_base64", path),
+    isFarUrl(path)
+      ? farFiles(path).readBase64(path)
+      : command("read_binary_file_base64", path),
   savePastedImage: (
     docPath: string | null,
     dataBase64: string,
@@ -221,6 +225,17 @@ export const fs = {
     docPath && isFarUrl(docPath)
       ? Promise.reject(new Error(ownError("farPictures")))
       : command("save_pasted_image", docPath, dataBase64, ext, folder),
+  /** A picture file on disk, copied by the backend where a pasted one
+   *  would be saved. */
+  saveImageFile: (
+    docPath: string | null,
+    source: string,
+    ext: string,
+    folder: string,
+  ) =>
+    docPath && isFarUrl(docPath)
+      ? Promise.reject(new Error(ownError("farPictures")))
+      : command("save_image_file", docPath, source, ext, folder),
   /** A file dropped from a file manager, copied where the document's
    *  pictures go, to link to. */
   saveDroppedFile: (docPath: string, source: string, folder: string) =>
@@ -250,25 +265,7 @@ export const fs = {
       endpoint,
       urlField,
     ),
-  /** The file an Obsidian image embed names in the document's vault, or
-   *  null; `folder` is the one open in the window. */
-  resolveVaultImage: (docPath: string, link: string, folder: string | null) =>
-    command("resolve_vault_image", docPath, link, folder),
-  /** Where a link's note part leads in the document's vault (a wikilink's
-   *  name, or a Markdown link's path): the file, or where following it
-   *  creates it; null outside the vault. */
-  resolveNoteLink: (
-    docPath: string,
-    link: string,
-    folder: string | null,
-    wiki: boolean,
-  ) => command("resolve_note_link", docPath, link, folder, wiki),
-  /** The folder a link from `/` is read from (typora-root-url, the git
-   *  repository, the vault, the open folder); null for the disk's root. */
-  documentLinkRoot: (docPath: string, folder: string | null) =>
-    isFarUrl(docPath)
-      ? Promise.resolve(null)
-      : command("document_link_root", docPath, folder),
+  ...linkCommands,
   /** How the folder of a document (or a folder) is written, whichever app
    *  made it: links, pictures, line breaks, templates, daily notes. Read
    *  only; a field no app sets is left to Textus's settings. */
@@ -309,6 +306,20 @@ export const fs = {
     isFarUrl(path)
       ? farFiles(path).writeText(path, contents).finally(contentWritten)
       : command("write_text_file", path, contents),
+  /** `contents` in a new file at `path`, never over one: a taken name is
+   *  refused with `exists`. A far folder has no such create; there a file
+   *  that reads counts as taken. */
+  createTextFile: async (path: string, contents: string): Promise<void> => {
+    if (!isFarUrl(path)) return command("create_text_file", path, contents);
+    const there = await farFiles(path)
+      .readText(path)
+      .then(
+        () => true,
+        () => false,
+      );
+    if (there) throw new Error(ownError("exists"));
+    return farFiles(path).writeText(path, contents).finally(contentWritten);
+  },
 };
 
 /** A document saved in a far folder: plugins' view of it read again. */

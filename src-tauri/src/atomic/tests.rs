@@ -96,6 +96,26 @@ fn replaces_the_target_and_leaves_no_temp_file() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A name near the system's 255-byte limit still saves: its temp file's
+/// name is kept within the limit too, cut on a character, not mid-letter.
+#[test]
+fn a_name_near_the_length_limit_still_saves() {
+    let dir = scratch_dir("long");
+    // Counted in bytes (ext4, NTFS's UTF-16 units) or in characters (APFS):
+    // the longest either way.
+    for name in [
+        format!("{}.md", "n".repeat(250)),
+        format!("{}.md", "\u{6587}".repeat(83)),
+    ] {
+        let path = dir.join(&name);
+        write_sync(&path, "long").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "long");
+        assert!(leftovers(&dir).is_empty());
+        assert!(is_temp_name(&tmp_path(&path)));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn a_failed_write_cleans_up_its_temp_file() {
     let dir = scratch_dir("fail");
@@ -196,6 +216,67 @@ fn a_move_renames_and_never_goes_over_what_is_there() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A file there, or a link to nothing (which `exists` doesn't see), is never
+/// moved over, even when it appeared after the caller looked.
+#[cfg(unix)]
+#[test]
+fn a_move_never_replaces_a_file_or_a_dangling_link() {
+    let dir = scratch_dir("move-over");
+    let from = dir.join("a.md");
+    std::fs::write(&from, "a").unwrap();
+    let file = dir.join("b.md");
+    std::fs::write(&file, "b").unwrap();
+    let err = move_entry(&from, &file).unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists, "{err}");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "b");
+    let link = dir.join("link.md");
+    std::os::unix::fs::symlink("nowhere.md", &link).unwrap();
+    let err = move_entry(&from, &link).unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists, "{err}");
+    assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink());
+    assert_eq!(std::fs::read_to_string(&from).unwrap(), "a");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A new case, or Unicode form, of its own name is a rename over itself
+/// where the disk finds names either way; elsewhere it is a new name.
+#[test]
+fn a_move_to_another_spelling_of_its_own_name_goes_through() {
+    let dir = scratch_dir("move-respell");
+    let from = dir.join("notes.md");
+    std::fs::write(&from, "n").unwrap();
+    let to = dir.join("Notes.md");
+    move_entry(&from, &to).unwrap();
+    let names: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(names, vec![std::ffi::OsString::from("Notes.md")]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A move to another disk whose original can't go to the Trash (tests have
+/// none, like a share) says so as `noTrash`, not the system's "Cross-device
+/// link"; the copy is taken back. Runs where the temp folder and the build
+/// folder are on two disks.
+#[cfg(unix)]
+#[test]
+fn a_move_across_disks_with_no_trash_says_so() {
+    use std::os::unix::fs::MetadataExt;
+    let here = scratch_dir("cross-from");
+    let there = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+    let dev = |p: &Path| std::fs::metadata(p).ok().map(|m| m.dev());
+    if dev(&there).is_some_and(|there| Some(there) != dev(&here)) {
+        let from = here.join("a.md");
+        std::fs::write(&from, "a").unwrap();
+        let to = there.join(format!("textus-cross-{}.md", std::process::id()));
+        let why = move_entry(&from, &to).unwrap_err().to_string();
+        assert!(crate::errors::is(&why, "noTrash"), "{why}");
+        assert!(from.exists() && !to.exists());
+    }
+    let _ = std::fs::remove_dir_all(&here);
+}
+
 #[cfg(unix)]
 #[test]
 fn a_copy_across_disks_keeps_links_as_links() {
@@ -212,5 +293,67 @@ fn a_copy_across_disks_keeps_links_as_links() {
     // A copy over something already there is refused, and that is kept.
     assert!(copy_whole(&dir.join("gone"), &to).is_err());
     assert_eq!(std::fs::read_to_string(to.join("a.md")).unwrap(), "a");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Windows reads a file's identity too: two files are never one, so a
+/// case-only rename in a folder that tells case apart can't replace another.
+#[cfg(windows)]
+#[test]
+fn two_files_are_never_the_same_file() {
+    let dir = scratch_dir("same-file");
+    let (a, b) = (dir.join("a.md"), dir.join("b.md"));
+    std::fs::write(&a, "a").unwrap();
+    std::fs::write(&b, "b").unwrap();
+    assert!(!same_file(&a, &b));
+    assert!(same_file(&a, &dir.join("A.md")));
+    assert!(same_file(&dir, &dir));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A save keeps what Finder holds on the file - its tags, an xattr - and
+/// its creation date, while its modification time moves on.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_save_keeps_tags_and_creation_date() {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let dir = scratch_dir("keep-meta");
+    let path = dir.join("tagged.md");
+    std::fs::write(&path, "one").unwrap();
+    let c = CString::new(path.as_os_str().as_bytes()).unwrap();
+    let name = CString::new("com.apple.metadata:_kMDItemUserTags").unwrap();
+    let tags = b"bplist00\xa1\x01UBlue\n4\x08\x0a\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x12";
+    let set = unsafe {
+        libc::setxattr(
+            c.as_ptr(),
+            name.as_ptr(),
+            tags.as_ptr().cast(),
+            tags.len(),
+            0,
+            0,
+        )
+    };
+    assert_eq!(set, 0);
+    let before = std::fs::metadata(&path).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    write_sync(&path, "two").unwrap();
+    let after = std::fs::metadata(&path).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
+    let mut buf = [0u8; 256];
+    let got = unsafe {
+        libc::getxattr(
+            c.as_ptr(),
+            name.as_ptr(),
+            buf.as_mut_ptr().cast(),
+            buf.len(),
+            0,
+            0,
+        )
+    };
+    assert_eq!(got, tags.len() as isize, "the tags are gone");
+    assert_eq!(&buf[..tags.len()], tags);
+    assert_eq!(after.created().unwrap(), before.created().unwrap());
+    assert!(after.modified().unwrap() > before.modified().unwrap());
     let _ = std::fs::remove_dir_all(&dir);
 }

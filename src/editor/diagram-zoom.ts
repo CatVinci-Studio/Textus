@@ -4,6 +4,12 @@ import { removeWhenGone } from "../engine/motion/leave";
 import { fingerDown, onTrackpadTouch } from "../platform/trackpad";
 import { scaledPx } from "../engine/tokens/chrome-scale";
 import { isMacPlatform } from "../platform/os";
+import { pinchFromTouches } from "../platform/capabilities";
+import {
+  gesturePoint,
+  listenToTouchPinch,
+  watchFingers,
+} from "../engine/controls/touch-pinch";
 import "./diagram-zoom.css";
 
 /** How far a diagram can be zoomed out and in. */
@@ -48,11 +54,12 @@ export function wheelNotch(
  *  belongs to it (momentum included). */
 const SWIPE_GAP_MS = 300;
 
-/** WebKit's pinch: the zoom since the fingers went down, and where. */
+/** WebKit's pinch: the zoom since the fingers went down, and where (a
+ *  Mac's; an iPhone's says nothing of where). */
 interface PinchEvent extends UIEvent {
   scale: number;
-  clientX: number;
-  clientY: number;
+  clientX?: number;
+  clientY?: number;
 }
 
 const ARROW_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
@@ -208,7 +215,9 @@ export function openDiagramViewer(
   );
   let drag: { x: number; y: number } | null = null;
   stage.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
+    // A second finger down is a pinch's, not a drag's.
+    if (event.button !== 0 || (pinchFrom !== null && event.isPrimary === false))
+      return;
     drag = { x: event.clientX - x, y: event.clientY - y };
     stage.setPointerCapture(event.pointerId);
     stage.classList.add("diagram-viewer-dragging");
@@ -223,6 +232,15 @@ export function openDiagramViewer(
     drag = null;
     stage.classList.remove("diagram-viewer-dragging");
   };
+  // iOS's pinch carries no point: the fingers' middle, else the stage's.
+  const fingers = watchFingers(layer);
+  const middleOfStage = () => {
+    const room = stage.getBoundingClientRect();
+    return {
+      clientX: room.left + room.width / 2,
+      clientY: room.top + room.height / 2,
+    };
+  };
   // WebKit's pinch zooms the picture, never the window.
   for (const type of ["gesturestart", "gesturechange", "gestureend"])
     layer.addEventListener(type, (event) => {
@@ -231,13 +249,34 @@ export function openDiagramViewer(
       const pinch = event as PinchEvent;
       if (type === "gesturestart") pinchFrom = scale;
       else if (type === "gestureend") pinchFrom = null;
-      else if (pinchFrom !== null && Number.isFinite(pinch.scale))
-        zoomAt(
-          pinch.clientX,
-          pinch.clientY,
-          clampScale(pinchFrom * pinch.scale),
+      else if (pinchFrom !== null && Number.isFinite(pinch.scale)) {
+        const at = gesturePoint(
+          pinch,
+          () => fingers.middle() ?? middleOfStage(),
         );
+        zoomAt(at.clientX, at.clientY, clampScale(pinchFrom * pinch.scale));
+      }
     });
+  // Android's pinch is two fingers' touches, which the window's own zoom
+  // reads too (useZoom): taken here, and never let up to it.
+  const stopTouchPinch = pinchFromTouches
+    ? listenToTouchPinch(layer, {
+        start: () => {
+          endDrag();
+          pinchFrom = scale;
+          return true;
+        },
+        change: (at) => {
+          if (pinchFrom !== null)
+            zoomAt(at.clientX, at.clientY, clampScale(pinchFrom * at.scale));
+        },
+        end: () => {
+          pinchFrom = null;
+        },
+      })
+    : () => {};
+  if (pinchFromTouches)
+    layer.addEventListener("touchstart", (event) => event.stopPropagation());
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", endDrag);
   stage.addEventListener("dblclick", fit);
@@ -256,6 +295,8 @@ export function openDiagramViewer(
     if (closed) return;
     closed = true;
     stopTrackpad();
+    fingers.stop();
+    stopTouchPinch();
     document.removeEventListener("keydown", onKey, true);
     layer.classList.add("diagram-viewer-leaving");
     removeWhenGone(layer, duration("--dur-fast"));

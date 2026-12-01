@@ -15,6 +15,9 @@ export interface FarFiles {
   readText(url: string): Promise<string>;
   readBase64(url: string): Promise<string>;
   writeText(url: string, text: string): Promise<void>;
+  /** When the file last changed (ms), null when gone or not told; a
+   *  provider without it gets no outside-change check. */
+  modifiedMs?(url: string): Promise<number | null>;
   /** The new entry's URL; a taken name is refused. */
   createEntry(folder: string, name: string, isFolder: boolean): Promise<string>;
   renameEntry(url: string, name: string): Promise<string>;
@@ -67,6 +70,11 @@ export const isProviderUrl = (path: string): boolean => {
 /** How `path` is read: its provider's, or the native plugin's. */
 export const farFiles = (path: string): FarFiles =>
   providerOf(path) ?? nativeFiles;
+
+/** When a far file last changed, by its provider; null where it isn't
+ *  told. A save checks it, so another device's edit isn't written over. */
+export const farModifiedMs = (path: string): Promise<number | null> =>
+  farFiles(path).modifiedMs?.(path) ?? Promise.resolve(null);
 
 /** Where a folder's entries are made, renamed, moved and deleted here: an
  *  Android pick or a provider's path; null for the backend's (an iOS pick

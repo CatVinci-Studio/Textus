@@ -10,6 +10,7 @@ import { openEditors, movingBlocks } from "../blocks/block-lift";
 import { boxIn, nearestGap, withRoom } from "../blocks/block-handle-place";
 import { showPulled } from "../blocks/block-handles-plugin";
 import { dropEditors, fillRooms, targetOf } from "./file-drop-insert";
+import { nextFrame } from "../../utils/next-frame";
 import "./file-rooms.css";
 
 /*
@@ -194,7 +195,7 @@ const rooms: FileRooms = {
     // room for a tab.
     for (let frame = 0; !open && frame < 3 && editorOf(tabId); frame++) {
       if (editorOf(tabId)?.dom.offsetParent) rooms.show(tabId, x, y, specs);
-      if (!open) await new Promise(requestAnimationFrame);
+      if (!open) await nextFrame();
     }
     const was = open;
     if (!was) return false;

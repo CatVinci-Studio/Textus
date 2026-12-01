@@ -3,10 +3,13 @@ import { expect, it } from "vitest";
 import {
   clearTabZooms,
   keepWindowZoomIn,
+  forgetTabZoom,
   onZoom,
+  restoreZooms,
   setTabZoom,
   setWindowZoom,
   zoomOf,
+  zoomsByPath,
 } from "./tab-zoom";
 
 it("gives a tab the window's zoom until it has its own, and keeps it as the default moves", () => {
@@ -40,4 +43,25 @@ it("zooming is no change of look: what measures the look isn't asked again", asy
   await Promise.resolve();
   expect(told).toBe(1);
   stop();
+});
+
+it("keeps each tab's own zoom by its file, and takes back only sound ones", () => {
+  setWindowZoom(1);
+  setTabZoom("a", 1.4);
+  setTabZoom("draft", 2);
+  const kept = zoomsByPath((id) => (id === "a" ? "/n/a.md" : null));
+  expect(kept).toEqual({ "/n/a.md": 1.4 });
+  forgetTabZoom("a");
+  forgetTabZoom("draft");
+  // Read from disk: a zoom out of range, or none, is left out.
+  restoreZooms(
+    { "/n/a.md": 1.4, "/n/b.md": 40, "/n/c.md": "2" },
+    new Map([
+      ["/n/a.md", "x"],
+      ["/n/b.md", "y"],
+      ["/n/c.md", "z"],
+    ]),
+  );
+  expect([zoomOf("x"), zoomOf("y"), zoomOf("z")]).toEqual([1.4, 1, 1]);
+  clearTabZooms();
 });

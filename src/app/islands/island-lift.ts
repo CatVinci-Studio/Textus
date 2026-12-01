@@ -57,6 +57,9 @@ export function liftIsland(id: string, x: number, y: number): IslandLift {
       node.style.removeProperty("translate");
       node.style.removeProperty("transform");
       node.style.removeProperty("opacity");
+      // The window's clock cuts a part to its box while it slides: a copy
+      // kept that cut, and showed only part of the island.
+      node.style.removeProperty("clip-path");
     }
     const r = rects[i];
     Object.assign(copy.style, {
@@ -78,6 +81,22 @@ export function liftIsland(id: string, x: number, y: number): IslandLift {
   (parts[0]?.closest(".app-shell, .chat-window") ?? document.body).append(
     layer,
   );
+  // A copy starts scrolled to its top: it showed a document's first lines,
+  // not the place being read. Scrolled once it is laid out, in the page.
+  parts.forEach((el, i) => {
+    const from = [el, ...el.querySelectorAll("*")];
+    const to = [
+      layer.children[i]!,
+      ...layer.children[i]!.querySelectorAll("*"),
+    ];
+    from.forEach((scrolled, j) => {
+      if (!scrolled.scrollTop && !scrolled.scrollLeft) return;
+      const copy = to[j];
+      if (!copy) return;
+      copy.scrollTop = scrolled.scrollTop;
+      copy.scrollLeft = scrolled.scrollLeft;
+    });
+  });
   // Its own place, as the layout has it: an outline, nothing in it.
   const style = transientStyle();
   style.textContent = `

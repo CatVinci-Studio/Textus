@@ -1,4 +1,5 @@
 import type { AgentTurn } from "../types";
+import { basename } from "../../utils/path";
 
 /**
  * An external agent's steps (`agent_tool` calls and their results) read
@@ -110,7 +111,7 @@ export function stepTitle(title: string, folder: string | null): string {
       .join("");
     // The folder itself, by its name.
     if (shown.endsWith(" " + root))
-      shown = shown.slice(0, -root.length) + (root.split(/[\\/]/).pop() ?? "");
+      shown = shown.slice(0, -root.length) + basename(root);
   }
   return shown;
 }

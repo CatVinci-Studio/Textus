@@ -101,13 +101,11 @@ export function liftedCopy(
     wrap,
     keep = false,
     fit = false,
-    className = "",
   }: {
     wrap?: (copy: HTMLElement) => HTMLElement;
     keep?: boolean;
     /** As wide as its content, at most `node`'s width. */
     fit?: boolean;
-    className?: string;
   } = {},
 ): {
   /** What follows the pointer. */
@@ -126,7 +124,6 @@ export function liftedCopy(
   const lifted = wrap ? wrap(copy) : copy;
   lifted.setAttribute("aria-hidden", "true");
   lifted.classList.add("tx-drag-ghost", "is-lifted");
-  if (className) lifted.classList.add(...className.split(" "));
   const width = `${(box.right - box.left) / zoom}px`;
   Object.assign(lifted.style, {
     left: "0",

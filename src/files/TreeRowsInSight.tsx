@@ -100,8 +100,11 @@ export function TreeRowsInSight({
       let y = start.getBoundingClientRect().top;
       let first = count;
       let last = 0;
+      const open = openFolders(start);
       for (let i = 0; i < count; i++) {
-        const tall = openFolderHeight(start, entries[i]!) ?? height;
+        const entry = entries[i]!;
+        const folder = entry.is_dir ? open.get(entry.path) : undefined;
+        const tall = folder ? folder.getBoundingClientRect().height : height;
         if (y + tall >= viewTop && first === count) first = i;
         if (y <= viewBottom) last = i;
         else break;
@@ -218,27 +221,18 @@ function measuredRow(start: HTMLElement): number {
   return row?.getBoundingClientRect().height ?? 0;
 }
 
-/** The folder of `path` drawn open below `start`'s folder. */
-function openFolderEl(start: Element | null, path: string): HTMLElement | null {
-  const parent = start?.parentElement;
-  if (!parent) return null;
-  for (const el of parent.children)
+/** The folders drawn open below `start`'s folder, by path: found once a
+ *  frame, as looking each entry up among the drawn rows cost 27 ms a frame
+ *  for 10,000 entries. */
+function openFolders(start: Element): Map<string, HTMLElement> {
+  const open = new Map<string, HTMLElement>();
+  for (const el of start.parentElement?.children ?? [])
     if (
       el instanceof HTMLElement &&
       el.classList.contains("dir-node") &&
-      el.dataset.dropDir === path
+      el.dataset.dropDir &&
+      el.querySelector(":scope > .dir-children")
     )
-      return el.querySelector(":scope > .dir-children") ? el : null;
-  return null;
-}
-
-/** An open folder's height, with all its rows; null for any other entry. */
-function openFolderHeight(
-  start: HTMLElement,
-  entry: DirEntryInfo,
-): number | null {
-  if (!entry.is_dir) return null;
-  return (
-    openFolderEl(start, entry.path)?.getBoundingClientRect().height ?? null
-  );
+      open.set(el.dataset.dropDir, el);
+  return open;
 }

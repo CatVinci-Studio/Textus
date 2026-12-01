@@ -997,3 +997,111 @@ test("New makes things in the folder last clicked, folders on the way too; Colla
   await make("New File", "top");
   await expect.poll(files).toContain("/proj/top.md");
 });
+
+test("a folder folding above, the folders' rows below glide up whole, none drawn over by the next @perf", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const fs: Record<string, string> = {};
+    for (const name of ["a1", "a2", "a3", "a4", "a5", "a6"])
+      fs[`/proj/A/${name}/x.md`] = "# X\n";
+    for (const name of ["b1", "b2", "b3", "b4", "b5"])
+      fs[`/proj/B/${name}/x.md`] = "# X\n";
+    const w = window as unknown as Record<string, unknown>;
+    w.__devFs = fs;
+    w.__devPickFolder = "/proj";
+  });
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await openApp(page, { settings: { menuBarShown: false }, animations: true });
+  await emit(page, "menu-open-folder");
+  const row = (name: string) =>
+    page.locator(".tree-row", { has: page.getByText(name, { exact: true }) });
+  await row("A").click();
+  await row("B").click();
+  await expect(row("b5")).toBeVisible();
+  await settled(page);
+  // Watched frame by frame as A folds: the name in each of B's rows is
+  // what the window shows at its middle, not the next row's box.
+  await page.evaluate(() => {
+    const w = window as unknown as { __covered: string[] };
+    w.__covered = [];
+    const end = performance.now() + 600;
+    const look = () => {
+      for (const label of document.querySelectorAll<HTMLElement>(
+        '[data-drop-dir="/proj/B"] .dir-children .tree-label',
+      )) {
+        const box = label.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          box.left + 4,
+          box.top + box.height * 0.75,
+        );
+        if (hit && !label.closest(".tree-row")!.contains(hit))
+          w.__covered.push(label.textContent ?? "");
+      }
+      if (performance.now() < end) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await row("A").click();
+  // Real time: the watch above runs 600 ms, through the whole glide.
+  await page.waitForTimeout(700);
+  const covered = await page.evaluate(
+    () => (window as unknown as { __covered: string[] }).__covered,
+  );
+  expect(covered).toEqual([]);
+});
+
+test("a folder folded from where it stays at the top fades its rows out in the list's box only, none over the sidebar's head", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const fs: Record<string, string> = {};
+    for (let i = 10; i < 50; i++) {
+      fs[`/proj/notes/n${i}.md`] = "# N\n";
+      fs[`/proj/r${i}.md`] = "# R\n";
+    }
+    const w = window as unknown as Record<string, unknown>;
+    w.__devFs = fs;
+    w.__devPickFolder = "/proj";
+  });
+  await page.setViewportSize({ width: 1200, height: 600 });
+  await openApp(page, { settings: { menuBarShown: false }, animations: true });
+  await emit(page, "menu-open-folder");
+  const row = (name: string) =>
+    page.locator(".tree-row", { has: page.getByText(name, { exact: true }) });
+  await row("notes").click();
+  await expect(row("n49.md")).toBeAttached();
+  const scroller = page.locator(".sidebar-body");
+  await scroller.evaluate((el) => (el.scrollTop = 400));
+  await settled(page);
+  // Each copy as it is put in: whether it lies wholly above the list's
+  // box, and whether that box's clip holds it.
+  await page.evaluate(() => {
+    const w = window as unknown as { __copies: string[] };
+    w.__copies = [];
+    const box = document.querySelector(".sidebar-body")!;
+    new MutationObserver((changes) => {
+      const top = box.getBoundingClientRect().top;
+      for (const change of changes)
+        for (const node of change.addedNodes) {
+          if (!(node instanceof HTMLElement)) continue;
+          if (!node.classList.contains("motion-ghost")) continue;
+          const name = node.textContent ?? "";
+          if (node.getBoundingClientRect().bottom <= top + 0.5)
+            w.__copies.push(`${name}: above the list`);
+          if (!box.contains(node.offsetParent))
+            w.__copies.push(`${name}: not clipped by the list`);
+        }
+    }).observe(document.querySelector(".file-tree")!, {
+      childList: true,
+      subtree: true,
+    });
+  });
+  // The folder's row, stuck at the top over its own rows.
+  await row("notes").click();
+  await expect(row("n10.md")).toHaveCount(0);
+  const copies = await page.evaluate(
+    () => (window as unknown as { __copies: string[] }).__copies,
+  );
+  expect(copies).toEqual([]);
+});

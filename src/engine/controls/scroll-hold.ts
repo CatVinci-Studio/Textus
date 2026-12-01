@@ -1,4 +1,5 @@
 import { STRETCHED_ATTR } from "./elastic-overscroll";
+import { contentZoom } from "../zoom/tab-zoom";
 
 // Every way a scroller is kept where the reader has it while something
 // else would move it: blocks drawn or let go above, a box resizing, a
@@ -69,7 +70,8 @@ interface Resizing {
   byHand: () => boolean;
 }
 
-const heights = new WeakMap<Element, number>();
+/** Each held box's height as last seen, and the zoom it was drawn at. */
+const heights = new WeakMap<Element, { height: number; zoom: number }>();
 const resizing = new WeakMap<Element, Resizing>();
 let observer: ResizeObserver | null = null;
 
@@ -78,14 +80,24 @@ let observer: ResizeObserver | null = null;
 function resized(entries: ResizeObserverEntry[]) {
   for (const { target } of entries) {
     const rect = target.getBoundingClientRect();
+    const zoom = contentZoom(target);
     const was = heights.get(target);
-    heights.set(target, rect.height);
+    heights.set(target, { height: rect.height, zoom });
     const held = resizing.get(target);
     const scroller = held?.scroller();
     if (!scroller || held!.byHand()) continue;
+    // Grown or shrunk by a zoom, as everything was: the zoom holds the
+    // text under the pointer itself (app/zoom-hold.ts), so made up for
+    // again here, each picture above scrolled the page that much more.
+    if (was && was.zoom !== zoom) continue;
     scrollByHeld(
       scroller,
-      holdBy(was, rect.height, rect.top, scroller.getBoundingClientRect().top),
+      holdBy(
+        was?.height,
+        rect.height,
+        rect.top,
+        scroller.getBoundingClientRect().top,
+      ),
     );
   }
 }
@@ -172,8 +184,8 @@ export function putBack(scroller: HTMLElement, top: number, then?: () => void) {
 
 /** `scroller` kept at `top` on the next frame: a scroll the engine makes
  *  meanwhile (WebKit putting its own selection back as an editor takes
- *  the focus, a pane re-measured after a zoom) is taken back. */
-export function keepNextFrame(
+ *  the focus) is taken back. */
+function keepNextFrame(
   scroller: HTMLElement,
   top: number,
   then?: () => void,

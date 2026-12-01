@@ -596,6 +596,12 @@ utiliser une.
   outlineNoHeadings: "Ce document n’a pas encore de titres.",
   treeRefresh: "Actualiser",
   treeRetry: "Réessayer",
+  treeDriveGone:
+    "« {name} » est déconnecté. Ses fichiers réapparaîtront dès son retour.",
+  treeDriveNotResponding:
+    "Le lecteur réseau ne répond pas. Vérifiez la connexion ou réessayez.",
+  treeFolderGone:
+    "Ce dossier n'est plus là : il a peut-être été déplacé, renommé ou supprimé.",
   menuOpenFolder: "Ouvrir un dossier…",
   menuCloseFolder: "Fermer le dossier",
   menuParagraph: "Paragraphe",
@@ -658,6 +664,14 @@ utiliser une.
     one: "Mettre {n} élément à la corbeille ? Vous pourrez l’en sortir.",
     many: "Mettre {n} éléments à la corbeille ? Vous pourrez les en sortir.",
     other: "Mettre {n} éléments à la corbeille ? Vous pourrez les en sortir.",
+  },
+  treeNoTrashConfirm:
+    "« {name} » est sur un disque sans corbeille. Le supprimer définitivement ? C’est irréversible.",
+  treeNoTrashManyConfirm: {
+    one: "{n} élément est sur un disque sans corbeille. Le supprimer définitivement ? C’est irréversible.",
+    many: "{n} éléments sont sur un disque sans corbeille. Les supprimer définitivement ? C’est irréversible.",
+    other:
+      "{n} éléments sont sur un disque sans corbeille. Les supprimer définitivement ? C’est irréversible.",
   },
   errorPermission:
     "Textus n'a pas l'autorisation d'ouvrir ce fichier ou ce dossier. Vérifiez ses autorisations ou choisissez un autre emplacement.",

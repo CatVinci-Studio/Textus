@@ -46,6 +46,7 @@ import { pluginMatches } from "../../plugins/store/plugin-records";
 import { PluginIcon } from "./PluginArt";
 import { useSettings } from "../../prefs/SettingsContext";
 import { madeByAi } from "../../ai/chat/creations";
+import { basename } from "../../utils/path";
 
 /**
  * Settings › Extensions › Plugins. Nothing comes installed: one switch for
@@ -347,7 +348,7 @@ export async function installPluginFiles(
   const failed: string[] = [];
   for (const path of paths)
     await installPlugin(path).catch((e: unknown) =>
-      failed.push(`${path.split(/[\\/]/).pop()}: ${errorText(e)}`),
+      failed.push(`${basename(path)}: ${errorText(e)}`),
     );
   if (failed.length) throw new Error(failed.join("\n"));
   return null;

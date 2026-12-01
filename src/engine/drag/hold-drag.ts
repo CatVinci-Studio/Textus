@@ -17,21 +17,26 @@ interface HoldDragHandlers {
 }
 
 /**
- * A finger's press that becomes a drag once it has held still `HOLD_MS`:
- * before that, a move or a second finger (a pinch) is the page's. Lifted, the
- * finger carries it; let go without moving, it was a long press.
+ * A finger resting on `down`'s place for `ms`: `held` runs, after a tap of
+ * the device. A move past the touch slop or a second finger (a pinch) gives
+ * the press back to the page; let go before then, `tapped` runs.
  */
-export function holdToDrag(
+export function holdStill(
   down: PointerEvent,
-  handlers: HoldDragHandlers,
+  { held, tapped }: { held: () => void; tapped?: () => void },
+  ms = HOLD_MS,
 ): void {
   const from = { x: down.clientX, y: down.clientY };
   const stop = () => {
     clearTimeout(timer);
     window.removeEventListener("pointermove", moved);
-    window.removeEventListener("pointerup", stop);
+    window.removeEventListener("pointerup", up);
     window.removeEventListener("pointercancel", stop);
     window.removeEventListener("pointerdown", other, true);
+  };
+  const up = () => {
+    stop();
+    tapped?.();
   };
   const other = (e: PointerEvent) => {
     if (e.pointerId !== down.pointerId) stop();
@@ -43,25 +48,41 @@ export function holdToDrag(
   const timer = setTimeout(() => {
     stop();
     if (canHaptic) nativeFiles.haptic();
-    handlers.lift?.();
-    let travelled = false;
-    trackDrag(
-      down,
-      {
-        move: (x, y, e) => {
-          travelled ||= Math.hypot(x - from.x, y - from.y) >= DRAG_START_PX;
-          if (travelled) handlers.move(x, y, e);
-        },
-        end: (x, y, dropped, e) => {
-          if (!travelled && dropped && handlers.held) handlers.held(x, y);
-          else handlers.end(x, y, travelled && dropped, e);
-        },
-      },
-      { started: true },
-    );
-  }, HOLD_MS);
+    held();
+  }, ms);
   window.addEventListener("pointermove", moved);
-  window.addEventListener("pointerup", stop);
+  window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", stop);
   window.addEventListener("pointerdown", other, true);
+}
+
+/**
+ * A finger's press that becomes a drag once it has held still (`holdStill`).
+ * Lifted, the finger carries it; let go without moving, it was a long press.
+ */
+export function holdToDrag(
+  down: PointerEvent,
+  handlers: HoldDragHandlers,
+): void {
+  const from = { x: down.clientX, y: down.clientY };
+  holdStill(down, {
+    held: () => {
+      handlers.lift?.();
+      let travelled = false;
+      trackDrag(
+        down,
+        {
+          move: (x, y, e) => {
+            travelled ||= Math.hypot(x - from.x, y - from.y) >= DRAG_START_PX;
+            if (travelled) handlers.move(x, y, e);
+          },
+          end: (x, y, dropped, e) => {
+            if (!travelled && dropped && handlers.held) handlers.held(x, y);
+            else handlers.end(x, y, travelled && dropped, e);
+          },
+        },
+        { started: true },
+      );
+    },
+  });
 }

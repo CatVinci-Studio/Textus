@@ -85,16 +85,59 @@ export function definitionsOf(
   return definitionsFrom(texts);
 }
 
-/** The definitions `text` is read with: those whose label it holds, and
- *  the first, all in their order. */
+/** Which parts define each label, the label lengths there are, and the
+ *  parts every text is read with (the first, and those with no label). */
+interface LabelIndex {
+  byLabel: Map<string, number[]>;
+  lengths: number[];
+  always: number[];
+}
+
+const indexes = new WeakMap<Definitions, LabelIndex>();
+
+function indexOf(definitions: Definitions): LabelIndex {
+  let index = indexes.get(definitions);
+  if (index) return index;
+  const byLabel = new Map<string, number[]>();
+  const always: number[] = [];
+  definitions.parts.forEach((part, k) => {
+    if (k === 0 || !part.labels.length) always.push(k);
+    for (const label of part.labels) {
+      const parts = byLabel.get(label);
+      if (parts) parts.push(k);
+      else byLabel.set(label, [k]);
+    }
+  });
+  const lengths = [...new Set([...byLabel.keys()].map((l) => l.length))];
+  index = { byLabel, lengths, always };
+  indexes.set(definitions, index);
+  return index;
+}
+
+/** The definitions `text` is read with: those whose label it refers to,
+ *  and the first, all in their order. A label is referred to as a whole
+ *  bracket's text (`[label]`, `[text][label]`, `[^label]`): looked up there,
+ *  not searched for through the text once per definition, which a Replace
+ *  All's thousands of joins over a long document's footnotes took seconds
+ *  at. */
 export function definitionsFor(text: string, definitions: Definitions): string {
+  const { byLabel, lengths, always } = indexOf(definitions);
   const own = folded(text);
-  return definitions.parts
-    .filter(
-      (p, k) =>
-        k === 0 || !p.labels.length || p.labels.some((l) => own.includes(l)),
-    )
-    .map((p) => p.text)
+  const picked = new Set(always);
+  for (let at = own.indexOf("["); at >= 0; at = own.indexOf("[", at + 1)) {
+    let from = at + 1;
+    if (own[from] === "^") from++;
+    if (own[from] === " ") from++;
+    for (const length of lengths) {
+      // A whole label: its bracket closes after it.
+      const end = from + length;
+      if ((own[end] === " " ? own[end + 1] : own[end]) !== "]") continue;
+      for (const k of byLabel.get(own.slice(from, end)) ?? []) picked.add(k);
+    }
+  }
+  return [...picked]
+    .sort((a, b) => a - b)
+    .map((k) => definitions.parts[k].text)
     .join("\n\n");
 }
 

@@ -21,7 +21,7 @@ import {
 import { localeOf } from "../i18n/langs";
 import { compareEntries, nameCollator } from "../utils/name-order";
 import { useTree, type TreeShared } from "./tree-shared";
-import { forgetOpen } from "./tree-listings";
+import { forgetOpen, unreadableText } from "./tree-listings";
 import { useFolderListing } from "./useFolderListing";
 import { isWithin } from "../utils/path";
 import { DraftRow } from "./DraftRow";
@@ -203,7 +203,9 @@ export const DirNode = memo(function DirNode({
       <RowsMakeRoom
         watch={shape}
         root={() => node.current?.closest('[role="tree"]') ?? null}
-        rows=".tree-row"
+        // A folder's row glides with the box it sticks in: moved alone, it
+        // left that box's fill behind and slid under the next folder's.
+        rows=".tree-head, .tree-row:not(.tree-head > .tree-row)"
         quiet={(sorted?.length ?? 0) > SCREENFUL}
       />
       {depth > 0 && (
@@ -223,11 +225,19 @@ export const DirNode = memo(function DirNode({
           />
         </div>
       )}
-      {open && sorted && (
-        <div
-          className={`dir-children${loaded?.failed ? " tree-stale" : ""}`}
-          role={depth > 0 ? "group" : "none"}
-        >
+      {open && loaded?.failed && (
+        // Nothing of it is shown while it can't be read: rows that may not
+        // be there would only fail again. Read again by itself, it shows
+        // once it can be (tree-listings.ts).
+        <div className="tree-failed" role="alert">
+          <span>{unreadableText(loaded, t)}</span>
+          <button type="button" className="tx-button" onClick={retry}>
+            {t.treeRetry}
+          </button>
+        </div>
+      )}
+      {open && sorted && !loaded?.failed && (
+        <div className="dir-children" role={depth > 0 ? "group" : "none"}>
           {drafting && loaded && (
             <DraftRow
               kind={drafting}
@@ -235,16 +245,7 @@ export const DirNode = memo(function DirNode({
               entries={loaded.entries}
             />
           )}
-          {loaded?.failed && (
-            <div className="tx-list-note tree-failed" role="status">
-              <span>{loaded.failed}</span>
-              <button type="button" className="tx-button" onClick={retry}>
-                {t.treeRetry}
-              </button>
-            </div>
-          )}
           {depth === 0 &&
-            !loaded?.failed &&
             sorted.length === 0 &&
             !drafting &&
             tree.newDocument && (

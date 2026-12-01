@@ -1,6 +1,5 @@
 import { IconButton } from "../engine/controls/IconButton";
-import { SettingsIndexing } from "./indexing";
-import { pageComponent } from "./builtin-pages";
+import { pageComponent, searchablePages } from "./builtin-pages";
 import { useRef, useState } from "react";
 import { useSettings } from "../prefs/SettingsContext";
 import { useMarginAvailable } from "../ai/margin/margin-room";
@@ -11,7 +10,6 @@ import {
   SettingsSearchField,
   SettingsSearchIndex,
   SettingsSearchResults,
-  type SearchablePage,
   useReveal,
 } from "./SettingsSearch";
 import type { SearchEntry, SearchMatch } from "./settings-search";
@@ -112,27 +110,21 @@ export function SettingsPanel({
     fixedShortcuts,
     pluginCommands,
   });
-  const renderCategory = (c: Category, indexing = false) => {
+  // Check for Updates on a phone: About, checking at once.
+  const pagePropsFor = (c: Category) => ({
+    ...props,
+    checkUpdates: c === "about" && initialCategory === "updates",
+  });
+  const renderCategory = (c: Category) => {
     const page = settingsPage(c);
     if (!page) return null;
     const Page = pageComponent(page);
-    return (
-      <SettingsIndexing.Provider value={indexing}>
-        <Page
-          {...props}
-          indexing={indexing}
-          // Check for Updates on a phone: About, checking at once.
-          checkUpdates={c === "about" && initialCategory === "updates"}
-        />
-      </SettingsIndexing.Provider>
-    );
+    return <Page {...pagePropsFor(c)} />;
   };
-  // Each category, drawn for the index.
-  const searchPages: SearchablePage[] = categories.map((c) => ({
-    key: c.id,
-    name: c.label,
-    render: () => renderCategory(c.id, true),
-  }));
+  const searchPages = searchablePages(
+    (page) => pageTrail(page, t),
+    (page) => pagePropsFor(page.id),
+  );
   const resultGroups = searchPages
     .map((page) => ({
       key: page.key,

@@ -1,5 +1,7 @@
 import { currentStrings } from "../i18n/current";
-import type { DirEntryInfo } from "../platform/bindings/files";
+import { fill } from "../i18n/fill";
+import type { Strings } from "../i18n/strings";
+import type { DirEntryInfo, Unreadable } from "../platform/bindings/files";
 import { fs } from "../platform/ipc";
 import { explainError } from "../utils/error-explain";
 import { isInside } from "../utils/path";
@@ -18,13 +20,33 @@ export interface Listing {
   entries: DirEntryInfo[];
   /** Why it couldn't be read, in the UI's language. */
   failed?: string;
+  /** Why, when the backend could tell: the drive gone, the drive not
+   *  answering, the folder itself gone. */
+  why?: Unreadable;
   /** What it was read for (TreeNodes' listing key); "" once folded, as
    *  nothing watches it then. */
   key: string;
 }
 
+/** What the tree says of a folder it can't read: the drive gone, the
+ *  drive not answering or the folder gone, when the backend could tell;
+ *  else the error itself. */
+export function unreadableText(listing: Listing, t: Strings): string {
+  switch (listing.why?.kind) {
+    case "driveGone":
+      return fill(t.treeDriveGone, { name: listing.why.drive });
+    case "notResponding":
+      return t.treeDriveNotResponding;
+    case "folderGone":
+      return t.treeFolderGone;
+    default:
+      return listing.failed ?? "";
+  }
+}
+
 /** What one folder's read gave: its entries, or the failure. */
-type ListResult = { entries: DirEntryInfo[] } | { error: unknown };
+type ListResult =
+  { entries: DirEntryInfo[] } | { error: unknown; why?: Unreadable | null };
 
 /** How a batch is read: `times`, with each entry's modification time,
  *  which costs a stat per entry; `recheck`, the ignore files above looked
@@ -43,6 +65,11 @@ export type Lister = (
 
 /** Ends the key of a listing read with its entries' times. */
 const TIMED = "|times";
+
+/** How long a folder that couldn't be read waits before it is read again
+ *  on its own, doubling up to the last while it still can't: a share that
+ *  dropped shows again once it is back, with no Try Again. */
+export const RETRY_MS = [3_000, 6_000, 15_000, 30_000, 60_000];
 
 /** Listings kept for folders no row shows now; the oldest go first. */
 const KEPT = 400;
@@ -72,8 +99,8 @@ function keptEntries(
 
 /** Through the backend, every folder of a batch in one call. */
 const together: Lister = (paths, how, each) =>
-  fs.listDirs(paths, how, ({ path, entries, error }) =>
-    each(path, entries ? { entries } : { error: error ?? "" }),
+  fs.listDirs(paths, how, ({ path, entries, error, why }) =>
+    each(path, entries ? { entries } : { error: error ?? "", why }),
   );
 
 export class TreeListings {
@@ -86,6 +113,10 @@ export class TreeListings {
   private readonly listeners = new Map<string, Set<() => void>>();
   private readonly open = new Map<string, Set<string>>();
   private readonly scrolls = new Map<string, number>();
+  /** The one timer that reads the failed folders again, all in one batch,
+   *  and how many times it has in a row. */
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private retries = 0;
 
   constructor(private readonly lister: Lister = together) {}
 
@@ -110,8 +141,14 @@ export class TreeListings {
    *  together with every folder wanted in the same tick. `times`: its
    *  entries' modification times wanted too (the sort by date). */
   want(path: string, base: string, times = false): void {
-    const key = times ? `${base}${TIMED}` : base;
-    if (this.listings.get(path)?.key === key) return;
+    this.wantKey(path, times ? `${base}${TIMED}` : base);
+  }
+
+  private wantKey(path: string, key: string): void {
+    // One that failed is read again whenever it is wanted: its folder
+    // shown again (a share back) must not show the old failure.
+    const was = this.listings.get(path);
+    if (was?.key === key && !was.failed) return;
     if (this.queued.get(path) === key) return;
     if (this.flying.get(path)?.key === key) return;
     if (!this.queued.size) queueMicrotask(() => void this.flush());
@@ -170,15 +207,18 @@ export class TreeListings {
         "entries" in result
           ? { key, entries: keptEntries(was?.entries, result.entries) }
           : // Unreadable (permissions, vanished, a share gone): said so,
-            // not shown empty with a New Document that would fail too;
-            // what was read before stays, dimmed, until it can be again.
+            // not shown empty with a New Document that would fail too.
+            // What was read before is kept, unshown, to keep the rows'
+            // identities once it reads again.
             {
               key,
               entries: was?.entries ?? [],
               failed: explainError(result.error, currentStrings()),
+              ...(result.why && { why: result.why }),
             },
       );
       this.evict();
+      this.retryLater();
       for (const listener of [...(this.listeners.get(path) ?? [])]) listener();
     };
     const timed = [...batch].filter(([, key]) => key.endsWith(TIMED));
@@ -204,6 +244,38 @@ export class TreeListings {
         true,
       ),
     ]);
+  }
+
+  /** The folders a row shows that couldn't be read. */
+  private failedShown(): [string, string][] {
+    const out: [string, string][] = [];
+    for (const [path, listing] of this.listings)
+      if (listing.failed && listing.key && this.listeners.has(path))
+        out.push([path, listing.key]);
+    return out;
+  }
+
+  /** Reads the failed folders again after a while, together, waiting
+   *  longer each time they still fail; nothing to wait for once none do. */
+  private retryLater(): void {
+    if (!this.failedShown().length) {
+      if (this.retryTimer) clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+      this.retries = 0;
+      return;
+    }
+    if (this.retryTimer) return;
+    const wait = RETRY_MS[Math.min(this.retries, RETRY_MS.length - 1)];
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      const failed = this.failedShown();
+      if (!failed.length) return;
+      this.retries++;
+      for (const [path, key] of failed) {
+        this.fold(path);
+        this.wantKey(path, key);
+      }
+    }, wait);
   }
 
   /** Down to KEPT listings beyond those a row shows, the oldest first. */

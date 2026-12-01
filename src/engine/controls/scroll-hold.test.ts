@@ -4,6 +4,7 @@ import {
   blockAt,
   holdBlock,
   holdBy,
+  holdOnResize,
   holdText,
   holdStill,
   keepWhile,
@@ -188,6 +189,63 @@ describe("holding a scroll position", () => {
     el.scrollTop = 1200;
     frames.forEach((f) => f(0));
     expect(el.scrollTop).toBe(400);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("a held box resized by a zoom", () => {
+  it("scrolls for a picture that loads above the screen, not for one a zoom grew", async () => {
+    const callbacks: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          callbacks.push(cb);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const { setWindowZoom } = await import("../zoom/tab-zoom");
+    setWindowZoom(1);
+    const scroller = document.createElement("div");
+    let top = 1000;
+    Object.defineProperty(scroller, "scrollTop", {
+      get: () => top,
+      set: (v: number) => (top = v),
+    });
+    Object.defineProperties(scroller, {
+      scrollHeight: { value: 5000 },
+      clientHeight: { value: 500 },
+    });
+    scroller.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    const picture = document.createElement("div");
+    scroller.append(picture);
+    document.body.append(scroller);
+    let height = 100;
+    picture.getBoundingClientRect = () => ({ top: -400, height }) as DOMRect;
+    const stop = holdOnResize(picture, {
+      scroller: () => scroller,
+      byHand: () => false,
+    });
+    const tell = () =>
+      callbacks.at(-1)!(
+        [{ target: picture } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      );
+    tell();
+    // It loads: the page below holds still.
+    height = 300;
+    tell();
+    expect(top).toBe(1200);
+    // A zoom grows it: the zoom has held the page already.
+    setWindowZoom(1.5);
+    height = 450;
+    tell();
+    expect(top).toBe(1200);
+    stop();
+    setWindowZoom(1);
     vi.unstubAllGlobals();
   });
 });

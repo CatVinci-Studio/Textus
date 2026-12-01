@@ -16,7 +16,9 @@ import { SkillsPage } from "./pages/SkillsPage";
 import { McpPage } from "./pages/McpPage";
 import { ShortcutsPage } from "./pages/ShortcutsPage";
 import { PrivacySection } from "./sections/privacy";
-import type { SettingsPageDef } from "./settings-pages";
+import { settingsPages, type SettingsPageDef } from "./settings-pages";
+import { SettingsIndexing } from "./indexing";
+import type { SearchablePage } from "./SettingsSearch";
 import type { SettingsPageProps } from "./pages/types";
 
 /** The built-in Settings pages' components, by page id: loaded with
@@ -74,4 +76,25 @@ export function pageComponent(
   const Page = page.Page ?? BUILT_IN[page.id] ?? (() => null);
   // Models fences itself: its own switch must stay in reach while off.
   return page.group === "ai" && page.id !== "models" ? needsAi(Page) : Page;
+}
+
+/** Every page drawn for the search's index, out of sight and never used,
+ *  with the caller's props: the sheet's say `phone`, which decides the
+ *  rows a page has. `name` heads a page's results where they are grouped. */
+export function searchablePages(
+  name: (page: SettingsPageDef) => string,
+  props: (page: SettingsPageDef) => SettingsPageProps,
+): SearchablePage[] {
+  return settingsPages().map((page) => {
+    const Page = pageComponent(page);
+    return {
+      key: page.id,
+      name: name(page),
+      render: () => (
+        <SettingsIndexing.Provider value>
+          <Page {...props(page)} indexing />
+        </SettingsIndexing.Provider>
+      ),
+    };
+  });
 }

@@ -98,24 +98,78 @@ pub struct SearchHit {
 #[cfg_attr(test, derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct SearchResult {
-    hits: Vec<SearchHit>,
+    pub(crate) hits: Vec<SearchHit>,
     /// There may be more: the limit or the time was reached first.
-    truncated: bool,
+    pub(crate) truncated: bool,
+}
+
+#[cfg(test)]
+impl SearchHit {
+    pub(crate) fn rel(&self) -> &str {
+        &self.rel
+    }
+    pub(crate) fn line(&self) -> u32 {
+        self.line
+    }
+}
+
+impl SearchResult {
+    /// The files the hits are in, each once, in their order.
+    pub(crate) fn files(&self) -> Vec<crate::walk::WalkedFile> {
+        let mut files: Vec<crate::walk::WalkedFile> = Vec::new();
+        for hit in &self.hits {
+            if files.last().is_none_or(|f| f.rel != hit.rel) {
+                files.push(crate::walk::WalkedFile {
+                    path: hit.path.clone().into(),
+                    rel: hit.rel.clone(),
+                });
+            }
+        }
+        files
+    }
+}
+
+/// How far a search goes: at most `limit` lines, until `deadline`, and not
+/// past a file once `stop` says it is no longer wanted.
+pub(crate) struct SearchBounds<'a> {
+    pub limit: usize,
+    pub deadline: Instant,
+    pub stop: &'a dyn Fn() -> bool,
+}
+
+/// The lowercased query a search looks for; empty for nothing to find.
+pub(crate) fn needle_of(query: &str) -> String {
+    query.trim().to_lowercase()
 }
 
 pub(crate) fn search_in(root: &Path, query: &str, limit: usize, deadline: Instant) -> SearchResult {
-    let needle = query.trim().to_lowercase();
-    let mut hits = Vec::new();
+    let needle = needle_of(query);
     if needle.is_empty() {
         return SearchResult {
-            hits,
+            hits: Vec::new(),
             truncated: false,
         };
     }
     let walk = crate::walk::walk(root, &crate::walk::LIMITS, crate::extract::is_text_document);
-    let mut truncated = walk.truncated;
-    'files: for file in walk.files {
-        if Instant::now() >= deadline {
+    let bounds = SearchBounds {
+        limit,
+        deadline,
+        stop: &|| false,
+    };
+    search_files(walk.files, walk.truncated, &needle, &bounds)
+}
+
+/// The lines of `files` holding `needle` (lowercased), in their order.
+/// `truncated` says the files are not all there are.
+pub(crate) fn search_files(
+    files: Vec<crate::walk::WalkedFile>,
+    mut truncated: bool,
+    needle: &str,
+    bounds: &SearchBounds,
+) -> SearchResult {
+    let mut hits = Vec::new();
+    'files: for file in files {
+        if Instant::now() >= bounds.deadline || (bounds.stop)() {
             truncated = true;
             break;
         }
@@ -126,12 +180,18 @@ pub(crate) fn search_in(root: &Path, query: &str, limit: usize, deadline: Instan
         let Ok(text) = std::fs::read_to_string(&file.path) else {
             continue;
         };
-        for (at, line) in text.lines().enumerate() {
-            let lower = line.to_lowercase();
-            if !lower.contains(&needle) {
+        // Lowercased once for the file, not line by line: most files hold
+        // no match, and are then passed over in one scan. Lowercasing makes
+        // and takes no line breaks, so the lines pair up.
+        let lower = text.to_lowercase();
+        if !lower.contains(needle) {
+            continue;
+        }
+        for (at, (line, lower)) in text.lines().zip(lower.lines()).enumerate() {
+            if !lower.contains(needle) {
                 continue;
             }
-            if hits.len() == limit {
+            if hits.len() == bounds.limit {
                 truncated = true;
                 break 'files;
             }
@@ -139,7 +199,7 @@ pub(crate) fn search_in(root: &Path, query: &str, limit: usize, deadline: Instan
                 path: file.path.to_string_lossy().to_string(),
                 rel: file.rel.clone(),
                 line: at as u32 + 1,
-                text: crate::excerpt::around(line, &lower, &needle),
+                text: crate::excerpt::around(line, lower, needle),
             });
         }
     }
@@ -216,5 +276,34 @@ mod tests {
         assert_eq!(one.hits.len(), 1);
         assert!(one.truncated);
         assert!(search_in(dir.path(), "  ", 10, far).hits.is_empty());
+    }
+
+    #[test]
+    fn a_file_lowercased_whole_gives_the_lines_lowercasing_each_gives() {
+        let dir = tempfile::tempdir().unwrap();
+        // A final sigma at a line's end, letters that lowercase longer
+        // (İ), CRLF line ends, two matches on a line, an empty line.
+        let text = "ΟΔΟΣ\r\nİstanbul odos\r\n\nοδοσ ΟΔΟΣ odoς\nlast ΟΔΟΣ";
+        std::fs::write(dir.path().join("a.md"), text).unwrap();
+        let far = Instant::now() + SEARCH_TIME;
+        for query in ["οδος", "οδοσ", "odos", "i̇stanbul", "ς"] {
+            let found = search_in(dir.path(), query, 10, far);
+            let needle = query.to_lowercase();
+            let expected: Vec<_> = text
+                .lines()
+                .enumerate()
+                .filter(|(_, line)| line.to_lowercase().contains(&needle))
+                .map(|(at, line)| {
+                    let lower = line.to_lowercase();
+                    (at as u32 + 1, crate::excerpt::around(line, &lower, &needle))
+                })
+                .collect();
+            let got: Vec<_> = found
+                .hits
+                .iter()
+                .map(|h| (h.line, h.text.clone()))
+                .collect();
+            assert_eq!(got, expected, "{query}");
+        }
     }
 }

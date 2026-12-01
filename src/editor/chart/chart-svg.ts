@@ -3,6 +3,7 @@
 
 import { docVar } from "../../engine/tokens/doc-defaults";
 import { parseChartSpec, type ChartSpec } from "./chart-spec";
+import { escapeHtml as esc } from "../../utils/html";
 
 export { parseChartSpec };
 
@@ -54,9 +55,6 @@ function ink(dark: boolean) {
 const TICK = 12;
 const LABEL = 13;
 const TITLE = 15;
-
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // CJK characters and full-width punctuation take a whole em; the rest about
 // half of one.

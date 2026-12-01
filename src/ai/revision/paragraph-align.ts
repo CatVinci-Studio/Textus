@@ -287,12 +287,48 @@ function dense(run: Pair[]): Pair[] {
   return [{ same: false, before, after }];
 }
 
+/** How far past the runs' difference in length an alignment may stray
+ *  from sentence-for-sentence. A rewrite goes through its original in
+ *  order; the whole table made 600 sentences a second's work, 2,000 ten. */
+const ALIGN_BAND = 32;
+
+/** A sentence alignment's steps: a pair, a split either way, a sentence dropped
+ *  or added. */
+export const ALIGN_MOVES: readonly (readonly [number, number])[] = [
+  [1, 1],
+  [1, 2],
+  [2, 1],
+  [1, 0],
+  [0, 1],
+];
+
+/** A table of m + 1 rows by n + 1 columns that keeps only the cells
+ *  within `reach` of the diagonal, the only ones an alignment in order
+ *  reaches: row i holds columns first(i) to last(i), at at(i, j). */
+export function bandTable(m: number, n: number, reach: number) {
+  const width = Math.min(n, 2 * reach) + 1;
+  const first = (i: number) => Math.max(0, i - reach);
+  return {
+    size: (m + 1) * width,
+    first,
+    last: (i: number) => Math.min(n, i + reach),
+    at: (i: number, j: number) => i * width + j - first(i),
+  };
+}
+
+/** Each sentence ([0]) and each two in a row ([1]) as one string, made
+ *  once: made afresh for every comparison, each would be hashed again to
+ *  find its bigrams. */
+export function sentencePieces(list: string[]): [string[], string[]] {
+  return [list, list.map((s, k) => s + (list[k + 1] ?? ""))];
+}
+
 /** Pairs a changed run's sentences 1:1, 1:2 or 2:1 by the most similar
  *  alignment in order. With nothing similar enough, it stays one change. */
 export function alignRun(
   before: string[],
   after: string[],
-  band = Infinity,
+  band = ALIGN_BAND,
 ): { before: string; after: string }[] {
   if (before.length === 0 || after.length === 0)
     return before.length || after.length
@@ -300,49 +336,44 @@ export function alignRun(
       : [];
   const m = before.length;
   const n = after.length;
-  type Step = { score: number; di: number; dj: number };
-  const best: Step[][] = Array.from({ length: m + 1 }, () =>
-    new Array<Step>(n + 1).fill({ score: -Infinity, di: 0, dj: 0 }),
-  );
-  best[0][0] = { score: 0, di: 0, dj: 0 };
-  const moves: [number, number][] = [
-    [1, 1],
-    [1, 2],
-    [2, 1],
-    [1, 0],
-    [0, 1],
-  ];
-  // `band`: only alignments this near the diagonal, for a streaming rewrite
-  // that runs this once per completed sentence.
   const reach = band + Math.abs(m - n);
+  const { size, first, last, at } = bandTable(m, n, reach);
+  const score = new Float64Array(size).fill(-Infinity);
+  const stepI = new Uint8Array(size);
+  const stepJ = new Uint8Array(size);
+  score[at(0, 0)] = 0;
+  const olds = sentencePieces(before);
+  const news = sentencePieces(after);
   for (let i = 0; i <= m; i++)
-    for (let j = 0; j <= n; j++) {
-      const here = best[i][j];
-      if (here.score === -Infinity) continue;
-      for (const [di, dj] of moves) {
+    for (let j = first(i); j <= last(i); j++) {
+      const here = score[at(i, j)];
+      if (here === -Infinity) continue;
+      for (const [di, dj] of ALIGN_MOVES) {
         const ni = i + di;
         const nj = j + dj;
         if (ni > m || nj > n || Math.abs(ni - nj) > reach) continue;
         let gain: number;
         if (di === 0 || dj === 0) gain = 0;
         else {
-          const sim = similarity(
-            before.slice(i, ni).join(""),
-            after.slice(j, nj).join(""),
-          );
+          const sim = similarity(olds[di - 1][i], news[dj - 1][j]);
           if (sim < MATCH) continue;
           // A split or join must earn its place over a plain pair.
           gain = sim - (di + dj > 2 ? 0.05 : 0);
         }
-        if (here.score + gain > best[ni][nj].score)
-          best[ni][nj] = { score: here.score + gain, di, dj };
+        const there = at(ni, nj);
+        if (here + gain > score[there]) {
+          score[there] = here + gain;
+          stepI[there] = di;
+          stepJ[there] = dj;
+        }
       }
     }
   const groups: { before: string; after: string }[] = [];
   let i = m;
   let j = n;
   while (i > 0 || j > 0) {
-    const { di, dj } = best[i][j];
+    const di = stepI[at(i, j)];
+    const dj = stepJ[at(i, j)];
     if (di === 0 && dj === 0) break;
     groups.unshift({
       before: before.slice(i - di, i).join(""),

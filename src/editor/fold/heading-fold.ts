@@ -12,7 +12,7 @@ import {
 } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { HeadingFoldMarks } from "./heading-fold-marks";
-import { flip } from "../../engine/motion/flip";
+import { glideFold } from "./fold-glide";
 import { movingBlocks } from "../blocks/block-lift";
 import { keepInList, uiList } from "../../storage/ui-state";
 import { modIsMeta } from "../../platform/os";
@@ -162,11 +162,11 @@ export const createHeadingFoldPlugin = (path: () => string | null) =>
       // The blocks below glide up into the folded section's room, or down
       // as it opens and its blocks come in under the heading; drawn at
       // once, they jumped by its height.
-      flip(movingBlocks(view), () => view.dispatch(tr), {
-        duration: "--dur-base",
-        easing: "--ease-out",
-        arrived: () => movingBlocks(view),
-      });
+      glideFold(
+        view.dom,
+        () => view.dispatch(tr),
+        () => movingBlocks(view),
+      );
     };
     return new Plugin<Folds>({
       key: foldKey,

@@ -594,6 +594,12 @@ para usar una.
   outlineNoHeadings: "Este documento aún no tiene encabezados.",
   treeRefresh: "Actualizar",
   treeRetry: "Reintentar",
+  treeDriveGone:
+    "«{name}» está desconectado. Sus archivos volverán a aparecer cuando se reconecte.",
+  treeDriveNotResponding:
+    "La unidad de red no responde. Revisa la conexión o vuelve a intentarlo.",
+  treeFolderGone:
+    "Esta carpeta ya no está: puede que se haya movido, renombrado o eliminado.",
   menuOpenFolder: "Abrir carpeta…",
   menuCloseFolder: "Cerrar carpeta",
   menuParagraph: "Párrafo",
@@ -657,6 +663,14 @@ para usar una.
     many: "¿Mover {n} elementos a la papelera? Podrás recuperarlos desde allí.",
     other:
       "¿Mover {n} elementos a la papelera? Podrás recuperarlos desde allí.",
+  },
+  treeNoTrashConfirm:
+    "«{name}» está en una unidad sin papelera. ¿Eliminarlo definitivamente? No se puede deshacer.",
+  treeNoTrashManyConfirm: {
+    one: "{n} elemento está en una unidad sin papelera. ¿Eliminarlo definitivamente? No se puede deshacer.",
+    many: "{n} elementos están en una unidad sin papelera. ¿Eliminarlos definitivamente? No se puede deshacer.",
+    other:
+      "{n} elementos están en una unidad sin papelera. ¿Eliminarlos definitivamente? No se puede deshacer.",
   },
   errorPermission:
     "Textus no tiene permiso para abrir este archivo o carpeta. Revisa sus permisos o elige otra ubicación.",

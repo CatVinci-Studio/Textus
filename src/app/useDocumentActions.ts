@@ -7,6 +7,7 @@ import { isInside, isWithin } from "../utils/path";
 import { notePathMoved, setPathMoveHooks } from "../plugins/app-bridge";
 import { useWindowEvent } from "../utils/hooks/useWindowEvent";
 import { ENTRY_TRASHED_EVENT } from "../utils/events";
+import { nextFrame } from "../utils/next-frame";
 
 /**
  * What happens to open tabs when the app itself renames, moves or deletes
@@ -162,7 +163,7 @@ function useIPhoneDocuments(
     if (!tab) return;
     if ((!tab.path || tabIsDirty(tab)) && !(await saveTab(tab.id))) return;
     // A first save lands in `tabs` on the next render.
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await nextFrame();
     const path = tabsRef.current.find((tb) => tb.id === tab.id)?.path;
     if (path) await nativeFiles.share(path).catch(() => {});
   }, [activeTabId, liveTabs, saveTab, tabsRef]);

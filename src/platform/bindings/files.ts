@@ -67,6 +67,13 @@ export const commands = {
 	read_binary_file_base64: (path: string) => __TAURI_INVOKE<string>("read_binary_file_base64", { path }),
 	write_text_file: (path: string, contents: string) => __TAURI_INVOKE<null>("write_text_file", { path, contents }),
 	/**
+	 *  Writes `contents` to a new file at `path`, never over one: a name taken,
+	 *  even by a file that can't be read, is refused with `exists`. How an
+	 *  untitled draft's autosave claims its name - a check and then a write
+	 *  could replace a file the check couldn't see or another app made between.
+	 */
+	create_text_file: (path: string, contents: string) => __TAURI_INVOKE<null>("create_text_file", { path, contents }),
+	/**
 	 *  A file's bytes, sent as base64: what a plugin's export format made, at
 	 *  the place the user picked in the save dialog.
 	 */
@@ -76,6 +83,12 @@ export const commands = {
 	 *  image folder with a relative src; unsaved drafts use the app's assets folder, absolute.
 	 */
 	save_pasted_image: (docPath: string | null, dataBase64: string, ext: string, folder: string) => __TAURI_INVOKE<SavedImage_Serialize>("save_pasted_image", { docPath, dataBase64, ext, folder }),
+	/**
+	 *  `save_pasted_image` of a picture file on disk (dropped or picked from a
+	 *  file manager), copied there by the backend: its bytes never cross to the
+	 *  webview and back as base64. Its TypeScript side is `fs.saveImageFile`.
+	 */
+	save_image_file: (docPath: string | null, source: string, ext: string, folder: string) => __TAURI_INVOKE<SavedImage_Serialize>("save_image_file", { docPath, source, ext, folder }),
 	/**
 	 *  Copies `source` into the folder a pasted picture of `doc_path` would go
 	 *  to (a vault's attachment folder, else Settings > Images > Folder), under
@@ -157,9 +170,10 @@ export const commands = {
 	 *  to one that can't go, never deleting them, and refuses the folder the
 	 *  tree is showing. Says where the Trash keeps each, for `tree_put_back`,
 	 *  when the system says. A phone has no Trash: there a document is
-	 *  deleted, a folder never.
+	 *  deleted, a folder never. `for_good`: deleted instead, inside `root`
+	 *  only - asked for after a drive with no Trash refused (`noTrash`).
 	 */
-	tree_trash_entries: (paths: string[], root: string) => __TAURI_INVOKE<Trashing_Serialize>("tree_trash_entries", { paths, root }),
+	tree_trash_entries: (paths: string[], root: string, forGood: boolean) => __TAURI_INVOKE<Trashing_Serialize>("tree_trash_entries", { paths, root, forGood }),
 	/**
 	 *  What `tree_trash_entries` sent to the Trash (kept at `place`) put back at
 	 *  `path`, never over anything there.
@@ -185,6 +199,11 @@ export const commands = {
 	 *  path; for one that isn't there, where following it creates it.
 	 */
 	resolve_note_link: (docPath: string, link: string, folder: string | null, wiki: boolean) => __TAURI_INVOKE<NoteLinkTarget | null>("resolve_note_link", { docPath, link, folder, wiki }),
+	/**
+	 *  `resolve_note_link` for each of `links`, in one call: a note's
+	 *  wikilinks, thousands of them, asked one by one cost a round trip each.
+	 */
+	resolve_note_links: (docPath: string, links: string[], folder: string | null, wiki: boolean) => __TAURI_INVOKE<(NoteLinkTarget | null)[]>("resolve_note_links", { docPath, links, folder, wiki }),
 	/**
 	 *  `link_root` for the window: where `/img/a.png` and `[a](/docs/a.md)` are
 	 *  read from.
@@ -516,6 +535,11 @@ export type DirListing_Deserialize = {
 	path: string,
 	entries?: DirEntryInfo_Deserialize[] | null,
 	error?: string | null,
+	/**
+	 *  With an error: why, when it is a drive gone, a drive not answering
+	 *  or the folder gone, for the tree to say so plainly.
+	 */
+	why?: Unreadable | null,
 };
 
 /**
@@ -526,6 +550,11 @@ export type DirListing_Serialize = {
 	path: string,
 	entries: DirEntryInfo_Serialize[] | null,
 	error: string | null,
+	/**
+	 *  With an error: why, when it is a drive gone, a drive not answering
+	 *  or the folder gone, for the tree to say so plainly.
+	 */
+	why: Unreadable | null,
 };
 
 export type DraftSnapshot = DraftSnapshot_Serialize | DraftSnapshot_Deserialize;
@@ -831,6 +860,21 @@ export type Trashing_Serialize = {
 	error: string | null,
 };
 
+/**
+ *  Shape shared with `src/files/tree-listings.ts` (through the generated
+ *  bindings).
+ */
+export type Unreadable = 
+/**
+ *  The drive `drive` (a share's name, a drive letter) is no longer
+ *  connected.
+ */
+{ kind: "driveGone"; drive: string } | 
+/**  The read didn't come back in time: a drive that stopped answering. */
+{ kind: "notResponding" } | 
+/**  The drive is there; the folder isn't. */
+{ kind: "folderGone" };
+
 export type UploadedImage = {
 	src: string,
 };
@@ -839,15 +883,17 @@ export type Value = null | boolean | number | string | Value[] | { [key in strin
 
 /**
  *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out (the frontend's own shape, by path), and the
- *  folder it had open. Untitled tabs are not kept.
+ *  its islands were laid out and each document's own zoom (the frontend's
+ *  own shape, by path: app/islands/window-session.ts), and the folder it
+ *  had open. Untitled tabs are not kept.
  */
 export type WindowSession = WindowSession_Serialize | WindowSession_Deserialize;
 
 /**
  *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out (the frontend's own shape, by path), and the
- *  folder it had open. Untitled tabs are not kept.
+ *  its islands were laid out and each document's own zoom (the frontend's
+ *  own shape, by path: app/islands/window-session.ts), and the folder it
+ *  had open. Untitled tabs are not kept.
  */
 export type WindowSession_Deserialize = {
 	paths: string[],
@@ -862,8 +908,9 @@ export type WindowSession_Deserialize = {
 
 /**
  *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out (the frontend's own shape, by path), and the
- *  folder it had open. Untitled tabs are not kept.
+ *  its islands were laid out and each document's own zoom (the frontend's
+ *  own shape, by path: app/islands/window-session.ts), and the folder it
+ *  had open. Untitled tabs are not kept.
  */
 export type WindowSession_Serialize = {
 	paths: string[],

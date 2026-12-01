@@ -1,7 +1,7 @@
 //! The vault's files, walked once and kept a while: resolving a note's links
 //! and embeds looks each up in this list rather than on disk.
 
-use super::{index_vault_within, MAX_INDEXED_FILES, MAX_VISITED_ENTRIES};
+use super::{index_vault_within, VaultIndex, MAX_INDEXED_FILES, MAX_VISITED_ENTRIES};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -17,7 +17,7 @@ const MISS_REBUILD_AFTER_NETWORK: Duration = Duration::from_secs(30);
 pub(super) struct CachedIndex {
     pub(super) root: PathBuf,
     pub(super) built: Instant,
-    pub(super) files: Arc<Vec<String>>,
+    pub(super) files: Arc<VaultIndex>,
     /// The walk stopped at a limit: a file not in `files` may still exist.
     pub(super) cut: bool,
     pub(super) network: bool,
@@ -64,7 +64,7 @@ pub(super) fn touch_cached(cache: &mut Vec<CachedIndex>, root: &Path, fresh: Opt
 
 /// The vault's index, built again when it is older than INDEX_TTL - or, for
 /// a lookup that just missed (`fresh`), older than MISS_REBUILD_AFTER.
-pub(crate) fn cached_index(root: &Path, fresh: bool) -> Arc<Vec<String>> {
+pub(crate) fn cached_index(root: &Path, fresh: bool) -> Arc<VaultIndex> {
     let hit = || {
         let mut cache = INDEXES.lock().ok()?;
         let files = cache
@@ -91,7 +91,7 @@ pub(crate) fn cached_index(root: &Path, fresh: bool) -> Arc<Vec<String>> {
         return files;
     }
     let (found, cut) = index_vault_within(root, MAX_INDEXED_FILES, MAX_VISITED_ENTRIES);
-    let files = Arc::new(found);
+    let files = Arc::new(VaultIndex::from(found));
     if let Ok(mut cache) = INDEXES.lock() {
         let entry = CachedIndex {
             root: root.to_path_buf(),

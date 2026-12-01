@@ -21,7 +21,12 @@ const { applyContributions, withdrawContributions } =
   await import("./plugin-contributions");
 const { parseManifest } = await import("../store/manifest");
 
-afterEach(() => withdrawContributions("local.todo"));
+const deps = {
+  runPluginCommand: () =>
+    Promise.reject(new Error("No folder is open. [noFolder]")),
+  start: async () => {},
+};
+afterEach(() => withdrawContributions("local.todo", deps));
 
 it("says a plugin command's failure in the user's language, under the plugin's name", async () => {
   const manifest = parseManifest(
@@ -46,11 +51,7 @@ it("says a plugin command's failure in the user's language, under the plugin's n
       granted: [],
       official: false,
     } as never,
-    {
-      runPluginCommand: () =>
-        Promise.reject(new Error("No folder is open. [noFolder]")),
-      start: async () => {},
-    },
+    deps,
   );
   run.get("local.todo.add")!();
   await vi.waitFor(() => expect(showMessage).toHaveBeenCalled());

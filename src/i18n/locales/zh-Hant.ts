@@ -514,6 +514,9 @@ export default {
   outlineNoHeadings: "這份文件還沒有標題。",
   treeRefresh: "重新整理",
   treeRetry: "重試",
+  treeDriveGone: "「{name}」已中斷連線，重新連上後會自動顯示。",
+  treeDriveNotResponding: "網路磁碟沒有回應，請檢查網路連線，或者重試。",
+  treeFolderGone: "這個資料夾已經不在了，可能被移動、改名或刪除。",
   menuOpenFolder: "開啟資料夾…",
   menuCloseFolder: "關閉資料夾",
   menuParagraph: "段落",
@@ -571,6 +574,11 @@ export default {
     "要把資料夾「{name}」和其中的所有內容移到垃圾桶嗎？之後可以從垃圾桶放回。",
   treeTrashManyConfirm: {
     other: "要把這 {n} 項移到垃圾桶嗎？之後可以從垃圾桶放回。",
+  },
+  treeNoTrashConfirm:
+    "「{name}」所在的磁碟沒有垃圾桶。要直接刪除嗎？刪除後無法復原。",
+  treeNoTrashManyConfirm: {
+    other: "這 {n} 項所在的磁碟沒有垃圾桶。要直接刪除嗎？刪除後無法復原。",
   },
   errorPermission:
     "Textus 沒有權限存取這個檔案或資料夾。請檢查它的權限，或換一個位置。",

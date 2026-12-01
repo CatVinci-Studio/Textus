@@ -577,6 +577,12 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   outlineNoHeadings: "Dieses Dokument hat noch keine Überschriften.",
   treeRefresh: "Aktualisieren",
   treeRetry: "Erneut versuchen",
+  treeDriveGone:
+    "„{name}“ ist getrennt. Die Dateien erscheinen wieder, sobald es zurück ist.",
+  treeDriveNotResponding:
+    "Das Netzlaufwerk antwortet nicht. Prüfe die Verbindung oder versuche es erneut.",
+  treeFolderGone:
+    "Dieser Ordner ist nicht mehr da: Er wurde vielleicht verschoben, umbenannt oder gelöscht.",
   menuOpenFolder: "Ordner öffnen…",
   menuCloseFolder: "Ordner schließen",
   menuParagraph: "Absatz",
@@ -639,6 +645,13 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
     one: "{n} Objekt in den Papierkorb legen? Von dort lässt es sich zurücklegen.",
     other:
       "{n} Objekte in den Papierkorb legen? Von dort lassen sie sich zurücklegen.",
+  },
+  treeNoTrashConfirm:
+    "„{name}“ liegt auf einem Laufwerk ohne Papierkorb. Endgültig löschen? Das lässt sich nicht rückgängig machen.",
+  treeNoTrashManyConfirm: {
+    one: "{n} Objekt liegt auf einem Laufwerk ohne Papierkorb. Endgültig löschen? Das lässt sich nicht rückgängig machen.",
+    other:
+      "{n} Objekte liegen auf einem Laufwerk ohne Papierkorb. Endgültig löschen? Das lässt sich nicht rückgängig machen.",
   },
   errorPermission:
     "Textus darf diese Datei oder diesen Ordner nicht öffnen. Prüfe die Zugriffsrechte oder wähle einen anderen Ort.",

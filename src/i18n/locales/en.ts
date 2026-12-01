@@ -567,6 +567,12 @@ type /name in a conversation to use one.
   treeRefresh: "Refresh",
   /** A folder that couldn't be read: read it again. */
   treeRetry: "Try again",
+  treeDriveGone:
+    "“{name}” is disconnected. Its files show again once it is back.",
+  treeDriveNotResponding:
+    "The network drive isn't responding. Check the connection, or try again.",
+  treeFolderGone:
+    "This folder is no longer here: it may have been moved, renamed or deleted.",
   menuOpenFolder: "Open Folder…",
   menuCloseFolder: "Close Folder",
   menuParagraph: "Paragraph",
@@ -627,6 +633,13 @@ type /name in a conversation to use one.
   treeTrashManyConfirm: {
     one: "Move {n} item to the Trash? You can put it back from there.",
     other: "Move {n} items to the Trash? You can put them back from there.",
+  },
+  treeNoTrashConfirm:
+    "“{name}” is on a drive with no Trash. Delete it for good? This can’t be undone.",
+  treeNoTrashManyConfirm: {
+    one: "{n} item is on a drive with no Trash. Delete it for good? This can’t be undone.",
+    other:
+      "{n} items are on a drive with no Trash. Delete them for good? This can’t be undone.",
   },
   errorPermission:
     "Textus isn't allowed to open this file or folder. Check its permissions, or choose another location.",

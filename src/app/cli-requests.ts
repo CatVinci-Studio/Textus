@@ -125,11 +125,6 @@ const theme: Handler = async (request, window) => {
   return ok("");
 };
 
-/** A path the user typed, against the terminal's folder. */
-export function againstCwd(path: string, cwd: string): string {
-  return absoluteIn(cwd, path);
-}
-
 const plugin: Handler = async (request) => {
   const [verb = "list", id, ...rest] = request.args;
   if (verb === "list" && id === undefined) {
@@ -155,7 +150,7 @@ const plugin: Handler = async (request) => {
     );
   if (verb === "install") {
     if (/[\\/]/.test(id) || id.startsWith(".")) {
-      const installed = await installPlugin(againstCwd(id, request.cwd));
+      const installed = await installPlugin(absoluteIn(request.cwd, id));
       await setPluginEnabled(installed, true);
       return ok(installed);
     }

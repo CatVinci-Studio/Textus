@@ -39,6 +39,18 @@ export function documentTypeOf(name: string | null): DocumentType | null {
   return null;
 }
 
+/** The running plugins' document types, lower case, without the dot, in
+ *  name order: a link names such a file without its extension as it does a
+ *  note (Rust's `plugin_document_extensions` is the same list). */
+export function pluginDocumentExtensions(): string[] {
+  const found = new Set<string>();
+  for (const record of runningPlugins(pluginsSnapshot()))
+    for (const type of record.manifest.contributes.documentTypes)
+      for (const ext of type.extensions)
+        if (ext) found.add(ext.replace(/^\./, "").toLowerCase());
+  return [...found].sort();
+}
+
 /** Whether a file name is a document's, listed before every other file. */
 export const isDocumentName = (name: string): boolean =>
   documentTypeOf(name) !== null;

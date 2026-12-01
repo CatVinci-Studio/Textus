@@ -40,7 +40,7 @@ pub(crate) const LIMITS: Limits = Limits {
 };
 
 /// One file the walk found.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub(crate) struct WalkedFile {
     pub path: PathBuf,
     /// From the walked folder, `/`-separated.

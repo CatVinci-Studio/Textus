@@ -156,6 +156,14 @@ export function pluginApiShim(
       ? null
       : Promise.reject(`${c.id} was not granted ${permission}.`);
   switch (cmd) {
+    // Rust's rule, cut down: the host itself or any. Enough for dev; the
+    // app asks Rust, which also reads ports and `*.domain`.
+    case "plugin_url_allowed": {
+      const host = new URL(String(args.url)).hostname.toLowerCase();
+      return Promise.resolve(
+        c.granted("network:*") || c.granted(`network:${host}`),
+      );
+    }
     case "plugin_fs_stat": {
       const refused = needs("files.read");
       if (refused) return refused;

@@ -416,6 +416,7 @@ export function createRawHtmlPreviewPlugin(
               prev.reveal,
               oldState,
               newState,
+              blockReveal.match,
             );
             const spans = tr.docChanged
               ? mapSpans(prev.spans, tr.mapping)

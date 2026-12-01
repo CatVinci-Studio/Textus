@@ -584,6 +584,12 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   outlineNoHeadings: "Este documento ainda não tem títulos.",
   treeRefresh: "Atualizar",
   treeRetry: "Tentar de novo",
+  treeDriveGone:
+    "“{name}” está desconectado. Os arquivos voltam a aparecer quando ele for reconectado.",
+  treeDriveNotResponding:
+    "A unidade de rede não está respondendo. Verifique a conexão ou tente de novo.",
+  treeFolderGone:
+    "Esta pasta não está mais aqui: pode ter sido movida, renomeada ou apagada.",
   menuOpenFolder: "Abrir Pasta…",
   menuCloseFolder: "Fechar Pasta",
   menuParagraph: "Parágrafo",
@@ -645,6 +651,14 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
     one: "Mover {n} item para a lixeira? Dá para recuperar de lá.",
     many: "Mover {n} itens para a lixeira? Dá para recuperá-los de lá.",
     other: "Mover {n} itens para a lixeira? Dá para recuperá-los de lá.",
+  },
+  treeNoTrashConfirm:
+    "“{name}” está numa unidade sem lixeira. Excluir de vez? Não dá para desfazer.",
+  treeNoTrashManyConfirm: {
+    one: "{n} item está numa unidade sem lixeira. Excluir de vez? Não dá para desfazer.",
+    many: "{n} itens estão numa unidade sem lixeira. Excluir de vez? Não dá para desfazer.",
+    other:
+      "{n} itens estão numa unidade sem lixeira. Excluir de vez? Não dá para desfazer.",
   },
   errorPermission:
     "O Textus não tem permissão para abrir este arquivo ou pasta. Verifique as permissões ou escolha outro local.",

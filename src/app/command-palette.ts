@@ -1,6 +1,5 @@
 import { currentStrings } from "../i18n/current";
 import type { Strings } from "../i18n/strings";
-import type { Settings } from "../prefs/SettingsContext";
 import { loadSettings } from "../prefs/settings-store";
 import {
   showQuickPick,
@@ -70,11 +69,9 @@ function skipped(action: MenuAction): boolean {
   );
 }
 
-/** The palette's entries as the app is now. */
-function currentEntries(
-  t: Strings,
-  { shortcuts, commandShortcuts }: Settings,
-): PaletteEntry[] {
+/** The palette's entries as the app is now (also `textus commands`). */
+export function paletteNow(t: Strings = currentStrings()): PaletteEntry[] {
+  const { shortcuts, commandShortcuts } = loadSettings();
   return paletteEntries(
     buildAppMenu(t, shortcuts, NO_RECENTS),
     commands()
@@ -85,11 +82,6 @@ function currentEntries(
         shortcut: commandShortcut(c, commandShortcuts) || undefined,
       })),
   );
-}
-
-/** The palette's entries now, for `textus commands`. */
-export function paletteNow(): PaletteEntry[] {
-  return currentEntries(currentStrings(), loadSettings());
 }
 
 /** Opens the palette; the entry picked runs. */
@@ -109,7 +101,7 @@ export async function pickWithCommands(
   placeholder?: string,
 ): Promise<unknown> {
   const t = currentStrings();
-  const entries = currentEntries(t, loadSettings());
+  const entries = paletteNow(t);
   const items: QuickPickItem[] = [
     ...own.map((item) => ({ ...item, value: { own: item } })),
     ...entries.map((entry, i) => ({

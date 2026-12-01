@@ -91,7 +91,9 @@ when the document reached disk.
   the write, plugins hear `didSave`.
 - **The write** keeps the file's line endings and byte-order mark
   (`writeDocFile`, `document/file-format.ts`) and goes through Rust's
-  write-then-rename. A tracked document's file gets its original, the
+  write-then-rename, which keeps the replaced file's tags, extended
+  attributes, ACL and creation date (`atomic/keep_meta.rs`). Android's
+  picked files are written over in place, cut after, and read back. A tracked document's file gets its original, the
   changes going beside it (`document/tracked-file.ts`). A failed write says
   why, and the tab stays dirty.
 - **A first save** (Save As, or an untitled draft's autosave) moves
@@ -110,7 +112,8 @@ when the document reached disk.
 it on, a dirty tab is written 2 seconds after typing rests, and at once on
 blur, when the window hides and on a tab switch. An untitled draft gets a
 file of its own in the folder open in the window, named after its title
-(`document/autosave-untitled.ts`, numbered rather than overwriting); it
+(`document/autosave-untitled.ts`, numbered rather than overwriting: each
+name is claimed by `fs.createTextFile`, which never writes over a file); it
 waits 30 seconds while only its first line is written, and its file
 follows the title until the user names it. With no folder open, an
 untitled draft is left to draft recovery. A save the user cancels at the

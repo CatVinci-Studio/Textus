@@ -1,5 +1,11 @@
 import { isWide } from "../../utils/cjk";
-import { alignRun, ENDS_PARAGRAPH } from "./paragraph-align";
+import {
+  alignRun,
+  ALIGN_MOVES,
+  bandTable,
+  ENDS_PARAGRAPH,
+  sentencePieces,
+} from "./paragraph-align";
 import { MATCH, similarity } from "./sentence-similarity";
 import { diffUnits, splitUnits } from "./unit-diff";
 
@@ -57,22 +63,17 @@ export function reachedPrefix(before: string[], after: string[]): number {
   const n = after.length;
   if (n === 0 || before.length === 0) return 0;
   const m = Math.min(before.length, 2 * n + 4);
-  const best: number[][] = Array.from({ length: m + 1 }, () =>
-    new Array<number>(n + 1).fill(-Infinity),
-  );
-  best[0][0] = 0;
-  const moves: [number, number][] = [
-    [1, 1],
-    [1, 2],
-    [2, 1],
-    [1, 0],
-    [0, 1],
-  ];
+  // Run once per completed sentence: only the band is made and visited.
+  const { size, first, last, at } = bandTable(m, n, BAND);
+  const best = new Float64Array(size).fill(-Infinity);
+  best[at(0, 0)] = 0;
+  const olds = sentencePieces(before.slice(0, m));
+  const news = sentencePieces(after);
   for (let i = 0; i <= m; i++)
-    for (let j = 0; j <= n; j++) {
-      const here = best[i][j];
+    for (let j = first(i); j <= last(i); j++) {
+      const here = best[at(i, j)];
       if (here === -Infinity) continue;
-      for (const [di, dj] of moves) {
+      for (const [di, dj] of ALIGN_MOVES) {
         const ni = i + di;
         const nj = j + dj;
         if (ni > m || nj > n || Math.abs(ni - nj) > BAND) continue;
@@ -80,18 +81,19 @@ export function reachedPrefix(before: string[], after: string[]): number {
         // English sentences share many bigrams) doesn't reach it.
         let gain = -SKIP * di;
         if (di > 0 && dj > 0) {
-          const sim = similarity(
-            before.slice(i, ni).join(""),
-            after.slice(j, nj).join(""),
-          );
+          const sim = similarity(olds[di - 1][i], news[dj - 1][j]);
           if (sim < MATCH) continue;
           gain += sim - (di + dj > 2 ? 0.05 : 0);
         }
-        if (here + gain > best[ni][nj]) best[ni][nj] = here + gain;
+        const there = at(ni, nj);
+        if (here + gain > best[there]) best[there] = here + gain;
       }
     }
+  // Outside the band, a cell was never reached.
+  const final = (i: number) =>
+    Math.abs(i - n) <= BAND ? best[at(i, n)] : -Infinity;
   let reached = 0;
-  for (let i = 1; i <= m; i++) if (best[i][n] > best[reached][n]) reached = i;
+  for (let i = 1; i <= m; i++) if (final(i) > final(reached)) reached = i;
   return Math.max(reached, paragraphsReached(before, after));
 }
 

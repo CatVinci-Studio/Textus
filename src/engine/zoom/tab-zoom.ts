@@ -11,10 +11,20 @@ import { createSubscribers } from "../../utils/store";
 let windowZoom = 1;
 const zooms = new Map<string, number>();
 const subscribers = createSubscribers();
+/** Counts the changes, for a React store that watches them. */
+let version = 0;
 
 const told = () => {
+  version++;
   subscribers.publish();
 };
+
+/** How far a document zooms out and in. */
+export const MIN_ZOOM = 0.5;
+export const MAX_ZOOM = 3;
+
+/** Changes once per zoom change: a store's snapshot of it. */
+export const zoomVersion = () => version;
 
 /** Calls `changed` after any zoom changes; returns the stop. */
 export const onZoom = subscribers.subscribe;
@@ -54,6 +64,33 @@ export function keepWindowZoomIn(ids: readonly string[]): void {
 /** A closed tab's zoom let go. */
 export function forgetTabZoom(id: string): void {
   zooms.delete(id);
+}
+
+/** The tabs' own zooms by their files' paths (`pathOf`), for the window's
+ *  session: a tab with no file of its own isn't kept. */
+export function zoomsByPath(
+  pathOf: (id: string) => string | null,
+): Record<string, number> {
+  const byPath: Record<string, number> = {};
+  for (const [id, zoom] of zooms) {
+    const path = pathOf(id);
+    if (path) byPath[path] = zoom;
+  }
+  return byPath;
+}
+
+/** The zooms a session kept (`zoomsByPath`, read from disk, so untrusted)
+ *  given back to the tabs now showing those files (`idOf`, path to id). */
+export function restoreZooms(
+  saved: unknown,
+  idOf: ReadonlyMap<string, string>,
+): void {
+  if (!saved || typeof saved !== "object") return;
+  for (const [path, zoom] of Object.entries(saved)) {
+    const id = idOf.get(path);
+    if (id && typeof zoom === "number" && zoom >= MIN_ZOOM && zoom <= MAX_ZOOM)
+      setTabZoom(id, zoom);
+  }
 }
 
 /** The style a tab's view is drawn with for its zoom. */

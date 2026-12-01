@@ -135,9 +135,9 @@ async fn move_entry(
         .canonicalize()
         .map_err(|e| e.to_string())?;
     let mut to = move_target(&from, &into, name.as_deref())?;
-    let case_only = to.to_string_lossy().to_lowercase() == from.to_string_lossy().to_lowercase()
-        && crate::atomic::same_file(&from, &to);
-    if !case_only && fs::try_exists(&to).await.unwrap_or(true) {
+    let case_only = crate::atomic::respelled(&from, &to);
+    // A link to nothing is taken too, though `exists` doesn't see it.
+    if !case_only && fs::symlink_metadata(&to).await.is_ok() {
         if !keep_both {
             return Err(crate::errors::error("exists"));
         }
@@ -149,7 +149,7 @@ async fn move_entry(
     tokio::task::spawn_blocking(move || crate::atomic::move_entry(&a, &b))
         .await
         .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::errors::exists_or)?;
     // In the window's spelling of the folder, not the canonical one (on
     // Windows `\\?\C:\…`), so its tabs and links still match.
     Ok(spelled_as(&given, &to))
@@ -206,15 +206,13 @@ async fn rename_entry(path: String, name: String) -> Result<String, String> {
     if to == from {
         return Ok(path);
     }
-    // A change of case only (notes.md -> Notes.md) is the same file on
-    // macOS and Windows, so it can't be checked for as taken - but on a
-    // disk that tells case apart the other name is another file.
-    let case_only = to.to_string_lossy().to_lowercase() == path.to_lowercase()
-        && crate::atomic::same_file(&from, &to);
-    if !case_only && fs::try_exists(&to).await.unwrap_or(true) {
-        return Err(crate::errors::error("exists"));
-    }
-    fs::rename(&from, &to).await.map_err(|e| e.to_string())?;
+    // Never over what is there, however late it came; a change of case
+    // only (notes.md -> Notes.md), or of Unicode form, is the file's own name.
+    let (a, b) = (from.clone(), to.clone());
+    tokio::task::spawn_blocking(move || crate::atomic::rename_or_respell(&a, &b))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(crate::errors::exists_or)?;
     Ok(to.to_string_lossy().to_string())
 }
 
@@ -232,18 +230,21 @@ pub struct Trashing {
 /// to one that can't go, never deleting them, and refuses the folder the
 /// tree is showing. Says where the Trash keeps each, for `tree_put_back`,
 /// when the system says. A phone has no Trash: there a document is
-/// deleted, a folder never.
+/// deleted, a folder never. `for_good`: deleted instead, inside `root`
+/// only - asked for after a drive with no Trash refused (`noTrash`).
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn tree_trash_entries(
     window: tauri::WebviewWindow,
     paths: Vec<String>,
     root: String,
+    for_good: bool,
 ) -> Result<Trashing, String> {
     let targets = paths.iter().map(|p| itself(p)).collect::<Vec<_>>();
-    let trashing = tauri::async_runtime::spawn_blocking(move || trash_entries(targets, &root))
-        .await
-        .map_err(|e| e.to_string())?;
+    let trashing =
+        tauri::async_runtime::spawn_blocking(move || trash_entries(targets, &root, for_good))
+            .await
+            .map_err(|e| e.to_string())?;
     for path in &paths[..trashing.places.len()] {
         tell_windows(
             &window,
@@ -258,15 +259,21 @@ pub async fn tree_trash_entries(
 
 /// `tree_trash_entries` off the async runtime: `targets` as `itself` found
 /// them, up to the first that wasn't there.
-fn trash_entries(targets: Vec<Result<PathBuf, String>>, root: &str) -> Trashing {
+fn trash_entries(targets: Vec<Result<PathBuf, String>>, root: &str, for_good: bool) -> Trashing {
     let found = targets.iter().take_while(|t| t.is_ok()).count();
     let missing = targets.get(found).and_then(|t| t.clone().err());
     let targets: Vec<PathBuf> = targets.into_iter().take(found).flatten().collect();
     let root = Path::new(root);
     #[cfg(desktop)]
-    let (places, error) = super::trash_place::trash_keeping_places(&targets, |target| {
-        crate::atomic::may_trash(target, Some(root))
-    });
+    let may = |target: &Path| crate::atomic::may_trash(target, Some(root));
+    #[cfg(desktop)]
+    let (places, error) = if for_good {
+        super::trash_place::delete_for_good(&targets, root, may)
+    } else {
+        super::trash_place::trash_keeping_places(&targets, may)
+    };
+    #[cfg(mobile)]
+    let _ = for_good;
     #[cfg(mobile)]
     let (places, error) = {
         let mut places = Vec::new();
@@ -447,7 +454,45 @@ mod tests {
         let folder = rename_entry(sub, "Part One".into()).await.unwrap();
         assert!(folder.ends_with("Part One"));
         // The folder the tree shows never goes.
-        let shown = trash_entries(vec![itself(&root)], &root);
+        let shown = trash_entries(vec![itself(&root)], &root, false);
         assert!(shown.places.is_empty() && shown.error.is_some());
+        // Nor deleted for good; a folder in it is, with what it holds.
+        let shown = trash_entries(vec![itself(&root)], &root, true);
+        assert!(shown.places.is_empty() && shown.error.is_some());
+        std::fs::write(Path::new(&folder).join("in.md"), "x").unwrap();
+        let gone = trash_entries(vec![itself(&folder)], &root, true);
+        assert_eq!(gone.places, vec![None]);
+        assert!(gone.error.is_none() && !Path::new(&folder).exists());
+    }
+
+    /// A link to nothing at the new name is there: `exists`, kept.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_rename_never_goes_over_a_dangling_link() {
+        let dir = tempfile::tempdir().unwrap();
+        let (doc, link) = (dir.path().join("a.md"), dir.path().join("b.md"));
+        std::fs::write(&doc, "a").unwrap();
+        std::os::unix::fs::symlink("nowhere.md", &link).unwrap();
+        let err = rename_entry(doc.to_string_lossy().into(), "b".into()).await;
+        assert!(crate::errors::is(&err.unwrap_err(), "exists"));
+        assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink() && doc.exists());
+    }
+
+    /// macOS keeps a name as it was typed (café in decomposed form, as a
+    /// Mac keyboard or a zip writes it) but finds it in either form: the
+    /// other spelling, with a capital, is the same file, not a taken name.
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn a_rename_to_another_spelling_of_the_same_name_is_not_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let nfd = dir.path().join("cafe\u{301}.md");
+        std::fs::write(&nfd, "x").unwrap();
+        let to = rename_entry(nfd.to_string_lossy().into(), "Caf\u{e9}".into())
+            .await
+            .unwrap();
+        assert!(to.ends_with("Caf\u{e9}.md"));
+        // Another file in the way still is.
+        std::fs::write(dir.path().join("other.md"), "y").unwrap();
+        assert!(rename_entry(to, "other".into()).await.is_err());
     }
 }

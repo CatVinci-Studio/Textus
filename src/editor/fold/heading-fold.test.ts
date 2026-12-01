@@ -23,6 +23,20 @@ let editor: Editor | null = null;
 beforeEach(() => {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
+      // A folded heading's caret: where its translate puts it.
+      if (this.classList.contains("heading-fold-mark")) {
+        const y = parseFloat(
+          (this as HTMLElement).style.translate.split(" ")[1] ?? "0",
+        );
+        return {
+          top: y,
+          bottom: y + 20,
+          left: 0,
+          right: 20,
+          width: 20,
+          height: 20,
+        } as DOMRect;
+      }
       const pm = this.parentElement;
       const shown = pm
         ? [...pm.children].filter(
@@ -80,5 +94,34 @@ describe("folding a heading", () => {
     expect(body.map((m) => m.frames[0])).toEqual([
       { opacity: 0, transform: "translateY(-4px)" },
     ]);
+  });
+
+  it("a folded heading's caret glides with its heading as a fold above moves it", async () => {
+    // Laid out as the blocks are drawn: a caret is placed by its heading's
+    // offset in the editor.
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.parentElement?.classList.contains("ProseMirror")
+          ? this.getBoundingClientRect().top
+          : 0;
+      },
+    );
+    editor = await createTestEditor("## One\n\nbody\n\n## Two\n\ntail");
+    const view = editor.ctx.get(editorViewCtx);
+    const toggle = toggleOf(view);
+    let two = -1;
+    view.state.doc.forEach((node, offset) => {
+      if (node.textContent === "Two") two = offset;
+    });
+    toggle(view, two);
+    await new Promise(requestAnimationFrame);
+    moves.length = 0;
+    // "Two" goes up from 40 to 20 as One folds: its caret with it, not
+    // drawn at its new place while the heading still glides there.
+    toggle(view, 0);
+    const caret = moves.find((m) =>
+      m.el.classList.contains("heading-fold-mark"),
+    );
+    expect(caret?.frames[0]).toEqual({ transform: "translate(0px, 20px)" });
   });
 });

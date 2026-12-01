@@ -82,3 +82,88 @@ export function sharedEnds<T>(
     end++;
   return { start, end };
 }
+
+/**
+ * lcsSteps for sequences of keys of any length. The ends both share are
+ * kept first, so the table is only as big as the changed middle. A middle
+ * still past LCS_MAX_CELLS is one whole change, or, when `anchored`, split
+ * at the keys each side has just once, kept in order (a patience diff),
+ * and each gap between them diffed the same way: a long document changed
+ * in many places then shows those places, not the whole of it as one.
+ */
+export function keySteps(
+  a: readonly string[],
+  b: readonly string[],
+  prefer: "delete" | "insert",
+  anchored = false,
+): LcsStep[] {
+  const { start, end } = sharedEnds(a, b);
+  const midA = a.slice(start, a.length - end);
+  const midB = b.slice(start, b.length - end);
+  const steps = new Array<LcsStep>(start).fill("same");
+  const middle =
+    lcsSteps(midA.length, midB.length, (i, j) => midA[i] === midB[j], prefer) ??
+    (anchored
+      ? anchoredSteps(midA, midB, prefer)
+      : wholeChange(midA.length, midB.length));
+  for (const step of middle) steps.push(step);
+  for (let k = 0; k < end; k++) steps.push("same");
+  return steps;
+}
+
+function anchoredSteps(
+  a: readonly string[],
+  b: readonly string[],
+  prefer: "delete" | "insert",
+): LcsStep[] {
+  const anchors = uniqueAnchors(a, b);
+  if (anchors.length === 0) return wholeChange(a.length, b.length);
+  const steps: LcsStep[] = [];
+  let i = 0;
+  let j = 0;
+  for (const [ai, bj] of [...anchors, [a.length, b.length]]) {
+    const gap = keySteps(a.slice(i, ai), b.slice(j, bj), prefer, true);
+    for (const step of gap) steps.push(step);
+    if (ai < a.length) steps.push("same");
+    i = ai + 1;
+    j = bj + 1;
+  }
+  return steps;
+}
+
+/** The pairs [i, j] where a[i] = b[j] and each occurs once on its side,
+ *  as many as keep their order on both (longest increasing run of j). */
+function uniqueAnchors(
+  a: readonly string[],
+  b: readonly string[],
+): [number, number][] {
+  const count = (keys: readonly string[]) => {
+    const at = new Map<string, number>();
+    keys.forEach((key, i) => at.set(key, at.has(key) ? -1 : i));
+    return at;
+  };
+  const inA = count(a);
+  const inB = count(b);
+  const pairs: [number, number][] = [];
+  a.forEach((key, i) => {
+    const j = inB.get(key) ?? -1;
+    if (inA.get(key) === i && j >= 0) pairs.push([i, j]);
+  });
+  // Patience sorting: tails[k] ends the best run of length k + 1.
+  const tails: number[] = [];
+  const before = new Array<number>(pairs.length).fill(-1);
+  pairs.forEach(([, j], p) => {
+    let lo = 0;
+    let hi = tails.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (pairs[tails[mid]][1] < j) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo > 0) before[p] = tails[lo - 1];
+    tails[lo] = p;
+  });
+  const run: [number, number][] = [];
+  for (let p = tails.at(-1) ?? -1; p >= 0; p = before[p]) run.push(pairs[p]);
+  return run.reverse();
+}
