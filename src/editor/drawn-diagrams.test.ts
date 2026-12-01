@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  DRAWINGS_KEPT,
+  DRAWINGS_BYTES,
   drawingFor,
   keepDrawing,
   lastDrawing,
@@ -27,13 +27,15 @@ describe("drawings shared by every editor", () => {
     expect(lastDrawing("graph A")).toBe(wide);
   });
 
-  it("lets the stalest go past its bound", () => {
+  it("lets the stalest go past its bytes", () => {
     keepDrawing("first", drawn("s", 0));
-    for (let i = 1; i <= DRAWINGS_KEPT; i++)
-      keepDrawing(`g${i}`, drawn("s", i));
+    // Ten drawings, each a tenth of what is kept, push the first out.
+    const big = "x".repeat(DRAWINGS_BYTES / 20);
+    for (let i = 1; i <= 10; i++)
+      keepDrawing(`g${i}`, { ...drawn("s", i), svg: big });
     expect(lastDrawing("first")).toBeUndefined();
     expect(drawingFor("first", ["s"])).toBeUndefined();
-    expect(lastDrawing(`g${DRAWINGS_KEPT}`)?.id).toBe(DRAWINGS_KEPT);
+    expect(lastDrawing("g10")?.id).toBe(10);
   });
 
   it("are let go when the window gives memory back", () => {

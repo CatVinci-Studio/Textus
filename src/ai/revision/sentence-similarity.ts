@@ -1,5 +1,5 @@
 /** How alike two sentences are, the same way for CJK and for spaced scripts. */
-import { holdsMemory, mapSize } from "../../utils/memory-table";
+import { BoundedCache } from "../../utils/bounded-cache";
 
 /** Character bigrams (single characters for one-character text), for a
  *  similarity that works the same for CJK and for spaced scripts. */
@@ -13,16 +13,16 @@ function bigrams(text: string): Map<string, number> {
   for (let k = 0; k + 1 < chars.length; k++) add(chars[k] + chars[k + 1]);
   // The alignment compares the same sentences (and pairs of them) many
   // times over - and again for every sentence a streaming rewrite adds.
-  if (bigramCache.size >= BIGRAM_CACHE) bigramCache.clear();
   bigramCache.set(text, grams);
   return grams;
 }
 
-const BIGRAM_CACHE = 4096;
-const bigramCache = new Map<string, Map<string, number>>();
-holdsMemory("AI: sentence bigrams", () =>
-  mapSize(bigramCache, (grams) => grams.size * 2),
-);
+const bigramCache = new BoundedCache<string, Map<string, number>>({
+  name: "AI: sentence bigrams",
+  maxBytes: 8 * 1024 * 1024,
+  // The text, and each bigram with its count as a map entry.
+  weigh: (text, grams) => text.length * 2 + grams.size * 40,
+});
 
 /** Dice similarity of two texts' bigrams, 0..1. */
 export function similarity(a: string, b: string): number {

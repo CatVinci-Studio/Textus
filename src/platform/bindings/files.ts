@@ -101,11 +101,6 @@ export const commands = {
 	 */
 	write_base64_file: (path: string, data: string) => __TAURI_INVOKE<null>("write_base64_file", { path, data }),
 	/**
-	 *  Persists an image pasted into the editor. Saved documents get it in their
-	 *  image folder with a relative src; unsaved drafts use the app's assets folder, absolute.
-	 */
-	save_pasted_image: (docPath: string | null, dataBase64: string, ext: string, folder: string) => __TAURI_INVOKE<SavedImage_Serialize>("save_pasted_image", { docPath, dataBase64, ext, folder }),
-	/**
 	 *  `save_pasted_image` of a picture file on disk (dropped or picked from a
 	 *  file manager), copied there by the backend: its bytes never cross to the
 	 *  webview and back as base64. Its TypeScript side is `fs.saveImageFile`.

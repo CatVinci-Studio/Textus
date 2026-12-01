@@ -22,7 +22,8 @@ import {
   mermaidTheme,
 } from "./diagram-engine";
 import { drawingFor, keepDrawing, lastDrawing } from "./drawn-diagrams";
-import { keepFresh } from "../utils/keep-fresh";
+import { BoundedCache } from "../utils/bounded-cache";
+import { Scope } from "../utils/scope";
 import { holdStillWhile } from "./lazy/still-point";
 import {
   collectMermaidBlocks,
@@ -48,9 +49,6 @@ const RESIZE_DEBOUNCE_MS = 250;
  *  written changes several times a second, and its diagrams were drawn only
  *  once it stopped. */
 const MAX_WAIT_MS = 2000;
-/** Drawings of diagrams not in the document kept for when one is accepted;
- *  every streamed step of one lands here too. */
-const PENDING_KEPT = 30;
 // Render ids are unique across every editor: two tabs sharing an id removed
 // each other's measuring node mid-render.
 let renderIdCounter = 0;
@@ -92,8 +90,15 @@ export function createMermaidPreviewPlugin(options: {
     // Why each source that couldn't be drawn wasn't, shown under it (#775).
     let failures = new Map<string, string>();
     // What Textus AI's proposals drew, by source: an accepted diagram shows at
-    // once, and the next pass takes the drawing over.
-    const pendingDrawn = new Map<string, Drawn>();
+    // once, and the next pass takes the drawing over. Every streamed step of
+    // one lands here too.
+    const owner = new Scope("mermaid");
+    const pendingDrawn = new BoundedCache<string, Drawn>({
+      name: "diagrams: proposals drawn",
+      maxBytes: 4 * 1024 * 1024,
+      weigh: (key, drawn) => (key.length + drawn.svg.length) * 2,
+      owner,
+    });
     // The engine the last pass was started for: a change redraws every diagram.
     let drawnFor = options.engine();
     /** The width the last pass laid drawings out at. */
@@ -203,7 +208,7 @@ export function createMermaidPreviewPlugin(options: {
             );
             drawn = { svg, engine: by, style: styleOf(by), id };
           }
-          keepFresh(pendingDrawn, key, drawn, PENDING_KEPT);
+          pendingDrawn.set(key, drawn);
           return { svg: drawn.svg, idPrefix: `mermaid-preview-${drawn.id}` };
         });
 
@@ -426,6 +431,7 @@ export function createMermaidPreviewPlugin(options: {
             registerPendingDrawer(editorView.dom, null);
             shown?.disconnect();
             stopAppearance();
+            owner.dispose();
           },
         };
       },

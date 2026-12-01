@@ -138,10 +138,10 @@ fn windows_watches_the_topmost_folder_whole() {
 
 /// Runs `gather`; what it hands on comes back on the receiver.
 fn gathering() -> (
-    mpsc::UnboundedSender<notify::Result<Event>>,
+    mpsc::Sender<notify::Result<Event>>,
     std_mpsc::Receiver<usize>,
 ) {
-    let (tx, rx) = mpsc::unbounded_channel();
+    let (tx, rx) = mpsc::channel(64);
     let (out, handed) = std_mpsc::channel();
     tokio::spawn(gather(rx, move |batch| {
         let _ = out.send(batch.len());
@@ -160,7 +160,7 @@ fn modified() -> notify::Result<Event> {
 async fn a_burst_of_changes_is_looked_at_once_after_a_quiet_150_ms() {
     let (tx, handed) = gathering();
     for _ in 0..3 {
-        tx.send(modified()).unwrap();
+        tx.try_send(modified()).unwrap();
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     tokio::time::sleep(Duration::from_millis(40)).await;
@@ -173,7 +173,7 @@ async fn a_burst_of_changes_is_looked_at_once_after_a_quiet_150_ms() {
 async fn changes_that_never_go_quiet_are_still_looked_at_each_second() {
     let (tx, handed) = gathering();
     for _ in 0..25 {
-        tx.send(modified()).unwrap();
+        tx.try_send(modified()).unwrap();
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     assert_eq!(handed.try_iter().count(), 2);

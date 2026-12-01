@@ -2,8 +2,8 @@ import { editorViewCtx } from "@milkdown/kit/core";
 import { closeHistory } from "@milkdown/kit/prose/history";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { findReplaceKey } from "./find-replace-plugin";
-import { NO_FIND, type FindState } from "./find-query";
+import { capturedIn, findReplaceKey } from "./find-replace-plugin";
+import { compileQuery, NO_FIND, type FindState } from "./find-query";
 import { replaceEachTr } from "./replace-each";
 import { followFind } from "./find-follow";
 import type { FindBackend } from "./find-backend";
@@ -35,6 +35,14 @@ function makePmFind(run: EditorRunner): FindBackend {
         return stateOf(view);
       }) ?? NO_FIND,
     state: () => withView(stateOf) ?? NO_FIND,
+    captured: (matches) =>
+      withView((view) => {
+        const { query, caseSensitive, useRegex } = stateOf(view);
+        const regex = compileQuery(query, caseSensitive, useRegex);
+        return regex
+          ? capturedIn(view.state.doc, regex, matches)
+          : matches.map(() => null);
+      }) ?? matches.map(() => null),
     replace: (edits) =>
       withView((view) => {
         let tr = edits.length > 1 ? replaceEachTr(view.state, edits) : null;

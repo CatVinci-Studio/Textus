@@ -35,7 +35,7 @@ export function findInOrder(
   to: number,
   needles: string[],
 ): { from: number; to: number }[] {
-  const { text, positions } = textWithPositions(doc, from, to);
+  const { text, pos: posOf } = textWithPositions(doc, from, to);
   const out: { from: number; to: number }[] = [];
   let cursor = 0;
   for (const needle of needles) {
@@ -43,8 +43,8 @@ export function findInOrder(
     if (!found) continue;
     const { index, length } = found;
     out.push({
-      from: positions[index],
-      to: positions[index + length - 1] + 1,
+      from: posOf(index),
+      to: posOf(index + length - 1) + 1,
     });
     cursor = index + length;
   }
@@ -62,15 +62,10 @@ export function locateHunks(
   plainOf: (markdown: string) => string | null,
   lead = "",
 ): LocatedHunk[] | null {
-  const { text, positions } = textWithPositions(doc, from, to);
-  if (positions.length === 0) return null;
+  const { text, pos: posOf, indexAt } = textWithPositions(doc, from, to);
+  if (text.length === 0) return null;
   const at = (i: number) =>
-    i < positions.length ? positions[i] : positions[positions.length - 1] + 1;
-  // The first character of text at or after document position `p`.
-  const indexAt = (p: number) => {
-    const i = positions.findIndex((q) => q >= p);
-    return i === -1 ? text.length : i;
-  };
+    i < text.length ? posOf(i) : posOf(text.length - 1) + 1;
   const wholes = wholeNodes(doc, from, to);
 
   // A piece's text as `text` has it: a hard break inside it is a "\n" in
@@ -138,11 +133,11 @@ export function locateHunks(
       continue;
     }
     if (!shown || (!adjacent && unplaced < 0)) return null;
-    place(positions[index]);
+    place(posOf(index));
     const { length } = shown;
     const found = {
-      from: positions[index],
-      to: positions[index + length - 1] + 1,
+      from: posOf(index),
+      to: posOf(index + length - 1) + 1,
     };
     out.push(found);
     cursor = index + length;

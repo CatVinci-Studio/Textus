@@ -33,6 +33,11 @@ export const caretStaysWhereTextWas = isIOSApp;
  *  (mobile/usePushedSidebar.ts). */
 export const hasSystemBack = isAndroidApp;
 
+/** A command's request body reaches Rust as it is (bytes): not on
+ *  Android, whose webview can't read a request's body, so Tauri sends JSON
+ *  there and bytes go as base64 (commands/fs.rs `body_bytes`). */
+export const rawRequestBody = !isAndroidApp;
+
 /** The system may make the page anew without a reload (Android, when a
  *  font or display size changes), with an empty sessionStorage: the app's
  *  process keeps the window's tabs (document/reload-tabs.ts). */

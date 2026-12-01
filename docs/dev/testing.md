@@ -430,8 +430,9 @@ heap (through CDP), each live editor's document size and undo history
 app's table of caches
 and kept state. That table is `window.__textusMemory()` in a development or
 bench build: a holder lists itself with `holdsMemory(name, size)`
-(`src/utils/memory-table.ts`) and says its entries and the characters it
-keeps; a new cache or per-tab store lists itself there. Results land in
+(`src/utils/memory-table.ts`) and says its entries and the characters or
+bytes it keeps; every `BoundedCache` (`src/utils/bounded-cache.ts`) lists
+itself by its name, and a per-tab store lists itself there too. Results land in
 `test-results/memory/` (Playwright) and `test-results/webkit/` (runner).
 Not CI.
 

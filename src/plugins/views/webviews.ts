@@ -1,6 +1,7 @@
+import { forgetWithTab } from "../../utils/tab-scope";
 import type { Endpoint } from "../host/rpc";
 import { createSubscribers } from "../../utils/store";
-import { keepFresh } from "../../utils/keep-fresh";
+import { BoundedCache } from "../../utils/bounded-cache";
 import { DEADLINES } from "../deadlines";
 import { holdsMemory, mapSize } from "../../utils/memory-table";
 
@@ -32,11 +33,17 @@ const records = new Map<string, WebviewRecord>();
 const states = new Map<string, unknown>();
 /** Code blocks' states apart, the latest few: a key per block ever drawn,
  *  none of which a tab's closing forgets. */
-const blockStates = new Map<string, unknown>();
-const BLOCK_STATES_KEPT = 500;
+const blockStates = new BoundedCache<string, unknown>({
+  name: "plugin views: block states",
+  // Each small: the count bounds it first.
+  maxEntries: 500,
+  maxBytes: 512 * 1024,
+  weigh: (key, state) =>
+    key.length * 2 + (typeof state === "string" ? state.length * 2 : 256),
+  release: "never",
+});
 holdsMemory("plugin views: records", () => mapSize(records, () => 0));
 holdsMemory("plugin views: states", () => mapSize(states, () => 0));
-holdsMemory("plugin views: block states", () => mapSize(blockStates, () => 0));
 const subscribers = createSubscribers();
 
 function changed() {
@@ -168,14 +175,17 @@ export function setWebviewState(key: string, state: unknown): void {
   const block = [...records.values()].some(
     (r) => r.key === key && r.kind === "codeBlock",
   );
-  if (block) keepFresh(blockStates, key, state, BLOCK_STATES_KEPT);
-  else states.set(key, state);
+  if (block) blockStates.set(key, state);
+  else {
+    // A tab's page closed for good: its state goes with it.
+    const tabId = key.startsWith(TAB) ? key.slice(TAB.length) : null;
+    if (tabId) forgetWithTab(tabId, "webview", () => states.delete(key));
+    states.set(key, state);
+  }
 }
 
-/** A tab's page closed for good: its state goes with it. */
-export function forgetTabWebviewState(tabId: string): void {
-  states.delete(`tab:${tabId}`);
-}
+/** The key a tab's own page keeps its state by. */
+const TAB = "tab:";
 
 /** Forgets a webview; its state stays with its key. */
 export function removeWebview(id: string): WebviewRecord | undefined {

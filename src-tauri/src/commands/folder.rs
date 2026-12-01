@@ -93,6 +93,11 @@ pub async fn search_folder_text(
     read_folder(root, move |root| searches.search(root, &query)).await
 }
 
+/// The window labelled `label` is gone: its search state goes with it.
+pub(crate) fn window_gone(label: &str) {
+    folder_search::window_gone(label);
+}
+
 /// File > Open Folder…: a folder picker. The home folder or a drive root is
 /// refused as tooBroad for the frontend to explain.
 #[cfg(desktop)]

@@ -17,6 +17,8 @@ use crate::locks::locked;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::mpsc;
 
@@ -91,14 +93,25 @@ pub(super) fn touched(events: &[notify::Result<Event>]) -> Option<BTreeMap<PathB
     Some(paths)
 }
 
-/// Starts the app's watcher, its events gathered and looked at.
+/// The system's events waiting to be gathered, at most: a burst faster
+/// than they are read (a large checkout, a sync) can't grow memory.
+const QUEUED: usize = 4096;
+
+/// Starts the app's watcher, its events gathered and looked at. Past
+/// `QUEUED` an event is dropped and marked lost: what was dropped can't be
+/// told apart, so the next batch reads everything followed again.
 fn start() -> notify::Result<Watch> {
-    let (tx, rx) = mpsc::unbounded_channel();
+    let (tx, rx) = mpsc::channel(QUEUED);
+    let lost = Arc::new(AtomicBool::new(false));
+    let dropped = lost.clone();
     let watcher = notify::recommended_watcher(move |event| {
-        let _ = tx.send(event);
+        if let Err(mpsc::error::TrySendError::Full(_)) = tx.try_send(event) {
+            dropped.store(true, Ordering::Relaxed);
+        }
     })?;
-    tauri::async_runtime::spawn(gather(rx, |batch| {
-        tauri::async_runtime::spawn_blocking(move || look(batch));
+    tauri::async_runtime::spawn(gather(rx, move |batch| {
+        let lost = lost.swap(false, Ordering::Relaxed);
+        tauri::async_runtime::spawn_blocking(move || look(batch, lost));
     }));
     Ok(Watch {
         watcher,
@@ -109,7 +122,7 @@ fn start() -> notify::Result<Watch> {
 /// Gathers events until 150 ms pass with none (or a second in all), then
 /// hands them on. Ends when the watcher is dropped.
 pub(super) async fn gather(
-    mut events: mpsc::UnboundedReceiver<notify::Result<Event>>,
+    mut events: mpsc::Receiver<notify::Result<Event>>,
     mut hand_on: impl FnMut(Vec<notify::Result<Event>>),
 ) {
     loop {
@@ -129,10 +142,11 @@ pub(super) async fn gather(
     }
 }
 
-/// Looks at what a batch touched, and sends what differs.
-fn look(batch: Vec<notify::Result<Event>>) {
+/// Looks at what a batch touched, and sends what differs; `lost`: events
+/// were dropped, so everything followed is read again.
+fn look(batch: Vec<notify::Result<Event>>, lost: bool) {
     let Some(hub) = super::hub() else { return };
-    let Some(paths) = touched(&batch) else {
+    let Some(paths) = touched(&batch).filter(|_| !lost) else {
         let everything = locked(&hub.0).everything();
         send(everything);
         return;

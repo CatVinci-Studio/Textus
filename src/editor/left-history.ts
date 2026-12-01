@@ -15,21 +15,23 @@ import "./find/replace-each";
 // state: no step is applied again, so nothing else in the editor sees an
 // edit. The shapes are prosemirror-history's own (1.5).
 
-interface Item {
+export interface Item {
   map: StepMap;
   step?: Step;
   selection?: unknown;
   mirrorOffset?: number;
 }
 interface Rope<T> {
-  forEach(f: (item: T) => void): void;
+  readonly length: number;
+  forEach(f: (item: T, i: number) => unknown): void;
   append(items: T[]): Rope<T>;
+  slice(from: number, to?: number): Rope<T>;
 }
-interface Branch<T> {
+export interface Branch<T> {
   items: Rope<T>;
   eventCount: number;
 }
-interface HistoryState {
+export interface HistoryState {
   done: Branch<Item>;
   undone: Branch<Item>;
   prevRanges: readonly number[] | null;
@@ -57,7 +59,7 @@ function isHistory(plugin: Plugin): boolean {
   return config?.newGroupDelay !== undefined;
 }
 
-const historyOf = (state: EditorState) => {
+export const historyOf = (state: EditorState) => {
   const plugin = state.plugins.find(isHistory);
   const at = plugin?.getState(state) as HistoryState | undefined;
   return plugin && at ? { plugin, at } : null;
@@ -198,14 +200,15 @@ export function writeHistory(left: LeftHistory): string {
   const branch = (from: LeftBranch) => ({
     eventCount: from.eventCount,
     items: from.items.map((item) => {
+      // Replace All's map keeps its ranges as an Int32Array.
       const map = item.map as unknown as {
-        ranges: number[];
+        ranges: ArrayLike<number>;
         inverted: boolean;
       };
       const at = item.selection as
         { anchor?: number; head?: number } | undefined;
       return {
-        map: [map.ranges, map.inverted],
+        map: [Array.from(map.ranges), map.inverted],
         step: item.step,
         selection: at && [at.anchor ?? 0, at.head ?? at.anchor ?? 0],
         mirrorOffset: item.mirrorOffset,

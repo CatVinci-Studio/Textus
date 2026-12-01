@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
+import { closeTabScope } from "../../utils/tab-scope";
 import { expect, it } from "vitest";
 import {
   clearTabZooms,
   keepWindowZoomIn,
-  forgetTabZoom,
   onZoom,
   restoreZooms,
   setTabZoom,
@@ -51,8 +51,8 @@ it("keeps each tab's own zoom by its file, and takes back only sound ones", () =
   setTabZoom("draft", 2);
   const kept = zoomsByPath((id) => (id === "a" ? "/n/a.md" : null));
   expect(kept).toEqual({ "/n/a.md": 1.4 });
-  forgetTabZoom("a");
-  forgetTabZoom("draft");
+  closeTabScope("a");
+  closeTabScope("draft");
   // Read from disk: a zoom out of range, or none, is left out.
   restoreZooms(
     { "/n/a.md": 1.4, "/n/b.md": 40, "/n/c.md": "2" },

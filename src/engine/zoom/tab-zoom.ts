@@ -1,5 +1,6 @@
 import { tabElement } from "../layout/tab-element";
 import { createSubscribers } from "../../utils/store";
+import { forgetWithTab } from "../../utils/tab-scope";
 
 /**
  * The documents' zoom, its one owner: the window's, which a tab takes
@@ -42,6 +43,7 @@ export function zoomOf(id: string | null | undefined): number {
 }
 
 export function setTabZoom(id: string, zoom: number): void {
+  forgetWithTab(id, "zoom", () => zooms.delete(id));
   zooms.set(id, zoom);
   tabElement(id)?.style.setProperty("--content-zoom", String(zoom));
   told();
@@ -59,11 +61,6 @@ export function clearTabZooms(): void {
  *  the window's changes: a new default is for tabs to come. */
 export function keepWindowZoomIn(ids: readonly string[]): void {
   for (const id of ids) if (!zooms.has(id)) setTabZoom(id, windowZoom);
-}
-
-/** A closed tab's zoom let go. */
-export function forgetTabZoom(id: string): void {
-  zooms.delete(id);
 }
 
 /** The tabs' own zooms by their files' paths (`pathOf`), for the window's

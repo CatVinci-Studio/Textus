@@ -202,8 +202,20 @@ caret only when a transaction asks (`editor/editor-scroll.ts`). On a phone
 the app gives an editor the keys only while the keyboard is up
 (`editor/take-keys.ts`): a document brought to the front is read first.
 
+An editor's undo history is held to a size in bytes, not a count of
+events (`editor/history-budget.ts`, `historyBytes` in
+`utils/memory-policy.ts`): past it the oldest events go, the newest always
+stays. Replace All's step keeps its replacements packed - positions, one
+string of their text and their mark sets (`editor/find/packed-replacements.ts`) -
+so a Replace All of a long document weighs some 36 bytes a match.
+
 The undo history also outlives the app: it is written to the app's `undo/`
-folder when the editor goes (`editor/undo-file.ts`) and read back for a
+folder when its tab lets go of what its editor left - the tab closes, the
+window goes, or the tab's kept state no longer fits - and only when it
+changed since it was read (`editor/undo-file.ts`, `onLetGo` in
+`editor/tab-left.ts`); merely leaving the front sends nothing. The editor's
+state is taken once as it goes, from the editor itself (`liveRef` in
+`document-view/useDocumentReporting.ts`), and read back for a
 document opened afresh. Tracked changes, notes and proposals left in a tab
 are carried the same way (`document/tracked-file.ts`,
 `ai/revision/kept-proposals.ts`). An editor Textus AI is still working in

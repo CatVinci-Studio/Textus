@@ -1,3 +1,4 @@
+import { scopedView } from "../scoped-view";
 import { onDocumentOpened } from "../../utils/open-document";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import {
@@ -99,37 +100,31 @@ export function createMissingLinksPlugin(docPath: () => string | null) {
         key,
         state: metaDecorations(key),
         props: { decorations: (state) => key.getState(state) },
-        view(view) {
-          let timer: ReturnType<typeof setTimeout> | null = null;
+        view: scopedView("missing-links", (view, scope) => {
+          let cancel = () => {};
           const check = () => {
-            if (timer) clearTimeout(timer);
-            timer = setTimeout(() => {
+            cancel();
+            cancel = scope.timeout(() => {
               const path = docPath();
               if (!path || isFarUrl(path)) return;
               void missingIn(view, path).then((set) => {
-                if (set && !view.isDestroyed)
+                if (set && !scope.disposed)
                   view.dispatch(view.state.tr.setMeta(key, set));
               });
             }, WAIT_MS);
           };
           // A click on a missing link makes its note, then opens it.
           forgetOnChange();
-          window.addEventListener("focus", check);
-          const stopChanges = onDiskChanged(check);
-          const stopOpened = onDocumentOpened(check);
+          scope.listen(window, "focus", check);
+          scope.add(onDiskChanged(check));
+          scope.add(onDocumentOpened(check));
           check();
           return {
             update(next, prev) {
               if (next.state.doc !== prev.doc) check();
             },
-            destroy() {
-              if (timer) clearTimeout(timer);
-              window.removeEventListener("focus", check);
-              stopChanges();
-              stopOpened();
-            },
           };
-        },
+        }),
       }),
   );
 }

@@ -1,3 +1,4 @@
+import { scopedView } from "../scoped-view";
 import { openDocument } from "../../utils/open-document";
 import { Plugin } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
@@ -84,25 +85,26 @@ export function createLinkHoverPlugin(docPath: () => string | null) {
           },
         },
       },
-      view: () => {
+      view: scopedView("link-hover", (_view, scope) => {
         // The card no longer sits by its link once the document scrolls.
         // Captured: scrolling doesn't bubble.
-        const scrolled = (event: Event) => {
-          // The card's own text scrolling keeps it.
-          if ((event.target as Element | null)?.closest?.(".hover-card"))
-            return;
-          stopWaiting();
-          hideHoverCard(true);
-        };
-        window.addEventListener("scroll", scrolled, true);
-        return {
-          destroy() {
-            window.removeEventListener("scroll", scrolled, true);
+        scope.listen(
+          window,
+          "scroll",
+          (event) => {
+            // The card's own text scrolling keeps it.
+            if ((event.target as Element | null)?.closest?.(".hover-card"))
+              return;
             stopWaiting();
             hideHoverCard(true);
           },
-        };
-      },
+          { capture: true },
+        );
+        scope.add(() => {
+          stopWaiting();
+          hideHoverCard(true);
+        });
+      }),
     });
   });
 }

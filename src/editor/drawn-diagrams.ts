@@ -1,34 +1,34 @@
 import type { Drawn } from "./mermaid-blocks";
-import { keepFresh } from "../utils/keep-fresh";
-import { onMemoryIdle } from "../utils/memory-idle";
-import { holdsMemory, mapSize } from "../utils/memory-table";
+import { BoundedCache } from "../utils/bounded-cache";
 
 // Drawings shared by every editor: a tab made again (moved, or opened once
 // more) shows its diagrams at once instead of their source, then a drawing.
 
-/** How many drawings are kept, in each of the two lookups. */
-export const DRAWINGS_KEPT = 200;
+/** A drawing: its SVG's text and its key's. */
+const weigh = (key: string, drawn: Drawn) =>
+  (key.length + drawn.svg.length) * 2;
+
+/** What each of the two lookups keeps at most. */
+export const DRAWINGS_BYTES = 16 * 1024 * 1024;
 
 /** By what they were drawn for and their source. */
-const byStyle = new Map<string, Drawn>();
-/** The last drawn of each source, whatever for. */
-const latest = new Map<string, Drawn>();
-holdsMemory("diagrams: drawn by style", () =>
-  mapSize(byStyle, (drawn) => drawn.svg.length),
-);
-holdsMemory("diagrams: latest drawn", () =>
-  mapSize(latest, (drawn) => drawn.svg.length),
-);
-
-onMemoryIdle(() => {
-  byStyle.clear();
-  latest.clear();
+const byStyle = new BoundedCache<string, Drawn>({
+  name: "diagrams: drawn by style",
+  maxBytes: DRAWINGS_BYTES,
+  weigh,
+});
+/** The last drawn of each source, whatever for: mostly the same drawings
+ *  as `byStyle`, so it weighs little more. */
+const latest = new BoundedCache<string, Drawn>({
+  name: "diagrams: latest drawn",
+  maxBytes: DRAWINGS_BYTES,
+  weigh,
 });
 
 /** Keeps `drawn`, the drawing of the source kept under `key`. */
 export function keepDrawing(key: string, drawn: Drawn): void {
-  keepFresh(byStyle, `${drawn.style}\n${key}`, drawn, DRAWINGS_KEPT);
-  keepFresh(latest, key, drawn, DRAWINGS_KEPT);
+  byStyle.set(`${drawn.style}\n${key}`, drawn);
+  latest.set(key, drawn);
 }
 
 /** A drawing of `key` made for one of `styles`, if one is kept. */

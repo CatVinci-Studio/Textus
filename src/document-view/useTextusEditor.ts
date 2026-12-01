@@ -65,7 +65,7 @@ export function useTextusEditor({
   setQuickAskEl: Dispatch<SetStateAction<HTMLElement | null>>;
   requestImageName: (stem: string, extension: string) => Promise<string | null>;
 }): EditorBridges {
-  const { reportedDocRef, onMounted, reportDoc } = reporting;
+  const { reportedDocRef, onMounted, reportDoc, liveRef } = reporting;
   // The real accept/reject/sync come from usePendingEdits, which needs `run`
   // from after the chain is built; plugins read `.current` at call time.
   const pendingEditActionsRef = useRef<PendingEditCallbacks>({
@@ -124,6 +124,7 @@ export function useTextusEditor({
             .destroy(() => {
               giveBack();
               caret?.stop();
+              liveRef.current = null;
             })
             // Not markdownUpdated: that serializes the whole document, and a
             // save writes only the changed blocks.

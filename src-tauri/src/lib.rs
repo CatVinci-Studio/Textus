@@ -132,6 +132,7 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
                 if let Some(state) = app.try_state::<OpenChatWindows>() {
                     commands::chat_window::forget_chat_window(app, window.label(), &state);
                 }
+                commands::folder::window_gone(window.label());
                 #[cfg(desktop)]
                 commands::floating_window::close_owned_by(app, window.label());
                 #[cfg(desktop)]

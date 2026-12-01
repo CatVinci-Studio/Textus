@@ -14,6 +14,7 @@ import {
 import { Selection } from "@milkdown/kit/prose/state";
 import { $ctx, $prose } from "@milkdown/kit/utils";
 import { historyFrom } from "./left-history";
+import { budgeted, historyListed } from "./history-budget";
 import type { TabLeft } from "./tab-left";
 import type { SingleTildeMode } from "../prefs/settings-values";
 
@@ -60,12 +61,16 @@ export function openWith(
 /** Undo and redo, with the history the tab's last editor left. */
 export const historyOpened: MilkdownPlugin[] = [
   historyProviderConfig,
+  // Held to a size, not to a count of events (history-budget.ts).
   $prose((ctx) =>
-    historyFrom(
-      ctx.get(historyProviderConfig.key),
-      ctx.get(openedFromCtx.key)?.history ?? null,
+    budgeted(
+      historyFrom(
+        { ...ctx.get(historyProviderConfig.key), depth: Infinity },
+        ctx.get(openedFromCtx.key)?.history ?? null,
+      ),
     ),
   ),
+  $prose(() => historyListed),
   historyKeymap,
   undoCommand,
   redoCommand,

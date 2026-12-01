@@ -170,22 +170,45 @@ pub async fn read_binary_file_base64(
 }
 
 /// Persists an image pasted into the editor. Saved documents get it in their
-/// image folder with a relative src; unsaved drafts use the app's assets folder, absolute.
+/// image folder with a relative src; unsaved drafts use the app's assets
+/// folder, absolute. The picture is the request's body: its bytes as they
+/// are where the webview sends a body (desktop, iOS), base64 where its IPC
+/// carries only JSON (Android, whose webview can't read a request's body).
+/// Where it goes is in the headers (`doc-path`, percent-encoded, none for a
+/// draft; `ext`; `folder`). Not generated (specta can't type a raw body):
+/// its TypeScript side is `fs.savePastedImage`.
 #[tauri::command]
-#[cfg_attr(test, specta::specta)]
 pub async fn save_pasted_image(
     app: tauri::AppHandle,
-    doc_path: Option<String>,
-    data_base64: String,
-    ext: String,
-    folder: String,
+    request: tauri::ipc::Request<'_>,
 ) -> Result<SavedImage, String> {
-    use base64::{engine::general_purpose::STANDARD, Engine};
-    let bytes = STANDARD.decode(&data_base64).map_err(|e| e.to_string())?;
+    let bytes = body_bytes(request.body())?;
+    let header = |name: &str| -> Option<String> {
+        let value = request.headers().get(name)?.to_str().ok()?;
+        percent_encoding::percent_decode_str(value)
+            .decode_utf8()
+            .ok()
+            .map(|v| v.into_owned())
+    };
+    let doc_path = header("doc-path").filter(|p| !p.is_empty());
+    let ext = header("ext").unwrap_or_default();
+    let folder = header("folder").unwrap_or_default();
     save_new_image(&app, doc_path, &ext, &folder, move |dir, name| {
         write_new_file_sync(dir, name, &bytes, false)
     })
     .await
+}
+
+/// A request body's bytes: raw, or a base64 string where the IPC is JSON.
+fn body_bytes(body: &tauri::ipc::InvokeBody) -> Result<Vec<u8>, String> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    match body {
+        tauri::ipc::InvokeBody::Raw(bytes) => Ok(bytes.clone()),
+        tauri::ipc::InvokeBody::Json(serde_json::Value::String(text)) => {
+            STANDARD.decode(text).map_err(|e| e.to_string())
+        }
+        tauri::ipc::InvokeBody::Json(_) => Err("expected the picture's bytes".to_string()),
+    }
 }
 
 /// `save_pasted_image` of a picture file on disk (dropped or picked from a
@@ -431,3 +454,18 @@ pub async fn move_picture_to_trash(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod picture_body_tests {
+    use super::body_bytes;
+    use tauri::ipc::InvokeBody;
+
+    #[test]
+    fn a_pictures_bytes_come_raw_or_as_base64() {
+        let raw = InvokeBody::Raw(vec![137, 80, 78, 71]);
+        assert_eq!(body_bytes(&raw).unwrap(), vec![137, 80, 78, 71]);
+        let android = InvokeBody::Json(serde_json::Value::String("iVBORw==".into()));
+        assert_eq!(body_bytes(&android).unwrap(), vec![137, 80, 78, 71]);
+        assert!(body_bytes(&InvokeBody::Json(serde_json::json!([1, 2]))).is_err());
+    }
+}

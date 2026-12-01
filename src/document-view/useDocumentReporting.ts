@@ -3,6 +3,8 @@ import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
 import type { Ctx } from "@milkdown/kit/ctx";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { leaveHistory } from "../editor/left-history";
+import { unwrittenOf } from "../editor/undo-file";
+import { historyWeight } from "../editor/history-budget";
 import { whenIdle } from "../lazy/lazy-module";
 import { registerTabEditor } from "../editor/tab-editor";
 import { leaveTab } from "../editor/tab-left";
@@ -17,7 +19,6 @@ import type {
   SourceBlocks,
   SourceStretches,
 } from "../editor/markdown/source-parts";
-import type { EditorRunner } from "../editor/useEditorRunner";
 import { useLatest } from "../utils/hooks/useLatest";
 
 /** How one tab's editor hands its markdown to the tab: debounced reports,
@@ -27,6 +28,10 @@ export interface DocumentReporting {
   reportedMarkdownRef: { current: string | null };
   /** The text this editor opened with. */
   openedValueRef: { readonly current: string };
+  /** The editor from the moment it is mounted until it goes: what it
+   *  leaves is read from it, not through the runner, which knows it only
+   *  a render later. */
+  liveRef: { current: Ctx | null };
   /** The editor has mounted with `doc`, read from the opened file, or as
    *  the tab's last editor left it with that pairing (`kept`). */
   onMounted: (ctx: Ctx, doc: ProseNode, kept?: SourceStretches | null) => void;
@@ -113,9 +118,11 @@ export function useDocumentReporting(
   const reportedDocRef = useRef<ProseNode | null>(null);
   const reportedMarkdownRef = useRef<string | null>(null);
   const openedValueRef = useRef(initialValue);
+  const liveRef = useRef<Ctx | null>(null);
   const { pair, textOf, keep } = useFileText(openedValueRef);
   const onMounted = useCallback(
     (ctx: Ctx, doc: ProseNode, kept?: SourceStretches | null) => {
+      liveRef.current = ctx;
       reportedDocRef.current = doc;
       pair(ctx, doc, kept);
     },
@@ -133,6 +140,7 @@ export function useDocumentReporting(
     reportedDocRef,
     reportedMarkdownRef,
     openedValueRef,
+    liveRef,
     onMounted,
     reportDoc,
     textOf,
@@ -140,52 +148,60 @@ export function useDocumentReporting(
   };
 }
 
-/** Registers this editor's flush under its tab. */
+/** Registers this editor's flush under its tab, and leaves what the tab's
+ *  next editor opens from as it goes. */
 export function useEditorFlush(
   tabId: string,
-  run: EditorRunner,
   {
     reportedDocRef,
     reportedMarkdownRef,
     openedValueRef,
+    liveRef,
     reportDoc,
     keepSource,
   }: DocumentReporting,
   /** The file it shows: what it leaves is for that file only. */
   filePathRef: { readonly current: string | null },
 ) {
-  const flush = useCallback(
-    () =>
-      run((ctx) => {
-        const { doc } = ctx.get(editorViewCtx).state;
-        const reported = reportedDocRef.current;
-        if (reported && !doc.eq(reported)) {
-          reportedDocRef.current = doc;
-          reportDoc(ctx, doc);
-        }
-        return reportedMarkdownRef.current;
-      }) ?? null,
-    [run, reportDoc, reportedDocRef, reportedMarkdownRef],
-  );
+  const flush = useCallback(() => {
+    const ctx = liveRef.current;
+    if (!ctx) return null;
+    const { doc } = ctx.get(editorViewCtx).state;
+    const reported = reportedDocRef.current;
+    if (reported && !doc.eq(reported)) {
+      reportedDocRef.current = doc;
+      reportDoc(ctx, doc);
+    }
+    return reportedMarkdownRef.current;
+  }, [liveRef, reportDoc, reportedDocRef, reportedMarkdownRef]);
   // The debounce reports the same doc again later: a harmless repeat.
   useEffect(() => registerTabEditor(tabId, "flush", flush), [tabId, flush]);
   // Let go when its tab leaves the front: what was typed a moment before
   // goes out first, then the editor's own state for the tab's next one,
-  // while it is still there to read them from.
+  // taken once - the undo file is written from it when the tab lets go
+  // of it (tab-left.ts), not now.
   const leave = useLatest(() => {
+    const ctx = liveRef.current;
+    if (!ctx) return;
     const markdown = flush() ?? openedValueRef.current;
-    run((ctx) => {
-      const { state } = ctx.get(editorViewCtx);
-      leaveTab(tabId, {
-        path: filePathRef.current,
-        markdown,
-        doc: state.doc.toJSON(),
-        selection: state.selection.toJSON(),
-        history: leaveHistory(state),
-        singleTilde: ctx.get(singleTildeCtx.key),
-        source:
-          markdown === openedValueRef.current ? keepSource(state.doc) : null,
-      });
+    const { state } = ctx.get(editorViewCtx);
+    const history = leaveHistory(state);
+    leaveTab(tabId, {
+      path: filePathRef.current,
+      markdown,
+      doc: state.doc.toJSON(),
+      selection: state.selection.toJSON(),
+      history,
+      singleTilde: ctx.get(singleTildeCtx.key),
+      source:
+        markdown === openedValueRef.current ? keepSource(state.doc) : null,
+      unwritten: history ? unwrittenOf(ctx) : null,
+      // Its text, the document as JSON (twice the text) and its history
+      // as plain data (about twice the editor's).
+      bytes:
+        markdown.length * 2 +
+        state.doc.content.size * 4 +
+        historyWeight(state) * 2,
     });
   });
   useLayoutEffect(() => () => leave.current(), [leave]);

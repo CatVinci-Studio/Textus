@@ -3,10 +3,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { useMarginRoom } from "./margin-layout";
-import { forgetTabZoom, setTabZoom } from "../../engine/zoom/tab-zoom";
+import { setTabZoom } from "../../engine/zoom/tab-zoom";
+import { closeTabScope } from "../../utils/tab-scope";
 
 afterEach(() => {
-  forgetTabZoom("t");
+  closeTabScope("t");
   document.body.innerHTML = "";
 });
 

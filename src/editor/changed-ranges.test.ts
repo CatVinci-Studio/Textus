@@ -17,7 +17,8 @@ import {
   redrawBlocks,
   touchesNode,
 } from "./changed-ranges";
-import { ReplaceEachStep, type Replacement } from "./find/replace-each";
+import { ReplaceEachStep } from "./find/replace-each";
+import type { Replacement } from "./find/packed-replacements";
 
 const schema = new Schema({
   nodes: {

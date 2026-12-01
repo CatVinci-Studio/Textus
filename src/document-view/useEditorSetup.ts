@@ -45,7 +45,7 @@ function useRunner(
 ) {
   const run = useEditorRunner();
   const clipboard = useEditorClipboard(run);
-  useEditorFlush(tabId, run, reporting, filePathRef);
+  useEditorFlush(tabId, reporting, filePathRef);
   return { run, clipboard };
 }
 

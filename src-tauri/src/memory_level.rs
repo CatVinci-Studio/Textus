@@ -45,6 +45,10 @@ pub fn watch(app: tauri::AppHandle) {
             (state.pressure, calm) = settle(was, state.pressure, calm);
             if was != state.pressure {
                 LAST.store(state.pressure, Ordering::Relaxed);
+                // What Rust keeps only to be quick goes too.
+                if state.pressure > was {
+                    crate::ai::project::let_go_indexes();
+                }
                 crate::settings::emit_to_all(&app, EVENT, state);
             }
         }

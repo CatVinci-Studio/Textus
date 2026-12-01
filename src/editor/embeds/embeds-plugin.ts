@@ -1,7 +1,6 @@
+import { BoundedCache, textBytes } from "../../utils/bounded-cache";
 import { openDocument } from "../../utils/open-document";
 import { foldButtonKey, showBlockFold } from "../fold/block-fold";
-import { onMemoryIdle } from "../../utils/memory-idle";
-import { keepFresh } from "../../utils/keep-fresh";
 import { slashed } from "../../utils/path";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
@@ -30,16 +29,15 @@ import {
   type Reveal,
   type RevealState,
 } from "../reveal-state";
-import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 const key = new PluginKey<RevealState>("note-embed");
 
 /** What each embed showed last, so a redraw starts from it, not empty. */
-const lastShown = new Map<string, string>();
-holdsMemory("embeds: last shown", () => mapSize(lastShown));
-/** Embeds remembered at most; the oldest goes first. */
-const SHOWN_KEPT = 200;
-onMemoryIdle(() => lastShown.clear());
+const lastShown = new BoundedCache<string, string>({
+  name: "embeds: last shown",
+  maxBytes: 8 * 1024 * 1024,
+  weigh: textBytes(),
+});
 
 interface EmbedView {
   docPath: () => string | null;
@@ -100,7 +98,7 @@ function embedWidget(state: EmbedView, source: string, docPath: string) {
         read: (path) => state.read.add(slashed(path)),
       }).then(() => {
         if (asked.signal.aborted) return;
-        keepFresh(lastShown, key, el.innerHTML, SHOWN_KEPT);
+        lastShown.set(key, el.innerHTML);
       });
     };
     // A note drawn in the note is a whole read-only editor: kept only

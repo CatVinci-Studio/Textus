@@ -106,11 +106,16 @@ export function desktopActionCommand<K extends Command>(
       );
 }
 
-export async function call<T>(command: string, args?: object): Promise<T> {
+export async function call<T>(
+  command: string,
+  args?: object | Uint8Array | string,
+  options?: { headers: Record<string, string> },
+): Promise<T> {
   try {
     return await invoke<T>(
       command,
       args as Record<string, unknown> | undefined,
+      options,
     );
   } catch (err) {
     throw new IpcError(command, err);

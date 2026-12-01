@@ -74,9 +74,10 @@ it("stores a pasted picture and writes it at the caret", async () => {
     // The store arrives through a dynamic import, slow on a busy machine.
     { timeout: 5000 },
   );
+  // Its bytes as they came, never turned into base64 for the save.
   expect(fs.savePastedImage).toHaveBeenCalledWith(
     "/notes/a.md",
-    expect.any(String),
+    expect.any(Blob),
     "png",
     DEFAULT_SETTINGS.imageFolder,
   );

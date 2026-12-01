@@ -276,8 +276,9 @@ export function SourceEditor({
       report();
       if (tabId && touched)
         leaveSource(tabId, {
-          state: view.state.toJSON({ history: historyField }),
-          text: view.state.doc.toString(),
+          state: view.state.toJSON({ history: historyField }) as {
+            doc: string;
+          },
           scroll: place ?? view.scrollSnapshot(),
         });
       stopFlush?.();

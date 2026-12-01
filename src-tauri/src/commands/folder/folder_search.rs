@@ -41,6 +41,14 @@ pub(super) fn of_window(label: &str) -> Arc<Searches> {
     all.entry(label.to_string()).or_default().clone()
 }
 
+/// The window labelled `label` is gone, and its last search's files with it.
+pub(super) fn window_gone(label: &str) {
+    WINDOWS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(label);
+}
+
 impl Searches {
     /// The lines under `root` holding `query`. Typing makes a search per
     /// keystroke; one overtaken by a newer stops at its next file (its
@@ -103,6 +111,16 @@ mod tests {
             .iter()
             .map(|h| (h.rel().to_string(), h.line()))
             .collect()
+    }
+
+    #[test]
+    fn a_closed_windows_searches_go_with_it() {
+        let label = "folder-search-gone";
+        let searches = of_window(label);
+        assert!(Arc::ptr_eq(&searches, &of_window(label)));
+        window_gone(label);
+        let held = WINDOWS.lock().unwrap();
+        assert!(!held.contains_key(label));
     }
 
     #[test]

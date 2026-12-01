@@ -1,5 +1,5 @@
+import { BoundedCache, textBytes } from "../../utils/bounded-cache";
 import { holdColumnShare } from "../column-type";
-import { onMemoryIdle } from "../../utils/memory-idle";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
@@ -19,17 +19,17 @@ import { viewsWaitForScreen } from "../lazy/lazy-rules";
 import { katexNow, mathSourceHtml, onKatexReady } from "./katex-loader";
 import { renderFormula } from "./matrix-rows";
 import { revealSelection } from "../pointer-hold";
-import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 const mathPreviewKey = new PluginKey("math-preview");
 const KATEX_READY = "katex-ready";
 
 // A formula is redrawn whenever the caret enters or leaves it, and KaTeX is
 // the expensive part; renders are pure in (source, mode), so they're cached.
-const RENDER_CACHE_LIMIT = 1000;
-const renderCache = new Map<string, string>();
-holdsMemory("math: rendered formulas", () => mapSize(renderCache));
-onMemoryIdle(() => renderCache.clear());
+const renderCache = new BoundedCache<string, string>({
+  name: "math: rendered formulas",
+  maxBytes: 16 * 1024 * 1024,
+  weigh: textBytes(),
+});
 
 const cacheKeyOf = (value: string, displayMode: boolean) =>
   `${displayMode ? "B" : "I"}${value}`;
@@ -51,7 +51,6 @@ function renderKatex(value: string, displayMode: boolean): string | null {
     // Shown as its source, escaped; tried again next time.
     return mathSourceHtml(value);
   }
-  if (renderCache.size >= RENDER_CACHE_LIMIT) renderCache.clear();
   renderCache.set(cacheKey, html);
   return html;
 }

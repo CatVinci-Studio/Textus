@@ -39,16 +39,17 @@ The pieces:
 
 ## Loading, platforms and plugins
 
-| Need                                          | Use                                                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Loading code on first use                     | `lazyModule` (`lazy/lazy-module.ts`), `lazyComponent` (`lazy/lazy-component.ts`)                 |
-| Whether this platform can do something        | a flag in `platform/capabilities.ts`, never a check of the OS                                    |
-| The phone layout                              | `usePhoneLayout` (`engine/controls/usePhoneLayout.ts`)                                           |
-| Calling the backend                           | the areas in `platform/ipc.ts` ([recipes.md](recipes.md#add-a-backend-command))                  |
-| Telling plugins about something in the window | `emitPluginEvent` (`plugins/app-bridge.ts`), as `plugins/panels-state.ts` does                   |
-| Asking plugins in turn, the first answer wins | `firstAnswer` (`plugins/contributions/first-answer.ts`), as the paste and drop handlers do       |
-| Letting go of what is out of sight            | `keepLoaded` / `useKeptLoaded` (`utils/kept-loaded.ts`), `onMemoryIdle` (`utils/memory-idle.ts`) |
-| A cache bounded to the most recent            | `keepFresh` (`utils/keep-fresh.ts`)                                                              |
+| Need                                                | Use                                                                                                                                                                                                       |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading code on first use                           | `lazyModule` (`lazy/lazy-module.ts`), `lazyComponent` (`lazy/lazy-component.ts`)                                                                                                                          |
+| Whether this platform can do something              | a flag in `platform/capabilities.ts`, never a check of the OS                                                                                                                                             |
+| The phone layout                                    | `usePhoneLayout` (`engine/controls/usePhoneLayout.ts`)                                                                                                                                                    |
+| Calling the backend                                 | the areas in `platform/ipc.ts` ([recipes.md](recipes.md#add-a-backend-command))                                                                                                                           |
+| Telling plugins about something in the window       | `emitPluginEvent` (`plugins/app-bridge.ts`), as `plugins/panels-state.ts` does                                                                                                                            |
+| Asking plugins in turn, the first answer wins       | `firstAnswer` (`plugins/contributions/first-answer.ts`), as the paste and drop handlers do                                                                                                                |
+| Listeners, observers and timers taken down together | `Scope` (`utils/scope.ts`); a plugin view's: `scopedView` (`editor/scoped-view.ts`); what is kept for a tab, let go as it closes: `forgetWithTab` (`utils/tab-scope.ts`)                                  |
+| Letting go of what is out of sight                  | `keepLoaded` / `useKeptLoaded` (`utils/kept-loaded.ts`), `onMemoryIdle` (`utils/memory-idle.ts`)                                                                                                          |
+| A cache                                             | `BoundedCache` (`utils/bounded-cache.ts`): sized in bytes, the least recently used go first, listed in the memory table by its name, emptied when the window goes idle; never a Map with a cap of its own |
 
 ## Text, links and folders
 

@@ -187,26 +187,24 @@ function useReplacing(
   replacement: string,
   setStatus: (status: FindReplaceStatus) => void,
 ) {
-  /** Regex mode writes out what each match captured where it was found;
-   *  plain mode is a literal swap. */
-  const makeReplacer = useCallback(
-    (): ((match: FindReplaceMatch) => string) =>
-      useRegex
-        ? (match) => expandReplacement(replacement, match)
-        : () => replacement,
-    [useRegex, replacement],
-  );
-  /** `matches` replaced, as one undo step. */
+  /** `matches` replaced, as one undo step: regex mode writes out what
+   *  each captured where it was found, plain mode is a literal swap. */
   const replaceMatches = useCallback(
     (matches: FindReplaceMatch[]) => {
       if (!matches.length) return;
-      const replace = makeReplacer();
+      const captured = useRegex ? editor.captured(matches) : null;
       editor.replace(
-        matches.map((m) => ({ from: m.from, to: m.to, text: replace(m) })),
+        matches.map((m, i) => ({
+          from: m.from,
+          to: m.to,
+          text: captured
+            ? expandReplacement(replacement, captured[i])
+            : replacement,
+        })),
       );
       setStatus(statusOf(editor.state()));
     },
-    [editor, makeReplacer, setStatus],
+    [editor, useRegex, replacement, setStatus],
   );
   const replaceOne = useCallback(() => {
     const match = activeOf(editor.state());

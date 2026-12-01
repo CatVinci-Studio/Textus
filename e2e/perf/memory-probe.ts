@@ -61,7 +61,9 @@ export function watchEditors() {
 export function pageMemory(): PageMemory {
   type Step = {
     slice?: { size: number };
-    replacements?: { slice: { size: number } }[];
+    /** Replace All's, packed (packed-replacements.ts): how many, and
+     *  the text they put back in one string. */
+    replacements?: { count: number; text: string };
   };
   type Branch = {
     eventCount: number;
@@ -95,10 +97,8 @@ export function pageMemory(): PageMemory {
         if (!step) return;
         size.steps++;
         size.chars += step.slice?.size ?? 0;
-        for (const r of step.replacements ?? []) {
-          size.replacements++;
-          size.chars += r.slice.size;
-        }
+        size.replacements += step.replacements?.count ?? 0;
+        size.chars += step.replacements?.text.length ?? 0;
       });
     }
     return size;

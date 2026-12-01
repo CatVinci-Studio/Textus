@@ -1,4 +1,4 @@
-import { keepFresh } from "../../utils/keep-fresh";
+import { BoundedCache } from "../../utils/bounded-cache";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { showDocImage } from "../../editor/images/image-plugin";
 import { imageSource } from "../../editor/images/image-source";
@@ -42,12 +42,15 @@ const shownBySpan = new WeakMap<HTMLElement, Map<string, HTMLElement>>();
  *  widget made again mid-stream (a sentence's, keyed by its text) shows
  *  the card at once rather than load and probe again. Briefly, so a file
  *  put there since is looked for again. */
-const recentlyMissing = new Map<
+const recentlyMissing = new BoundedCache<
   string,
   { reason: MissingReason; at: number }
->();
+>({
+  name: "AI pictures: recently missing",
+  maxBytes: 16 * 1024,
+  weigh: (where) => 64 + where.length * 2,
+});
 const MISSING_FOR_MS = 5000;
-const MISSING_KEPT = 32;
 
 function knownMissing(where: string): MissingReason | null {
   const known = recentlyMissing.get(where);
@@ -57,7 +60,7 @@ function knownMissing(where: string): MissingReason | null {
 }
 
 function noteMissing(where: string, reason: MissingReason) {
-  keepFresh(recentlyMissing, where, { reason, at: Date.now() }, MISSING_KEPT);
+  recentlyMissing.set(where, { reason, at: Date.now() });
 }
 
 /** Within `root`, each picture of the document's files pointed at its file,

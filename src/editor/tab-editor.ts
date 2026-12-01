@@ -1,3 +1,4 @@
+import { forgetWithTab } from "../utils/tab-scope";
 import { useSyncExternalStore } from "react";
 import { createSubscribers } from "../utils/store";
 /**
@@ -77,6 +78,7 @@ export function editorBuilt(tabId: string): Promise<void> {
 export function whenEditorBuilt(tabId: string, ready: () => void): () => void {
   const waiting = awaited.get(tabId) ?? new Set();
   awaited.set(tabId, waiting.add(ready));
+  forgetWithTab(tabId, "awaited", () => awaited.delete(tabId));
   return () => waiting.delete(ready);
 }
 

@@ -1,9 +1,7 @@
-import { ownError } from "../utils/error-text";
 import {
   type DirEntryInfo,
   type WindowSession_Deserialize,
 } from "./bindings/files";
-import type { ImageHost } from "../prefs/SettingsContext";
 import type * as Generated from "./bindings/files";
 import { isIOSApp, isMobileApp } from "./capabilities";
 import { nativeFiles, newDocumentPath } from "./native-files";
@@ -13,6 +11,7 @@ import { command, desktopActionCommand, desktopQueryCommand } from "./ipc-call";
 import { onOpenFolder, openFolderOnDisk } from "./open-folder";
 import { linkCommands } from "./ipc-links";
 import { documentCommands } from "./ipc-documents";
+import { pictureCommands } from "./ipc-pictures";
 
 /**
  * Backend commands for files and what the app keeps on disk: documents,
@@ -158,52 +157,7 @@ export const fs = {
    *  the drafts'. Desktop only. */
   openWordDocument: (path: string) => command("open_word_document", path),
   readBinaryFileBase64: (path: string) => volumeOf(path).readBase64(path),
-  savePastedImage: (
-    docPath: string | null,
-    dataBase64: string,
-    ext: string,
-    folder: string,
-  ) =>
-    picturesBeside(docPath) ??
-    command("save_pasted_image", docPath, dataBase64, ext, folder),
-  /** A picture file on disk, copied by the backend where a pasted one
-   *  would be saved. */
-  saveImageFile: (
-    docPath: string | null,
-    source: string,
-    ext: string,
-    folder: string,
-  ) =>
-    picturesBeside(docPath) ??
-    command("save_image_file", docPath, source, ext, folder),
-  /** A file dropped from a file manager, copied where the document's
-   *  pictures go, to link to. */
-  saveDroppedFile: (docPath: string, source: string, folder: string) =>
-    picturesBeside(docPath) ??
-    command("save_dropped_file", docPath, source, folder),
-  /** A replaced picture's file to the Trash, only from the document's folder
-   *  or the drafts' images. Desktop only. */
-  movePictureToTrash: (docPath: string | null, path: string) =>
-    volumeOf(path).pictures
-      ? command("move_picture_to_trash", docPath, path)
-      : Promise.resolve(null),
-  uploadImage: (
-    host: ImageHost,
-    dataBase64: string,
-    mime: string,
-    filename: string,
-    endpoint: string,
-    urlField: string,
-  ) =>
-    command(
-      "upload_image",
-      host,
-      dataBase64,
-      mime,
-      filename,
-      endpoint,
-      urlField,
-    ),
+  ...pictureCommands,
   ...linkCommands,
   ...documentCommands,
   /** How the folder of a document (or a folder) is written, whichever app
@@ -244,14 +198,6 @@ export const fs = {
   createTextFile: (path: string, contents: string): Promise<void> =>
     volumeOf(path).createText(path, contents),
 };
-
-/** A document whose pictures can't be saved beside it (a far folder's):
- *  the refusal, else undefined. */
-function picturesBeside(docPath: string | null): Promise<never> | undefined {
-  return docPath && !volumeOf(docPath).pictures
-    ? Promise.reject(new Error(ownError("farPictures")))
-    : undefined;
-}
 
 // Session and recents
 
