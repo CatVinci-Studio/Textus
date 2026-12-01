@@ -423,6 +423,47 @@ test("first-line indent sets in the document's paragraphs, not a list's", async 
   expect(await indent("li p")).toBe(0);
 });
 
+test("a settings page stays where it was scrolled as a stylesheet comes in", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { textusAi: true } });
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new CustomEvent("textus:open-settings-page", {
+        detail: { page: "providers" },
+      }),
+    ),
+  );
+  const tab = page.locator(".settings-tab");
+  await expect(tab.locator(".providers-list")).toBeVisible();
+  // A look change has the page's least width measured again (content-min):
+  // the page laid out at its narrowest for that moment. Wherever it was
+  // scrolled, it stays.
+  const moved = await tab.evaluate(async (el) => {
+    const end = el.scrollHeight - el.clientHeight;
+    const moved: [number, number][] = [];
+    for (let y = 0; y <= end; y += 40) {
+      el.scrollTop = y;
+      const page = el.querySelector(".settings-tab-page")!;
+      const now = await new Promise<number>((done) => {
+        const measured = new MutationObserver(() => {
+          measured.disconnect();
+          requestAnimationFrame(() => done(el.scrollTop));
+        });
+        measured.observe(page, {
+          attributes: true,
+          attributeFilter: ["style"],
+        });
+        document.head.append(document.createElement("style"));
+      });
+      if (now !== y) moved.push([y, now]);
+    }
+    return { end, moved };
+  });
+  expect(moved.end).toBeGreaterThan(200);
+  expect(moved.moved).toEqual([]);
+});
+
 test("custom endpoints are added, each with its name and model, and removed", async ({
   page,
 }) => {

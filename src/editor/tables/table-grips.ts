@@ -1,12 +1,7 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { trackDrag } from "../../engine/drag/pointer-drag";
 import { holdToDrag } from "../../engine/drag/hold-drag";
-import {
-  MAKE_ROOM,
-  passedCount,
-  shiftBy,
-  shiftsOf,
-} from "../../engine/drag/row";
+import { MAKE_ROOM, passedCount, shiftsOf } from "../../engine/drag/row";
 import {
   CellSelection,
   moveTableColumn,
@@ -15,6 +10,9 @@ import {
 } from "@milkdown/kit/prose/tables";
 import { flip, play, stopFlips } from "../../engine/motion/flip";
 import { edgeScroll } from "../../engine/drag/edge-scroll";
+
+/** How far the pulled row or column is drawn off its place. */
+const LIFT = "--table-lift";
 
 type Axis = "row" | "col";
 
@@ -160,7 +158,11 @@ export function attachGrips(options: {
 
   let dragging: Axis | null = null;
   // The lift and the slides are rules here, not styles on the rows and
-  // cells: ProseMirror redraws a row whose attributes change.
+  // cells: ProseMirror redraws a row whose attributes change. The rules
+  // change only as the others make room; where the lifted one follows the
+  // pointer is a property on the wrapper (LIFT), each frame of a pull: a
+  // sheet written again restyles the whole window, a frame's work in
+  // WebKit.
   const sheet = wrapper.appendChild(document.createElement("style"));
   const id = `t${Math.random().toString(36).slice(2, 8)}`;
   wrapper.dataset.dragId = id;
@@ -260,13 +262,34 @@ export function attachGrips(options: {
         ? `${scope} > tr:nth-child(${i + 2})`
         : `${scope} > tr > :nth-child(${i + 1})`;
     const translate = axis === "row" ? "translateY" : "translateX";
-    const way = axis === "row" ? "y" : "x";
     const slid = (i: number) => [
       ...document.querySelectorAll<HTMLElement>(place(i)),
     ];
     let to = from;
     // The others' shifts as drawn: a change glides by FLIP, as the rail's.
     let shown = items.map(() => 0);
+    /** Each one's slide (`shiftOf`) and the lifted one's (LIFT) as
+     *  properties the rules read: written once, the frames only set them. */
+    const shiftOf = (i: number) => `--table-shift-${i}`;
+    const rules = () => {
+      const lifted = axis === "row" ? `${place(from)} > *` : place(from);
+      const all = [
+        `${place(from)} { transform: ${translate}(var(${LIFT})); position: relative; z-index: 2; transition: none; }`,
+        `${lifted} { background: var(--doc-bg, var(--ui-bg)); box-shadow: var(--shadow-popover); }`,
+        ...items.flatMap((_, i) =>
+          i === from
+            ? []
+            : [
+                `${place(i)} { transform: ${translate}(var(${shiftOf(i)}, 0px)); }`,
+              ],
+        ),
+      ];
+      if (headShade)
+        all.push(
+          `${scope} > tr:first-child > :nth-child(${from + 1}) { background: linear-gradient(${headShade}, ${headShade}), var(--doc-bg, var(--ui-bg)); }`,
+        );
+      return all.join("\n");
+    };
     /** The lifted one where the pointer has it (and the page scrolled),
      *  the others aside, the room where it lands. */
     const aim = (x: number, y: number) => {
@@ -274,29 +297,22 @@ export function attachGrips(options: {
       const pulled = ((axis === "row" ? y : x) - start + scrolled()) / zoom;
       to = passedCount(centers, mine.mid + pulled);
       const shift = Math.min(most, Math.max(least, pulled));
-      const lifted = axis === "row" ? `${place(from)} > *` : place(from);
-      const rules = [
-        `${place(from)} { transform: ${translate}(${shift}px); position: relative; z-index: 2; transition: none; }`,
-        `${lifted} { background: var(--doc-bg, var(--ui-bg)); box-shadow: var(--shadow-popover); }`,
-      ];
-      if (headShade)
-        rules.push(
-          `${scope} > tr:first-child > :nth-child(${from + 1}) { background: linear-gradient(${headShade}, ${headShade}), var(--doc-bg, var(--ui-bg)); }`,
-        );
       const others = shiftsOf(items.length - 1, from, to, mine.size);
       const shifts = items.map((_, i) =>
         i === from ? 0 : others[i < from ? i : i - 1]!,
       );
-      shifts.forEach((by, i) => {
-        if (by) rules.push(`${place(i)} { transform: ${shiftBy(by, way)}; }`);
-      });
       const moving = shifts.flatMap((by, i) =>
         by === shown[i] ? [] : slid(i),
       );
+      const was = shown;
       shown = shifts;
       if (to !== roomAt) moving.push(room);
       const write = () => {
-        sheet.textContent = rules.join("\n");
+        if (!sheet.textContent) sheet.textContent = rules();
+        wrapper.style.setProperty(LIFT, `${shift}px`);
+        shifts.forEach((by, i) => {
+          if (by !== was[i]) wrapper.style.setProperty(shiftOf(i), `${by}px`);
+        });
         if (to !== roomAt) placeRoom((roomAt = to));
       };
       if (moving.length) flip(moving, write, MAKE_ROOM);
@@ -327,6 +343,8 @@ export function attachGrips(options: {
         stopFlips([room, ...items.flatMap((_, i) => slid(i))]);
         room.remove();
         sheet.textContent = "";
+        wrapper.style.removeProperty(LIFT);
+        items.forEach((_, i) => wrapper.style.removeProperty(shiftOf(i)));
         wrapper.removeAttribute("data-dragging");
         dragging = null;
         const table = tableNow();

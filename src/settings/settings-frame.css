@@ -163,6 +163,10 @@
      The gutter alone isn't enough in WebKit with a ::-webkit-scrollbar style. */
   scrollbar-gutter: stable;
   overflow-y: scroll;
+  /* What it raises (a row's "?" over its control) stays in it, as what
+     it holds is clipped to it: a menu opened from a row, drawn in the
+     dialog after the page (menuHost), lies over all of it. */
+  isolation: isolate;
   padding: 28px 28px 36px;
 }
 

@@ -143,7 +143,8 @@ async fn list_soon(path: String, times: bool) -> Listed {
 }
 
 /// `read`'s answer if it comes within `limit`; else None, and `late` runs
-/// once it does come - the same read, so no answer falls between.
+/// once it does come - the same read, so no answer falls between. The
+/// wait for it stays on the runtime that gave up, whose clock it runs by.
 async fn within<T: Send + 'static>(
     limit: Duration,
     read: impl std::future::Future<Output = T> + Send + 'static,
@@ -153,7 +154,7 @@ async fn within<T: Send + 'static>(
     match tokio::time::timeout(limit, &mut read).await {
         Ok(answer) => Some(answer),
         Err(_) => {
-            tauri::async_runtime::spawn(async move {
+            tokio::spawn(async move {
                 read.await;
                 late();
             });
