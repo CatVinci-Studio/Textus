@@ -1,10 +1,12 @@
 import type { Strings, TextKey } from "../i18n/strings";
 import { explainError } from "../utils/error-explain";
-import KINDS from "./ai-error-kinds.json";
+import { splitAiMark } from "../utils/error-text";
 
 /**
  * What kind of failure a provider error is, so Textus can say what to do in
- * the user's language above the provider's own message. Unrecognized errors
+ * the user's language above the provider's own message. The backend decides
+ * it where the failure is known and marks the error with it
+ * (src-tauri/crates/aicompat/src/error_kind.rs, same names); unmarked errors
  * show as they came.
  */
 export type AiErrorKind =
@@ -19,19 +21,6 @@ export type AiErrorKind =
   | "model"
   | "contextLength";
 
-/** The kinds' patterns, first match wins - a used-up balance before rate
- *  limits, since some services send it as a 429. One list with the
- *  backend's retries (ai/error_kind.rs). */
-const PATTERNS: [AiErrorKind, RegExp][] = KINDS.map(({ kind, pattern }) => [
-  kind as AiErrorKind,
-  new RegExp(pattern, "i"),
-]);
-
-export function classifyAiError(text: string): AiErrorKind | null {
-  for (const [kind, pattern] of PATTERNS) if (pattern.test(text)) return kind;
-  return null;
-}
-
 const TEXT: Record<AiErrorKind, TextKey> = {
   notConfigured: "aiErrorNotConfigured",
   auth: "aiErrorAuth",
@@ -45,6 +34,16 @@ const TEXT: Record<AiErrorKind, TextKey> = {
   contextLength: "aiErrorContextLength",
 };
 
+/** The provider's message, and the kind the backend marked it with. */
+export function readAiError(text: string): {
+  message: string;
+  kind: AiErrorKind | null;
+} {
+  const [message, mark] = splitAiMark(text);
+  const kind = mark && mark in TEXT ? (mark as AiErrorKind) : null;
+  return { message, kind };
+}
+
 /** What to do about each kind, in the user's language. */
 export function aiErrorTexts(t: Strings): Record<AiErrorKind, string> {
   return Object.fromEntries(
@@ -55,6 +54,6 @@ export function aiErrorTexts(t: Strings): Record<AiErrorKind, string> {
 /** The provider's message with what to do above it, when Textus knows;
  *  other failures as {@link explainError} says them. */
 export function explainAiError(text: string, t: Strings): string {
-  const kind = classifyAiError(text);
-  return kind ? `${t[TEXT[kind]]}\n${text}` : explainError(text, t);
+  const { message, kind } = readAiError(text);
+  return kind ? `${t[TEXT[kind]]}\n${message}` : explainError(message, t);
 }

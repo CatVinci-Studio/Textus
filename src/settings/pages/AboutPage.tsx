@@ -5,11 +5,7 @@ import { GuidesSection } from "../sections/guides";
 import { LinkRow } from "../sections/controls";
 import { UpdateButton, UpdateChannelRow } from "../sections/general";
 import { appVersion } from "../../platform/app-info";
-import {
-  canAutoUpdate,
-  canLinkSponsor,
-  isDesktopApp,
-} from "../../platform/capabilities";
+import { canAutoUpdate, isDesktopApp } from "../../platform/capabilities";
 import { emitMenuEvent } from "../../platform/menu-events";
 import { links } from "../../platform/ipc";
 import appIcon from "../../../src-tauri/icons/128x128@2x.png";
@@ -41,27 +37,18 @@ export function AboutPage({
           <div className="settings-about-card-text">
             <div className="settings-about-card-name">Textus</div>
             <div className="settings-about-card-version">{version}</div>
-            {/* Passing Textus on first, then supporting it. */}
+            {/* Passing Textus on, then starring it. */}
             <div className="settings-about-card-links">
               <button
                 type="button"
-                className="settings-about-sponsor"
+                className="settings-about-card-link"
                 onClick={share}
               >
                 {copied ? t.codeBlockCopied : t.aboutShare}
               </button>
-              {canLinkSponsor && (
-                <button
-                  type="button"
-                  className="settings-about-sponsor"
-                  onClick={() => void links.openSponsorPage(settings.language)}
-                >
-                  {t.menuHelpSponsor}
-                </button>
-              )}
               <button
                 type="button"
-                className="settings-about-sponsor"
+                className="settings-about-card-link"
                 onClick={() => void links.openAboutLink("github")}
               >
                 {t.aboutStar}

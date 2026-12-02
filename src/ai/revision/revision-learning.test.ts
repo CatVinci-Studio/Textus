@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import en from "../../i18n/locales/en";
 import zh from "../../i18n/locales/zh";
 import {
-  COOLDOWN_MS,
   MAX_CHOICES,
   answer,
   choicesFor,
@@ -14,9 +13,10 @@ import {
   suggestion,
   type ChoiceLog,
 } from "./revision-learning";
+import { LEARNING_COOLDOWN_MS } from "../../utils/timing";
 
 const QUOTES = "swap\t「」\t“”";
-const DAY = COOLDOWN_MS;
+const DAY = LEARNING_COOLDOWN_MS;
 
 /** A log of `kind` decisions: [taken, proposal] each, a minute apart. */
 function logOf(decisions: [boolean, string][], kind = QUOTES): ChoiceLog {

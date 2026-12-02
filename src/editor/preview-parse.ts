@@ -193,6 +193,60 @@ export function parseChange(
   };
 }
 
+/** The places the split view's two sides share (split-follow): where in
+ *  the text each top-level block starting a unit was read from, and which
+ *  block it is - and in a table each row, a line in the text and a row of
+ *  cells drawn, so the two sides keep to the same row through a tall one.
+ *  Units read into no block (definitions) have none. */
+export interface Places {
+  offsets: number[];
+  blocks: number[];
+  /** The table row each place is, 0 for its block's own top. */
+  rows: number[];
+}
+
+const placesOf = new WeakMap<PreviewParse, Places>();
+
+export function placesIn(parse: PreviewParse): Places {
+  let made = placesOf.get(parse);
+  if (made) return made;
+  made = { offsets: [], blocks: [], rows: [] };
+  let block = 0;
+  for (const unit of parse.units) {
+    if (unit.count > 0) {
+      made.offsets.push(unit.start);
+      made.blocks.push(block);
+      made.rows.push(0);
+      const node = parse.doc.child(block);
+      if (unit.count === 1 && node.type.name === "table")
+        tableRows(parse.text, unit, node.childCount, block, made);
+    }
+    block += unit.count;
+  }
+  placesOf.set(parse, made);
+  return made;
+}
+
+/** A table's rows after its header, each a line after the header and its
+ *  delimiter line - when its lines are its rows and nothing else. */
+function tableRows(
+  text: string,
+  unit: Unit,
+  rows: number,
+  block: number,
+  into: Places,
+) {
+  const lines = text.slice(unit.start, unit.end).split("\n");
+  if (lines.length !== rows + 1) return;
+  let at = unit.start + lines[0]!.length + 1 + lines[1]!.length + 1;
+  for (let row = 1; row < rows; row++) {
+    into.offsets.push(at);
+    into.blocks.push(block);
+    into.rows.push(row);
+    at += lines[row + 1]!.length + 1;
+  }
+}
+
 /** The lines the stretch [from, to) lies on, whole. */
 function lineAround(text: string, from: number, to: number): string {
   const start = text.lastIndexOf("\n", from - 1) + 1;

@@ -1,4 +1,5 @@
 import { useCallback, useReducer } from "react";
+import { focusQuietly } from "../../engine/controls/focus-return";
 import { useSidebarFrame } from "./useSidebarFrame";
 import { useSideToTop } from "../../engine/layout/useBarLayout";
 import type { PresenceHandle } from "../../engine/motion/usePresence";
@@ -16,14 +17,14 @@ import type { FileOpenHow, SearchHitPlace } from "../../files/tree-shared";
 import { usePanelSwitchMotion } from "./sidebar-tab";
 
 /** Closed by a rail button that goes with it (the rail turned off, a
- *  phone's under the page): the keyboard goes back to the bar's sidebar
- *  button, not to the page's top. */
+ *  phone's under the page): the keyboard goes to the bar's sidebar
+ *  button now, as the button it was on is about to go - not to the page's
+ *  top once it has. */
 function focusBackToToggle() {
-  requestAnimationFrame(() => {
-    const at = document.activeElement;
-    if (at && at !== document.body) return;
-    document.querySelector<HTMLElement>(".window-bar-sidebar-toggle")?.focus();
-  });
+  const toggle = document.querySelector<HTMLElement>(
+    ".window-bar-sidebar-toggle",
+  );
+  if (toggle) focusQuietly(toggle);
 }
 
 /** The left sidebar, with the activity rail that switches its tabs. */
@@ -104,8 +105,9 @@ export function Sidebar({
             onModeChange(id);
           }}
           onCloseSidebar={() => {
+            const railGoes = !railShown(settings, false, phone);
             onToggle();
-            focusBackToToggle();
+            if (railGoes) focusBackToToggle();
           }}
           onReorder={moved}
           t={t}

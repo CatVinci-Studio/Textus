@@ -11,8 +11,8 @@ import { convertList } from "../keys/block-toggles";
 import { insertMathBlock, insertRule, makeTasks } from "../insert-blocks";
 import { flushDomSelection } from "../modes/mode-switch";
 
-// CmdKey<any>: the preset keys vary in payload type; none gets one here.
-export function runCommand(run: EditorRunner, key: CmdKey<any>) {
+/** Runs a command that takes no payload, then gives the editor focus. */
+export function runCommand<T>(run: EditorRunner, key: CmdKey<T>) {
   run((ctx) => {
     ctx.get(commandsCtx).call(key);
     ctx.get(editorViewCtx).focus();

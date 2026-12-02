@@ -6,6 +6,7 @@ pub mod access;
 pub mod ai;
 pub mod ai_tools;
 pub mod app_tools;
+pub mod approval;
 pub mod catalog;
 pub mod dev;
 pub mod document_types;
@@ -16,7 +17,6 @@ pub mod http;
 pub mod install;
 pub mod manifest;
 pub mod metadata;
-pub mod moved_skills;
 pub mod read_tool;
 pub mod scheme;
 pub mod scripts;
@@ -40,6 +40,7 @@ macro_rules! with_plugin_commands {
             $crate::plugins::ai::plugin_ai_complete,
             $crate::plugins::ai::plugin_ai_stream,
             $crate::plugins::install::plugins_installed,
+            $crate::plugins::manifest::plugin_manifest_read,
             $crate::plugins::install::plugin_install,
             $crate::plugins::install::plugin_install_files,
             $crate::plugins::catalog::plugin_catalog,
@@ -82,6 +83,7 @@ macro_rules! with_plugin_commands {
             $crate::plugins::ssh::plugin_ssh_close,
             $crate::plugins::git::git_trust_repository,
             $crate::plugins::catalog::plugin_install_catalog,
+            $crate::plugins::catalog::plugin_needs_textus,
             $crate::plugins::dev::plugin_load_dev,
             $crate::plugins::install::plugin_uninstall,
             $crate::plugins::uri::plugin_take_uris,

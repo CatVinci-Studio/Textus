@@ -6,11 +6,12 @@ import { dirname, isNoteFile } from "../utils/path";
 import { INSERT_MARKDOWN_EVENT, sendAppEvent } from "../utils/events";
 import { linkStyleAt } from "./link-style";
 import {
+  linkFiles,
   linkToTarget,
-  pathIndex,
+  type LinkFiles,
   type LinkStyle,
-  type PathIndex,
-} from "./link-resolve";
+} from "./link-write";
+import { linksAmong } from "./link-targets";
 
 /** A Markdown picture's alt text, up to its "](". */
 const ALT = /^!\[(?:\\.|[^\]\\])*\]/;
@@ -18,16 +19,22 @@ const ALT = /^!\[(?:\\.|[^\]\\])*\]/;
 /** The link to `path` written in the document `from`: a picture for an
  *  image (`![](…)` with no alt, as a pasted picture is written, or
  *  `![[name]]`), else a link, in the folder's style. */
-export function fileLinkSource(
-  paths: PathIndex,
+export async function fileLinkSource(
+  files: LinkFiles,
   path: string,
   from: string,
   style: LinkStyle,
-): string {
+): Promise<string> {
   if (imageMimeForPath(path) === null)
-    return linkToTarget(paths, path, from, style);
-  const embed = linkToTarget(paths, path, from, style, { embed: true });
+    return linkToTarget(files, path, from, style);
+  const embed = await linkToTarget(files, path, from, style, { embed: true });
   return style.wiki ? embed : embed.replace(ALT, "![]");
+}
+
+/** The two files a link from `from` to `path` is written among, in the
+ *  folder `root` links resolve in. */
+export function linkBetween(root: string, path: string, from: string) {
+  return linkFiles(root, [path, from], linksAmong(root, [path, from]));
 }
 
 /** The document a link to a file goes into: the tab in use, saved, a note,
@@ -55,6 +62,9 @@ export async function linkToFile(
   root: string | null,
 ): Promise<void> {
   const style = await linkStyleAt(from);
-  const paths = pathIndex(root ?? dirname(from), [path, from]);
-  sendAppEvent(INSERT_MARKDOWN_EVENT, fileLinkSource(paths, path, from, style));
+  const files = linkBetween(root ?? dirname(from), path, from);
+  sendAppEvent(
+    INSERT_MARKDOWN_EVENT,
+    await fileLinkSource(files, path, from, style),
+  );
 }

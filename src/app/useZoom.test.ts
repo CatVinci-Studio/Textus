@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { caretAgain } from "./useZoom";
+import { caretAgain } from "./zoom-target";
 
 afterEach(() => {
   document.body.innerHTML = "";

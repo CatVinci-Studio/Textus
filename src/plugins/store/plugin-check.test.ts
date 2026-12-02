@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { checkPlugin } from "./plugin-check";
-import { parseManifest } from "./manifest";
+import { manifestAsRead } from "./manifest-as-read";
 
 function plugin(manifest: Record<string, unknown>, host: string) {
-  const parsed = parseManifest({
+  const parsed = manifestAsRead({
     id: "local.demo",
     name: "Demo",
     version: "0.1.0",

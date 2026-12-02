@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { FontFamily } from "../../platform/bindings/app";
-import { draws, fontFamilies } from "../../theme/supplied-font";
+import { fontFamilies } from "../../theme/supplied-font";
 
 /** Faces the large platforms and type foundries ship for reading, by the
  *  script they are for; the first installed ones are offered first. */
@@ -70,6 +70,21 @@ const RECOMMENDED: Record<string, readonly string[]> = {
     "Noto Serif CJK KR",
   ],
 };
+
+/** Whether `family` draws `sample` itself: its width differs from both
+ *  generic fallbacks' when it does. */
+function draws(
+  context: CanvasRenderingContext2D,
+  family: string,
+  sample: string,
+): boolean {
+  return ["monospace", "serif"].some((fallback) => {
+    context.font = `32px ${fallback}`;
+    const alone = context.measureText(sample).width;
+    context.font = `32px "${family.replace(/"/g, "")}", ${fallback}`;
+    return context.measureText(sample).width !== alone;
+  });
+}
 
 /** A line in the language, which a face must draw itself. */
 const SAMPLES: Record<string, string> = {

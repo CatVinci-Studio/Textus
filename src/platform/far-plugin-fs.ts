@@ -1,7 +1,9 @@
-import { farFiles, farRelative } from "./far-files";
+import { farChanged } from "./disk-changes";
+import { farDocuments, farFiles, farRelative } from "./far-files";
 import { command } from "./ipc-call";
 import { scopedFolder } from "./scoped-folder";
 import type { DocumentMeta_Serialize } from "./bindings/plugin-access";
+import type { DiskState } from "./bindings/files";
 import { basename, contentJoin, isWithin, parentDir } from "../utils/path";
 import { ownError } from "../utils/error-text";
 
@@ -92,16 +94,6 @@ async function newFile(root: string, url: string): Promise<string> {
   );
 }
 
-async function tokenOf(text: string): Promise<string> {
-  const hash = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(text),
-  );
-  return [...new Uint8Array(hash)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 const bytesOf = (base64: string) =>
   Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 
@@ -161,12 +153,33 @@ async function metadataAll(root: string, after: number | null) {
     : { generation, whole: true, documents, gone: [] };
 }
 
-/** `run`, which writes here: the folder's documents read again when next
- *  asked. */
-function written<A extends unknown[], T>(
+/** `run`, which writes the file `path` in the folder `root` (its first
+ *  two arguments): the folder's documents read again when next asked, and
+ *  the window told, with where the file now stands, as the backend tells
+ *  of its own. */
+function written<A extends [string, string, ...unknown[]], T>(
   run: (...args: A) => Promise<T>,
 ): (...args: A) => Promise<T> {
-  return (...args) => run(...args).finally(contentFolderChanged);
+  return (...args) =>
+    run(...args).finally(() => {
+      contentFolderChanged();
+      const [root, path] = args;
+      const url = contentPath(root, path);
+      void Promise.resolve()
+        .then(() => farDocuments.state(url))
+        .catch((error: unknown): DiskState => ({
+          kind: "unavailable",
+          error: String(error),
+        }))
+        .then((state) =>
+          farChanged({
+            dirs: [parentDir(url) ?? root],
+            files: [{ path: url, state }],
+            trees: [],
+            all: false,
+          }),
+        );
+    });
 }
 
 export const farPluginFs = {
@@ -184,19 +197,15 @@ export const farPluginFs = {
     return (await farFiles(url).listFolder(url)).map(entryOf);
   },
   stat,
+  // Its version, as the app's own saves of a far file compare it.
   readVersioned: async (root: string, path: string) => {
-    const url = contentPath(root, path);
-    const text = await farFiles(url).readText(url);
-    return { text, token: await tokenOf(text) };
+    const { text, version } = await farDocuments.read(contentPath(root, path));
+    return { text, token: version };
   },
   writeIf: written(
-    async (root: string, path: string, text: string, token: string) => {
-      const url = contentPath(root, path);
-      const now = await farFiles(url).readText(url);
-      if ((await tokenOf(now)) !== token) return false;
-      await farFiles(url).writeText(url, text);
-      return true;
-    },
+    async (root: string, path: string, text: string, token: string) =>
+      (await farDocuments.write(contentPath(root, path), text, token)).kind ===
+      "saved",
   ),
   write: written(
     async (root: string, path: string, text: string, base64: boolean) => {

@@ -3,24 +3,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditorView } from "@milkdown/kit/prose/view";
 
-// While the window's islands move, the column is already at its end width
-// and clipped: measuring blocks then would only cost frames. The drawer
-// waits for the motion to end, then draws once.
-const clock = vi.hoisted(() => ({
-  moving: false,
-  settled: new Set<() => void>(),
-}));
-vi.mock("../../engine/frame/clock", () => ({
-  frameClock: {
-    moving: () => clock.moving,
-    onSettled: (cb: () => void) => {
-      clock.settled.add(cb);
-      return () => clock.settled.delete(cb);
+// Each read of the click's caret, which a frame's prologue makes.
+const caretReads = vi.hoisted(() => ({ count: 0 }));
+vi.mock("../modes/mode-switch", async (actual) => {
+  const real = await actual<typeof import("../modes/mode-switch")>();
+  return {
+    ...real,
+    flushDomSelection: (view: EditorView) => {
+      caretReads.count++;
+      return real.flushDomSelection(view);
     },
-  },
-}));
+  };
+});
 
 import { LazyBlocksDrawer } from "./lazy-blocks-drawer";
+import { lazyBlocksKey } from "./lazy-blocks-state";
+
+// Each read of the drawer's, as the frame runs it: it starts from its state.
+const reads = { count: 0 };
+import { standIn } from "../../utils/stand-in";
+import { ownerOf, ownScroller } from "../../engine/scroll/scroll-owner";
 
 let queued: FrameRequestCallback[] = [];
 const frame = () => {
@@ -28,28 +30,26 @@ const frame = () => {
   queued = [];
   for (const cb of due) cb(0);
 };
-let resized: ResizeObserverCallback | null = null;
-const resize = (width: number) =>
-  resized?.(
-    [{ contentRect: { width } } as ResizeObserverEntry],
-    {} as ResizeObserver,
-  );
 
-function drawer() {
+function drawer(className = "editor-scroll") {
   const scroller = document.createElement("div");
-  scroller.className = "editor-scroll";
+  scroller.className = className;
   const dom = document.createElement("div");
   scroller.append(dom);
-  const view = { dom, isDestroyed: false } as unknown as EditorView;
-  return { drawer: new LazyBlocksDrawer(view), scroller };
+  document.body.append(scroller);
+  // No plugin state: the drawer reads and finds nothing to change.
+  const view = standIn<EditorView>({ dom, isDestroyed: false, state: {} });
+  return { view, scroller };
 }
 
-let drawn: ReturnType<typeof vi.spyOn>;
-
 beforeEach(() => {
-  clock.moving = false;
-  clock.settled.clear();
   queued = [];
+  reads.count = 0;
+  const getState = lazyBlocksKey.getState.bind(lazyBlocksKey);
+  vi.spyOn(lazyBlocksKey, "getState").mockImplementation((state) => {
+    reads.count++;
+    return getState(state);
+  });
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
     queued.push(cb);
     return queued.length;
@@ -58,62 +58,94 @@ beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
-      constructor(cb: ResizeObserverCallback) {
-        resized = cb;
-      }
       observe() {}
+      unobserve() {}
       disconnect() {}
     },
   );
-  drawn = vi
-    .spyOn(LazyBlocksDrawer.prototype, "drawNow")
-    .mockImplementation(() => {});
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  document.body.replaceChildren();
 });
 
-describe("the lazy blocks' drawer while the islands move", () => {
-  it("waits for the motion to end, then measures once", () => {
-    const { drawer: d } = drawer();
-    resize(600);
+describe("the lazy blocks' drawer in the page's frame", () => {
+  it("reads in its owner's one frame, which a pinch's session holds back to its end", () => {
+    const { view, scroller } = drawer();
+    const stop = ownScroller(scroller, { blocks: () => view.dom });
+    const d = new LazyBlocksDrawer(view);
     frame();
-    drawn.mockClear();
-    clock.moving = true;
-    resize(500);
-    resize(450);
-    frame();
-    frame();
-    expect(drawn).not.toHaveBeenCalled();
-    clock.moving = false;
-    for (const cb of clock.settled) cb();
-    frame();
-    expect(drawn).toHaveBeenCalledTimes(1);
-    d.destroy();
-    expect(clock.settled.size).toBe(0);
-  });
-
-  it("draws as the page scrolls, motion or not", () => {
-    const { drawer: d, scroller } = drawer();
-    frame();
-    drawn.mockClear();
-    clock.moving = true;
+    reads.count = 0;
+    const end = ownerOf(scroller)!.begin();
     scroller.dispatchEvent(new Event("scroll"));
     frame();
-    expect(drawn).toHaveBeenCalledTimes(1);
+    expect(reads.count).toBe(0);
+    end();
+    frame();
+    expect(reads.count).toBe(1);
     d.destroy();
+    stop();
   });
 
-  it("asks nothing of a settled clock it owes nothing", () => {
-    const { drawer: d } = drawer();
+  it("reads its editor's click before any of the frame's jobs measure", () => {
+    const { view, scroller } = drawer();
+    const stop = ownScroller(scroller, { blocks: () => view.dom });
+    const d = new LazyBlocksDrawer(view);
     frame();
-    drawn.mockClear();
-    for (const cb of clock.settled) cb();
+    caretReads.count = 0;
+    // Another view's job, asked for before the drawer's.
+    let seen = -1;
+    ownerOf(scroller)!.ask(() => {
+      seen = caretReads.count;
+    });
+    scroller.dispatchEvent(new Event("scroll"));
     frame();
-    expect(drawn).not.toHaveBeenCalled();
+    expect(seen).toBe(1);
     d.destroy();
+    stop();
+  });
+
+  it("is read once in a frame however often asked", () => {
+    const { view, scroller } = drawer();
+    const stop = ownScroller(scroller, { blocks: () => view.dom });
+    const d = new LazyBlocksDrawer(view);
+    frame();
+    reads.count = 0;
+    scroller.dispatchEvent(new Event("scroll"));
+    d.update();
+    scroller.dispatchEvent(new Event("scroll"));
+    frame();
+    expect(reads.count).toBe(1);
+    d.destroy();
+    stop();
+  });
+});
+
+describe("the drawer's width", () => {
+  it("is heard with the owners' one observer, not one of its own", () => {
+    let made = 0;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor() {
+          made++;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const a = drawer();
+    const b = drawer();
+    const stops = [a, b].map(({ view, scroller }) =>
+      ownScroller(scroller, { blocks: () => view.dom }),
+    );
+    const drawers = [a, b].map(({ view }) => new LazyBlocksDrawer(view));
+    expect(made).toBeLessThanOrEqual(1);
+    for (const d of drawers) d.destroy();
+    for (const stop of stops) stop();
   });
 });
 
@@ -153,13 +185,38 @@ describe("the drawer in Source and Preview's preview", () => {
     const dom = document.createElement("div");
     column.append(dom);
     pane.append(column);
-    const view = { dom, isDestroyed: false } as unknown as EditorView;
+    const view = standIn<EditorView>({ dom, isDestroyed: false, state: {} });
     const d = new LazyBlocksDrawer(view);
     frame();
-    drawn.mockClear();
+    reads.count = 0;
     pane.dispatchEvent(new Event("scroll"));
     frame();
-    expect(drawn).toHaveBeenCalledTimes(1);
+    expect(reads.count).toBe(1);
     d.destroy();
+  });
+});
+
+describe("the drawer after a transaction", () => {
+  it("reads nothing again for a key typed in a drawn block once a read found nothing to do", async () => {
+    const { closeViews, openView } = await import("../editor-view-kit");
+    const t = await openView("one\n\ntwo\n\nthree");
+    const scroller = t.view.dom.parentElement!;
+    // The drawer measures the page it scrolls once a read.
+    const measured = vi
+      .spyOn(scroller, "getBoundingClientRect")
+      .mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: 0, width: 800, height: 600 }),
+      );
+    t.view.dispatch(t.view.state.tr.setMeta("asked", true));
+    for (let i = 0; i < 3; i++) frame();
+    measured.mockClear();
+    t.type("x");
+    frame();
+    expect(measured).not.toHaveBeenCalled();
+    // A block taken out may pull one in from below: read.
+    t.view.dispatch(t.view.state.tr.delete(1, 6));
+    frame();
+    expect(measured).toHaveBeenCalledTimes(1);
+    await closeViews();
   });
 });

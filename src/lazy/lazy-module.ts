@@ -2,6 +2,8 @@
 // KaTeX, a language's strings, Settings). A "warm" part loads in the
 // background once the window is idle, so its first open doesn't wait.
 
+import { IDLE_WAIT_MS } from "../utils/timing";
+
 export interface LazyModule<T> {
   readonly name: string;
   /** The module, loaded on the first call and shared after. A failed load
@@ -114,7 +116,19 @@ export function whenIdle(run: () => void) {
       ) => number;
     }
   ).requestIdleCallback;
-  // WebKit has no requestIdleCallback: a pause after the frame stands in.
-  if (idle) idle(run, { timeout: 3000 });
-  else setTimeout(run, 300);
+  if (idle) idle(run, { timeout: IDLE_WAIT_MS });
+  else afterFrame(run);
+}
+
+/** WebKit has no requestIdleCallback: the task after the next frame is
+ *  drawn stands in, the frame's work done, the next not begun. */
+function afterFrame(run: () => void) {
+  requestAnimationFrame(() => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      run();
+    };
+    channel.port2.postMessage(null);
+  });
 }

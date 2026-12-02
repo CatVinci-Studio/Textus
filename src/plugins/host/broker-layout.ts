@@ -1,4 +1,3 @@
-import { isRecord } from "../../utils/is-record";
 import { grants } from "../grants";
 import type { PluginTabInfo } from "../app-bridge";
 import { mayOpen } from "../may-open";
@@ -17,29 +16,31 @@ import {
 } from "../views/floating-views";
 import { webPageUrl } from "../views/web-page-url";
 import { panelsState } from "../panels-state";
-import {
-  optionalStr,
-  str,
-  whereOf,
-  type Params,
-  type PluginScope,
-} from "./broker-scope";
+import { whereOf, type PluginScope } from "./broker-scope";
+import { withParams, type ParamsOf } from "./api-params";
 
-/** A location as the runtime sends it, checked. */
-function locationOf(value: unknown): PluginLocation {
-  if (!isRecord(value)) throw new Error("A location is { path, ... }.");
-  const v = value as Record<string, unknown>;
-  const num = (x: unknown) =>
-    typeof x === "number" && Number.isFinite(x) ? x : undefined;
-  return {
-    path: str(v.path, "location.path"),
-    line: num(v.line),
-    heading: optionalStr(v.heading),
-    block: optionalStr(v.block),
-    text: optionalStr(v.text),
-    page: num(v.page),
-    fragment: optionalStr(v.fragment),
-  };
+/** A location as the runtime sends it. */
+const LOCATION = {
+  object: {
+    path: "string",
+    line: "number?",
+    heading: "string?",
+    block: "string?",
+    text: "string?",
+    page: "number?",
+    fragment: "string?",
+  },
+  invalid: "A location is { path, ... }.",
+} as const;
+
+const finite = (x: number | undefined) =>
+  x !== undefined && Number.isFinite(x) ? x : undefined;
+
+/** A checked location with its numbers finite. */
+function locationOf(
+  value: ParamsOf<{ location: typeof LOCATION }>["location"],
+): PluginLocation {
+  return { ...value, line: finite(value.line), page: finite(value.page) };
 }
 
 /**
@@ -67,92 +68,102 @@ export function layoutHandlers(p: PluginScope) {
     return w;
   };
   return {
-    "layout.open": ({ location, where, asDocument }: Params) => {
-      const place = locationOf(location);
-      if (!mayOpen(p.id, p.info.granted, p.folder(), place.path))
-        throw new Error("Only its own files and the folder's open.");
-      const { path, ...rest } = place;
-      access().openFile(path, {
-        place: rest,
-        asDocument: asDocument === true,
-        where: whereOf(where),
-      });
-    },
-    "layout.openView": ({ view, where, title, state }: Params) => {
-      const id = str(view, "view");
-      const declared = p.manifest().contributes.views.find((v) => v.id === id);
-      if (!declared) throw new Error(`No view ${id} in the manifest.`);
-      access().openPluginTab(
-        {
-          plugin: p.id,
-          view: id,
-          kind: declared.type === "list" ? "list" : "view",
-          title:
-            optionalStr(title) ??
-            localize(p.manifest(), declared.title, p.deps.language()),
-          state,
-        },
-        whereOf(where),
-      );
-    },
+    "layout.open": withParams(
+      { location: LOCATION, where: "unknown", asDocument: "boolean?" },
+      ({ location, where, asDocument }) => {
+        const place = locationOf(location);
+        if (!mayOpen(p.id, p.info.granted, p.folder(), place.path))
+          throw new Error("Only its own files and the folder's open.");
+        const { path, ...rest } = place;
+        access().openFile(path, {
+          place: rest,
+          asDocument: asDocument === true,
+          where: whereOf(where),
+        });
+      },
+    ),
+    "layout.openView": withParams(
+      { view: "string", where: "unknown", title: "string?", state: "unknown" },
+      ({ view: id, where, title, state }) => {
+        const declared = p
+          .manifest()
+          .contributes.views.find((v) => v.id === id);
+        if (!declared) throw new Error(`No view ${id} in the manifest.`);
+        access().openPluginTab(
+          {
+            plugin: p.id,
+            view: id,
+            kind: declared.type === "list" ? "list" : "view",
+            title:
+              title ??
+              localize(p.manifest(), declared.title, p.deps.language()),
+            state,
+          },
+          whereOf(where),
+        );
+      },
+    ),
     // The plugin's own page - its settings, version, permissions - in its
     // tab: where a form that has no place in a sidebar goes.
     "layout.openSettings": () => {
       emitToThisWindow("menu-plugin-command", `plugin-settings:${p.id}`);
     },
     // A sidebar tab - any plugin's, or Files and Outline - shown.
-    "layout.showSidebarTab": ({ id }: Params) => {
-      sendAppEvent(SHOW_SIDEBAR_TAB_EVENT, str(id, "id"));
-    },
-    "layout.openWebPage": async ({ url, where, title }: Params) => {
-      const address = webPageUrl(str(url, "url"));
-      if (!address) throw new Error("Only an https:// page opens in a tab.");
-      const host = new URL(address).hostname;
-      // Rust holds the plugin's requests to its grants; a page is held to
-      // the same rule there, not to a copy of it here.
-      if (!(await pluginsIpc.urlAllowed(p.id, address)))
-        throw new Error(`${p.id} was not granted network:${host}.`);
-      access().openPluginTab(
-        {
-          plugin: p.id,
-          view: "web",
-          kind: "web",
-          resource: address,
-          title: optionalStr(title) ?? host,
-        },
-        whereOf(where),
-      );
-    },
-    "layout.openUntitled": ({ text, where, title }: Params) =>
-      access().openUntitled(
-        str(text, "text"),
-        optionalStr(title),
-        whereOf(where),
-      ),
-    "layout.openExternal": ({ url }: Params) => {
-      const address = str(url, "url");
+    "layout.showSidebarTab": withParams({ id: "string" }, ({ id }) => {
+      sendAppEvent(SHOW_SIDEBAR_TAB_EVENT, id);
+    }),
+    "layout.openWebPage": withParams(
+      { url: "string", where: "unknown", title: "string?" },
+      async ({ url, where, title }) => {
+        const address = webPageUrl(url);
+        if (!address) throw new Error("Only an https:// page opens in a tab.");
+        const host = new URL(address).hostname;
+        // Rust holds the plugin's requests to its grants; a page is held to
+        // the same rule there, not to a copy of it here.
+        if (!(await pluginsIpc.urlAllowed(p.id, address)))
+          throw new Error(`${p.id} was not granted network:${host}.`);
+        access().openPluginTab(
+          {
+            plugin: p.id,
+            view: "web",
+            kind: "web",
+            resource: address,
+            title: title ?? host,
+          },
+          whereOf(where),
+        );
+      },
+    ),
+    "layout.openUntitled": withParams(
+      { text: "string", where: "unknown", title: "string?" },
+      ({ text, where, title }) =>
+        access().openUntitled(text, title, whereOf(where)),
+    ),
+    "layout.openExternal": withParams({ url: "string" }, ({ url: address }) => {
       if (!/^https?:\/\//i.test(address))
         throw new Error("Only web links open in the browser.");
       return links.openWebLink(address);
-    },
-    "layout.openFloating": async ({ view }: Params) => {
-      const id = str(view, "view");
-      const declared = p
-        .manifest()
-        .contributes.floatingViews.find((v) => v.id === id);
-      if (!declared) throw new Error(`No floating view ${id} in the manifest.`);
-      await showContribution(
-        p.id,
-        declared,
-        localize(p.manifest(), declared.title, p.deps.language()),
-        p.manifest().icon ?? null,
-      );
-    },
-    "layout.closeFloating": ({ view }: Params) => {
-      const id = str(view, "view");
+    }),
+    "layout.openFloating": withParams(
+      { view: "string" },
+      async ({ view: id }) => {
+        const declared = p
+          .manifest()
+          .contributes.floatingViews.find((v) => v.id === id);
+        if (!declared)
+          throw new Error(`No floating view ${id} in the manifest.`);
+        await showContribution(
+          p.id,
+          declared,
+          localize(p.manifest(), declared.title, p.deps.language()),
+          p.manifest().icon ?? null,
+        );
+      },
+    ),
+    "layout.closeFloating": withParams({ view: "string" }, ({ view: id }) => {
       if (openFloatingViews().some((v) => v.view === id && v.plugin === p.id))
         closeFloating(id);
-    },
+    }),
     "layout.floatingViews": () =>
       openFloatingViews()
         .filter((v) => v.plugin === p.id)

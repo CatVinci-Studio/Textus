@@ -2,7 +2,9 @@
 //! `references/` folder, searched by meaning-bearing words rather than one
 //! exact phrase, and answered with the best passages (BM25), each pointing at
 //! the lines read_file opens. Each file is extracted and indexed once per
-//! version of it; the index lives in memory for this run of the app.
+//! version of it; the indexes live in memory within a budget, the projects
+//! searched longest ago let go first, and all of them when the system is
+//! short of memory (memory_level.rs).
 
 use super::*;
 use std::collections::HashMap;
@@ -35,11 +37,57 @@ struct Passage {
 struct IndexedFile {
     stamp: (u64, Option<std::time::SystemTime>),
     passages: Vec<Passage>,
+    /// Roughly the bytes it keeps.
+    bytes: usize,
+}
+
+/// Roughly the bytes `passages` keep: their text, and each word counted
+/// with what a map entry costs.
+fn weigh(passages: &[Passage]) -> usize {
+    passages
+        .iter()
+        .map(|p| 64 + p.text.len() + p.terms.keys().map(|t| t.len() + 48).sum::<usize>())
+        .sum()
 }
 
 /// Each project's indexed files, by path relative to its references folder.
 type Index = HashMap<String, IndexedFile>;
-static INDEXES: Mutex<Option<HashMap<PathBuf, Index>>> = Mutex::new(None);
+
+/// What the projects' indexes may keep in all; the project being searched
+/// keeps its own whatever its size.
+const INDEXES_BYTES: usize = 256 * 1024 * 1024;
+
+/// Each project's index and its last use, by the project's folder.
+type Indexes = HashMap<PathBuf, (Index, Instant)>;
+static INDEXES: Mutex<Option<Indexes>> = Mutex::new(None);
+
+/// `root`'s index, used now: the others searched longest ago let go while
+/// all of them pass `budget`.
+fn index_of<'a>(indexes: &'a mut Indexes, root: &Path, budget: usize) -> &'a mut Index {
+    let bytes = |index: &Index| index.values().map(|f| f.bytes).sum::<usize>();
+    let mut total: usize = indexes.values().map(|(index, _)| bytes(index)).sum();
+    while total > budget {
+        let oldest = indexes
+            .iter()
+            .filter(|(at, _)| at.as_path() != root)
+            .min_by_key(|(_, (_, used))| *used)
+            .map(|(at, (index, _))| (at.clone(), bytes(index)));
+        let Some((at, size)) = oldest else { break };
+        indexes.remove(&at);
+        total -= size;
+    }
+    let entry = indexes
+        .entry(root.to_path_buf())
+        .or_insert_with(|| (Index::new(), Instant::now()));
+    entry.1 = Instant::now();
+    &mut entry.0
+}
+
+/// Lets every index go: the system is short of memory. The next search
+/// indexes its project again.
+pub(crate) fn let_go_indexes() {
+    *INDEXES.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
 
 /// The words of `text`, lowercased: runs of letters and digits, and in Chinese,
 /// Japanese and Korean, which have no spaces, every two neighbouring characters.
@@ -151,7 +199,15 @@ fn refresh(index: &mut Index, dir: &Path, deadline: Instant) -> usize {
         let passages = reference_text(&path, rel)
             .map(|t| passages(&t))
             .unwrap_or_default();
-        index.insert(rel.clone(), IndexedFile { stamp, passages });
+        let bytes = weigh(&passages);
+        index.insert(
+            rel.clone(),
+            IndexedFile {
+                stamp,
+                passages,
+                bytes,
+            },
+        );
     }
     waiting
 }
@@ -161,10 +217,11 @@ fn refresh(index: &mut Index, dir: &Path, deadline: Instant) -> usize {
 pub(crate) fn warm_references(root: &Path) {
     let dir = root.join(REFERENCES_DIR);
     let mut indexes = INDEXES.lock().unwrap_or_else(|e| e.into_inner());
-    let index = indexes
-        .get_or_insert_with(HashMap::new)
-        .entry(root.to_path_buf())
-        .or_default();
+    let index = index_of(
+        indexes.get_or_insert_with(HashMap::new),
+        root,
+        INDEXES_BYTES,
+    );
     refresh(index, &dir, Instant::now() + Duration::from_secs(600));
 }
 
@@ -185,10 +242,11 @@ pub fn search_references(root: &Path, query: &str) -> String {
         return "Pass `query`: the words the passages should contain.".to_string();
     }
     let mut indexes = INDEXES.lock().unwrap_or_else(|e| e.into_inner());
-    let index = indexes
-        .get_or_insert_with(HashMap::new)
-        .entry(root.to_path_buf())
-        .or_default();
+    let index = index_of(
+        indexes.get_or_insert_with(HashMap::new),
+        root,
+        INDEXES_BYTES,
+    );
     let waiting = refresh(index, &dir, Instant::now() + INDEX_TIME);
 
     let all: Vec<(&String, &Passage)> = index
@@ -246,4 +304,37 @@ pub fn search_references(root: &Path, query: &str) -> String {
         ));
     }
     out.join("\n\n")
+}
+
+#[cfg(test)]
+mod budget_tests {
+    use super::*;
+
+    fn index_weighing(bytes: usize) -> Index {
+        let file = IndexedFile {
+            stamp: (0, None),
+            passages: Vec::new(),
+            bytes,
+        };
+        HashMap::from([("a.md".to_string(), file)])
+    }
+
+    #[test]
+    fn the_projects_searched_longest_ago_go_first_past_the_budget() {
+        let mut indexes = Indexes::new();
+        let at = Instant::now();
+        for (i, name) in ["/a", "/b", "/c"].into_iter().enumerate() {
+            let used = at + Duration::from_secs(i as u64);
+            indexes.insert(PathBuf::from(name), (index_weighing(100), used));
+        }
+        // Searching /a again: /b, searched longest ago of the others, goes.
+        index_of(&mut indexes, Path::new("/a"), 250);
+        assert!(!indexes.contains_key(Path::new("/b")));
+        assert!(indexes.contains_key(Path::new("/a")));
+        assert!(indexes.contains_key(Path::new("/c")));
+        // The project searched keeps its index however big it is.
+        index_of(&mut indexes, Path::new("/a"), 10);
+        assert_eq!(indexes.len(), 1);
+        assert!(indexes.contains_key(Path::new("/a")));
+    }
 }

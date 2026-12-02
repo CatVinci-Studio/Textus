@@ -6,13 +6,14 @@
 //! sections are handed on in the outline's order.
 
 use super::checks::*;
-use super::checks::{all_soft, cited_link, problems, Problem};
+use super::checks::{all_soft, cited_link, linked, problems, Problem};
 use super::figures::Draw;
 use super::grounding::{figures_by_source, unsupported_figures};
 use super::handover::{hand_over_checked, Checked, Task};
-use super::stream::{string_value, LastSent};
+use super::stream::LastSent;
 use super::{Dossier, Outline, OutlineSection, Paper, PaperEvent};
 use crate::ai::agent::Model;
+use crate::ai::json_stream::{JsonStream, Pat};
 use aicompat::agent::{AgentTurn, ProviderEvent};
 use futures_util::stream::{self, StreamExt};
 use serde_json::Value;
@@ -67,7 +68,7 @@ pub(crate) async fn write_section(
     let check = |arguments: String| async move {
         let (sources, soft, last) = (sources_ref, soft_ref, last_ref);
         let args: Value = serde_json::from_str(&arguments).unwrap_or_default();
-        let markdown = args["markdown"].as_str().unwrap_or("").trim().to_string();
+        let markdown = linked(args["markdown"].as_str().unwrap_or("").trim(), sources);
         let mut wrong = problems(&markdown, section, sources, &paper.language);
         wrong.extend(long_posts(&markdown, paper));
         // Drawn even when other things are wrong, so the writer fixes all
@@ -169,8 +170,8 @@ fn replied_section(
     sources: &[(u32, String)],
     language: &str,
 ) -> Option<String> {
-    let body = reply_body(turns)?;
-    let wrong = problems(body, section, sources, language);
+    let body = linked(reply_body(turns)?, sources);
+    let wrong = problems(&body, section, sources, language);
     if cfg!(test) {
         eprintln!(
             "paper: \"{}\" came as a reply ({} chars){}",
@@ -183,7 +184,7 @@ fn replied_section(
             }
         );
     }
-    all_soft(&wrong).then(|| body.to_string())
+    all_soft(&wrong).then_some(body)
 }
 
 /// The writer's last reply, without the heading it may have given it; None
@@ -200,18 +201,19 @@ fn reply_body(turns: &[AgentTurn]) -> Option<&str> {
     (!body.is_empty()).then_some(body)
 }
 
-/// A section whose writer never got it to hold, made safe to keep: each
-/// citation linked to its source's address, or left out when it names no
-/// source of the section, and each chart that can't be drawn taken out.
-/// Its length and its figures stay as written.
+/// A section whose writer never got it to hold, made safe to keep: its
+/// citations [`linked`], one that names no source of the section left out,
+/// and each chart that can't be drawn taken out. Its length and its
+/// figures stay as written.
 pub(crate) fn repaired(markdown: &str, sources: &[(u32, String)]) -> String {
-    let address = |n: &str| {
-        let n: u32 = n.parse().ok()?;
-        sources.iter().find(|(m, _)| *m == n).map(|(_, url)| url)
-    };
-    let linked = cited_link().replace_all(markdown, |c: &regex::Captures| match address(&c[1]) {
-        Some(url) => format!("[{}]({url})", &c[1]),
-        None => String::new(),
+    let linked = linked(markdown, sources);
+    let linked = cited_link().replace_all(&linked, |c: &regex::Captures| {
+        let n: u32 = c[1].parse().unwrap_or(0);
+        if sources.iter().any(|(m, _)| *m == n) {
+            c[0].to_string()
+        } else {
+            String::new()
+        }
     });
     let mut out: Vec<String> = Vec::new();
     let mut chart: Option<Vec<String>> = None;
@@ -240,14 +242,8 @@ pub(crate) fn repaired(markdown: &str, sources: &[(u32, String)]) -> String {
             out.push(line.to_string());
             continue;
         }
-        out.push(
-            bare_number()
-                .replace_all(line, |c: &regex::Captures| match address(&c[1]) {
-                    Some(url) => format!("[{}]({url}){}", &c[1], &c[2]),
-                    None => c[2].to_string(),
-                })
-                .into_owned(),
-        );
+        // What is still alone names no source.
+        out.push(bare_number().replace_all(line, "$2").into_owned());
     }
     let mut text = out.join("\n");
     while text.contains("\n\n\n") {
@@ -325,7 +321,9 @@ pub(crate) struct SectionWatch<'a> {
 
 #[derive(Default)]
 struct WatchState {
-    args: String,
+    /// The submit_section call's arguments, read as they come.
+    args: Option<JsonStream>,
+    markdown: String,
     reply: String,
     sent: usize,
     last: LastSent,
@@ -352,16 +350,25 @@ impl<'a> SectionWatch<'a> {
                         ..WatchState::default()
                     }
                 }
-                ProviderEvent::ToolArgs { delta, .. } => state.args.push_str(delta),
+                ProviderEvent::ToolArgs { delta, .. } => {
+                    let pieces = state.args.get_or_insert_default().push(delta);
+                    for piece in pieces {
+                        if piece.at(&[Pat::Key("markdown")]) {
+                            // Shown in lines.
+                            state
+                                .markdown
+                                .extend(piece.text.chars().filter(|&c| c != '\r'));
+                        }
+                    }
+                }
             }
             if !state.last.due(SECTION_EVERY) {
                 return;
             }
-            // Decoded only when due: a few times a second, not per token.
-            let text = if state.args.is_empty() {
+            let text = if state.args.is_none() {
                 state.reply.trim().to_string()
             } else {
-                string_value(&state.args, "\"markdown\"")
+                state.markdown.clone()
             };
             if text.len() == state.sent || text.trim().is_empty() {
                 return;

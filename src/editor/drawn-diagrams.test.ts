@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  DRAWINGS_KEPT,
-  drawingFor,
-  keepDrawing,
-  lastDrawing,
-} from "./drawn-diagrams";
+import { drawingFor, keepDrawing, lastDrawing } from "./drawn-diagrams";
+import { RENDERS_BYTES } from "./render-cache";
 import { releaseIdleMemory } from "../utils/memory-idle";
 import type { Drawn } from "./mermaid-blocks";
 
@@ -27,13 +23,19 @@ describe("drawings shared by every editor", () => {
     expect(lastDrawing("graph A")).toBe(wide);
   });
 
-  it("lets the stalest go past its bound", () => {
+  it("lets the stalest go past its bytes", () => {
     keepDrawing("first", drawn("s", 0));
-    for (let i = 1; i <= DRAWINGS_KEPT; i++)
-      keepDrawing(`g${i}`, drawn("s", i));
+    // Each drawing is weighed once: nine at a tenth of what is kept leave
+    // the first in, ten more push it out.
+    const big = "x".repeat(RENDERS_BYTES / 20);
+    for (let i = 1; i <= 9; i++)
+      keepDrawing(`g${i}`, { ...drawn("s", i), svg: big });
+    expect(lastDrawing("first")?.id).toBe(0);
+    for (let i = 10; i <= 20; i++)
+      keepDrawing(`g${i}`, { ...drawn("s", i), svg: big });
     expect(lastDrawing("first")).toBeUndefined();
     expect(drawingFor("first", ["s"])).toBeUndefined();
-    expect(lastDrawing(`g${DRAWINGS_KEPT}`)?.id).toBe(DRAWINGS_KEPT);
+    expect(lastDrawing("g20")?.id).toBe(20);
   });
 
   it("are let go when the window gives memory back", () => {

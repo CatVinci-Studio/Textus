@@ -1,4 +1,5 @@
 import { PICTURES_IN_TEXT } from "../../editor/markdown/doc-blocks";
+import { forgetWithTab } from "../../utils/tab-scope";
 import { fnv1a } from "../../utils/hash";
 import { linkDestination } from "../../editor/markdown/link-syntax";
 import { ai, type GeneratedImageData } from "../../platform/ipc";
@@ -10,6 +11,7 @@ import {
 import { explainAiError } from "../error-messages";
 import { currentStrings } from "../../i18n/current";
 import { createSubscribers } from "../../utils/store";
+import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 /** Proposed pictures: kept in the backend's memory until Accept saves them.
  *  Until then the Markdown names each by a placeholder src, and only the
@@ -145,6 +147,10 @@ const loading = new Map<string, Promise<boolean>>();
 const failed = new Map<string, string>();
 /** The size each picture was asked for: its frame's shape meanwhile. */
 const sizes = new Map<string, { width: number; height: number }>();
+holdsMemory("AI pictures: loaded", () =>
+  mapSize(loaded, (picture) => picture.dataBase64?.length ?? 0),
+);
+holdsMemory("AI pictures: saved", () => mapSize(saved));
 
 /** Asks again for a picture that wasn't made, leaving the proposal's
  *  others alone; resolves as loadGeneratedImage does for the new try. */
@@ -379,14 +385,45 @@ export function rememberSaved(id: string, src: string): void {
   void ai.discardGeneratedImage(id).catch(() => {});
 }
 
+/** The open tabs whose document shows each picture (as a proposal, or in
+ *  one): its copy here, the blob: URL and the bytes, is theirs. */
+const owners = new Map<string, Set<string>>();
+
+/** Pictures `ids` are shown in tab `tabId`: kept here while it is open. */
+export function claimGeneratedImages(tabId: string, ids: Iterable<string>) {
+  const kept = forgetWithTab(tabId, "ai-pictures", () => {
+    for (const [id, tabs] of owners) {
+      tabs.delete(tabId);
+      if (tabs.size > 0) continue;
+      owners.delete(id);
+      letGo(id);
+    }
+  });
+  if (!kept) return;
+  for (const id of ids) {
+    let tabs = owners.get(id);
+    if (!tabs) owners.set(id, (tabs = new Set()));
+    tabs.add(tabId);
+  }
+}
+
+/** The copy here of a picture no open tab shows. The backend keeps its own
+ *  (a kept proposal reopened loads it again); a saved one keeps where it was
+ *  saved, for accepting again. */
+function letGo(id: string): void {
+  const url = loaded.get(id)?.url;
+  if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
+  loaded.delete(id);
+  sizes.delete(id);
+  failed.delete(id);
+}
+
 /** Lets a picture go everywhere: its proposal was rejected. One saved
  *  keeps its file, for accepting again after an undo, and its blob: URL,
  *  for its card - its bytes went when it was saved. */
 export function discardGeneratedImage(id: string): void {
   if (saved.has(id)) return;
-  const url = loaded.get(id)?.url;
-  if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
-  loaded.delete(id);
+  letGo(id);
   void ai.discardGeneratedImage(id).catch(() => {});
 }
 

@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { layerRoot } from "../tokens/layers";
 import { Presence, PresenceDiv } from "../motion/usePresence";
 import {
   islandAnchors,
@@ -37,6 +38,6 @@ function Numbers() {
         </span>
       ))}
     </PresenceDiv>,
-    document.body,
+    layerRoot("marks"),
   );
 }

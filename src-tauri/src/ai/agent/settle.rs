@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// Makes each propose_edit `text` in a step follow the conventions the
+/// Makes each propose_edit's new text in a step follow the conventions the
 /// document already follows, before the call reaches the tool, history and
 /// frontend, so the user sees the fixed text. Returns the rules applied.
 pub(crate) fn postfix_step(
@@ -26,18 +26,15 @@ pub(crate) fn postfix_step(
                 arguments,
                 reasoning,
             } if name == tools::PROPOSE_EDIT_TOOL_NAME => {
-                let arguments = doc_blocks::resolve_edit_arguments(document, &arguments);
-                let arguments = match crate::ai::rules::postfix::proposal_arguments(
-                    &arguments,
-                    document,
-                    conventions,
-                ) {
-                    Some((fixed, rules)) => {
+                // The conventions go over each new sentence the edit makes,
+                // before it is composed, so its hunks and its text agree.
+                let arguments =
+                    doc_blocks::resolve_edit_arguments(document, &arguments, &mut |text| {
+                        let (fixed, rules) =
+                            crate::ai::rules::postfix::proposal_text(document, text, conventions);
                         applied.extend(rules);
                         fixed
-                    }
-                    None => arguments,
-                };
+                    });
                 AgentTurn::ToolCall {
                     call_id,
                     name,
@@ -64,6 +61,7 @@ pub(crate) fn postfix_step(
             other => other,
         })
         .collect();
+    applied.dedup();
     (StepResult::ToolCalls(calls), applied)
 }
 
@@ -105,4 +103,60 @@ fn edits_before_comments(result: StepResult) -> StepResult {
     let at = last_edit + 1 - moved.len();
     calls.splice(at..at, moved);
     StepResult::ToolCalls(calls)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ai::doc_blocks::edit::HUNKS_KEY;
+    use serde_json::{json, Value};
+
+    /// The conventions go over the sentences an edit changes, and its text is
+    /// its hunks joined: what the card shows is what Accept writes.
+    #[test]
+    fn conventions_fix_the_changed_sentences_and_text_is_the_hunks_joined() {
+        let document = Document::from_markdown(
+            "# 周报\n\n本周我们完成了三项工作，进展顺利。下周继续推进，争取月底上线。团队讨论了预算问题，没有分歧。",
+        );
+        let p = document.blocks[1].id.clone();
+        let call = AgentTurn::ToolCall {
+            call_id: "c".into(),
+            name: tools::PROPOSE_EDIT_TOOL_NAME.into(),
+            arguments: json!({"action": "replace", "block": p, "sentences": [
+                {"id": format!("{p}.3"), "text": "团队讨论了预算,没有分歧..."}
+            ]})
+            .to_string(),
+            reasoning: None,
+        };
+        let (result, rules) = postfix_step(
+            StepResult::ToolCalls(vec![call]),
+            &document,
+            &Conventions::default(),
+        );
+        let StepResult::ToolCalls(calls) = result else {
+            panic!()
+        };
+        let AgentTurn::ToolCall { arguments, .. } = &calls[0] else {
+            panic!()
+        };
+        let v: Value = serde_json::from_str(arguments).unwrap();
+        let joined: String = v[HUNKS_KEY]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|h| {
+                h.get("text")
+                    .or_else(|| h.get("after"))
+                    .unwrap()
+                    .as_str()
+                    .unwrap()
+            })
+            .collect();
+        assert_eq!(v["text"], joined.trim_end());
+        assert_eq!(
+            v["text"],
+            "本周我们完成了三项工作，进展顺利。下周继续推进，争取月底上线。团队讨论了预算，没有分歧……"
+        );
+        assert!(rules.contains(&"zh.punct.halfwidth"));
+    }
 }

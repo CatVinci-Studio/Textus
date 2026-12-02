@@ -24,6 +24,10 @@ const finger = (down: boolean) => {
   for (const listener of touch.heard) listener(down);
 };
 
+// The page's owner, told as a stretch springs back.
+const owner = vi.hoisted(() => ({ stretchEnded: () => {} }));
+vi.mock("../scroll/owners", () => ({ ownerOf: () => owner }));
+
 import { elasticOverscroll } from "./elastic-overscroll";
 
 /** A document's scroll box at its top, with the springs it plays. */
@@ -71,19 +75,22 @@ describe("the Mac's give at a document's end", () => {
 
   it("pulls the text after the finger past the top, the box marked stretched until it rests", () => {
     const { scroller, content, springs, stop } = page();
+    // At rest, its owner is told, and no scroll is made up for it.
+    const ended = vi.spyOn(owner, "stretchEnded");
     const scrolls = vi.fn();
     scroller.addEventListener("scroll", scrolls);
     swipe(scroller, [-8, -9, -8, -10, -8]);
     expect(content.style.translate).toMatch(/^0(px)? \d/);
     expect(scroller.hasAttribute("data-stretched")).toBe(true);
     finger(false);
-    // Springing back, still stretched; at rest, a scroll is heard.
+    // Springing back, still stretched; at rest, the owner is told.
     expect(springs).toHaveLength(1);
     expect(scroller.hasAttribute("data-stretched")).toBe(true);
-    expect(scrolls).not.toHaveBeenCalled();
+    expect(ended).not.toHaveBeenCalled();
     springs.at(-1)!.done!();
     expect(scroller.hasAttribute("data-stretched")).toBe(false);
-    expect(scrolls).toHaveBeenCalledOnce();
+    expect(ended).toHaveBeenCalledOnce();
+    expect(scrolls).not.toHaveBeenCalled();
     stop();
   });
 

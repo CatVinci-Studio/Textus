@@ -1,14 +1,15 @@
+import { configChanged } from "../config-channel";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { $prose } from "@milkdown/kit/utils";
 import {
-  changedRanges,
-  decorateAll,
-  redecorateChanged,
-  redrawBlocks,
-  touchedBlocks,
-} from "../changed-ranges";
+  settledApply,
+  settledFlush,
+  settledInit,
+  type BlockDecorator,
+  type Settled,
+} from "../settled-decorations";
 import type { ColorSwatchMode } from "../../prefs/SettingsContext";
 import { commentRanges } from "../code/code-comments";
 import { colorOfCode, findColorCodes, OPAQUE } from "./color-codes";
@@ -16,13 +17,9 @@ import {
   COLOR_SWATCH_CLASS,
   COLOR_SWATCH_TEXT_CLASS,
 } from "./color-swatch-classes";
-import { COMPOSE_RELOCATE_DELAY_MS } from "./enclosure-caret";
 
-interface SwatchState {
+interface SwatchState extends Settled {
   mode: ColorSwatchMode;
-  set: DecorationSet;
-  /** What an IME composition changed, drawn once it ends. */
-  pending: [number, number][];
 }
 
 const key = new PluginKey<SwatchState>("color-swatch");
@@ -119,34 +116,15 @@ function swatches(
   return decorations;
 }
 
-function build(doc: ProseNode, mode: ColorSwatchMode): SwatchState {
-  return {
-    mode,
-    set:
-      mode === "off"
-        ? DecorationSet.empty
-        : decorateAll(doc, isSwatchBlock, (node, pos) =>
-            swatches(mode, node, pos),
-          ),
-    pending: [],
-  };
-}
+const swatchBlocks = (mode: ColorSwatchMode): BlockDecorator => ({
+  match: isSwatchBlock,
+  decorate: (node, pos) => swatches(mode, node, pos),
+});
 
-/** `set` with the blocks around what an IME composition changed drawn
- *  again, once it has ended. */
-function redrawAround(
-  mode: ColorSwatchMode,
-  set: DecorationSet,
-  doc: ProseNode,
-  ranges: [number, number][],
-): DecorationSet {
-  return redrawBlocks(
-    set,
-    doc,
-    touchedBlocks(doc, ranges, isSwatchBlock),
-    isSwatchBlock,
-    (n, p) => swatches(mode, n, p),
-  );
+function build(doc: ProseNode, mode: ColorSwatchMode): SwatchState {
+  return mode === "off"
+    ? { mode, set: DecorationSet.empty, pending: [] }
+    : { mode, ...settledInit(doc, swatchBlocks(mode)) };
 }
 
 /** The plugin itself, for tests; the editor uses createColorSwatchPlugin. */
@@ -156,44 +134,17 @@ export function colorSwatchPlugin(mode: () => ColorSwatchMode): Plugin {
     state: {
       init: (_config, state) => build(state.doc, mode()),
       apply(tr, prev, _oldState, state) {
-        const now = mode();
-        if (now !== prev.mode) return build(state.doc, now);
-        if (now === "off") return prev;
-        const pending = prev.pending.map(([from, to]): [number, number] => [
-          tr.mapping.map(from, -1),
-          tr.mapping.map(to, 1),
-        ]);
-        // A swatch drawn mid-composition splits the text node the IME writes into,
-        // which aborts or doubles the preedit on WebKitGTK; it waits for the end.
-        if (tr.getMeta("composition"))
-          return tr.docChanged
-            ? {
-                mode: now,
-                set: prev.set.map(tr.mapping, tr.doc),
-                pending: [...pending, ...changedRanges(tr)],
-              }
-            : prev;
-        if (!tr.docChanged && !pending.length) return prev;
-        let set = redecorateChanged(prev.set, tr, isSwatchBlock, (node, pos) =>
-          swatches(now, node, pos),
-        );
-        if (pending.length) set = redrawAround(now, set, tr.doc, pending);
-        return { mode: now, set, pending: [] };
+        if (configChanged(tr, "colorSwatches")) {
+          const now = mode();
+          if (now !== prev.mode) return build(state.doc, now);
+        }
+        if (prev.mode === "off") return prev;
+        return settledApply(prev, tr, swatchBlocks(prev.mode));
       },
     },
     props: {
       decorations: (state) => key.getState(state)?.set,
-      handleDOMEvents: {
-        compositionend(view) {
-          // Once prosemirror-view has read the committed text back in.
-          setTimeout(() => {
-            if (view.composing || view.isDestroyed) return;
-            if (key.getState(view.state)?.pending.length)
-              view.dispatch(view.state.tr.setMeta(key, "flush"));
-          }, COMPOSE_RELOCATE_DELAY_MS + 10);
-          return false;
-        },
-      },
+      handleDOMEvents: { compositionend: settledFlush(key) },
     },
   });
 }

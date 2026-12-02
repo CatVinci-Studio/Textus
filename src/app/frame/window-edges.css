@@ -4,7 +4,6 @@
    Corners get a larger square, the way native frames do. */
 .window-edge {
   position: fixed;
-  z-index: calc(var(--z-edges) + 1);
   --edge: 6px;
   --corner: 14px;
 }

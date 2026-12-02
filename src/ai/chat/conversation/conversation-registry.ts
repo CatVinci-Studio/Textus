@@ -1,6 +1,7 @@
 import { loadSettings } from "../../../prefs/settings-store";
 import { loadConversationTurns } from "../chat-history";
 import {
+  conversationScope,
   DRAFT,
   liveConversation,
   onLiveConversation,
@@ -12,6 +13,7 @@ import type { ConversationEnv } from "./conversation-types";
 import { attachedDocument } from "./document-port";
 import { aiRoot } from "../../../ai/workspace/ai-root";
 import { subscribeSplit, windowTabs } from "../../../engine/layout/store";
+import { BoundedCache } from "../../../utils/bounded-cache";
 
 /**
  * The window's conversations, one model each, whatever draws them: an AI
@@ -86,6 +88,7 @@ function create(id?: string): ConversationModel {
 
 function drop(model: ConversationModel) {
   if (draft === model) draft = null;
+  left.delete(model.id);
   models.splice(models.indexOf(model), 1);
   model.dispose();
 }
@@ -96,17 +99,55 @@ function dropTwins(model: ConversationModel) {
     if (other !== model && other.id === model.id) drop(other);
 }
 
+/** The scopes this window's tabs are in. */
+function scopesShown(): Set<string> {
+  const root = aiRoot(loadSettings());
+  const scopes = new Set<string>();
+  for (const tab of windowTabs()) {
+    const path = (tab as { path?: string | null }).path ?? null;
+    const scope = conversationScope(path, root);
+    if (scope) scopes.add(scope);
+  }
+  return scopes;
+}
+
+/** The open and live conversations of scopes no tab here is in any more,
+ *  the most
+ *  recently left first to stay: coming back to a folder finds its
+ *  conversation as it was, without one model kept for every folder ever
+ *  visited. Emptied when the window goes idle. */
+const left = new BoundedCache<string, ConversationModel>({
+  name: "AI: conversations of folders left",
+  maxBytes: 8 * 1024 * 1024,
+  maxEntries: 4,
+  weigh: (_id, model) => model.bytes,
+});
+
 /** A conversation whose tab was closed, here or in another window, ends;
- *  one with no scope, kept nowhere else, once this window's tab goes. */
+ *  those of a scope this window has left go into `left`, and out
+ *  of it once others push it out; one with no scope, kept nowhere else,
+ *  once this window's tab goes. One in use (writing, or drawn) is not
+ *  left behind. */
 function watch() {
   if (watching) return;
   watching = true;
   const closed = () => {
+    const shown = scopesShown();
     for (const model of [...models]) {
       const { scope, id } = model;
       if (!scope) continue;
-      if (openConversations(scope).includes(id)) continue;
-      if (liveConversation(scope) !== id) drop(model);
+      const kept =
+        openConversations(scope).includes(id) || liveConversation(scope) === id;
+      if (!kept) drop(model);
+      else if (shown.has(scope) || model.inUse) left.delete(id);
+      else if (!left.has(id)) left.set(id, model);
+    }
+    // Pushed out of `left`, or let go with it when the window went idle:
+    // read from History again when its folder is come back to.
+    for (const model of [...models]) {
+      const { scope, id } = model;
+      if (scope && !shown.has(scope) && !model.inUse && !left.has(id))
+        drop(model);
     }
   };
   const untabbed = () => {
@@ -119,7 +160,10 @@ function watch() {
   };
   onOpenConversations(closed);
   onLiveConversation(closed);
-  subscribeSplit(untabbed);
+  subscribeSplit(() => {
+    untabbed();
+    closed();
+  });
 }
 
 /** Conversation `id`, restored for a tab that never came: it goes. */

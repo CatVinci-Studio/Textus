@@ -10,9 +10,11 @@ import { dragGhost } from "../engine/drag/ghost";
 import { trackDrag } from "../engine/drag/pointer-drag";
 import { holdToDrag } from "../engine/drag/hold-drag";
 import { useLatest } from "../utils/hooks/useLatest";
+import { onInput } from "../utils/keys/input-modality";
 import { edgeScroll } from "../engine/drag/edge-scroll";
 import { canDragFilesOut } from "../platform/capabilities";
-import { copyKey, dragOut, LEAVE_AFTER_MS, outsideWindow } from "./drag-out";
+import { copyKey, dragOut, outsideWindow } from "./drag-out";
+import { DRAG_OUT_LEAVE_MS } from "../utils/timing";
 import { isFarUrl } from "../platform/far-files";
 import { outermost, type TreeSelection } from "./tree-selection";
 import type { TreeTransfer } from "./useTreeTransfer";
@@ -52,20 +54,15 @@ const HELD: Record<"Shift" | "Alt" | "Control", (e: KeyboardEvent) => boolean> =
 /** Whether `key` is held while a row is dragged: pressed or let go with
  *  the pointer still, `changed` shows what the drop would do now. */
 function heldKey(key: keyof typeof HELD, changed: (held: boolean) => void) {
-  const state = {
-    held: false,
-    stop: () => {
-      window.removeEventListener("keydown", on, true);
-      window.removeEventListener("keyup", on, true);
-    },
-  };
-  const on = (e: KeyboardEvent) => {
+  const state = { held: false, stop: () => {} };
+  // Heard as the window's key router hears it (input-modality.ts).
+  state.stop = onInput((input) => {
+    if (input.kind !== "keydown" && input.kind !== "keyup") return;
+    const e = input.event;
     if (e.key !== key || HELD[key](e) === state.held) return;
     state.held = HELD[key](e);
     changed(state.held);
-  };
-  window.addEventListener("keydown", on, true);
-  window.addEventListener("keyup", on, true);
+  });
   return state;
 }
 
@@ -159,7 +156,7 @@ export function useRowDrag(
               tracked?.cancel();
               unhold();
               void dragOut(moving);
-            }, LEAVE_AFTER_MS);
+            }, DRAG_OUT_LEAVE_MS);
             return;
           }
           window.clearTimeout(leaving);

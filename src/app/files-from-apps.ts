@@ -24,10 +24,12 @@ export function watchFilesFromApps(
   const drop = (e: DragEvent) => {
     const files = [...(e.dataTransfer?.files ?? [])];
     if (!carriesFiles(e) || !files.length) return;
+    // Taken: the editors (ProseMirror, CodeMirror) leave a drop whose
+    // default is prevented, so nothing needs stopping on its way.
     e.preventDefault();
-    e.stopPropagation();
     void takeIn(files, { x: e.clientX, y: e.clientY }, openPathInTab);
   };
+  // On the way in, so the editors under it see the drop as taken.
   window.addEventListener("dragover", over, true);
   window.addEventListener("drop", drop, true);
   return () => {

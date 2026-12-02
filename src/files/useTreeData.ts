@@ -6,8 +6,7 @@ import {
   type RefObject,
 } from "react";
 
-import { absoluteIn, isInside, parentDir } from "../utils/path";
-import { FILE_CREATED_EVENT, FILE_WRITTEN_EVENT } from "../utils/events";
+import { useRevealAsked } from "./tree-reveal";
 import { type SearchScope } from "./file-search";
 import { useSettings } from "../prefs/SettingsContext";
 import { migrateTreeHidden } from "../prefs/tree-hidden-migration";
@@ -51,7 +50,6 @@ function useShowHidden(): boolean {
 }
 
 export function useTreeView(
-  base: string,
   root: string,
   treeRef: RefObject<HTMLElement | null>,
 ) {
@@ -61,7 +59,7 @@ export function useTreeView(
   const [scope, setScope] = useState<SearchScope>(savedScope);
   const showHidden = useShowHidden();
   const [versions, reload] = useFolderCounts();
-  const changes = useFolderChanges(base);
+  const changes = useFolderChanges();
   const { collapsed, collapseAll } = useCollapseAll(versions);
   return {
     generation,
@@ -91,11 +89,10 @@ function useCollapseAll(versions: Record<string, number>) {
 }
 
 /** What changed the folders apart from the tree's own doing - another
- *  app on disk, a plugin - and the folders open, which the disk watch
- *  follows. */
-function useFolderChanges(base: string) {
+ *  app on disk, a plugin, another window - and the folders open, which
+ *  the backend follows (useDiskWatch). */
+function useFolderChanges() {
   const [stale, refresh] = useFolderCounts();
-  usePluginWrites(base, refresh);
   const [openFolders] = useState(() => new OpenFolders());
   const refreshed = useDiskWatch(openFolders, refresh);
   return { stale, refresh, refreshed, openFolders };
@@ -105,40 +102,6 @@ function bump(counts: Record<string, number>, dirs: string[]) {
   const next = { ...counts };
   for (const dir of dirs) next[dir] = (next[dir] ?? 0) + 1;
   return next;
-}
-
-/** What a plugin wrote, moved or trashed, and a picture the app saved,
- *  shows in the folders it touched,
- *  read again together a moment later. `base` is the opened folder, which a
- *  plugin's relative paths are in. */
-function usePluginWrites(base: string, refresh: (...dirs: string[]) => void) {
-  useEffect(() => {
-    const dirs = new Set<string>();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const onWritten = (e: Event) => {
-      const path = (e as CustomEvent<unknown>).detail;
-      if (typeof path !== "string") return;
-      const full = absoluteIn(base, path);
-      for (
-        let dir = parentDir(full);
-        dir && (dir === base || isInside(dir, base));
-        dir = parentDir(dir)
-      )
-        dirs.add(dir);
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        refresh(...dirs);
-        dirs.clear();
-      }, 150);
-    };
-    window.addEventListener(FILE_WRITTEN_EVENT, onWritten);
-    window.addEventListener(FILE_CREATED_EVENT, onWritten);
-    return () => {
-      window.removeEventListener(FILE_WRITTEN_EVENT, onWritten);
-      window.removeEventListener(FILE_CREATED_EVENT, onWritten);
-      clearTimeout(timer);
-    };
-  }, [base, refresh]);
 }
 
 /** Numbers each tree shown, for `session`. */
@@ -161,6 +124,8 @@ function useTreeMemory(
     scroller.addEventListener("scroll", keep, { passive: true });
     return () => scroller.removeEventListener("scroll", keep);
   }, [root, treeRef]);
+  // Then a row asked for from outside (a tab's Reveal in File Tree).
+  useRevealAsked(treeRef);
   return {
     session: `${mount}.${generation}`,
     openMemory: treeListings.openIn(root),

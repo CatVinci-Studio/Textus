@@ -11,13 +11,14 @@ use super::prompts;
 use super::sources::link_safe;
 use super::stream::ThinkingTail;
 use super::{Dossier, Note, Paper, PaperEvent, PaperPhase, SharedBudget};
-use crate::ai::agent::ask;
 use crate::ai::agent::{Model, Watch};
+use crate::ai::structured::{self, Shape};
 use crate::ai::tools::{Tool, ToolContext, ToolRegistry};
 use crate::ai::web::WebPlan;
 use aicompat::agent::{ProviderEvent, Source};
 use futures_util::stream::{self, StreamExt};
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Mutex;
@@ -130,8 +131,8 @@ pub(crate) async fn plan_questions(
         let opening: String = text.chars().take(PLAN_GLIMPSE).collect();
         message.push_str(&format!("\n\nThe user attached {path}:\n{opening}"));
     }
-    let reply = ask(model, &instructions, message, watch).await?;
-    let mut questions = parse_questions(&reply);
+    let answer = structured::ask(model, &instructions, message, &questions_shape(), watch).await?;
+    let mut questions = parse_questions(&answer);
     questions.truncate(profile.scale.questions.1);
     if questions.len() < 2.min(profile.scale.questions.0) {
         return Err("The research plan came back empty - try again.".into());
@@ -155,21 +156,26 @@ pub(crate) fn plan_instructions(paper: &Paper) -> String {
     )
 }
 
-/// The questions in a reply: its JSON array of strings, or failing that its
-/// list lines ("1. …", "- …").
-pub(crate) fn parse_questions(reply: &str) -> Vec<String> {
-    let from_json = crate::ai::json_reply::array::<Vec<String>>(reply);
-    let questions = from_json.unwrap_or_else(|| {
-        reply
-            .lines()
-            .map(|l| {
-                l.trim()
-                    .trim_start_matches(|c: char| c.is_ascii_digit() || "-*.) ".contains(c))
-            })
-            .filter(|l| l.chars().count() > 8)
-            .map(str::to_string)
-            .collect()
-    });
+/// The research plan's shape (structured.rs).
+fn questions_shape() -> Shape {
+    Shape {
+        name: "plan_research",
+        description: "The research questions that cover the topic.",
+        schema: json!({
+            "type": "object",
+            "properties": {"questions": {"type": "array", "items": {"type": "string"}}},
+            "required": ["questions"],
+        }),
+    }
+}
+
+/// The questions in the answer, each once.
+pub(crate) fn parse_questions(answer: &Value) -> Vec<String> {
+    let questions = answer["questions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str);
     let mut out: Vec<String> = Vec::new();
     for q in questions.into_iter().map(|q| q.trim().to_string()) {
         if !q.is_empty() && !out.contains(&q) {

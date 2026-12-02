@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import { useLatest } from "../utils/hooks/useLatest";
+import { bindKeys } from "../utils/keys/key-router";
 import type { EditorRunner } from "../editor/useEditorRunner";
 import { revealPosition } from "../editor/reveal-position";
 import type { PendingEdits } from "./useEditorProposals";
@@ -93,19 +94,25 @@ export function useReviewBar({
     });
   }
 
-  // F7 and Shift+F7 step through the changes from anywhere in the window.
+  // F7 and Shift+F7 step through the changes from anywhere in the window:
+  // window bindings while there are changes, so a dialog over the window
+  // (a scope owning its keys) has them, not the review.
   const stepRef = useLatest(stepReview);
   const stops = pendingEdits.reviewStops.length;
   useEffect(() => {
     if (!isActive || stops === 0) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "F7" || e.altKey || e.ctrlKey || e.metaKey) return;
-      if ((e.target as Element).closest?.('[aria-modal="true"]')) return;
-      e.preventDefault();
-      stepRef.current(e.shiftKey ? -1 : 1, { caret: true });
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    return bindKeys(
+      (
+        [
+          ["f7", 1],
+          ["shift+f7", -1],
+        ] as const
+      ).map(([combo, by]) => ({
+        name: `review:${combo}`,
+        test: (press) => press.combo === combo,
+        run: () => stepRef.current(by, { caret: true }),
+      })),
+    );
   }, [isActive, stops, stepRef]);
 
   // A card's sentence or "Show in text": point the review bar there and

@@ -9,7 +9,6 @@ vi.mock("../platform/ipc", () => ({
   fs: {
     createDocument: vi.fn(async () => ({ path: "/n/a/b.md", made: "/n/a" })),
     createFolder: vi.fn(),
-    fileMtimeMs: vi.fn(async () => 1),
     listDir: vi.fn(async (dir: string) =>
       dir === "/n/a"
         ? [{ name: "b.md", path: "/n/a/b.md", is_dir: false, modified_ms: 1 }]

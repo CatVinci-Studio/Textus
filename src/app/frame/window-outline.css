@@ -3,7 +3,6 @@
 .window-outline {
   position: fixed;
   inset: 0;
-  z-index: var(--z-edges);
   border: 1px solid var(--ui-border);
   pointer-events: none;
 }

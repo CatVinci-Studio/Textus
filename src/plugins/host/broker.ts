@@ -8,7 +8,7 @@ import {
   onPluginEvent,
   type PluginEventMap,
 } from "../app-bridge";
-import { connectFrame, hostsContainer, sandboxedFrame } from "./frames";
+import { FrameHost } from "./frame-host";
 import { hostDocument } from "./host-document";
 import { readPluginFile, type PluginOrigin } from "../store/files";
 import { localize, type Permission } from "../store/manifest";
@@ -27,7 +27,6 @@ import { uiHandlers } from "./broker-ui";
 import { watchMetadata } from "../workspace/metadata-cache";
 import { ENV_EVENTS, eventNeeds, listenFor } from "./broker-events";
 import { forgetPlugin } from "./broker-stop";
-import { withTimeout } from "../../utils/with-timeout";
 import { metadataHandlers } from "./broker-metadata";
 import { gitHandlers } from "./broker-git";
 import { viewHandlers } from "./broker-views";
@@ -35,8 +34,15 @@ import { scheduleHandlers } from "./broker-schedule";
 import { appearanceHandlers } from "./broker-appearance";
 import { textHandlers } from "./broker-text";
 import { currentAppState } from "../background/app-state";
-import { str, type Params, type PluginScope } from "./broker-scope";
-import type { Endpoint, Handlers } from "./rpc";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
+import {
+  isDeadline,
+  type CallOptions,
+  type Endpoint,
+  type Handlers,
+} from "./rpc";
+import { within } from "../deadlines";
 import { guarded } from "../api-permissions";
 import { grants } from "../grants";
 import { lazyModule, type LazyModule } from "../../lazy/lazy-module";
@@ -97,19 +103,12 @@ export interface BrokerDeps {
   failed(id: string, reason: string): void;
 }
 
-/** How long a host has to load and to answer a ping. */
-const START_MS = 10_000;
-const PING_MS = 2_000;
-const PING_EVERY_MS = 15_000;
 /** Errors in a minute past which a plugin is turned off. */
 const MAX_ERRORS_PER_MINUTE = 10;
 
 export class PluginHost {
-  private frame: HTMLIFrameElement | null = null;
-  private endpoint: Endpoint | null = null;
+  private frameHost: FrameHost | null = null;
   private code: LazyModule<void> | null = null;
-  private disconnect: (() => void) | null = null;
-  private pinger: ReturnType<typeof setInterval> | null = null;
   private subscriptions = new Map<string, () => void>();
   private errors: number[] = [];
   private stopped = false;
@@ -127,6 +126,10 @@ export class PluginHost {
         name,
         onPluginEvent(name, (data) => this.event(name, data)),
       );
+  }
+
+  private get endpoint(): Endpoint | null {
+    return this.frameHost?.endpoint ?? null;
   }
 
   get id(): string {
@@ -157,10 +160,14 @@ export class PluginHost {
   }
 
   /** A call to the plugin's code, starting it first. */
-  async request<T = unknown>(method: string, params?: unknown): Promise<T> {
+  async request<T = unknown>(
+    method: string,
+    params?: unknown,
+    options?: CallOptions,
+  ): Promise<T> {
     await this.start();
     if (!this.endpoint) throw new Error(`${this.name} is not running.`);
-    return this.endpoint.call<T>(method, params);
+    return this.endpoint.call<T>(method, params, options);
   }
 
   /** Tells the plugin something, if it is running and listening. */
@@ -181,19 +188,12 @@ export class PluginHost {
     if (this.stopped) return;
     this.stopped = true;
     this.code?.drop();
-    if (this.pinger) clearInterval(this.pinger);
-    const endpoint = this.endpoint;
-    // Asked to tidy up, without waiting for it.
-    endpoint?.call("$deactivate").catch(() => {});
     for (const stop of this.subscriptions.values()) stop();
     this.subscriptions.clear();
     forgetPlugin(this.id);
-    setTimeout(() => {
-      this.disconnect?.();
-      this.frame?.remove();
-      this.frame = null;
-      this.endpoint = null;
-    }, 100);
+    // Its frame goes once the code has tidied up (or its time for that ran
+    // out); nothing waits for that.
+    void this.frameHost?.stop();
   }
 
   private async load(): Promise<void> {
@@ -207,56 +207,35 @@ export class PluginHost {
       .map((bytes) => new TextDecoder().decode(bytes))
       .join("\n;\n");
     if (this.stopped) throw new Error("Stopped");
-    const frame = sandboxedFrame(hostDocument(code), manifest.id);
-    this.frame = frame;
-    const connected = new Promise<Endpoint>((resolve) => {
-      this.disconnect = connectFrame(
-        frame,
-        this.handlers(),
-        () => ({
-          env: {
-            pluginId: manifest.id,
-            pluginVersion: manifest.version,
-            language: this.deps.language(),
-            appVersion: this.deps.appVersion,
-            platform: this.deps.platform,
-            theme: this.deps.dark() ? "dark" : "light",
-            appState: currentAppState(),
-            l10n: manifest.l10n,
-          },
-        }),
-        resolve,
-      );
-    });
-    hostsContainer().append(frame);
-    const endpoint = await withTimeout(
-      connected,
-      START_MS,
-      `Starting ${this.name}`,
+    const host = new FrameHost(
+      hostDocument(code),
+      manifest.id,
+      this.handlers(),
+      () => ({
+        env: {
+          pluginId: manifest.id,
+          pluginVersion: manifest.version,
+          language: this.deps.language(),
+          appVersion: this.deps.appVersion,
+          platform: this.deps.platform,
+          theme: this.deps.dark() ? "dark" : "light",
+          appState: currentAppState(),
+          l10n: manifest.l10n,
+        },
+      }),
     );
+    this.frameHost = host;
+    const endpoint = await host.ready;
     if (this.stopped) throw new Error("Stopped");
-    this.endpoint = endpoint;
-    const exported = await withTimeout(
-      this.endpoint.call<unknown>("$activate"),
-      START_MS,
-      `Activating ${this.name}`,
-    );
+    const exported = await endpoint
+      .call<unknown>("$activate", undefined, within("activate"))
+      .catch((err: unknown) => {
+        throw isDeadline(err)
+          ? new Error(`Activating ${this.name} took too long`)
+          : err;
+      });
     if (this.stopped) throw new Error("Stopped");
     this.exports = Array.isArray(exported) ? exported.map(String) : [];
-    let missed = 0;
-    this.pinger = setInterval(() => {
-      if (!this.endpoint) return;
-      withTimeout(this.endpoint.call("$ping"), PING_MS, "ping").then(
-        () => (missed = 0),
-        () => {
-          if (++missed >= 2)
-            this.deps.failed(
-              this.id,
-              this.deps.strings().pluginStoppedAnswering,
-            );
-        },
-      );
-    }, PING_EVERY_MS);
   }
 
   private need(permission: Permission): void {
@@ -288,7 +267,8 @@ export class PluginHost {
         return record;
       },
       readOwnFile: (rel) => readPluginFile(this.id, this.info.origin, rel),
-      request: (method, params) => this.request(method, params),
+      request: (method, params, options) =>
+        this.request(method, params, options),
       event: (name, data) => this.event(name, data),
     };
   }
@@ -302,19 +282,22 @@ export class PluginHost {
   private methods() {
     const scope = this.scope();
     return {
-      "host.error": ({ message }: Params) => {
+      "host.error": withParams({ message: "unknown" }, ({ message }) => {
         logPluginError(this.id, String(message ?? "error"));
         const now = Date.now();
         this.errors = [...this.errors.filter((at) => now - at < 60_000), now];
         if (this.errors.length > MAX_ERRORS_PER_MINUTE)
           this.deps.failed(this.id, this.deps.strings().pluginTooManyErrors);
-      },
-      log: ({ level, message }: Params) => {
-        const kind = level === "error" || level === "warn" ? level : "info";
-        logPluginMessage(this.id, kind, String(message ?? ""));
-      },
-      "events.subscribe": ({ name }: Params) => {
-        const event = str(name, "name") as keyof PluginEventMap;
+      }),
+      log: withParams(
+        { level: "unknown", message: "unknown" },
+        ({ level, message }) => {
+          const kind = level === "error" || level === "warn" ? level : "info";
+          logPluginMessage(this.id, kind, String(message ?? ""));
+        },
+      ),
+      "events.subscribe": withParams({ name: "string" }, ({ name }) => {
+        const event = name as keyof PluginEventMap;
         const needs = eventNeeds(event);
         if (needs) this.need(needs);
         if (this.subscriptions.has(event)) return;
@@ -327,27 +310,32 @@ export class PluginHost {
             tell: (n, data) => this.event(n, data),
           }),
         );
-      },
-      "plugin.readFile": ({ path }: Params) =>
-        scope.readOwnFile(str(path, "path")),
-      "settings.get": ({ key }: Params) =>
-        this.deps.setting(this.id, str(key, "key")),
-      "settings.set": ({ key, value }: Params) => {
-        const k = str(key, "key");
-        const setting = this.info.manifest.contributes.settings.find(
-          (s) => s.key === k,
-        );
-        if (!setting || setting.type === "button")
-          throw new Error(`No setting ${k} in the manifest.`);
-        return this.deps.setSetting(this.id, k, value);
-      },
-      "plugins.exports": ({ id }: Params) => this.deps.exportsOf(str(id, "id")),
-      "plugins.call": ({ id, name, args }: Params) =>
-        this.deps.callExport(
-          str(id, "id"),
-          str(name, "name"),
-          Array.isArray(args) ? args : [],
-        ),
+      }),
+      "plugin.readFile": withParams({ path: "string" }, ({ path }) =>
+        scope.readOwnFile(path),
+      ),
+      "settings.get": withParams({ key: "string" }, ({ key }) =>
+        this.deps.setting(this.id, key),
+      ),
+      "settings.set": withParams(
+        { key: "string", value: "unknown" },
+        ({ key, value }) => {
+          const setting = this.info.manifest.contributes.settings.find(
+            (s) => s.key === key,
+          );
+          if (!setting || setting.type === "button")
+            throw new Error(`No setting ${key} in the manifest.`);
+          return this.deps.setSetting(this.id, key, value);
+        },
+      ),
+      "plugins.exports": withParams({ id: "string" }, ({ id }) =>
+        this.deps.exportsOf(id),
+      ),
+      "plugins.call": withParams(
+        { id: "string", name: "string", args: "unknown" },
+        ({ id, name, args }) =>
+          this.deps.callExport(id, name, Array.isArray(args) ? args : []),
+      ),
       ...uiHandlers(scope),
       ...layoutHandlers(scope),
       ...viewHandlers(scope),

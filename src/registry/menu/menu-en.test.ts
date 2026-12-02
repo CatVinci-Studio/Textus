@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import menu from "./menu.json";
 import en from "../../i18n/locales/en";
+import { standIn } from "../../utils/stand-in";
 
 /** Every item of the menu, however deep. */
 function items(node: unknown): { label?: string; en?: string }[] {
@@ -12,7 +13,7 @@ function items(node: unknown): { label?: string; en?: string }[] {
 
 describe("menu.json", () => {
   it("keeps each English fallback the same as the interface's text", () => {
-    const strings = en as unknown as Record<string, string>;
+    const strings = standIn<Record<string, string>>(en);
     const drift = items(menu)
       .filter((i) => i.label && i.en && strings[i.label] !== undefined)
       .filter((i) => strings[i.label!] !== i.en)

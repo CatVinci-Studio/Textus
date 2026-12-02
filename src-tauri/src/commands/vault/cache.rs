@@ -1,26 +1,17 @@
-//! The vault's files, walked once and kept a while: resolving a note's links
-//! and embeds looks each up in this list rather than on disk.
+//! The vault's files, walked once and kept until the disk hub says an
+//! entry under it came or went (`forget_under`), or the window came back
+//! from another app (`forget_all`): resolving a note's links and embeds
+//! looks each up in this list rather than on disk.
 
-use super::{index_vault_within, VaultIndex, MAX_INDEXED_FILES, MAX_VISITED_ENTRIES};
+use super::{index_vault_within, VaultIndex, VAULT_LIMITS};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
-
-/// How long an index is trusted. A miss rebuilds it sooner (MISS_REBUILD_AFTER),
-/// so a just-saved image shows.
-const INDEX_TTL: Duration = Duration::from_secs(60);
-const MISS_REBUILD_AFTER: Duration = Duration::from_secs(2);
-/// On a network drive, where the walk is a round trip per folder: a broken
-/// link in a note shown must not walk the share every two seconds.
-const MISS_REBUILD_AFTER_NETWORK: Duration = Duration::from_secs(30);
 
 pub(super) struct CachedIndex {
     pub(super) root: PathBuf,
-    pub(super) built: Instant,
     pub(super) files: Arc<VaultIndex>,
     /// The walk stopped at a limit: a file not in `files` may still exist.
     pub(super) cut: bool,
-    pub(super) network: bool,
 }
 
 /// The vaults indexed lately, most recently used first.
@@ -62,21 +53,39 @@ pub(super) fn touch_cached(cache: &mut Vec<CachedIndex>, root: &Path, fresh: Opt
     cache.truncate(MAX_CACHED_VAULTS);
 }
 
-/// The vault's index, built again when it is older than INDEX_TTL - or, for
-/// a lookup that just missed (`fresh`), older than MISS_REBUILD_AFTER.
-pub(crate) fn cached_index(root: &Path, fresh: bool) -> Arc<VaultIndex> {
+/// An entry came or went at `path`: the index of each vault holding it is
+/// built again when next asked, unless the walk never goes there.
+pub(crate) fn forget_under(path: &Path) {
+    if let Ok(mut cache) = INDEXES.lock() {
+        cache.retain(|c| {
+            path.strip_prefix(&c.root)
+                .map_or(true, crate::walk::outside_every_walk)
+        });
+    }
+}
+
+/// The index of each vault not inside one of `reported` (folders whose
+/// changes the system reports whole) built again when next asked.
+pub(crate) fn forget_outside(reported: &[PathBuf]) {
+    if let Ok(mut cache) = INDEXES.lock() {
+        cache.retain(|c| reported.iter().any(|r| c.root.starts_with(r)));
+    }
+}
+
+/// Every vault's index built again when next asked.
+pub(crate) fn forget_all() {
+    if let Ok(mut cache) = INDEXES.lock() {
+        cache.clear();
+    }
+}
+
+/// The vault's index, as kept since it was last walked.
+pub(crate) fn cached_index(root: &Path) -> Arc<VaultIndex> {
     let hit = || {
         let mut cache = INDEXES.lock().ok()?;
         let files = cache
             .iter()
-            .find(|c| {
-                let limit = match (fresh, c.network) {
-                    (false, _) => INDEX_TTL,
-                    (true, false) => MISS_REBUILD_AFTER,
-                    (true, true) => MISS_REBUILD_AFTER_NETWORK,
-                };
-                c.root == root && c.built.elapsed() < limit
-            })
+            .find(|c| c.root == root)
             .map(|c| c.files.clone())?;
         touch_cached(&mut cache, root, None);
         Some(files)
@@ -90,15 +99,13 @@ pub(crate) fn cached_index(root: &Path, fresh: bool) -> Arc<VaultIndex> {
     if let Some(files) = hit() {
         return files;
     }
-    let (found, cut) = index_vault_within(root, MAX_INDEXED_FILES, MAX_VISITED_ENTRIES);
+    let (found, cut) = index_vault_within(root, VAULT_LIMITS.files, VAULT_LIMITS.entries);
     let files = Arc::new(VaultIndex::from(found));
     if let Ok(mut cache) = INDEXES.lock() {
         let entry = CachedIndex {
             root: root.to_path_buf(),
-            built: Instant::now(),
             files: files.clone(),
             cut,
-            network: crate::network_fs::is_network(root),
         };
         touch_cached(&mut cache, root, Some(entry));
     }

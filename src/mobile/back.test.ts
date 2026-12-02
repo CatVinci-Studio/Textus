@@ -1,25 +1,46 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { back, onBack } from "./back";
+import { back, installBack, onBack } from "./back";
+import { pushKeyScope, resetKeyRouterForTests } from "../utils/keys/key-router";
+import { lastInput } from "../utils/keys/input-modality";
+
+const pressed = vi.hoisted(() => ({ handler: null as null | (() => void) }));
+const toBackground = vi.hoisted(() => vi.fn());
+vi.mock("../platform/capabilities", () => ({ hasSystemBack: true }));
+vi.mock("../platform/native-files", () => ({
+  nativeFiles: {
+    toBackground,
+    onBack: (handler: () => void) => (pressed.handler = handler),
+  },
+}));
 
 afterEach(() => {
-  document.body.innerHTML = "";
+  resetKeyRouterForTests();
 });
 
 describe("Android's Back", () => {
-  it("closes an open layer as Escape does, before anything else", () => {
-    const sheet = document.createElement("div");
-    sheet.className = "sheet";
-    sheet.getClientRects = () => [{}] as unknown as DOMRectList;
-    document.body.append(sheet);
-    const escape = vi.fn();
-    window.addEventListener("keydown", (e) => e.key === "Escape" && escape());
+  it("closes the innermost layer open, before anything else, with no key made up", () => {
+    const dialog = vi.fn();
+    const sheet = vi.fn();
+    pushKeyScope({ owns: () => true, close: dialog });
+    // A key scope that is no layer (Settings' ⌘F) is passed by.
+    pushKeyScope({ key: () => false });
+    const offSheet = pushKeyScope({ close: sheet });
+    const heard = vi.fn();
+    window.addEventListener("keydown", heard);
     const sidebar = vi.fn(() => true);
     const off = onBack(sidebar);
     expect(back()).toBe(true);
-    expect(escape).toHaveBeenCalled();
+    expect(sheet).toHaveBeenCalledTimes(1);
+    expect(dialog).not.toHaveBeenCalled();
     expect(sidebar).not.toHaveBeenCalled();
+    expect(heard).not.toHaveBeenCalled();
+    expect(lastInput()).toBeNull();
+    offSheet();
+    expect(back()).toBe(true);
+    expect(dialog).toHaveBeenCalledTimes(1);
+    window.removeEventListener("keydown", heard);
     off();
   });
 
@@ -36,18 +57,15 @@ describe("Android's Back", () => {
     expect(back()).toBe(false);
   });
 
-  it("counts the find bar as a layer: its own Escape closes it", () => {
-    const bar = document.createElement("div");
-    bar.className = "find-replace-bar";
-    bar.getClientRects = () => [{}] as unknown as DOMRectList;
-    document.body.append(bar);
-    const escape = vi.fn();
-    window.addEventListener("keydown", (e) => e.key === "Escape" && escape());
-    const step = vi.fn(() => true);
-    const off = onBack(step);
-    expect(back()).toBe(true);
-    expect(escape).toHaveBeenCalled();
-    expect(step).not.toHaveBeenCalled();
+  it("answers Tauri's back-button event: the app to the background only with nothing open", () => {
+    installBack();
+    const close = vi.fn(() => true);
+    const off = onBack(close);
+    pressed.handler!();
+    expect(close).toHaveBeenCalled();
+    expect(toBackground).not.toHaveBeenCalled();
     off();
+    pressed.handler!();
+    expect(toBackground).toHaveBeenCalledTimes(1);
   });
 });

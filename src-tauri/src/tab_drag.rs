@@ -21,10 +21,9 @@ pub struct DetachedTab {
     content: String,
     #[serde(rename = "savedContent")]
     saved_content: String,
-    /// The source tab's disk-mtime snapshot, so the receiving window's
-    /// external-change detection keeps its baseline.
-    #[serde(rename = "diskMtime")]
-    disk_mtime: Option<f64>,
+    /// What the source tab knew of its file (its version and line endings),
+    /// so the receiving window's saves write over the same version.
+    disk: Option<TabDisk>,
     /// Bundled Help doc id when the dragged tab is a Help document, keeping its
     /// title and dedupe in the new window.
     #[serde(rename = "helpDoc", default, skip_serializing_if = "Option::is_none")]
@@ -37,6 +36,16 @@ pub struct DetachedTab {
     )]
     imported_from: Option<String>,
 }
+/// A tab's file as it last read or wrote it. Shape shared with `TabDisk`
+/// in `src/document/tab-disk.ts`.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(test, derive(specta::Type))]
+pub struct TabDisk {
+    version: crate::disk::version::Version,
+    crlf: bool,
+    bom: bool,
+}
+
 pub struct PendingDetachedTabs(pub Mutex<HashMap<String, DetachedTab>>);
 
 mod boot;

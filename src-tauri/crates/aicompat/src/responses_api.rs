@@ -258,7 +258,11 @@ pub async fn read_streamed_response(
                     .and_then(|r| r.get("error"))
                     .cloned()
                     .unwrap_or(event.clone());
-                failure = Some(format!("{provider_label} request failed: {error}"));
+                let kind = crate::error_kind::from_error_object(&error);
+                failure = Some(crate::error_kind::tagged(
+                    format!("{provider_label} request failed: {error}"),
+                    kind,
+                ));
             }
             _ => {}
         }

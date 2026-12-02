@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import { isInside, parentDir } from "../utils/path";
 import { treeListings, type Listing } from "./tree-listings";
 import type { TreeShared } from "./tree-shared";
@@ -46,11 +46,12 @@ export function useFolderListing(
     else treeListings.fold(path);
   }, [open, listing, path, timed]);
   const { session, openMemory, reveal } = tree;
+  // Each folder's listing as the tree is now, not a reason to ask again.
+  const keyOf = useEffectEvent((dir: string) => listingKey(tree, dir));
   useEffect(() => {
     if (depth > 0) return;
     for (const dir of foldersToOpen(path, openMemory, activePath, reveal))
-      treeListings.want(dir, listingKey(tree, dir), timed);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- as the tree shows, or the way down changes
+      treeListings.want(dir, keyOf(dir), timed);
   }, [depth, path, session, openMemory, activePath, reveal, timed]);
   return {
     loaded,

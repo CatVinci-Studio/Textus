@@ -881,6 +881,8 @@ export default {
   customApiKeySaved: "已儲存，輸入新金鑰即可取代",
   customModelLabel: "模型",
   customModelPlaceholder: "模型名稱",
+  customBehavesLikeLabel: "伺服器",
+  customBehavesLikeNone: "任意 OpenAI 相容伺服器",
   customFetchModels: "取得模型清單",
   modelListLabel: "模型清單",
   customTestConnection: "測試連線",
@@ -1198,7 +1200,6 @@ export default {
   menuHelpMarkdown: "Markdown 指南",
   menuHelpAgent: "AI 功能指南",
   menuHelpCommunity: "加入社群",
-  menuHelpSponsor: "贊助 Textus",
   menuHelpReport: "回報問題…",
   reportTitle: "回報問題",
   reportWhat: "發生了什麼？你原本期望怎樣？",
@@ -1433,7 +1434,6 @@ export default {
   draftRestoredDismiss: "知道了",
   wordImportNotice:
     "已將 {name} 轉換為新的 Markdown 文件。部分格式可能與 Word 中不同，原 Word 檔案不會被更動。",
-  wordImportDismiss: "知道了",
   openFileFailed: "無法開啟 {name}：它不是文字文件，也沒有外掛能開啟這類檔案。",
   openFileMuted:
     "Textus 本身無法開啟 {name}。能開啟它的外掛建議已被你關閉。重新顯示：{where}。",
@@ -1827,7 +1827,6 @@ export default {
   pluginOpenInstall: "安裝並開啟",
   pluginOpenTurnOnButton: "開啟並開啟檔案",
   pluginCardLine: "外掛推薦：{name}",
-  pluginCardMovedLine: "{name}現在是外掛了",
   conventionsCardLine: "此資料夾的 {app} 設定將圖片存放在 {folder}",
   conventionsCardDetails:
     "目前設定：{current}。採用後將儲存到此資料夾的 .textus/settings.json，隨資料夾保留。",
@@ -1880,7 +1879,6 @@ export default {
   pluginAllow: "允許",
   pluginPermissionsAsk: "{name} 請求以下權限：",
   pluginFailedNotice: "{name} 已被關閉：{reason}",
-  pluginStoppedAnswering: "它不再回應",
   pluginTooManyErrors: "它出錯太多次",
   pluginQuickPickEmpty: "沒有符合的項目。",
   pluginPermEditorRead: "讀取目前的文件和選取的內容",

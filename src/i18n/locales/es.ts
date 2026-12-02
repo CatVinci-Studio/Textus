@@ -1029,6 +1029,8 @@ para usar una.
   customApiKeySaved: "Guardada; escribe otra para reemplazarla",
   customModelLabel: "Modelo",
   customModelPlaceholder: "nombre-del-modelo",
+  customBehavesLikeLabel: "Servidor",
+  customBehavesLikeNone: "Cualquier servidor compatible con OpenAI",
   customFetchModels: "Obtener modelos",
   modelListLabel: "Lista de modelos",
   customTestConnection: "Probar conexión",
@@ -1381,7 +1383,6 @@ para usar una.
   menuHelpMarkdown: "Guía de Markdown",
   menuHelpAgent: "Guía de funciones de IA",
   menuHelpCommunity: "Únete a la comunidad",
-  menuHelpSponsor: "Patrocinar Textus",
   menuHelpReport: "Informar de un problema…",
   reportTitle: "Informar de un problema",
   reportWhat: "¿Qué pasó y qué esperabas?",
@@ -1642,7 +1643,6 @@ para usar una.
   draftRestoredDismiss: "Entendido",
   wordImportNotice:
     "{name} se abrió como un documento Markdown nuevo. Parte del formato puede verse distinto que en Word; el archivo de Word no cambia.",
-  wordImportDismiss: "Entendido",
   openFileFailed:
     "No se puede abrir {name}: no es un documento de texto y ningún complemento abre archivos de este tipo.",
   openFileMuted:
@@ -2066,7 +2066,6 @@ para usar una.
   pluginOpenInstall: "Instalar y abrir",
   pluginOpenTurnOnButton: "Activar y abrir",
   pluginCardLine: "Plugin recomendado: {name}",
-  pluginCardMovedLine: "{name} ahora es un plugin",
   conventionsCardLine:
     "Los ajustes de {app} de esta carpeta guardan las imágenes en {folder}",
   conventionsCardDetails:
@@ -2122,7 +2121,6 @@ para usar una.
   pluginAllow: "Permitir",
   pluginPermissionsAsk: "{name} pide:",
   pluginFailedNotice: "Se desactivó {name}: {reason}",
-  pluginStoppedAnswering: "dejó de responder",
   pluginTooManyErrors: "falló demasiadas veces",
   pluginQuickPickEmpty: "Nada coincide.",
   pluginPermEditorRead: "Leer el documento abierto y su selección",

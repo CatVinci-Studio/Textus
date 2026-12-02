@@ -1,17 +1,29 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useState } from "react";
 import { InsertTableDialog } from "./InsertTableDialog";
 import { resolveStrings } from "../../i18n/strings";
 import { lostCells, shownSize } from "../../engine/controls/SizeGrid";
 afterEach(cleanup);
 const t = resolveStrings("en");
-function setup() {
-  const onInsert = vi.fn();
+function setup(onInsert = vi.fn()) {
   const onClose = vi.fn();
-  const result = render(
-    <InsertTableDialog t={t} onInsert={onInsert} onClose={onClose} />,
-  );
+  // Closed as the app closes it: taken out of the page.
+  function Host() {
+    const [open, setOpen] = useState(true);
+    return open ? (
+      <InsertTableDialog
+        t={t}
+        onInsert={onInsert}
+        onClose={() => {
+          onClose();
+          setOpen(false);
+        }}
+      />
+    ) : null;
+  }
+  const result = render(<Host />);
   return { ...result, onInsert, onClose };
 }
 const grid = () => screen.getByRole("group", { name: t.insertTable });
@@ -55,13 +67,13 @@ describe("the new table's size grid", () => {
     expect(lostCells(now, { rows: 4, cols: 4 }, filled)).toBe(0);
   });
   it("a finger's tap picks the cell it went down on, though the grid grew under it", () => {
-    vi.useFakeTimers();
-    const { onInsert } = setup();
+    const { onInsert, onClose } = setup();
     Element.prototype.setPointerCapture = () => {};
     const cell = (r: number, c: number) =>
       grid().querySelector(`[data-cell="${r},${c}"]`);
     // Down on 5 × 5; grown, the lift is over a gap, then over 6 × 5.
-    const under = vi.fn().mockReturnValueOnce(cell(4, 4)).mockReturnValue(null);
+    const down = cell(4, 4)!;
+    const under = vi.fn().mockReturnValueOnce(down).mockReturnValue(null);
     document.elementFromPoint = under;
     const touch = {
       pointerType: "touch",
@@ -69,17 +81,20 @@ describe("the new table's size grid", () => {
       clientX: 50,
       clientY: 50,
     };
+    const listened = vi.spyOn(window, "addEventListener");
     fireEvent.pointerDown(grid(), touch);
     fireEvent.pointerUp(grid(), { ...touch, clientX: 52 });
     expect(onInsert).toHaveBeenCalledExactlyOnceWith(5, 5);
-    // The click the lift makes doesn't reach the page under the grid.
-    const page = vi.fn();
-    document.body.addEventListener("mousedown", page);
-    fireEvent.mouseDown(document.body);
-    expect(page).not.toHaveBeenCalled();
-    document.body.removeEventListener("mousedown", page);
-    vi.runAllTimers();
-    vi.useRealTimers();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    cleanup();
+    // The touch ends on its first target, the grid gone by then: cancelled,
+    // so the browser makes no mouse events or click on the page under it -
+    // and nothing listens on the window for them.
+    const end = new Event("touchend", { bubbles: true, cancelable: true });
+    down.dispatchEvent(end);
+    expect(end.defaultPrevented).toBe(true);
+    expect(listened).not.toHaveBeenCalled();
+    listened.mockRestore();
   });
   it("Cancel closes it with nothing inserted", () => {
     const { onInsert, onClose } = setup();
@@ -103,7 +118,7 @@ describe("the new table's size grid", () => {
     expect(document.activeElement).toBe(previous);
     previous.remove();
   });
-  it("leaves the caret where the insert put it, not where it was", () => {
+  it("inserts once the editor has its focus and caret back, so they can't undo the new caret", () => {
     const editor = document.createElement("div");
     editor.tabIndex = 0;
     // jsdom has no isContentEditable of its own.
@@ -123,10 +138,16 @@ describe("the new table's size grid", () => {
       selection.addRange(range);
     };
     at(before);
-    const { unmount } = setup();
-    editor.focus();
-    at(cell);
-    unmount();
+    const seen: unknown[] = [];
+    setup(
+      vi.fn(() => {
+        seen.push(document.activeElement, window.getSelection()!.anchorNode);
+        at(cell);
+      }),
+    );
+    expect(document.activeElement).toBe(grid());
+    fireEvent.keyDown(grid(), { key: "Enter" });
+    expect(seen).toEqual([editor, before]);
     expect(window.getSelection()!.anchorNode).toBe(cell);
     editor.remove();
   });

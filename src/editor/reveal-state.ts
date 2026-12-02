@@ -1,3 +1,4 @@
+import { configChanged, type ConfigKey } from "./config-channel";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import {
   TextSelection,
@@ -38,8 +39,11 @@ export interface Reveal {
   /** What one draws, all inside the node (a widget at its end counts).
    *  `touches` is cursorTouches for the selection, recording each range. */
   decorate: (node: ProseNode, pos: number, touches: Touches) => Decoration[];
-  /** What the drawing depends on besides the document and caret (a setting,
-   *  the path). When it changes (===), everything is drawn again. */
+  /** The settings the drawing depends on (config-channel.ts): told one
+   *  changed, everything is drawn again. */
+  settings?: readonly ConfigKey[];
+  /** What else it depends on besides the document and caret (the path,
+   *  a fold flipped). When it changes (===), everything is drawn again. */
   config?: () => unknown;
 }
 
@@ -173,6 +177,7 @@ export function applyReveal(
   reveal: Reveal,
 ): RevealState {
   if (
+    (reveal.settings && configChanged(tr, ...reveal.settings)) ||
     (reveal.config && reveal.config() !== prev.config) ||
     rangesIn(tr) > MANY_RANGES
   )

@@ -1,13 +1,14 @@
 import { grants } from "../grants";
 import { guarded } from "../api-permissions";
-import { connectFrame, hostsContainer, sandboxedFrame } from "./frames";
+import { FrameHost } from "./frame-host";
+import { within, type Budget } from "../deadlines";
 import { hostDocument } from "./host-document";
 import { fileHandlers } from "./broker-files";
 import { scheduleHandlers } from "./broker-schedule";
 import { type BrokerDeps, type PluginRuntimeInfo } from "./broker";
-import { withTimeout } from "../../utils/with-timeout";
-import { str, type Params, type PluginScope } from "./broker-scope";
-import type { Endpoint } from "./rpc";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
+import { isDeadline } from "./rpc";
 import { readPluginFile } from "../store/files";
 import { logPluginError, logPluginMessage } from "../store/plugin-log";
 import type { AppState } from "../../platform/ipc-schedule";
@@ -18,8 +19,6 @@ import type { AppState } from "../../platform/ipc-schedule";
  * job's `run` name called, then the frame removed - after 30 seconds
  * whatever it is doing. The plugin's main code isn't started for it.
  */
-
-export const RUN_MS = 30_000;
 
 /** The calls background code may make, by their prefix: its files, the
  *  network, its storage and secrets. */
@@ -96,19 +95,26 @@ function backgroundMethods(run: BackgroundRun, scope: PluginScope) {
     ),
   );
   return {
-    "host.error": ({ message }: Params) =>
+    "host.error": withParams({ message: "unknown" }, ({ message }) =>
       logPluginError(scope.id, String(message ?? "error")),
-    log: ({ level, message }: Params) =>
-      logPluginMessage(
-        scope.id,
-        level === "error" || level === "warn" ? level : "info",
-        String(message ?? ""),
-      ),
+    ),
+    log: withParams(
+      { level: "unknown", message: "unknown" },
+      ({ level, message }) =>
+        logPluginMessage(
+          scope.id,
+          level === "error" || level === "warn" ? level : "info",
+          String(message ?? ""),
+        ),
+    ),
     // Background code hears no events: it runs and ends.
     "events.subscribe": () => {},
-    "plugin.readFile": ({ path }: Params) =>
-      scope.readOwnFile(str(path, "path")),
-    "settings.get": ({ key }: Params) => run.setting(str(key, "key")),
+    "plugin.readFile": withParams({ path: "string" }, ({ path }) =>
+      scope.readOwnFile(path),
+    ),
+    "settings.get": withParams({ key: "string" }, ({ key }) =>
+      run.setting(key),
+    ),
     ...files,
     ...scheduleHandlers(scope),
     "app.state": () => run.env.appState,
@@ -118,7 +124,7 @@ function backgroundMethods(run: BackgroundRun, scope: PluginScope) {
 /** Runs the job's export; rejects when it throws or takes too long. */
 export async function runBackground(
   run: BackgroundRun,
-  timeoutMs = RUN_MS,
+  budget: Budget = "job",
 ): Promise<void> {
   const { manifest, origin } = run.info;
   if (!manifest.background)
@@ -126,34 +132,35 @@ export async function runBackground(
   const code = new TextDecoder().decode(
     await readPluginFile(manifest.id, origin, manifest.background),
   );
-  const frame = sandboxedFrame(hostDocument(code, true), manifest.id);
-  let disconnect = () => {};
-  const connected = new Promise<Endpoint>((resolve) => {
-    disconnect = connectFrame(
-      frame,
-      backgroundHandlers(run),
-      () => ({
-        env: {
-          pluginId: manifest.id,
-          pluginVersion: manifest.version,
-          ...run.env,
-          l10n: manifest.l10n,
-        },
-      }),
-      resolve,
-    );
-  });
-  hostsContainer().append(frame);
+  const host = new FrameHost(
+    hostDocument(code, true),
+    manifest.id,
+    backgroundHandlers(run),
+    () => ({
+      env: {
+        pluginId: manifest.id,
+        pluginVersion: manifest.version,
+        ...run.env,
+        l10n: manifest.l10n,
+      },
+    }),
+  );
+  // The job's time counts from here: its page's loading is part of it.
+  const { deadline } = within(budget);
   try {
-    await withTimeout(
-      connected.then((endpoint) =>
-        endpoint.call("$runJob", { job: run.job, run: run.run, due: run.due }),
-      ),
-      timeoutMs,
-      `${manifest.id}'s ${run.run}`,
-    );
+    const endpoint = await host.ready;
+    await endpoint
+      .call(
+        "$runJob",
+        { job: run.job, run: run.run, due: run.due },
+        { deadline },
+      )
+      .catch((err: unknown) => {
+        throw isDeadline(err)
+          ? new Error(`${manifest.id}'s ${run.run} took too long`)
+          : err;
+      });
   } finally {
-    disconnect();
-    frame.remove();
+    host.remove();
   }
 }

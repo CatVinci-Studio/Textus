@@ -1,4 +1,5 @@
 import { appVersion } from "../../platform/app-info";
+import { plugins as pluginsIpc } from "../../platform/ipc";
 import { slashed } from "../../utils/path";
 import { getWindowAccess } from "../app-bridge";
 import {
@@ -100,7 +101,12 @@ async function checkPlugin(args: Args) {
     import("../store/check-written-plugin"),
     appVersion(),
   ]);
-  return checkWrittenPlugin(args.files, version);
+  return checkWrittenPlugin(
+    args.files,
+    version,
+    pluginsIpc.needsTextus,
+    pluginsIpc.readManifest,
+  );
 }
 
 const TOOLS: Record<string, (args: Args) => Promise<string>> = {

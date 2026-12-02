@@ -11,7 +11,7 @@ import type { Node, ResolvedPos } from "@milkdown/kit/prose/model";
 import { inTableCell } from "../tables/table-pos";
 import { $prose } from "@milkdown/kit/utils";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "./ime";
+import { isImeKey } from "../../utils/ime";
 import { alertMarker } from "../markdown/github-alert-plugin";
 
 /** Code, maths, front matter: text kept as written. */
@@ -201,7 +201,7 @@ export const blockJoinPlugin = $prose(
           // Shift+Backspace is Backspace; Shift+Delete cuts on Windows.
           if (event.shiftKey && event.key !== "Backspace") return false;
           const commands = onKey[event.key];
-          if (!commands || isImeKeyEvent(view, event)) return false;
+          if (!commands || isImeKey(event, view)) return false;
           const state = stateWithLiveSelection(view);
           return commands.some((command) => command(state, view.dispatch));
         },

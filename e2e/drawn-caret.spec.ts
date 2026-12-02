@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { MAC, openApp, pasteMarkdown } from "./helpers";
+import { MAC, openApp, pasteMarkdown, settled } from "./helpers";
 
 // On desktop the caret is drawn in place of the system's; with Smooth caret
 // on it glides to where it goes.
@@ -86,6 +86,8 @@ test("the drawn caret is one height through a paragraph, beside bold, code or Ch
 /** At each zoom, out and in: the caret 2 px wide on screen, on whole
  *  device pixels. */
 async function caretAtZooms(page: Page) {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await openApp(page, { settings: { language: "en" } });
   await pasteMarkdown(page, "A line to zoom");
   const p = page.locator(`${editor} p`);
@@ -98,8 +100,10 @@ async function caretAtZooms(page: Page) {
     for (let i = 0; i < Math.abs(by); i++)
       await page.mouse.wheel(0, by > 0 ? -120 : 120);
     await page.keyboard.up("Control");
-    // Real time: a pinch ends once the wheel has been still a moment (useZoom's 250 ms).
-    await page.waitForTimeout(500);
+    // The wheel still past the rest that ends a pinch (useZoom), then the
+    // landing drawn.
+    await page.clock.fastForward(500);
+    await settled(page);
   };
   const heights = [];
   for (const by of [0, -2, 3, 3]) {

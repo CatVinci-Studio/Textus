@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     readBinaryFileBase64: vi.fn(),
     writeTextFile: vi.fn(),
     documentLinkRoot: vi.fn().mockResolvedValue(null),
-    fileMtimeMs: vi.fn().mockResolvedValue(null),
+    diskState: vi.fn().mockResolvedValue({ kind: "gone" }),
   },
 }));
 
@@ -413,8 +413,10 @@ describe("exportPdf", () => {
     mocks.exportDoc.exportPdfNative.mockReset().mockResolvedValue(undefined);
     mocks.fs.readBinaryFileBase64.mockReset().mockResolvedValue("QUJD");
     mocks.fs.documentLinkRoot.mockResolvedValue("/docs");
-    mocks.fs.fileMtimeMs.mockImplementation(async (p: string) =>
-      p === "/docs/assets/my pic.png" ? 1 : null,
+    mocks.fs.diskState.mockImplementation(async (p: string) =>
+      p === "/docs/assets/my pic.png"
+        ? { kind: "present", version: "v" }
+        : { kind: "gone" },
     );
     const img = document.querySelector("img")!;
     Object.defineProperty(img, "complete", { value: true });

@@ -24,7 +24,7 @@ pub async fn call_completion(
         .json(&body)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::http::unsent)?;
 
     extract_response_text(res, "OpenAI").await
 }
@@ -59,7 +59,7 @@ pub async fn agent_step(
         .json(&body)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::http::unsent)?;
 
     let (output, usage) = responses_api::read_streamed_response(res, "OpenAI", on_event).await?;
     Ok((responses_api::parse_agent_output(&output, on_event), usage))

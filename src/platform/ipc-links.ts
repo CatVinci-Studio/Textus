@@ -23,6 +23,15 @@ export const linkCommands = {
     folder: string | null,
     wiki: boolean,
   ) => command("resolve_note_links", docPath, links, folder, wiki),
+  /** Where each of `asked` leads among `files` (absolute paths under
+   *  `root`): the file, or where following it makes it; null above the
+   *  root. Rust side: `resolve_links_among` (commands/vault/among.rs), the
+   *  one resolver of links. */
+  resolveLinksAmong: (
+    root: string,
+    files: readonly string[],
+    asked: { note: string; wiki: boolean; from: string }[],
+  ) => command("resolve_links_among", root, [...files], asked),
   /** The folder a link from `/` is read from (typora-root-url, the git
    *  repository, the vault, the open folder); null for the disk's root. */
   documentLinkRoot: (docPath: string, folder: string | null) =>

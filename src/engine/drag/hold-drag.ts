@@ -2,9 +2,7 @@ import { canHaptic } from "../../platform/capabilities";
 import { nativeFiles } from "../../platform/native-files";
 import { DRAG_START_PX, TOUCH_SLOP_PX } from "../../utils/gesture";
 import { trackDrag } from "./pointer-drag";
-
-/** How long a finger holds still to lift what it is on. */
-const HOLD_MS = 300;
+import { HOLD_MS } from "../../utils/timing";
 
 interface HoldDragHandlers {
   /** Held long enough: it lifts, ready to drag. */
@@ -19,41 +17,51 @@ interface HoldDragHandlers {
 /**
  * A finger resting on `down`'s place for `ms`: `held` runs, after a tap of
  * the device. A move past the touch slop or a second finger (a pinch) gives
- * the press back to the page; let go before then, `tapped` runs.
+ * the press back to the page; let go before then, `tapped` runs. Every
+ * hold in the app is this one, HOLD_MS long. Only the pressing pointer's
+ * moves and lift count: another's (WebKit's mouse, moved under a still
+ * finger when the layout changes) is not this finger. Returns the stop
+ * (what was pressed went away).
  */
 export function holdStill(
   down: PointerEvent,
   { held, tapped }: { held: () => void; tapped?: () => void },
-  ms = HOLD_MS,
-): void {
+): () => void {
   const from = { x: down.clientX, y: down.clientY };
   const stop = () => {
     clearTimeout(timer);
     window.removeEventListener("pointermove", moved);
     window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", stop);
+    window.removeEventListener("pointercancel", cancel);
     window.removeEventListener("pointerdown", other, true);
   };
-  const up = () => {
+  const mine = (e: PointerEvent) => e.pointerId === down.pointerId;
+  const up = (e: PointerEvent) => {
+    if (!mine(e)) return;
     stop();
     tapped?.();
   };
+  const cancel = (e: PointerEvent) => mine(e) && stop();
   const other = (e: PointerEvent) => {
-    if (e.pointerId !== down.pointerId) stop();
+    if (!mine(e)) stop();
   };
   const moved = (e: PointerEvent) => {
-    if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > TOUCH_SLOP_PX)
+    if (
+      mine(e) &&
+      Math.hypot(e.clientX - from.x, e.clientY - from.y) > TOUCH_SLOP_PX
+    )
       stop();
   };
   const timer = setTimeout(() => {
     stop();
     if (canHaptic) nativeFiles.haptic();
     held();
-  }, ms);
+  }, HOLD_MS);
   window.addEventListener("pointermove", moved);
   window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", stop);
+  window.addEventListener("pointercancel", cancel);
   window.addEventListener("pointerdown", other, true);
+  return stop;
 }
 
 /**

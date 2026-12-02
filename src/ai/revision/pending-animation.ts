@@ -1,4 +1,3 @@
-import { SENTENCE_END } from "./sentence-pairs";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { enter, glideAfter } from "../../engine/controls/moves";
 import { measure, play } from "../../engine/motion/flip";
@@ -6,12 +5,14 @@ import { Cascade } from "../../engine/controls/cascade";
 import { UnitReveal } from "./unit-reveal";
 import { revealFrames } from "../../engine/motion/reveal";
 import { inlineSentence } from "./sentence-diff";
-import { splitUnits } from "./unit-diff";
 import {
-  alignCompleted,
-  partialFor,
+  hunksText,
+  layoutOps,
+  type SentenceFeed,
   type StreamLayout,
+  type StreamOp,
 } from "./sentence-stream";
+import type { SentenceHunk } from "./sentence-diff";
 import { pendingEditKey, type PendingSentence } from "./pending-types";
 import { windowTabs } from "../../engine/layout/store";
 import { keepReveals } from "./kept-reveals";
@@ -50,19 +51,20 @@ interface InsertAnimation {
   /** New text in a line of a paragraph: what of it has come in, for the
    *  next batch to fade in on its own. */
   words: Cascade | null;
+  /** A rewrite by sentences: its changes as they stream, `target` being
+   *  their texts one after another. */
+  ops: StreamOp[] | null;
+  /** ...and the run with the completed ones made (the backend's). */
+  hunks: SentenceHunk[] | null;
 }
 
 /** A rewrite being laid out sentence by sentence while it streams. */
 export interface StreamState {
-  /** The original's sentences (markdown). */
+  /** The original's units (markdown), as the backend sent them. */
   sentences: string[];
   layout: StreamLayout;
-  /** The completed text `layout.pieces` were aligned for: the alignment
-   *  only runs again when a sentence completes, not on every frame. */
-  alignedFor: string | null;
-  /** The most originals the stream has reached: a later layout never
-   *  hands one back. */
-  reached: number;
+  /** How many changes `layout` had complete: one more is a landing. */
+  landed: number;
   /** `layoutSignature` of the layout the decorations were last built
    *  from: a different one asks for a rebuild (`relayout`). */
   drawn: string;
@@ -107,6 +109,8 @@ export function newAnimation(
     awaitingFinal: false,
     stream: null,
     words: null,
+    ops: null,
+    hunks: null,
   };
 }
 
@@ -115,11 +119,7 @@ export function newAnimation(
  *  is updated in place). */
 export function layoutSignature(layout: StreamLayout): string {
   const pieces = layout.pieces
-    .map((p) =>
-      p.kind === "same"
-        ? `s${p.start}`
-        : `c${p.start}-${p.end}:${textKey(p.after)}`,
-    )
+    .map((p) => `c${p.start}-${p.end}:${textKey(p.after)}`)
     .join(",");
   // Without a partial sentence the progress cursor stands on `reached`.
   const partial = layout.partial
@@ -137,41 +137,22 @@ export function textKey(text: string): string {
   return (h >>> 0).toString(36);
 }
 
-/** The streaming rewrite's layout for what is on screen now: completed
- *  sentences aligned when one completes, the partial one every frame. */
+/** The streaming rewrite's layout for what is on screen now: each change
+ *  where its op says it goes, the one being typed as the partial. */
 export function refreshStream(anim: InsertAnimation) {
   const s = anim.stream;
   if (!s) return;
   const done = anim.done && anim.reveal.caughtUp;
-  const pieces = splitUnits(anim.reveal.text);
-  // What is on screen ends where a unit does, unless a pause landed one
-  // partway: then its last piece is still being written.
-  const completed =
-    done || anim.reveal.endsOnUnit ? pieces : pieces.slice(0, -1);
-  const key = `${done ? 1 : 0}${completed.join("")}`;
-  let { pieces: aligned, reached } = s.layout;
-  if (key !== s.alignedFor) {
-    ({ pieces: aligned, reached } = alignCompleted(
-      s.sentences,
-      completed,
-      done,
-      s.reached,
-    ));
-    s.alignedFor = key;
+  s.layout = layoutOps(
+    s.sentences,
+    anim.ops ?? [],
+    anim.reveal.text.length,
+    done,
+  );
+  if (s.layout.pieces.length !== s.landed) {
+    s.landed = s.layout.pieces.length;
     s.landedAt = performance.now();
-    // Done reaches every original; a stop's text is laid out against what
-    // the stream itself had reached.
-    if (!done) s.reached = Math.max(s.reached, reached);
   }
-  s.layout = {
-    pieces: aligned,
-    reached,
-    partial: done
-      ? null
-      : anim.reveal.endsOnUnit
-        ? null
-        : partialFor(s.sentences, (pieces.at(-1) ?? "").trim(), reached),
-  };
   if (layoutSignature(s.layout) !== s.drawn) queueRelayout(anim);
 }
 
@@ -363,15 +344,23 @@ export function streamPendingInsertText(
   text: string,
   done: boolean,
   final = done,
+  /** A rewrite by sentences: its changes so far, `text` their texts. */
+  sentences?: SentenceFeed,
 ) {
   const existing = animations.get(callId);
   if (!existing) {
     const anim = newAnimation(callId, text, done);
     anim.awaitingFinal = done && !final;
+    anim.ops = sentences?.ops ?? null;
+    anim.hunks = sentences?.hunks ?? null;
     animations.set(callId, anim);
     return;
   }
   existing.awaitingFinal = done && !final;
+  if (sentences) {
+    existing.ops = sentences.ops;
+    existing.hunks = sentences.hunks ?? existing.hunks;
+  }
   // `done` can reopen: a widget drawn early creates the entry with
   // done=true, or the reveal would settle mid-stream.
   updateAnimation(existing, text, done);
@@ -380,16 +369,14 @@ export function streamPendingInsertText(
   maybeSettle(callId);
 }
 
-/** What a stopped rewrite keeps, as it reads on screen: completed sentences,
- *  then originals not reached. Half a sentence goes. Null: none completed;
+/** What a stopped rewrite keeps, as it reads on screen: its completed
+ *  changes made, the originals of the rest. Null: none completed;
  *  undefined: not laid out by sentence. */
-export function stopRewrite(
-  callId: string,
-  text: string,
-): string | null | undefined {
-  const s = animations.get(callId)?.stream;
+export function stopRewrite(callId: string): string | null | undefined {
+  const anim = animations.get(callId);
+  const s = anim?.stream;
   if (!s) return undefined;
-  s.stopped ??= keptOnStop(s, text);
+  s.stopped ??= anim.hunks ? hunksText(anim.hunks) : null;
   return s.stopped;
 }
 
@@ -397,22 +384,4 @@ export function stopRewrite(
  *  turn's re-add. Undefined when not stopped or not laid out by sentence. */
 export function stoppedRewrite(callId: string): string | null | undefined {
   return animations.get(callId)?.stream?.stopped;
-}
-
-function keptOnStop(s: StreamState, text: string): string | null {
-  const pieces = splitUnits(text);
-  const last = pieces.at(-1) ?? "";
-  // Stopped right after a sentence's stop: that one is complete.
-  if (!SENTENCE_END.test(last)) pieces.pop();
-  if (pieces.length === 0) return null;
-  const { reached } = alignCompleted(s.sentences, pieces, false, s.reached);
-  const kept = pieces.join("");
-  const rest = s.sentences.slice(reached).join("");
-  if (!rest) return kept;
-  // The space the original had between the two, if the kept text ends
-  // without one.
-  const gap = /\s$/.test(kept)
-    ? ""
-    : (s.sentences[reached - 1]?.match(/\s*$/)?.[0] ?? "");
-  return kept + gap + rest;
 }

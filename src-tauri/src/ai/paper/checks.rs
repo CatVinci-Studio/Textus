@@ -14,17 +14,6 @@ pub(crate) fn most(target: u32) -> u32 {
     (target as f64 * PASS.1).round() as u32
 }
 
-/// Whether two addresses are one, written with or without percent-escapes
-/// ("(" or "%28") or a trailing slash.
-pub(super) fn same_address(a: &str, b: &str) -> bool {
-    let plain = |s: &str| {
-        percent_encoding::percent_decode_str(s.trim_end_matches('/'))
-            .decode_utf8_lossy()
-            .into_owned()
-    };
-    a == b || plain(a) == plain(b)
-}
-
 /// Where a web picture goes until one is found for it.
 pub(crate) const WEB_FIGURE_MARK: &str = "<!-- textus-figure web:";
 
@@ -48,6 +37,42 @@ pub(super) fn numbered_figure() -> &'static Regex {
 pub(super) fn bare_number() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"\[(\d{1,3})\]($|[^(\d])").unwrap())
+}
+
+/// A section's citations by their numbers: the number is what the writer
+/// chooses, the address is its source's, so each `[n](…)` and each `[n]`
+/// alone in the prose naming one of `sources` links to that source's
+/// address, however the writer wrote it. A number that names no source of
+/// the section is left as written, for the checks to send back.
+pub(crate) fn linked(markdown: &str, sources: &[(u32, String)]) -> String {
+    let address = |n: &str| {
+        let n: u32 = n.parse().ok()?;
+        sources.iter().find(|(m, _)| *m == n).map(|(_, url)| url)
+    };
+    let cited = cited_link().replace_all(markdown, |c: &regex::Captures| match address(&c[1]) {
+        Some(url) => format!("[{}]({url})", &c[1]),
+        None => c[0].to_string(),
+    });
+    let mut in_fence = false;
+    cited
+        .split('\n')
+        .map(|line| {
+            if line.trim_start().starts_with("```") {
+                in_fence = !in_fence;
+                return line.to_string();
+            }
+            if in_fence {
+                return line.to_string();
+            }
+            bare_number()
+                .replace_all(line, |c: &regex::Captures| match address(&c[1]) {
+                    Some(url) => format!("[{}]({url}){}", &c[1], &c[2]),
+                    None => c[0].to_string(),
+                })
+                .into_owned()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// A closed fenced block: its language, body, and opening and closing lines.
@@ -291,8 +316,9 @@ pub(crate) fn all_soft(wrong: &[Problem]) -> bool {
     wrong.iter().all(|p| p.soft)
 }
 
-/// What is wrong with a drafted section, every problem at once.
-/// `sources`: the numbers this section may cite, with their addresses.
+/// What is wrong with a drafted section, its citations [`linked`], every
+/// problem at once. `sources`: the numbers this section may
+/// cite, with their addresses.
 pub(crate) fn problems(
     markdown: &str,
     section: &OutlineSection,
@@ -323,21 +349,19 @@ pub(crate) fn problems(
     let mut cited = 0;
     for c in cited_link().captures_iter(markdown) {
         let n: u32 = c[1].parse().unwrap_or(0);
-        match sources.iter().find(|(m, _)| *m == n) {
-            Some((_, url)) if same_address(url, &c[2]) => cited += 1,
-            Some((_, url)) => out.push(Problem::hard(format!(
-                "[{n}] links to {} but source {n} is {url}.",
-                &c[2]
-            ))),
-            None => out.push(Problem::hard(format!(
+        if sources.iter().any(|(m, _)| *m == n) {
+            cited += 1;
+        } else {
+            out.push(Problem::hard(format!(
                 "[{n}] isn't one of this section's sources."
-            ))),
+            )));
         }
     }
-    if bare_number().is_match(&prose(markdown)) {
-        out.push(Problem::hard(
-            "A citation is written as [n] alone: write it [n](address), with the source's address.",
-        ));
+    for c in bare_number().captures_iter(&prose(markdown)) {
+        out.push(Problem::hard(format!(
+            "[{}] isn't one of this section's sources.",
+            &c[1]
+        )));
     }
     if let Some(found) = numbered_figure().find(&prose(markdown)) {
         out.push(Problem::hard(format!(

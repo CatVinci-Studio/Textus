@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import en from "../../i18n/locales/en";
 import { EditExportPage, EditTextPage } from "./EditorPage";
 import type { SettingsPageProps } from "./types";
+import { standIn } from "../../utils/stand-in";
 
 const platform = vi.hoisted(() => ({ name: "macos" }));
 vi.mock("../../platform/window-chrome", () => ({
@@ -23,7 +24,7 @@ vi.mock("../../prefs/SettingsContext", async (importOriginal) => ({
 afterEach(cleanup);
 
 const props = (settings: Record<string, unknown> = {}) =>
-  ({
+  standIn<SettingsPageProps>({
     t: en,
     settings: {
       formatBar: true,
@@ -40,7 +41,7 @@ const props = (settings: Record<string, unknown> = {}) =>
       ...settings,
     },
     setSettings: () => {},
-  }) as unknown as SettingsPageProps;
+  });
 
 it("Document has Typing, Display, Tools and one Advanced fold, in that order", () => {
   render(<EditTextPage {...props()} />);

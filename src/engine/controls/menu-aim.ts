@@ -1,4 +1,7 @@
 import { useEffect, useRef } from "react";
+import { MENU_AIM_RECHECK_MS } from "../../utils/timing";
+import { MENU_AIM_STILL_MS } from "../../utils/timing";
+import { MENU_AIM_MOST_MS } from "../../utils/timing";
 
 /**
  * Submenus that open at once and stay open while the pointer heads for them.
@@ -6,13 +9,6 @@ import { useEffect, useRef } from "react";
  * the submenu's near edge, doesn't swap the submenu: the swap waits until the
  * pointer leaves that triangle or stops there.
  */
-
-/** How often a row hovered on the way checks whether the pointer moved on. */
-const RECHECK_MS = 60;
-/** No move for this long: the pointer has stopped on the row it is over. */
-const STILL_MS = 120;
-/** However it moves, a row hovered this long takes over. */
-const MOST_MS = 1200;
 
 type Point = { x: number; y: number };
 type Box = Pick<DOMRect, "left" | "right" | "top" | "bottom" | "width">;
@@ -139,11 +135,11 @@ export function useMenuAim<T>(
         clearTimeout(s.timer);
         if (
           heading() &&
-          now - s.movedAt < STILL_MS &&
-          now - s.since < MOST_MS
+          now - s.movedAt < MENU_AIM_STILL_MS &&
+          now - s.since < MENU_AIM_MOST_MS
         ) {
           s.pending = check;
-          s.timer = setTimeout(check, RECHECK_MS);
+          s.timer = setTimeout(check, MENU_AIM_RECHECK_MS);
           return;
         }
         s.pending = null;

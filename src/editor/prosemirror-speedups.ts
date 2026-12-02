@@ -108,10 +108,12 @@ export function fastForChild(
 type DecorationInternals = Decoration & {
   type: { valid: (node: ProseNode, span: Decoration) => boolean };
 };
+// cast: DecorationSet's constructor is private.
 const makeSet = DecorationSet as unknown as new (
   local: Decoration[],
   children: (number | DecorationSet)[],
 ) => DecorationSet;
+// cast: Decoration's constructor is private.
 const makeDecoration = Decoration as unknown as new (
   from: number,
   to: number,
@@ -199,6 +201,7 @@ let installed = false;
 export function installProseMirrorSpeedups() {
   if (installed) return;
   installed = true;
+  // cast: findIndex is internal to prosemirror-model.
   const fragment = Fragment.prototype as unknown as {
     findIndex: (pos: number) => IndexFound;
   };
@@ -206,6 +209,7 @@ export function installProseMirrorSpeedups() {
   fragment.findIndex = function (this: Fragment, pos: number) {
     return fastFindIndex(this, pos, findIndex);
   };
+  // cast: forChild is internal to prosemirror-view.
   const decorations = DecorationSet.prototype as unknown as {
     forChild: (offset: number, node: ProseNode) => DecorationSet;
   };
@@ -217,6 +221,7 @@ export function installProseMirrorSpeedups() {
   ) {
     return fastForChild(this, offset, node, forChild);
   };
+  // cast: replaces a static the types mark read-only.
   const sets = DecorationSet as unknown as {
     create: (doc: ProseNode, decorations: Decoration[]) => DecorationSet;
   };

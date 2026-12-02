@@ -2,11 +2,7 @@ import { useEffect } from "react";
 import { listenToThisWindow, unlistenAll } from "../platform/events";
 import { readBoot } from "../storage/boot";
 import { useLatest } from "../utils/hooks/useLatest";
-import {
-  ENTRY_TRASHED_EVENT,
-  FILE_WRITTEN_EVENT,
-  sendAppEvent,
-} from "../utils/events";
+import { ENTRY_TRASHED_EVENT, sendAppEvent } from "../utils/events";
 
 /** What another window did to the folder: `EntriesChanged` in
  *  src-tauri/src/commands/tree_ops.rs. */
@@ -30,17 +26,11 @@ export function useEntriesFromOtherWindows(
   useEffect(() => {
     return unlistenAll(
       listenToThisWindow<EntriesChanged>("entries-changed", (event) => {
-        const { from, moved, trashed, made } = event.payload;
+        const { from, moved, trashed } = event.payload;
         if (from === readBoot()?.label) return;
-        if (moved) {
-          latest.current(moved[0], moved[1]);
-          for (const path of moved) sendAppEvent(FILE_WRITTEN_EVENT, path);
-        }
-        if (trashed) {
-          sendAppEvent(ENTRY_TRASHED_EVENT, trashed);
-          sendAppEvent(FILE_WRITTEN_EVENT, trashed);
-        }
-        if (made) sendAppEvent(FILE_WRITTEN_EVENT, made);
+        // What it did on disk every window hears from the backend.
+        if (moved) latest.current(moved[0], moved[1]);
+        if (trashed) sendAppEvent(ENTRY_TRASHED_EVENT, trashed);
       }),
     );
   }, [latest]);

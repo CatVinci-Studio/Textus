@@ -1,5 +1,6 @@
 import { tabElement } from "../layout/tab-element";
 import { createSubscribers } from "../../utils/store";
+import { forgetWithTab } from "../../utils/tab-scope";
 
 /**
  * The documents' zoom, its one owner: the window's, which a tab takes
@@ -11,23 +12,72 @@ import { createSubscribers } from "../../utils/store";
 let windowZoom = 1;
 const zooms = new Map<string, number>();
 const subscribers = createSubscribers();
-/** Counts the changes, for a React store that watches them. */
-let version = 0;
 
-const told = () => {
-  version++;
+/** What derives the page's layout from a zoom (the column's type, the
+ *  margin's room): run inside the zoom, before the scroll owners read the
+ *  page again (engine/scroll/scroll-owner.ts). Never a scroll. */
+const layouts = createSubscribers();
+
+/** Inside `zoomChange`: readers are told once it is done. */
+let changing = 0;
+let owed = false;
+
+const publish = () => {
   subscribers.publish();
 };
+
+const told = () => {
+  layouts.publish();
+  if (changing) owed = true;
+  else publish();
+};
+
+/** Runs `change` (zoom set, the page held by it) and tells those who read
+ *  the zoom only after: none of them sees the page half laid out. */
+export function zoomChange(change: () => void): void {
+  const release = quietZoom();
+  try {
+    change();
+  } finally {
+    release();
+  }
+}
+
+/** Readers told nothing until the returned release: a pinch laid out live
+ *  frame by frame is heard once, as it lands. What lays the page out by
+ *  the zoom still runs at each change. */
+export function quietZoom(): () => void {
+  changing++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--changing === 0 && owed) {
+      owed = false;
+      publish();
+    }
+  };
+}
 
 /** How far a document zooms out and in. */
 export const MIN_ZOOM = 0.5;
 export const MAX_ZOOM = 3;
 
-/** Changes once per zoom change: a store's snapshot of it. */
-export const zoomVersion = () => version;
-
 /** Calls `changed` after any zoom changes; returns the stop. */
 export const onZoom = subscribers.subscribe;
+
+/** The zoom has come to rest (useZoom: a pinch landed, a run of steps
+ *  stopped): what keeps it (the window's session) writes it now, never a
+ *  zoom half way through a gesture. */
+const landings = createSubscribers();
+let landed = 0;
+export function zoomLanded(): void {
+  landed++;
+  landings.publish();
+}
+export const onZoomLanded = landings.subscribe;
+/** Changes once per landing: a store's snapshot of it. */
+export const landedVersion = () => landed;
 
 /** The zoom new tabs start at, and every tab without its own. */
 export function setWindowZoom(zoom: number): void {
@@ -42,6 +92,7 @@ export function zoomOf(id: string | null | undefined): number {
 }
 
 export function setTabZoom(id: string, zoom: number): void {
+  if (!forgetWithTab(id, "zoom", () => zooms.delete(id))) return;
   zooms.set(id, zoom);
   tabElement(id)?.style.setProperty("--content-zoom", String(zoom));
   told();
@@ -59,11 +110,6 @@ export function clearTabZooms(): void {
  *  the window's changes: a new default is for tabs to come. */
 export function keepWindowZoomIn(ids: readonly string[]): void {
   for (const id of ids) if (!zooms.has(id)) setTabZoom(id, windowZoom);
-}
-
-/** A closed tab's zoom let go. */
-export function forgetTabZoom(id: string): void {
-  zooms.delete(id);
 }
 
 /** The tabs' own zooms by their files' paths (`pathOf`), for the window's
@@ -104,7 +150,24 @@ export function contentZoom(at?: Element): number {
   return zoomOf(at?.closest<HTMLElement>("[data-tab-id]")?.dataset.tabId);
 }
 
-/** Calls `changed` with `at`'s zoom whenever it changes; returns the stop. */
+/** Calls `changed` with `at`'s zoom whenever it changes, inside the zoom:
+ *  for what lays the page out by it, before anything reads the page. */
+export function onZoomLayout(
+  changed: (zoom: number) => void,
+  at: Element,
+): () => void {
+  let last = contentZoom(at);
+  const layout = () => {
+    const now = contentZoom(at);
+    if (now === last) return;
+    last = now;
+    changed(now);
+  };
+  return layouts.subscribe(layout);
+}
+
+/** Calls `changed` with `at`'s zoom whenever it changes, once the zoom is
+ *  laid out: for what only reads it. Returns the stop. */
 export function watchContentZoom(
   changed: (zoom: number) => void,
   at?: Element,

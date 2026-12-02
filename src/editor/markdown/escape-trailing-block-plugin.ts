@@ -4,7 +4,7 @@ import { liftTarget } from "@milkdown/kit/prose/transform";
 import { $prose } from "@milkdown/kit/utils";
 import { isInTable, selectedRect } from "@milkdown/kit/prose/tables";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "../keys/ime";
+import { isImeKey } from "../../utils/ime";
 import type { Node, ResolvedPos } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 
@@ -146,7 +146,7 @@ export function createEscapeTrailingBlockPlugin() {
     },
     props: {
       handleKeyDown(view, event) {
-        if (isImeKeyEvent(view, event)) return false;
+        if (isImeKey(event, view)) return false;
         // Modified arrows navigate/select; they must never insert paragraphs.
         if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
           return false;
@@ -218,7 +218,7 @@ export function createTableEdgeArrowPlugin() {
       handleKeyDown(view, event) {
         const key = TABLE_EDGE_KEYS[event.key];
         if (!key) return false;
-        if (isImeKeyEvent(view, event)) return false;
+        if (isImeKey(event, view)) return false;
         if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
           return false;
         const state = stateWithLiveSelection(view);

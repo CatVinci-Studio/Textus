@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MAC, emit, openApp, pasteMarkdown, settled } from "./helpers";
 import { openPath } from "./plugin-helpers";
-import { STORY, streamRevise } from "./revise-mock";
+import { edits, STORY, streamRevise } from "./revise-mock";
 
 // On a Mac, ⌘Z, ⇧⌘Z and ⌘A reach the app as the native Edit menu's events
 // (menu.rs MAC_EDIT_ITEMS): these send those same events, so the islands
@@ -15,7 +15,6 @@ const text = (page: Page, i: number) =>
 
 test("the Edit menu's Undo, Redo and Select All act on the document in use", async ({
   page,
-  browserName,
 }) => {
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, { settings: { menuBarShown: false } });
@@ -44,15 +43,15 @@ test("the Edit menu's Undo, Redo and Select All act on the document in use", asy
     // WebKit's selection text ends with the block's line break.
     .poll(() => page.evaluate(() => String(getSelection()).trim()))
     .toBe("beta");
-  // WebKit's highlight painted by the app over that document alone, gone
-  // once the caret moves; Chromium draws its own.
+  // The highlight painted by the app over that document alone, on every
+  // engine, gone once the caret moves.
   const painted = () =>
     page.evaluate(() =>
       [...(CSS.highlights.get("select-all") ?? [])].map((r) =>
         String(r).trim(),
       ),
     );
-  expect(await painted()).toEqual(browserName === "webkit" ? ["beta"] : []);
+  expect(await painted()).toEqual(["beta"]);
   await page.keyboard.press("ArrowRight");
   await expect.poll(painted).toEqual([]);
   await emit(page, "menu-select-all");
@@ -101,7 +100,7 @@ test("a source view let go for memory comes back with its undo, caret and place"
 }) => {
   const lines = Array.from({ length: 120 }, (_, i) => `line ${i}`);
   await page.addInitScript((text) => {
-    (window as unknown as Record<string, unknown>).__devFs = {
+    window.__devFs = {
       "/work/a.md": text,
       "/work/b.md": "# B\n",
     };
@@ -164,7 +163,7 @@ test("a find bar left open comes back with its tab, the page where it was read",
   const lines = Array.from({ length: 80 }, (_, i) => `line ${i}`);
   await page.addInitScript(
     (text) => {
-      (window as unknown as Record<string, unknown>).__devFs = {
+      window.__devFs = {
         "/work/a.md": text,
         "/work/b.md": "# B\n",
       };
@@ -203,7 +202,7 @@ test("a find match is brought to the page's middle, the caret followed, and the 
   const lines = Array.from({ length: 80 }, (_, i) => `line ${i}`);
   await page.addInitScript(
     (text) => {
-      (window as unknown as Record<string, unknown>).__devFs = {
+      window.__devFs = {
         "/work/a.md": text,
       };
     },
@@ -554,8 +553,10 @@ test.describe("the phone's menu", () => {
 test("a look at the source and back keeps the document's undo and its caret", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.addInitScript(() => {
-    (window as unknown as Record<string, unknown>).__devFs = {
+    window.__devFs = {
       "/work/a.md": "# A\n\nThe first line.\n",
     };
   });
@@ -567,7 +568,7 @@ test("a look at the source and back keeps the document's undo and its caret", as
   await page.keyboard.press("End");
   await page.keyboard.type(" ONE");
   // Past the editor's undo grouping (500 ms): the two words undo apart.
-  await page.waitForTimeout(700);
+  await page.clock.fastForward(700);
   await page.keyboard.type(" TWO");
   await expect(line).toHaveText("The first line. ONE TWO");
   await emit(page, "menu-toggle-source-mode");
@@ -596,29 +597,25 @@ test("Find Next from the menu reaches its match while the AI writes, and the pag
     [STORY, ...filler, "The needle is here."].join("\n\n"),
   );
   await emit(page, "menu-toggle-agent-panel");
-  await streamRevise(
-    page,
-    [
-      {
-        id: "s1",
-        args: {
-          action: "replace",
-          anchor: "搬到窗边",
-          text: "移至窗边，又寻来一盏台灯照着，慢慢地拆",
-        },
-      },
-    ],
-    { chunk: 2, every: 40, hold: "慢慢" },
-  );
+  // A line of STORY rewritten.
+  await streamRevise(page, edits("story-line").calls, {
+    every: 40,
+    hold: "慢慢",
+  });
   const composer = page.locator(".agent-panel-view textarea");
   await composer.fill("Classical Chinese, please");
   await composer.press("Enter");
-  await expect(page.locator(".pending-reading").first()).toBeAttached();
+  // The sentence being rewritten is marked in its place as it streams.
+  await expect(
+    page.locator('.ProseMirror [data-call="s1"]').first(),
+  ).toBeAttached();
   await docs(page).first().locator("p", { hasText: "Filler line 0." }).click();
   await emit(page, "menu-find-replace");
   await page.keyboard.type("needle");
-  // Past the reader's last key: the jump is the menu's alone.
-  await page.waitForTimeout(1000);
+  // The search as typed done, and where it moved the page come to rest:
+  // the jump after is the menu's alone.
+  await expect(page.locator(".find-replace-count")).toHaveText("1 / 1");
+  await settled(page);
   await emit(page, "menu-find-next");
   const needle = docs(page).first().locator("p", { hasText: "needle" });
   await expect(needle).toBeInViewport();

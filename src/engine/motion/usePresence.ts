@@ -1,4 +1,4 @@
-import { duration } from "./motion";
+import { whenGone } from "./exit";
 import { startFromLook, lookNow, type Look } from "./turn-back";
 import {
   Fragment,
@@ -30,30 +30,6 @@ export interface PresenceHandle {
   ref: (el: Element | null) => void;
 }
 
-/** The finite animations running in the element and its subtree; loops are
- *  left out. Null without the Web Animations API. */
-function runningExit(el: Element): Animation[] | null {
-  if (typeof el.getAnimations !== "function") return null;
-  return el.getAnimations({ subtree: true }).filter((animation) => {
-    if (animation.playState !== "running") return false;
-    const end = animation.effect?.getComputedTiming().endTime;
-    return typeof end === "number" && Number.isFinite(end);
-  });
-}
-
-function hasExit(el: Element): boolean {
-  const running = runningExit(el);
-  if (running) return running.length > 0;
-  const style = getComputedStyle(el);
-  const animated = (style.animationName || "")
-    .split(",")
-    .some((name) => name.trim() !== "" && name.trim() !== "none");
-  const transitioned = (style.transitionDuration || "")
-    .split(",")
-    .some((time) => parseFloat(time) > 0);
-  return animated || transitioned;
-}
-
 /** The surfaces playing their exit now, each with what ends it. */
 const leaving = new Map<Element, () => void>();
 
@@ -66,8 +42,8 @@ export function endExits(selector: string) {
 }
 
 /** `open` as it should be on screen: on close it stays mounted, "closing",
- *  until its exit animations end, or at once when none runs; never longer
- *  than the longest exit the tokens have (a missed end event). */
+ *  until its exit animations end, or at once when none runs or the window
+ *  is hidden (exit.ts). */
 export function usePresence(open: boolean): PresenceHandle {
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
@@ -102,28 +78,16 @@ export function usePresence(open: boolean): PresenceHandle {
       setClosing(false);
     };
     const el = element.current;
-    if (!el || !el.isConnected || !hasExit(el)) {
+    if (!el || !el.isConnected) {
       finish();
       return;
     }
     leaving.set(el, finish);
-    const timer = window.setTimeout(finish, duration("--dur-sheet") + 50);
-    const running = runningExit(el);
-    const onEnd = (event: Event) => {
-      if (event.target === el) finish();
-    };
-    if (running) {
-      void Promise.allSettled(running.map((a) => a.finished)).then(finish);
-    } else {
-      el.addEventListener("animationend", onEnd);
-      el.addEventListener("transitionend", onEnd);
-    }
+    const letGo = whenGone(el, finish);
     return () => {
       alive = false;
       leaving.delete(el);
-      window.clearTimeout(timer);
-      el.removeEventListener("animationend", onEnd);
-      el.removeEventListener("transitionend", onEnd);
+      letGo();
     };
   }, [closing]);
 

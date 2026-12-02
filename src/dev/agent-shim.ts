@@ -103,8 +103,7 @@ function receive(message: Message) {
 
 /** The answer to one of the agent commands. */
 export function agentShim(cmd: string, args: Record<string, unknown>): unknown {
-  ((window as unknown as { __devAgentCalls?: unknown[] }).__devAgentCalls ??=
-    []).push({
+  (window.__devAgentCalls ??= []).push({
     cmd,
     ...args,
   });

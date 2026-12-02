@@ -2,7 +2,6 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 import { ResizeHandle } from "../../engine/controls/ResizeHandle";
 import { currentStrings } from "../../i18n/current";
 import { getUiState, setUiState } from "../../storage/ui-state";
-import { fitComposer } from "./useComposerState";
 
 /** Below this the box is as it was: grown by its text alone. */
 const LEAST = 48;
@@ -19,11 +18,11 @@ export function ComposerGrip({
 }) {
   const [px, setPx] = useState(() => Number(getUiState("composerPx")) || 0);
   useLayoutEffect(() => {
-    const el = input.current;
-    if (!el) return;
-    if (px) el.style.setProperty("--composer-px", `${px}px`);
-    else el.style.removeProperty("--composer-px");
-    fitComposer(el);
+    // On the box that sizes the field (chat-composer.css), not the field.
+    const wrap = input.current?.parentElement;
+    if (!wrap) return;
+    if (px) wrap.style.setProperty("--composer-px", `${px}px`);
+    else wrap.style.removeProperty("--composer-px");
   }, [input, px]);
   const most = Math.round(window.innerHeight * 0.6);
   const resize = (size: number, done: boolean) => {

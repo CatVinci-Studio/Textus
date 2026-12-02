@@ -1,9 +1,3 @@
-/* Modal tier: above the find bar, popovers and toasts, which would
-   otherwise draw over the backdrop and take clicks. */
-.settings-backdrop {
-  z-index: var(--z-modal);
-}
-
 .settings-panel {
   /* Settings belong to app chrome, independently of document themes. */
   color: var(--ui-text);
@@ -169,6 +163,10 @@
      The gutter alone isn't enough in WebKit with a ::-webkit-scrollbar style. */
   scrollbar-gutter: stable;
   overflow-y: scroll;
+  /* What it raises (a row's "?" over its control) stays in it, as what
+     it holds is clipped to it: a menu opened from a row, drawn in the
+     dialog after the page (menuHost), lies over all of it. */
+  isolation: isolate;
   padding: 28px 28px 36px;
 }
 
@@ -346,7 +344,7 @@ button.settings-danger-button {
   margin-top: 2px;
   max-width: 462px;
   /* Running text, not a name: it breaks as text does. */
-  word-break: normal;
+  word-break: var(--text-break, normal);
   overflow-wrap: break-word;
 }
 

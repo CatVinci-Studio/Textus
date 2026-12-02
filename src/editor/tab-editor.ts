@@ -1,3 +1,4 @@
+import { forgetWithTab } from "../utils/tab-scope";
 import { useSyncExternalStore } from "react";
 import { createSubscribers } from "../utils/store";
 /**
@@ -56,15 +57,32 @@ export function registerTabEditor<K extends keyof TabEditor>(
 
 const awaited = new Map<string, Set<() => void>>();
 
-/** Gives `tabId`'s editor the keys; false while it isn't built. */
+/** Gives `tabId`'s editor the keys; false while it isn't built, or the
+ *  one registered is going with a view being rebuilt (the keys landed
+ *  nowhere). */
 export function focusTabEditor(tabId: string): boolean {
   const focus = editors.get(tabId)?.focus;
-  focus?.();
-  return !!focus;
+  if (!focus) return false;
+  focus();
+  const at = document.activeElement;
+  return !!at && at !== document.body && at.isConnected;
+}
+
+/** Whether `tabId`'s editor is built (it can take the keys). */
+export function editorIsBuilt(tabId: string): boolean {
+  return !!editors.get(tabId)?.focus;
+}
+
+/** Resolves once `tabId`'s editor is built: at once when it is. */
+export function editorBuilt(tabId: string): Promise<void> {
+  if (editorIsBuilt(tabId)) return Promise.resolve();
+  return new Promise((ready) => whenEditorBuilt(tabId, ready));
 }
 
 /** Calls `ready` once `tabId`'s editor is built; returns the cancel. */
 export function whenEditorBuilt(tabId: string, ready: () => void): () => void {
+  if (!forgetWithTab(tabId, "awaited", () => awaited.delete(tabId)))
+    return () => {};
   const waiting = awaited.get(tabId) ?? new Set();
   awaited.set(tabId, waiting.add(ready));
   return () => waiting.delete(ready);

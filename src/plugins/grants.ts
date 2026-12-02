@@ -1,14 +1,19 @@
 import type { Permission } from "./store/manifest";
+import PERMISSIONS from "./store/permissions.json";
 
-/** Whether `granted` covers `permission`: writing files includes reading
- *  them, as every write goes through the folder's root. Its own module:
- *  the window checks it at startup without the API's table. */
+const INCLUDES: Readonly<Record<string, readonly string[]>> =
+  PERMISSIONS.includes;
+
+/** Whether `granted` covers `permission`: itself, or one that includes it
+ *  (writing files includes reading them, as every write goes through the
+ *  folder's root) - permissions.json's `includes`, which the backend reads
+ *  too. Its own module: the window checks it at startup without the API's
+ *  table. */
 export function grants(
   granted: readonly string[],
   permission: Permission,
 ): boolean {
-  return (
-    granted.includes(permission) ||
-    (permission === "files.read" && granted.includes("files.write"))
+  return granted.some(
+    (g) => g === permission || !!INCLUDES[g]?.includes(permission),
   );
 }

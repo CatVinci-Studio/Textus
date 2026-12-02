@@ -6,6 +6,7 @@ import type { QueuedMessage } from "./MessageQueue";
 import { useMessageQueue } from "./useChatBodyState";
 import { quickReplyExpands } from "./chat-body-types";
 import type { AgentTurn } from "../types";
+import { standIn } from "../../utils/stand-in";
 
 describe("quickReplyExpands", () => {
   const ask: AgentTurn = { kind: "User", text: "what is this?" };
@@ -47,7 +48,7 @@ describe("quickReplyExpands", () => {
 
 describe("useMessageQueue", () => {
   const failed = (): RetryableSend => ({
-    document: { blocks: [] } as unknown as RetryableSend["document"],
+    document: standIn<RetryableSend["document"]>({ blocks: [] }),
     message: "hi",
     images: [],
     options: {} as RetryableSend["options"],

@@ -13,7 +13,7 @@ const tab = (id: string, path: string, content: string): DocTab => ({
   path,
   content,
   savedContent: "saved",
-  diskMtime: 1,
+  disk: { version: "v1", crlf: false, bom: false },
   sourceMode: false,
   reloadKey: 0,
 });

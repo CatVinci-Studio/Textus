@@ -6,6 +6,7 @@ import { ROWS_AT_ONCE, TreeRowsInSight } from "./TreeRowsInSight";
 import { TreeSelection, type TreeRow } from "./tree-selection";
 import { useTreeCommands } from "./useTreeCommands";
 import { FOCUSED_EDIT_EVENT } from "../utils/events";
+import { standIn } from "../utils/stand-in";
 
 const os = vi.hoisted(() => ({ mac: false }));
 /** Whether the tree has a file operation to take back or do again. */
@@ -18,9 +19,9 @@ vi.mock("../platform/os", async (real) => ({
 
 beforeEach(() => {
   // jsdom lays nothing out: every row counts as shown.
-  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([
-    {},
-  ] as unknown as DOMRectList);
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue(
+    standIn<DOMRectList>([{}]),
+  );
 });
 afterEach(() => {
   cleanup();

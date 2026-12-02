@@ -318,13 +318,16 @@ type Call = (...args: unknown[]) => unknown;
 /** Each action as a call through `latest`, so the set keeps its identity;
  *  one not given stays absent. */
 function actionsOf(latest: RefObject<Actions>): Actions {
+  // cast: Actions is a record of optional calls; read it by name.
   const now = latest.current as unknown as Record<string, Call | undefined>;
   const out: Record<string, Call> = {};
   for (const name of Object.keys(now))
     if (now[name])
       out[name] = (...args) =>
+        // cast: as above, the latest set read by name.
         (latest.current as unknown as Record<string, Call | undefined>)[name]?.(
           ...args,
         );
+  // cast: built name by name from the given set, so the same keys.
   return out as unknown as Actions;
 }

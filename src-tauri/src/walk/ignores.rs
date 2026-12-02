@@ -4,9 +4,10 @@
 //! round trip on a network drive, for every folder listed. Here each folder's
 //! rules are built once and kept: a folder being listed shows from its own
 //! entries which ignore files it has, so only those are looked at (one stat
-//! each, to see whether they changed); a folder above it is looked at again
-//! only once its rules are `STALE_AFTER` old, or when the tree reads every
-//! folder again (`recheck_above`). The answers are the walk's: the
+//! each, to see whether they changed); a folder above it is kept until the
+//! disk hub says one of its ignore files changed (`forget_at`), or the
+//! window came back from another app (`forget_all`), as nothing reports a
+//! change above the folders followed. The answers are the walk's: the
 //! nearest folder's rules first, `.ignore` over `.gitignore` over
 //! `.git/info/exclude` over the global excludes, each applying from every
 //! folder above (the walk runs with `require_git(false)`).
@@ -16,13 +17,10 @@ use std::collections::HashMap;
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::SystemTime;
 
 use super::io;
 
-/// How long a folder's rules, or the global excludes, are trusted before
-/// being looked at again when that folder isn't the one listed.
-const STALE_AFTER: Duration = Duration::from_secs(30);
 /// Folders whose rules are kept; past it the cache starts over.
 const KEPT: usize = 4096;
 
@@ -56,13 +54,12 @@ struct Rules {
     exclude: Gitignore,
     found: Found,
     stamps: Vec<(PathBuf, Stamp)>,
-    checked: Instant,
 }
 
 type Cache = Mutex<HashMap<PathBuf, Arc<Rules>>>;
 
 static CACHE: std::sync::LazyLock<Cache> = std::sync::LazyLock::new(Cache::default);
-static GLOBAL: Mutex<Option<(Instant, Arc<Gitignore>)>> = Mutex::new(None);
+static GLOBAL: Mutex<Option<Arc<Gitignore>>> = Mutex::new(None);
 
 fn stamp(path: &Path) -> Stamp {
     let meta = io::metadata(path).ok()?;
@@ -155,7 +152,6 @@ fn build(dir: &Path, found: Found) -> Rules {
         exclude,
         found,
         stamps,
-        checked: Instant::now(),
     }
 }
 
@@ -214,36 +210,48 @@ fn listed_rules(dir: &Path, found: Found) -> Arc<Rules> {
 /// one tree listed together share them, and each is looked at once.
 static PROBING: Mutex<()> = Mutex::new(());
 
-/// Rules looked at before this are looked at again: the tree read its
-/// folders again on coming to the front, and an ignore file above them
-/// may have changed meanwhile.
-static RECHECK_FROM: Mutex<Option<Instant>> = Mutex::new(None);
-
-/// The folders above the ones listed are looked at again on the next
-/// listing, whatever their age.
-pub(crate) fn recheck_above() {
-    *RECHECK_FROM.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+/// The folder whose rules a change at `path` bears on: an ignore file's,
+/// or the repository's for its `.git` (exclude, a worktree's pointer).
+fn rules_dir_of(path: &Path) -> Option<&Path> {
+    let in_git = path
+        .ancestors()
+        .find(|a| a.file_name().is_some_and(|n| n == ".git"));
+    if let Some(git) = in_git {
+        return git.parent();
+    }
+    match path.file_name()?.to_str()? {
+        ".ignore" | ".gitignore" => path.parent(),
+        _ => None,
+    }
 }
 
-fn fresh(dir: &Path) -> Option<Arc<Rules>> {
-    let from = *RECHECK_FROM.lock().unwrap_or_else(|e| e.into_inner());
-    cached(dir).filter(|rules| {
-        rules.checked.elapsed() < STALE_AFTER && from.is_none_or(|from| rules.checked > from)
-    })
+/// Something changed at `path` (the disk hub): the rules it bears on are
+/// built again when next asked.
+pub(crate) fn forget_at(path: &Path) {
+    if let Some(dir) = rules_dir_of(path) {
+        CACHE.lock().unwrap_or_else(|e| e.into_inner()).remove(dir);
+    }
+}
+
+/// Every folder's rules, and the global excludes, built again when next
+/// asked: the window came back from another app, or the system lost track.
+pub(crate) fn forget_all() {
+    CACHE.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    *GLOBAL.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
 /// The rules of each of `dirs`, folders above the one listed: those not
 /// known lately looked at all at once, a round trip for the lot rather than
 /// three per folder one after another.
 fn rules_above(dirs: &[&Path]) -> Vec<Arc<Rules>> {
-    if let Some(all) = dirs.iter().map(|dir| fresh(dir)).collect() {
+    if let Some(all) = dirs.iter().map(|dir| cached(dir)).collect() {
         return all;
     }
     let _probing = PROBING.lock().unwrap_or_else(|e| e.into_inner());
     std::thread::scope(|scope| {
         let probes: Vec<_> = dirs
             .iter()
-            .map(|&dir| match fresh(dir) {
+            .map(|&dir| match cached(dir) {
                 Some(rules) => Ok(rules),
                 None => Err((dir, scope.spawn(move || build(dir, probe(dir))))),
             })
@@ -266,14 +274,12 @@ fn rules_above(dirs: &[&Path]) -> Vec<Arc<Rules>> {
 fn global() -> Arc<Gitignore> {
     // Held while built: the folders listed together build it once.
     let mut global = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((at, rules)) = global.as_ref() {
-        if at.elapsed() < STALE_AFTER {
-            return rules.clone();
-        }
+    if let Some(rules) = global.as_ref() {
+        return rules.clone();
     }
     let cwd = std::env::current_dir().unwrap_or_default();
     let rules = Arc::new(GitignoreBuilder::new(cwd).build_global().0);
-    *global = Some((Instant::now(), rules.clone()));
+    *global = Some(rules.clone());
     rules
 }
 

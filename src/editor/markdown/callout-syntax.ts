@@ -6,7 +6,7 @@ export type CalloutKind =
   "note" | "tip" | "important" | "warning" | "caution" | "quote";
 
 /** GitHub's own five, whose label is translated. */
-export const GITHUB_ALERTS = [
+const GITHUB_ALERTS = [
   "NOTE",
   "TIP",
   "IMPORTANT",

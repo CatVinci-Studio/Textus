@@ -67,7 +67,15 @@ let loading: Promise<string> | null = null;
 /** The app's Documents folder, with a trailing slash. Asked of Tauri once. */
 export function documentsDir(): Promise<string> {
   loading ??= documentDir().then(
-    (dir) => (known = withSlash(dir)),
+    (dir) => {
+      // No folder in the answer (a backend without one): an error, not a
+      // path to build on.
+      if (typeof dir !== "string" || !dir) {
+        loading = null;
+        throw new Error("no Documents folder");
+      }
+      return (known = withSlash(dir));
+    },
     (err: unknown) => {
       loading = null;
       throw err;

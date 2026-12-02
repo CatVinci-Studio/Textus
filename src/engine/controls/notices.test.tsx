@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { act, render } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
 import { NoticeHost, showNotice } from "./notices";
 
+afterEach(cleanup);
+
 it("shows a note said again while showing once, and holds it under the pointer", async () => {
-  const { container } = render(<NoticeHost />);
+  render(<NoticeHost />);
+  const container = document.body;
   act(() => {
     showNotice("This document is read-only.");
     showNotice("This document is read-only.");
@@ -13,7 +16,8 @@ it("shows a note said again while showing once, and holds it under the pointer",
 });
 
 it("keeps an error and an offer to undo through a burst of plain notes", () => {
-  const { container } = render(<NoticeHost />);
+  render(<NoticeHost />);
+  const container = document.body;
   act(() => {
     showNotice("Couldn't save notes.md.", { tone: "error" });
     showNotice("Moved to the trash.", {

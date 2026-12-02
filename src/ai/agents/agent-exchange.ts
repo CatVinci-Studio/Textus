@@ -1,4 +1,10 @@
-import { optionsOf, setOption, type Opened } from "./agent-legacy";
+import {
+  capabilitiesOf,
+  optionsOf,
+  setOption,
+  type Initialized,
+  type Opened,
+} from "./agent-protocol";
 import { fill } from "../../i18n/fill";
 import { IpcError } from "../../platform/ipc-call";
 import { AI_CANCELLED } from "../../platform/ipc-ai-types";
@@ -41,6 +47,7 @@ import { allowedUnasked } from "./agent-approval";
 import { promptBlocks } from "./agent-prompt";
 import { loadSettings, subscribeRemote } from "../../prefs/settings-store";
 import { createSubscribers } from "../../utils/store";
+import { AGENT_STOP_GRACE_MS } from "../../utils/timing";
 
 /**
  * One exchange with an external agent, in a session kept for the
@@ -82,7 +89,7 @@ interface Session {
   retired?: boolean;
   /** It reads images in a prompt (ACP's promptCapabilities.image). */
   images?: boolean;
-  /** Its mode and model are set the older way (agent-legacy.ts). */
+  /** Its mode and model are set the older way (agent-protocol.ts). */
   older?: boolean;
   /** Its steps as heard, by id, for the permissions that name only that. */
   steps: Map<string, StepFacts>;
@@ -200,11 +207,8 @@ function followChoices() {
   });
 }
 
-/** How long an agent has to stop once asked before its process is ended. */
-const STOP_GRACE_MS = 5000;
-
 /** Stops the step the agent is on; what streamed so far stays. One that
- *  hasn't stopped by STOP_GRACE_MS is ended, its session with it. */
+ *  hasn't stopped by AGENT_STOP_GRACE_MS is ended, its session with it. */
 export function cancelAgentExchange(conversation: string): void {
   starting.get(conversation)?.();
   const session = sessions.get(conversation) ?? retired.get(conversation);
@@ -219,7 +223,7 @@ export function cancelAgentExchange(conversation: string): void {
       return;
     session.stopped = true;
     endAgentSession(conversation);
-  }, STOP_GRACE_MS);
+  }, AGENT_STOP_GRACE_MS);
 }
 
 async function start(
@@ -236,6 +240,7 @@ async function start(
     sessionId: "",
     steps: new Map(),
     edits: new Map(),
+    // cast: half-built; `connection` is set on the next line, before any use.
   } as unknown as Session;
   session.connection = new AcpConnection(
     {
@@ -273,15 +278,13 @@ async function start(
   });
   try {
     await handle;
-    const init = await session.connection.request<{
-      authMethods?: { id: string; type?: string }[];
-      agentCapabilities?: { promptCapabilities?: { image?: boolean } };
-    }>("initialize", {
+    const init = await session.connection.request<Initialized>("initialize", {
       protocolVersion: PROTOCOL_VERSION,
       clientCapabilities: CLIENT_CAPABILITIES,
       clientInfo: { name: "Textus", version: await appVersion() },
     });
-    session.images = !!init?.agentCapabilities?.promptCapabilities?.image;
+    const can = capabilitiesOf(init, agent);
+    session.images = can.images;
     const open = () =>
       session.connection.request<Opened>("session/new", {
         cwd,
@@ -291,17 +294,15 @@ async function start(
     try {
       opened = await open();
     } catch (err) {
-      // A sign-in the agent runs itself (a browser opens), the one its
-      // plugin names if it does; one it wants run in a terminal is the
-      // user's, as its setup says.
-      const own = init?.authMethods?.find((m) =>
-        agent.signIn === undefined
-          ? !m.type || m.type === "agent"
-          : m.id === agent.signIn,
-      );
-      if (!(err instanceof AcpError && err.code === AUTH_REQUIRED && own))
+      if (!(
+        err instanceof AcpError &&
+        err.code === AUTH_REQUIRED &&
+        can.signIn
+      ))
         throw err;
-      await session.connection.request("authenticate", { methodId: own.id });
+      await session.connection.request("authenticate", {
+        methodId: can.signIn,
+      });
       opened = await open();
     }
     session.sessionId = opened.sessionId;

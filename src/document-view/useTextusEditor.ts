@@ -19,6 +19,7 @@ import { leftAtAll } from "../editor/tab-left";
 import { catchUp } from "../editor/opened-from";
 import { registerTabEditor } from "../editor/tab-editor";
 import { takeKeys } from "../editor/take-keys";
+import { followCaretBlock } from "../editor/caret-block-store";
 import {
   documentChangedForPlugins,
   selectionChangedForPlugins,
@@ -64,7 +65,7 @@ export function useTextusEditor({
   setQuickAskEl: Dispatch<SetStateAction<HTMLElement | null>>;
   requestImageName: (stem: string, extension: string) => Promise<string | null>;
 }): EditorBridges {
-  const { reportedDocRef, onMounted, reportDoc } = reporting;
+  const { reportedDocRef, onMounted, reportDoc, liveRef } = reporting;
   // The real accept/reject/sync come from usePendingEdits, which needs `run`
   // from after the chain is built; plugins read `.current` at call time.
   const pendingEditActionsRef = useRef<PendingEditCallbacks>({
@@ -91,6 +92,8 @@ export function useTextusEditor({
       withEditorExtensions(
         Editor.make().config((ctx) => {
           let giveBack = () => {};
+          // What is on at its caret, for the format bar.
+          let caret: ReturnType<typeof followCaretBlock> | null = null;
           const from = leftAtAll(
             tabId,
             filePathRef.current,
@@ -115,8 +118,14 @@ export function useTextusEditor({
               giveBack = registerTabEditor(tabId, "focus", () =>
                 takeKeys(view),
               );
+              caret = followCaretBlock(tabId, view.dom);
             })
-            .destroy(() => giveBack())
+            .drawn(() => caret?.drawn())
+            .destroy(() => {
+              giveBack();
+              caret?.stop();
+              liveRef.current = null;
+            })
             // Not markdownUpdated: that serializes the whole document, and a
             // save writes only the changed blocks.
             .updated((ctx, doc) => {

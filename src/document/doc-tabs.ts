@@ -1,11 +1,9 @@
 import { fill } from "../i18n/fill";
 import type { Strings } from "../i18n/strings";
-import { openedText } from "./tracked-file";
 import { folderDocumentAround } from "../files/folder-documents";
 import { basename } from "../utils/path";
 import { lazyModule } from "../lazy/lazy-module";
-import { fs } from "../platform/ipc";
-import { detectFormat, toEditorText, toFileText } from "./file-format";
+import type { TabDisk } from "./tab-disk";
 import type { PluginTabView } from "../plugins/app-bridge";
 import { chatTitle } from "../ai/chat/chat-title";
 import { licensesText } from "../help/licenses";
@@ -36,10 +34,10 @@ export interface DocTab {
   content: string;
   // What's on disk ("" for a fresh draft); dirtiness is divergence from it.
   savedContent: string;
-  // Disk mtime (ms) at the last read or write; null for drafts and unknown.
-  // A mismatch means an external change: clean tabs reload, dirty tabs get
-  // an overwrite prompt on save.
-  diskMtime: number | null;
+  /** Its file's version and format as last read or written; null for a
+   *  draft. A save writes only over this version: another app's change
+   *  since is asked about, never written over. */
+  disk: TabDisk | null;
   sourceMode: boolean;
   /** Source mode with a rendered preview beside it; only meaningful while
    *  sourceMode is on. */
@@ -74,7 +72,7 @@ export interface DetachedTabDoc {
   path: string | null;
   content: string;
   savedContent: string;
-  diskMtime: number | null;
+  disk: TabDisk | null;
   helpDoc?: HelpDoc;
   importedFrom?: string;
 }
@@ -168,7 +166,7 @@ export function makeBlankTab(): DocTab {
     path: null,
     content: "",
     savedContent: "",
-    diskMtime: null,
+    disk: null,
     sourceMode: false,
     reloadKey: 0,
   };
@@ -227,7 +225,7 @@ export function floatingDragArgs(
       path: tab.path,
       content: tab.content,
       savedContent: tab.savedContent,
-      diskMtime: tab.diskMtime,
+      disk: tab.disk,
       helpDoc: tab.helpDoc ?? null,
       importedFrom: tab.importedFrom ?? null,
     },
@@ -235,54 +233,4 @@ export function floatingDragArgs(
     dirty: tabIsDirty(tab),
     destroySource,
   };
-}
-
-// Errors count as "no mtime", so change detection degrades instead of
-// blocking opens and saves.
-export async function statMtime(path: string): Promise<number | null> {
-  try {
-    return await fs.fileMtimeMs(path);
-  } catch {
-    return null;
-  }
-}
-
-/** Whether a file is on disk; one that can't be read counts as gone. */
-export async function fileExists(path: string): Promise<boolean> {
-  return (await statMtime(path)) !== null;
-}
-
-/** A document's text as the editor holds it: "\n" line breaks, no BOM. */
-export async function readDocText(path: string): Promise<string> {
-  return toEditorText(await fs.readTextFile(path));
-}
-
-export async function readDocFromDisk(
-  path: string,
-): Promise<{ content: string; diskMtime: number | null }> {
-  const content = await openedText(path, await readDocText(path));
-  return { content, diskMtime: await statMtime(path) };
-}
-
-/** Writes a document in the line endings and BOM the file has on disk,
- *  read at save time so it holds however the tab got here. */
-export async function writeDocFile(
-  path: string,
-  content: string,
-): Promise<void> {
-  // Only a file that isn't there has no format to keep: one that can't be
-  // read just now (locked, not downloaded) is not written over as if new,
-  // in other line endings.
-  const existing = await fs.readTextFile(path).catch(async (error) => {
-    if (!(await fileExists(path))) return null;
-    // Readable, only not UTF-8 (a GBK text, a file Save As replaces): its
-    // line endings from its bytes.
-    const bytes = await fs.readBinaryFileBase64(path).catch(() => {
-      throw error;
-    });
-    return atob(bytes);
-  });
-  const format =
-    existing === null ? { crlf: false, bom: false } : detectFormat(existing);
-  await fs.writeTextFile(path, toFileText(content, format));
 }

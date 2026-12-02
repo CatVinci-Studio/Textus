@@ -2,16 +2,23 @@
 //! (`[[Note]]`) or a Markdown link to a note points at, inside the vault (the
 //! folder holding `.obsidian/`, else the folder open in the window when the
 //! document is in it, else the document's own folder). A wikilink with a
-//! folder is from the vault root. The rules are `link-resolve.ts`'s; both
-//! run `src/files/link-resolve.cases.json`.
+//! folder is from the vault root. The one resolver of links: the window
+//! asks it (`among.rs` for a list of files it gives); `vault/link-cases.json`
+//! holds its rules.
 
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
+pub(crate) mod among;
 mod cache;
 mod lookup;
+use crate::walk::Limits;
 pub(crate) use cache::cached_index;
 use cache::index_cut;
+pub(crate) use cache::{
+    forget_all as forget_all_indexes, forget_outside as forget_indexes_outside,
+    forget_under as forget_index_under,
+};
 #[cfg(test)]
 use cache::{touch_cached, CachedIndex};
 use lookup::VaultIndex;
@@ -23,11 +30,14 @@ static IMAGE_TYPES: std::sync::LazyLock<serde_json::Map<String, serde_json::Valu
             .expect("image-types.json")
     });
 
-/// The walk that indexes a vault stops here: a vault this size is rare, and a
-/// "vault" that is really a home folder must not stall the editor.
-const MAX_INDEXED_FILES: usize = 100_000;
-const MAX_VISITED_ENTRIES: usize = 500_000;
-const MAX_DEPTH: usize = 24;
+/// The walk that indexes a vault stops where every walk does, holding twice
+/// the files: a link may name any file of a large vault, and a "vault" that
+/// is really a home folder must not stall the editor. Its own level-by-level
+/// walk has no clock.
+const VAULT_LIMITS: Limits = Limits {
+    files: 100_000,
+    ..crate::walk::LIMITS
+};
 
 /// The folder a document's links are resolved in: the nearest app that
 /// links notes by name (an Obsidian vault, a Logseq graph...), else `folder`
@@ -82,10 +92,10 @@ fn join_within(root: &Path, base: &Path, link: &str) -> Option<PathBuf> {
 }
 
 /// The vault's files, relative to its root with `/`. Hidden folders and
-/// `node_modules` are skipped; symlinks are not followed.
+/// those no walk enters are skipped; symlinks are not followed.
 #[cfg(test)]
 fn index_vault(root: &Path) -> Vec<String> {
-    index_vault_within(root, MAX_INDEXED_FILES, MAX_VISITED_ENTRIES).0
+    index_vault_within(root, VAULT_LIMITS.files, VAULT_LIMITS.entries).0
 }
 
 /// Folders read at once by the walk: a network drive answers several in
@@ -112,7 +122,7 @@ fn read_vault_dir(root: &Path, dir: &Path) -> (Vec<PathBuf>, Vec<String>, usize)
         };
         let path = entry.path();
         if kind.is_dir() {
-            if name != "node_modules" {
+            if !crate::walk::skipped_dir(&name) {
                 dirs.push(path);
             }
         } else if kind.is_file() {
@@ -131,7 +141,7 @@ fn index_vault_within(root: &Path, max_files: usize, max_entries: usize) -> (Vec
     let mut found = Vec::new();
     let mut visited = 0usize;
     let mut level = vec![root.to_path_buf()];
-    for depth in 0..MAX_DEPTH {
+    for depth in 0..VAULT_LIMITS.depth {
         if level.is_empty() {
             break;
         }
@@ -160,7 +170,7 @@ fn index_vault_within(root: &Path, max_files: usize, max_entries: usize) -> (Vec
                 found.truncate(max_files);
                 return (found, true);
             }
-            if depth + 1 < MAX_DEPTH {
+            if depth + 1 < VAULT_LIMITS.depth {
                 next.extend(dirs);
             }
         }
@@ -262,8 +272,7 @@ fn by_name<'a>(
     })
 }
 
-/// Picks the indexed file `link` means from the vault-relative file `from`,
-/// as `pickNote` in `link-resolve.ts` does.
+/// Picks the indexed file `link` means from the vault-relative file `from`.
 fn pick_from_index<'a>(
     index: &'a VaultIndex,
     link: &str,
@@ -290,15 +299,15 @@ fn pick_from_index<'a>(
 }
 
 /// The file of `kind` that `link` names for the document, if it is inside the
-/// vault. `index` is asked again, fresh, when the first answer misses. A
-/// link from `/` is read from the project's root (`link_root`).
+/// vault, looked up in `index` (kept until the disk hub says an entry
+/// changed). A link from `/` is read from the project's root (`link_root`).
 fn resolve_with(
     doc_path: &Path,
     folder: Option<&Path>,
     link: &str,
     kind: LinkKind,
     wiki: bool,
-    index: &mut dyn FnMut(&Path, bool) -> Arc<VaultIndex>,
+    index: &mut dyn FnMut(&Path) -> Arc<VaultIndex>,
 ) -> Option<PathBuf> {
     let link = link.trim();
     if link.is_empty() || (Path::new(link).is_absolute() && !link.starts_with('/')) {
@@ -327,13 +336,9 @@ fn resolve_with(
         .ok()?
         .to_string_lossy()
         .replace('\\', "/");
-    for fresh in [false, true] {
-        let files = index(&root, fresh);
-        if let Some(rel) = pick_from_index(&files, link, wiki, &from, kind) {
-            return join_within(&root, &root, rel).and_then(inside);
-        }
-    }
-    None
+    let files = index(&root);
+    let rel = pick_from_index(&files, link, wiki, &from, kind)?;
+    join_within(&root, &root, rel).and_then(inside)
 }
 
 /// Where an Obsidian image embed's file is, as an absolute path for the asset

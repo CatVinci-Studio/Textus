@@ -174,7 +174,3 @@ export function relocateComposedText(
     return;
   }
 }
-
-/** How long after compositionend the committed text is moved out of an
- *  adjacent node. The md-span autopair waits a little longer. */
-export const COMPOSE_RELOCATE_DELAY_MS = 30;

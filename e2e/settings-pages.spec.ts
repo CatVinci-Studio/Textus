@@ -423,13 +423,55 @@ test("first-line indent sets in the document's paragraphs, not a list's", async 
   expect(await indent("li p")).toBe(0);
 });
 
+test("a settings page stays where it was scrolled as a stylesheet comes in", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { textusAi: true } });
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new CustomEvent("textus:open-settings-page", {
+        detail: { page: "providers" },
+      }),
+    ),
+  );
+  const tab = page.locator(".settings-tab");
+  await expect(tab.locator(".providers-list")).toBeVisible();
+  // A look change has the page's least width measured again (content-min):
+  // the page laid out at its narrowest for that moment. Wherever it was
+  // scrolled, it stays.
+  const moved = await tab.evaluate(async (el) => {
+    const end = el.scrollHeight - el.clientHeight;
+    const moved: [number, number][] = [];
+    for (let y = 0; y <= end; y += 40) {
+      el.scrollTop = y;
+      const page = el.querySelector(".settings-tab-page")!;
+      const now = await new Promise<number>((done) => {
+        const measured = new MutationObserver(() => {
+          measured.disconnect();
+          requestAnimationFrame(() => done(el.scrollTop));
+        });
+        measured.observe(page, {
+          attributes: true,
+          attributeFilter: ["style"],
+        });
+        document.head.append(document.createElement("style"));
+      });
+      if (now !== y) moved.push([y, now]);
+    }
+    return { end, moved };
+  });
+  expect(moved.end).toBeGreaterThan(200);
+  expect(moved.moved).toEqual([]);
+});
+
 test("custom endpoints are added, each with its name and model, and removed", async ({
   page,
 }) => {
   await openApp(page, { settings: { textusAi: true } });
   await page.evaluate(() => {
-    (window as unknown as { __devInvokeResults: unknown }).__devInvokeResults =
-      { fetch_custom_models: ["gpt-6.1-sol", "gpt-6.1-luna"] };
+    window.__devInvokeResults = {
+      fetch_custom_models: ["gpt-6.1-sol", "gpt-6.1-luna"],
+    };
     window.dispatchEvent(
       new CustomEvent("textus:open-settings-page", {
         detail: { page: "providers" },
@@ -438,17 +480,7 @@ test("custom endpoints are added, each with its name and model, and removed", as
   });
   const list = page.locator(".providers-list");
   const panel = page.locator(".providers-detail");
-  const saved = () =>
-    page.evaluate(
-      () =>
-        (
-          window as unknown as {
-            __devStorage: {
-              customEndpoints: { id: string; name: string; model: string }[];
-            };
-          }
-        ).__devStorage.customEndpoints,
-    );
+  const saved = () => page.evaluate(() => window.__devStorage!.customEndpoints);
   await list.getByRole("button", { name: "添加自定义接口" }).click();
   await panel.getByRole("textbox", { name: "名称" }).fill("中转 A");
   await panel
@@ -788,9 +820,7 @@ test("one newline in a paragraph breaks the line once the setting says so, its t
   await open(page);
   // From a file: a paste would make two paragraphs of the two lines.
   await page.evaluate(() => {
-    const w = window as unknown as Record<string, unknown> & {
-      __devEmitTauriEvent: (name: string, payload: unknown) => void;
-    };
+    const w = window;
     w.__devFiles = { "/notes/lines.md": "one\ntwo" };
     w.__devEmitTauriEvent("tauri://drag-drop", {
       paths: ["/notes/lines.md"],

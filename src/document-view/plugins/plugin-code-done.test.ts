@@ -2,6 +2,7 @@
 import { expect, it } from "vitest";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { placeDone } from "./plugin-code-blocks";
+import { standIn } from "../../utils/stand-in";
 
 /** Two code blocks' tools, the second's source open (at 10). */
 function page() {
@@ -21,7 +22,7 @@ function page() {
     throw new Error("searched the whole page");
   };
   const view = { dom, nodeDOM: (pos: number) => byPos.get(pos) ?? null };
-  return { view: view as unknown as EditorView, byPos };
+  return { view: standIn<EditorView>(view), byPos };
 }
 
 it("puts Done in the open block's tools, keeps it there, and takes it away", () => {

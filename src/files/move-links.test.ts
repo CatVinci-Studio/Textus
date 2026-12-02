@@ -5,8 +5,9 @@ import { unsavedDocumentAt } from "../registry/open-documents";
 import { resolveStrings } from "../i18n/strings";
 import { revertEdits, updateLinksAfterMove } from "./move-links";
 
-vi.mock("../platform/ipc", () => ({
+vi.mock("../platform/ipc", async () => ({
   fs: {
+    ...(await import("../dev/stand-in-ipc")).standInLinks(),
     folderConventions: vi.fn(),
     documentLinkRoot: vi.fn(),
     folderDocuments: vi.fn(),
@@ -20,10 +21,6 @@ vi.mock("../engine/controls/app-dialog", () => ({
   showMessage: vi.fn(),
 }));
 vi.mock("../registry/open-documents", () => ({ unsavedDocumentAt: vi.fn() }));
-vi.mock("../utils/events", () => ({
-  FILE_WRITTEN_EVENT: "file-written",
-  sendAppEvent: vi.fn(),
-}));
 
 const t = resolveStrings("en");
 // After /w/plan.md became /w/archive/plan.md; CRLF and a BOM must survive.

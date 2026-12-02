@@ -8,6 +8,7 @@ import {
 } from "@codemirror/state";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import {
+  capturing,
   compileQuery,
   matchesIn,
   nextFind,
@@ -196,6 +197,16 @@ export function cmFind(viewOf: () => EditorView | null): FindBackend {
       return state();
     },
     state,
+    captured: (matches) => {
+      const view = viewOf();
+      const { query, caseSensitive, useRegex } = state();
+      const regex = view && compileQuery(query, caseSensitive, useRegex);
+      if (!view || !regex) return matches.map(() => null);
+      // The whole text once, as the search reads it.
+      const text = view.state.doc.toString();
+      const capture = capturing(regex);
+      return matches.map(({ from }) => capture(text, from));
+    },
     replace: (edits) =>
       on((view) => {
         // A read-only document: CodeMirror refuses typing, not this.

@@ -7,6 +7,7 @@ import {
   type Ref,
 } from "react";
 import { createPortal } from "react-dom";
+import { layerRoot } from "../tokens/layers";
 import { endExits, useMergedRef } from "../motion/usePresence";
 import { useScrollFade } from "./scroll-fade";
 
@@ -66,6 +67,6 @@ export function SelectMenu({
     >
       {children}
     </ul>,
-    document.body,
+    layerRoot("select"),
   );
 }

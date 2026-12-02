@@ -92,14 +92,14 @@ function useWindowKeeping(
   activePath: string | null,
   folder: string | null,
 ) {
-  const { tabs, setActiveTabId } = shell.tabState;
+  const { tabs } = shell.tabState;
   useWindowTitle(activeTitle);
   useProjectTabs(
     folder,
     tabs.map((tab) => tab.path),
     activePath,
   );
-  useWindowSession(tabs, folder, setActiveTabId, settings.zoomTogether);
+  useWindowSession(tabs, folder);
   useLastPlaces(tabs, settings.restoreSessionOnStartup);
 }
 
@@ -129,7 +129,6 @@ function useOpening(
     dialogFilters,
     restoreCarets: settings.restoreSessionOnStartup,
     t,
-    onWordDocumentOpened: shell.wordImported.opened,
   });
   useEffect(() => {
     const stopNotes = registerNoteCompletion(() => t.completionNotes);

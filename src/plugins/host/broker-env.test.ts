@@ -3,15 +3,19 @@ import { describe, expect, it, vi } from "vitest";
 import { emitPluginEvent } from "../app-bridge";
 import { PluginHost, type BrokerDeps } from "./broker";
 import type { PluginRuntimeInfo } from "./broker";
+import { standIn } from "../../utils/stand-in";
 
 const running = () => {
   const host = new PluginHost(
-    { manifest: { id: "a.clip" } } as unknown as PluginRuntimeInfo,
+    standIn<PluginRuntimeInfo>({ manifest: { id: "a.clip" } }),
     {} as BrokerDeps,
   );
   const notify = vi.fn();
   const call = () => Promise.resolve();
-  (host as unknown as { endpoint: unknown }).endpoint = { notify, call };
+  standIn<{ frameHost: unknown }>(host).frameHost = {
+    endpoint: { notify, call },
+    stop: () => Promise.resolve(),
+  };
   return { host, notify };
 };
 

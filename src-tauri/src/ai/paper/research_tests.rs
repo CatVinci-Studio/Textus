@@ -61,13 +61,13 @@ impl crate::ai::agent::Model for Reader {
         turns: &'a [AgentTurn],
         tools: &'a [ToolSpec],
     ) -> futures_util::future::BoxFuture<'a, Result<StepResult, String>> {
-        let step = if tools.is_empty() {
+        let step = if tools.iter().any(|t| t.name == "plan_research") {
             let AgentTurn::User { text, .. } = &turns[0] else {
                 panic!("no topic");
             };
             assert!(text.contains("Tides were logged hourly."), "{text}");
             StepResult::Done(
-                r#"["What do the tide logs show?", "How often were the tides logged?"]"#.into(),
+                r#"{"questions": ["What do the tide logs show?", "How often were the tides logged?"]}"#.into(),
             )
         } else if turns.len() == 1 {
             assert!(
@@ -165,8 +165,10 @@ impl crate::ai::agent::Model for PluginUser {
         turns: &'a [AgentTurn],
         tools: &'a [ToolSpec],
     ) -> futures_util::future::BoxFuture<'a, Result<StepResult, String>> {
-        let step = if tools.is_empty() {
-            StepResult::Done(r#"["What do the gauges read?", "Where are they?"]"#.into())
+        let step = if tools.iter().any(|t| t.name == "plan_research") {
+            StepResult::Done(
+                r#"{"questions": ["What do the gauges read?", "Where are they?"]}"#.into(),
+            )
         } else if turns.len() == 1 {
             assert!(tools.iter().any(|t| t.name == "plugin_echo"), "{tools:?}");
             StepResult::ToolCalls(vec![call("p", "plugin_echo", json!({"q": "gauges"}))])
@@ -286,10 +288,10 @@ impl crate::ai::agent::Model for Halfway {
         tools: &'a [ToolSpec],
     ) -> futures_util::future::BoxFuture<'a, Result<StepResult, String>> {
         let step = (|| {
-            if tools.is_empty() {
+            if tools.iter().any(|t| t.name == "plan_research") {
                 assert!(!self.second, "going on planned the research again");
                 return Ok(StepResult::Done(
-                    r#"["Why do tides rise?", "Where are tides highest?"]"#.into(),
+                    r#"{"questions": ["Why do tides rise?", "Where are tides highest?"]}"#.into(),
                 ));
             }
             let AgentTurn::User { text, .. } = &turns[0] else {
@@ -334,8 +336,10 @@ impl crate::ai::agent::Model for Delegator {
         tools: &'a [ToolSpec],
     ) -> futures_util::future::BoxFuture<'a, Result<StepResult, String>> {
         let offers_delegate = tools.iter().any(|t| t.name == DELEGATE_TOOL);
-        let step = if tools.is_empty() {
-            StepResult::Done(r#"["What do the gauges read?", "Where are the gauges?"]"#.into())
+        let step = if tools.iter().any(|t| t.name == "plan_research") {
+            StepResult::Done(
+                r#"{"questions": ["What do the gauges read?", "Where are the gauges?"]}"#.into(),
+            )
         } else if instructions.contains("they handed you one part") {
             assert!(!offers_delegate, "a part's helper hands nothing on");
             let AgentTurn::User { text, .. } = &turns[0] else {
@@ -593,8 +597,10 @@ impl crate::ai::agent::Model for NoHanding {
         turns: &'a [AgentTurn],
         tools: &'a [ToolSpec],
     ) -> futures_util::future::BoxFuture<'a, Result<StepResult, String>> {
-        let step = if tools.is_empty() {
-            StepResult::Done(r#"["Why do tides rise?", "Where are tides highest?"]"#.into())
+        let step = if tools.iter().any(|t| t.name == "plan_research") {
+            StepResult::Done(
+                r#"{"questions": ["Why do tides rise?", "Where are tides highest?"]}"#.into(),
+            )
         } else {
             assert!(tools.iter().all(|t| t.name != DELEGATE_TOOL));
             assert!(!instructions.contains(DELEGATE_TOOL), "{instructions}");

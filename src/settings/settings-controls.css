@@ -73,7 +73,7 @@ button.settings-inline-button {
   background: color-mix(in srgb, var(--ui-danger) 10%, transparent);
   color: var(--ui-danger);
   font-size: var(--text-body);
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .settings-success {

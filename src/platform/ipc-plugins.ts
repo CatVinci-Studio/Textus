@@ -142,6 +142,12 @@ export const plugins = {
   catalogIcon: (id: string) => command("plugin_catalog_icon", id),
   /** Downloads one from the catalog, checks it and installs it. */
   installFromCatalog: (id: string) => command("plugin_install_catalog", id),
+  /** The Textus an engine range asks for, when not this one; null when
+   *  this one is in it. */
+  needsTextus: (range: string) => command("plugin_needs_textus", range),
+  /** A manifest's text read as an installed one is (Rust decides every
+   *  rule); rejects saying what is wrong. */
+  readManifest: (text: string) => command("plugin_manifest_read", text),
   /** The skills the catalog last read lists. */
   skillCatalog: () => command("skill_catalog"),
   /** Downloads a skill from the catalog into the global skills/ folder;

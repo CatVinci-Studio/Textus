@@ -7,7 +7,11 @@ import {
   setPendingCaret,
   takePendingCaret,
 } from "../editor/modes/mode-caret";
-import { sourceViewAt } from "../editor/modes/source-view-registry";
+import { onInput } from "../utils/keys/input-modality";
+import {
+  sourceViewAt,
+  eachSourceBuilt,
+} from "../editor/modes/source-view-registry";
 import {
   setCurrentViewMode,
   viewModeFields,
@@ -16,7 +20,7 @@ import {
 import { keepReadOnly, tabReadOnly } from "../document/read-only";
 import { textFileOf } from "../files/document-name";
 import { useSettings } from "../prefs/SettingsContext";
-import { focusTab } from "./islands/useIslandNumbers";
+import { afterTabsDrawn, focusTab } from "./islands/focus-tab";
 /** View › Mode's four. */
 type ViewModeChoice = "default" | "source" | "split" | "read-only";
 import type { TabState } from "./tabs/useTabState";
@@ -111,18 +115,19 @@ export function useSourceModes(tabState: TabState) {
     if (!activeSourceMode) return;
     const caret = takePendingCaret();
     if (!caret) return;
-    // Source mode loads CodeMirror on first use, so look for its editor
-    // each frame for a few seconds.
-    let frames = 180;
-    let frame = 0;
-    const place = () => {
-      const activeTab = tabElement();
-      const source = activeTab ? sourceViewAt(activeTab) : null;
-      if (source) applySourceCaret(source.view, caret);
-      else if (--frames > 0) frame = requestAnimationFrame(place);
+    // As the tab's source editor is built (CodeMirror loads with source
+    // mode's first use), and again to one built anew before the reader
+    // acts (React tears a fresh view down and builds it again on mount).
+    // A tab switched away from first drops the wait.
+    const stopBuilt = eachSourceBuilt(tabElement, (source) =>
+      applySourceCaret(source.view, caret),
+    );
+    const stopHeard = onInput(() => stop());
+    const stop = () => {
+      stopBuilt();
+      stopHeard();
     };
-    frame = requestAnimationFrame(place);
-    return () => cancelAnimationFrame(frame);
+    return stop;
   }, [activeSourceMode, activeTabId]);
 
   return { toggleSourceMode, toggleSplitView, toggleReadOnly, chooseViewMode };
@@ -137,6 +142,8 @@ function useKeysAcrossModes(mode: string, activeTabId: string): void {
   useEffect(() => {
     if (modeWas.current === mode) return;
     modeWas.current = mode;
-    focusTab(front.current, false, true);
+    // Once the islands draw the view in its new mode: the old one's focus
+    // is gone with it then.
+    return afterTabsDrawn(() => focusTab(front.current, false, true));
   }, [mode]);
 }

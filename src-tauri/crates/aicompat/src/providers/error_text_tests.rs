@@ -1,5 +1,5 @@
-//! A refused request's error carries the status and the body as they came:
-//! error_kind and the frontend read both out of it.
+//! A refused request's error carries the status and the body as they came,
+//! marked with the kind its status says (error_kind).
 
 use super::{custom, openai_responses_compatible};
 use crate::capabilities::Thinking;
@@ -29,7 +29,7 @@ fn a_custom_endpoint_names_the_status_and_body() {
         &[],
         &[],
         None,
-        custom::Vendor::Generic,
+        crate::capabilities::ChatFields::NONE,
         &Thinking::default(),
         &|_| {},
     ))
@@ -37,7 +37,7 @@ fn a_custom_endpoint_names_the_status_and_body() {
     .unwrap();
     assert_eq!(
         err,
-        "Custom endpoint request failed (503 Service Unavailable): busy"
+        "Custom endpoint request failed (503 Service Unavailable): busy [ai:server]"
     );
 
     let base = busy();
@@ -49,7 +49,7 @@ fn a_custom_endpoint_names_the_status_and_body() {
         &[],
         &[],
         None,
-        custom::Vendor::Generic,
+        crate::capabilities::ChatFields::NONE,
         &Thinking::default(),
         false,
         &|_| {},
@@ -58,7 +58,7 @@ fn a_custom_endpoint_names_the_status_and_body() {
     .unwrap();
     assert_eq!(
         err,
-        "Custom endpoint request failed (503 Service Unavailable): busy"
+        "Custom endpoint request failed (503 Service Unavailable): busy [ai:server]"
     );
 
     let base = busy();
@@ -68,13 +68,13 @@ fn a_custom_endpoint_names_the_status_and_body() {
         "m",
         String::new(),
         String::new(),
-        custom::Vendor::Generic,
+        crate::capabilities::ChatFields::NONE,
     ))
     .err()
     .unwrap();
     assert_eq!(
         err,
-        "Custom endpoint request failed (503 Service Unavailable): busy"
+        "Custom endpoint request failed (503 Service Unavailable): busy [ai:server]"
     );
 }
 
@@ -96,7 +96,7 @@ fn a_responses_endpoint_names_the_status_and_body() {
     .unwrap();
     assert_eq!(
         err,
-        "Responses API request failed (503 Service Unavailable): busy"
+        "Responses API request failed (503 Service Unavailable): busy [ai:server]"
     );
 
     let err = run(async {
@@ -104,7 +104,10 @@ fn a_responses_endpoint_names_the_status_and_body() {
     })
     .err()
     .unwrap();
-    assert_eq!(err, "OpenAI request failed (503 Service Unavailable): busy");
+    assert_eq!(
+        err,
+        "OpenAI request failed (503 Service Unavailable): busy [ai:server]"
+    );
 }
 
 #[test]
@@ -112,7 +115,10 @@ fn a_stream_names_the_status_and_body() {
     let err = run(async { crate::http::read_sse(answered(busy()).await, "Claude", |_| {}).await })
         .err()
         .unwrap();
-    assert_eq!(err, "Claude request failed (503 Service Unavailable): busy");
+    assert_eq!(
+        err,
+        "Claude request failed (503 Service Unavailable): busy [ai:server]"
+    );
 }
 
 /// The token exchanges post to fixed addresses, so only the shape they share
@@ -123,5 +129,8 @@ fn a_token_exchange_names_the_status_and_body() {
         run(async { crate::http::succeeded(answered(busy()).await, "token refresh failed").await })
             .err()
             .unwrap();
-    assert_eq!(err, "token refresh failed (503 Service Unavailable): busy");
+    assert_eq!(
+        err,
+        "token refresh failed (503 Service Unavailable): busy [ai:server]"
+    );
 }

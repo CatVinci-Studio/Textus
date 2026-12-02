@@ -11,6 +11,7 @@ mod conventions;
 mod document;
 mod edits;
 mod folder;
+mod joins;
 use conventions::*;
 pub(crate) use document::*;
 pub(crate) use edits::*;
@@ -18,6 +19,7 @@ use folder::*;
 pub(crate) use folder::{
     references_tool, ADD_COMMENT_TOOL_NAME, READ_FILE_TOOL_NAME, SEARCH_REFERENCES_TOOL_NAME,
 };
+pub use joins::JOINED_KEY;
 
 mod ledger;
 pub(crate) use ledger::*;
@@ -133,11 +135,33 @@ pub type ToolFuture<'a> = Pin<Box<dyn Future<Output = ToolOutput> + Send + 'a>>;
 /// A tool's implementation, by what it answers with.
 pub enum Run<'a> {
     Text(fn(&ToolContext, &str) -> String),
+    /// A proposal or a comment: Ok when it was made, Err with what the
+    /// model has to answer when it was refused. A made one may settle the
+    /// request ([`ToolOutput::settled`]).
+    Proposes(fn(&ToolContext, &str) -> Result<Proposed, String>),
     /// Text and images for the model to look at (read_file).
     Seeing(fn(&ToolContext, &str) -> ToolOutput),
     /// Awaited, with what it needs captured: network work such as a search or a
     /// picture, which Stop drops in flight.
     Async(Box<dyn Fn(ToolCall) -> ToolFuture<'a> + Send + Sync + 'a>),
+}
+
+/// A proposal made: what the model is told, and for a tool that records
+/// what it made in its call ([`Access::ProposesInItsCall`]), the call's
+/// arguments as they are to be recorded.
+#[derive(Debug, Default)]
+pub struct Proposed {
+    pub text: String,
+    pub call_arguments: Option<String>,
+}
+
+impl From<String> for Proposed {
+    fn from(text: String) -> Self {
+        Self {
+            text,
+            call_arguments: None,
+        }
+    }
 }
 
 /// Whom a registry's tools are for, which decides what [`ToolRegistry::add`]
@@ -262,24 +286,37 @@ impl<'a> ToolRegistry<'a> {
             return refusal.into();
         }
         match self.find(&call.name).map(|t| &t.run) {
-            Some(Run::Text(run)) => {
-                let text = run(ctx, &call.arguments);
-                let edited = !self.edits()
-                    || ctx
-                        .proposed
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .proposed_any();
-                ToolOutput {
-                    settled: settles(&call.name, &text, edited),
-                    settles_with_others: call.name == ADD_COMMENT_TOOL_NAME,
+            Some(Run::Text(run)) => run(ctx, &call.arguments).into(),
+            Some(Run::Proposes(run)) => match run(ctx, &call.arguments) {
+                // A comment settles only once the request can't edit or has
+                // proposed a change: otherwise the edits may be about to follow.
+                Ok(Proposed {
                     text,
+                    call_arguments,
+                }) => ToolOutput {
+                    settled: call.name != ADD_COMMENT_TOOL_NAME || !self.edits() || {
+                        ctx.proposed
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .proposed_any()
+                    },
+                    settles_with_others: call.name == ADD_COMMENT_TOOL_NAME,
+                    refused: Some(false),
+                    text,
+                    call_arguments,
                     ..ToolOutput::default()
-                }
-            }
+                },
+                Err(refusal) => ToolOutput {
+                    refused: Some(true),
+                    ..refusal.into()
+                },
+            },
             Some(Run::Seeing(run)) => run(ctx, &call.arguments),
             Some(Run::Async(run)) => run(call).await,
-            None => format!("Unknown tool: {}", call.name).into(),
+            None => ToolOutput {
+                refused: Some(true),
+                ..format!("Unknown tool: {}", call.name).into()
+            },
         }
     }
 }

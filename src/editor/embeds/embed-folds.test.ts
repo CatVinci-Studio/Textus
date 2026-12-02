@@ -7,6 +7,7 @@ import {
   uiList,
 } from "../../storage/ui-state";
 import { embedFolded, setEmbedFolded } from "./embed-folds";
+import { standIn } from "../../utils/stand-in";
 
 describe("folded embeds", () => {
   beforeAll(installTestLocalStorage);
@@ -31,9 +32,9 @@ describe("folded embeds", () => {
   });
 
   it("kept apart before, are moved in with every drawn block's; what isn't a key is left", () => {
-    setUiState("foldedEmbeds", "nonsense" as unknown as string[]);
+    setUiState("foldedEmbeds", standIn<string[]>("nonsense"));
     expect(embedFolded("nonsense")).toBe(false);
-    setUiState("foldedEmbeds", ["a", 3] as unknown as string[]);
+    setUiState("foldedEmbeds", standIn<string[]>(["a", 3]));
     setUiState("openedEmbeds", ["b"]);
     expect(embedFolded("a")).toBe(true);
     expect(uiList("foldedBlocks")).toEqual(["a"]);

@@ -7,8 +7,9 @@
 
 import { firstAnswer } from "./first-answer";
 import { pluginHandlers } from "./plugin-handlers";
+import type { CallOptions } from "../host/rpc";
 
-type Provide = (text: string) => Promise<string | null>;
+type Provide = (text: string, options: CallOptions) => Promise<string | null>;
 
 /** More than this is no "snippet" to look at. */
 const MAX_TEXT = 20_000;
@@ -55,5 +56,7 @@ export function pasteMatches(text: string): boolean {
 
 /** The first Markdown a plugin has for `text`, in plugin id order. */
 export function providePaste(text: string): Promise<string | null> {
-  return firstAnswer(takers(text), ({ provide }) => provide(text));
+  return firstAnswer(takers(text), ({ provide }, options) =>
+    provide(text, options),
+  );
 }

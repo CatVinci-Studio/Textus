@@ -1,7 +1,6 @@
 .language-welcome-backdrop {
   /* Below the unsaved-changes prompt, which a close during the first launch
      still has to show. */
-  z-index: var(--z-modal);
   --edge: 28px;
   padding: calc(var(--safe-top, 0px) + var(--edge))
     calc(var(--safe-right, 0px) + var(--edge))

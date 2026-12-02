@@ -6,6 +6,7 @@ import { $nodeSchema, $prose, $remark } from "@milkdown/kit/utils";
 import { revealPosition } from "../reveal-position";
 import { touchesHeading } from "./heading-id-plugin";
 import { shownText } from "./link-source";
+import { isImeKey } from "../../utils/ime";
 
 // `[TOC]` alone on a line, any case, as Typora writes it.
 const TOC_RE = /^\[toc\]$/i;
@@ -266,8 +267,7 @@ export const createTocPlugin = (strings: () => TocStrings) =>
               event.altKey ||
               event.ctrlKey ||
               event.metaKey ||
-              event.isComposing ||
-              view.composing
+              isImeKey(event, view)
             )
               return false;
             return enterMakesToc(view);

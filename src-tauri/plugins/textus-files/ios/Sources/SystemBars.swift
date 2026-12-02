@@ -11,22 +11,18 @@ import WebKit
 // gives both sides the camera's depth; only the camera's side keeps it.
 final class SystemBars {
   private weak var webview: WKWebView?
+  private let viewport: NativeViewport
   private var boundsObservation: NSKeyValueObservation?
-  private var loadObservation: NSKeyValueObservation?
 
-  init(webview: WKWebView) {
+  init(webview: WKWebView, viewport: NativeViewport) {
     self.webview = webview
-    // A page loaded after the last turn hears it again.
-    loadObservation = webview.observe(\.isLoading) { [weak self] view, _ in
-      if !view.isLoading { DispatchQueue.main.async { self?.update() } }
-    }
+    self.viewport = viewport
     watchTurns()
     DispatchQueue.main.async { self.update() }
   }
 
   deinit {
     boundsObservation?.invalidate()
-    loadObservation?.invalidate()
   }
 
   /// The web view may not be in its host yet when the plugin loads.
@@ -58,6 +54,13 @@ final class SystemBars {
   /// what UIKit keeps at the foot for the screen's rounded corners, so the
   /// buttons there stay clear of the corner. An iPad's stay as given.
   private func tellInsets(_ window: UIWindow) {
+    viewport.insets = SystemBars.insets(of: window)
+  }
+
+  /// `window`'s safe area as the page keeps clear of it: the camera's
+  /// depth on its side only. The one reading of the insets - the page's
+  /// first snapshot is made from it too (NativeViewport).
+  static func insets(of window: UIWindow) -> UIEdgeInsets {
     let safe = window.safeAreaInsets
     var top = safe.top
     var left = safe.left
@@ -71,10 +74,7 @@ final class SystemBars {
       left = turn == .landscapeRight ? depth : corner
       right = turn == .landscapeLeft ? depth : corner
     }
-    let insets = "{top:\(top),right:\(right),bottom:\(safe.bottom),left:\(left)}"
-    // Kept too for a page that hasn't started listening yet.
-    webview?.evaluateJavaScript(
-      "window.textusInsets = \(insets); window.dispatchEvent(new CustomEvent('textus-insets'))")
+    return UIEdgeInsets(top: top, left: left, bottom: safe.bottom, right: right)
   }
 
   /// The controller's setter for one of its BOOL preferences, where it has

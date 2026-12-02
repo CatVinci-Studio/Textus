@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { ESLint } from "eslint";
-import { beforeAll, beforeEach, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { TEXT_RUNTIME as text } from "../text-runtime";
 import { HOST_RUNTIME as host } from "../host-runtime";
+import { standIn } from "../../../utils/stand-in";
 
 type PathTools = {
   join(...parts: string[]): string;
@@ -16,6 +17,12 @@ type PathTools = {
 type Textus = {
   path: PathTools;
   files: { onDidSave: (fn: () => void) => { dispose(): void } };
+  views: {
+    registerWebview: (
+      id: string,
+      p: { resolve: (view: unknown) => unknown },
+    ) => { dispose(): void };
+  };
   editor: {
     registerHover: (p: object) => { dispose(): void };
     registerBlockType: (id: string, t: object) => { dispose(): void };
@@ -41,10 +48,13 @@ let sent: [string, unknown][] = [];
 let answer: (method: string, params: unknown) => Promise<unknown>;
 let textus: Textus;
 // What the app may call in the plugin.
-let handlers: Record<string, (params: object) => Promise<unknown>>;
+let handlers: Record<
+  string,
+  (params: object, incoming?: { signal: AbortSignal }) => Promise<unknown>
+>;
 
 beforeAll(() => {
-  const scope = window as unknown as Record<string, unknown>;
+  const scope = standIn<Record<string, unknown>>(window);
   scope.createEndpoint = (_port: unknown, h: typeof handlers) => {
     handlers = h;
     return {
@@ -95,12 +105,25 @@ it("tells the plugin's log when a permission refuses an event or a provider", as
     insert: () => {},
   });
   block.dispose();
+  // Sent through the window's endpoint as it was handed over, in order.
+  await new Promise((r) => setTimeout(r, 0));
   expect(asked).toEqual([
     "editor.unregisterHover",
     "editor.registerBlockType",
     "editor.unregisterBlockType",
   ]);
 });
+
+const completionAsk = {
+  id: "acme.py",
+  text: "pri",
+  match: "pri",
+  query: "pri",
+  after: "",
+  inMath: false,
+  language: "python",
+  path: null,
+};
 
 it("hands a completion provider the code block's language", async () => {
   let asked: object | null = null;
@@ -110,18 +133,60 @@ it("hands a completion provider the code block's language", async () => {
       return [];
     },
   });
-  await handlers.$provideCompletions({
-    id: "acme.py",
-    request: 1,
-    text: "pri",
-    match: "pri",
-    query: "pri",
-    after: "",
-    inMath: false,
-    language: "python",
-    path: null,
+  await handlers.$provideCompletions(completionAsk, {
+    signal: new AbortController().signal,
   });
   expect(asked).toMatchObject({ match: "pri", language: "python" });
+});
+
+it("hands a completion provider the call's own signal: called off, it stops", async () => {
+  let given: AbortSignal | null = null;
+  textus.editor.registerCompletion("acme.py", {
+    provideCompletions: ({ signal }: { signal?: AbortSignal }) => {
+      given = signal ?? null;
+      return new Promise((resolve) => setTimeout(() => resolve([]), 5));
+    },
+  } as never);
+  const call = new AbortController();
+  const answered = handlers.$provideCompletions(completionAsk, {
+    signal: call.signal,
+  });
+  call.abort();
+  expect((given as AbortSignal | null)?.aborted).toBe(true);
+  await expect(answered).resolves.toBeNull();
+});
+
+it("hands hover, outline and marks providers the call's signal: called off, they stop", async () => {
+  const given: (AbortSignal | undefined)[] = [];
+  const keep = (context?: { signal?: AbortSignal }) => {
+    given.push(context?.signal);
+    return null;
+  };
+  // cast: these three take providers this test's Textus type leaves out.
+  const editor = textus.editor as unknown as Record<
+    string,
+    (p: object) => { dispose(): void }
+  >;
+  const hover = editor.registerHover({
+    provideHover: (_t: unknown, c?: { signal?: AbortSignal }) => keep(c),
+  });
+  const outline = editor.registerOutline({
+    provideOutline: (_b: unknown, c?: { signal?: AbortSignal }) => keep(c),
+  });
+  const marks = editor.registerDecorations({
+    decorate: (_b: unknown, _d: unknown, c?: { signal?: AbortSignal }) =>
+      keep(c),
+  });
+  const call = new AbortController();
+  await handlers.$provideHover({ target: {} }, { signal: call.signal });
+  await handlers.$provideOutline({ blocks: [] }, { signal: call.signal });
+  await handlers.$decorate({ blocks: [] }, { signal: call.signal });
+  call.abort();
+  expect(given).toHaveLength(3);
+  expect(given.every((s) => s?.aborted)).toBe(true);
+  hover.dispose();
+  outline.dispose();
+  marks.dispose();
 });
 
 it("stops a fetch whose signal aborts, in the app too", async () => {
@@ -197,3 +262,27 @@ it(
   // Starts ESLint and its TypeScript parser cold: seconds on a busy runner.
   LINT_TIMEOUT,
 );
+
+describe("a view asked before its plugin registered it", () => {
+  const ask = (view: string, until: number) =>
+    handlers.$resolveWebview(
+      { view, webview: "w1", state: null, registeredBy: until },
+      { signal: new AbortController().signal },
+    );
+
+  it("is filled once the plugin registers it, not refused", async () => {
+    const asked = ask("acme.late", Date.now() + 1000);
+    const filled: unknown[] = [];
+    textus.views.registerWebview("acme.late", {
+      resolve: (view) => filled.push(view),
+    });
+    await asked;
+    expect(filled).toHaveLength(1);
+  });
+
+  it("is refused once its time to be registered passes", async () => {
+    await expect(ask("acme.never", Date.now() + 5)).rejects.toThrow(
+      "No webview provider for acme.never",
+    );
+  });
+});

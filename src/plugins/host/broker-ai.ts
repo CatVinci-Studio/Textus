@@ -1,14 +1,12 @@
+import { within } from "../deadlines";
+import { isDeadline } from "./rpc";
 import { showConfirm } from "../../engine/controls/app-dialog";
 import { fill } from "../../i18n/fill";
 import { hasTextusAi } from "../../platform/capabilities";
 import { addInlineSource } from "../../ai/writing/inline-sources";
 import { plugins as pluginsIpc } from "../../platform/ipc";
-import {
-  optionalStr,
-  str,
-  type Params,
-  type PluginScope,
-} from "./broker-scope";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
 
 /** What Rust refuses a call with until the user answers. */
 const NOT_ALLOWED = "plugin-ai-not-allowed";
@@ -38,9 +36,6 @@ export function promptOf(value: unknown): string {
     .concat("Assistant:")
     .join("\n\n");
 }
-
-/** A plugin's answer waits this long before the suggestion is dropped. */
-const INLINE_WAIT_MS = 5000;
 
 /** Each plugin's inline sources, by `<plugin id>#<its id>`. */
 const inline = new Map<string, () => void>();
@@ -75,13 +70,13 @@ export function aiModelHandlers(p: PluginScope) {
   /** `run` with the request's instructions and prompt, the user asked
    *  first where Rust refuses until they answer. */
   const gated = async (
-    system: unknown,
+    system: string | undefined,
     messages: unknown,
     run: (instructions: string, prompt: string) => Promise<string>,
   ): Promise<string> => {
     if (!hasTextusAi) throw new Error("Textus AI isn't available here.");
-    const prompt = str(promptOf(messages), "messages");
-    const instructions = optionalStr(system) ?? "";
+    const prompt = promptOf(messages);
+    const instructions = system ?? "";
     let refusal: string;
     try {
       return await run(instructions, prompt);
@@ -95,57 +90,69 @@ export function aiModelHandlers(p: PluginScope) {
     return run(instructions, prompt);
   };
   return {
-    "ai.registerInlineCompletion": ({ id, label }: Params) => {
-      const own = str(id, "id");
-      const key = `${p.id}#${own}`;
-      inline.get(key)?.();
-      inline.set(
-        key,
-        addInlineSource({
+    "ai.registerInlineCompletion": withParams(
+      { id: "string", label: "string?" },
+      ({ id: own, label }) => {
+        const key = `${p.id}#${own}`;
+        inline.get(key)?.();
+        inline.set(
           key,
-          plugin: p.id,
-          label: optionalStr(label) ?? p.name(),
-          provide: (request) =>
-            Promise.race([
+          addInlineSource({
+            key,
+            plugin: p.id,
+            label: label ?? p.name(),
+            provide: (request) =>
               p
-                .request<unknown>("$inlineCompletion", { id: own, ...request })
-                .then((text) => (typeof text === "string" ? text : null)),
-              new Promise<null>((resolve) =>
-                setTimeout(() => resolve(null), INLINE_WAIT_MS),
-              ),
-            ]),
-        }),
-      );
-    },
-    "ai.unregisterInlineCompletion": ({ id }: Params) => {
-      const key = `${p.id}#${str(id, "id")}`;
+                .request<unknown>(
+                  "$inlineCompletion",
+                  { id: own, ...request },
+                  within("inline"),
+                )
+                .then(
+                  (text) => (typeof text === "string" ? text : null),
+                  (err: unknown) => {
+                    // Past its time the suggestion is dropped, not an error.
+                    if (isDeadline(err)) return null;
+                    throw err;
+                  },
+                ),
+          }),
+        );
+      },
+    ),
+    "ai.unregisterInlineCompletion": withParams({ id: "string" }, ({ id }) => {
+      const key = `${p.id}#${id}`;
       inline.get(key)?.();
       inline.delete(key);
-    },
+    }),
     "ai.available": async () =>
       hasTextusAi && (await pluginsIpc.aiStatus(p.id)).on,
-    "ai.complete": ({ system, messages, cancelId }: Params) =>
-      gated(system, messages, (instructions, prompt) =>
-        pluginsIpc.aiComplete(
-          p.id,
-          instructions,
-          prompt,
-          optionalStr(cancelId) ?? null,
+    "ai.complete": withParams(
+      { system: "string?", messages: "unknown", cancelId: "string?" },
+      ({ system, messages, cancelId }) =>
+        gated(system, messages, (instructions, prompt) =>
+          pluginsIpc.aiComplete(p.id, instructions, prompt, cancelId ?? null),
         ),
-      ),
-    "ai.stream": ({ system, messages, stream, cancelId }: Params) => {
-      const id = str(stream, "stream");
-      return gated(system, messages, (instructions, prompt) =>
-        pluginsIpc.aiStream(
-          p.id,
-          instructions,
-          prompt,
-          (text) => {
-            void p.request("$aiStreamText", { stream: id, text });
-          },
-          optionalStr(cancelId) ?? null,
+    ),
+    "ai.stream": withParams(
+      {
+        system: "string?",
+        messages: "unknown",
+        stream: "string",
+        cancelId: "string?",
+      },
+      ({ system, messages, stream: id, cancelId }) =>
+        gated(system, messages, (instructions, prompt) =>
+          pluginsIpc.aiStream(
+            p.id,
+            instructions,
+            prompt,
+            (text) => {
+              void p.request("$aiStreamText", { stream: id, text });
+            },
+            cancelId ?? null,
+          ),
         ),
-      );
-    },
+    ),
   };
 }

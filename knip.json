@@ -5,7 +5,7 @@
     "src/**/*.test.{ts,tsx}",
     "scripts/**/*.mjs",
     "*.config.ts",
-    "e2e/**/*.{spec,perf,bench}.ts",
+    "e2e/**/*.{spec,perf,bench,run}.ts",
     "e2e/shots/**/*.ts"
   ],
   "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts", "scripts/**/*.mjs"],

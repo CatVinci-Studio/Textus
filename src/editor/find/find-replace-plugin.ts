@@ -4,6 +4,7 @@ import { Mapping, StepMap } from "@milkdown/kit/prose/transform";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import {
+  capturing,
   compileQuery,
   matchesIn,
   nextFind,
@@ -12,7 +13,7 @@ import {
   type FindReplaceMatch,
   type FindState,
 } from "./find-query";
-import { textWithPositions } from "../text-positions";
+import { textWithPositions, type TextPositions } from "../text-positions";
 import { tellFind } from "./find-follow";
 
 interface FindReplaceState extends FindState {
@@ -54,17 +55,18 @@ function matchesBetween(
     // Measured on the block itself: from the document's top, each block
     // would walk every block before it.
     const size = node.content.size;
-    const { text, positions } = textWithPositions(node, 0, size);
-    // One more entry: the block's end, for a match that reaches it.
-    const posMap = [...positions, size].map((p) => pos + 1 + p);
-    matches.push(
-      ...matchesIn(text, regex, (start, end) => ({
-        from: posMap[start],
-        // The next character may sit outside an inline enclosure, past
-        // node tokens that aren't matched.
-        to: end > start ? posMap[end - 1] + 1 : posMap[start],
-      })),
-    );
+    const { text, pos: posOf } = textWithPositions(node, 0, size);
+    const start = pos + 1;
+    // A match that reaches the block's end ends there.
+    const at = (i: number) =>
+      i < text.length ? start + posOf(i) : start + size;
+    for (const m of matchesIn(text, regex, (a, b) => ({
+      from: at(a),
+      // The next character may sit outside an inline enclosure, past
+      // node tokens that aren't matched.
+      to: b > a ? at(b - 1) + 1 : at(a),
+    })))
+      matches.push(m);
     return false;
   });
   return matches;
@@ -222,3 +224,27 @@ export function findReplace(): Plugin<FindReplaceState> {
  * driven by meta commands; inert until a query is set.
  */
 export const findReplacePlugin = $prose(findReplace);
+
+/** What `regex` captures at each of `matches` in `doc`: each block's text
+ *  read once for the matches in it. */
+export function capturedIn(
+  doc: ProseNode,
+  regex: RegExp,
+  matches: readonly FindReplaceMatch[],
+): (RegExpExecArray | null)[] {
+  const capture = capturing(regex);
+  let block: { from: number; to: number; text: TextPositions } | null = null;
+  return matches.map(({ from }) => {
+    if (!block || from < block.from || from > block.to) {
+      const $from = doc.resolve(from);
+      const start = $from.start();
+      const end = start + $from.parent.content.size;
+      block = {
+        from: start,
+        to: end,
+        text: textWithPositions(doc, start, end),
+      };
+    }
+    return capture(block.text.text, block.text.indexAt(from));
+  });
+}

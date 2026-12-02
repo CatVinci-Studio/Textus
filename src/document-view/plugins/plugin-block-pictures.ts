@@ -1,7 +1,5 @@
 import { webviewPicture } from "../../plugins/views/webviews";
-
-/** How long an export waits for a drawing just made to have its page. */
-const PAGE_WAIT_MS = 5000;
+import { EXPORT_DRAWING_WAIT_MS } from "../../utils/timing";
 
 /** An export's way to the drawings' pictures (`selector`), each asked of
  *  its plugin's page; a source shown is `hiddenSource` while hidden. */
@@ -33,6 +31,6 @@ function pageIn(el: HTMLElement): Promise<string | null> {
       if (id) done(id);
     });
     observer.observe(el, { childList: true, subtree: true });
-    const timer = setTimeout(() => done(null), PAGE_WAIT_MS);
+    const timer = setTimeout(() => done(null), EXPORT_DRAWING_WAIT_MS);
   });
 }

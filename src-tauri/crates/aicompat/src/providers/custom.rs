@@ -2,7 +2,7 @@ use crate::agent::{
     mark_cited_spans, tool_images_note, AgentTurn, CitedSpan, EventSink, ImageAttachment,
     ProviderEvent, StepCitations, StepResult, StepUsage, ToolSpec,
 };
-use crate::capabilities::Thinking;
+use crate::capabilities::{ChatFields, Thinking};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -73,30 +73,6 @@ fn models_url(base_url: &str) -> String {
     format!("{}/models", base_url.trim_end_matches('/'))
 }
 
-/// Which server is behind the generic dialect, where one's defaults differ
-/// from OpenAI's enough to matter.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum Vendor {
-    #[default]
-    Generic,
-    /// Volcengine Ark (Doubao). Its Seed models think by default, so writing
-    /// calls ask for `reasoning_effort: "minimal"`, which models that can't
-    /// stop thinking map to their lowest effort instead of rejecting. Ark also
-    /// caps the answer at 4096 tokens unless `max_tokens` says otherwise.
-    Ark,
-    /// DeepSeek. Both its models think by default, at effort `high`; writing
-    /// calls switch it off with `thinking: {"type": "disabled"}`.
-    DeepSeek,
-    /// MiniMax. Unasked, its models write their thinking into the answer
-    /// between `<think>` tags; `reasoning_split: true` moves it to
-    /// `reasoning_content`. M3.1 Flash can't stop thinking, so writing calls
-    /// ask both models for `reasoning_effort: "low"`.
-    MiniMax,
-}
-
-/// Ark's answer cap for agent steps.
-const ARK_AGENT_MAX_TOKENS: u32 = 16384;
-
 /// The streaming twin of [`agent_step`]: same request plus `stream: true`. Kept
 /// separate because `stream` support varies across compatible servers; the
 /// caller falls back to the non-streaming step when this errors.
@@ -109,7 +85,7 @@ pub async fn agent_step_streaming(
     history: &[AgentTurn],
     tools: &[ToolSpec],
     web_search: Option<NativeWebSearch>,
-    vendor: Vendor,
+    fields: ChatFields,
     thinking: &Thinking,
     stream_usage: bool,
     on_event: EventSink<'_>,
@@ -120,7 +96,7 @@ pub async fn agent_step_streaming(
         history,
         tools,
         web_search,
-        vendor,
+        fields,
         thinking,
     );
     body["stream"] = json!(true);
@@ -135,7 +111,7 @@ pub async fn agent_step_streaming(
     if let Some(key) = api_key {
         req = with_key(req, base_url, key);
     }
-    let res = req.send().await.map_err(|e| e.to_string())?;
+    let res = req.send().await.map_err(crate::http::unsent)?;
 
     let mut acc = ChatStreamAccumulator {
         ids: CallIds::from_history(history),
@@ -160,7 +136,7 @@ pub async fn agent_step(
     history: &[AgentTurn],
     tools: &[ToolSpec],
     web_search: Option<NativeWebSearch>,
-    vendor: Vendor,
+    fields: ChatFields,
     thinking: &Thinking,
     on_event: EventSink<'_>,
 ) -> Result<(StepResult, Option<StepUsage>), String> {
@@ -170,7 +146,7 @@ pub async fn agent_step(
         history,
         tools,
         web_search,
-        vendor,
+        fields,
         thinking,
     );
 
@@ -179,7 +155,7 @@ pub async fn agent_step(
     if let Some(key) = api_key {
         req = with_key(req, base_url, key);
     }
-    let res = req.send().await.map_err(|e| e.to_string())?;
+    let res = req.send().await.map_err(crate::http::unsent)?;
     let res = crate::http::succeeded(res, "Custom endpoint request failed").await?;
 
     let parsed: Value = res.json().await.map_err(|e| e.to_string())?;

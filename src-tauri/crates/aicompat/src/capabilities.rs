@@ -95,10 +95,39 @@ pub struct ProviderCaps {
     /// The effort Auto asks for where the provider's own default thinks far
     /// longer than writing needs. None: Auto sends nothing.
     pub auto_effort: Option<&'static str>,
-    /// Every model the provider serves reads 128k tokens or more. Not a
-    /// gateway's (any model behind it), nor one that also sells 8k or 32k
-    /// models.
-    pub roomy: bool,
+    /// The fields its Chat Completions server needs beyond OpenAI's.
+    pub chat: ChatFields,
+}
+
+/// Request fields a Chat Completions server needs beyond OpenAI's, as data:
+/// one row per provider in the table, so no request builder asks which
+/// server it is talking to.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ChatFields {
+    /// Writing calls (no tools): `reasoning_effort`, where the server's
+    /// default thinks far longer than a writing call needs. Ark maps
+    /// `minimal` onto models that can't stop thinking; MiniMax's M3.1 Flash
+    /// takes only an effort, so `low`.
+    pub writing_effort: Option<&'static str>,
+    /// Writing calls: `thinking: {"type": "disabled"}` (DeepSeek, whose
+    /// models think at effort `high` unasked).
+    pub writing_thinking_off: bool,
+    /// Every call: `reasoning_split: true`, which moves thoughts written
+    /// into the answer between `<think>` tags to `reasoning_content`
+    /// (MiniMax).
+    pub reasoning_split: bool,
+    /// Agent steps: `max_tokens`, where the server's own cap is too low for
+    /// an edit (Ark stops answers at 4096 tokens unless told).
+    pub agent_max_tokens: Option<u32>,
+}
+
+impl ChatFields {
+    pub const NONE: ChatFields = ChatFields {
+        writing_effort: None,
+        writing_thinking_off: false,
+        reasoning_split: false,
+        agent_max_tokens: None,
+    };
 }
 
 #[cfg(test)]

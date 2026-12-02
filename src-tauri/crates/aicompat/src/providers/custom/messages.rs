@@ -1,5 +1,5 @@
 //! An agent step's request body - the conversation as chat messages, the
-//! tools, the vendor's own fields - and a whole reply read back.
+//! tools, the server's own fields - and a whole reply read back.
 
 use super::*;
 
@@ -33,7 +33,7 @@ pub(crate) fn agent_request_body(
     history: &[AgentTurn],
     tools: &[ToolSpec],
     web_search: Option<NativeWebSearch>,
-    vendor: Vendor,
+    fields: ChatFields,
     thinking: &Thinking,
 ) -> Value {
     let mut tool_schemas = tools.iter().map(tool_to_schema).collect::<Vec<_>>();
@@ -62,10 +62,10 @@ pub(crate) fn agent_request_body(
     if web_search == Some(NativeWebSearch::Qwen) {
         body["enable_search"] = json!(true);
     }
-    if vendor == Vendor::Ark {
-        body["max_tokens"] = json!(ARK_AGENT_MAX_TOKENS);
+    if let Some(max_tokens) = fields.agent_max_tokens {
+        body["max_tokens"] = json!(max_tokens);
     }
-    if vendor == Vendor::MiniMax {
+    if fields.reasoning_split {
         body["reasoning_split"] = json!(true);
     }
     thinking.apply_chat_completions(&mut body);
@@ -148,6 +148,7 @@ pub(crate) fn turns_to_messages(
                             call_id,
                             output,
                             images,
+                            ..
                         } => {
                             tool_results.push((call_id.clone(), output.clone()));
                             tool_images.extend(images.iter().cloned());

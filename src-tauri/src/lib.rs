@@ -10,6 +10,7 @@ mod background;
 #[cfg(desktop)]
 pub mod cli;
 mod dialogs;
+mod disk;
 mod errors;
 mod excerpt;
 // Checks src/platform/bindings/; desktop builds hold every command it lists.
@@ -41,6 +42,7 @@ mod network_fs;
 mod plugins;
 mod schedule;
 mod settings;
+mod slow_reads;
 mod spawn;
 #[cfg(desktop)]
 mod tab_drag;
@@ -102,7 +104,6 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         .manage(mcp::McpHub::default())
         .manage(agents::Agents::default())
         .manage(cli::app::CliBridge::default())
-        .manage(commands::fs::watch::TreeWatches::default())
         .plugin(tauri_plugin_deep_link::init())
         .on_window_event(|window, event| {
             let app = window.app_handle();
@@ -115,6 +116,9 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
             }
             if matches!(event, tauri::WindowEvent::Focused(true)) {
                 editor_windows::note_focused(window.label());
+                // The bar shows where the keys are in the window in front.
+                #[cfg(desktop)]
+                menu::window_focused(app, window.label());
             }
             if matches!(
                 event,
@@ -124,23 +128,9 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
             }
             if matches!(event, tauri::WindowEvent::Destroyed) {
                 let no_other_windows = app.windows().keys().all(|label| label == window.label());
-                if let Some(state) = app.try_state::<SessionTabsState>() {
-                    // The last editor window keeps its documents in the session file.
-                    commands::session::forget_window(app, window.label(), &state);
+                for gone in WINDOW_GONE {
+                    gone(app, window.label());
                 }
-                if let Some(state) = app.try_state::<OpenChatWindows>() {
-                    commands::chat_window::forget_chat_window(app, window.label(), &state);
-                }
-                #[cfg(desktop)]
-                commands::floating_window::close_owned_by(app, window.label());
-                #[cfg(desktop)]
-                agents::stop_for_window(app, window.label());
-                #[cfg(desktop)]
-                cli::app::window_gone(app, window.label());
-                #[cfg(desktop)]
-                commands::fs::watch::window_gone(app, window.label());
-                #[cfg(desktop)]
-                launch::window_gone(window.label());
                 // File > Quit closes every window so dirty editors can cancel; macOS would
                 // otherwise stay alive windowless, so exit once the final window is gone.
                 if no_other_windows && commands::session::app_quitting() {
@@ -153,6 +143,31 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
             }
         })
 }
+
+/// What each part keeps for a window, let go as the window closes: one
+/// list, so a new part that keeps something per window adds itself here.
+#[cfg(desktop)]
+const WINDOW_GONE: &[fn(&tauri::AppHandle, &str)] = &[
+    // The last editor window keeps its documents in the session file.
+    |app, label| {
+        if let Some(state) = app.try_state::<SessionTabsState>() {
+            commands::session::forget_window(app, label, &state);
+        }
+    },
+    |app, label| {
+        if let Some(state) = app.try_state::<OpenChatWindows>() {
+            commands::chat_window::forget_chat_window(app, label, &state);
+        }
+    },
+    |_, label| commands::folder::window_gone(label),
+    // The window's own menu key scope.
+    menu::window_gone,
+    commands::floating_window::close_owned_by,
+    agents::stop_for_window,
+    cli::app::window_gone,
+    disk::hub::window_gone,
+    |_, label| launch::window_gone(label),
+];
 
 /// An editor window's normal bounds as they change, and on Close, while they can
 /// still be read, its frame for the next launch: in the UI state, and in the
@@ -211,12 +226,6 @@ fn desktop_setup(
 
     menu::install(app)?;
 
-    // The menu bar was set by install() after build_with_app_chrome could hide
-    // it, so hide it on every existing window now.
-    for (_, window) in app.webview_windows() {
-        crate::editor_windows::hide_native_menu_bar(&window);
-    }
-
     // Background mode costs one settings read while off.
     if background::enabled(app.handle()) {
         background::apply(app.handle(), background::Change::Startup);
@@ -269,6 +278,7 @@ pub fn run() {
         .manage(plugins::uri::PendingUris::default())
         .manage(plugins::ai_tools::PluginAiTools::default())
         .manage(plugins::metadata::MetadataIndex::default())
+        .manage(disk::hub::Hub::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingOpenPaths(Mutex::new(Vec::new())));
@@ -281,6 +291,7 @@ pub fn run() {
         .setup(|app| {
             // Before any window: every window's boot script is made from it.
             settings::init(app.handle());
+            disk::hub::start(app.handle());
             // Where the AI's file changes and revisions are kept, known at once.
             crate::ai::kept_proposals::know_app_data(app.handle());
             if let Some(data) = crate::ai::kept_proposals::app_data_dir() {
@@ -288,11 +299,6 @@ pub fn run() {
                     crate::ai::file_changes::forget_old_records(&data)
                 });
             }
-            // AI skills only where there is Textus AI: never on iOS.
-            #[cfg(not(target_os = "ios"))]
-            tauri::async_runtime::spawn(plugins::moved_skills::install_moved_skills(
-                app.handle().clone(),
-            ));
             plugins::document_types::refresh(app.handle());
             memory_level::watch(app.handle().clone());
             // Windows/Linux pass an associated file as argv; macOS parks its

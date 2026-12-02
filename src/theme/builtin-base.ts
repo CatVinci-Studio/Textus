@@ -85,7 +85,12 @@ export function builtinThemeCss(
   const themeVars = /^--(?:doc|ui|tone)-/;
   const light = new Map([
     ...properties(tokens, (s) => s === ":root", doc),
-    ...properties(themes, (s) => s === own || s === `:root${own}`, themeVars),
+    ...properties(
+      themes,
+      (s) =>
+        s.split(",").some((one) => [own, `:root${own}`].includes(one.trim())),
+      themeVars,
+    ),
   ]);
   const dark = new Map([
     ...light,

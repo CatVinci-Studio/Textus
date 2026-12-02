@@ -18,6 +18,8 @@ import {
 } from "./lazy-blocks-drawer";
 import { lazyBlockNodeViews, rememberHeight } from "./lazy-block-views";
 import { createLazyBlocksPlugin, lazyBlocksKey } from "./lazy-blocks-state";
+import { standIn } from "../../utils/stand-in";
+import { FIRST_DRAW_WEIGHT } from "./lazy-rules";
 
 const schema = new Schema({
   nodes: {
@@ -47,6 +49,9 @@ const codeView: NodeViewConstructor = () => {
 };
 
 const line = (i: number) => `${i}`.padEnd(100, ".");
+/** Blocks drawn as a document opens with the caret at its start: each of
+ *  these weighs its 100 characters and its two ends. */
+const DRAWN = Math.floor(FIRST_DRAW_WEIGHT / 102);
 
 const views: EditorView[] = [];
 afterEach(() => {
@@ -73,8 +78,8 @@ const widgetsBefore = (count: number) =>
     },
   });
 
-/** `count` blocks of 100 characters, every tenth a code block; 2,000 is
- *  past the threshold. */
+/** `count` blocks of 100 characters, every tenth a code block; of 2,000
+ *  not all are drawn as it opens. */
 function open(count: number, drawer = false, widgets = 0) {
   const doc = schema.node(
     "doc",
@@ -124,9 +129,9 @@ describe("a long document's blocks drawn lazily", () => {
 
   it("draws the blocks near the caret and leaves placeholders for the rest", () => {
     const view = open(2000);
-    expect(placeholders(view)).toBe(2000 - 41);
+    expect(placeholders(view)).toBe(2000 - DRAWN);
     expect(view.dom.children[5].className).toBe("own-code-view");
-    expect(view.dom.children[100].className).toBe("lazy-block");
+    expect(view.dom.children[1600].className).toBe("lazy-block");
     // The document itself is whole.
     expect(view.state.doc.childCount).toBe(2000);
   });
@@ -135,11 +140,11 @@ describe("a long document's blocks drawn lazily", () => {
     const view = open(2000);
     view.dispatch(
       view.state.tr.setMeta(lazyBlocksKey, {
-        draw: [startOf(view, 1005), startOf(view, 1006)],
+        draw: [startOf(view, 1605), startOf(view, 1606)],
       }),
     );
-    expect(view.dom.children[1005].className).toBe("own-code-view");
-    expect(view.dom.children[1006].textContent).toBe(line(1006));
+    expect(view.dom.children[1605].className).toBe("own-code-view");
+    expect(view.dom.children[1606].textContent).toBe(line(1606));
   });
 
   it("puts a released block back as a placeholder of its measured height", () => {
@@ -155,35 +160,29 @@ describe("a long document's blocks drawn lazily", () => {
 
   it("draws the block the caret moves to and lets the caret sit in it", () => {
     const view = open(2000);
-    const at = startOf(view, 1500) + 3;
+    const at = startOf(view, 1900) + 3;
     view.dispatch(
       view.state.tr.setSelection(TextSelection.create(view.state.doc, at)),
     );
-    expect(view.dom.children[1500].nodeName).toBe("P");
-    expect(view.domAtPos(at).node.textContent).toBe(line(1500));
+    expect(view.dom.children[1900].nodeName).toBe("P");
+    expect(view.domAtPos(at).node.textContent).toBe(line(1900));
   });
 
-  it("draws every block again when the document shrinks below the threshold", async () => {
-    vi.stubGlobal("requestAnimationFrame", () => 1);
-    const view = open(2000, true);
-    view.dispatch(
-      view.state.tr.delete(startOf(view, 500), startOf(view, 2000)),
-    );
-    await Promise.resolve();
-    expect(placeholders(view)).toBe(0);
-    expect(view.dom.children[400].textContent).toBe(line(400));
-  });
-
-  it("makes placeholders of a document grown past the threshold", async () => {
+  it("keeps every block's view as a document grows past what opens drawn", async () => {
     vi.stubGlobal("requestAnimationFrame", () => 1);
     const view = open(1000, true);
+    const first = view.dom.children[0];
     expect(placeholders(view)).toBe(0);
-    view.dispatch(
-      view.state.tr.insert(view.state.doc.content.size, view.state.doc.content),
+    const more = Array.from({ length: 1000 }, (_, i) =>
+      schema.node("paragraph", null, schema.text(line(1000 + i))),
     );
+    view.dispatch(view.state.tr.insert(view.state.doc.content.size, more));
     await Promise.resolve();
-    expect(placeholders(view)).toBeGreaterThan(1500);
-    // Two thousand blocks drawn and let go: slow in jsdom on a busy machine.
+    // No size where it turns on: nothing made anew but what was added,
+    // drawn as written (within what a drawing affords).
+    expect(view.dom.children[0]).toBe(first);
+    expect(placeholders(view)).toBe(0);
+    // Two thousand blocks drawn: slow in jsdom on a busy machine.
   }, 20_000);
 });
 
@@ -205,7 +204,7 @@ describe("what is on screen decides what is drawn", () => {
     const view = open(2000);
     layOut(view);
     const next = plan(view, view.dom.parentElement!);
-    expect(next?.draw).toEqual([]);
+    expect(next?.draw ?? []).toEqual([]);
   });
 
   it("releases drawn blocks four screens away, keeping the caret's", () => {
@@ -213,8 +212,16 @@ describe("what is on screen decides what is drawn", () => {
     layOut(view);
     const next = plan(view, view.dom.parentElement!)!;
     // 2,500 px is four screens below the screen's bottom.
-    expect(next.release).toHaveLength(41 - 25);
+    expect(next.release).toHaveLength(DRAWN - 25);
     expect(next.release[0]).toBe(startOf(view, 25));
+  });
+
+  it("keeps a document its first drawing affords whole drawn, however far", () => {
+    // 200 blocks of 100 characters: well within a first drawing.
+    const view = open(200);
+    layOut(view);
+    expect(placeholders(view)).toBe(0);
+    expect(plan(view, view.dom.parentElement!)).toBeNull();
   });
 
   it("draws nothing while all within a screen is drawn, then two screens' worth at once", () => {
@@ -297,11 +304,11 @@ describe("a jump or an export reaching blocks out of sight", () => {
   it("draws the block a jump goes to and those around it", () => {
     vi.stubGlobal("requestAnimationFrame", () => 1);
     const view = open(2000, true);
-    drawAround(view, startOf(view, 1500) + 3);
-    expect(view.dom.children[1500].nodeName).toBe("P");
-    expect(view.dom.children[1486].nodeName).toBe("P");
-    expect(view.dom.children[1514].nodeName).toBe("P");
-    expect(view.dom.children[1520].className).toBe("lazy-block");
+    drawAround(view, startOf(view, 1800) + 3);
+    expect(view.dom.children[1800].nodeName).toBe("P");
+    expect(view.dom.children[1786].nodeName).toBe("P");
+    expect(view.dom.children[1814].nodeName).toBe("P");
+    expect(view.dom.children[1820].className).toBe("lazy-block");
   });
 
   it("draws every block for an export, until the user scrolls again", () => {
@@ -344,7 +351,7 @@ describe("the room blocks let go together take", () => {
       p.style.margin = "10px 0";
       const rect = { top, bottom: top + 20, height: 20 } as DOMRect;
       p.getBoundingClientRect = () => rect;
-      p.getClientRects = () => [rect] as unknown as DOMRectList;
+      p.getClientRects = () => standIn<DOMRectList>([rect]);
       root.append(p);
       return p;
     });

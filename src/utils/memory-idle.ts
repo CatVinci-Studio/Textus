@@ -1,3 +1,4 @@
+import { MEMORY_IDLE_MS } from "./timing";
 /**
  * Giving memory back once the window has been left alone: what was kept to
  * be quick (caches, drawn views no one looks at) registers a release here,
@@ -6,9 +7,6 @@
  * any number of times: the next use builds what it needs again.
  */
 const releases = new Set<() => void>();
-
-/** How long the window stays hidden or unfocused before memory is given back. */
-export const IDLE_MS = 10 * 60_000;
 
 export function onMemoryIdle(release: () => void): () => void {
   releases.add(release);
@@ -37,7 +35,7 @@ export function watchMemoryIdle(win: Window = window): void {
   const away = () => !win.document.hasFocus() || win.document.hidden;
   const check = () => {
     if (timer) clearTimeout(timer);
-    timer = away() ? setTimeout(releaseIdleMemory, IDLE_MS) : null;
+    timer = away() ? setTimeout(releaseIdleMemory, MEMORY_IDLE_MS) : null;
   };
   win.addEventListener("blur", check);
   win.addEventListener("focus", check);

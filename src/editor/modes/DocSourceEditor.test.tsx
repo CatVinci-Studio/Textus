@@ -12,16 +12,17 @@ import { undo } from "@codemirror/commands";
 import { registerPathCompletion } from "../../files/path-completion";
 import { setWindowFolderSource } from "../../platform/window-folder";
 import { INSERT_MARKDOWN_EVENT, sendAppEvent } from "../../utils/events";
+import { standIn } from "../../utils/stand-in";
 
 // jsdom has no layout: CodeMirror measures a line with the range's rects, and
 // a focus schedules that measure for the next frame.
 beforeAll(() => {
   Range.prototype.getClientRects = () =>
-    ({
+    standIn<DOMRectList>({
       length: 0,
       item: () => null,
       [Symbol.iterator]: function* () {},
-    }) as unknown as DOMRectList;
+    });
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
 
@@ -74,9 +75,10 @@ it("stores a pasted picture and writes it at the caret", async () => {
     // The store arrives through a dynamic import, slow on a busy machine.
     { timeout: 5000 },
   );
+  // Its bytes as they came, never turned into base64 for the save.
   expect(fs.savePastedImage).toHaveBeenCalledWith(
     "/notes/a.md",
-    expect.any(String),
+    expect.any(Blob),
     "png",
     DEFAULT_SETTINGS.imageFolder,
   );

@@ -16,7 +16,7 @@ import type {
 } from "./ipc-ai-types";
 export { IpcError } from "./ipc-call";
 export * from "./ipc-plugins";
-export type { InstalledPlugin } from "./bindings/plugins";
+export type { InstalledPlugin_Serialize as InstalledPlugin } from "./bindings/plugins";
 export type { UpdateChannel } from "./update-channel";
 export {
   fs,

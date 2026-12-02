@@ -66,13 +66,17 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         save_file_dialog,
         list_dir,
         list_dirs,
-        crate::network_fs::on_network_drive,
         commands::folder::index_folder,
         commands::folder::search_folder_text,
         commands::folder::folder_documents,
         read_text_file,
         commands::word_import::open_word_document,
         file_mtime_ms,
+        crate::disk::read_document,
+        crate::disk::write_document,
+        crate::disk::disk_state,
+        crate::disk::hub::windows::disk_follow,
+        crate::disk::hub::windows::disk_window_back,
         commands::picture_size::picture_size,
         read_binary_file_base64,
         write_text_file,
@@ -86,6 +90,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::vault::resolve_vault_image,
         commands::vault::resolve_note_link,
         commands::vault::resolve_note_links,
+        commands::vault::among::resolve_links_among,
         commands::link_root::document_link_root,
         conventions::folder_conventions,
         conventions::project_settings_read,
@@ -229,7 +234,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::tree_ops::tree_trash_entries,
         commands::tree_ops::tree_put_back,
         #[cfg(desktop)]
-        commands::fs::watch::tree_watch,
         #[cfg(desktop)]
         commands::recents::add_recent_folder,
         #[cfg(desktop)]
@@ -250,6 +254,8 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         menu::set_menu_labels,
         #[cfg(desktop)]
         menu::set_menu_checks,
+        #[cfg(desktop)]
+        menu::set_menu_key_scope,
         #[cfg(desktop)]
         menu::set_menu_accelerators,
         #[cfg(desktop)]
@@ -362,7 +368,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         #[cfg(any(desktop, target_os = "ios"))]
         export_pdf_native,
         commands::links::open_community_page,
-        commands::links::open_sponsor_page,
         commands::links::open_about_link,
         commands::links::open_web_link,
         commands::links::open_tutorials_page,

@@ -4,30 +4,25 @@ import { tabIsDirty, type DocTab } from "./doc-tabs";
 import { createTabIdleTimers } from "./tab-idle-timers";
 import { unlistenAll } from "../platform/events";
 import { titleSettled, untitledAutosavable } from "./autosave-untitled";
+import { AUTOSAVE_IDLE_MS } from "../utils/timing";
+import { UNTITLED_IDLE_MS } from "../utils/timing";
 
 /** What one save of a tab came to. "conflict": the user kept the changed
  *  disk version; "failed": the user was told why. */
 export type SaveOutcome = "saved" | "skipped" | "conflict" | "failed";
 
-/** How long typing has to rest before a document is written back. */
-export const AUTOSAVE_IDLE_MS = 2000;
-
-/** How long an untitled draft rests, its first line alone, before it gets a
- *  file anyway: the line may be a title still being typed. */
-export const UNTITLED_IDLE_MS = 30000;
-
 /** A tab autosave stopped writing, and the state it stopped at. */
 interface AutosavePause {
   path: string | null;
   savedContent: string;
-  diskMtime: number | null;
+  version: string | null;
 }
 
 function pauseOf(tab: DocTab): AutosavePause {
   return {
     path: tab.path,
     savedContent: tab.savedContent,
-    diskMtime: tab.diskMtime,
+    version: tab.disk?.version ?? null,
   };
 }
 
@@ -36,7 +31,7 @@ function pauseResolved(tab: DocTab, pause: AutosavePause): boolean {
   return (
     tab.path !== pause.path ||
     tab.savedContent !== pause.savedContent ||
-    tab.diskMtime !== pause.diskMtime
+    (tab.disk?.version ?? null) !== pause.version
   );
 }
 

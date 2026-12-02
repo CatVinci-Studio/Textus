@@ -44,10 +44,11 @@ describe("find in the source", () => {
   it("replaces all as one undo step, regex captures written out", () => {
     const { view, find } = source("a1 b2 c3");
     const found = find.apply(search("([a-z])(\\d)", true));
+    const captured = find.captured(found.matches);
     find.replace(
-      found.matches.map((m) => ({
+      found.matches.map((m, i) => ({
         ...m,
-        text: `${m.groups[2]}${m.groups[1]}`,
+        text: `${captured[i]![2]}${captured[i]![1]}`,
       })),
     );
     expect(view.state.doc.toString()).toBe("1a 2b 3c");

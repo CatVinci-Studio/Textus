@@ -49,6 +49,7 @@
           "en": "Quit {name}",
           "keys": "mod+q",
           "keysOff": ["windows"],
+          "always": true,
           "drawn": { "label": "menuExit", "keys": "alt+f4", "in": "end" }
         }
       ]
@@ -62,8 +63,7 @@
           "id": "new-file",
           "label": "menuNewFile",
           "en": "New File",
-          "keys": "mod+n",
-          "keysOff": ["windows"]
+          "keys": "mod+n"
         },
         {
           "id": "new-window",
@@ -76,7 +76,6 @@
           "label": "menuOpenFile",
           "en": "Open…",
           "keys": "mod+o",
-          "keysOff": ["windows"],
           "orOpen": true
         },
         {
@@ -190,7 +189,8 @@
           "id": "paste-as-plain-text",
           "label": "pasteAsPlainText",
           "en": "Paste as Plain Text",
-          "keys": "mod+shift+v"
+          "keys": "mod+shift+v",
+          "editor": true
         },
         {
           "predefined": "select-all",
@@ -229,37 +229,43 @@
           "id": "toggle-mark:bold",
           "label": "toolbarBold",
           "en": "Bold",
-          "keys": "mod+b"
+          "keys": "mod+b",
+          "editor": true
         },
         {
           "id": "toggle-mark:italic",
           "label": "toolbarItalic",
           "en": "Italic",
-          "keys": "mod+i"
+          "keys": "mod+i",
+          "editor": true
         },
         {
           "id": "toggle-mark:highlight",
           "label": "toolbarHighlight",
           "en": "Highlight",
-          "keys": "mod+shift+h"
+          "keys": "mod+shift+h",
+          "editor": true
         },
         {
           "id": "toggle-mark:strikethrough",
           "label": "menuStrikethrough",
           "en": "Strikethrough",
-          "keys": "ctrl+shift+`"
+          "keys": "ctrl+shift+`",
+          "editor": true
         },
         {
           "id": "toggle-mark:code",
           "label": "menuInlineCode",
           "en": "Inline Code",
-          "keys": "ctrl+`"
+          "keys": "ctrl+`",
+          "editor": true
         },
         {
           "id": "insert-link",
           "label": "menuInsertLink",
           "en": "Link",
-          "keys": "mod+k"
+          "keys": "mod+k",
+          "editor": true
         },
         {
           "id": "toggle-mark:clear",
@@ -418,7 +424,8 @@
           "id": "zoom-in",
           "label": "menuZoomIn",
           "en": "Zoom In",
-          "keys": "mod+="
+          "keys": "mod+=",
+          "alsoKeys": ["mod++", "mod+shift++"]
         },
         {
           "id": "zoom-out",
@@ -508,11 +515,6 @@
           "id": "help-community",
           "label": "menuHelpCommunity",
           "en": "Join the Community"
-        },
-        {
-          "id": "help-sponsor",
-          "label": "menuHelpSponsor",
-          "en": "Sponsor Textus"
         },
         {
           "id": "help-report",

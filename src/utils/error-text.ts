@@ -22,6 +22,14 @@ export function errorCode(text: string): string | null {
   return /\s\[([a-z][a-zA-Z]*)\]$/.exec(text)?.[1] ?? null;
 }
 
+/** An AI request's error split into the provider's message and the kind
+ *  the backend marked it with where the failure was known (` [ai:kind]`,
+ *  src-tauri/crates/aicompat/src/error_kind.rs). */
+export function splitAiMark(text: string): [string, string | null] {
+  const mark = /\s\[ai:([a-zA-Z]+)\]$/.exec(text);
+  return mark ? [text.slice(0, mark.index), mark[1]!] : [text, null];
+}
+
 /** Whether `err` is the Textus error `code` stands for (errors.json). */
 export function isError(err: unknown, code: string): boolean {
   return errorCode(errorText(err)) === code;

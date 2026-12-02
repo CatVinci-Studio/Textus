@@ -12,6 +12,7 @@ import type { FindBackend } from "./find-backend";
 import { NO_FIND, type FindState } from "./find-query";
 import { pmFind } from "./pm-find";
 import { useFindReplace } from "./useFindReplace";
+import { standIn } from "../../utils/stand-in";
 
 let editor: Editor | null = null;
 afterEach(() => {
@@ -73,7 +74,7 @@ it("keeps the bar's count and buttons with the document as it changes", () => {
     { from: 1, to: 4, text: "cat", groups: [] },
     { from: 8, to: 11, text: "cat", groups: [] },
   ];
-  const backend = {
+  const backend = standIn<FindBackend>({
     apply: () => ({ ...NO_FIND, query: "cat", matches: [], activeIndex: -1 }),
     state: () => NO_FIND,
     follow: (listener: (s: FindState) => void) => {
@@ -83,7 +84,7 @@ it("keeps the bar's count and buttons with the document as it changes", () => {
     selectedText: () => "",
     reveal: () => {},
     clear: () => {},
-  } as unknown as FindBackend;
+  });
   const { result } = renderHook(() => useFindReplace(backend));
   act(() => result.current.show());
   act(() => result.current.setQuery("cat"));

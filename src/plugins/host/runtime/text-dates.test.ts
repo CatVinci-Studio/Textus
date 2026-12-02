@@ -1,11 +1,8 @@
 import { TEXT_RUNTIME } from "../text-runtime";
 import { describe, expect, it } from "vitest";
 
-/** The text runtime, as the host frame runs it. */
-const text: any = new Function(`${TEXT_RUNTIME}; return __textusText;`)();
-
 /** Moment-style dates and template filling (runtime/text.js: textus.dates). */
-const dates: {
+type Dates = {
   format: (d: Date, format: string, language?: string) => string;
   day: (d: Date) => string;
   parse: (text: string, format: string, language?: string) => string | null;
@@ -18,7 +15,23 @@ const dates: {
       values?: Record<string, string>;
     },
   ) => string;
-} = text.dates;
+  notePath: (
+    folder: string,
+    format: string,
+    day: Date,
+    language?: string,
+  ) => string;
+  weekDays: (day: Date, language: string) => Record<string, Date>;
+  fillNote: (
+    text: string,
+    day: Date,
+    options: { format: string; language: string; title: string },
+  ) => string;
+};
+/** The text runtime, as the host frame runs it. */
+const { dates } = new Function(`${TEXT_RUNTIME}; return __textusText;`)() as {
+  dates: Dates;
+};
 
 it("writes and reads back the formats daily notes are named by", () => {
   const day = new Date(2026, 10, 2, 9, 5);
@@ -114,7 +127,7 @@ describe("a template filled in", () => {
 });
 
 describe("weekly and monthly notes' names and templates", () => {
-  const d = () => text.dates;
+  const d = () => dates;
 
   it("names a note in its folder", () => {
     expect(

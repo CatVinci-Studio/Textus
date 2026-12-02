@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HOST_RUNTIME } from "./host-runtime";
+import { standIn } from "../../utils/stand-in";
 
 /**
  * textus.d.ts names every part of the API the host runtime gives a plugin,
@@ -15,7 +16,7 @@ const TYPES = readFileSync(join(ROOT, "docs", "dev", "textus.d.ts"), "utf8");
 
 /** Every `namespace.member` of the runtime's textus object. */
 function runtimeMembers(): string[] {
-  const w = window as unknown as Record<string, unknown>;
+  const w = standIn<Record<string, unknown>>(window);
   w.createEndpoint = () => ({ call: () => Promise.resolve(), notify() {} });
   new Function("createEndpoint", HOST)(w.createEndpoint);
   const api = w.textus as Record<string, Record<string, unknown>>;

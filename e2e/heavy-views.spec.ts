@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { MAC, emit, openApp, pasteMarkdown, settled } from "./helpers";
+import {
+  MAC,
+  emit,
+  nextFrame,
+  openApp,
+  pasteMarkdown,
+  settled,
+} from "./helpers";
 
 // Formulas, diagrams, HTML and embedded notes are drawn only within a few
 // screens of the view: a document holding hundreds keeps a page the size
@@ -79,8 +86,8 @@ test("formulas far from the screen are let go where they were drawn, and drawn a
     // The wheel, as a reader scrolls: WebKit on Linux runs no frame for a
     // script's scroll alone.
     await page.mouse.wheel(0, 600);
-    // Real time: a frame or so a step.
-    await page.waitForTimeout(20);
+    // A frame a step.
+    await nextFrame(page);
   }
   await expect.poll(() => katex.count()).toBeLessThan(100);
   const first = page.locator(".ProseMirror .math-block-rendered").first();
@@ -245,6 +252,8 @@ const jumpWhile = (page: Page, by: number) =>
 test("a long document read upward through blocks out of sight: what is on screen stays still, and at rest nothing is redrawn @perf", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1000, height: 700 });
   await openApp(page, { settings: { menuBarShown: false } });
@@ -271,8 +280,8 @@ test("a long document read upward through blocks out of sight: what is on screen
   // At rest, nothing drawn or let go, frame after frame, once those far
   // away are let go.
   await settled(page);
-  // Real time: they go a moment after the last scroll (SETTLE_MS).
-  await page.waitForTimeout(400);
+  // They go once the scroll has rested (the owner's SCROLL_REST_MS).
+  await page.clock.fastForward(400);
   const changes = await page.evaluate(async () => {
     const seen: string[] = [];
     const watch = new MutationObserver((records) => {
@@ -327,6 +336,7 @@ test("pictures loading above the screen as a document is read upward don't push 
   // Loaded only as they come near, and not at once: those above load on
   // the way up, a moment after the page has moved on.
   await page.route("https://pictures.test/**", async (route) => {
+    // Latency: the network's, the test's input.
     await new Promise((done) => setTimeout(done, 100));
     await route.fulfill({
       contentType: "image/svg+xml",
@@ -351,4 +361,65 @@ test("pictures loading above the screen as a document is read upward don't push 
   }
   expect(moves.length).toBeGreaterThan(6);
   expect(moves.filter((moved) => Math.abs(moved) >= 0.5)).toEqual([]);
+});
+
+test("zoomed in, blocks let go far above keep the room they took, not the zoom's again", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await openApp(page, { settings: { menuBarShown: false } });
+  await pasteMarkdown(
+    page,
+    Array.from(
+      { length: 1500 },
+      (_, i) => `第 ${i} 段 ${"words to wrap ".repeat(10 + (i % 7) * 6)}`,
+    ).join("\n\n"),
+  );
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  // Zoomed: on Chromium (Windows) a box read inside the zoom is as drawn.
+  const sheet = (await page.locator("section.island").first().boundingBox())!;
+  await page.mouse.move(sheet.x + sheet.width / 2, sheet.y + sheet.height / 2);
+  await page.keyboard.down("Control");
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
+  await page.keyboard.up("Control");
+  const scroller = page.locator(".editor-scroll").first();
+  await expect
+    .poll(() =>
+      scroller.evaluate((s) =>
+        parseFloat(
+          getComputedStyle(s.closest("[data-tab-id]")!).getPropertyValue(
+            "--content-zoom",
+          ) || "1",
+        ),
+      ),
+    )
+    .toBeGreaterThan(1.5);
+  await scroller.evaluate((s) => s.scrollTo(0, 0));
+  await settled(page);
+  const tops = () =>
+    page.evaluate(() =>
+      [...document.querySelector(".ProseMirror")!.children]
+        .slice(0, 6)
+        .map((el) => [
+          el.classList.contains("lazy-block"),
+          (el as HTMLElement).offsetHeight,
+        ]),
+    );
+  const drawn = await tops();
+  expect(drawn.every(([placeholder]) => !placeholder)).toBe(true);
+  await scroller.evaluate((s) => s.scrollTo(0, s.scrollHeight));
+  await settled(page);
+  // Real time: far blocks go a moment after the last scroll (SCROLL_REST_MS).
+  await expect
+    .poll(async () => (await tops()).every(([placeholder]) => placeholder))
+    .toBe(true);
+  // Each holds its block's height and the margin it shared, in its own
+  // units: not nothing, not the zoom applied twice.
+  const held = await tops();
+  held.forEach(([, height], i) => {
+    const block = drawn[i][1] as number;
+    expect(height, `block ${i}`).toBeGreaterThanOrEqual(block);
+    expect(height, `block ${i}`).toBeLessThan(block * 1.3);
+  });
 });

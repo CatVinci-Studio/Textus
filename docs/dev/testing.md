@@ -57,9 +57,10 @@ the bug was found in one: write it as an editor integration test, and
 check that it fails without the fix.
 
 `src/app/key-table.test.ts` holds one table of every shortcut, with who
-answers it on each platform: the native menu (read from
-`src-tauri/src/menu.rs` and `menu/build.rs`), the window's handler
-(`useGlobalShortcuts.ts`) or the editor (asked key by key). A new shortcut
+answers it on each platform: a menu item (`menu.json`, the native bar's
+on a Mac, the key router's elsewhere), the window's bindings
+(`windowBindings` in `useGlobalShortcuts.ts`) or the editor (asked key by
+key). A new shortcut
 goes into that table; the test fails if two features claim one key, or if
 a key the macOS menu takes reaches nothing.
 
@@ -78,8 +79,7 @@ checks only their format (`light` in `scripts/ci-changes.mjs`).
 Documentation alone (`docs`) checks format, links and the source files
 the developer docs name (`scripts/check-links.mjs`) and the unit tests that read `docs/`, with no
 build or e2e. A run with no test in it
-fails; a test that passes only on its retry is listed as flaky, a warning
-on the pull request, and goes on the watch list.
+fails, and so does a test that fails once: nothing is run again.
 
 A contributor runs **`npm run check`** before pushing, and the e2e flows
 near what they changed.
@@ -95,9 +95,8 @@ near what they changed.
 The e2e flows run as the machine they are on: on a Mac the browser
 reports a Mac, so ⌘ is the shortcut key and `HOME` and `END` in
 `e2e/helpers.ts` are its keys. Native menus and window chrome are checked
-in the real app. Screenshot baselines are Linux's alone and are
-skipped on a Mac (`ignoreSnapshots` in `playwright.config.ts`); keep them
-few - each one shows a whole screen someone would notice changing.
+in the real app. The suite compares no screenshots: layout is checked as
+numbers (boxes, counts), which hold in every engine and on every machine.
 
 A flow that takes more than about 15 seconds says so with `test.slow()` and
 a line on why; a check of timing or frames is `@perf`, never a plain
@@ -146,7 +145,9 @@ instead).
 
 Files on disk are in memory: `window.__devFs` (a folder, path to text) and
 `window.__devFiles` (single documents), set from an init script before
-`openApp`.
+`openApp`. Everything the app and the dev shim put on `window` is typed in
+`src/dev/dev-window.d.ts`; a value a spec leaves there for itself is typed
+in `e2e/window.d.ts`, and a probe module types its own probe beside it.
 
 ### The official plugins
 
@@ -396,17 +397,153 @@ tasks) and switching to a small note, with the errors logged. Plugins'
 frames are kept in the page's process, as in WebKit. Results land in
 `test-results/perf/`; `PERF_NOTES` sets the folder's size.
 
+## Memory benchmark
+
+```sh
+node scripts/bench-engine-build.mjs
+npx playwright test -c playwright.perf.config.ts memory.perf.ts                     # WebKit (Playwright's)
+BENCH_ENGINE=chromium npx playwright test -c playwright.perf.config.ts memory.perf.ts
+BENCH_ENGINE=chromium BENCH_CPU=4 npx playwright test -c playwright.perf.config.ts memory.perf.ts
+npx playwright test -c playwright.webkit-host.config.ts memory                      # the app's WebKit (macOS)
+MEM_SCENARIOS=replace MEM_CYCLES=20 npx playwright test -c playwright.webkit-host.config.ts memory
+```
+
+Three scenarios (`e2e/perf/memory-scenarios.ts`), each sampled after its
+steps once the page has been idle 3 s (and, in Chromium, after a garbage
+collection):
+
+- `replace`: a document of `MEM_CHARS` (1,000,000) characters; `MEM_CYCLES`
+  (8) times Replace All 的 → 之, undo, redo, then Replace All 之 → 的, so the
+  history grows by two Replace All events a cycle.
+- `tabs`: `MEM_TABS` (50) documents of `MEM_TAB_CHARS` (100,000)
+  characters opened one after another, then all closed.
+- `session`: `MEM_ROUNDS` (6) rounds of a document of `MEM_SESSION_CHARS`
+  (300,000) characters opened, typed into, a Replace All and its undo, three
+  zoom steps in and out, scrolled to the end, saved and closed.
+
+Each sample holds the page process's memory - resident MB from `ps` in
+Playwright, and in the WebKit runner the web content process's footprint
+(Activity Monitor's figure), resident size and threads - beside what the
+page holds (`e2e/perf/memory-probe.ts`): DOM elements, Chromium's JS
+heap (through CDP), each live editor's document size and undo history
+(events, Replace All replacements, characters kept to put back), and the
+app's table of caches
+and kept state. That table is `window.__textusMemory()` in a development or
+bench build: a holder lists itself with `holdsMemory(name, size)`
+(`src/utils/memory-table.ts`) and says its entries and the characters or
+bytes it keeps; every `BoundedCache` (`src/utils/bounded-cache.ts`) lists
+itself by its name, and a per-tab store lists itself there too. Results land in
+`test-results/memory/` (Playwright) and `test-results/webkit/` (runner).
+Not CI.
+
+## Speed benchmark
+
+```sh
+node scripts/bench-engine-build.mjs
+npx playwright test -c playwright.perf.config.ts speed.perf.ts                      # WebKit (Playwright's)
+BENCH_ENGINE=chromium npx playwright test -c playwright.perf.config.ts speed.perf.ts
+BENCH_ENGINE=chromium BENCH_CPU=4 npx playwright test -c playwright.perf.config.ts speed.perf.ts
+npx playwright test -c playwright.webkit-host.config.ts speed                       # the app's WebKit (macOS)
+```
+
+`e2e/perf/speed-scenarios.ts`, with real input (Playwright's wheel and
+keyboard; the runner's native trackpad scroll events and key presses):
+
+- `scroll`: `SPEED_EVENTS` (300) wheel steps of 40 px down a mixed document
+  of `SPEED_CHARS` (1,000,000) characters; every frame's interval meanwhile.
+- `tree`: the same down the file tree of a folder of `SPEED_FILES` (3,000)
+  notes.
+- `open`: a file of `SPEED_OPEN_CHARS` (750,000) characters dropped on the
+  window: until its first line shows, and until no frame has taken over
+  50 ms for a second.
+- `search`: "fieldwork 4" typed into the sidebar's Search a key every
+  150 ms over 500 notes of 2,000 characters: each key to its frame, and the
+  hits after the last key. The folder is the dev shim's, searched in the
+  page, so the backend's own speed isn't in it.
+
+Results land in `test-results/speed/` and `test-results/webkit/`. Not CI.
+
+## The real-WebKit runner
+
+```sh
+node scripts/bench-engine-build.mjs                                   # the frontend it loads
+npx playwright test -c playwright.webkit-host.config.ts               # every scenario (macOS)
+npx playwright test -c playwright.webkit-host.config.ts zoom-pictures # one
+```
+
+Playwright's WebKit is its own build, not the one the macOS app runs in,
+and the two differ where it matters for scrolling and zoom: under CSS
+`zoom` on an ancestor, the app's WKWebView reports to `ResizeObserver` a
+growth that Playwright's WebKit and Chromium don't. A pinch below pictures
+with the old picture hold (59349742f) jumped about 900 px in WKWebView and
+6 px in both Playwright engines, so the e2e flows never saw it.
+`e2e/webkit/` runs the built frontend in a real WKWebView instead:
+
+- `host/main.swift` is a small macOS program (built on first use by
+  `build-host.sh` into `node_modules/.cache/webkit-host/`, with the Xcode
+  command line tools) that opens a WKWebView in an off-screen window,
+  serves the frontend from `BENCH_DIST` (by default the bench build: the
+  production build with the dev Tauri shim on) under its own scheme as
+  Tauri does, and takes JSON commands on stdin: evaluate a script and
+  return its JSON, a native trackpad scroll event (with its phase, and
+  Control or Command held), a native trackpad pinch (the page gets
+  `gesturestart`/`gesturechange`/`gestureend` from WebKit itself), resize
+  the window, and the page's web content process's memory (footprint,
+  resident size, threads). The page's console errors go to stderr.
+- `host.ts` drives it from Node (`WebKitHost.open`, `evaluate(fn, arg)`,
+  `wheel`, `pinch`, `resize`, `memory`); `app.ts` opens the app as the e2e
+  flows do (onboarding done, English), opens a document by a drop and waits
+  for the page to rest.
+- The scenarios are `e2e/webkit/*.run.ts`, Playwright tests that use the
+  host instead of a browser (`playwright.webkit-host.config.ts`), one at a
+  time, never in CI. Each records what it measured in
+  `test-results/webkit/<name>.jsonl`.
+
+`zoom-pictures.run.ts` pinches below six pictures and checks the character
+under the fingers lands within 3 px of where it was. To see a scenario fail
+on an old behaviour, build the frontend with some files as an old commit
+had them (nothing on disk changes) and point the runner at that build:
+
+```sh
+BENCH_DIST=node_modules/.cache/engine-bench-old \
+  BENCH_FROM=59349742f:src/engine/controls/scroll-hold.ts node scripts/bench-engine-build.mjs
+BENCH_DIST=$PWD/node_modules/.cache/engine-bench-old \
+  npx playwright test -c playwright.webkit-host.config.ts zoom-pictures   # fails: the page jumps ~900 px
+```
+
+`BENCH_FROM` takes `<commit>:<path>` pairs, comma-separated, and works for
+every benchmark that runs the bench build.
+
+## Scroll writes per frame
+
+A development or bench build counts every write to a scroller's position
+(`scrollTop`, `scrollLeft`, `scrollTo`, `scrollBy`, and the scrollers a
+`scrollIntoView` moved), per animation frame and per scroller, with the
+writer's function and line (`src/dev/scroll-writes.ts`; a production build
+leaves it out). Start and stop it from a test with the page functions in
+`e2e/scroll-writes.ts`:
+
+```ts
+await page.evaluate(startScrollWrites); // or host.evaluate in the WebKit runner
+// ... the change ...
+const writes = await page.evaluate(stopScrollWrites);
+// writes.maxPerFrame: the most writes one scroller took in one frame
+// writes.frames: [{ frame, scroller, count, writers }], writes.byWriter
+```
+
+A whole-page change (a zoom, a width change, a picture loading) should
+write each scroller once in a frame; two writers answering the same change
+show as two. The runner's zoom scenario records it: one write on this
+branch, six (one per picture) with the old picture hold.
+
 ## Flaky tests
 
-On CI, a Playwright test that fails is run once more. If the second run
-passes, the job stays green and the test is reported as **flaky**: the
-`list` reporter names it in the summary at the end of the log, and the
-`github` reporter adds an annotation to the run. Locally there is no retry,
-so a failure on your machine is always a failure. The setting is `retries`
-in `playwright.config.ts`.
-
-A flaky test is still a bug - in the test, or in the app. Don't ignore the
-annotation. To find out how flaky a test is, run it many times:
+A Playwright test is never run again after a failure, on CI or locally
+(`retries: 0` in `playwright.config.ts`): a test that fails only sometimes
+fails the pull request. It is a bug - in the test, or in the app - and is
+fixed at its cause: a test waits for the state it means (`settled`,
+`expect.poll`, a locator's own waiting), never for a fixed time. To find
+out how flaky a test is, run it many times:
 
 ```sh
 PLAYWRIGHT_PORT=1445 npx playwright test e2e/menu-edit.spec.ts \

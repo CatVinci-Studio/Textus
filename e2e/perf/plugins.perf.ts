@@ -2,18 +2,11 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, type Page } from "@playwright/test";
-import { openApp } from "../helpers";
+import { openApp, settled } from "../helpers";
 import { pluginsAtStart } from "../plugin-helpers";
 import { pluginsCheckout } from "../../vite.dev-plugins";
 import { largeFolder, largeLinkedDoc, noteTitle } from "./large-folder";
-import {
-  caretToMiddle,
-  installProbes,
-  openDoc,
-  pct,
-  r1,
-  type BenchWindow,
-} from "./probes";
+import { caretToMiddle, installProbes, openDoc, pct, r1 } from "./probes";
 
 // Each official plugin alone, none, and all of them, with a folder of
 // thousands of notes open and its 1.2-million-character document in front:
@@ -80,11 +73,10 @@ const results: Record<string, unknown>[] = [];
 
 async function idle(page: Page, ms: number) {
   const start = await page.evaluate(() => performance.now());
+  // Measured over: `ms` of the window sitting idle.
   await page.waitForTimeout(ms);
   return page.evaluate((start) => {
-    const tasks = (window as unknown as BenchWindow).__bench.longTasks.filter(
-      (t) => t.start >= start,
-    );
+    const tasks = window.__bench.longTasks.filter((t) => t.start >= start);
     return tasks.reduce((sum, t) => sum + t.duration, 0);
   }, start);
 }
@@ -94,16 +86,14 @@ async function idle(page: Page, ms: number) {
 async function openPluginPanels(page: Page) {
   if (await page.locator(".sidebar.sidebar-collapsed").count())
     await page.evaluate(() =>
-      (
-        window as unknown as { __devEmitTauriEvent: (n: string) => void }
-      ).__devEmitTauriEvent("menu-toggle-sidebar"),
+      window.__devEmitTauriEvent("menu-toggle-sidebar"),
     );
   // The rail's buttons, the built-in three first: each plugin's panel after.
   const tabs = page.locator(".activity-rail-item:not(.activity-rail-settings)");
   const count = await tabs.count();
   for (let i = 3; i < count; i++) {
     await tabs.nth(i).click();
-    await page.waitForTimeout(1500);
+    await settled(page);
   }
   return Math.max(0, count - 3);
 }
@@ -111,21 +101,20 @@ async function openPluginPanels(page: Page) {
 async function typeMiddle(page: Page) {
   await caretToMiddle(page);
   await page.evaluate(() => {
-    const b = (window as unknown as BenchWindow).__bench;
+    const b = window.__bench;
     b.latencies.length = 0;
   });
   const start = await page.evaluate(() => performance.now());
   const text = "大文档里打字应该和小文档一样流畅";
   for (let i = 0; i < CHARS; i++) {
     await page.keyboard.type(text[i % text.length]);
-    await page.evaluate(() =>
-      (window as unknown as BenchWindow).__bench.settled(),
-    );
+    await page.evaluate(() => window.__bench.settled());
+    // Tempo: a character at a fast typist's pace.
     await page.waitForTimeout(60);
   }
-  await page.waitForTimeout(1500);
+  await settled(page);
   return page.evaluate((start) => {
-    const b = (window as unknown as BenchWindow).__bench;
+    const b = window.__bench;
     const tasks = b.longTasks.filter((t) => t.start >= start);
     return {
       latencies: [...b.latencies],
@@ -136,9 +125,7 @@ async function typeMiddle(page: Page) {
 
 async function openSmall(page: Page) {
   return page.evaluate(async (path) => {
-    const w = window as unknown as {
-      __devEmitTauriEvent: (name: string, payload: unknown) => void;
-    };
+    const w = window;
     const start = performance.now();
     w.__devEmitTauriEvent("tauri://drag-drop", {
       paths: [path],
@@ -173,21 +160,14 @@ for (const set of SETS) {
     // arguments go into every frame, plugins' own included.
     await pluginsAtStart(page, { plugins: grants(set.ids) });
     await page.addInitScript((path) => {
-      (window as unknown as { __devPickFolder: string }).__devPickFolder = path;
+      window.__devPickFolder = path;
     }, FOLDER);
     await openApp(page, { settings: { language: "zh" } });
     await page.evaluate((files) => {
-      (window as unknown as { __devFs: Record<string, string> }).__devFs =
-        files;
+      window.__devFs = files;
     }, folder);
-    await page.evaluate(() =>
-      (
-        window as unknown as {
-          __devEmitTauriEvent: (name: string) => void;
-        }
-      ).__devEmitTauriEvent("menu-open-folder"),
-    );
-    await page.waitForTimeout(1000);
+    await page.evaluate(() => window.__devEmitTauriEvent("menu-open-folder"));
+    await settled(page);
     const opened = await openDoc(page, doc, docPath);
     const panels = await openPluginPanels(page);
     const idleMs = await idle(page, 8000);

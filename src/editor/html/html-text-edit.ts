@@ -1,4 +1,5 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
+import { isImeKey } from "../../utils/ime";
 
 /**
  * Editing the words of a block of raw HTML where it is drawn: a click on its
@@ -179,7 +180,7 @@ export function htmlTextEditing(
     if (event.key === "Escape") {
       event.preventDefault();
       cancel();
-    } else if (event.key === "Enter" && !event.isComposing) {
+    } else if (event.key === "Enter" && !isImeKey(event)) {
       event.preventDefault();
       commit();
       view.focus();

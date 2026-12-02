@@ -125,48 +125,64 @@
   color: var(--ui-text);
 }
 
+/* The box is as tall as its text: a hidden copy of the text (fitComposer
+   writes data-value), or of the hint while there is none, shares the
+   textarea's grid cell, so the row is the text's own height, fractions and
+   all, and the textarea stretches to it.
+   Grows to ~6 lines, or the height its top edge was dragged to
+   (ComposerGrip's --composer-px), never past most of the window. */
+.inline-chat-input-wrap {
+  --composer-pad: 4px 4px;
+  --composer-line: calc(20px * var(--ui-text-scale, 1));
+  --composer-min: min(var(--composer-px, 0px), 60vh);
+  --composer-max: max(
+    min(var(--composer-px, 0px), 60vh),
+    calc(120px * var(--ui-text-scale, 1))
+  );
+  position: relative;
+  display: grid;
+}
+
+.inline-chat-input,
+.inline-chat-input-wrap::after {
+  grid-area: 1 / 1;
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--composer-line);
+  padding: var(--composer-pad);
+  min-height: var(--composer-min);
+  max-height: var(--composer-max);
+}
+
+.inline-chat-input-wrap::after {
+  content: attr(data-value) " ";
+  visibility: hidden;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.inline-chat-input-wrap[data-empty]::after {
+  content: attr(data-hint) " ";
+}
+
 .inline-chat-input {
+  position: relative;
+  align-self: stretch;
   width: 100%;
   resize: none;
   border: none;
   outline: none;
   background: transparent;
   color: var(--ui-text);
-  font: inherit;
-  font-size: var(--text-body);
-  /* A whole number of pixels, not a 1.5 ratio: the auto-resize sets integer
-     heights, and a half-pixel taller line box makes WebKit show scrollbars
-     around an empty input. */
-  line-height: calc(20px * var(--ui-text-scale, 1));
-  padding: 4px 4px;
-  /* Grows with content up to ~6 lines, or the height its top edge was
-     dragged to (ComposerGrip's --composer-px); the auto-resize effect owns
-     overflow-y, setting it to auto only once this clamps. */
-  /* Never past most of the window: one dragged tall in a big window
-     keeps to a smaller one (ComposerGrip lets it to 60%). */
-  min-height: min(var(--composer-px, 0px), 60vh);
-  max-height: max(
-    min(var(--composer-px, 0px), 60vh),
-    calc(120px * var(--ui-text-scale, 1))
-  );
-  overflow-y: hidden;
+  overflow-y: auto;
   /* Explicit: `overflow-y` alone computes the x axis to `auto`, which drew
      a full-width scrollbar under the placeholder. */
   overflow-x: hidden;
 }
 
-/* The hint in the empty field, in the theme's muted ink: left to the
-   engine's own grey, WebKitGTK drew it nearly as dark as typed text. */
 /* The mentions' chips, drawn under the textarea's own text: the same text,
    set the same way, only the chips showing. */
-.inline-chat-input-wrap {
-  position: relative;
-}
-
-.inline-chat-input-wrap > .inline-chat-input {
-  position: relative;
-}
-
 .inline-chat-mentions {
   position: absolute;
   inset: 0;
@@ -175,8 +191,8 @@
   color: transparent;
   font: inherit;
   font-size: var(--text-body);
-  line-height: calc(20px * var(--ui-text-scale, 1));
-  padding: 4px 4px;
+  line-height: var(--composer-line);
+  padding: var(--composer-pad);
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
@@ -189,6 +205,8 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 14%, transparent);
 }
 
+/* The hint in the empty field, in the theme's muted ink: left to the
+   engine's own grey, WebKitGTK drew it nearly as dark as typed text. */
 .inline-chat-input::placeholder {
   color: var(--ui-muted);
   opacity: 1;
@@ -196,7 +214,8 @@
 
 /* The hint, wrapped in a narrow box, breaks between its phrases, never
    inside a word. */
-.inline-chat-input:placeholder-shown {
+.inline-chat-input:placeholder-shown,
+.inline-chat-input-wrap[data-empty]::after {
   word-break: keep-all;
   line-break: strict;
 }
@@ -216,6 +235,7 @@
 /* Whichever section ends up under the floating header buttons keeps clear
    of them: the composer on a fresh panel, else the summary or pending bar. */
 .inline-chat-header + .inline-chat-bar .inline-chat-input,
+.inline-chat-header + .inline-chat-bar .inline-chat-input-wrap::after,
 .inline-chat-header + .quick-ask-status,
 .inline-chat-header + .quick-ask-pending-bar,
 .inline-chat-header + .inline-chat-confirm {

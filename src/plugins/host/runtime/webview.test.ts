@@ -2,6 +2,7 @@
 import { ESLint } from "eslint";
 import { expect, it, vi } from "vitest";
 import { WEBVIEW_RUNTIME as webview } from "../webview-runtime";
+import { standIn } from "../../../utils/stand-in";
 
 type Handlers = Record<string, (params: unknown) => void>;
 type Page = {
@@ -11,10 +12,10 @@ type Page = {
   onMessage: (fn: (m: unknown) => void) => { dispose(): void };
 };
 
-it("keeps what the plugin sent before the page listens, and logs its errors", () => {
+it("keeps what the plugin sent before the page listens, and logs its errors", async () => {
   let handlers: Handlers = {};
   const sent: [string, unknown][] = [];
-  const scope = window as unknown as Record<string, unknown>;
+  const scope = standIn<Record<string, unknown>>(window);
   scope.createEndpoint = (_port: unknown, h: Handlers) => {
     handlers = h;
     return {
@@ -56,6 +57,7 @@ it("keeps what the plugin sent before the page listens, and logs its errors", ()
 
   // Its console errors reach the plugin's log.
   console.error("bad", { n: 1 });
+  await new Promise((r) => setTimeout(r, 0));
   expect(sent).toContainEqual([
     "log",
     { level: "error", message: 'bad {"n":1}' },

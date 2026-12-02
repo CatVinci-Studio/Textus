@@ -19,12 +19,13 @@ import en from "../../i18n/locales/en";
 import { aiModelHandlers, promptOf, stopPluginAi } from "./broker-ai";
 import { chosenSource } from "../../ai/writing/inline-sources";
 import type { PluginScope } from "./broker-scope";
+import { standIn } from "../../utils/stand-in";
 
-const scope = {
+const scope = standIn<PluginScope>({
   id: "a.translate",
   name: () => "Translate",
   t: () => en,
-} as unknown as PluginScope;
+});
 
 describe("a plugin asking the user's AI model", () => {
   it("sends one question as it is, a conversation as turns", () => {
@@ -95,12 +96,11 @@ it("offers a plugin's inline completion until the plugin stops", async () => {
   await expect(
     source.provide({ before: "June", after: "", path: null }),
   ).resolves.toBe("rhymes with moon");
-  expect(request).toHaveBeenCalledWith("$inlineCompletion", {
-    id: "rhyme",
-    before: "June",
-    after: "",
-    path: null,
-  });
+  expect(request).toHaveBeenCalledWith(
+    "$inlineCompletion",
+    { id: "rhyme", before: "June", after: "", path: null },
+    { deadline: expect.any(Number) },
+  );
   expect(chosenSource("textus")).toBe("textus");
   stopPluginAi("a.translate");
   // Gone: nothing is offered, not Textus AI in its place.

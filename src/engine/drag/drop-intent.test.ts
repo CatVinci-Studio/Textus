@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { ENTRY_EDGE_DWELL, entryDwell } from "./drop-intent";
+import { describe, expect, it, vi } from "vitest";
+import {
+  ENTRY_EDGE_DWELL,
+  dwellAgain,
+  dwelling,
+  entryDwell,
+} from "./drop-intent";
 
 describe("an edge the drag came onto the documents by", () => {
   it("is not taken while the pointer passes over it", () => {
@@ -35,5 +40,23 @@ describe("an edge the drag came onto the documents by", () => {
     expect(edge.settle("left", 10, 100, ENTRY_EDGE_DWELL).taken).toBe(true);
     edge.reset();
     expect(edge.settle("left", 10, 100, 1000).taken).toBe(false);
+  });
+});
+
+describe("a dwell being waited out", () => {
+  it("is known until its check runs or it is cancelled", () => {
+    vi.useFakeTimers();
+    const check = vi.fn();
+    dwellAgain(check, 90);
+    expect(dwelling()).toBe(true);
+    vi.advanceTimersByTime(90);
+    expect(check).toHaveBeenCalledOnce();
+    expect(dwelling()).toBe(false);
+    const cancel = dwellAgain(check, 150);
+    cancel();
+    expect(dwelling()).toBe(false);
+    vi.advanceTimersByTime(150);
+    expect(check).toHaveBeenCalledOnce();
+    vi.useRealTimers();
   });
 });

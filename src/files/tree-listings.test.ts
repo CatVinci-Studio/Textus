@@ -7,6 +7,7 @@ import {
   type Lister,
   type Listing,
 } from "./tree-listings";
+import { standIn } from "../utils/stand-in";
 
 /** A lister answering at once, each folder holding one file; the batches
  *  it was handed. */
@@ -97,7 +98,7 @@ it("an older answer that comes after a newer request is passed over", async () =
 });
 
 it("says why a folder can't be read: the drive gone by its name, not answering, the folder gone, else the error", () => {
-  const t = en as unknown as Strings;
+  const t = standIn<Strings>(en);
   const failed = (why?: Listing["why"]): Listing => ({
     key: "k",
     entries: [],
@@ -114,4 +115,41 @@ it("says why a folder can't be read: the drive gone by its name, not answering, 
     t.treeFolderGone,
   );
   expect(unreadableText(failed(), t)).toBe("Permission denied");
+});
+
+it("tells whether a folder lists a path by its own answer, with no clock", async () => {
+  const { lister } = instant();
+  const store = new TreeListings(lister);
+  store.want("/d", "k");
+  // On its way: the answer decides.
+  const listed = store.whenListed("/d", "/d/a.md").listed;
+  const missing = store.whenListed("/d", "/d/b.md").listed;
+  expect(await listed).toBe(true);
+  expect(await missing).toBe(false);
+  // Listed already: at once.
+  expect(await store.whenListed("/d", "/d/a.md").listed).toBe(true);
+  // Not listed, nothing on its way: it is read for the answer.
+  expect(await store.whenListed("/d", "/d/b.md").listed).toBe(false);
+});
+
+it("gives up waiting for a folder's answer when told, keeping nothing", () => {
+  const store = new TreeListings(() => new Promise(() => {}));
+  const waiting = store.whenListed("/far", "/far/a.md");
+  waiting.stop();
+  // cast: what is waited on is the store's own.
+  const answered = (store as unknown as { answered: Map<string, unknown> })
+    .answered;
+  expect(answered.has("/far")).toBe(false);
+});
+
+it("draws a row being revealed wherever it is, until let go", () => {
+  const store = new TreeListings(instant().lister);
+  let drawn = 0;
+  const stop = store.subscribe("/d", () => drawn++);
+  const release = store.reveal("/d", "/d/a.md");
+  expect(store.isRevealing("/d/a.md")).toBe(true);
+  release();
+  expect(store.isRevealing("/d/a.md")).toBe(false);
+  expect(drawn).toBe(2);
+  stop();
 });

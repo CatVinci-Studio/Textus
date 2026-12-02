@@ -21,12 +21,15 @@ const { commentHandlers } = await import("./broker-comments");
 const { holdNotes, onNotesChanged } =
   await import("../../ai/margin/notes-by-path");
 import type { PluginScope } from "./broker-scope";
+import { standIn } from "../../utils/stand-in";
 
-const comments = commentHandlers({
-  id: "a.review",
-  name: () => "Review",
-  root: () => "/work",
-} as unknown as PluginScope);
+const comments = commentHandlers(
+  standIn<PluginScope>({
+    id: "a.review",
+    name: () => "Review",
+    root: () => "/work",
+  }),
+);
 
 beforeEach(() => {
   disk.notes.clear();

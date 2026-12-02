@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect } from "react";
 import {
   helpDocContent,
   makeBlankTab,
@@ -19,7 +19,7 @@ export function useHelpTabs(opts: {
   stopTutorial: () => void;
 }) {
   const { tabState, language, stopTutorial } = opts;
-  const { setTabs, setActiveTabId } = tabState;
+  const { setTabs, setActiveTabId, liveTabs } = tabState;
 
   // Switching the UI language swaps the text of every unedited open guide.
   const guideOpen = tabState.tabs.some((tab) => tab.helpDoc);
@@ -52,41 +52,28 @@ export function useHelpTabs(opts: {
       current = false;
     };
   }, [language, guideOpen, setTabs]);
-  const openingHelp = useRef(new Set<HelpDoc>());
   const openHelpTab = useCallback(
     (doc: HelpDoc) => {
       // A guide is never part of an onboarding run: a persisted tutorial
       // would otherwise float over it.
       stopTutorial();
-      // One menu click can reach several listeners at once; held until the
-      // tab is added so only one adds a guide.
-      if (openingHelp.current.has(doc)) return;
-      openingHelp.current.add(doc);
-      void helpDocContent(doc, language)
-        .then((content) => {
-          const fresh = {
-            ...makeBlankTab(),
-            content,
-            savedContent: content,
-            helpDoc: doc,
-          };
-          // Checked against the tab list being updated, not the last render's.
-          let target = fresh.id;
-          setTabs((prev) => {
-            const existing = prev.find((tab) => tab.helpDoc === doc);
-            if (existing) {
-              target = existing.id;
-              return prev;
-            }
-            return [...prev, fresh];
-          });
-          setActiveTabId(() => target);
-        })
-        .finally(() =>
-          requestAnimationFrame(() => openingHelp.current.delete(doc)),
-        );
+      // Asked again before the text came (a second click), the guide added
+      // first is the one shown: the tab list decides, as it is updated.
+      void helpDocContent(doc, language).then((content) => {
+        const fresh = {
+          ...makeBlankTab(),
+          content,
+          savedContent: content,
+          helpDoc: doc,
+        };
+        // Decided once, from the live tab list (not the last render's):
+        // the one already open, else the fresh one, added.
+        const existing = liveTabs().find((tab) => tab.helpDoc === doc);
+        if (!existing) setTabs((prev) => [...prev, fresh]);
+        setActiveTabId(existing?.id ?? fresh.id);
+      });
     },
-    [language, stopTutorial, setTabs, setActiveTabId],
+    [language, stopTutorial, setTabs, setActiveTabId, liveTabs],
   );
 
   return { openHelpTab };

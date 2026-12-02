@@ -1,4 +1,5 @@
 import { MAX_CONVERSATIONS } from "../../platform/bindings/app";
+import { withOutcomes } from "../revision/proposal-status";
 import { useEffect, useMemo, useState } from "react";
 import type { AgentTurn } from "../types";
 import { userMessageBody } from "./user-message";
@@ -151,7 +152,7 @@ export async function loadConversationTurns(
       ? await storage.chatHistoryGet(id)
       : history.get().find((e) => e.id === id)
   ) as Partial<ChatHistoryEntry> | null | undefined;
-  return Array.isArray(entry?.turns) ? entry.turns : null;
+  return Array.isArray(entry?.turns) ? withOutcomes(entry.turns) : null;
 }
 
 /** Inserts or updates one conversation, moving the stalest beyond the cap

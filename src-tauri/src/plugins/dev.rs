@@ -17,10 +17,17 @@ pub fn plugin_load_dev(app: tauri::AppHandle, path: String) -> Result<InstalledP
     let id = head.id.clone();
     let other_code = state::update(&app, |state| {
         let entry = state.plugins.entry(id.clone()).or_default();
-        let other = entry.dev_path.as_deref() != Some(path.as_str());
+        // A folder's code changes as it is written: its own folder is the
+        // same code, kept as it was.
+        let source = format!("dev:{path}");
+        if entry.source.is_none() && entry.dev_path.as_deref() == Some(path.as_str()) {
+            entry.source = Some(source.clone());
+        }
+        let other = entry.source.as_deref() != Some(source.as_str());
         if other {
             *entry = PluginEntry {
                 dev_path: Some(path.clone()),
+                source: Some(source),
                 ..PluginEntry::default()
             };
         }

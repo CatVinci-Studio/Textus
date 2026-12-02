@@ -14,10 +14,7 @@ import { useFilesToEditor } from "./files-to-editor";
 import { unlistenAll } from "../../../platform/events";
 import type { ChatWindowHandoff } from "./useChatWindowHandoff";
 import type { Strings } from "../../../i18n/strings";
-
-/** How long a send waits for fresh context before using the last pushed copy.
- *  A slightly older document beats blocking on an unresponsive window. */
-const CONTEXT_REQUEST_TIMEOUT_MS = 400;
+import { CHAT_CONTEXT_WAIT_MS } from "../../../utils/timing";
 
 type EditorLabel = ChatWindowHandoff["editorLabel"];
 type Send = (event: string, payload?: unknown) => void;
@@ -69,7 +66,7 @@ function useRefreshContext(
         const timer = window.setTimeout(() => {
           contextWaiter.current = null;
           resolve(null);
-        }, CONTEXT_REQUEST_TIMEOUT_MS);
+        }, CHAT_CONTEXT_WAIT_MS);
         contextWaiter.current = (incoming) => {
           window.clearTimeout(timer);
           requestDocPath.current = incoming.docPath;

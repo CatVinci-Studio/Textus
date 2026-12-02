@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, type Page } from "@playwright/test";
-import { openApp } from "../helpers";
+import { openApp, settled } from "../helpers";
 import { pct } from "./probes";
 
 // Pictures: a document of many large ones opened and scrolled through, and
@@ -48,8 +48,7 @@ async function fresh(page: Page, browserName: string, fs?: string[]) {
   // The dropped files, so a drop takes them for files rather than folders.
   if (fs)
     await page.addInitScript((paths) => {
-      (window as unknown as Record<string, unknown>).__devFs =
-        Object.fromEntries(paths.map((p) => [p, ""]));
+      window.__devFs = Object.fromEntries(paths.map((p) => [p, ""]));
     }, fs);
   const slow = Number(process.env.PERF_CPU_THROTTLE);
   if (slow > 1 && browserName === "chromium") {
@@ -61,10 +60,8 @@ async function fresh(page: Page, browserName: string, fs?: string[]) {
   // stall WebKit's page for a tenth of a second or more each, which is
   // Playwright's cost, not the page's.
   await page.evaluate((served) => {
-    const w = window as unknown as {
-      __TAURI_INTERNALS__: { convertFileSrc: (path: string) => string };
-    };
-    w.__TAURI_INTERNALS__.convertFileSrc = (path) =>
+    const w = window;
+    w.__TAURI_INTERNALS__!.convertFileSrc = (path) =>
       `${served}/${path.endsWith(".png") ? "png" : "jpg"}?${encodeURIComponent(path)}`;
   }, served);
 }
@@ -83,6 +80,7 @@ async function scrollThrough(page: Page) {
       '[data-active-tab="true"] > .editor-scroll',
     )!;
     scroller.scrollTop = 0;
+    // Measured over: the page let rest before the next measure.
     await new Promise((r) => setTimeout(r, 500));
     const frames: number[] = [];
     let last = performance.now();
@@ -120,9 +118,7 @@ test("images: a document of many large pictures", async ({
     await fresh(page, browserName);
     const visible = await page.evaluate(
       async ({ markdown, count }) => {
-        const w = window as unknown as Record<string, unknown> & {
-          __devEmitTauriEvent: (name: string, payload: unknown) => void;
-        };
+        const w = window;
         w.__devFiles = { "/bench/pictures.md": markdown };
         // As the backend reads them from the files' headers.
         w.__devPictureSizes = Object.fromEntries(
@@ -151,7 +147,7 @@ test("images: a document of many large pictures", async ({
       },
       { markdown, count: COUNT },
     );
-    await page.waitForTimeout(1000);
+    await settled(page);
     const frames = await scrollThrough(page);
     runs.push({
       visible,
@@ -199,16 +195,12 @@ test("images: large picture files dropped from a file manager", async ({
     const page = await context.newPage();
     await fresh(page, browserName, Object.keys(files));
     await page.evaluate((base64) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __TAURI_INTERNALS__: {
-          invoke: (cmd: string, args?: unknown) => Promise<unknown>;
-        };
-      };
+      const w = window;
       const sent: Record<string, number> = { bytes: 0, calls: 0 };
       w.__sent = sent;
-      const original = w.__TAURI_INTERNALS__.invoke;
+      const original = w.__TAURI_INTERNALS__!.invoke;
       let n = 0;
-      w.__TAURI_INTERNALS__.invoke = async (cmd, args = {}) => {
+      w.__TAURI_INTERNALS__!.invoke = async (cmd, args = {}) => {
         const a = args as Record<string, string>;
         if (cmd === "read_binary_file_base64") {
           const body = JSON.stringify(base64[a.path]);
@@ -234,9 +226,7 @@ test("images: large picture files dropped from a file manager", async ({
       };
     }, base64);
     const r = await page.evaluate(async (paths) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       let last = performance.now();
       let gap = 0;
       let on = true;
@@ -253,6 +243,7 @@ test("images: large picture files dropped from a file manager", async ({
       const position = { x: box.x + box.width / 2, y: box.y + 20 };
       w.__devEmitTauriEvent("tauri://drag-enter", { paths, position });
       w.__devEmitTauriEvent("tauri://drag-over", { position });
+      // Tempo: a hand resting over the window before the drop.
       await new Promise((r) => setTimeout(r, 300));
       const start = performance.now();
       w.__devEmitTauriEvent("tauri://drag-drop", { paths, position });

@@ -7,6 +7,7 @@ import {
   type PreparedList,
 } from "../../utils/list-filter";
 import type { QuickPickItem, Request } from "./quick-pick-queue";
+import { QUICK_PICK_REST_MS } from "../../utils/timing";
 
 type Entry = Filterable & { item: QuickPickItem };
 const prepared = new WeakMap<readonly QuickPickItem[], PreparedList<Entry>>();
@@ -32,9 +33,6 @@ export function quickPickFilter(
   preparePinyin(list, Infinity);
   return rankList(list, query, Infinity).map((entry) => entry.item);
 }
-
-/** How long typing rests before a list that searches is asked. */
-const SEARCH_MS = 150;
 
 /** The rows `query` shows: the request's items filtered here, or, for one
  *  that searches (a plugin's citations), what it answers for the query,
@@ -65,7 +63,7 @@ export function useShownItems(
       search(query)
         .then((items) => live && setFound(items))
         .catch(() => {});
-    }, SEARCH_MS);
+    }, QUICK_PICK_REST_MS);
     return () => {
       live = false;
       clearTimeout(timer);

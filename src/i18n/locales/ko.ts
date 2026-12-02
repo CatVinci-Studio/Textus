@@ -930,6 +930,8 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   customApiKeySaved: "저장됨. 바꾸려면 새 키를 입력하세요",
   customModelLabel: "모델",
   customModelPlaceholder: "모델 이름",
+  customBehavesLikeLabel: "서버",
+  customBehavesLikeNone: "OpenAI 호환 서버",
   customFetchModels: "모델 가져오기",
   modelListLabel: "모델 목록",
   customTestConnection: "연결 테스트",
@@ -1253,7 +1255,6 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   menuHelpMarkdown: "Markdown 가이드",
   menuHelpAgent: "AI 기능 가이드",
   menuHelpCommunity: "커뮤니티 참여",
-  menuHelpSponsor: "Textus 후원하기",
   menuHelpReport: "문제 신고…",
   reportTitle: "문제 신고",
   reportWhat: "무슨 일이 있었나요? 원래 어떻게 되어야 했나요?",
@@ -1496,7 +1497,6 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   draftRestoredDismiss: "확인",
   wordImportNotice:
     "{name}을(를) 새 Markdown 문서로 열었습니다. 일부 서식은 Word와 다르게 보일 수 있으며, 원본 Word 파일은 바뀌지 않습니다.",
-  wordImportDismiss: "확인",
   openFileFailed:
     "{name}을(를) 열 수 없습니다. 텍스트 문서가 아니며 이런 파일을 여는 플러그인도 없습니다.",
   openFileMuted:
@@ -1903,7 +1903,6 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   pluginOpenInstall: "설치하고 열기",
   pluginOpenTurnOnButton: "켜고 열기",
   pluginCardLine: "추천 플러그인: {name}",
-  pluginCardMovedLine: "{name}은(는) 이제 플러그인입니다",
   conventionsCardLine: "이 폴더의 {app} 설정은 그림을 {folder}에 저장합니다",
   conventionsCardDetails:
     "현재 설정: {current}. 적용하면 이 폴더의 .textus/settings.json에 저장되어 폴더와 함께 유지됩니다.",
@@ -1958,7 +1957,6 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   pluginAllow: "허용",
   pluginPermissionsAsk: "{name}이(가) 다음 권한을 요청합니다:",
   pluginFailedNotice: "{name}이(가) 꺼졌습니다: {reason}",
-  pluginStoppedAnswering: "응답하지 않음",
   pluginTooManyErrors: "오류가 너무 많음",
   pluginQuickPickEmpty: "일치하는 항목이 없습니다.",
   pluginPermEditorRead: "현재 문서와 선택한 내용 읽기",

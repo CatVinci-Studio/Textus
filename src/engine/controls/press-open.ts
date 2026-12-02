@@ -1,8 +1,6 @@
 import { useRef, type MouseEvent, type PointerEvent } from "react";
 import { DRAG_START_PX } from "../../utils/gesture";
-
-/** Let go this soon where it was pressed, a press only opened the list. */
-const STRAY_MS = 300;
+import { PRESS_STRAY_MS } from "../../utils/timing";
 
 /**
  * A menu's or select's trigger opening on the mouse's press, as the
@@ -58,7 +56,7 @@ function chooseOnRelease(down: PointerEvent, rows: string) {
     done();
     const still =
       Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_START_PX;
-    if (still && performance.now() - start < STRAY_MS) return;
+    if (still && performance.now() - start < PRESS_STRAY_MS) return;
     const row =
       e.target instanceof Element ? e.target.closest<HTMLElement>(rows) : null;
     if (row && row.getAttribute("aria-disabled") !== "true") row.click();

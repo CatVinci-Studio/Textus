@@ -3,7 +3,8 @@ import { fill } from "../../i18n/fill";
 import { isDesktopApp } from "../../platform/capabilities";
 import { ssh } from "../../platform/ipc-ssh";
 import { toBase64 } from "../store/files";
-import { str, type Params, type PluginScope } from "./broker-scope";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
 
 /** What Rust refuses a link with until the user answers. */
 const NOT_ALLOWED = "plugin-ssh-not-allowed";
@@ -40,9 +41,8 @@ export function sshHandlers(p: PluginScope) {
       desktop();
       return ssh.hosts(p.id);
     },
-    "ssh.connect": async ({ host }: Params) => {
+    "ssh.connect": withParams({ host: "string" }, async ({ host: name }) => {
       desktop();
-      const name = str(host, "host");
       try {
         return await ssh.connect(p.id, name);
       } catch (error) {
@@ -58,34 +58,40 @@ export function sshHandlers(p: PluginScope) {
       return ssh.connect(p.id, name).catch((error) => {
         throw said(error, name);
       });
-    },
-    "ssh.home": ({ session }: Params) => ssh.home(p.id, sessionOf(session)),
-    "ssh.list": ({ session, path }: Params) =>
-      ssh.list(p.id, sessionOf(session), str(path, "path")),
-    "ssh.read": ({ session, path }: Params) =>
-      ssh.read(p.id, sessionOf(session), str(path, "path")),
-    "ssh.write": ({ session, path, data }: Params) =>
-      data instanceof Uint8Array
-        ? ssh.write(
-            p.id,
-            sessionOf(session),
-            str(path, "path"),
-            toBase64(data),
-            true,
-          )
-        : ssh.write(
-            p.id,
-            sessionOf(session),
-            str(path, "path"),
-            str(data, "data"),
-            false,
-          ),
-    "ssh.create": ({ session, path, folder }: Params) =>
-      ssh.create(p.id, sessionOf(session), str(path, "path"), folder === true),
-    "ssh.rename": ({ session, from, to }: Params) =>
-      ssh.rename(p.id, sessionOf(session), str(from, "from"), str(to, "to")),
-    "ssh.delete": ({ session, path }: Params) =>
-      ssh.remove(p.id, sessionOf(session), str(path, "path")),
-    "ssh.close": ({ session }: Params) => ssh.close(p.id, sessionOf(session)),
+    }),
+    "ssh.home": withParams({ session: "unknown" }, ({ session }) =>
+      ssh.home(p.id, sessionOf(session)),
+    ),
+    "ssh.list": withParams(
+      { session: "unknown", path: "string" },
+      ({ session, path }) => ssh.list(p.id, sessionOf(session), path),
+    ),
+    "ssh.read": withParams(
+      { session: "unknown", path: "string" },
+      ({ session, path }) => ssh.read(p.id, sessionOf(session), path),
+    ),
+    "ssh.write": withParams(
+      { session: "unknown", path: "string", data: "string|bytes" },
+      ({ session, path, data }) =>
+        data instanceof Uint8Array
+          ? ssh.write(p.id, sessionOf(session), path, toBase64(data), true)
+          : ssh.write(p.id, sessionOf(session), path, data, false),
+    ),
+    "ssh.create": withParams(
+      { session: "unknown", path: "string", folder: "boolean?" },
+      ({ session, path, folder }) =>
+        ssh.create(p.id, sessionOf(session), path, folder === true),
+    ),
+    "ssh.rename": withParams(
+      { session: "unknown", from: "string", to: "string" },
+      ({ session, from, to }) => ssh.rename(p.id, sessionOf(session), from, to),
+    ),
+    "ssh.delete": withParams(
+      { session: "unknown", path: "string" },
+      ({ session, path }) => ssh.remove(p.id, sessionOf(session), path),
+    ),
+    "ssh.close": withParams({ session: "unknown" }, ({ session }) =>
+      ssh.close(p.id, sessionOf(session)),
+    ),
   };
 }

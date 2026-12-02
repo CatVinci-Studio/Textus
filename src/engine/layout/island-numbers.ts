@@ -2,6 +2,10 @@ import { frameLayout } from "../frame/frame-store";
 import { panesOf } from "./tree";
 import { splitLayout } from "./store";
 import { createSubscribers } from "../../utils/store";
+import { onInput } from "../../utils/keys/input-modality";
+import { modalOpen } from "../../utils/keys/key-router";
+import { isImeKey } from "../../utils/ime";
+import { ISLAND_NUMBERS_HOLD_MS } from "../../utils/timing";
 
 /**
  * The islands' numbers: with ⌘ (Ctrl) held alone for a moment and two or
@@ -10,8 +14,6 @@ import { createSubscribers } from "../../utils/store";
  * of the pointer or the window losing the focus takes them away.
  */
 
-/** How long ⌘ is held alone before the numbers show. */
-export const HOLD_MS = 500;
 /** As many islands as ⌘ has heading keys. */
 const MOST = 6;
 
@@ -112,13 +114,13 @@ export function watchIslandNumbers(
     if (hold === "waiting")
       timer = setTimeout(
         () => step({ type: "timer", islands: islandAnchors().length }),
-        HOLD_MS,
+        ISLAND_NUMBERS_HOLD_MS,
       );
   };
   const name = meta ? "Meta" : "Control";
   const down = (e: KeyboardEvent) => {
     const others =
-      e.altKey || e.shiftKey || (meta ? e.ctrlKey : e.metaKey) || e.isComposing;
+      e.altKey || e.shiftKey || (meta ? e.ctrlKey : e.metaKey) || isImeKey(e);
     const held = meta ? e.metaKey : e.ctrlKey;
     step({
       type: "key",
@@ -127,20 +129,20 @@ export function watchIslandNumbers(
       repeat: e.repeat,
     });
   };
-  const up = (e: KeyboardEvent) => {
-    if (e.key === name) step({ type: "end" });
-  };
   const end = () => step({ type: "end" });
-  window.addEventListener("keydown", down, true);
-  window.addEventListener("keyup", up, true);
-  window.addEventListener("blur", end);
-  window.addEventListener("pointerdown", end, true);
+  // What the key router hears (utils/keys/input-modality.ts).
+  // Not under a modal dialog: it has the keys, ⌘1-6 included.
+  const stop = onInput((input) => {
+    if (input.kind === "keydown") {
+      if (modalOpen()) end();
+      else down(input.event);
+    } else if (input.kind === "keyup") {
+      if (input.event.key === name) end();
+    } else end();
+  });
   return () => {
     end();
     go = null;
-    window.removeEventListener("keydown", down, true);
-    window.removeEventListener("keyup", up, true);
-    window.removeEventListener("blur", end);
-    window.removeEventListener("pointerdown", end, true);
+    stop();
   };
 }

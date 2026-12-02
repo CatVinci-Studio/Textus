@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { emit, openApp, pasteMarkdown, PHONE } from "./helpers";
+import {
+  emit,
+  openApp,
+  pasteMarkdown,
+  PHONE,
+  settled,
+  timing,
+} from "./helpers";
 
 // Each tab keeps its own zoom: zooming the document on the right leaves
 // the one on the left as it was - unless documents zoom together; over
@@ -15,16 +22,24 @@ const zoomOf = (page: Page, i: number) =>
       ),
     );
 
+/** A column drawn as laid out, not as a scaled picture: no transform, or
+ *  the one of scale 1 a live pinch holds on it (live-pinch.ts). */
+const AS_LAID = /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/;
+
 async function zoomIn(page: Page, x: number, y: number) {
   await page.mouse.move(x, y);
   await page.keyboard.down("Control");
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
   await page.keyboard.up("Control");
-  // Real time: a pinch ends once the wheel has been still a moment (useZoom's 250 ms).
-  await page.waitForTimeout(600);
+  // The wheel still past the rest that ends a pinch (useZoom), on the
+  // page's clock: each test that zooms installs it. Then the landing drawn.
+  await page.clock.fastForward(500);
+  await settled(page);
 }
 
 test("a zoom changes only the tab it is over", async ({ page }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, { settings: { menuBarShown: false } });
   await emit(page, "menu-split-right");
@@ -39,6 +54,8 @@ test("a zoom changes only the tab it is over", async ({ page }) => {
 test("zoomed together, a zoom over one document sizes them all", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, {
     settings: { menuBarShown: false, zoomTogether: true },
@@ -53,6 +70,8 @@ test("zoomed together, a zoom over one document sizes them all", async ({
 });
 
 test("over Settings, a zoom does nothing", async ({ page }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, { settings: { menuBarShown: false } });
   await emit(page, "menu-settings");
@@ -79,9 +98,10 @@ test("a trackpad pinch right after a scroll zooms (Windows: ctrl+wheel in fracti
   await page.mouse.move(sheet.x + sheet.width / 2, sheet.y + sheet.height / 2);
   // Two fingers land and drift a little, then spread.
   await page.mouse.wheel(0, 3);
-  // Mid-pinch the column is only drawn larger: no relayout of the document.
-  // Read in the same task as the pinch: it rests (and lands) 150 ms after
-  // its last event, sooner than a loaded runner's next round trip.
+  // Mid-pinch the document is laid out at the pinch's zoom frame by frame
+  // (live-pinch.ts), not drawn scaled. Read in the same task as the
+  // pinch, before its first frame: it rests (and lands) 150 ms after its
+  // last event, sooner than a loaded runner's next round trip.
   const midPinch = await page.evaluate(
     ({ x, y }) => {
       const target = document.elementFromPoint(x, y)!;
@@ -106,7 +126,7 @@ test("a trackpad pinch right after a scroll zooms (Windows: ctrl+wheel in fracti
     { x: sheet.x + sheet.width / 2, y: sheet.y + sheet.height / 2 },
   );
   expect(parseFloat(midPinch.zoom)).toBe(1);
-  expect(midPinch.transform).toMatch(/matrix/);
+  expect(midPinch.transform).toMatch(AS_LAID);
   const column = page.locator(".editor-content").first();
   await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(1.1);
   await expect(column).toHaveCSS("transform", "none");
@@ -115,6 +135,8 @@ test("a trackpad pinch right after a scroll zooms (Windows: ctrl+wheel in fracti
 test("zoomed in a narrow window, the text's margin still holds a block's fold caret", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 700, height: 760 });
   await openApp(page, { settings: { menuBarShown: false } });
   const sheet = (await page.locator("section.island").first().boundingBox())!;
@@ -156,14 +178,20 @@ test.describe("a pinch on a phone", () => {
           Object.assign(new Event(type, { cancelable: true }), at, { scale }),
         );
       const before = getSelection()!.focusOffset;
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
       pinch("gesturestart", 1);
       for (let step = 1; step <= 5; step++)
         pinch("gesturechange", 1 + step / 5);
-      await new Promise((r) => setTimeout(r, 50));
-      let changed = 0;
-      document.addEventListener("selectionchange", () => changed++);
+      await frame();
+      await frame();
+      // The caret placed again is a selection change; none, the test times out.
+      const placed = new Promise<number>((r) =>
+        document.addEventListener("selectionchange", () => r(1), {
+          once: true,
+        }),
+      );
       pinch("gestureend", 2);
-      await new Promise((r) => setTimeout(r, 100));
+      const changed = await placed;
       return { changed, same: getSelection()!.focusOffset === before };
     });
     expect(await zoomOf(page, 0)).toBe(2);
@@ -191,7 +219,7 @@ test.describe("a pinch on a phone, part way down", () => {
     const moved = await editor.evaluate(async (pm) => {
       const scroller = pm.closest<HTMLElement>(".editor-scroll")!;
       scroller.scrollTop = scroller.scrollHeight / 2;
-      await new Promise((r) => setTimeout(r, 300));
+      await window.__devAtRest!(scroller);
       const column = pm.closest(".editor-content")!.getBoundingClientRect();
       const x = column.left + column.width / 2;
       const charAt = (y: number) => {
@@ -247,14 +275,13 @@ test.describe("a pinch on a phone, part way down", () => {
         hit.startContainer,
         Math.min(hit.startOffset, length - 1) + 1,
       );
-      (window as unknown as { held: Range }).held = char;
+      window.__held = char;
       return char.getBoundingClientRect().top;
     });
     await emit(page, "menu-zoom-in");
     await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(2);
     const after = await page.evaluate(
-      () =>
-        (window as unknown as { held: Range }).held.getBoundingClientRect().top,
+      () => window.__held!.getBoundingClientRect().top,
     );
     expect(Math.abs(after - before)).toBeLessThan(4);
   });
@@ -279,11 +306,11 @@ test.describe("a pinch on an Android phone", () => {
     // The caret set again is iOS's fix alone: here it would cut into a
     // keyboard's composing word.
     await page.evaluate(() => {
-      const w = window as unknown as { setAgain: number };
-      w.setAgain = 0;
+      const w = window;
+      w.__setAgain = 0;
       const set = Selection.prototype.setBaseAndExtent;
       Selection.prototype.setBaseAndExtent = function (...args) {
-        w.setAgain++;
+        w.__setAgain!++;
         return set.apply(this, args);
       };
     });
@@ -303,22 +330,18 @@ test.describe("a pinch on an Android phone", () => {
     await fingers("touchStart", 60);
     for (let apart = 70; apart <= 120; apart += 10)
       await fingers("touchMove", apart);
-    // Drawn larger while the fingers move, laid out once they lift.
+    // Laid out at the fingers' zoom while they move, not drawn scaled.
+    await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(1);
     await expect(page.locator(".editor-content").first()).toHaveCSS(
       "transform",
-      /matrix/,
+      AS_LAID,
     );
-    expect(await zoomOf(page, 0)).toBe(1);
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
     });
     await expect.poll(() => zoomOf(page, 0)).toBe(2);
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { setAgain: number }).setAgain,
-      ),
-    ).toBe(0);
+    expect(await page.evaluate(() => window.__setAgain)).toBe(0);
   });
 
   test("keeps the page from panning as the fingers drift", async ({
@@ -348,12 +371,25 @@ test.describe("a pinch on an Android phone", () => {
           { x: x + apart / 2, y, id: 1 },
         ],
       });
+    // The text where the fingers came down, held there as they drift.
+    const mark = (at: { x: number; y: number }) => {
+      const hit = document.caretRangeFromPoint(at.x, at.y)!;
+      const char = document.createRange();
+      char.setStart(hit.startContainer, hit.startOffset);
+      char.setEnd(hit.startContainer, hit.startOffset + 1);
+      window.__held = char;
+      return char.getBoundingClientRect().top;
+    };
+    const top = await page.evaluate(mark, { x, y: 400 });
     await fingers("touchStart", 60, 400);
     for (let step = 1; step <= 8; step++)
       await fingers("touchMove", 60 + step * 10, 400 - step * 20);
     // A pan lands on the compositor's next frames.
-    await page.waitForTimeout(100);
-    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(1000);
+    await settled(page);
+    const now = await page.evaluate(() =>
+      window.__held!.getBoundingClientRect(),
+    );
+    expect(Math.abs(now.top - top)).toBeLessThan(2);
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
@@ -413,6 +449,8 @@ test("a trackpad's pinch over text as wide as the pane lands where the pinch dre
 test("in split view, a zoom over the source keeps the line under the pointer", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, { settings: { menuBarShown: false } });
   await page.locator(".ProseMirror:visible").click();
@@ -446,34 +484,43 @@ test("zoomed together, a pinch begun just after another keeps the zoom the first
   page,
 }) => {
   await page.setViewportSize({ width: 1200, height: 760 });
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await openApp(page, {
     settings: { menuBarShown: false, zoomTogether: true },
   });
   const editor = page.locator(".ProseMirror:visible");
-  const zooms = await editor.evaluate(async (pm) => {
-    const box = pm.getBoundingClientRect();
-    const at = { clientX: box.left + 40, clientY: box.top + 40 };
-    const pinch = (type: string, scale: number) =>
-      window.dispatchEvent(
-        Object.assign(new Event(type, { cancelable: true }), at, { scale }),
-      );
-    const zoom = () =>
-      document.body.style.getPropertyValue("--content-zoom") || "1";
-    pinch("gesturestart", 1);
-    pinch("gesturechange", 1.5);
-    pinch("gestureend", 1.5);
-    const landed = zoom();
-    // The second pinch outlasts the first one's save (useZoom's 400 ms).
-    pinch("gesturestart", 1);
-    pinch("gesturechange", 1.2);
-    await new Promise((r) => setTimeout(r, 600));
-    const midPinch = zoom();
-    pinch("gestureend", 1.2);
-    return { landed, midPinch, end: zoom() };
-  });
-  // Saved half way, every document was laid out under the drawn zoom.
+  // Pinch events of `steps`, then the zoom on the window two frames on.
+  const pinch = (steps: [string, number][]) =>
+    editor.evaluate(async (pm, steps) => {
+      const box = pm.getBoundingClientRect();
+      const at = { clientX: box.left + 40, clientY: box.top + 40 };
+      for (const [type, scale] of steps)
+        window.dispatchEvent(
+          Object.assign(new Event(type, { cancelable: true }), at, { scale }),
+        );
+      // A landing is in a frame of its own.
+      for (let i = 0; i < 2; i++)
+        await new Promise((r) => requestAnimationFrame(r));
+      return document.body.style.getPropertyValue("--content-zoom") || "1";
+    }, steps);
+  const landed = await pinch([
+    ["gesturestart", 1],
+    ["gesturechange", 1.5],
+    ["gestureend", 1.5],
+  ]);
+  await pinch([
+    ["gesturestart", 1],
+    ["gesturechange", 1.2],
+  ]);
+  // The second pinch outlasts the first one's save.
+  await page.clock.fastForward((await timing(page, "ZOOM_REST_MS")) + 100);
+  const midPinch = await pinch([]);
+  const zooms = { landed, midPinch, end: await pinch([["gestureend", 1.2]]) };
+  // Laid out live, every document follows the pinch from what the first
+  // landed at; the first one's save waits for the second to land.
   expect(zooms.landed).toBe("1.5");
-  expect(zooms.midPinch).toBe("1.5");
+  expect(parseFloat(zooms.midPinch)).toBeCloseTo(1.8, 2);
   expect(parseFloat(zooms.end)).toBeCloseTo(1.8, 2);
 });
 
@@ -600,7 +647,7 @@ test("each document's own zoom is kept with the window's session and comes back 
 }) => {
   await page.setViewportSize({ width: 1200, height: 760 });
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/w/a.md": "# A\n", "/w/b.md": "# B\n" };
     // The last session: a beside b, b zoomed on its own.
     w.__devInvokeResults = {
@@ -630,8 +677,7 @@ test("each document's own zoom is kept with the window's session and comes back 
   await emit(page, "menu-zoom-in");
   const kept = () =>
     page.evaluate(() => {
-      const calls = ((window as unknown as { __devInvokeCalls?: unknown[] })
-        .__devInvokeCalls ?? []) as {
+      const calls = (window.__devInvokeCalls ?? []) as {
         cmd: string;
         session: { layout: { zooms?: Record<string, number> } | null };
       }[];
@@ -660,7 +706,7 @@ test.describe("a pinch on an iPhone, whose gesture events carry no point", () =>
     const result = await editor.evaluate(async (pm) => {
       const scroller = pm.closest<HTMLElement>(".editor-scroll")!;
       scroller.scrollTop = scroller.scrollHeight / 2;
-      await new Promise((r) => setTimeout(r, 300));
+      await window.__devAtRest!(scroller);
       const pane = scroller.getBoundingClientRect();
       const middle = pane.top + pane.height / 2;
       const charAt = () => {
@@ -678,24 +724,23 @@ test.describe("a pinch on an iPhone, whose gesture events carry no point", () =>
         window.dispatchEvent(
           Object.assign(new Event(type, { cancelable: true }), { scale }),
         );
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
       pinch("gesturestart", 1);
       pinch("gesturechange", 1.5);
-      await new Promise((r) => requestAnimationFrame(r));
-      const origin =
-        pm.closest<HTMLElement>(".editor-content")!.style.transformOrigin;
-      // The text the preview drew at the pane's middle stays there.
+      await frame();
+      // Laid out at the pinch's zoom (live-pinch.ts): the text at the
+      // pane's middle stays there, through the pinch and its landing.
       const char = charAt();
       const before = char.getBoundingClientRect().top;
       pinch("gestureend", 1.5);
+      await frame();
+      await frame();
       return {
-        origin,
         top: scroller.scrollTop,
         by: Math.abs(char.getBoundingClientRect().top - before),
       };
     });
     expect(await zoomOf(page, 0)).toBe(1.5);
-    // Drawn growing from a point, not from nowhere.
-    expect(result.origin).toMatch(/^-?[\d.]+px -?[\d.]+px$/);
     expect(Number.isFinite(result.top)).toBe(true);
     expect(result.by).toBeLessThan(4);
   });
@@ -704,6 +749,8 @@ test.describe("a pinch on an iPhone, whose gesture events carry no point", () =>
 test("zoomed together, the other documents, beside or kept behind, stay at the place they were read at", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await page.setViewportSize({ width: 1200, height: 760 });
   await page.addInitScript(() => {
     const doc = (name: string) =>
@@ -711,7 +758,7 @@ test("zoomed together, the other documents, beside or kept behind, stay at the p
         { length: 60 },
         (_, i) => `${name} ${i}: ${"words to read on and on ".repeat(8)}`,
       ).join("\n\n");
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/w/a.md": doc("A"),
       "/w/b.md": doc("B"),
@@ -760,7 +807,7 @@ test("zoomed together, the other documents, beside or kept behind, stay at the p
   const scrollTo = (name: string) =>
     pane(name).evaluate(async (scroller) => {
       scroller.scrollTop = scroller.scrollHeight / 2;
-      await new Promise((r) => setTimeout(r, 500));
+      await window.__devAtRest!(scroller);
     });
   await expect(pane("B")).toBeVisible();
   await scrollTo("B");

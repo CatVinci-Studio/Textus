@@ -1,9 +1,7 @@
-import {
-  optionalStr,
-  str,
-  type Params,
-  type PluginScope,
-} from "./broker-scope";
+import { within } from "../deadlines";
+import { isDeadline, type CallOptions } from "./rpc";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
 
 /**
  * `textus.views.registerDatabaseView`: another way to show a database's
@@ -17,14 +15,11 @@ interface DatabaseView {
   plugin: string;
   label: string;
   icon: string | null;
-  render(data: unknown): Promise<unknown>;
+  render(data: unknown, options: CallOptions): Promise<unknown>;
 }
 
 /** By `<plugin id>#<view id>`. */
 const views = new Map<string, DatabaseView>();
-
-/** How long a view may take to draw its rows. */
-const RENDER_WAIT_MS = 5000;
 
 /** Takes a stopped plugin's database views away. */
 export function stopPluginDatabaseViews(plugin: string): void {
@@ -39,18 +34,21 @@ async function cleanHtml(html: string): Promise<string> {
 
 export function databaseViewHandlers(p: PluginScope) {
   return {
-    "views.registerDatabaseView": ({ id, label, icon }: Params) => {
-      const own = str(id, "id");
-      views.set(`${p.id}#${own}`, {
-        plugin: p.id,
-        label: optionalStr(label) ?? own,
-        icon: optionalStr(icon) ?? null,
-        render: (data) => p.request("$databaseView", { id: own, data }),
-      });
-    },
-    "views.unregisterDatabaseView": ({ id }: Params) => {
-      views.delete(`${p.id}#${str(id, "id")}`);
-    },
+    "views.registerDatabaseView": withParams(
+      { id: "string", label: "string?", icon: "string?" },
+      ({ id, label, icon }) => {
+        views.set(`${p.id}#${id}`, {
+          plugin: p.id,
+          label: label ?? id,
+          icon: icon ?? null,
+          render: (data, options) =>
+            p.request("$databaseView", { id, data }, options),
+        });
+      },
+    ),
+    "views.unregisterDatabaseView": withParams({ id: "string" }, ({ id }) => {
+      views.delete(`${p.id}#${id}`);
+    }),
     "views.databaseViews": () =>
       [...views].map(([id, view]) => ({
         id,
@@ -58,21 +56,22 @@ export function databaseViewHandlers(p: PluginScope) {
         icon: view.icon,
         plugin: view.plugin,
       })),
-    "views.renderDatabaseView": async ({ id, data }: Params) => {
-      const view = views.get(str(id, "id"));
-      if (!view) throw new Error(`No database view ${String(id)}.`);
-      const html = await Promise.race([
-        view.render(data),
-        new Promise<never>((_, reject) =>
-          setTimeout(
-            () => reject(new Error(`${view.label} took too long.`)),
-            RENDER_WAIT_MS,
-          ),
-        ),
-      ]);
-      if (typeof html !== "string")
-        throw new Error(`${view.label} drew nothing.`);
-      return cleanHtml(html);
-    },
+    "views.renderDatabaseView": withParams(
+      { id: "string", data: "unknown" },
+      async ({ id, data }) => {
+        const view = views.get(id);
+        if (!view) throw new Error(`No database view ${id}.`);
+        const html = await view
+          .render(data, within("databaseView"))
+          .catch((err: unknown) => {
+            throw isDeadline(err)
+              ? new Error(`${view.label} took too long.`)
+              : err;
+          });
+        if (typeof html !== "string")
+          throw new Error(`${view.label} drew nothing.`);
+        return cleanHtml(html);
+      },
+    ),
   };
 }

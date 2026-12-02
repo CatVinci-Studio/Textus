@@ -1,4 +1,5 @@
-import { str, type Params, type PluginScope } from "./broker-scope";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
 
 /**
  * Where a document's past versions are kept besides Textus's own - Git, a
@@ -45,8 +46,7 @@ function versionsFrom(value: unknown): HistoryVersion[] {
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
-function sourceOf(name: unknown): HistorySource {
-  const key = str(name, "source");
+function sourceOf(key: string): HistorySource {
   const source = sources.get(key);
   if (!source) throw new Error(`No history source ${key}.`);
   return source;
@@ -54,44 +54,44 @@ function sourceOf(name: unknown): HistorySource {
 
 export function historyHandlers(p: PluginScope) {
   return {
-    "history.registerSource": ({ id, label }: Params) => {
-      const own = str(id, "id");
-      sources.set(`${p.id}/${own}`, {
-        plugin: p.id,
-        id: own,
-        label: str(label, "label"),
-        scope: p,
-      });
-    },
-    "history.unregisterSource": ({ id }: Params) => {
-      sources.delete(`${p.id}/${str(id, "id")}`);
-    },
+    "history.registerSource": withParams(
+      { id: "string", label: "string" },
+      ({ id, label }) => {
+        sources.set(`${p.id}/${id}`, { plugin: p.id, id, label, scope: p });
+      },
+    ),
+    "history.unregisterSource": withParams({ id: "string" }, ({ id }) => {
+      sources.delete(`${p.id}/${id}`);
+    }),
     "history.sources": () =>
       [...sources.entries()].map(([key, s]) => ({
         id: key,
         label: s.label,
         plugin: s.plugin,
       })),
-    "history.versions": async ({ source, path }: Params) => {
-      const s = sourceOf(source);
-      return versionsFrom(
-        await s.scope.request("$historyVersions", {
+    "history.versions": withParams(
+      { source: "string", path: "string" },
+      async ({ source, path }) => {
+        const s = sourceOf(source);
+        return versionsFrom(
+          await s.scope.request("$historyVersions", { id: s.id, path }),
+        );
+      },
+    ),
+    "history.read": withParams(
+      { source: "string", path: "string", version: "string" },
+      async ({ source, path, version }) => {
+        const s = sourceOf(source);
+        const text = await s.scope.request("$historyRead", {
           id: s.id,
-          path: str(path, "path"),
-        }),
-      );
-    },
-    "history.read": async ({ source, path, version }: Params) => {
-      const s = sourceOf(source);
-      const text = await s.scope.request("$historyRead", {
-        id: s.id,
-        path: str(path, "path"),
-        version: str(version, "version"),
-      });
-      if (typeof text !== "string")
-        throw new Error(`${s.label} has no such version.`);
-      return text;
-    },
+          path,
+          version,
+        });
+        if (typeof text !== "string")
+          throw new Error(`${s.label} has no such version.`);
+        return text;
+      },
+    ),
   };
 }
 

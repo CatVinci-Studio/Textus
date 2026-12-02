@@ -20,7 +20,7 @@ import {
 } from "./pending-types";
 import { pairedPrefix, trimBreaks } from "./sentence-diff";
 import { splitSentences } from "./sentence-pairs";
-import { diffSentences, splitUnits } from "./unit-diff";
+import { diffSentences } from "./unit-diff";
 import { matchableMarkdown } from "./markdown-forms";
 import { findInOrder, locateHunks } from "./sentence-locate";
 import { locatePlainText } from "./text-locate";
@@ -134,7 +134,9 @@ function sentencesFor(
 ): PendingPreview["sentences"] {
   if (original === null || !range || proposal.text === undefined)
     return undefined;
-  const hunks = diffSentences(original, proposal.text);
+  // An edit by sentences says what changed; whole new text is compared
+  // with its original, once, now that it is finished.
+  const hunks = proposal.hunks ?? diffSentences(original, proposal.text);
   if (!hunks.some((h) => h.kind === "change")) return undefined;
   const ranges = locateHunks(
     doc,
@@ -157,7 +159,7 @@ function sentencesFor(
             ...(ranges[i].block
               ? { block: true, at: ranges[i].to }
               : (wholeParagraphs(doc, ranges[i], h.before, h.after) ??
-                changeParts(ctx, doc, ranges[i], h.before, h.after))),
+                changeParts(ctx, doc, ranges[i], h))),
           },
         ]
       : [],
@@ -171,11 +173,11 @@ function sentencesFor(
 function rebasedSentences(
   ctx: Ctx,
   doc: ProseNode,
-  original: string,
-  text: string,
+  proposal: EditProposal,
   range: { from: number; to: number },
 ): PendingPreview["sentences"] {
-  const hunks = diffSentences(original, text);
+  const hunks =
+    proposal.hunks ?? diffSentences(proposal.anchor ?? "", proposal.text ?? "");
   const changes: PendingSentence[] = [];
   let cursor = range.from;
   for (const h of hunks) {
@@ -202,10 +204,12 @@ function changeParts(
   ctx: Ctx,
   doc: ProseNode,
   range: { from: number; to: number },
-  before: string,
-  after: string,
+  change: { before: string; after: string; parts?: string[] },
 ): { parts?: { from: number; to: number }[]; at?: number } {
-  const sentences = splitSentences(before);
+  const { before, after } = change;
+  // The backend's units when it resolved the edit; whole new text is cut
+  // as it was compared.
+  const sentences = change.parts ?? splitSentences(before);
   if (sentences.length < 2) return {};
   const parts = findInOrder(
     doc,
@@ -219,18 +223,18 @@ function changeParts(
   return { parts, at: parts[pairedPrefix(sentences, after) - 1].to };
 }
 
-/** A rewrite's original split into sentences found in the document, for
- *  laying it out while it streams. Undefined streams it in whole. */
+/** An edit by sentences' original units found in the document, for laying
+ *  it out while it streams. Undefined streams it in whole: whole new text,
+ *  which can't be placed before it is finished. */
 function streamSourceFor(
   ctx: Ctx,
   doc: ProseNode,
-  original: string | null,
+  proposal: EditProposal,
   range: { from: number; to: number } | null,
   lead = "",
 ): PendingPreview["streamSource"] {
-  if (original === null || !range) return undefined;
-  const sentences = splitUnits(original);
-  if (sentences.length === 0) return undefined;
+  const sentences = proposal.units;
+  if (!sentences?.length || !range) return undefined;
   const ranges = locateHunks(
     doc,
     range.from,
@@ -351,13 +355,7 @@ export function placeProposals(
         : undefined;
       const sentences =
         draft && !streaming && proposal.action === "replace"
-          ? rebasedSentences(
-              ctx,
-              state.doc,
-              proposal.anchor ?? "",
-              proposal.text ?? "",
-              draft,
-            )
+          ? rebasedSentences(ctx, state.doc, proposal, draft)
           : undefined;
       if (draft && sentences) {
         placed.push({
@@ -409,18 +407,11 @@ export function placeProposals(
         ? streamSourceFor(
             ctx,
             state.doc,
-            proposal.anchor ?? null,
+            proposal,
             strikeRange ?? range,
             strikeRange ? "" : lead,
           )
-        : proposal.action === "replace_selection"
-          ? streamSourceFor(
-              ctx,
-              state.doc,
-              chatInfo?.selectionMarkdown ?? null,
-              range,
-            )
-          : undefined;
+        : undefined;
     placed.push({
       callId,
       proposal,

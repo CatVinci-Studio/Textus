@@ -44,15 +44,13 @@ it("names a check slower than its time as late, not as finding nothing", async (
   addDiagnosticProvider("slow\nx", {
     plugin: "slow",
     name: "Slow",
-    ask: () =>
-      new Promise((resolve) =>
-        setTimeout(
-          () => resolve([{ block: "a", severity: "info", message: "late" }]),
-          50,
-        ),
+    // As the endpoint ends a call past the deadline it was given.
+    ask: (_blocks, _all, _path, { deadline }) =>
+      Promise.reject(
+        Object.assign(new Error(`due ${deadline}`), { name: "DeadlineError" }),
       ),
   });
-  expect(await diagnose(doc, doc, null, 10)).toEqual({
+  expect(await diagnose(doc, doc, null)).toEqual({
     answers: [],
     late: ["slow"],
   });

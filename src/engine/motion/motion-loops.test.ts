@@ -16,11 +16,13 @@ const OWN_LOOPS: Record<string, string> = {
   "engine/motion/reveal.ts step": "the shared reveal",
   "engine/drag/edge-scroll.ts run": "the shared edge scroll",
   "ai/revision/stream-follow-plugin.ts tick": "follows a growing rewrite",
+  // A gesture's frames, not movement: a frame drawn as a picture asks for
+  // the one that lays the page out at the fingers' zoom.
+  "app/useZoom.ts liveStep": "a live pinch catching up with the fingers",
   // Waits a few frames for something to be drawn; nothing moves.
-  "app/useSourceModes.ts place": "until the source view exists",
-  "app/hold-on-return.ts drawn": "until the page settles",
   "settings/SettingsSearch.tsx go": "until the entry is drawn",
-  "app/useZoom.ts follow": "until CodeMirror has measured, ten at most",
+  // Development builds only: numbers frames while a test counts writes.
+  "dev/scroll-writes.ts tick": "the scroll write counter's frames",
 };
 
 /** Files that read the system setting itself rather than motionAllowed(). */

@@ -6,7 +6,8 @@ use super::checks::WEB_FIGURE_MARK;
 use super::genre::Frame;
 use super::prompts;
 use super::{Dossier, Genre, Outline, Paper};
-use crate::ai::agent::{ask, Model};
+use crate::ai::agent::Model;
+use crate::ai::structured;
 use futures_util::stream::{self, StreamExt};
 use regex::Regex;
 use serde_json::Value;
@@ -278,10 +279,18 @@ pub(crate) async fn opening(
     };
     let instructions = opening_instructions(paper);
     let message = format!("Thesis: {}\n\n{}", outline.thesis, sections.join("\n\n"));
-    let reply = ask(model, &instructions, message, &|_| {})
+    let shape = structured::Shape {
+        name: "title_and_abstract",
+        description: "The finished piece's title and abstract.",
+        schema: serde_json::json!({
+            "type": "object",
+            "properties": {"title": {"type": "string"}, "abstract": {"type": "string"}},
+            "required": ["title"],
+        }),
+    };
+    let parsed: Value = structured::ask(model, &instructions, message, &shape, &|_| {})
         .await
         .unwrap_or_default();
-    let parsed: Value = crate::ai::json_reply::object(&reply).unwrap_or_default();
     let field = |key: &str| {
         parsed[key]
             .as_str()

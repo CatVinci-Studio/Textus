@@ -1,0 +1,32 @@
+{
+  "desktopOnly": [
+    {
+      "field": "background",
+      "error": "The background is the desktop's only: platforms can't name ios."
+    },
+    {
+      "permission": "agents",
+      "error": "Agents are the desktop's only: platforms can't name ios."
+    }
+  ],
+  "contributionNeeds": [
+    {
+      "contributes": "embeds",
+      "permission": "files.read"
+    },
+    {
+      "contributes": "agents",
+      "permission": "agents"
+    }
+  ],
+  "categories": [
+    "notes",
+    "editing",
+    "diagrams",
+    "files",
+    "import",
+    "sync",
+    "ai",
+    "companions"
+  ]
+}

@@ -85,7 +85,7 @@ vi.mock("../prefs/SettingsContext", () => ({
 const { DirNode } = await import("./TreeNodes");
 const { TreeContext, TreeRowActionsContext } = await import("./tree-shared");
 const { OpenFolders } = await import("./useDiskWatch");
-const { treeListings, RETRY_MS } = await import("./tree-listings");
+const { treeListings } = await import("./tree-listings");
 const { ROWS_AT_ONCE } = await import("./TreeRowsInSight");
 
 beforeEach(() => {
@@ -294,10 +294,14 @@ it("a share gone shows only why, none of its old rows, and shows again on its ow
     drive: "s",
   });
 
-  // Back: read again with no Try Again, the folders open as they were.
+  // Back: nothing reads it on a timer; the disk hub, which looks at what
+  // the tree follows, tells of it, and it is read again with no Try Again,
+  // the folders open as they were.
   for (const [k, v] of kept) disk.folders.set(k, v);
   disk.why = null;
-  await wait(RETRY_MS[0] + LATENCY);
+  await wait(60_000);
+  expect(container.querySelectorAll(".tree-failed")).toHaveLength(1);
+  rerender(<Tree root="/s" refreshed={2} />);
   await wait(LATENCY * 3);
   expect(container.querySelector(".tree-failed")).toBeNull();
   expect(rowShown(container, "/s/exams/guide/c.md")).toBe(true);

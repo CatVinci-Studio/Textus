@@ -250,15 +250,19 @@ declare global {
       /** Items for a right-click menu - the editor's or the file tree's -
        *  worked out as it opens, from what it was opened on (the file; in
        *  the editor also the selected text). Each item runs a command with
-       *  its args. Answers after 0.5 s are left out. No permission; the
-       *  command needs its own. From 1.8. */
+       *  its args. Answers after 0.5 s are left out, and from Textus
+       *  1.4.10 `context.signal` aborts then, to stop working on one. No
+       *  permission; the command needs its own. From 1.8. */
       registerContextMenu(
         where: "editor" | "fileTree",
-        provide: (target: {
-          path: string | null;
-          folder?: boolean;
-          selectedText?: string;
-        }) =>
+        provide: (
+          target: {
+            path: string | null;
+            folder?: boolean;
+            selectedText?: string;
+          },
+          context: { signal: AbortSignal },
+        ) =>
           | { label: string; command: string; args?: unknown[] }[]
           | Promise<{ label: string; command: string; args?: unknown[] }[]>,
       ): Disposable;
@@ -791,30 +795,36 @@ declare global {
       /** From 1.6 (editor.read): rows added to the outline of the document
        *  in front, under its headings - a screenplay's scenes, a novel's
        *  characters - each going to its block when clicked. Asked with its
-       *  blocks as it changes (1.5 s to answer); `level` 1 to 6 sets how
-       *  far in a row sits. */
+       *  blocks as it changes (1.5 s to answer; from Textus 1.4.10
+       *  `context.signal` aborts when the answer is no longer wanted);
+       *  `level` 1 to 6 sets how far in a row sits. */
       registerOutline(provider: {
         provideOutline(
           blocks: Block[],
+          context: { signal: AbortSignal },
         ):
           | { text: string; level?: number; block: string }[]
           | Promise<{ text: string; level?: number; block: string }[]>;
       }): Disposable;
-      /** A card for what the pointer rests on (editor.read). */
+      /** A card for what the pointer rests on (editor.read). From Textus
+       *  1.4.10 `context.signal` aborts when the card is no longer wanted. */
       registerHover(provider: {
         provideHover(
           target: HoverTarget,
+          context: { signal: AbortSignal },
         ): HoverCard | null | Promise<HoverCard | null>;
       }): Disposable;
       /** Marks over the text (editor.read), asked for the blocks in sight
        *  and again when they change. 1.4.1: `document` is the whole
        *  document those blocks are of, which can be one beside the
        *  document in front; read it rather than `getBlocks`. From 1.8
-       *  also its `path` (null while it is unsaved). */
+       *  also its `path` (null while it is unsaved). From Textus 1.4.10
+       *  `context.signal` aborts when the marks are no longer wanted. */
       registerDecorations(provider: {
         decorate(
           blocks: Block[],
           document?: { blocks: Block[]; path?: string | null },
+          context?: { signal: AbortSignal },
         ): Decoration[] | Promise<Decoration[]>;
       }): Disposable;
       /** From 1.8: slips in the text (editor.read) - a Markdown rule
@@ -827,9 +837,12 @@ declare global {
       registerDiagnostics(
         id: string,
         provider: {
+          /** From Textus 1.4.10 `context.signal` aborts once the round
+           *  is skipped. */
           check(
             blocks: Block[],
             document: { blocks: Block[]; path: string | null },
+            context: { signal: AbortSignal },
           ): Diagnostic[] | Promise<Diagnostic[]>;
         },
       ): Disposable;
@@ -1739,6 +1752,8 @@ declare global {
             before: string;
             after: string;
             path: string | null;
+            /** From Textus 1.4.10: aborted once the 5 seconds are up. */
+            signal: AbortSignal;
           }): string | null | Promise<string | null>;
         },
       ): Disposable;

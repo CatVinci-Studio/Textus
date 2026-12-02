@@ -15,7 +15,6 @@ import { embedProvider, type EmbedKind } from "./embed-sources";
  */
 
 const MAX_DEPTH = 5;
-const ANSWER_MS = 3000;
 /** `![[x.pdf]]`, `![[pic.png]]`: files, not notes ("v1.2" is a note). */
 const OTHER_FILE = /\.(?!md$|markdown$)[a-z][a-z0-9]{1,4}$/i;
 
@@ -58,19 +57,6 @@ function chip(el: HTMLElement, text: string, missing: boolean): void {
   el.textContent = text;
 }
 
-function withTimeout<T>(promise: Promise<T>, signal: AbortSignal) {
-  return Promise.race([
-    promise.catch(() => null),
-    new Promise<null>((resolve) => {
-      const timer = setTimeout(() => resolve(null), ANSWER_MS);
-      signal.addEventListener("abort", () => {
-        clearTimeout(timer);
-        resolve(null);
-      });
-    }),
-  ]);
-}
-
 /** Draws the embed `link` into `el`, asking its kind's owner. */
 export async function fillEmbed(
   el: HTMLElement,
@@ -92,21 +78,19 @@ export async function fillEmbed(
   const name = nameOf(link, found.path);
   if (place.depth > MAX_DEPTH || place.chain.includes(key))
     return chip(el, name, false);
-  const controller = new AbortController();
-  place.signal.addEventListener("abort", () => controller.abort());
-  const content = await withTimeout(
-    provider.provide(
+  // The plugin's answer, within its budget (deadlines.ts): late, it is told
+  // to stop and the embed is its link's chip.
+  const content = await provider
+    .provide(
       {
         path: found.path,
         ...(heading ? { heading } : {}),
         ...(link.block ? { block: link.block } : {}),
         ...(link.alias ? { alias: link.alias } : {}),
       },
-      controller.signal,
-    ),
-    controller.signal,
-  );
-  controller.abort();
+      place.signal,
+    )
+    .catch(() => null);
   if (place.signal.aborted) return;
   if (!content) return chip(el, name, true);
 

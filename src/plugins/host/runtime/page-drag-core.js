@@ -1,3 +1,4 @@
+/* global PAGE_RULES */
 // Pointer drags in a plugin page (`textus.drag`, API 1.7 and 1.12), by
 // mouse or finger: the rules every drag in Textus keeps. A mouse drags once
 // it moves 5 px; a finger once it has held still a moment (before that, a
@@ -6,20 +7,21 @@
 // drags on it.
 (function () {
   "use strict";
-  var START_PX = 5;
-  // A finger: held still this long it lifts what it is on; moved further
-  // first, it scrolls.
-  var HOLD_MS = 300; // the app's hold-drag.ts
-  var SLOP_PX = 10;
-  // Near a scroller's edge the drag scrolls it, faster the further in, in
-  // pixels a 60 Hz frame (edge-scroll.ts's pace). Raw pixels, not the
-  // window's scaledPx: a plugin page has its own zoom.
-  var EDGE = 36;
-  var MAX_STEP = 40;
-  var FRAME_MS = 1000 / 60;
-  var LONGEST_GAP_MS = 50;
-  // A scroller that snaps turns a page after the pointer rests this long.
-  var FLIP_MS = 600;
+  // The app's own numbers (page-rules.ts), put before this script: a
+  // finger held still HOLD_MS lifts what it is on, moved past SLOP_PX first
+  // it scrolls. Near a scroller's EDGE the drag scrolls it, faster the
+  // further in, in pixels a 60 Hz frame. Raw pixels, not the window's
+  // scaledPx: a plugin page has its own zoom. A scroller that snaps turns
+  // a page after the pointer rests FLIP_MS.
+  var START_PX = PAGE_RULES.START_PX;
+  var HOLD_MS = PAGE_RULES.HOLD_MS;
+  var SLOP_PX = PAGE_RULES.SLOP_PX;
+  var EDGE = PAGE_RULES.EDGE;
+  var MAX_STEP = PAGE_RULES.MAX_STEP;
+  // A 60 Hz frame's length in ms, the unit of the pace.
+  var FRAME = 1000 / 60;
+  var LONGEST_GAP_MS = PAGE_RULES.LONGEST_GAP_MS;
+  var FLIP_MS = PAGE_RULES.FLIP_MS;
 
   // A lifted finger's moves are the drag's, not the page's scroll.
   var lifted = false;
@@ -338,7 +340,7 @@
       }
       // By time, so a 120 Hz screen scrolls no faster; less than a pixel's
       // share carries to the next frame.
-      var want = (pace * gap) / FRAME_MS + carry[axis];
+      var want = (pace * gap) / FRAME + carry[axis];
       var whole = Math.trunc(want);
       carry[axis] = want - whole;
       if (!whole) return true;
@@ -354,7 +356,7 @@
     }
     function run(now) {
       frame = 0;
-      var gap = then ? Math.min(now - then, LONGEST_GAP_MS) : FRAME_MS;
+      var gap = then ? Math.min(now - then, LONGEST_GAP_MS) : FRAME;
       then = now;
       var x = axes !== "y" && stepAxis("x", now, gap);
       var y = axes !== "x" && stepAxis("y", now, gap);

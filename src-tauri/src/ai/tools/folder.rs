@@ -8,16 +8,15 @@ pub(super) const COMMENT_ADDED: &str = "Comment added";
 
 /// Feedback pinned to a passage instead of an edit to it. Changes nothing; its
 /// block is checked like propose_edit's so the card's "locate" lands on it.
-pub(super) fn add_comment(ctx: &ToolContext, arguments: &str) -> String {
+/// Ok when the comment is added, Err with what the model has to answer.
+pub(super) fn add_comment(ctx: &ToolContext, arguments: &str) -> Result<Proposed, String> {
     let parsed: serde_json::Value = serde_json::from_str(arguments).unwrap_or_default();
     let comment = parsed.get("comment").and_then(|v| v.as_str()).unwrap_or("");
     if comment.trim().is_empty() {
-        return "`comment` is required - the feedback itself.".to_string();
+        return Err("`comment` is required - the feedback itself.".to_string());
     }
-    match crate::ai::doc_blocks::check_target(ctx.document, &parsed) {
-        Ok(()) => format!("{COMMENT_ADDED} - the user sees it with a button that jumps to the passage. Don't repeat it in your reply."),
-        Err(problem) => problem,
-    }
+    crate::ai::doc_blocks::check_target(ctx.document, &parsed)?;
+    Ok(format!("{COMMENT_ADDED} - the user sees it with a button that jumps to the passage. Don't repeat it in your reply.").into())
 }
 
 pub(super) const USE_SKILL_TOOL_NAME: &str = "use_skill";

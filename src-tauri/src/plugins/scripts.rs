@@ -128,12 +128,7 @@ pub(super) fn scripts(app: &tauri::AppHandle) -> Vec<InstalledPlugin> {
         };
         if let Some((id, manifest)) = script_manifest(&path, &text) {
             if !out.iter().any(|p| p.id == id) {
-                out.push(InstalledPlugin {
-                    id,
-                    dir: dir.to_string_lossy().to_string(),
-                    manifest,
-                    dev: true,
-                });
+                out.push(super::install::installed(id, &dir, manifest, true));
             }
         }
     }

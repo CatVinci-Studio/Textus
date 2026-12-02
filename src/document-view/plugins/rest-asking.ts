@@ -8,10 +8,8 @@ import {
 } from "@milkdown/kit/prose/view";
 import { cachedDocument } from "../../editor/markdown/doc-markdown";
 import type { SentBlock } from "../../editor/markdown/doc-blocks";
+import { PLUGIN_ASK_REST_MS } from "../../utils/timing";
 
-/** How long the document (or its scrolling) rests before plugins are
- *  asked again. */
-const ASK_MS = 400;
 /** Blocks either side of those in sight that are asked about too, so a
  *  short scroll finds them answered already. */
 const AROUND = 10;
@@ -72,7 +70,7 @@ export function askAtRest<T extends { block: string }>(
   let retried = false;
   const ask = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => void run(), ASK_MS);
+    timer = setTimeout(() => void run(), PLUGIN_ASK_REST_MS);
   };
   const run = async () => {
     const turn = ++asked;

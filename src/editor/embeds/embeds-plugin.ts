@@ -1,7 +1,6 @@
+import { renders } from "../render-cache";
 import { openDocument } from "../../utils/open-document";
 import { foldButtonKey, showBlockFold } from "../fold/block-fold";
-import { onMemoryIdle } from "../../utils/memory-idle";
-import { keepFresh } from "../../utils/keep-fresh";
 import { slashed } from "../../utils/path";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
@@ -22,7 +21,9 @@ import {
 import { embedFolded, setEmbedFolded } from "./embed-folds";
 import { embedProvider, onEmbedsChange } from "./embed-sources";
 import "./note-embed.css";
-import { drawWhileNear, stopDrawing } from "../lazy/draw-when-visible";
+import { drawWhileNear } from "../lazy/draw-when-visible";
+import { scopedWidget } from "../scoped-view";
+import type { Scope } from "../../utils/scope";
 import {
   applyReveal,
   caretToSourceOnClick,
@@ -34,10 +35,7 @@ import {
 const key = new PluginKey<RevealState>("note-embed");
 
 /** What each embed showed last, so a redraw starts from it, not empty. */
-const lastShown = new Map<string, string>();
-/** Embeds remembered at most; the oldest goes first. */
-const SHOWN_KEPT = 200;
-onMemoryIdle(() => lastShown.clear());
+const lastShown = renders<string>("embed");
 
 interface EmbedView {
   docPath: () => string | null;
@@ -65,7 +63,7 @@ function openSource(el: HTMLElement): void {
 }
 
 function embedWidget(state: EmbedView, source: string, docPath: string) {
-  return (view: EditorView, getPos: () => number | undefined) => {
+  return (view: EditorView, getPos: () => number | undefined, scope: Scope) => {
     const el = document.createElement("span");
     el.className = "note-embed";
     el.contentEditable = "false";
@@ -98,13 +96,14 @@ function embedWidget(state: EmbedView, source: string, docPath: string) {
         read: (path) => state.read.add(slashed(path)),
       }).then(() => {
         if (asked.signal.aborted) return;
-        keepFresh(lastShown, key, el.innerHTML, SHOWN_KEPT);
+        lastShown.set(key, el.innerHTML);
       });
     };
     // A note drawn in the note is a whole read-only editor: kept only
     // within a few screens, its size held when let go.
     drawWhileNear(
       el,
+      scope,
       view.dom,
       fill,
       () => {
@@ -169,13 +168,10 @@ function noteDecorations(
     Decoration.inline(pos + 1, to - 1, {
       class: "obsidian-embed-source-hidden",
     }),
-    Decoration.widget(to, embedWidget(state, source, docPath), {
+    scopedWidget(to, embedWidget(state, source, docPath), {
       side: -1,
       key: `${docPath}\n${source}\n${state.generation}`,
-      destroy: (el) => {
-        stopDrawing(el);
-        releaseEmbed(el as HTMLElement);
-      },
+      destroy: (el) => releaseEmbed(el as HTMLElement),
     }),
   ];
 }

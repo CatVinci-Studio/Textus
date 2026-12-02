@@ -18,15 +18,16 @@ import type { Strings } from "../i18n/strings";
 
 vi.mock("../platform/ipc", () => ({
   fs: {
-    fileMtimeMs: vi.fn(),
-    readTextFile: vi.fn(),
-    writeTextFile: vi.fn(),
+    readDocument: vi.fn(),
+    writeDocument: vi.fn(),
+    diskState: vi.fn(),
     createTextFile: vi.fn(),
     saveFileDialog: vi.fn(),
     migrateDraftImages: vi.fn(),
     renameEntry: vi.fn(),
   },
   session: { addRecentFile: vi.fn() },
+  ownNotes: { read: vi.fn(async () => null), write: vi.fn() },
 }));
 vi.mock("../engine/controls/app-dialog", () => ({
   showChoice: vi.fn(),
@@ -34,21 +35,68 @@ vi.mock("../engine/controls/app-dialog", () => ({
   showMessage: vi.fn(),
 }));
 
+/**
+ * The backend's disk (src-tauri/src/disk) in memory: each file has a
+ * version that each write moves on, a write expecting a version is
+ * refused when the file is at another or gone, and a file the app moved
+ * (`movedByApp`) is followed, as `write_document` does.
+ */
+const disk = new Map<string, { text: string; at: number }>();
+const movedByApp = new Map<string, string>();
+const versionOf = (path: string) =>
+  disk.has(path) ? `v${disk.get(path)!.at}` : null;
+let clock = 10;
+/** Another app writes `path`. */
+const theyWrite = (path: string, text: string) =>
+  disk.set(path, { text, at: ++clock });
+
 const doc: DocTab = {
   id: "a",
   path: "/notes/a.md",
   content: "edited\nline",
   savedContent: "original",
-  diskMtime: 1,
+  // Read from a file with Windows line endings.
+  disk: { version: "v1", crlf: true, bom: false },
   sourceMode: false,
   reloadKey: 0,
 };
 
+/** The paths written, in order. */
+const writes = () => vi.mocked(fs.writeDocument).mock.calls.map(([p]) => p);
+
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(fs.readTextFile).mockResolvedValue("original\r\n");
-  vi.mocked(fs.writeTextFile).mockResolvedValue(undefined);
-  vi.mocked(fs.createTextFile).mockResolvedValue(undefined);
+  disk.clear();
+  movedByApp.clear();
+  disk.set("/notes/a.md", { text: "original\r\n", at: 1 });
+  vi.mocked(fs.diskState).mockImplementation(async (path) => {
+    const version = versionOf(path);
+    return version ? { kind: "present", version } : { kind: "gone" };
+  });
+  vi.mocked(fs.readDocument).mockImplementation(async (path) => {
+    const file = disk.get(path);
+    if (!file) throw new Error("not found");
+    return { text: file.text, version: versionOf(path)! };
+  });
+  vi.mocked(fs.writeDocument).mockImplementation(
+    async (asked, text, expected) => {
+      let path = asked;
+      if (expected !== null) {
+        const moved = movedByApp.get(path);
+        if (!disk.has(path) && moved && versionOf(moved) === expected)
+          path = moved;
+        const now = versionOf(path);
+        if (now === null) return { kind: "gone" };
+        if (now !== expected) return { kind: "changed", version: now };
+      }
+      disk.set(path, { text, at: ++clock });
+      return { kind: "saved", path, version: versionOf(path)! };
+    },
+  );
+  vi.mocked(fs.createTextFile).mockImplementation(async (path, text) => {
+    if (disk.has(path)) throw new Error(ownError("exists"));
+    disk.set(path, { text, at: ++clock });
+  });
 });
 afterEach(cleanup);
 
@@ -77,19 +125,20 @@ function setup(
 
 describe("autosaveTab", () => {
   it("writes through File > Save's writer and marks the tab saved", async () => {
-    vi.mocked(fs.fileMtimeMs).mockResolvedValueOnce(1).mockResolvedValue(2);
     const result = setup(doc);
     await act(async () => {
       expect(await result.current.autosaveTab("a")).toBe("saved");
     });
-    // The file's own line endings, as a manual save keeps them.
-    expect(fs.writeTextFile).toHaveBeenCalledWith(
+    // The file's own line endings, kept on the tab: nothing read to save.
+    expect(fs.writeDocument).toHaveBeenCalledWith(
       "/notes/a.md",
       "edited\r\nline",
+      "v1",
     );
+    expect(fs.readDocument).not.toHaveBeenCalled();
     expect(result.current.tabState.tabs[0]).toMatchObject({
       savedContent: "edited\nline",
-      diskMtime: 2,
+      disk: { version: versionOf("/notes/a.md"), crlf: true },
     });
   });
 
@@ -99,20 +148,11 @@ describe("autosaveTab", () => {
       path: null,
       content: "# Trip plan\n\nday one",
       savedContent: "",
-      diskMtime: null,
+      disk: null,
     };
     const onDisk = (taken: string[]) => {
-      vi.mocked(fs.fileMtimeMs).mockImplementation(async (p) =>
-        taken.includes(p) ? 7 : null,
-      );
-      vi.mocked(fs.createTextFile).mockImplementation(async (p) => {
-        if (taken.includes(p)) throw new Error(ownError("exists"));
-      });
+      for (const path of taken) theyWrite(path, "theirs");
     };
-    // A new file: written with the editor's own line endings.
-    beforeEach(() => {
-      vi.mocked(fs.readTextFile).mockRejectedValue(new Error("not found"));
-    });
 
     it("is saved into the open folder under its heading, without a dialog", async () => {
       onDisk(["/work/Trip plan.md"]);
@@ -122,9 +162,10 @@ describe("autosaveTab", () => {
       });
       expect(fs.saveFileDialog).not.toHaveBeenCalled();
       // The taken name is numbered, never overwritten.
-      expect(fs.writeTextFile).toHaveBeenCalledWith(
+      expect(fs.writeDocument).toHaveBeenCalledWith(
         "/work/Trip plan 2.md",
         draft.content,
+        null,
       );
       expect(result.current.tabState.tabs[0]).toMatchObject({
         path: "/work/Trip plan 2.md",
@@ -140,7 +181,7 @@ describe("autosaveTab", () => {
         expect(await nowhere.current.autosaveTab("a")).toBe("skipped");
         expect(await blank.current.autosaveTab("a")).toBe("skipped");
       });
-      expect(fs.writeTextFile).not.toHaveBeenCalled();
+      expect(fs.writeDocument).not.toHaveBeenCalled();
     });
 
     it("is named by the AI's title when it has no heading", async () => {
@@ -153,17 +194,16 @@ describe("autosaveTab", () => {
       await act(async () => {
         await result.current.autosaveTab("a");
       });
-      expect(fs.writeTextFile).toHaveBeenCalledWith(
-        "/work/Spring garden.md",
-        untitled.content,
-      );
+      expect(writes()).toEqual(["/work/Spring garden.md"]);
     });
 
     it("has its file follow the title until it is named by hand", async () => {
       onDisk([]);
-      vi.mocked(fs.renameEntry).mockImplementation(
-        async (_from, name) => `/work/${name}`,
-      );
+      vi.mocked(fs.renameEntry).mockImplementation(async (from, name) => {
+        disk.set(`/work/${name}`, disk.get(from)!);
+        disk.delete(from);
+        return `/work/${name}`;
+      });
       const result = setup(draft, "/work");
       await act(async () => {
         await result.current.autosaveTab("a");
@@ -194,25 +234,28 @@ describe("autosaveTab", () => {
     });
 
     it("never writes over a file there that can't be read", async () => {
-      // Locked or not downloaded: no time read, yet the name is taken.
-      vi.mocked(fs.fileMtimeMs).mockResolvedValue(null);
-      vi.mocked(fs.createTextFile).mockImplementation(async (p) => {
+      // Locked or not downloaded: not to be looked at, yet the name is taken.
+      vi.mocked(fs.diskState).mockResolvedValue({
+        kind: "unavailable",
+        error: "locked",
+      });
+      vi.mocked(fs.createTextFile).mockImplementation(async (p, text) => {
         if (p === "/work/Trip plan.md") throw new Error(ownError("exists"));
+        disk.set(p, { text, at: ++clock });
       });
       const result = setup(draft, "/work");
       await act(async () => {
         expect(await result.current.autosaveTab("a")).toBe("saved");
       });
-      const written = vi.mocked(fs.writeTextFile).mock.calls.map(([p]) => p);
-      expect(written).not.toContain("/work/Trip plan.md");
+      expect(writes()).not.toContain("/work/Trip plan.md");
       expect(result.current.tabState.tabs[0].path).toBe("/work/Trip plan 2.md");
     });
 
     it("takes the next number when two drafts of one name save together", async () => {
       const written: string[] = [];
-      onDisk(written);
-      vi.mocked(fs.createTextFile).mockImplementation(async (p) => {
-        if (written.includes(p)) throw new Error(ownError("exists"));
+      vi.mocked(fs.createTextFile).mockImplementation(async (p, text) => {
+        if (disk.has(p)) throw new Error(ownError("exists"));
+        disk.set(p, { text, at: ++clock });
         written.push(p);
       });
       const result = setup(draft, "/work");
@@ -230,18 +273,50 @@ describe("autosaveTab", () => {
   });
 
   it("keeps a file changed on disk unless the user chooses to overwrite", async () => {
-    vi.mocked(fs.fileMtimeMs).mockResolvedValue(5);
+    theyWrite("/notes/a.md", "theirs");
     vi.mocked(showChoice).mockResolvedValue(null);
     const result = setup(doc);
     await act(async () => {
       expect(await result.current.autosaveTab("a")).toBe("conflict");
     });
     expect(showChoice).toHaveBeenCalledTimes(1);
-    expect(fs.writeTextFile).not.toHaveBeenCalled();
+    expect(disk.get("/notes/a.md")?.text).toBe("theirs");
+  });
+
+  it("overwrites only the version the user was shown", async () => {
+    theyWrite("/notes/a.md", "theirs");
+    vi.mocked(showChoice)
+      .mockImplementationOnce(async () => {
+        // Written again while the question was up: asked again.
+        theyWrite("/notes/a.md", "theirs, again");
+        return "ok";
+      })
+      .mockResolvedValueOnce("ok");
+    const result = setup(doc);
+    await act(async () => {
+      expect(await result.current.saveTab("a")).toBe(true);
+    });
+    expect(showChoice).toHaveBeenCalledTimes(2);
+    expect(disk.get("/notes/a.md")?.text).toBe("edited\r\nline");
+  });
+
+  it("takes the other app's text when the user says so", async () => {
+    theyWrite("/notes/a.md", "theirs\r\n");
+    vi.mocked(showChoice).mockResolvedValue("alt");
+    const result = setup(doc);
+    await act(async () => {
+      expect(await result.current.saveTab("a")).toBe(false);
+    });
+    expect(result.current.tabState.tabs[0]).toMatchObject({
+      content: "theirs\n",
+      savedContent: "theirs\n",
+      disk: { version: versionOf("/notes/a.md") },
+    });
+    expect(disk.get("/notes/a.md")?.text).toBe("theirs\r\n");
   });
 
   it("asks before recreating a file deleted or moved elsewhere", async () => {
-    vi.mocked(fs.fileMtimeMs).mockResolvedValue(null);
+    disk.delete("/notes/a.md");
     vi.mocked(showConfirm).mockResolvedValue(false);
     const result = setup(doc);
     await act(async () => {
@@ -250,11 +325,11 @@ describe("autosaveTab", () => {
     expect(vi.mocked(showConfirm).mock.calls[0][1].title).toBe(
       "File Moved or Deleted",
     );
-    expect(fs.writeTextFile).not.toHaveBeenCalled();
+    expect(disk.has("/notes/a.md")).toBe(false);
   });
 
   it("starts an autosave's conflict prompt on Cancel, a manual save's on Overwrite", async () => {
-    vi.mocked(fs.fileMtimeMs).mockResolvedValue(5);
+    theyWrite("/notes/a.md", "theirs");
     vi.mocked(showChoice).mockResolvedValue(null);
     const result = setup(doc);
     await act(async () => {
@@ -267,57 +342,36 @@ describe("autosaveTab", () => {
     expect(focusCancel).toEqual([true, false]);
   });
 
-  it("writes where the tab is now when the tree renames its file during the save", async () => {
+  it("writes once, where the tree moved the file while the save was on its way", async () => {
     const hook: { result?: ReturnType<typeof setup> } = {};
-    const moveTo = (path: string) =>
-      hook.result!.current.tabState.setTabs((tabs) =>
-        tabs.map((tab) => ({ ...tab, path })),
-      );
-    // The tree renames the file while the save stats it, and again while
-    // it asks whether to recreate it: the old names must not come back.
-    vi.mocked(fs.fileMtimeMs).mockImplementation(async (p) => {
-      if (p === "/notes/a.md") moveTo("/notes/b.md");
-      return p === "/notes/c.md" ? 1 : null;
-    });
-    vi.mocked(showConfirm).mockImplementation(async () => {
-      moveTo("/notes/c.md");
-      return true;
-    });
-    const result = (hook.result = setup(doc));
-    await act(async () => {
-      expect(await result.current.saveTab("a")).toBe(true);
-    });
-    expect(vi.mocked(fs.writeTextFile).mock.calls.map(([p]) => p)).toEqual([
-      "/notes/c.md",
-    ]);
-    expect(result.current.tabState.tabs[0]).toMatchObject({
-      path: "/notes/c.md",
-      savedContent: doc.content,
-    });
-  });
-
-  it("is not called saved until written where the tree moved it during the write", async () => {
-    const hook: { result?: ReturnType<typeof setup> } = {};
-    vi.mocked(fs.fileMtimeMs).mockResolvedValue(1);
-    vi.mocked(fs.writeTextFile).mockImplementationOnce(async () => {
+    // The tree renames the file as the write leaves: the backend follows
+    // the app's own move; the tab follows the rename.
+    const write = vi.mocked(fs.writeDocument).getMockImplementation()!;
+    vi.mocked(fs.writeDocument).mockImplementationOnce(async (...args) => {
+      disk.set("/notes/b.md", disk.get("/notes/a.md")!);
+      disk.delete("/notes/a.md");
+      movedByApp.set("/notes/a.md", "/notes/b.md");
       hook.result!.current.tabState.setTabs((tabs) =>
         tabs.map((tab) => ({ ...tab, path: "/notes/b.md" })),
       );
+      return write(...args);
     });
     const result = (hook.result = setup(doc));
     await act(async () => {
       expect(await result.current.autosaveTab("a")).toBe("saved");
     });
-    expect(vi.mocked(fs.writeTextFile).mock.calls.map(([p]) => p)).toEqual([
-      "/notes/a.md",
-      "/notes/b.md",
-    ]);
-    expect(result.current.tabState.tabs[0].savedContent).toBe(doc.content);
+    expect(writes()).toEqual(["/notes/a.md"]);
+    expect(disk.has("/notes/a.md")).toBe(false);
+    expect(disk.get("/notes/b.md")?.text).toBe("edited\r\nline");
+    expect(showConfirm).not.toHaveBeenCalled();
+    expect(result.current.tabState.tabs[0]).toMatchObject({
+      path: "/notes/b.md",
+      savedContent: doc.content,
+    });
   });
 
   it("reports a failed write as the save error", async () => {
-    vi.mocked(fs.fileMtimeMs).mockResolvedValue(1);
-    vi.mocked(fs.writeTextFile).mockRejectedValue("Permission denied");
+    vi.mocked(fs.writeDocument).mockRejectedValue("Permission denied");
     const result = setup(doc);
     await act(async () => {
       expect(await result.current.autosaveTab("a")).toBe("failed");
@@ -328,10 +382,7 @@ describe("autosaveTab", () => {
 
   it("does not take its own earlier write for an outside change", async () => {
     // A save right behind another, before React has rendered the first
-    // one's new mtime into the tab state.
-    vi.mocked(fs.fileMtimeMs)
-      .mockResolvedValueOnce(1) // first save: conflict check
-      .mockResolvedValue(2); // the file after it
+    // one's new version into the tab state.
     const result = setup(doc);
     await act(async () => {
       expect(await result.current.saveTab("a")).toBe(true);
@@ -339,22 +390,13 @@ describe("autosaveTab", () => {
       expect(await result.current.autosaveTab("a")).toBe("saved");
     });
     expect(showConfirm).not.toHaveBeenCalled();
+    expect(showChoice).not.toHaveBeenCalled();
   });
 });
 
 describe("saveTabAs", () => {
   it("brings a document's images to the file it is saved as", async () => {
-    // The new file is there, with a time and its text, once it is written.
-    const written = () => vi.mocked(fs.writeTextFile).mock.calls.at(-1)?.[1];
-    vi.mocked(fs.fileMtimeMs).mockImplementation(async () =>
-      written() === undefined ? null : 3,
-    );
     vi.mocked(fs.saveFileDialog).mockResolvedValue("/elsewhere/b.md");
-    vi.mocked(fs.readTextFile).mockImplementation(async () => {
-      const text = written();
-      if (text === undefined) throw new Error("not found");
-      return text;
-    });
     vi.mocked(fs.migrateDraftImages).mockResolvedValue([
       { old: "pics/p.png", new: "assets/p.png" },
     ]);
@@ -368,10 +410,8 @@ describe("saveTabAs", () => {
       "assets",
       "/notes/a.md",
     );
-    expect(fs.writeTextFile).toHaveBeenLastCalledWith(
-      "/elsewhere/b.md",
-      "![](assets/p.png)\n",
-    );
+    // In the document's own line endings.
+    expect(disk.get("/elsewhere/b.md")?.text).toBe("![](assets/p.png)\r\n");
     expect(result.current.tabState.tabs[0]).toMatchObject({
       path: "/elsewhere/b.md",
       content: "![](assets/p.png)\n",

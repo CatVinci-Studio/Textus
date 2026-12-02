@@ -28,17 +28,16 @@ vi.mock("../platform/ipc", async (importOriginal) => ({
   },
 }));
 beforeAll(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes("max-width"),
-    addEventListener() {},
-    removeEventListener() {},
-  })) as unknown as typeof window.matchMedia;
+  // A phone's width.
+  Object.defineProperty(window, "innerWidth", {
+    value: 390,
+    configurable: true,
+  });
 });
 afterEach(cleanup);
 
 const { ChatComposer } = await import("../ai/chat/ChatComposer");
-const { pressKeepingFocus, tapKeepingFocus } =
-  await import("../engine/controls/tap");
+const { keepingFocus } = await import("../engine/controls/tap");
 
 const labels = {
   dropSelection: "Remove selection",
@@ -166,76 +165,30 @@ describe("the composer on a phone", () => {
     fireEvent.change(input, { target: { value: "/po" } });
     const row = await screen.findByText("/polish");
     const item = row.closest("button")!;
-    fireEvent.touchStart(item, { touches: [{ clientX: 5, clientY: 5 }] });
-    fireEvent.touchEnd(item, { changedTouches: [{ clientX: 6, clientY: 7 }] });
+    fireEvent.pointerDown(item, { pointerType: "touch" });
+    fireEvent.click(item);
     expect(input).toHaveValue("/polish ");
   });
 });
 
-describe("tapKeepingFocus", () => {
-  function touch(moveTo: number) {
+// One way for a finger, a mouse and a pen: the press keeps the focus, the
+// click runs it. No touch events: a touch that scrolled gets no click.
+describe("keepingFocus", () => {
+  it("keeps the focus where it is on the press, and runs on the click", () => {
     const action = vi.fn();
-    render(<button {...tapKeepingFocus(action)}>row</button>);
+    render(<button {...keepingFocus(action)}>row</button>);
     const button = screen.getByText("row");
-    fireEvent.touchStart(button, { touches: [{ clientX: 0, clientY: 0 }] });
-    const ended = fireEvent.touchEnd(button, {
-      changedTouches: [{ clientX: 0, clientY: moveTo }],
-    });
-    return { action, cancelled: !ended };
-  }
-
-  it("runs on a tap and cancels the mouse events that would follow", () => {
-    const { action, cancelled } = touch(4);
-    expect(action).toHaveBeenCalledTimes(1);
-    expect(cancelled).toBe(true);
-  });
-
-  it("leaves a touch that scrolled the list alone", () => {
-    const { action, cancelled } = touch(40);
+    expect(fireEvent.pointerDown(button, { pointerType: "touch" })).toBe(false);
+    expect(fireEvent.mouseDown(button)).toBe(false);
     expect(action).not.toHaveBeenCalled();
-    expect(cancelled).toBe(false);
-  });
-
-  it("runs on a mouse press without taking focus", () => {
-    const action = vi.fn();
-    render(<button {...tapKeepingFocus(action)}>row</button>);
-    expect(fireEvent.mouseDown(screen.getByText("row"))).toBe(false);
-    expect(action).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("pressKeepingFocus", () => {
-  function touch(moveTo: number) {
-    const action = vi.fn();
-    render(<button {...pressKeepingFocus(action)}>Delete table</button>);
-    const button = screen.getByText("Delete table");
-    fireEvent.touchStart(button, { touches: [{ clientX: 0, clientY: 0 }] });
-    const ended = fireEvent.touchEnd(button, {
-      changedTouches: [{ clientX: moveTo, clientY: 0 }],
-    });
-    return { action, cancelled: !ended };
-  }
-
-  it("runs on a tap", () => {
-    const { action, cancelled } = touch(4);
-    expect(action).toHaveBeenCalledTimes(1);
-    expect(cancelled).toBe(true);
-  });
-
-  // The keyboard toolbar scrolls sideways under its delete buttons.
-  it("does not run when the finger swiped along the strip", () => {
-    const { action, cancelled } = touch(60);
-    expect(action).not.toHaveBeenCalled();
-    // Nor is a click left for WebKit to synthesise.
-    expect(cancelled).toBe(true);
-  });
-
-  it("runs on a click and keeps focus on pointerdown", () => {
-    const action = vi.fn();
-    render(<button {...pressKeepingFocus(action)}>Undo</button>);
-    const button = screen.getByText("Undo");
-    expect(fireEvent.pointerDown(button)).toBe(false);
     fireEvent.click(button);
     expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  it("listens to no touch events", () => {
+    const props = keepingFocus(vi.fn());
+    expect(
+      Object.keys(props).filter((key) => key.startsWith("onTouch")),
+    ).toEqual([]);
   });
 });

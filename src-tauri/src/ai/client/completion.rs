@@ -2,6 +2,7 @@
 //! reply cleaned to fit there.
 
 use super::*;
+use crate::ai::side_budget::{head, tail, Side, SideBudget};
 
 mod cursor;
 pub(crate) use cursor::*;
@@ -163,14 +164,18 @@ pub async fn ai_complete(app: AppHandle, request: CompletionRequest) -> Result<S
     } = request;
     crate::ai::ensure_on(&app)?;
     let hints = hints.unwrap_or_default();
-    let (mut instructions, user_text) =
-        completion_prompt(&before, &after, &hints, style.as_deref());
+    // As much of the text around the caret as the model has room for
+    // (side_budget.rs); the frontend sends no more than the table's most.
+    let budget = SideBudget::for_model(&app, Side::Completion, &provider, model.as_deref());
+    let before = tail(&before, budget.chars("before"));
+    let after = head(&after, budget.chars("after"));
+    let (mut instructions, user_text) = completion_prompt(before, after, &hints, style.as_deref());
     // The project's style profile and the library entries the text mentions,
     // as the agent gets them.
     let workspace = cached_workspace(&app, doc_path, workspace_root);
-    add_writing_context(&mut instructions, &workspace, &before, &after);
+    add_writing_context(&mut instructions, &workspace, before, after);
     let raw = call(&app, &provider, instructions, user_text, model.as_deref()).await?;
-    Ok(finish_suggestion(&before, &after, &raw, &hints))
+    Ok(finish_suggestion(before, after, &raw, &hints))
 }
 
 /// The block hint the frontend sends for a code block, the one block where a

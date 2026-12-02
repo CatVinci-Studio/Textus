@@ -1,5 +1,5 @@
 import { fill } from "../../i18n/fill";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { pluginsInReply, type ReplyPlugin } from "./reply-plugin";
 import {
   checkPlugin,
@@ -55,6 +55,22 @@ export interface ReplyPluginLabels {
   language: string;
 }
 
+/** The plugins a reply writes, their manifests read; the last read stays
+ *  while the next is read, so the chips don't blink as the reply streams. */
+function useReplyPlugins(text: string): ReplyPlugin[] {
+  const [plugins, setPlugins] = useState<ReplyPlugin[]>([]);
+  useEffect(() => {
+    let current = true;
+    void pluginsInReply(text).then((read) => {
+      if (current) setPlugins(read);
+    });
+    return () => {
+      current = false;
+    };
+  }, [text]);
+  return plugins;
+}
+
 /**
  * Install this plugin, under a reply that wrote one. Its usage guide is a
  * click away, not opened: a new tab would take the conversation with it.
@@ -66,7 +82,7 @@ export function ReplyPlugins({
   text: string;
   labels: ReplyPluginLabels;
 }) {
-  const plugins = useMemo(() => pluginsInReply(text), [text]);
+  const plugins = useReplyPlugins(text);
   if (plugins.length === 0) return null;
   return (
     <>

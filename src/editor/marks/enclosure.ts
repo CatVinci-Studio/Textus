@@ -22,7 +22,6 @@ import {
   pastNestedEdge,
 } from "./enclosure-moves";
 import {
-  COMPOSE_RELOCATE_DELAY_MS,
   type CompositionAnchor,
   applyDeleteAction,
   pinDomCaretForComposition,
@@ -30,7 +29,7 @@ import {
   snapshotAdjacentEnclosures,
 } from "./enclosure-caret";
 import { caretAt, setCaret, stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "../keys/ime";
+import { afterComposition, isImeKey } from "../../utils/ime";
 import { revealMoved, revealSelection } from "../pointer-hold";
 import { LINK } from "../markdown/link-source";
 /**
@@ -202,16 +201,11 @@ function wordInEnclosureAt(
   return null;
 }
 
-/** How close in time and place a double click's second press is. */
-const DOUBLE_CLICK_MS = 600;
-const DOUBLE_CLICK_PX = 6;
-
 export const enclosurePlugin = $prose(() => {
   let compositionAnchors: CompositionAnchor[] = [];
   // Where the first press of a possible double click landed, read before it
   // revealed a span's delimiters.
-  let firstPress: { pos: number; x: number; y: number; at: number } | null =
-    null;
+  let firstPress: number | null = null;
   return new Plugin<DecorationSet>({
     key: enclosureKey,
     state: {
@@ -251,27 +245,15 @@ export const enclosurePlugin = $prose(() => {
               left: event.clientX,
               top: event.clientY,
             });
-            firstPress = hit
-              ? {
-                  pos: hit.pos,
-                  x: event.clientX,
-                  y: event.clientY,
-                  at: event.timeStamp,
-                }
-              : null;
+            firstPress = hit ? hit.pos : null;
             return false;
           }
           const first = firstPress;
           firstPress = null;
-          if (
-            event.detail !== 2 ||
-            !first ||
-            event.timeStamp - first.at > DOUBLE_CLICK_MS ||
-            Math.abs(event.clientX - first.x) > DOUBLE_CLICK_PX ||
-            Math.abs(event.clientY - first.y) > DOUBLE_CLICK_PX
-          )
-            return false;
-          const word = wordInEnclosureAt(view.state.doc, first.pos);
+          // The browser counts the presses by the system's double-click
+          // time and distance.
+          if (event.detail !== 2 || first === null) return false;
+          const word = wordInEnclosureAt(view.state.doc, first);
           if (!word) return false;
           event.preventDefault();
           view.focus();
@@ -292,17 +274,14 @@ export const enclosurePlugin = $prose(() => {
           const anchors = compositionAnchors;
           compositionAnchors = [];
           if (anchors.length === 0) return false;
-          // prosemirror-view flushes the composition a little after this event;
-          // relocate once the committed text is in the state.
-          setTimeout(
-            () => relocateComposedText(view, anchors),
-            COMPOSE_RELOCATE_DELAY_MS,
-          );
+          afterComposition(() => {
+            if (!view.isDestroyed) relocateComposedText(view, anchors);
+          }, "repair");
           return false;
         },
       },
       handleKeyDown(view, event) {
-        if (isImeKeyEvent(view, event)) return false;
+        if (isImeKey(event, view)) return false;
         // Modified keys are line/word-level commands, never single phase steps.
         if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey)
           return false;

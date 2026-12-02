@@ -1,6 +1,6 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { isMacPlatform } from "../../platform/os";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { keyName } from "./editor-keys";
 
 /**
@@ -40,7 +40,7 @@ export function captures(
   event: KeyboardEvent,
   capture: KeyCapture,
 ): string | null {
-  if (isImeKeydown(event)) return null;
+  if (isImeKey(event)) return null;
   if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(event.key))
     return null;
   const name = keyName(event);

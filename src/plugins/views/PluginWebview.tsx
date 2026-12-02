@@ -1,5 +1,4 @@
 import { contentZoom, watchContentZoom } from "../../engine/zoom/tab-zoom";
-import { FRAME_PRESS } from "./pressed-blocks";
 import {
   useEffect,
   useLayoutEffect,
@@ -7,7 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { connectFrame, sandboxedFrame, webviewDocument } from "../host/frames";
+import { FrameLink, sandboxedFrame, webviewDocument } from "../host/frames";
 import { webviewMessage } from "../manager";
 import { pluginName, pluginRecord } from "../store/plugin-records";
 import { grantedHosts } from "../store/permissions";
@@ -21,8 +20,9 @@ import {
   clipboardText,
   textFieldItems,
 } from "../../engine/controls/text-field-menu";
-import { passZoomGesture, passZoomWheel } from "./frame-zoom";
+import { passInput, type PageInput } from "./frame-input";
 import { createPortal } from "react-dom";
+import { layerRoot } from "../../engine/tokens/layers";
 import { logPluginMessage } from "../store/plugin-log";
 import {
   ContextMenu,
@@ -39,6 +39,7 @@ import {
   webviewHtml,
   type WebviewRecord,
 } from "./webviews";
+import { CLIPBOARD_PICK_MS } from "../../utils/timing";
 
 /** A webview's whole page, in the window's theme, and its frame's title. */
 export function webviewPage(
@@ -64,9 +65,6 @@ export function webviewPage(
 /** The tallest a code block's frame grows: at most 70% of the window, so a
  *  long table or board scrolls inside and the note around it stays in
  *  view. */
-/** How long a Cut, Copy or Paste picked in the window's menu lets the page
- *  reach the clipboard (ms). */
-const PICK_MS = 2000;
 /** How long a page asked for too early waits to be asked again (ms). */
 /** The text items a page may put in its menu (api.textItems), its own
  *  prefix before them ("text:cut"). */
@@ -170,7 +168,7 @@ export function PluginWebview({
           const action = String(value ?? "").replace(/^.*:/, "");
           picked =
             clip || CLIPBOARD_ITEMS.includes(action)
-              ? { action, until: Date.now() + PICK_MS }
+              ? { action, until: Date.now() + CLIPBOARD_PICK_MS }
               : null;
           setMenu(null);
           resolve(value);
@@ -184,7 +182,7 @@ export function PluginWebview({
           close: () => finish(null),
         });
       });
-    const disconnect = connectFrame(
+    const link = new FrameLink(
       frame,
       {
         message: ({ message }: { message: unknown }) =>
@@ -216,9 +214,10 @@ export function PluginWebview({
             ? navigator.clipboard.writeText(String(text ?? "")).then(() => true)
             : false,
         clipboardRead: () => (pickedNow("paste") ? clipboardText() : ""),
-        menuClose: () => closeMenuRef.current?.(),
-        pressed: () =>
-          frame.dispatchEvent(new CustomEvent(FRAME_PRESS, { bubbles: true })),
+        input: (input: PageInput) =>
+          passInput(frame, input, {
+            menuClose: () => closeMenuRef.current?.(),
+          }),
         // The page's errors and console, in the plugin's log in Settings.
         log: ({ level, message }: { level: unknown; message: unknown }) =>
           logPluginMessage(
@@ -227,23 +226,6 @@ export function PluginWebview({
             `(page) ${String(message ?? "")}`,
           ),
         openLink: openPageLink,
-        // Told on as a right-click on the frame, for the menu around it.
-        contextMenu: ({ x, y }: { x: unknown; y: unknown }) => {
-          const at = frame.getBoundingClientRect();
-          frame.dispatchEvent(
-            new MouseEvent("contextmenu", {
-              bubbles: true,
-              cancelable: true,
-              button: 2,
-              clientX: at.left + (typeof x === "number" ? x : 0),
-              clientY: at.top + (typeof y === "number" ? y : 0),
-            }),
-          );
-        },
-        zoomWheel: (params: Parameters<typeof passZoomWheel>[1]) =>
-          passZoomWheel(frame, params),
-        zoomGesture: (params: Parameters<typeof passZoomGesture>[1]) =>
-          passZoomGesture(frame, params),
         height: ({ height }: { height: unknown }) => {
           if (!fitHeight || typeof height !== "number") return;
           const fitted = Math.min(
@@ -295,7 +277,7 @@ export function PluginWebview({
       sight.disconnect();
       stopTheme();
       stopZoom();
-      disconnect();
+      link.close();
       webviewConnected(id, null);
       frame.remove();
     };
@@ -330,7 +312,7 @@ export function PluginWebview({
             />
           )}
         </Presence>,
-        document.body,
+        layerRoot("menu"),
       )}
     </>
   );

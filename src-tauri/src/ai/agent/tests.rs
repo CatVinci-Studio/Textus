@@ -42,7 +42,8 @@ fn scripted_agent_reads_then_proposes_through_the_real_tools() {
     };
     // The block "We sampled ten sites." is.
     let methods = document.blocks[2].id.clone();
-    let bad = serde_json::json!({"action": "replace", "block": methods, "anchor": "We sampled 10 sites.", "text": "x"});
+    let bad =
+        serde_json::json!({"action": "replace", "block": format!("{methods}.4"), "text": "x"});
     let ok = serde_json::json!({"action": "replace", "block": methods, "text": "We sampled ten coastal sites."});
     let script = RefCell::new(VecDeque::from(vec![
         StepResult::ToolCalls(vec![call("r", "read_document", r#"{"heading":"Methods"}"#)]),
@@ -77,7 +78,7 @@ fn scripted_agent_reads_then_proposes_through_the_real_tools() {
     };
     assert!(result("r").contains("We sampled ten sites."));
     assert!(!result("r").contains("All good."));
-    assert!(result("bad").contains("exactly once"), "{}", result("bad"));
+    assert!(result("bad").contains("names none"), "{}", result("bad"));
     assert!(
         result("ok").starts_with("Edit proposed"),
         "{}",
@@ -90,6 +91,7 @@ fn history_keeps_no_tool_images_and_says_so() {
     let shown = AgentTurn::ToolResult {
         call_id: "v".into(),
         output: "Here is `map.png` (image/png).".into(),
+        refused: None,
         images: vec![ImageAttachment {
             name: "map.png".into(),
             mime: "image/png".into(),
@@ -107,6 +109,7 @@ fn history_keeps_no_tool_images_and_says_so() {
     let plain = AgentTurn::ToolResult {
         call_id: "r".into(),
         output: "text".into(),
+        refused: None,
         images: Vec::new(),
     };
     assert!(matches!(for_history(plain), AgentTurn::ToolResult { output, .. } if output == "text"));
@@ -126,6 +129,7 @@ fn compact_history_stubs_old_reads_but_keeps_edit_results() {
         AgentTurn::ToolResult {
             call_id: "r".into(),
             output: big.clone(),
+            refused: None,
             images: Vec::new(),
         },
         AgentTurn::ToolCall {
@@ -137,10 +141,11 @@ fn compact_history_stubs_old_reads_but_keeps_edit_results() {
         AgentTurn::ToolResult {
             call_id: "e".into(),
             output: big.clone(),
+            refused: None,
             images: Vec::new(),
         },
     ];
-    let out = compact_history(history);
+    let out = compact_history(history, super::room::HISTORY_MOST);
     let AgentTurn::ToolResult { output, .. } = &out[2] else {
         panic!()
     };
@@ -153,14 +158,14 @@ fn compact_history_stubs_old_reads_but_keeps_edit_results() {
 
 #[test]
 fn compact_history_drops_whole_oldest_exchanges_over_budget() {
-    let long = "y".repeat(HISTORY_BUDGET);
+    let long = "y".repeat(super::room::HISTORY_MOST);
     let history = vec![
         AgentTurn::user(long.clone()),
         AgentTurn::assistant("a1"),
         AgentTurn::user("recent"),
         AgentTurn::assistant("a2"),
     ];
-    let out = compact_history(history);
+    let out = compact_history(history, super::room::HISTORY_MOST);
     assert_eq!(out.len(), 2);
     assert!(matches!(&out[0], AgentTurn::User { text, .. } if text == "recent"));
 }
@@ -179,14 +184,14 @@ fn a_conversation_that_loses_its_start_says_so() {
     }
     let told = Told(Default::default());
     let short = vec![AgentTurn::user("hi"), AgentTurn::assistant("hello")];
-    compact_telling(short, &told);
+    compact_telling(short, super::room::HISTORY_MOST, &told);
     assert!(told.0.lock().unwrap().is_empty());
     let long = vec![
-        AgentTurn::user("y".repeat(HISTORY_BUDGET)),
+        AgentTurn::user("y".repeat(super::room::HISTORY_MOST)),
         AgentTurn::assistant("a1"),
         AgentTurn::user("recent"),
     ];
-    compact_telling(long, &told);
+    compact_telling(long, super::room::HISTORY_MOST, &told);
     assert_eq!(*told.0.lock().unwrap(), ["forgot"]);
 }
 
@@ -203,6 +208,7 @@ fn exchange(n: usize, chars: usize) -> Vec<AgentTurn> {
         AgentTurn::ToolResult {
             call_id: format!("r{n}"),
             output: "z".repeat(2_000),
+            refused: None,
             images: Vec::new(),
         },
         AgentTurn::assistant("a".repeat(chars)),
@@ -218,11 +224,11 @@ fn debug(turns: &[AgentTurn]) -> String {
 #[test]
 fn compacted_history_is_the_same_on_every_send() {
     let mut history = exchange(0, 100);
-    let first = compact_history(history.clone());
+    let first = compact_history(history.clone(), super::room::HISTORY_MOST);
     assert!(debug(&first).contains("omitted"));
     for n in 1..5 {
         history.extend(exchange(n, 100));
-        let later = compact_history(history.clone());
+        let later = compact_history(history.clone(), super::room::HISTORY_MOST);
         assert_eq!(debug(&later[..first.len()]), debug(&first));
     }
 }
@@ -236,16 +242,16 @@ fn over_budget_the_oldest_exchanges_go_in_blocks() {
     let (mut sends, mut moves) = (0, 0);
     for n in 0..60 {
         history.extend(exchange(n, 9_000));
-        let out = compact_history(history.clone());
+        let out = compact_history(history.clone(), super::room::HISTORY_MOST);
         let kept: usize = out.iter().map(turn_chars).sum();
-        assert!(kept <= HISTORY_BUDGET, "{kept} chars kept");
+        assert!(kept <= super::room::HISTORY_MOST, "{kept} chars kept");
         if let Some(prev) = previous.filter(|_| n > 20) {
             sends += 1;
             if out.len() < prev.len() || debug(&out[..prev.len()]) != debug(&prev) {
                 moves += 1;
                 // A move drops a whole block and still keeps most of
                 // the budget.
-                assert!(kept >= HISTORY_BUDGET - HISTORY_DROP_STEP - 10_000);
+                assert!(kept >= super::room::HISTORY_MOST - super::room::HISTORY_MOST / 3 - 10_000);
             }
         }
         previous = Some(out);
@@ -271,9 +277,9 @@ fn over_budget_a_long_attachment_is_not_dropped_early() {
         AgentTurn::assistant("summary"),
     ]);
     history.extend(exchange(5, 5_000));
-    let out = compact_history(history);
+    let out = compact_history(history, super::room::HISTORY_MOST);
     let kept: usize = out.iter().map(turn_chars).sum();
-    assert!(kept <= HISTORY_BUDGET, "{kept} chars kept");
+    assert!(kept <= super::room::HISTORY_MOST, "{kept} chars kept");
     assert!(matches!(&out[0], AgentTurn::User { text, .. } if text == "question 2"));
     assert!(debug(&out).contains("attached-file"));
 }
@@ -372,30 +378,23 @@ fn the_document_tools_are_for_a_document_shown_in_part() {
 }
 
 #[test]
-fn a_roomy_provider_takes_a_long_document_whole_a_gateway_or_local_one_in_part() {
-    let provider = |id: &str| {
-        crate::ai::catalog::PROVIDER_CATALOG
-            .iter()
-            .find(|p| p.id == id)
-            .unwrap()
-    };
+fn a_long_document_is_shown_whole_as_far_as_the_models_window_has_room() {
+    use super::room::{Room, DOCUMENT_MOST};
     let doc = "x".repeat(FULL_DOCUMENT_LIMIT * 2);
-    assert!(context::shown_whole(
-        &doc,
-        context::Reading::for_provider(true, provider("anthropic"))
-    ));
-    // A gateway may serve a model of 8k: in part, as a local server's.
-    for id in ["ollama", "openrouter", "groq", "qwen"] {
+    let wide = context::Reading::within(
+        true,
+        Room::for_model("anthropic", Some("claude-sonnet-5-5")),
+    );
+    assert!(context::shown_whole(&doc, wide));
+    // A model the list doesn't have may read 32k tokens: in part.
+    for (profile, model) in [("ollama", "llama-9"), ("openrouter", "openrouter/auto")] {
         assert!(!context::shown_whole(
             &doc,
-            context::Reading::for_provider(true, provider(id))
+            context::Reading::within(true, Room::for_model(profile, Some(model)))
         ));
     }
-    let past = "x".repeat(context::ROOMY_DOCUMENT_LIMIT + 1);
-    assert!(!context::shown_whole(
-        &past,
-        context::Reading::for_provider(true, provider("anthropic"))
-    ));
+    let past = "x".repeat(DOCUMENT_MOST + 1);
+    assert!(!context::shown_whole(&past, wide));
 }
 
 #[test]
@@ -792,7 +791,7 @@ fn the_prompt_names_things_exactly_as_the_ui_does() {
         "Settings > {AI_NAME} > Memory & projects > Project folder"
     )));
     // The backend's own pointer to Settings names the same page.
-    assert!(crate::ai::route::NOT_CONFIGURED.contains(&format!("Settings > {AI_NAME}.")));
+    assert!(crate::ai::route::not_configured().contains(&format!("Settings > {AI_NAME}.")));
 }
 
 #[test]
@@ -1175,4 +1174,24 @@ fn only_a_mode_that_reads_the_document_is_told_to() {
         !document_section(&md(&doc), context::Reading::least(false), None)
             .contains("read_document")
     );
+}
+
+#[test]
+fn a_request_refused_as_made_goes_without_tools_only_before_any_tool_ran() {
+    let refused = "Custom endpoint request failed (400 Bad Request): {\"error\":\"bad\"}";
+    assert!(retried_without_tools(None, false, refused));
+    // After a tool ran the user sees its proposals: said as it is.
+    assert!(!retried_without_tools(None, true, refused));
+    // Known to take tools, or another kind of failure: said as it is.
+    assert!(!retried_without_tools(Some(true), false, refused));
+    assert!(!retried_without_tools(None, false, "timed out"));
+    // Learned only when the plain request differs from it by its tools.
+    let call = AgentTurn::ToolCall {
+        call_id: "c".into(),
+        name: "read_document".into(),
+        arguments: "{}".into(),
+        reasoning: None,
+    };
+    assert!(has_tool_turns(&[call]));
+    assert!(!has_tool_turns(&[AgentTurn::assistant("hi".to_string())]));
 }

@@ -1,3 +1,4 @@
+import { Overlay } from "../engine/controls/Overlay";
 import { fill } from "../i18n/fill";
 import { Presence, PresenceDiv } from "../engine/motion/usePresence";
 import type { useModalDialog } from "../engine/controls/useModalDialog";
@@ -31,43 +32,45 @@ export function ClosePrompt({
     ? fill(t.closePromptNamed, { name })
     : t.closePromptMessage;
   return (
-    <>
-      <Presence show={open}>
-        {open && (
-          <PresenceDiv className="tx-backdrop">
-            <div
-              className={`close-prompt${phone ? " app-dialog" : ""}`}
-              {...dialogProps}
-              role="dialog"
-              aria-modal="true"
-              aria-label={message}
-            >
-              <p>{message}</p>
-              <DialogActions
-                start={
-                  <button
-                    className="tx-button close-prompt-discard app-dialog-danger"
-                    onClick={onDiscard}
-                  >
-                    {t.closePromptDiscard}
-                  </button>
-                }
+    <Overlay layer="alert">
+      <>
+        <Presence show={open}>
+          {open && (
+            <PresenceDiv className="tx-backdrop">
+              <div
+                className={`close-prompt${phone ? " app-dialog" : ""}`}
+                {...dialogProps}
+                role="dialog"
+                aria-modal="true"
+                aria-label={message}
               >
-                <button className="tx-button" onClick={onCancel}>
-                  {t.cancel}
-                </button>
-                <button
-                  className="tx-button primary close-prompt-primary"
-                  autoFocus
-                  onClick={onSave}
+                <p>{message}</p>
+                <DialogActions
+                  start={
+                    <button
+                      className="tx-button close-prompt-discard app-dialog-danger"
+                      onClick={onDiscard}
+                    >
+                      {t.closePromptDiscard}
+                    </button>
+                  }
                 >
-                  {t.closePromptSave}
-                </button>
-              </DialogActions>
-            </div>
-          </PresenceDiv>
-        )}
-      </Presence>
-    </>
+                  <button className="tx-button" onClick={onCancel}>
+                    {t.cancel}
+                  </button>
+                  <button
+                    className="tx-button primary close-prompt-primary"
+                    autoFocus
+                    onClick={onSave}
+                  >
+                    {t.closePromptSave}
+                  </button>
+                </DialogActions>
+              </div>
+            </PresenceDiv>
+          )}
+        </Presence>
+      </>
+    </Overlay>
   );
 }

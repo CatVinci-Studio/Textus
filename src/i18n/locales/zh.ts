@@ -879,6 +879,8 @@ export default {
   customApiKeySaved: "已保存，输入新密钥即可替换",
   customModelLabel: "模型",
   customModelPlaceholder: "模型名称",
+  customBehavesLikeLabel: "服务器",
+  customBehavesLikeNone: "任意 OpenAI 兼容服务器",
   customFetchModels: "获取模型列表",
   modelListLabel: "模型列表",
   customTestConnection: "测试连接",
@@ -1196,7 +1198,6 @@ export default {
   menuHelpMarkdown: "Markdown 指南",
   menuHelpAgent: "AI 功能指南",
   menuHelpCommunity: "加入社区",
-  menuHelpSponsor: "赞助 Textus",
   menuHelpReport: "报告问题…",
   reportTitle: "报告问题",
   reportWhat: "发生了什么？你本来期望怎样？",
@@ -1431,7 +1432,6 @@ export default {
   draftRestoredDismiss: "知道了",
   wordImportNotice:
     "已将 {name} 转换为新的 Markdown 文档。部分格式可能与 Word 中不同，原 Word 文件不会被改动。",
-  wordImportDismiss: "知道了",
   openFileFailed: "无法打开 {name}：它不是文本文档，也没有插件能打开这类文件。",
   openFileMuted:
     "Textus 本身打不开 {name}。能打开它的插件建议已被你关闭。重新显示：{where}。",
@@ -1822,7 +1822,6 @@ export default {
   pluginOpenInstall: "安装并打开",
   pluginOpenTurnOnButton: "开启并打开",
   pluginCardLine: "插件推荐：{name}",
-  pluginCardMovedLine: "{name}现在是插件了",
   conventionsCardLine: "此文件夹的 {app} 设置将图片存放在 {folder}",
   conventionsCardDetails:
     "当前设置：{current}。采用后将保存到此文件夹的 .textus/settings.json，随文件夹保留。",
@@ -1875,7 +1874,6 @@ export default {
   pluginAllow: "允许",
   pluginPermissionsAsk: "{name} 请求以下权限：",
   pluginFailedNotice: "{name} 已被关闭：{reason}",
-  pluginStoppedAnswering: "它不再响应",
   pluginTooManyErrors: "它出错太多次",
   pluginQuickPickEmpty: "没有匹配项。",
   pluginPermEditorRead: "读取当前文档和选中的内容",

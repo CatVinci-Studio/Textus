@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { holdGrip } from "./grip";
+import { useKeyScope } from "../../utils/keys/useKeyScope";
 
 /** How far one arrow key moves a grip, in interface pixels. */
 export const GRIP_KEY_STEP = 24;
@@ -40,19 +41,15 @@ export function useGrip<S>({
     ended.current(was, how);
   };
   // Esc while held: back where it started, as every drag.
-  useEffect(() => {
-    if (!gripped) return;
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
+  useKeyScope(gripped, {
+    key: (press) => {
+      if (press.combo !== "escape") return false;
       const was = holder.current;
       letGo("cancelled");
       if (was?.el.hasPointerCapture(was.pointer))
         was.el.releasePointerCapture(was.pointer);
-    };
-    window.addEventListener("keydown", key, true);
-    return () => window.removeEventListener("keydown", key, true);
+      return true;
+    },
   });
   // Gone while held (its island closed, ⌘B mid-drag): let go all the same.
   useEffect(

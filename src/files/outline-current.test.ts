@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
 import { currentHeading } from "./outline-current";
+import { standIn } from "../utils/stand-in";
 
 /** A tab's editor as tabElement finds it, its headings placed by `tops`. */
 function editor(tops: (number | null)[]) {
@@ -25,8 +26,7 @@ function editor(tops: (number | null)[]) {
     const h = document.createElement("h2");
     h.textContent = `Heading ${i}`;
     // null: folded away, no place on screen.
-    h.getClientRects = () =>
-      (top === null ? [] : [{}]) as unknown as DOMRectList;
+    h.getClientRects = () => standIn<DOMRectList>(top === null ? [] : [{}]);
     h.getBoundingClientRect = () => ({ top: top ?? 0 }) as DOMRect;
     root.append(h);
   });

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { Schema } from "@milkdown/kit/prose/model";
 import { EditorState, type Transaction } from "@milkdown/kit/prose/state";
 import {
+  capturedIn,
   computeMatches,
   findReplace,
   findReplaceKey,
 } from "./find-replace-plugin";
-import { expandReplacement } from "./find-query";
+import { compileQuery, expandReplacement } from "./find-query";
+import { standIn } from "../../utils/stand-in";
 
 const schema = new Schema({
   nodes: {
@@ -53,14 +55,30 @@ describe("search across inline enclosure boundaries", () => {
 });
 
 describe("regex replace", () => {
+  it("keeps only where each match is, nothing it captured", () => {
+    const text = schema.node("doc", null, [
+      schema.node("paragraph", null, schema.text("a1 b2 c3")),
+    ]);
+    const { matches } = computeMatches(text, "([a-z])(\\d)", false, true);
+    expect(matches).toHaveLength(3);
+    for (const m of matches)
+      expect(Object.keys(m).sort()).toEqual(["from", "to"]);
+  });
+
   it("writes out what each match captured where it was found, lookarounds too", () => {
     const text = schema.node("doc", null, [
       schema.node("paragraph", null, schema.text("price: 10 USD, 20 USD")),
     ]);
-    const { matches } = computeMatches(text, "(?<=: )(\\d+) USD", false, true);
-    expect(matches).toHaveLength(1);
-    expect(expandReplacement("$$$1 ($&)", matches[0])).toBe("$10 (10 USD)");
-    const named = computeMatches(text, "(?<n>\\d+) USD", false, true).matches;
+    const captured = (query: string) =>
+      capturedIn(
+        text,
+        compileQuery(query, false, true)!,
+        computeMatches(text, query, false, true).matches,
+      );
+    const lookbehind = captured("(?<=: )(\\d+) USD");
+    expect(lookbehind).toHaveLength(1);
+    expect(expandReplacement("$$$1 ($&)", lookbehind[0])).toBe("$10 (10 USD)");
+    const named = captured("(?<n>\\d+) USD");
     expect(named.map((m) => expandReplacement("<$<n>>", m))).toEqual([
       "<10>",
       "<20>",
@@ -104,7 +122,7 @@ describe("the search follows edits", () => {
       .getState(state)!
       .decorations.find()
       .map((d) => {
-        const { type } = d as unknown as { type: { attrs: { class: string } } };
+        const { type } = standIn<{ type: { attrs: { class: string } } }>(d);
         return [d.from, d.to, type.attrs.class];
       })
       .sort((x, y) => Number(x[0]) - Number(y[0]));
@@ -226,7 +244,7 @@ describe("the search follows edits", () => {
     // find() hands out copies at absolute positions; the drawing inside
     // is the one made before the edit, not made again.
     const drawing = (d: (typeof after)[number]) =>
-      (d as unknown as { type: object }).type;
+      standIn<{ type: object }>(d).type;
     expect(drawing(after[0])).toBe(drawing(before[0]));
   });
 });

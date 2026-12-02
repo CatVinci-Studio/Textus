@@ -1,24 +1,28 @@
 import type { Page } from "@playwright/test";
+import { settled } from "../helpers";
 import type { Frame } from "./claims";
 
 /**
  * Records where blocks are in every frame of a motion: `targets` names a
- * selector each, `act` starts the motion, and for `ms` after it each
- * frame's boxes are kept (claims.ts checks them). A target is looked up
+ * selector each, `act` starts the motion, and until it has come to rest
+ * each frame's boxes are kept (claims.ts checks them). A target is looked up
  * anew each frame, so one the motion adds is recorded from its first.
  */
+declare global {
+  interface Window {
+    __frames: { stop(): Frame[] };
+  }
+}
+
 export async function recordFrames(
   page: Page,
   targets: Record<string, string>,
   act: () => Promise<void>,
-  ms = 700,
 ): Promise<Frame[]> {
   await page.evaluate(startRecording, targets);
   await act();
-  await page.waitForTimeout(ms);
-  return page.evaluate(() =>
-    (window as unknown as { __frames: { stop(): Frame[] } }).__frames.stop(),
-  );
+  await settled(page);
+  return page.evaluate(() => window.__frames.stop());
 }
 
 /** Marks every element `selector` matches now as `prefix`0, `prefix`1…,
@@ -125,7 +129,7 @@ function startRecording(targets: Record<string, string>) {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-  (window as unknown as { __frames: { stop(): Frame[] } }).__frames = {
+  window.__frames = {
     stop() {
       on = false;
       painted.port1.close();

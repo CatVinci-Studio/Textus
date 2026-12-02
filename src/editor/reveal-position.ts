@@ -1,58 +1,59 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { animate, duration, glideScroll } from "../engine/motion/motion";
+import { animate, duration } from "../engine/motion/motion";
+import { ownerOf } from "../engine/scroll/scroll-owner";
 import { drawAround } from "./lazy/lazy-blocks-drawer";
 import { unfoldRange } from "./html/details-fold";
 
 /**
  * What every way to a place in the document does before it scrolls there:
  * opens the folded <details> around `from`-`to`, where it has no place on
- * screen, and draws it if a long document left it undrawn, kept drawn for
- * the `glideMs` of the scroll.
+ * screen, and draws it if a long document left it undrawn. What is drawn
+ * on the way moves it: the scroll reads it again each frame (goTo).
  */
-export function makeReachable(
-  view: EditorView,
-  from: number,
-  to: number,
-  glideMs: number,
-) {
+export function makeReachable(view: EditorView, from: number, to: number) {
   unfoldRange(view, from, to);
-  drawAround(view, from, glideMs);
+  drawAround(view, from);
 }
+
+/** Where `pos` is drawn now, for a goTo read each frame; null once the
+ *  view can't say (destroyed, or no longer in the document). */
+export const coordsOf = (view: EditorView, pos: number) => () => {
+  try {
+    return view.isDestroyed ? null : view.coordsAtPos(pos);
+  } catch {
+    return null;
+  }
+};
 
 /**
  * Brings `pos` into view in one eased stroke of fixed length (the browser's
  * smooth scroll crawled on long ways) and pulses its block once. A link's
  * target lands a third of the way down, where reading starts, and doesn't
  * move when already in view; `top` (the outline) puts its block at the top,
- * below the window bar, so the section reads from there. An editor given
- * the keys is given them first: WebKit scrolls to the selection as its
- * editor takes the focus, and would undo where this lands.
+ * below the window bar, so the section reads from there.
  */
 export function revealPosition(
   view: EditorView,
   pos: number,
   place: "third" | "top" = "third",
 ) {
-  const scroller = view.dom.closest<HTMLElement>(".editor-scroll");
-  makeReachable(view, pos, pos, duration("--dur-sheet"));
+  const owner = ownerOf(view.dom);
+  makeReachable(view, pos, pos);
   const { node } = view.domAtPos(pos);
   const block = (
     node instanceof Element ? node : node.parentElement
   )?.closest<HTMLElement>(".ProseMirror > *");
-  if (scroller) {
-    const box = scroller.getBoundingClientRect();
-    if (place === "top" && block) {
-      const margin = parseFloat(getComputedStyle(block).scrollMarginTop) || 0;
-      glideScroll(
-        scroller,
-        block.getBoundingClientRect().top - box.top - margin,
-      );
-    } else {
-      const at = view.coordsAtPos(pos);
-      if (at.top < box.top || at.bottom > box.bottom)
-        glideScroll(scroller, at.top - (box.top + box.height / 3));
-    }
-  }
+  if (owner && place === "top" && block) {
+    const margin = parseFloat(getComputedStyle(block).scrollMarginTop) || 0;
+    owner.goTo(() => block.getBoundingClientRect(), "top", {
+      margin,
+      glide: "--dur-sheet",
+    });
+  } else if (owner)
+    owner.goTo(coordsOf(view, pos), "third", {
+      glide: "--dur-sheet",
+      ifHidden: true,
+    });
   if (!block) return;
   // Animated, never a class: a class on ProseMirror's DOM reads as an edit,
   // redrawing the block and replaying its revisions' entrances. Restarted if

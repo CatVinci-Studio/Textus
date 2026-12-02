@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { Overlay } from "../../engine/controls/Overlay";
 import { useModalDialog } from "../../engine/controls/useModalDialog";
 import { usePresenceProps } from "../../engine/motion/usePresence";
 import { SizeGrid } from "../../engine/controls/SizeGrid";
@@ -18,42 +20,53 @@ export function InsertTableDialog({
   onInsert,
   onClose,
 }: InsertTableDialogProps) {
-  // Its caret is the new table's first cell (insertTable), not the one it
-  // was opened from: on a phone no caret is put back.
-  const modal = useModalDialog(onClose, true, undefined, false);
+  // The table goes in once the dialog has given the editor its focus and
+  // caret back: inserted before, the caret given back undid the new one.
+  // On a phone no caret is put back; the table's first cell takes it.
+  const picked = useRef<(() => void) | null>(null);
+  const modal = useModalDialog(
+    onClose,
+    true,
+    undefined,
+    false,
+    undefined,
+    picked,
+  );
   const presence = usePresenceProps<HTMLDivElement>();
   return (
-    <div
-      {...presence}
-      className="tx-backdrop insert-table-overlay"
-      onClick={onClose}
-    >
+    <Overlay layer="modal">
       <div
-        {...modal}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t.insertTable}
-        className="close-prompt insert-table-dialog"
-        onClick={(e) => e.stopPropagation()}
+        {...presence}
+        className="tx-backdrop insert-table-overlay"
+        onClick={onClose}
       >
-        <div className="insert-table-title">{t.insertTable}</div>
-        <SizeGrid
-          value={{ rows: 3, cols: 3 }}
-          least={{ rows: 2, cols: 1 }}
-          most={{ rows: 20, cols: 12 }}
-          label={t.insertTable}
-          sizeText={(s) => fill(t.tableGridSize, { ...s })}
-          onPick={(s) => {
-            onInsert(s.rows, s.cols);
-            onClose();
-          }}
-        />
-        <DialogActions className="insert-table-buttons">
-          <button className="tx-button" onClick={onClose}>
-            {t.cancel}
-          </button>
-        </DialogActions>
+        <div
+          {...modal}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.insertTable}
+          className="close-prompt insert-table-dialog"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="insert-table-title">{t.insertTable}</div>
+          <SizeGrid
+            value={{ rows: 3, cols: 3 }}
+            least={{ rows: 2, cols: 1 }}
+            most={{ rows: 20, cols: 12 }}
+            label={t.insertTable}
+            sizeText={(s) => fill(t.tableGridSize, { ...s })}
+            onPick={(s) => {
+              picked.current = () => onInsert(s.rows, s.cols);
+              onClose();
+            }}
+          />
+          <DialogActions className="insert-table-buttons">
+            <button className="tx-button" onClick={onClose}>
+              {t.cancel}
+            </button>
+          </DialogActions>
+        </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

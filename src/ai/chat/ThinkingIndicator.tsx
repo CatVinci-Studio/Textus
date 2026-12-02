@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ELAPSED_TICK_MS } from "../../utils/timing";
 
 /** The three-dot "thinking" row, shared by both chat surfaces. */
 export function ThinkingIndicator({
@@ -51,7 +52,7 @@ function useSecondsSince(on: boolean): number {
   const [now, setNow] = useState(start);
   useEffect(() => {
     if (!on) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const timer = setInterval(() => setNow(Date.now()), ELAPSED_TICK_MS);
     return () => clearInterval(timer);
   }, [on]);
   return Math.floor((now - start) / 1000);

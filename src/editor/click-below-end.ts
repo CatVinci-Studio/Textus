@@ -4,19 +4,22 @@ import { $prose } from "@milkdown/kit/utils";
 import type { Node } from "@milkdown/kit/prose/model";
 import { isIOSApp, isMobileApp } from "../platform/capabilities";
 import { asDrawn, zoomedRectScale } from "../engine/zoom/zoomed-rects";
+import { TOUCH_SLOP_PX } from "../utils/gesture";
+import { HOLD_MS } from "../utils/timing";
 
-/** Where and when a single finger went down: a tap, not a scroll. */
+/** Where and when a single finger went down: a tap, not a scroll. Read
+ *  from touch events, whose end alone can keep the system from placing
+ *  its own caret. */
 let down: { x: number; y: number; at: number } | null = null;
-const TAP_SLOP = 10;
-const TAP_MS = 500;
 
 function wasTap(touch: Touch): boolean {
   const start = down;
   down = null;
   return (
     !!start &&
-    Math.hypot(touch.clientX - start.x, touch.clientY - start.y) < TAP_SLOP &&
-    Date.now() - start.at < TAP_MS
+    Math.hypot(touch.clientX - start.x, touch.clientY - start.y) <=
+      TOUCH_SLOP_PX &&
+    Date.now() - start.at < HOLD_MS
   );
 }
 
@@ -92,13 +95,13 @@ export function gapCaret(view: EditorView, y: number): number | null {
   return found < 0 ? null : found;
 }
 
-const HOLD_MS = 400;
+const CARET_HOLD_MS = 400;
 
 /** With the keyboard up, iOS still puts its own caret after the tap: the
  *  last paragraph. Moved there within a moment, the caret comes back -
  *  until something is typed. */
 function holdCaret(view: EditorView, at: number) {
-  const until = Date.now() + HOLD_MS;
+  const until = Date.now() + CARET_HOLD_MS;
   const held = view.state.doc;
   // After the editor has read the change.
   const back = () =>
@@ -112,7 +115,7 @@ function holdCaret(view: EditorView, at: number) {
     });
   const stop = () => document.removeEventListener("selectionchange", back);
   document.addEventListener("selectionchange", back);
-  setTimeout(stop, HOLD_MS);
+  setTimeout(stop, CARET_HOLD_MS);
 }
 
 /**

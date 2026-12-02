@@ -2,9 +2,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, type Page } from "@playwright/test";
-import { openApp } from "../helpers";
+import { openApp, settled } from "../helpers";
 import { mixedDoc, type LargeDoc } from "./large-docs";
-import { installProbes, openDoc, pct, type BenchWindow } from "./probes";
+import { installProbes, openDoc, pct } from "./probes";
 
 // Opening: a large document dropped on the window (to its first heading
 // drawn, and to no long task for a second), the longest task meanwhile,
@@ -47,9 +47,7 @@ async function fresh(page: Page, browserName: string) {
 /** Ctrl+Tab from a small tab back to the large one: until it is drawn. */
 async function switchBack(page: Page) {
   await page.evaluate(() => {
-    const w = window as unknown as Record<string, unknown> & {
-      __devEmitTauriEvent: (name: string, payload: unknown) => void;
-    };
+    const w = window;
     (w.__devFiles as Record<string, string>)["/bench/small.md"] =
       "# Small\n\nA short note.\n";
     w.__devEmitTauriEvent("tauri://drag-drop", {
@@ -62,7 +60,7 @@ async function switchBack(page: Page) {
       .querySelector('[data-active-tab="true"] .ProseMirror')
       ?.textContent?.includes("A short note."),
   );
-  await page.waitForTimeout(500);
+  await settled(page);
   return page.evaluate(async () => {
     const start = performance.now();
     window.dispatchEvent(
@@ -113,12 +111,7 @@ for (const doc of docs) {
       await fresh(page, browserName);
       const opened = await openDoc(page, doc, `/bench/${doc.name}.md`);
       const longest = await page.evaluate(() =>
-        Math.max(
-          0,
-          ...(window as unknown as BenchWindow).__bench.longTasks.map(
-            (t) => t.duration,
-          ),
-        ),
+        Math.max(0, ...window.__bench.longTasks.map((t) => t.duration)),
       );
       const tab = await switchBack(page);
       runs.push({
@@ -168,9 +161,7 @@ test("open: 30 files at once", async ({ browser, browserName }) => {
     await fresh(page, browserName);
     times.push(
       await page.evaluate(async (files) => {
-        const w = window as unknown as Record<string, unknown> & {
-          __devEmitTauriEvent: (name: string, payload: unknown) => void;
-        };
+        const w = window;
         w.__devFiles = files;
         const start = performance.now();
         w.__devEmitTauriEvent("tauri://drag-drop", {

@@ -3,14 +3,7 @@
 //! changes. A remember tool in the main request was too often forgotten.
 
 use super::*;
-
-/// How much of each message and of the reply the pass is shown: what is
-/// worth remembering is said in a sentence, not in a pasted chapter.
-const CLIP_CHARS: usize = 1_500;
-
-/// The user's messages shown, newest last: enough for a correction to be
-/// read with what it corrects.
-const RECENT_MESSAGES: usize = 6;
+use crate::ai::side_budget::SideBudget;
 
 /// What the pass is told - the same for every provider.
 const PASS_INSTRUCTIONS: &str = r#"You keep the memory of Textus AI, a writing assistant: what should still hold in the user's later conversations. You are shown the newest exchange of a conversation - the user's messages (the last one is new) and the assistant's reply - and what is already remembered. Answer with the changes to make, as JSON only.
@@ -62,7 +55,11 @@ pub(super) fn listed(m: &Memory) -> String {
 
 /// What the pass is shown: what is remembered (with ids), the library
 /// entries the exchange names, whether there is a project, the exchange.
-pub(crate) fn pass_input(dirs: &MemoryDirs, exchange: &Exchange) -> String {
+/// What the pass is shown, within `budget` (side_budget.rs): of each
+/// message, entry and the reply what says a thing worth remembering, which
+/// is said in a sentence, not a pasted chapter; enough of the user's
+/// messages for a correction to be read with what it corrects.
+pub(crate) fn pass_input(dirs: &MemoryDirs, exchange: &Exchange, budget: SideBudget) -> String {
     let memories = dirs.load();
     let remembered: Vec<String> = memories.items.iter().map(listed).collect();
     let said = format!("{}\n{}", exchange.messages.join("\n"), exchange.reply);
@@ -95,15 +92,15 @@ pub(crate) fn pass_input(dirs: &MemoryDirs, exchange: &Exchange) -> String {
             format!(
                 "- {}{aliases}{whose}: {}",
                 e.name,
-                crate::ai::clip(&e.body, CLIP_CHARS)
+                crate::ai::clip(&e.body, budget.chars("entry"))
             )
         })
         .collect();
-    let recent = exchange.messages.len().saturating_sub(RECENT_MESSAGES);
+    let recent = exchange.messages.len().saturating_sub(budget.messages());
     let messages: Vec<String> = exchange.messages[recent..]
         .iter()
         .enumerate()
-        .map(|(i, m)| format!("{}. {}", i + 1, crate::ai::clip(m, CLIP_CHARS)))
+        .map(|(i, m)| format!("{}. {}", i + 1, crate::ai::clip(m, budget.chars("message"))))
         .collect();
     let none = || "(none)".to_string();
     let join = |lines: Vec<String>| {
@@ -119,7 +116,7 @@ pub(crate) fn pass_input(dirs: &MemoryDirs, exchange: &Exchange) -> String {
         join(library),
         if dirs.project.is_some() { "yes" } else { "none - keep only what is personal" },
         join(messages),
-        crate::ai::clip(&exchange.reply, CLIP_CHARS),
+        crate::ai::clip(&exchange.reply, budget.chars("reply")),
     )
 }
 
@@ -162,16 +159,29 @@ impl Change {
     }
 }
 
-/// The changes in the pass's answer - the JSON object in it, however it is
-/// wrapped (a code fence, a sentence before it). Nothing when there is
-/// none to read.
+/// The shape of the pass's and the tidy's answer (structured.rs): the
+/// changes, each as the instructions describe.
+pub(crate) fn changes_shape() -> crate::ai::structured::Shape {
+    crate::ai::structured::Shape {
+        name: "change_memory",
+        description: "The changes to the memory: each added, updated or forgotten.",
+        schema: serde_json::json!({
+            "type": "object",
+            "properties": {"changes": {"type": "array", "items": {"type": "object"}}},
+            "required": ["changes"],
+        }),
+    }
+}
+
+/// The changes in the pass's answer, its JSON. Nothing when there is none
+/// to read.
 pub(crate) fn parse_changes(answer: &str) -> Vec<Change> {
     #[derive(Deserialize)]
     struct Answer {
         #[serde(default)]
         changes: Vec<Change>,
     }
-    crate::ai::json_reply::object::<Answer>(answer)
+    serde_json::from_str::<Answer>(answer)
         .map(|a| a.changes)
         .unwrap_or_default()
 }
@@ -245,24 +255,24 @@ impl MemoryDirs {
     }
 }
 
-/// One pass: shown `exchange`, asked through `call`, its changes made. An answer
-/// with no JSON in it is asked for again, once, as an empty answer lost a
-/// "forget that".
+/// One pass: shown `exchange`, asked through `call` (which answers in
+/// [`changes_shape`], as JSON), its changes made.
 pub async fn run_pass<F, Fut>(
     dirs: &MemoryDirs,
     exchange: &Exchange,
     source: &Source,
+    budget: SideBudget,
     call: F,
 ) -> Result<Vec<Remembering>, String>
 where
     F: Fn(String, String) -> Fut,
     Fut: std::future::Future<Output = Result<String, String>>,
 {
-    let input = pass_input(dirs, exchange);
-    let mut answer = call(pass_instructions().to_string(), input.clone()).await?;
-    if !answer.contains('{') {
-        answer = call(pass_instructions().to_string(), input).await?;
-    }
+    let answer = call(
+        pass_instructions().to_string(),
+        pass_input(dirs, exchange, budget),
+    )
+    .await?;
     Ok(dirs.apply_changes(parse_changes(&answer), source, &now()))
 }
 

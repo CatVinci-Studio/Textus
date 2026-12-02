@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
+import { useKeyed } from "../../../utils/hooks/useKeyed";
 import { animate } from "../../motion/motion";
 import { frameClock, type FramePart } from "../../frame/clock";
 import { dropStripPlaces, setStripPlaces, stripOrigin } from "./tab-strips";
@@ -141,8 +149,8 @@ function useStripDrag({
 export function useTabStrip({
   strip,
   pane,
-  ids,
-  widths,
+  ids: givenIds,
+  widths: givenWidths,
   gap,
   room,
   incomingX,
@@ -166,8 +174,9 @@ export function useTabStrip({
   incomingAt: number | null;
   incomingCount?: number;
 }) {
+  const { ids, widths, tabWidths } = useStripRow(givenIds, givenWidths);
   const { name, keyOf, lay, stripRef } = useStripClock(strip);
-  const refs = useRef(new Map<string, (el: HTMLElement | null) => void>());
+  const { refs, attach } = useStripRefs(keyOf);
   // The row as last laid out, and the strip's start in the viewport as a
   // tab rides in.
   const was = useRef<{
@@ -179,10 +188,6 @@ export function useTabStrip({
     startAt: number | null;
   }>({ ids, widths: [], room, gap, incoming: null, startAt: null });
   const scrolled = useCallback(() => scrollOf(strip), [strip]);
-
-  const tabWidths = widths?.slice(0, ids.length) ?? null;
-  const idsKey = ids.join("\n");
-  const widthsKey = widths?.join(",");
 
   useLayoutEffect(() => {
     if (!widths || !tabWidths) return;
@@ -247,11 +252,10 @@ export function useTabStrip({
       )
         popIn(strip.current, keyOf(id));
     was.current = { ...was.current, ...shape, incoming: null };
-    // tabWidths is widths' head: the joins keep the effect to real changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    idsKey,
-    widthsKey,
+    ids,
+    widths,
+    tabWidths,
     gap,
     room,
     incomingX,
@@ -260,10 +264,42 @@ export function useTabStrip({
     lay,
     keyOf,
     pane,
+    strip,
+    scrolled,
+    refs,
   ]);
 
   useStripCleanup(name, pane, scrolled);
 
+  const { dragTo, dragEnd, slotOf } = useStripDrag({
+    ids,
+    tabWidths,
+    gap,
+    keyOf,
+    lay,
+  });
+
+  return { attach, stripRef, dragTo, dragEnd, slotOf };
+}
+
+/** The row's tabs and widths, laid out again on real changes, not as the
+ *  lists are built again each render. */
+function useStripRow(
+  givenIds: readonly string[],
+  givenWidths: readonly number[] | null,
+) {
+  const ids = useKeyed(givenIds, givenIds.join("\n"));
+  const widths = useKeyed(givenWidths, givenWidths?.join(",") ?? "none");
+  const tabWidths = useMemo(
+    () => widths?.slice(0, ids.length) ?? null,
+    [widths, ids.length],
+  );
+  return { ids, widths, tabWidths };
+}
+
+/** The refs placing the tabs' pills, one per tab for its life in the row. */
+function useStripRefs(keyOf: (id: string) => string) {
+  const refs = useRef(new Map<string, (el: HTMLElement | null) => void>());
   /** The ref placing tab `id`'s pill. */
   const attach = useCallback(
     (id: string) => {
@@ -279,16 +315,7 @@ export function useTabStrip({
     },
     [keyOf],
   );
-
-  const { dragTo, dragEnd, slotOf } = useStripDrag({
-    ids,
-    tabWidths,
-    gap,
-    keyOf,
-    lay,
-  });
-
-  return { attach, stripRef, dragTo, dragEnd, slotOf };
+  return { refs, attach };
 }
 
 function box(slot: Slot) {

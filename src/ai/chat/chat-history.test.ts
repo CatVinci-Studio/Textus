@@ -54,7 +54,7 @@ const conversation = (id: string, docPath: string, updatedAt: number) => ({
 });
 
 beforeAll(() => {
-  (window as unknown as { __BOOT__: unknown }).__BOOT__ = {
+  window.__BOOT__ = {
     settings: {},
     rev: 1,
     uiState: {},

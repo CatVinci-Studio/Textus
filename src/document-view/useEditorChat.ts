@@ -41,6 +41,7 @@ function useDocumentProposals({
     onDecided: learning.record,
     requestImageName: setup.imageName.requestImageName,
     textOf: setup.reporting.textOf,
+    tabId: setup.tabId,
   });
   const { pendingEdits, conversation, quickConversation } = proposals;
   useHeldWhileBusy({

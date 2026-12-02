@@ -3,7 +3,9 @@
  * browser. Commands resolve to null; `window.__devEmitTauriEvent(name,
  * payload)` fires tracked listeners.
  */
+import { documentCommand } from "./shim-documents";
 import { agentShim } from "./agent-shim";
+import { manifestAsRead } from "../plugins/store/manifest-as-read";
 import { fill } from "../i18n/fill";
 import type {
   DirEntryInfo_Serialize,
@@ -22,15 +24,16 @@ import type { CustomEndpointStatus } from "../platform/bindings/auth";
 import type { PluginsState_Serialize } from "../platform/bindings/plugins";
 import type { FsEntry_Serialize } from "../platform/bindings/plugin-access";
 import type { SentBlock } from "../editor/markdown/doc-blocks";
-import { namedCall, settledArguments, settledTurns } from "./settle-calls";
 import { forgetShimSecrets, pluginApiShim } from "./plugin-shim-api";
 import { webPageCommand } from "./native-web-pages";
 import { makeDevSchedule } from "./schedule-shim";
-import { pathIndex, resolveTarget } from "../files/link-resolve";
+import { standInResolveAmong } from "./link-stand-in";
+import { parseNoteLink } from "../utils/note-link";
 
 /** The backend's "too broad a folder", as errors.rs words it. */
 const TOO_BROAD = "This folder is too broad to open. [tooBroad]";
 import { ownError } from "../utils/error-text";
+import { menuEventOf } from "../platform/menu-events";
 
 /** The built-in skills as `list_skills` reports them (descriptions abridged). */
 const DEV_BUILTIN_SKILLS: [string, string, string, string, string][] = [
@@ -60,7 +63,7 @@ const DEV_BUILTIN_SKILLS: [string, string, string, string, string][] = [
 
 export function installDevTauriShim(): void {
   if (!import.meta.env.DEV) return;
-  const w = window as unknown as Record<string, unknown>;
+  const w = window;
   if ("__TAURI_INTERNALS__" in w) return; // real Tauri runtime present
 
   /** The running dev-shim replies' inboxes, by request id (ai_steer). */
@@ -99,6 +102,7 @@ export function installDevTauriShim(): void {
       baseUrl: string;
       apiKey: string | null;
       model: string;
+      behavesLike: string;
     }[],
     revisionChoices: null as unknown,
     keptProposals: {} as Record<string, unknown>,
@@ -354,6 +358,7 @@ export function installDevTauriShim(): void {
             base_url: e.baseUrl,
             has_api_key: !!e.apiKey,
             model: e.model,
+            behaves_like: e.behavesLike,
           })) satisfies CustomEndpointStatus[],
         );
       case "set_custom_endpoint": {
@@ -374,6 +379,7 @@ export function installDevTauriShim(): void {
               ? saved.apiKey
               : null),
           model: String(args.model ?? ""),
+          behavesLike: String(args.behavesLike ?? ""),
         };
         store.customEndpoints = saved
           ? store.customEndpoints.map((e) => (e === saved ? endpoint : e))
@@ -743,6 +749,15 @@ export function installDevTauriShim(): void {
     switch (cmd) {
       case "read_text_file":
         return path in files ? Promise.resolve(files[path]) : null;
+      // As base64, a text file's bytes (UTF-8).
+      case "read_binary_file_base64":
+        return path in files
+          ? Promise.resolve(
+              btoa(
+                String.fromCharCode(...new TextEncoder().encode(files[path])),
+              ),
+            )
+          : null;
       // A save into the folder lands in it, so a test reads it back there.
       // Each write moves the file's time on, as a disk's does, so an open
       // tab of it sees the change.
@@ -822,10 +837,7 @@ export function installDevTauriShim(): void {
       }
       case "open_path_in_new_window": {
         // No second window in the browser: what would open is recorded.
-        (
-          ((window as unknown as Record<string, unknown>).__devNewWindows ??=
-            []) as string[]
-        ).push(path);
+        ((window.__devNewWindows ??= []) as string[]).push(path);
         return Promise.resolve(null);
       }
       case "tree_move_entry": {
@@ -894,7 +906,7 @@ export function installDevTauriShim(): void {
         return Promise.resolve(target);
       }
       case "tree_trash_entries": {
-        const w = window as unknown as Record<string, unknown>;
+        const w = window;
         const trashed = (w.__devTrashed ??= []) as string[];
         // What the Trash holds, by place: its files under their own paths.
         const bin = (w.__devTrash ??= {}) as Record<
@@ -931,8 +943,10 @@ export function installDevTauriShim(): void {
         return Promise.resolve({ places, error: null });
       }
       case "tree_put_back": {
-        const bin = ((window as unknown as Record<string, unknown>)
-          .__devTrash ?? {}) as Record<string, Record<string, string>>;
+        const bin = (window.__devTrash ?? {}) as Record<
+          string,
+          Record<string, string>
+        >;
         const held = bin[String(args.place)];
         if (!held) return Promise.reject(ownError("goneFromTrash"));
         if (
@@ -1056,23 +1070,27 @@ export function installDevTauriShim(): void {
         }
         return Promise.resolve(applied);
       }
-      // The folder's notes, by the rules Rust's vault.rs shares with
-      // link-resolve.ts.
+      // The folder's notes, by the stand-in for Rust's resolver.
       case "resolve_note_link": {
         const doc = String(args.docPath);
         const root = String(args.folder ?? doc.slice(0, doc.lastIndexOf("/")));
-        const target = resolveTarget(
-          pathIndex(
-            root,
-            Object.keys(files).filter((f) => f.startsWith(`${root}/`)),
-          ),
-          args.wiki ? `[[${String(args.link)}]]` : String(args.link),
-          doc,
+        const link = String(args.link);
+        const note = args.wiki ? link : (parseNoteLink(link)?.note ?? link);
+        const [target] = standInResolveAmong(
+          root,
+          Object.keys(files).filter((f) => f.startsWith(`${root}/`)),
+          [{ note, wiki: !!args.wiki, from: doc }],
         );
-        return Promise.resolve(
-          target && { path: target.path, exists: target.exists },
-        );
+        return Promise.resolve(target);
       }
+      case "resolve_links_among":
+        return Promise.resolve(
+          standInResolveAmong(
+            String(args.root),
+            args.files as string[],
+            args.asked as { note: string; wiki: boolean; from: string }[],
+          ),
+        );
       case "index_folder": {
         // The backend refuses these; the shim's "home" is /home/me.
         if (path === "/" || path === "/home/me")
@@ -1160,6 +1178,20 @@ export function installDevTauriShim(): void {
     };
     return installed;
   };
+  /** A plugin as plugins_installed lists it: its manifest read as Rust
+   *  reads it, or none with the problem; its files kept here. */
+  const listedPlugin = (plugin: Record<string, unknown>) => {
+    const listed: Record<string, unknown> = { ...plugin };
+    delete listed.files;
+    delete listed.catalog;
+    try {
+      listed.manifest = manifestAsRead(JSON.parse(String(plugin.manifest)));
+    } catch (err) {
+      listed.manifest = null;
+      listed.problem = String(err);
+    }
+    return listed;
+  };
   let preinstalled: Promise<unknown> | null = null;
   // `__devCatalogOlder`: preinstalled ids at 0.0.1, so the catalog has an
   // update for them.
@@ -1240,26 +1272,32 @@ export function installDevTauriShim(): void {
         return Promise.resolve(null);
       case "plugins_installed":
         return preinstall().then(() =>
-          ((w.__devPlugins ?? []) as typeof installed).map((plugin) => {
-            const listed: Record<string, unknown> = { ...plugin };
-            delete listed.files;
-            delete listed.catalog;
-            return listed;
-          }),
+          ((w.__devPlugins ?? []) as typeof installed).map(listedPlugin),
+        );
+      case "plugin_manifest_read":
+        return Promise.resolve().then(() =>
+          manifestAsRead(JSON.parse(String(args.text))),
         );
       case "plugin_catalog":
         if (typeof w.__devCatalogFails === "string")
           return Promise.reject(new Error(w.__devCatalogFails));
         return devCatalog().then((entries) => {
-          w.__devCatalogCache = entries;
-          return entries;
+          const read = entries.map((e) => ({
+            ...e,
+            manifest: manifestAsRead(e.manifest as { id: string }),
+          }));
+          w.__devCatalogCache = read;
+          return read;
         });
       case "plugin_catalog_cached":
         return Promise.resolve(
           (w.__devCatalogCache as CatalogEntry[] | undefined) ?? null,
         );
       case "plugin_install_catalog":
-        return installFromDevCatalog(id);
+        return installFromDevCatalog(id).then(listedPlugin);
+      // The dev catalog's plugins all run on this Textus.
+      case "plugin_needs_textus":
+        return Promise.resolve(null);
       case "plugin_catalog_icon":
         return devCatalog().then(async (entries) => {
           const url = entries.find((e) => e.id === id)?.icon;
@@ -1536,9 +1574,7 @@ export function installDevTauriShim(): void {
           files: Object.fromEntries(files.map((f) => [f.path, f.text])),
         };
         w.__devPlugins = [...installed.filter((p) => p.id !== pid), written];
-        const listed: Record<string, unknown> = { ...written };
-        delete listed.files;
-        return Promise.resolve(listed);
+        return Promise.resolve(listedPlugin(written));
       }
       case "plugin_install":
       case "plugin_load_dev":
@@ -1585,9 +1621,21 @@ export function installDevTauriShim(): void {
       args?: { event?: string; handler?: number; target?: { kind?: string } },
     ) => {
       log(cmd);
+      const self = (
+        w.__TAURI_INTERNALS__ as {
+          invoke: (cmd: string, args: unknown) => unknown;
+        }
+      ).invoke;
+      const document = documentCommand(
+        cmd,
+        args as Record<string, unknown> | undefined,
+        self,
+      );
+      if (document) return document;
       // Several folders at once: each listed as `list_dir` lists it, its
       // answer sent through the command's Channel.
       if (cmd === "list_dirs") {
+        // cast: the stand-in's arguments are typed per command.
         const { paths, onListing } = args as unknown as {
           paths: string[];
           onListing: { onmessage?: (listing: unknown) => void };
@@ -1680,15 +1728,27 @@ export function installDevTauriShim(): void {
           __hold?: boolean;
           value?: unknown;
         } | null;
-        // Settled against the request's blocks, as the backend settles a model's.
-        if (cmd === "ai_agent_message") {
+        // A canned call may name its block by words it holds (`block:
+        // {holding}`): the request's block with those words, by its id.
+        if (cmd === "ai_agent_message" && value) {
           const blocks = ((
             args as { request?: { blocks?: SentBlock[] } } | undefined
           )?.request?.blocks ?? []) as SentBlock[];
-          value =
-            value && typeof value === "object" && "__hold" in value
-              ? { ...value, value: settledTurns(blocks, value.value) }
-              : (settledTurns(blocks, value) as typeof value);
+          value = JSON.parse(JSON.stringify(value), (_key, v: unknown) =>
+            typeof v === "string" && v.includes('"holding"')
+              ? JSON.stringify(
+                  JSON.parse(v, (_k, inner: unknown) =>
+                    inner && typeof inner === "object" && "holding" in inner
+                      ? blocks.find((b) =>
+                          b.markdown.includes(
+                            String((inner as { holding: unknown }).holding),
+                          ),
+                        )?.id
+                      : inner,
+                  ),
+                )
+              : v,
+          ) as typeof value;
         }
         // `{ __events: [...], value }` first sends each event through the
         // command's Channel (a paper's progress), then answers.
@@ -1741,6 +1801,19 @@ export function installDevTauriShim(): void {
         // double-fire.
         return Promise.resolve(args.handler);
       }
+      // A menu item run from this window (its keys, its drawn menu): the
+      // backend sends the item's event back to it.
+      const menuId = (args as { id?: unknown } | undefined)?.id;
+      if (cmd === "trigger_menu_item" && typeof menuId === "string") {
+        const [event, payload] = menuEventOf(menuId);
+        queueMicrotask(() =>
+          (w.__devEmitTauriEvent as (e: string, p?: unknown) => void)(
+            event,
+            payload,
+          ),
+        );
+        return Promise.resolve(null);
+      }
       // The phone menu sends its commands to this same window.
       if (cmd === "plugin:event|emit_to" && args?.event) {
         const { event, payload } = args as { event: string; payload?: unknown };
@@ -1771,6 +1844,7 @@ export function installDevTauriShim(): void {
       // One canned issue, so the underline and hover popover can be tried.
       if (cmd === "ai_grammar_check") {
         const paragraph =
+          // cast: the stand-in's arguments are typed per command.
           (args as unknown as { request?: { paragraph?: string } })?.request
             ?.paragraph ?? "";
         return Promise.resolve(
@@ -1801,8 +1875,11 @@ export function installDevTauriShim(): void {
         if (inbox && message) inbox.push(message);
         return Promise.resolve(!!inbox);
       }
+      // No next message to suggest: the command's answer is a list.
+      if (cmd === "suggest_next_message") return Promise.resolve([]);
       if (cmd === "ai_agent_message") {
         const { request, onEvent } =
+          // cast: the stand-in's arguments are typed per command.
           (args as unknown as {
             request?: { message?: string; requestId?: string };
             onEvent?: { onmessage?: (event: unknown) => void };
@@ -1910,9 +1987,6 @@ export function installDevTauriShim(): void {
       delete w[`_${id}`];
     },
   };
-  // For an e2e mock that plays the model: calls named and settled as the backend would.
-  w.__devNameCall = namedCall;
-  w.__devSettle = settledArguments;
   // Whether anything listens for `event` yet: one sent before is lost.
   w.__devListening = (event: string) => (listeners.get(event) ?? []).length > 0;
   w.__devEmitTauriEvent = (event: string, payload?: unknown) => {

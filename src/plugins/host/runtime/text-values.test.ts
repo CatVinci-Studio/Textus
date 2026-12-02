@@ -2,7 +2,11 @@ import { TEXT_RUNTIME } from "../text-runtime";
 import { describe, expect, it } from "vitest";
 
 /** The text runtime, as the host frame runs it. */
-const text: any = new Function(`${TEXT_RUNTIME}; return __textusText;`)();
+const text = new Function(`${TEXT_RUNTIME}; return __textusText;`)() as {
+  dates: {
+    fill: (text: string, options: Record<string, unknown>) => string;
+  };
+};
 
 /** {{key}} and {{key:FORMAT}} filled in from values (runtime/text.js). */
 const fillTemplate: (

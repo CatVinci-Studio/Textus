@@ -1013,6 +1013,8 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   customApiKeySaved: "Chave salva. Digite outra para substituí-la",
   customModelLabel: "Modelo",
   customModelPlaceholder: "nome-do-modelo",
+  customBehavesLikeLabel: "Servidor",
+  customBehavesLikeNone: "Qualquer servidor compatível com OpenAI",
   customFetchModels: "Buscar Modelos",
   modelListLabel: "Lista de modelos",
   customTestConnection: "Testar Conexão",
@@ -1364,7 +1366,6 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   menuHelpMarkdown: "Guia de Markdown",
   menuHelpAgent: "Guia dos Recursos de IA",
   menuHelpCommunity: "Participe da comunidade",
-  menuHelpSponsor: "Patrocinar o Textus",
   menuHelpReport: "Relatar um problema…",
   reportTitle: "Relatar um problema",
   reportWhat: "O que aconteceu e o que você esperava?",
@@ -1623,7 +1624,6 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   draftRestoredDismiss: "Entendi",
   wordImportNotice:
     "{name} foi aberto como um novo documento Markdown. Parte da formatação pode ficar diferente do Word; o próprio arquivo do Word não é alterado.",
-  wordImportDismiss: "Entendi",
   openFileFailed:
     "Não é possível abrir {name}: não é um documento de texto e nenhum plugin abre arquivos deste tipo.",
   openFileMuted:
@@ -2044,7 +2044,6 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   pluginOpenInstall: "Instalar e abrir",
   pluginOpenTurnOnButton: "Ativar e abrir",
   pluginCardLine: "Plugin recomendado: {name}",
-  pluginCardMovedLine: "{name} agora é um plugin",
   conventionsCardLine:
     "As configurações do {app} desta pasta guardam as imagens em {folder}",
   conventionsCardDetails:
@@ -2100,7 +2099,6 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   pluginAllow: "Permitir",
   pluginPermissionsAsk: "{name} pede para:",
   pluginFailedNotice: "{name} foi desativado: {reason}",
-  pluginStoppedAnswering: "parou de responder",
   pluginTooManyErrors: "falhou vezes demais",
   pluginQuickPickEmpty: "Nada corresponde.",
   pluginPermEditorRead: "Ler o documento aberto e a seleção",

@@ -14,7 +14,7 @@ import {
 } from "../../engine/layout/drop-zones";
 import { paneOf, shownIsland, windowLayout } from "../../engine/layout/store";
 import { paneById } from "../../engine/layout/tree";
-import { entryDwell } from "../../engine/drag/drop-intent";
+import { dwellAgain, entryDwell } from "../../engine/drag/drop-intent";
 import { anchorAt } from "../../engine/layout/drop-slot";
 import { setIncomingTab } from "../../engine/controls/tabs/incoming-tab";
 import { fs } from "../../platform/ipc";
@@ -128,7 +128,7 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
    *  back, a flash in each. */
   let inside = false;
   const entry = entryDwell();
-  let resting: ReturnType<typeof setTimeout> | undefined;
+  let cancelRest = () => {};
 
   const plan = (
     files: readonly DraggedFile[],
@@ -144,7 +144,7 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
     const lead = files.find((file) => !file.isDir);
     const openTab = (lead && wiring.tabOf(lead.path)) ?? "";
     let at = placeAt(x, y, geometry, aimed);
-    clearTimeout(resting);
+    cancelRest();
     if (at?.place === "edge" && !inside) {
       const { target } = at;
       const rest = entry.settle(
@@ -153,7 +153,7 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
         y,
       );
       if (rest.again !== undefined) {
-        resting = setTimeout(() => {
+        cancelRest = dwellAgain(() => {
           if (last) drop.over(last.files, last.x, last.y, last.shift);
         }, rest.again);
         at = null;
@@ -218,7 +218,7 @@ export function fileDropOnDocuments(wiring: FileDropWiring): DocumentDrop {
   };
 
   const reset = () => {
-    clearTimeout(resting);
+    cancelRest();
     entry.reset();
     geometry = null;
     aimed = null;

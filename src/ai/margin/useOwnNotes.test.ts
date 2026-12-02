@@ -23,6 +23,7 @@ import type { EditorRunner } from "../../editor/useEditorRunner";
 import { resolveStrings } from "../../i18n/strings";
 import { reviewNotesKey, type ReviewNote } from "./review-notes-plugin";
 import { useOwnNotes } from "./useOwnNotes";
+import { standIn } from "../../utils/stand-in";
 
 let editor: Editor;
 beforeEach(async () => {
@@ -35,8 +36,9 @@ afterEach(() => {
   editor.destroy();
 });
 
-const run = ((f: (ctx: never) => unknown) =>
-  editor.action(f as never)) as unknown as EditorRunner;
+const run = standIn<EditorRunner>((f: (ctx: never) => unknown) =>
+  editor.action(f as never),
+);
 const notesNow = () =>
   editor.action(
     (ctx) => reviewNotesKey.getState(ctx.get(editorViewCtx).state)!.notes,
@@ -71,8 +73,10 @@ it("keeps in the file a note whose passage isn't in the text now", async () => {
   expect(notesNow().map((n) => n.id)).toEqual(["here"]);
   // The notes change (as the plugin reports them): what is written still
   // holds the one that could not be placed.
+  const written = file.writes.length;
   hook.rerender({ notes: notesNow() });
-  await act(async () => void (await new Promise((r) => setTimeout(r, 450))));
+  // Written once the changes rest.
+  await vi.waitFor(() => expect(file.writes.length).toBeGreaterThan(written));
   const last = JSON.parse(file.writes.at(-1) ?? file.text!) as { id: string }[];
   expect(last.map((n) => n.id).sort()).toEqual(["gone", "here"]);
 });
@@ -114,8 +118,10 @@ it("takes a plugin's note while open, signed and kept with the writer's, and let
   expect(notesNow().find((n) => n.id === id)?.author).toBe("Review");
   expect(held.remove("gone")).toBe(true);
   expect(held.remove("nothing")).toBe(false);
+  const written = file.writes.length;
   hook.rerender({ notes: notesNow() });
-  await act(async () => void (await new Promise((r) => setTimeout(r, 450))));
+  // Written once the changes rest.
+  await vi.waitFor(() => expect(file.writes.length).toBeGreaterThan(written));
   const last = JSON.parse(file.writes.at(-1)!) as {
     id: string;
     author?: string;

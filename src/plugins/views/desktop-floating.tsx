@@ -1,4 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { windowIpc } from "../../platform/ipc";
 import { useChromeScale } from "../../engine/controls/useChromeScale";
 import {
@@ -86,6 +91,23 @@ export function DesktopFloating({ view }: { view: FloatingView }) {
   const html = useSyncExternalStore(subscribeWebviews, () => webviewHtml(id));
   const label = useFloatingWindow(view);
   const chrome = useChromeScale();
+  // The view as it is when the page goes: the folded state is sent on its
+  // own, the page once per HTML (and again when the window asks).
+  const pageAround = useEffectEvent(
+    (page: ReturnType<typeof webviewPage>, key: string): FloatingDown => ({
+      view: view.view,
+      kind: "page",
+      ...page,
+      icon: view.icon,
+      menu: floatingMenuItems(view).map((item) => item.label),
+      size: floatingBase(view, chrome),
+      init: {
+        state: webviewState(key) ?? null,
+        language: windowInfo().language(),
+      },
+      folded: view.folded,
+    }),
+  );
 
   useEffect(() => {
     if (!label || !id || html === null) return;
@@ -94,20 +116,7 @@ export function DesktopFloating({ view }: { view: FloatingView }) {
     const down = (payload: FloatingDown) =>
       void emitToWindow(label, FLOATING_DOWN, payload);
     const page = webviewPage(current, html);
-    const sendPage = () =>
-      down({
-        view: view.view,
-        kind: "page",
-        ...page,
-        icon: view.icon,
-        menu: floatingMenuItems(view).map((item) => item.label),
-        size: floatingBase(view, chrome),
-        init: {
-          state: webviewState(current.key) ?? null,
-          language: windowInfo().language(),
-        },
-        folded: view.folded,
-      });
+    const sendPage = () => down(pageAround(page, current.key));
     sendPage();
     const endpoint = {
       notify: (method: string, params?: unknown) =>
@@ -137,8 +146,6 @@ export function DesktopFloating({ view }: { view: FloatingView }) {
       stopTheme();
       webviewConnected(id, null);
     };
-    // The folded state is sent on its own; the page is sent once per HTML.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [label, id, html, view.view]);
 
   return null;
@@ -197,25 +204,27 @@ function useFloatingWindow(view: FloatingView): string | null {
 function useWindowLabel(view: FloatingView): string | null {
   const [label, setLabel] = useState<string | null>(null);
   const chrome = useChromeScale();
-  useEffect(() => {
-    let live = true;
+  // Opened once, where the view was left; moving it is the user's, on the
+  // desktop.
+  const openWindow = useEffectEvent(() => {
     const at =
       view.x === null || view.y === null ? null : { x: view.x, y: view.y };
-    windowIpc
-      .openFloatingWindow(
-        view.view,
-        view.title,
-        at,
-        ...floatingSize(view, chrome),
-      )
+    return windowIpc.openFloatingWindow(
+      view.view,
+      view.title,
+      at,
+      ...floatingSize(view, chrome),
+    );
+  });
+  useEffect(() => {
+    let live = true;
+    openWindow()
       .then((opened) => live && setLabel(opened))
       .catch(() => live && moveFloating(view.view, { place: "window" }));
     return () => {
       live = false;
       void windowIpc.closeFloatingWindow(view.view).catch(() => undefined);
     };
-    // Opened once; moving it is the user's, on the desktop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.view]);
   return label;
 }

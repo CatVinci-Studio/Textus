@@ -33,8 +33,9 @@ pub(crate) fn exists_or(e: std::io::Error) -> String {
     }
 }
 
-/// Whether `err` is the error `code` stands for.
-#[cfg(not(target_os = "ios"))]
+/// Whether `err` is the error `code` stands for: for tests, as the window
+/// reads codes from the table, not from the text.
+#[cfg(test)]
 pub(crate) fn is(err: &str, code: &str) -> bool {
     err.ends_with(&format!("[{code}]"))
 }

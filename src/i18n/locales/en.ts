@@ -971,6 +971,8 @@ type /name in a conversation to use one.
   customApiKeySaved: "Saved - type a new key to replace it",
   customModelLabel: "Model",
   customModelPlaceholder: "model-name",
+  customBehavesLikeLabel: "Server",
+  customBehavesLikeNone: "Any OpenAI-compatible server",
   customFetchModels: "Fetch Models",
   modelListLabel: "Model list",
   customTestConnection: "Test Connection",
@@ -1305,7 +1307,6 @@ type /name in a conversation to use one.
   menuHelpMarkdown: "Markdown Guide",
   menuHelpAgent: "AI Features Guide",
   menuHelpCommunity: "Join the Community",
-  menuHelpSponsor: "Sponsor Textus",
   menuHelpReport: "Report a Problem…",
   reportTitle: "Report a Problem",
   reportWhat: "What happened, and what did you expect?",
@@ -1557,7 +1558,6 @@ type /name in a conversation to use one.
   /** A Word document was opened as a new Markdown one. */
   wordImportNotice:
     "Opened {name} as a new Markdown document. Some formatting may look different than in Word; the Word file itself is unchanged.",
-  wordImportDismiss: "Got it",
   openFileFailed:
     "Textus can't open {name}: it isn't a text document, and no plugin opens files like it.",
   openFileMuted:
@@ -1969,7 +1969,6 @@ type /name in a conversation to use one.
   pluginOpenInstall: "Install and open",
   pluginOpenTurnOnButton: "Turn on and open",
   pluginCardLine: "Plugin suggestion: {name}",
-  pluginCardMovedLine: "{name} is a plugin now",
   conventionsCardLine:
     "This folder's {app} settings store pictures in {folder}",
   conventionsCardDetails:
@@ -2024,7 +2023,6 @@ type /name in a conversation to use one.
   pluginAllow: "Allow",
   pluginPermissionsAsk: "{name} asks to:",
   pluginFailedNotice: "{name} was turned off: {reason}",
-  pluginStoppedAnswering: "it stopped answering",
   pluginTooManyErrors: "it failed too often",
   pluginQuickPickEmpty: "Nothing matches.",
   pluginPermEditorRead: "Read the document in front and its selection",

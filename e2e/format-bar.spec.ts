@@ -6,8 +6,8 @@ const bar = (page: Page) => page.getByRole("toolbar");
 
 async function typeAndSelectLast(page: Page, text: string, chars: number) {
   await doc(page).click();
-  // ProseMirror re-applies its own selection a timer after gaining focus:
-  // a later timer runs after it, so keys pressed then are not undone.
+  // Waits out: prosemirror-view puts its own selection back 20 ms after a
+  // focus, with no event to wait for; keys pressed after are not undone.
   await page.evaluate(() => new Promise((done) => setTimeout(done, 30)));
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type(text);

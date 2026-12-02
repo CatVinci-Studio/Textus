@@ -4,26 +4,29 @@ import { afterEach, expect, it, vi } from "vitest";
 import { AvailableButton } from "./plugin-row-buttons";
 import { resolveStrings } from "../../i18n/strings";
 import type { CatalogItem } from "../../plugins/store/catalog";
+import { standIn } from "../../utils/stand-in";
 
 afterEach(cleanup);
 const t = resolveStrings("en");
-const item = (engine: string) =>
-  ({
+/** The backend says which Textus a plugin needs (null: this one). */
+const item = (needsTextus: string | null) =>
+  standIn<CatalogItem>({
     id: "a.future",
     version: "1.0.0",
     official: true,
-    manifest: { id: "a.future", name: "Future", engine },
+    manifest: { id: "a.future", name: "Future" },
+    needsTextus,
     size: 1,
     screenshots: [],
     hasReadme: false,
-  }) as unknown as CatalogItem;
+  });
 
 it("says which Textus a plugin needs instead of showing no button", () => {
   const onInstall = vi.fn();
   render(
     <AvailableButton
       t={t}
-      item={item(">=99.0.0")}
+      item={item("99.0.0")}
       installing={null}
       onInstall={onInstall}
     />,
@@ -40,7 +43,7 @@ it("offers Install for a plugin that runs here", () => {
   render(
     <AvailableButton
       t={t}
-      item={item(">=1.0.0")}
+      item={item(null)}
       installing={null}
       onInstall={onInstall}
     />,

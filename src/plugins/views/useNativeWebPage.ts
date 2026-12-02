@@ -4,10 +4,8 @@ import { webPages } from "../../platform/ipc";
 import { listenToThisWindow, unlistenAll } from "../../platform/events";
 import { useLatest } from "../../utils/hooks/useLatest";
 import { onWebPagesCover, webPagesCovered } from "./web-page-cover";
+import { WEB_PAGE_LOAD_MS } from "../../utils/timing";
 
-/** A load that hasn't finished by then failed (no network, a refused
- *  certificate): WebKit says nothing, the page stays blank. */
-const LOAD_MS = 15_000;
 /** Each loaded page is a WebKit process of its own, up to a few hundred MB:
  *  kept-loaded lets one out of sight go after a while, three at most stay
  *  loaded. Shown again, it loads its last address. */
@@ -83,7 +81,10 @@ export function useNativeWebPage(
           if (event.payload.id !== id) return;
           clearTimeout(loadTimer);
           if (event.payload.loading) {
-            loadTimer = window.setTimeout(() => setFailed(true), LOAD_MS);
+            loadTimer = window.setTimeout(
+              () => setFailed(true),
+              WEB_PAGE_LOAD_MS,
+            );
             return;
           }
           last.current = event.payload.url;

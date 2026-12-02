@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { motionAllowed } from "./motion";
 import { fadeLook, holdLook, lookCanFade } from "./look-fade";
+import { standIn } from "../../utils/stand-in";
 
 // jsdom has neither view transitions nor animation: both are stood in for,
 // so what is asked of the browser, and when, can be seen.
@@ -39,12 +40,12 @@ beforeEach(() => {
       skipTransition: vi.fn(),
     };
     fades.push(fake);
-    return {
+    return standIn<ViewTransition>({
       ready: Promise.resolve(),
       updateCallbackDone: Promise.resolve(),
       finished,
       skipTransition: fake.skipTransition,
-    } as unknown as ViewTransition;
+    });
   }) as typeof document.startViewTransition;
 });
 

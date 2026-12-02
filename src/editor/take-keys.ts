@@ -1,6 +1,7 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { isMobileApp } from "../platform/capabilities";
-import { hardwareKeyboard } from "../platform/hardware-keyboard";
+import { hardwareKeyboard, keyboardUp } from "../platform/native-viewport";
+import { inPlace } from "../engine/controls/focus-return";
 
 /**
  * Whether the app may give an editor the keys on its own (a jump, a tab
@@ -9,10 +10,15 @@ import { hardwareKeyboard } from "../platform/hardware-keyboard";
  * is read first; a tap in the text brings the keyboard.
  */
 export const mayTakeKeys = (): boolean =>
-  !isMobileApp ||
-  hardwareKeyboard() ||
-  document.documentElement.classList.contains("keyboard-up");
+  !isMobileApp || hardwareKeyboard() || keyboardUp();
 
-export function takeKeys(view: EditorView): void {
-  if (mayTakeKeys()) view.focus();
+/** The keys given to `view` with its page where the reader has it, and
+ *  `before` (a caret set) run inside the same hold: WebKit scrolls an
+ *  editor to its caret as it takes the focus, now or a frame on, and its
+ *  scroll owner takes that back until the reader's next input. */
+export function takeKeys(view: EditorView, before?: () => void): void {
+  inPlace(view.dom, () => {
+    before?.();
+    if (mayTakeKeys()) view.focus();
+  });
 }

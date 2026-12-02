@@ -2,6 +2,7 @@ import { externalAgent } from "../plugins/contributions/agents";
 import { fill } from "../i18n/fill";
 import { useEffect, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { layerRoot } from "../engine/tokens/layers";
 import { hasTextusAi } from "../platform/capabilities";
 import { useSettings } from "../prefs/SettingsContext";
 import { announce } from "../engine/controls/announce";
@@ -13,9 +14,7 @@ import {
   type ContextMenuItem,
 } from "../engine/controls/ContextMenu";
 import "./textus-ai-switch.css";
-
-/** How long "Pause for an hour" keeps Textus AI off. */
-const TEXTUS_AI_PAUSE_MS = 60 * 60 * 1000;
+import { TEXTUS_AI_PAUSE_MS } from "../utils/timing";
 
 /** Textus AI's master switch and the ways to flip it. Turning it on or off
  *  clears a pause. `toggle` announces the new state, since nothing under the
@@ -163,7 +162,7 @@ export function TextusAiButton({
             />
           )}
         </Presence>,
-        document.body,
+        layerRoot("menu"),
       )}
     </>
   );

@@ -147,7 +147,13 @@ reasoning?: Value | null } | { kind: "ToolResult"; call_id: string; output: stri
  *  Images the tool showed the model, for the request in flight only. Each
  *  dialect delivers them in the tool result or as a user message after it.
  */
-images?: ImageAttachment[] };
+images?: ImageAttachment[]; 
+/**
+ *  For a call that proposes (an edit, a picture) or names a tool not
+ *  offered: whether it was turned down, so nothing of it is shown.
+ *  None for every other call. As `refused` on the frontend's ToolResult (src/ai/types.ts).
+ */
+refused?: boolean | null };
 
 /**  One entry in an agent conversation, kept provider-agnostic. */
 export type AgentTurn_Serialize = { kind: "User"; text: string; 
@@ -168,7 +174,13 @@ reasoning?: Value } | { kind: "ToolResult"; call_id: string; output: string;
  *  Images the tool showed the model, for the request in flight only. Each
  *  dialect delivers them in the tool result or as a user message after it.
  */
-images?: ImageAttachment[] };
+images?: ImageAttachment[]; 
+/**
+ *  For a call that proposes (an edit, a picture) or names a tool not
+ *  offered: whether it was turned down, so nothing of it is shown.
+ *  None for every other call. As `refused` on the frontend's ToolResult (src/ai/types.ts).
+ */
+refused?: boolean };
 
 /**
  *  A chat attachment: whatever the user picked, turned into something a model
@@ -195,6 +207,39 @@ export type GeneratedImageData = {
 	width: number,
 	height: number,
 };
+
+/**
+ *  One stretch of a run as an edit by sentences leaves it: the frontend's
+ *  `SentenceHunk` (src/ai/revision/sentence-diff.ts). Joined, the `same`
+ *  and `before` texts are the run; the `same` and `after` texts its new text.
+ */
+export type Hunk = Hunk_Serialize | Hunk_Deserialize;
+
+/**
+ *  One stretch of a run as an edit by sentences leaves it: the frontend's
+ *  `SentenceHunk` (src/ai/revision/sentence-diff.ts). Joined, the `same`
+ *  and `before` texts are the run; the `same` and `after` texts its new text.
+ */
+export type Hunk_Deserialize = { kind: "same"; text: string } | { kind: "change"; before: string; after: string; 
+/**
+ *  A change of more than one unit: those units, as they make up
+ *  `before`, for the frontend to find each where it stands. The
+ *  sentences are this backend's (sentences.rs), never cut again.
+ */
+parts: string[] };
+
+/**
+ *  One stretch of a run as an edit by sentences leaves it: the frontend's
+ *  `SentenceHunk` (src/ai/revision/sentence-diff.ts). Joined, the `same`
+ *  and `before` texts are the run; the `same` and `after` texts its new text.
+ */
+export type Hunk_Serialize = { kind: "same"; text: string } | { kind: "change"; before: string; after: string; 
+/**
+ *  A change of more than one unit: those units, as they make up
+ *  `before`, for the frontend to find each where it stands. The
+ *  sentences are this backend's (sentences.rs), never cut again.
+ */
+parts?: string[] };
 
 /**  How a service is asked for a picture. */
 export type ImageApi = 
@@ -481,6 +526,30 @@ export type StreamEvent_Deserialize =
  */
 { type: "forgot" } | 
 /**
+ *  A streaming propose_edit is placed (agent::drafts): the run it changes
+ *  (`anchor`, its text) and, for an edit by sentences, the run's units -
+ *  joined, `anchor` - that its ops name by index. Without `block`, an
+ *  edit of undecided text by its quote, or one at the end, the cursor or
+ *  the selection.
+ */
+{ type: "editPlace"; callId: string; action: string; block?: string | null; lastBlock?: string | null; anchor?: string | null; units?: string[] | null } | 
+/**  More of a placed edit's whole new text; `done` once it is all in. */
+{ type: "editText"; callId: string; delta: string; done: boolean } | 
+/**
+ *  More of an edit by sentences: op `index` replaces units `[from, to)`
+ *  (an insertion where they are equal) with text of which `delta` came
+ *  now; `done` once that text is all in. Ops come in document order.
+ */
+{ type: "editOp"; callId: string; index: number; from: number; to: number; delta: string; done: boolean } | 
+/**
+ *  An edit by sentences with each op whose text is all in made, as the
+ *  finished call composes it: the run's units, same or changed. Sent
+ *  after the op that completes; what a stop keeps.
+ */
+{ type: "editHunks"; callId: string; hunks: Hunk_Deserialize[] } | 
+/**  The edit's arguments are all in: it may land before the step ends. */
+{ type: "editDone"; callId: string } | 
+/**
  *  A picture written into a propose_edit's text (images::inline) is
  *  being made: its `line` there stands for picture `id` from now on.
  *  Sent before the fragment that completes the line.
@@ -516,6 +585,30 @@ export type StreamEvent_Serialize =
  *  left out of this one: the model no longer sees its start.
  */
 { type: "forgot" } | 
+/**
+ *  A streaming propose_edit is placed (agent::drafts): the run it changes
+ *  (`anchor`, its text) and, for an edit by sentences, the run's units -
+ *  joined, `anchor` - that its ops name by index. Without `block`, an
+ *  edit of undecided text by its quote, or one at the end, the cursor or
+ *  the selection.
+ */
+{ type: "editPlace"; callId: string; action: string; block: string | null; lastBlock: string | null; anchor: string | null; units: string[] | null } | 
+/**  More of a placed edit's whole new text; `done` once it is all in. */
+{ type: "editText"; callId: string; delta: string; done: boolean } | 
+/**
+ *  More of an edit by sentences: op `index` replaces units `[from, to)`
+ *  (an insertion where they are equal) with text of which `delta` came
+ *  now; `done` once that text is all in. Ops come in document order.
+ */
+{ type: "editOp"; callId: string; index: number; from: number; to: number; delta: string; done: boolean } | 
+/**
+ *  An edit by sentences with each op whose text is all in made, as the
+ *  finished call composes it: the run's units, same or changed. Sent
+ *  after the op that completes; what a stop keeps.
+ */
+{ type: "editHunks"; callId: string; hunks: Hunk_Serialize[] } | 
+/**  The edit's arguments are all in: it may land before the step ends. */
+{ type: "editDone"; callId: string } | 
 /**
  *  A picture written into a propose_edit's text (images::inline) is
  *  being made: its `line` there stands for picture `id` from now on.

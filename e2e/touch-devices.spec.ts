@@ -7,6 +7,7 @@ import {
   restedOn,
   settled,
   TABLET,
+  timing,
 } from "./helpers";
 import { hasPlugin, openPath } from "./plugin-helpers";
 
@@ -187,9 +188,13 @@ test.describe("on a phone with its keyboard up", () => {
     await openApp(page);
     await page.locator(".ProseMirror:visible").tap();
     // The app says how much of the screen the keyboard covers.
-    await page.evaluate(() =>
-      dispatchEvent(new CustomEvent("textus-keyboard", { detail: 300 })),
-    );
+    await page.evaluate(() => {
+      (window as { __textusNative?: unknown }).__textusNative = {
+        ...{ top: 47, right: 0, bottom: 34, left: 0, fontScale: 1 },
+        ...{ keyboard: 300, hardwareKeyboard: false },
+      };
+      dispatchEvent(new Event("textus-native"));
+    });
     await page.keyboard.type("A first line");
     await page.locator(".tab-bar-add").first().tap();
     const fresh = page.locator(".ProseMirror:visible");
@@ -206,7 +211,7 @@ test.describe("searching on a phone", () => {
     const lines = Array.from({ length: 80 }, (_, i) => `line ${i}`);
     lines[70] = "the needle here";
     await page.addInitScript((text) => {
-      (window as unknown as Record<string, unknown>).__devFs = {
+      window.__devFs = {
         "/w/a.md": text,
         "/w/b.md": "# B\n",
       };
@@ -224,12 +229,7 @@ test.describe("searching on a phone", () => {
     await expect(hit).toBeInViewport();
     // The caret in the found line, not at the end of the one before.
     const at = await page.evaluate(
-      () =>
-        (
-          window as unknown as {
-            __pmView: { state: { selection: { $from: { parent: Node } } } };
-          }
-        ).__pmView.state.selection.$from.parent.textContent,
+      () => window.__pmView!.state.selection.$from.parent.textContent,
     );
     expect(at).toBe("the needle here");
   });
@@ -246,8 +246,11 @@ test.describe("a tablet's menu and sidebar", () => {
     await expect(page.locator(".tab-pill")).toHaveCount(2);
     // With it connected, a tab tapped to the front takes the keys.
     await page.evaluate(() => {
-      (window as { textusHardwareKeyboard?: boolean }).textusHardwareKeyboard =
-        true;
+      (window as { __textusNative?: unknown }).__textusNative = {
+        ...{ top: 24, right: 0, bottom: 20, left: 0, fontScale: 1 },
+        ...{ keyboard: 0, hardwareKeyboard: true },
+      };
+      dispatchEvent(new Event("textus-native"));
       (document.activeElement as HTMLElement | null)?.blur();
     });
     await page.locator(".tab-pill").first().tap();
@@ -279,9 +282,11 @@ test.describe("the file tree by touch", () => {
     page,
     browserName,
   }) => {
+    // The app's own timers moved on at once, not waited out (page.clock).
+    await page.clock.install();
     test.skip(browserName !== "chromium", "touch input by CDP");
     await page.addInitScript(() => {
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devFs = { "/proj/a.md": "# A\n", "/proj/notes/n.md": "# N\n" };
       w.__devPickFolder = "/proj";
     });
@@ -302,8 +307,8 @@ test.describe("the file tree by touch", () => {
     const a = (await row("a.md").boundingBox())!;
     const from = { x: a.x + 30, y: a.y + a.height / 2 };
     await touch("touchStart", from.x, from.y);
-    // Real time: a finger held still long enough for its menu (hold-drag's 300 ms).
-    await page.waitForTimeout(450);
+    // A finger held still long enough for its menu.
+    await page.clock.fastForward(await timing(page, "HOLD_MS"));
     await touch("touchEnd", from.x, from.y);
     await expect(page.getByRole("menuitem", { name: "打开" })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -312,8 +317,8 @@ test.describe("the file tree by touch", () => {
     const notes = (await row("notes").boundingBox())!;
     const to = { x: notes.x + 30, y: notes.y + notes.height / 2 };
     await touch("touchStart", from.x, from.y);
-    // Real time: a finger held still long enough to lift (hold-drag's 300 ms).
-    await page.waitForTimeout(450);
+    // A finger held still long enough to lift.
+    await page.clock.fastForward(await timing(page, "HOLD_MS"));
     for (let i = 1; i <= 10; i++)
       await touch(
         "touchMove",
@@ -322,13 +327,7 @@ test.describe("the file tree by touch", () => {
       );
     await touch("touchEnd", to.x, to.y);
     await expect
-      .poll(() =>
-        page.evaluate(() =>
-          Object.keys(
-            (window as unknown as { __devFs: Record<string, string> }).__devFs,
-          ),
-        ),
-      )
+      .poll(() => page.evaluate(() => Object.keys(window.__devFs!)))
       .toContain("/proj/notes/a.md");
   });
 });
@@ -340,6 +339,8 @@ test.describe("the rail by touch", () => {
     page,
     browserName,
   }) => {
+    // The app's own timers moved on at once, not waited out (page.clock).
+    await page.clock.install();
     test.skip(browserName !== "chromium", "touch input by CDP");
     await openApp(page);
     const rail = page.getByRole("navigation", { name: "图标栏" });
@@ -364,8 +365,8 @@ test.describe("the rail by touch", () => {
     const third = (await rail.locator("[data-rail-id]").nth(2).boundingBox())!;
     const x = first.x + first.width / 2;
     await touch("touchStart", x, first.y + first.height / 2);
-    // Real time: a finger held still long enough to lift (hold-drag's 300 ms).
-    await page.waitForTimeout(450);
+    // A finger held still long enough to lift.
+    await page.clock.fastForward(await timing(page, "HOLD_MS"));
     for (let i = 1; i <= 10; i++)
       await touch(
         "touchMove",
@@ -388,6 +389,8 @@ test.describe("dragging a tab by touch on a tablet", () => {
     page,
     browserName,
   }) => {
+    // The app's own timers moved on at once, not waited out (page.clock).
+    await page.clock.install();
     // A finger's own event stream, which stays with the node it began on.
     test.skip(browserName !== "chromium", "touch input by CDP");
     await openApp(page);
@@ -408,8 +411,8 @@ test.describe("dragging a tab by touch on a tablet", () => {
     const from = { x: pill.x + pill.width / 2, y: pill.y + pill.height / 2 };
     const to = { x: sheet.x + sheet.width - 30, y: sheet.y + sheet.height / 2 };
     await touch("touchStart", from.x, from.y);
-    // Real time: a finger held still long enough to lift (hold-drag's 300 ms).
-    await page.waitForTimeout(450);
+    // A finger held still long enough to lift.
+    await page.clock.fastForward(await timing(page, "HOLD_MS"));
     for (let i = 1; i <= 20; i++)
       await touch(
         "touchMove",
@@ -615,7 +618,7 @@ test.describe("reordering tabs on a phone", () => {
   }) => {
     const long = Array.from({ length: 200 }, (_, i) => `Paragraph ${i}.`);
     await page.addInitScript((text) => {
-      (window as unknown as Record<string, unknown>).__devFiles = {
+      window.__devFiles = {
         "/w/a.md": text,
       };
     }, long.join("\n\n"));
@@ -635,35 +638,37 @@ test.describe("reordering tabs on a phone", () => {
     await expect(scroller).toContainText("Paragraph 150");
     await scroller.evaluate((el) => (el.scrollTop = 2000));
     // A long press, then the finger along the row past the next tab.
-    await page
-      .locator(".tab-pill")
-      .first()
-      .evaluate(async (pill) => {
-        const next = pill.nextElementSibling!.getBoundingClientRect();
-        const { left, top, width, height } = pill.getBoundingClientRect();
-        const y = top + height / 2;
-        const at = (type: string, x: number) =>
-          pill.dispatchEvent(
-            new PointerEvent(type, {
+    const pill = page.locator(".tab-pill").first();
+    const { x, y, dx } = await pill.evaluate((el) => {
+      const next = el.nextElementSibling!.getBoundingClientRect();
+      const { left, top, width, height } = el.getBoundingClientRect();
+      return {
+        x: left + width / 2,
+        y: top + height / 2,
+        dx: next.width + width / 2 + 10,
+      };
+    });
+    const finger = (type: string, at: number) =>
+      pill.evaluate(
+        (el, [type, x, y]) =>
+          el.dispatchEvent(
+            new PointerEvent(type as string, {
               bubbles: true,
               cancelable: true,
               pointerType: "touch",
               pointerId: 7,
               isPrimary: true,
-              clientX: x,
-              clientY: y,
+              clientX: x as number,
+              clientY: y as number,
             }),
-          );
-        const x = left + width / 2;
-        const dx = next.width + width / 2 + 10;
-        at("pointerdown", x);
-        await new Promise((r) => setTimeout(r, 450));
-        for (let step = 1; step <= 10; step++) {
-          at("pointermove", x + (dx * step) / 10);
-          await new Promise((r) => setTimeout(r, 30));
-        }
-        at("pointerup", x + dx);
-      });
+          ),
+        [type, at, y] as const,
+      );
+    await finger("pointerdown", x);
+    await expect(pill).toHaveClass(/tab-pill-lifted/);
+    for (let step = 1; step <= 10; step++)
+      await finger("pointermove", x + (dx * step) / 10);
+    await finger("pointerup", x + dx);
     await expect(page.locator(".tab-pill").nth(1)).toContainText("a.md");
     expect(await scroller.evaluate((el) => el.scrollTop)).toBe(2000);
   });
@@ -676,8 +681,7 @@ test.describe("a phone's tab row", () => {
     page,
   }) => {
     await page.addInitScript(() => {
-      (window as unknown as { __devFiles: Record<string, string> }).__devFiles =
-        { "/w/a.md": "A\n", "/w/b.md": "B\n" };
+      window.__devFiles = { "/w/a.md": "A\n", "/w/b.md": "B\n" };
     });
     await openApp(page);
     await openPath(page, "/w/a.md");

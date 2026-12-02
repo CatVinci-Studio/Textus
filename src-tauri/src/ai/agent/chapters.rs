@@ -305,19 +305,40 @@ impl ChapterRun<'_, '_> {
         let own = |id: &str| format!("{tag}{id}");
         // Only its edits reach the window: its prose and thinking are for
         // the request's model, which says what was done.
+        let drafts = super::drafts::DraftStream::new(self.document);
         let sink = move |event: ProviderEvent<'_>| {
+            let tagged;
             let event = match event {
-                ProviderEvent::ToolStart { call_id, name } => StreamEvent::ToolStart {
-                    call_id: own(call_id),
-                    name: name.to_string(),
-                },
-                ProviderEvent::ToolArgs { call_id, delta } => StreamEvent::ToolArgsDelta {
-                    call_id: own(call_id),
-                    delta: delta.to_string(),
-                },
+                ProviderEvent::ToolStart { call_id, name } => {
+                    tagged = own(call_id);
+                    ProviderEvent::ToolStart {
+                        call_id: &tagged,
+                        name,
+                    }
+                }
+                ProviderEvent::ToolArgs { call_id, delta } => {
+                    tagged = own(call_id);
+                    ProviderEvent::ToolArgs {
+                        call_id: &tagged,
+                        delta,
+                    }
+                }
                 _ => return,
             };
-            channel.send(event);
+            drafts.feed(event, &|e| channel.send(e), &|event| {
+                let event = match event {
+                    ProviderEvent::ToolStart { call_id, name } => StreamEvent::ToolStart {
+                        call_id: call_id.to_string(),
+                        name: name.to_string(),
+                    },
+                    ProviderEvent::ToolArgs { call_id, delta } => StreamEvent::ToolArgsDelta {
+                        call_id: call_id.to_string(),
+                        delta: delta.to_string(),
+                    },
+                    _ => return,
+                };
+                channel.send(event);
+            });
         };
         // As the main loop steps: the model sees its lists as it made them
         // (settle_step splits them into one call per item), and the window

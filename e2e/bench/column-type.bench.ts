@@ -63,9 +63,7 @@ async function open(page: Page, settings: Record<string, unknown>) {
     settings: { language: "en", menuBarShown: false, ...settings },
   });
   await page.evaluate(async (markdown) => {
-    const w = window as unknown as Record<string, unknown> & {
-      __devEmitTauriEvent: (name: string, payload: unknown) => void;
-    };
+    const w = window;
     w.__devFiles = { "/t/doc.md": markdown };
     w.__devEmitTauriEvent("tauri://drag-drop", {
       paths: ["/t/doc.md"],
@@ -75,7 +73,7 @@ async function open(page: Page, settings: Record<string, unknown>) {
   await expect(
     page.locator('[data-active-tab="true"] .ProseMirror table').first(),
   ).toBeVisible();
-  await page.waitForTimeout(800);
+  await settled(page);
 }
 
 /** Each part's computed type, as text to compare. */
@@ -122,7 +120,6 @@ for (const [name, settings, setup] of CASES)
     const lines: string[] = [];
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
-      await page.waitForTimeout(300);
       await settled(page);
       lines.push(`${width} ${await sizes(page)}`);
       await page
@@ -132,7 +129,7 @@ for (const [name, settings, setup] of CASES)
     // Printing the window (PDF on Windows and Linux).
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.emulateMedia({ media: "print" });
-    await page.waitForTimeout(300);
+    await settled(page);
     lines.push(`print ${await sizes(page)}`);
     await page.emulateMedia({ media: "screen" });
     writeFileSync(`${OUT}/${ENGINE}-${name}.txt`, lines.join("\n") + "\n");
@@ -146,7 +143,6 @@ test("split", async ({ page }) => {
   const lines: string[] = [];
   for (const width of WIDTHS.slice(1)) {
     await page.setViewportSize({ width, height: 800 });
-    await page.waitForTimeout(300);
     await settled(page);
     lines.push(`${width} ${await sizes(page)}`);
     await page.screenshot({ path: `${OUT}/${ENGINE}-split-${width}.png` });
@@ -170,16 +166,13 @@ for (const [name, device] of [
     const page = await context.newPage();
     await openApp(page, { settings: { language: "en" } });
     await page.evaluate(async (markdown) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       w.__devFiles = { "/t/doc.md": markdown };
       w.__devEmitTauriEvent("tauri://drag-drop", {
         paths: ["/t/doc.md"],
         position: { x: 0, y: 0 },
       });
     }, DOC);
-    await page.waitForTimeout(1500);
     await settled(page);
     writeFileSync(`${OUT}/${ENGINE}-${name}.txt`, `${await sizes(page)}\n`);
     await page.screenshot({ path: `${OUT}/${ENGINE}-${name}.png` });
@@ -194,7 +187,7 @@ test("math-preview", async ({ page }) => {
     if (zoomed) for (let i = 0; i < 3; i++) await emit(page, "menu-zoom-in");
     for (const width of [760, 1280, 2000]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.waitForTimeout(300);
+      await settled(page);
       // Drawn, not its source while KaTeX loads.
       await expect(
         page
@@ -214,10 +207,10 @@ test("math-preview", async ({ page }) => {
         '[data-active-tab="true"] .math-float-preview:not([hidden])',
       );
       await expect(box).toBeVisible();
-      await page.waitForTimeout(300);
+      await settled(page);
       // Resized while open: it follows the column.
       await page.setViewportSize({ width: width - 100, height: 800 });
-      await page.waitForTimeout(300);
+      await settled(page);
       const w = await box.evaluate((el) => el.getBoundingClientRect().width);
       lines.push(`${zoomed ? "zoom" : "1"} ${width - 100} ${w.toFixed(3)}`);
       await page.keyboard.press("Escape");

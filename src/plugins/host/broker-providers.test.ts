@@ -3,15 +3,16 @@ import { describe, expect, it } from "vitest";
 import { providerHandlers, stopPluginProviders } from "./broker-providers";
 import { farFiles, isFarUrl } from "../../platform/far-files";
 import type { PluginScope } from "./broker-scope";
+import { standIn } from "../../utils/stand-in";
 
 const scope = (id: string, answer: (op: string, args: unknown[]) => unknown) =>
-  ({
+  standIn<PluginScope>({
     id,
     request: async (_method: string, params: unknown) => {
       const { op, args } = params as { op: string; args: unknown[] };
       return answer(op, args);
     },
-  }) as unknown as PluginScope;
+  });
 
 describe("file providers", () => {
   it("serve their own scheme only, list safe names, open only their folders, and go with their plugin", async () => {

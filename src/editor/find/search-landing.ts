@@ -34,7 +34,7 @@ export function foundNear(
   const block = $pos.parent;
   if (!block.isTextblock) return null;
   const start = $pos.start();
-  const { text, positions } = textWithPositions(
+  const { text, pos: posOf } = textWithPositions(
     doc,
     start,
     start + block.content.size,
@@ -47,8 +47,8 @@ export function foundNear(
     at = lower.indexOf(needle, at + 1)
   ) {
     const found = {
-      from: positions[at],
-      to: positions[at + needle.length - 1] + 1,
+      from: posOf(at),
+      to: posOf(at + needle.length - 1) + 1,
     };
     if (!best || found.from < pos) best = found;
     if (found.from >= pos) break;

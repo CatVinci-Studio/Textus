@@ -47,6 +47,7 @@ import { providerHandlers } from "./broker-providers";
 import type { PluginScope } from "./broker-scope";
 import { forgetPlugin, PLUGIN_STOPS } from "./broker-stop";
 import { stopPluginUi, UI_STOPS, uiHandlers } from "./broker-ui";
+import { standIn } from "../../utils/stand-in";
 
 vi.mock("../../engine/controls/notices", async (real) => {
   const actual = await real<typeof import("../../engine/controls/notices")>();
@@ -54,14 +55,14 @@ vi.mock("../../engine/controls/notices", async (real) => {
 });
 
 const P = "a.all";
-const scope = {
+const scope = standIn<PluginScope>({
   id: P,
   name: () => "All",
   t: () => ({ cancel: "Cancel" }),
   need: () => {},
   deps: { runCommand: vi.fn() },
   request: () => new Promise(() => {}),
-} as unknown as PluginScope;
+});
 
 /** One of each thing a plugin can leave in the window: put there, and
  *  whether any of it is still there. Named as the stop that takes it. */

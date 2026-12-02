@@ -13,16 +13,22 @@ pub(crate) fn install(app: &tauri::App) -> tauri::Result<()> {
     app.manage(MenuAccelerators::default());
     app.manage(PluginMenu::default());
     app.manage(PluginExports::default());
+    app.manage(MenuKeyScopes::default());
     set_menu(app.handle(), &HashMap::new())?;
-    app.on_menu_event(move |app_handle, event| dispatch(app_handle, event.id().as_ref()));
+    app.on_menu_event(move |app_handle, event| dispatch(app_handle, event.id().as_ref(), None));
     #[cfg(target_os = "macos")]
     super::dock::install(app.handle());
     Ok(())
 }
 
 /// Builds the menu bar with `labels` and makes it the app's, Open Recent filled
-/// from the persisted list.
+/// from the persisted list. Only a Mac has one: Windows and Linux draw the
+/// menu in the page from the same table (src/registry/menu/menu.json) and
+/// answer its keys there, so no native bar is built to be hidden.
 pub(crate) fn set_menu(app: &AppHandle, labels: &HashMap<String, String>) -> tauri::Result<()> {
+    if !cfg!(target_os = "macos") {
+        return Ok(());
+    }
     let checked = app.state::<ViewChecks>().0.lock().unwrap().checked.clone();
     let accelerators = app.state::<MenuAccelerators>().0.lock().unwrap().clone();
     let built = build(app, labels, &checked, &accelerators)?;
@@ -30,6 +36,15 @@ pub(crate) fn set_menu(app: &AppHandle, labels: &HashMap<String, String>) -> tau
     *app.state::<RecentMenu>().0.lock().unwrap() = Some(built.open_recent);
     app.state::<ViewChecks>().0.lock().unwrap().items = built.check_items;
     *app.state::<PluginMenu>().submenu.lock().unwrap() = built.plugins;
+    {
+        let state = app.state::<MenuKeyScopes>();
+        let mut scoped = state.0.lock().unwrap();
+        scoped.items = built.gated;
+        // A rebuild keeps where the keys are.
+        if scoped.scope != MenuKeyScope::Document {
+            apply(&scoped);
+        }
+    }
     rebuild_recent_menu(app);
     rebuild_plugin_menu(app);
     Ok(())
@@ -46,6 +61,8 @@ struct Builder<'a> {
     open_recent: Option<Submenu<Wry>>,
     plugins: Option<Submenu<Wry>>,
     check_items: Vec<CheckMenuItem<Wry>>,
+    /// The own items, for the key scope (scope.rs).
+    gated: Vec<Gated>,
 }
 
 type Built = Box<dyn IsMenuItem<Wry>>;
@@ -83,8 +100,10 @@ impl Builder<'_> {
         match name {
             "open-recent" => self.open_recent = Some(sub.clone()),
             "plugins" => self.plugins = Some(sub.clone()),
-            _ => {}
+            _ => return Ok(sub),
         }
+        // Filled apart, item by item: turned off whole behind a dialog.
+        self.gated.push(Gated::Submenu(sub.clone(), Needs::Window));
         Ok(sub)
     }
 
@@ -107,26 +126,37 @@ impl Builder<'_> {
             .clone()
             .or_else(|| item.predefined.clone())
             .unwrap_or_default();
+        let keys = item.accelerator();
+        let needs = if item.always || item.mac_own {
+            Needs::Nothing
+        } else if item.editor {
+            Needs::Text
+        } else {
+            Needs::Window
+        };
         if item.check {
             let mut builder = CheckMenuItemBuilder::with_id(&id, text)
                 .checked(self.checked.get(&id).copied().unwrap_or(false));
-            if let Some(keys) = item.accelerator() {
+            if let Some(keys) = &keys {
                 builder = builder.accelerator(keys);
             }
             let check = builder.build(self.app)?;
             self.check_items.push(check.clone());
+            self.gated.push(Gated::Check(check.clone(), keys, needs));
             return Ok(Box::new(check));
         }
         let mut builder = MenuItemBuilder::with_id(&id, text);
-        if let Some(keys) = item.accelerator() {
+        if let Some(keys) = &keys {
             builder = builder.accelerator(keys);
         }
-        Ok(Box::new(builder.build(self.app)?))
+        let built = builder.build(self.app)?;
+        self.gated.push(Gated::Item(built.clone(), keys, needs));
+        Ok(Box::new(built))
     }
 
     /// The parts made from other lists: the heading levels and the pandoc
     /// formats. Open Recent and Plugins are filled after the build.
-    fn section(&self, section: &str, out: &mut Vec<Built>) -> tauri::Result<()> {
+    fn section(&mut self, section: &str, out: &mut Vec<Built>) -> tauri::Result<()> {
         match section {
             "headings" => {
                 for level in 1..=6 {
@@ -136,19 +166,24 @@ impl Builder<'_> {
                         MenuItemBuilder::with_id(&id, self.text(&id, &english)).build(self.app)?;
                     // Set after the build: a key muda can't read leaves the item
                     // without one, where the builder would fail the whole bar.
-                    if let Some(accelerator) = self.accelerators.get(&id) {
+                    let key = self.accelerators.get(&id).cloned();
+                    if let Some(accelerator) = &key {
                         let _ = item.set_accelerator(Some(accelerator));
                     }
+                    // A heading acts on the document's text.
+                    self.gated.push(Gated::Item(item.clone(), key, Needs::Text));
                     out.push(Box::new(item));
                 }
             }
             "pandoc" => {
+                // An export acts on the window, as File › Export's own do.
                 for format in crate::export_formats::pandoc_formats() {
                     let id = format!("{EXPORT_PANDOC_PREFIX}{}", format.format);
-                    out.push(Box::new(
-                        MenuItemBuilder::with_id(&id, self.text(&id, &format.menu))
-                            .build(self.app)?,
-                    ));
+                    let item = MenuItemBuilder::with_id(&id, self.text(&id, &format.menu))
+                        .build(self.app)?;
+                    self.gated
+                        .push(Gated::Item(item.clone(), None, Needs::Window));
+                    out.push(Box::new(item));
                 }
                 let plugins = self
                     .app
@@ -157,9 +192,11 @@ impl Builder<'_> {
                     .unwrap_or_default();
                 for format in plugins {
                     let id = format!("{PLUGIN_EXPORT_PREFIX}{}", format.key);
-                    out.push(Box::new(
-                        MenuItemBuilder::with_id(&id, menu_text(&format.label)).build(self.app)?,
-                    ));
+                    let item =
+                        MenuItemBuilder::with_id(&id, menu_text(&format.label)).build(self.app)?;
+                    self.gated
+                        .push(Gated::Item(item.clone(), None, Needs::Window));
+                    out.push(Box::new(item));
                 }
             }
             _ => {}
@@ -207,6 +244,7 @@ pub(crate) fn build(
         open_recent: None,
         plugins: None,
         check_items: Vec::new(),
+        gated: Vec::new(),
     };
     let mut menus = Vec::new();
     for menu in &TABLE.bar {
@@ -225,5 +263,6 @@ pub(crate) fn build(
         open_recent: builder.open_recent.expect("menu.json has open-recent"),
         plugins: builder.plugins,
         check_items: builder.check_items,
+        gated: builder.gated,
     })
 }

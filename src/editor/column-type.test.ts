@@ -1,40 +1,22 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { autoTypeSize, typeColumn } from "./column-type";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { typeColumn } from "./column-type";
 import { setWindowZoom } from "../engine/zoom/tab-zoom";
-
-/** content-base.css's container-query size, in px, as the engine works it. */
-const cssSize = (width: number, zoom: number, rem: number) =>
-  Math.min(
-    1.125 * rem,
-    Math.max(1.03125 * rem, 0.80875 * rem + (0.46875 * width) / 100 / zoom),
-  );
-
-/** One of autoTypeSize's three forms, in px. */
-const px = (size: string, rem: number) => {
-  const plain = /^([\d.]+)rem$/.exec(size);
-  if (plain) return Number(plain[1]) * rem;
-  const grown = /^calc\(([\d.]+)rem \+ ([\d.e-]+)px\)$/.exec(size)!;
-  return Number(grown[1]) * rem + Number(grown[2]);
-};
 
 afterEach(() => setWindowZoom(1));
 
 describe("the document's type by its column", () => {
-  it("is the container query's size at every width, zoom and root size", () => {
-    for (const rem of [16, 14, 18])
-      for (const zoom of [1, 0.75, 1.331, 2])
-        for (let width = 280; width <= 2000; width += 7) {
-          const size = autoTypeSize(width, zoom, rem);
-          expect(px(size, rem)).toBeCloseTo(cssSize(width, zoom, rem), 9);
-        }
-  });
-
-  it("is a fixed size, not one that moves, wherever the clamp holds", () => {
-    // A split's island, and a wide single column.
-    expect(autoTypeSize(600, 1, 16)).toBe("1.03125rem");
-    expect(autoTypeSize(1900, 1, 16)).toBe("1.125rem");
-    expect(autoTypeSize(1000, 1, 16)).toMatch(/^calc\(/);
+  // One formula, the stylesheet's: the script only measures.
+  it("leaves the size's formula to the stylesheet", () => {
+    const script = readFileSync(join(__dirname, "column-type.ts"), "utf8");
+    expect(script).not.toMatch(/clamp|rem\b|0\.80875|holdColumnShare/);
+    const css = readFileSync(
+      join(__dirname, "../theme/content-base.css"),
+      "utf8",
+    );
+    expect(css).toMatch(/var\(--doc-col-w, 0px\) \* 0\.0046875/);
   });
 
   it("writes the column's size only when it changes", () => {
@@ -48,19 +30,15 @@ describe("the document's type by its column", () => {
       set(name, value);
     };
     const typed = typeColumn(column);
-    // A divider dragged across a split's narrow widths: clamped, one write.
-    for (let width = 500; width <= 700; width += 5) typed.resized(width);
-    expect(writes).toEqual(["--doc-auto-size=1.03125rem"]);
+    // A divider dragged: each width once, and only the width.
+    for (const width of [500, 500.2, 505]) typed.resized(width);
+    expect(writes).toEqual(["--doc-col-w=500px", "--doc-col-w=505px"]);
     // Hidden (a tab in the back): nothing.
     typed.resized(0);
-    expect(writes).toHaveLength(1);
-    // Where it grows with the column, each new size once.
-    typed.resized(1000);
-    typed.resized(1000);
     expect(writes).toHaveLength(2);
-    // The document zoomed: its size again.
+    // The document zoomed, its width the same: nothing to write.
     setWindowZoom(1.5);
-    expect(writes).toHaveLength(3);
+    expect(writes).toHaveLength(2);
     typed.stop();
     column.remove();
   });
@@ -78,7 +56,7 @@ describe("the document's type by its column", () => {
     const typed = typeColumn(column);
     // Mounted: a place scrolled back to now is read at the size it keeps.
     typed.ensure();
-    expect(writes).toEqual([autoTypeSize(1000, 1, 16)]);
+    expect(writes).toEqual(["1000px"]);
     // The observer's first report, the same width: nothing.
     typed.resized(1000);
     // Hidden, and shown again at the same width: nothing either.
@@ -91,8 +69,7 @@ describe("the document's type by its column", () => {
     column.style.boxSizing = "border-box";
     column.style.paddingLeft = column.style.paddingRight = "50px";
     setWindowZoom(1.1);
-    expect(writes.at(-1)).toBe(autoTypeSize(900, 1.1, 16));
-    expect(writes.at(-1)).toMatch(/^calc\(/);
+    expect(writes.at(-1)).toBe("900px");
     typed.stop();
     column.remove();
   });

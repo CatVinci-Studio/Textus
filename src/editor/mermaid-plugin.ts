@@ -3,7 +3,6 @@ import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
-import type { EditorView } from "@milkdown/kit/prose/view";
 import {
   applyReveal,
   revealAll,
@@ -13,8 +12,9 @@ import {
 } from "./reveal-state";
 import { fnv1a } from "../utils/hash";
 import { pausesFeatures } from "./large-doc";
-import { viewsWaitForScreen } from "./lazy/lazy-rules";
-import { registerDrawAll, stopDrawing } from "./lazy/draw-when-visible";
+import { registerDrawAll } from "./lazy/draw-when-visible";
+import { configChanged } from "./config-channel";
+import { scopedWidget } from "./scoped-view";
 import { appearanceIsDark } from "../engine/tokens/appearance";
 import {
   diagramColours,
@@ -22,8 +22,9 @@ import {
   mermaidTheme,
 } from "./diagram-engine";
 import { drawingFor, keepDrawing, lastDrawing } from "./drawn-diagrams";
-import { keepFresh } from "../utils/keep-fresh";
-import { holdStillWhile } from "./lazy/still-point";
+import { drawInFrame } from "../engine/scroll/owner-changes";
+import { ownKind, renders } from "./render-cache";
+import { Scope } from "../utils/scope";
 import {
   collectMermaidBlocks,
   drawingKey,
@@ -31,7 +32,11 @@ import {
   isMermaid,
   type Drawn,
 } from "./mermaid-blocks";
-import { diagramErrorWidget, diagramWidget } from "./mermaid-widget";
+import {
+  diagramErrorWidget,
+  diagramWidget,
+  waitingWidget,
+} from "./mermaid-widget";
 import {
   redrawPendingDiagrams,
   registerPendingDrawer,
@@ -48,9 +53,6 @@ const RESIZE_DEBOUNCE_MS = 250;
  *  written changes several times a second, and its diagrams were drawn only
  *  once it stopped. */
 const MAX_WAIT_MS = 2000;
-/** Drawings of diagrams not in the document kept for when one is accepted;
- *  every streamed step of one lands here too. */
-const PENDING_KEPT = 30;
 // Render ids are unique across every editor: two tabs sharing an id removed
 // each other's measuring node mid-render.
 let renderIdCounter = 0;
@@ -92,10 +94,29 @@ export function createMermaidPreviewPlugin(options: {
     // Why each source that couldn't be drawn wasn't, shown under it (#775).
     let failures = new Map<string, string>();
     // What Textus AI's proposals drew, by source: an accepted diagram shows at
-    // once, and the next pass takes the drawing over.
-    const pendingDrawn = new Map<string, Drawn>();
-    // The engine the last pass was started for: a change redraws every diagram.
-    let drawnFor = options.engine();
+    // once, and the next pass takes the drawing over. Every streamed step of
+    // one lands here too.
+    const owner = new Scope("mermaid");
+    const pendingDrawn = renders<Drawn>(ownKind("diagram: proposed"), owner);
+    /** How many views of each source - its diagram, or the place one waits
+     *  for - are near the screen, as the heavy views' one watch says
+     *  (draw-when-visible.ts): a pass draws only these. */
+    const near = new Map<string, number>();
+    let askPass: () => void = () => {};
+    /** One view's nearness, told as it changes and when it goes. */
+    const nearness = (code: string) => {
+      let mine = false;
+      return (yes: boolean) => {
+        if (yes === mine) return;
+        mine = yes;
+        const count = (near.get(code) ?? 0) + (yes ? 1 : -1);
+        if (count > 0) near.set(code, count);
+        else near.delete(code);
+        if (yes) askPass();
+      };
+    };
+    /** Told the diagram settings changed (config-channel.ts). */
+    let settingsChanged = false;
     /** The width the last pass laid drawings out at. */
     let drawnWidth = 0;
 
@@ -113,17 +134,28 @@ export function createMermaidPreviewPlugin(options: {
       const last =
         drawn || failed !== undefined ? undefined : lastDrawing(code);
       if (last) lastRenders.set(code, (drawn = adopt(last)));
-      if (!drawn) return failureNote(code, to, failed);
+      if (!drawn)
+        return failed === undefined
+          ? [
+              scopedWidget(
+                to,
+                (view, _getPos, scope) =>
+                  waitingWidget(view, scope, nearness(code)),
+                { side: 1, key: `mermaid-wait-${fnv1a(code).toString(36)}` },
+              ),
+            ]
+          : failureNote(code, to, failed);
       const { svg } = drawn;
       if (touches(from, to)) return [];
       return [
         Decoration.node(from, to, { class: "mermaid-source-hidden" }),
-        Decoration.widget(
+        scopedWidget(
           to,
-          (view: EditorView, getPos: () => number | undefined) =>
-            diagramWidget(view, getPos, svg, {
+          (view, getPos, scope) =>
+            diagramWidget(view, getPos, scope, svg, {
               fold: `${options.path() ?? ""}\ndiagram:${fnv1a(code).toString(36)}`,
               source: node.textContent,
+              near: nearness(code),
             }),
           // ProseMirror reuses a widget's DOM while its key is unchanged, so the
           // source is part of the key; the position isn't, or typing above a diagram
@@ -131,11 +163,6 @@ export function createMermaidPreviewPlugin(options: {
           {
             side: 1,
             key: `mermaid-${fnv1a(code).toString(36)}-${drawn.id}`,
-            // The drawing's box is what is watched (diagramWidget).
-            destroy: (dom) =>
-              stopDrawing(
-                (dom as Element).querySelector?.(".mermaid-preview") ?? dom,
-              ),
           },
         ),
       ];
@@ -144,7 +171,7 @@ export function createMermaidPreviewPlugin(options: {
     const reveal: Reveal = {
       match: isCodeBlock,
       decorate,
-      config: options.enabled,
+      settings: ["enableMermaid", "diagramEngine"],
     };
 
     return new Plugin<RevealState>({
@@ -152,6 +179,8 @@ export function createMermaidPreviewPlugin(options: {
       state: {
         init: (_config, state) => revealAll(state, reveal),
         apply(tr, prev, oldState, newState) {
+          if (configChanged(tr, "enableMermaid", "diagramEngine"))
+            settingsChanged = true;
           // A finished render has new SVG to show whatever the caret did.
           if (tr.getMeta(mermaidKey) === "rerender")
             return revealAll(newState, reveal);
@@ -203,59 +232,20 @@ export function createMermaidPreviewPlugin(options: {
             );
             drawn = { svg, engine: by, style: styleOf(by), id };
           }
-          keepFresh(pendingDrawn, key, drawn, PENDING_KEPT);
+          pendingDrawn.set(key, drawn);
           return { svg: drawn.svg, idPrefix: `mermaid-preview-${drawn.id}` };
         });
 
-        /** Whether the block at `pos` is within a screen of what the
-         *  editor's scroller shows. */
-        function nearView(pos: number): boolean {
-          const scroller = editorView.dom.closest(".editor-scroll");
-          const dom = editorView.nodeDOM(pos);
-          if (!scroller || !(dom instanceof HTMLElement)) return true;
-          const view = scroller.getBoundingClientRect();
-          const box = dom.getBoundingClientRect();
-          return (
-            box.bottom >= view.top - view.height &&
-            box.top <= view.bottom + view.height
+        // The new drawings in the page's next frame, with what the reader
+        // sees held where it is.
+        const rerender = () => {
+          if (editorView.isDestroyed) return;
+          editorView.dispatch(
+            editorView.state.tr.setMeta(mermaidKey, "rerender"),
           );
-        }
-
-        // In a large document, off-screen diagrams wait: a pass draws those near
-        // the screen, scrolling the rest. `all` draws every one, for an export.
-        let scroller: Element | null = null;
-        let scrollTimer: ReturnType<typeof setTimeout> | undefined;
-        const onScroll = () => {
-          clearTimeout(scrollTimer);
-          scrollTimer = setTimeout(() => void renderAll(), 100);
         };
-        function waitForScroll(waiting: boolean) {
-          const next = waiting
-            ? editorView.dom.closest(".editor-scroll")
-            : null;
-          if (next === scroller) return;
-          scroller?.removeEventListener("scroll", onScroll);
-          next?.addEventListener("scroll", onScroll, { passive: true });
-          scroller = next;
-        }
-
-        // The new drawings with what the reader sees held where it is. A
-        // diagram's source that hides has no place after: its drawing,
-        // where the source began, is held instead.
         function redraw() {
-          holdStillWhile(
-            editorView.dom,
-            editorView.dom.closest(".editor-scroll"),
-            () =>
-              editorView.dispatch(
-                editorView.state.tr.setMeta(mermaidKey, "rerender"),
-              ),
-            (el: Element | null) => {
-              while (el && !el.getClientRects().length)
-                el = el.nextElementSibling;
-              return el;
-            },
-          );
+          drawInFrame(editorView.dom, rerender);
         }
 
         async function renderAll(all = false) {
@@ -289,9 +279,7 @@ export function createMermaidPreviewPlugin(options: {
 
           const rendered = new Map<string, Drawn>();
           const failed = new Map<string, string>();
-          let offScreen = false;
-          const large = viewsWaitForScreen(editorView.state.doc);
-          for (const { from, code, language, key } of blocks) {
+          for (const { code, language, key } of blocks) {
             if (!code.trim() || rendered.has(key) || failed.has(key)) continue;
             // A pass only draws sources it hasn't drawn for the same width, face and
             // engine.
@@ -303,10 +291,7 @@ export function createMermaidPreviewPlugin(options: {
               rendered.set(key, cached);
               continue;
             }
-            if (!all && large && !nearView(from)) {
-              offScreen = true;
-              continue;
-            }
+            if (!all && !near.has(key)) continue;
             try {
               const id = ++renderIdCounter;
               const { svg, engine: by } = await draw(
@@ -326,7 +311,6 @@ export function createMermaidPreviewPlugin(options: {
           }
 
           if (mySeq !== renderSeq) return;
-          waitForScroll(offScreen);
           // Nothing new rendered and nothing dropped: skip the rebuild.
           const unchanged =
             rendered.size === lastRenders.size &&
@@ -388,12 +372,22 @@ export function createMermaidPreviewPlugin(options: {
         if (shown) waitingToBeShown = true;
         else void renderAll();
         registerDrawAll(editorView.dom, () => renderAll(true));
+        // Diagrams come near together (a page scrolled to): one pass.
+        let passAsked = false;
+        askPass = () => {
+          if (passAsked) return;
+          passAsked = true;
+          queueMicrotask(() => {
+            passAsked = false;
+            if (!editorView.isDestroyed) void renderAll();
+          });
+        };
 
         return {
           update(view, prevState) {
-            // The diagram engine setting changed: every diagram again, at once.
-            if (options.engine() !== drawnFor) {
-              drawnFor = options.engine();
+            // The diagram settings changed: every diagram again, at once.
+            if (settingsChanged) {
+              settingsChanged = false;
               if (debounceTimer) clearTimeout(debounceTimer);
               redrawPendingDiagrams(view.dom);
               void renderAll();
@@ -418,14 +412,17 @@ export function createMermaidPreviewPlugin(options: {
             );
           },
           destroy() {
+            // A pass still drawing is over: it ends as a newer pass's
+            // would, never dispatching to an editor that is gone.
+            renderSeq++;
             if (debounceTimer) clearTimeout(debounceTimer);
-            clearTimeout(scrollTimer);
             clearTimeout(resizeTimer);
-            waitForScroll(false);
+            askPass = () => {};
             registerDrawAll(editorView.dom, null);
             registerPendingDrawer(editorView.dom, null);
             shown?.disconnect();
             stopAppearance();
+            owner.dispose();
           },
         };
       },

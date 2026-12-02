@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { openApp } from "../../helpers";
+import { openApp, settled } from "../../helpers";
 import { pluginsAtStart, type PluginsAtStart } from "../../plugin-helpers";
 
 /** One language's texts, all Markdown. `anchor`, `commentAnchor`,
@@ -720,7 +720,7 @@ const PROVIDERS = providerCatalog();
  *  reads them. Merged with what is already there. */
 async function cannedFromStart(page: Page, results: Record<string, unknown>) {
   await page.addInitScript((r) => {
-    const w = window as unknown as { __devInvokeResults?: object };
+    const w = window;
     w.__devInvokeResults = { ...w.__devInvokeResults, ...r };
   }, results);
 }
@@ -728,7 +728,7 @@ async function cannedFromStart(page: Page, results: Record<string, unknown>) {
 /** Adds canned answers to a running page. */
 export async function canned(page: Page, results: Record<string, unknown>) {
   await page.evaluate((r) => {
-    const w = window as unknown as { __devInvokeResults?: object };
+    const w = window;
     w.__devInvokeResults = { ...w.__devInvokeResults, ...r };
   }, results);
 }
@@ -893,12 +893,7 @@ export async function launch(page: Page, options: Launch) {
 
 export async function emit(page: Page, event: string, payload?: unknown) {
   await page.evaluate(
-    ([name, data]) =>
-      (
-        window as unknown as {
-          __devEmitTauriEvent: (name: string, payload?: unknown) => void;
-        }
-      ).__devEmitTauriEvent(name as string, data),
+    ([name, data]) => window.__devEmitTauriEvent(name as string, data),
     [event, payload] as const,
   );
 }
@@ -932,7 +927,7 @@ export async function caretAfter(page: Page, words: string, last = false) {
   );
   expect(placed, `"${words}" is not in the document`).toBe(true);
   // The editor takes the caret up on the next selectionchange.
-  await page.waitForTimeout(200);
+  await settled(page);
 }
 
 /** The end of the document's last top-level paragraph. */
@@ -989,3 +984,49 @@ export async function toWebp(browser: Browser, png: Buffer): Promise<Buffer> {
 
 export const fileIn = (folder: string, name: string) =>
   `/Users/me/Documents/${folder}/${name}.md`;
+
+/** The AI's answer to a sample's ask, as the backend settles a model's
+ *  calls: the note's paragraph rewritten, named by its block's id, and a
+ *  comment on a phrase of the block holding it (the dev shim puts in the
+ *  id of the block holding those words). */
+export function aiExchange(
+  s: Pick<
+    Sample,
+    "ask" | "anchor" | "edited" | "reason" | "commentAnchor" | "comment"
+  > & { reply: string },
+) {
+  const idOf = (holding: string) => ({ holding });
+  return [
+    { kind: "User", text: s.ask },
+    {
+      kind: "ToolCall",
+      call_id: "e1",
+      name: "propose_edit",
+      arguments: JSON.stringify({
+        action: "replace",
+        block: idOf(s.anchor),
+        anchor: s.anchor,
+        text: s.edited,
+        reason: s.reason,
+      }),
+    },
+    {
+      kind: "ToolResult",
+      call_id: "e1",
+      output: "Edit proposed",
+      refused: false,
+    },
+    {
+      kind: "ToolCall",
+      call_id: "c1",
+      name: "add_comment",
+      arguments: JSON.stringify({
+        block: idOf(s.commentAnchor),
+        anchor: s.commentAnchor,
+        comment: s.comment,
+      }),
+    },
+    { kind: "ToolResult", call_id: "c1", output: "Comment added" },
+    { kind: "Assistant", text: s.reply },
+  ];
+}

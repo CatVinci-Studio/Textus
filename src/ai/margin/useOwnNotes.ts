@@ -12,6 +12,7 @@ import {
   type ReviewNote,
 } from "./review-notes-plugin";
 import { holdNotes, newNoteId, notesChanged } from "./notes-by-path";
+import { NOTES_WRITE_MS } from "../../utils/timing";
 import {
   locateOwnNote,
   locateOwnNotes,
@@ -19,9 +20,6 @@ import {
   storedOwnNote,
   type StoredOwnNote,
 } from "./own-notes";
-
-/** A moment after the last change, the notes are written. */
-const WRITE_AFTER = 400;
 
 function setNotes(view: EditorView, notes: ReviewNote[]) {
   view.dispatch(
@@ -137,7 +135,7 @@ export function useOwnNotes({
       );
     };
     unsent.current = send;
-    const timer = window.setTimeout(send, WRITE_AFTER);
+    const timer = window.setTimeout(send, NOTES_WRITE_MS);
     return () => window.clearTimeout(timer);
   }, [filePath, notes, run]);
   useEffect(() => () => unsent.current?.(), []);

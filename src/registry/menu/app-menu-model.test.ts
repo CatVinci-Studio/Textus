@@ -446,20 +446,7 @@ describe("one name for one thing", () => {
   });
 });
 
-describe("the sponsor link", () => {
-  it("is in Help, and left out where the store forbids it (iOS)", async () => {
-    expect(entries.map((e) => e.label)).toContain(t.menuHelpSponsor);
-    vi.resetModules();
-    vi.doMock("../../platform/capabilities", async (importOriginal) => ({
-      ...(await importOriginal<object>()),
-      canLinkSponsor: false,
-    }));
-    const model = await import("./app-menu-model");
-    const ios = flatten(model.buildAppMenu(t, shortcuts, NO_RECENTS));
-    expect(ios.map((e) => e.label)).not.toContain(t.menuHelpSponsor);
-    vi.doUnmock("../../platform/capabilities");
-  });
-
+describe("what a platform leaves out", () => {
   it("leaves out on an iPad what can't work there: the AI panel and guide, the welcome, a report, Pandoc", async () => {
     const labels = (nodes: MenuNode[]) => flatten(nodes).map((e) => e.label);
     const gone = [

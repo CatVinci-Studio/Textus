@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import en from "../../i18n/locales/en";
 import { AppearancePage } from "./AppearancePage";
 import type { SettingsPageProps } from "./types";
+import { standIn } from "../../utils/stand-in";
 
 vi.mock("../../platform/capabilities", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -33,7 +34,7 @@ afterEach(cleanup);
 function draw(openPage = vi.fn()) {
   render(
     <AppearancePage
-      {...({
+      {...standIn<SettingsPageProps>({
         t: en,
         settings: {
           contentWidth: "auto",
@@ -46,7 +47,7 @@ function draw(openPage = vi.fn()) {
         },
         setSettings: () => {},
         openPage,
-      } as unknown as SettingsPageProps)}
+      })}
     />,
   );
   return openPage;

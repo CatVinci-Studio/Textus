@@ -22,7 +22,7 @@ export const commands = {
 	 *  keeps the stored one while the URL stays the same; for another URL the old
 	 *  key is dropped rather than sent to the new host.
 	 */
-	set_custom_endpoint: (id: string | null, name: string, baseUrl: string, apiKey: string | null, model: string) => __TAURI_INVOKE<string>("set_custom_endpoint", { id, name, baseUrl, apiKey, model }),
+	set_custom_endpoint: (id: string | null, name: string, baseUrl: string, apiKey: string | null, model: string, behavesLike: string | null) => __TAURI_INVOKE<string>("set_custom_endpoint", { id, name, baseUrl, apiKey, model, behavesLike }),
 	custom_endpoints_status: () => __TAURI_INVOKE<CustomEndpointStatus[]>("custom_endpoints_status"),
 	clear_custom_endpoint: (id: string) => __TAURI_INVOKE<null>("clear_custom_endpoint", { id }),
 	/**
@@ -49,5 +49,7 @@ export type CustomEndpointStatus = {
 	base_url: string,
 	has_api_key: boolean,
 	model: string,
+	/**  See `CustomEndpoint::behaves_like`; empty for none. */
+	behaves_like: string,
 };
 

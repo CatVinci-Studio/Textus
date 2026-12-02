@@ -69,6 +69,9 @@ mod native {
         share => "share",
         haptic => "haptic",
         appearance => "appearance",
+        edge_swipe => "edgeSwipe",
+        view_state => "viewState",
+        to_background => "toBackground",
     }
 
     /// File > Export as PDF, drawn by the Swift plugin (iOS only): `args` as
@@ -98,7 +101,10 @@ mod native {
                 begin_access,
                 share,
                 haptic,
-                appearance
+                appearance,
+                edge_swipe,
+                view_state,
+                to_background
             ])
             .setup(|app, api| {
                 #[cfg(target_os = "ios")]
@@ -139,6 +145,27 @@ mod tests {
             assert!(
                 handler.split(',').any(|n| n.trim() == name),
                 "{name} isn't registered"
+            );
+        }
+    }
+
+    /// Android: nothing on the page's window for frames to call. An object
+    /// added with addJavascriptInterface is in every frame - a plugin's, a
+    /// site shown in the app - so what the page asks of the app goes
+    /// through this plugin's commands, which only the app's page reaches.
+    #[test]
+    fn android_puts_nothing_on_the_page_that_frames_could_call() {
+        let activity = include_str!("../../../android/MainActivity.kt");
+        let plugin = include_str!("../android/src/main/java/TextusFilesPlugin.kt");
+        assert!(!activity.contains("addJavascriptInterface"));
+        assert!(!activity.contains("@JavascriptInterface"));
+        assert!(activity.contains("PageChrome"));
+        // Back is Tauri's back-button event, answered by the page.
+        assert!(!activity.contains("evaluateJavascript(\"window.textusBack"));
+        for method in ["appearance", "edgeSwipe", "viewState", "toBackground"] {
+            assert!(
+                plugin.contains(&format!("@Command\n  fun {method}(")),
+                "{method} isn't a command"
             );
         }
     }

@@ -17,8 +17,12 @@
 :root[data-doc-leading] :is(.milkdown, #write) {
   line-height: var(--doc-line-height) !important;
 }
-:root[data-doc-font] :is(.milkdown, #write) {
-  font-family: var(--doc-chosen-font) !important;
+/* The theme's stack after it covers what the chosen font lacks, made where
+   the text names its language. */
+:root[data-doc-font]
+  :is(.milkdown, #write, .milkdown [lang], .milkdown .cjk-mark) {
+  font-family:
+    var(--doc-chosen-font), var(--doc-font, var(--font-sans)) !important;
 }
 /* A width the reader chose: the column alone sets it, not a theme's
    #write measure. */
@@ -68,8 +72,8 @@
   }
 }
 
-/* Painted as generated content, not DOM text, or WebKit paints the caret
-   after the ghost text. */
+/* Painted as generated content, not DOM text: no text the editor reads.
+   The caret beside it is the editor's own (drawn-caret-plugin.ts). */
 .ghost-text {
   user-select: none;
   pointer-events: none;
@@ -107,41 +111,15 @@
   animation: motion-fade-in var(--dur-fast) var(--ease-out);
 }
 
-/* At a suggestion, WKWebView paints the native caret AFTER it. So the native
-   caret goes transparent and an identical one is drawn at the ghost's left
-   edge; the \200b content gives it real text height. */
-.milkdown .ProseMirror.ghost-text-caret {
-  caret-color: transparent;
-}
-
-/* caret-color inherits, so the rule above also blanked the caret of form
-   fields inside the document (the Quick Ask composer). */
+/* caret-color inherits, so the drawn caret's transparent one also blanked
+   the caret of form fields inside the document (the Quick Ask composer). */
 .milkdown .ProseMirror input,
 .milkdown .ProseMirror textarea {
   caret-color: auto;
 }
 
-.milkdown .ProseMirror.ghost-text-caret:focus .ghost-text::before {
-  content: "\200b";
-  border-left: 1.5px solid var(--doc-text);
-  /* design: allow - half a hairline, to sit on the pixel. */
-  margin-left: -0.5px;
-  animation: ghost-caret-blink var(--dur-blink) step-end infinite;
-}
-
-@keyframes ghost-caret-blink {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
-
 /* Drawing near the screen holds what the reader sees still itself
-   (engine/controls/scroll-hold.ts); the browser's own anchoring would move it
+   (engine/scroll/scroll-owner.ts); the browser's own anchoring would move it
    a second time a frame later. */
 .editor-scroll {
   overflow-anchor: none;

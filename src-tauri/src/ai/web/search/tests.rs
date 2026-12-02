@@ -219,7 +219,7 @@ async fn brave_sends_its_token_header_and_drops_markup() {
     let (hits, request) = run(
             Backend::Brave,
             "200 OK",
-            r#"{"web":{"results":[{"title":"<strong>Tide</strong> tables","url":"https://sea.example/br","description":"When the <strong>tide</strong> turns &amp; why.","page_age":"2026-05-01","profile":{"name":"Sea"}}]}}"#,
+            r#"{"web":{"results":[{"title":"<strong>Tide</strong> tables","url":"https://sea.example/br","description":"When the <strong>tide</strong> turns &amp; why &mdash; at 3&nbsp;&lt;&nbsp;4 &#8230;","page_age":"2026-05-01","profile":{"name":"Sea"}}]}}"#,
         )
         .await;
     assert!(
@@ -232,7 +232,11 @@ async fn brave_sends_its_token_header_and_drops_markup() {
     );
     let hit = &hits.unwrap()[0];
     assert_eq!(hit.title, "Tide tables");
-    assert_eq!(hit.snippet, "When the tide turns & why.");
+    // Every entity, not a hand-picked three.
+    assert_eq!(
+        hit.snippet,
+        "When the tide turns & why \u{2014} at 3\u{a0}<\u{a0}4 \u{2026}"
+    );
 }
 
 #[tokio::test]

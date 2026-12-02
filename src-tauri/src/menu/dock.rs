@@ -31,7 +31,7 @@ define_class!(
         #[unsafe(method(newWindow:))]
         fn new_window(&self, _sender: Option<&AnyObject>) {
             if let Some(app) = APP.get() {
-                dispatch(app, "new-window");
+                dispatch(app, "new-window", None);
             }
         }
     }

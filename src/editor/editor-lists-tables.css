@@ -385,7 +385,6 @@
 /* The size grid, under its pill. */
 .table-size-card {
   position: fixed;
-  z-index: var(--z-select);
   padding: var(--space-3);
   animation: motion-pop-in var(--dur-base) var(--ease-out);
 }

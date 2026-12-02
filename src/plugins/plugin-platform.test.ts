@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseManifest } from "./store/manifest";
+import { manifestAsRead } from "./store/manifest-as-read";
 import { desktopOnly, offeredHere } from "./plugin-platform";
 
 const tool = { name: "search", description: "Searches the web." };
 const manifest = (id: string, extra: object) =>
-  parseManifest({
+  manifestAsRead({
     id,
     name: id,
     version: "1.0.0",
@@ -54,11 +54,5 @@ describe("the store's computer-only mark", () => {
   it("goes on a plugin whose platforms leave out ios", () => {
     expect(desktopOnly(manifest("a.b", { platforms: ["desktop"] }))).toBe(true);
     expect(desktopOnly(keenable)).toBe(false);
-    // Background work without platforms is the desktop's.
-    expect(
-      desktopOnly(
-        manifest("a.c", { platforms: undefined, background: "jobs.js" }),
-      ),
-    ).toBe(true);
   });
 });

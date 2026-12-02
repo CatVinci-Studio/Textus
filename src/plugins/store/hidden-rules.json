@@ -1,0 +1,51 @@
+{
+  "never": "^(?:\\.git|\\.git-credentials|\\.ssh|\\.aws|\\.gnupg|\\.docker|\\.kube|\\.config|\\.textus|\\.env.*|\\.netrc|\\.npmrc|\\.pypirc|\\.pgpass|\\.htpasswd|\\.vault-token|\\.terraformrc|.*_history|\\.?mcp\\.json|credentials.*|.*\\.(?:pem|key|p12|pfx))$",
+  "openFolders": [".textus"],
+  "openFiles": [
+    ".obsidian/app.json",
+    ".obsidian/appearance.json",
+    ".obsidian/hotkeys.json",
+    ".obsidian/bookmarks.json",
+    ".obsidian/graph.json",
+    ".obsidian/core-plugins.json",
+    ".obsidian/types.json"
+  ],
+  "hiddenFileCases": {
+    "asked": [
+      ".vitepress/config.ts",
+      ".obsidian/app.json",
+      ".github/workflows/ci.yml"
+    ],
+    "refused": [
+      ".git/config",
+      ".git-credentials",
+      ".env.local",
+      ".ssh/id_ed25519",
+      ".config/gh/hosts.yml",
+      ".cursor/mcp.json",
+      ".mcp.json",
+      ".zsh_history",
+      ".vault-token",
+      ".terraformrc",
+      ".aws/credentials",
+      ".certs/site.pem",
+      "notes/visible.md",
+      ".a/../b"
+    ]
+  },
+  "inFolderCases": {
+    "open": ["notes/a.md", ".textus/sync.json", ".obsidian/app.json"],
+    "shut": [
+      ".git/hooks/post-commit",
+      ".git/config",
+      "notes/.vscode/tasks.json",
+      ".env",
+      ".obsidian/plugins/x/data.json",
+      ".obsidian/workspace.json",
+      ".obsidian/community-plugins.json",
+      ".obsidian/plugins/x/main.js",
+      "sub/.obsidian/app.json",
+      "sub/.textus/x.json"
+    ]
+  }
+}

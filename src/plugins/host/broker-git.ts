@@ -3,11 +3,15 @@ import { currentStrings } from "../../i18n/current";
 import { fill } from "../../i18n/fill";
 import { plugins as pluginsIpc } from "../../platform/ipc";
 import { errorText } from "../../utils/error-text";
-import { str, type Params, type PluginScope } from "./broker-scope";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
 
 /** How a call says its repository would run programs of its own that the
  *  writer hasn't agreed to (plugins/git/safety.rs); what they are follows. */
 const UNTRUSTED = "git-untrusted: ";
+
+/** What git.commit says of `paths` that aren't files to commit. */
+const NOT_FILES = "paths must be a list of files.";
 
 /** Folders the writer said no for, this session: asked once, not on every
  *  save. */
@@ -68,11 +72,6 @@ function writing<T>(root: string, call: () => Promise<T>): Promise<T> {
  *  checked again in Rust, path by path. Where the writer doesn't trust the
  *  repository, reading finds none and a commit says why. */
 export function gitHandlers(p: PluginScope) {
-  const paths = (value: unknown) => {
-    if (!Array.isArray(value) || !value.length)
-      throw new Error("paths must be a list of files.");
-    return value.map((path, i) => str(path, `paths[${i}]`));
-  };
   return {
     "git.status": () => {
       const root = p.root();
@@ -82,31 +81,40 @@ export function gitHandlers(p: PluginScope) {
         () => null,
       );
     },
-    "git.log": ({ path, limit }: Params) => {
-      const root = p.root();
-      const file = str(path, "path");
-      const most =
-        typeof limit === "number" ? Math.max(1, Math.floor(limit)) : null;
-      return trusting(
-        root,
-        () => pluginsIpc.gitLog(p.id, root, file, most),
-        () => [],
-      );
-    },
-    "git.show": ({ hash, path }: Params) => {
-      const root = p.root();
-      const [commit, file] = [str(hash, "hash"), str(path, "path")];
-      return trusting(
-        root,
-        () => pluginsIpc.gitShow(p.id, root, commit, file),
-        () => null,
-      );
-    },
-    "git.commit": ({ message, paths: files }: Params) => {
-      const root = p.root();
-      const [text, list] = [str(message, "message"), paths(files)];
-      return writing(root, () => pluginsIpc.gitCommit(p.id, root, text, list));
-    },
+    "git.log": withParams(
+      { path: "string", limit: "number?" },
+      ({ path: file, limit }) => {
+        const root = p.root();
+        const most =
+          limit !== undefined ? Math.max(1, Math.floor(limit)) : null;
+        return trusting(
+          root,
+          () => pluginsIpc.gitLog(p.id, root, file, most),
+          () => [],
+        );
+      },
+    ),
+    "git.show": withParams(
+      { hash: "string", path: "string" },
+      ({ hash, path }) => {
+        const root = p.root();
+        return trusting(
+          root,
+          () => pluginsIpc.gitShow(p.id, root, hash, path),
+          () => null,
+        );
+      },
+    ),
+    "git.commit": withParams(
+      { message: "string", paths: { is: "string[]", invalid: NOT_FILES } },
+      ({ message, paths }) => {
+        const root = p.root();
+        if (!paths.length) throw new Error(NOT_FILES);
+        return writing(root, () =>
+          pluginsIpc.gitCommit(p.id, root, message, paths),
+        );
+      },
+    ),
     "git.fetch": () => {
       const root = p.root();
       return writing(root, () => pluginsIpc.gitFetch(p.id, root));

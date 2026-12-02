@@ -4,8 +4,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { isPhoneLayout } from "../../platform/phone-layout";
 import { Select } from "../../engine/controls/Select";
 import { usePresence, useMergedRef } from "../../engine/motion/usePresence";
+import { useKeyScope } from "../../utils/keys/useKeyScope";
 import { useFloatingList } from "../../engine/controls/useFloatingList";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { listMove } from "../../engine/controls/list-keys";
 
 interface LanguagePickerProps {
@@ -100,6 +101,13 @@ function LanguageMenu({
   );
   const search = useRef<HTMLInputElement>(null);
   const listId = useId();
+  // A layer while open: Escape, Android's Back, closes the list only.
+  useKeyScope(open, {
+    close: () => {
+      show(false);
+      triggerRef.current?.focus();
+    },
+  });
   const shown = matchLanguages(languages, query);
 
   // After the list takes the focus: typing goes to the search.
@@ -122,7 +130,7 @@ function LanguageMenu({
   }
 
   function onKey(e: KeyboardEvent<HTMLInputElement>) {
-    if (isImeKeydown(e)) return;
+    if (isImeKey(e)) return;
     const moved = listMove(e.key, active, shown.length, false);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -130,11 +138,6 @@ function LanguageMenu({
     } else if (e.key === "Enter") {
       e.preventDefault();
       choose(shown[active]);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      show(false);
-      triggerRef.current?.focus();
     } else if (e.key === "Tab") {
       show(false);
     }

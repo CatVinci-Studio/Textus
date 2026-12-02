@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { isImeKeydown } from "../ime";
+import { useEffect, useRef } from "react";
+import { useKeyScope } from "../keys/useKeyScope";
 
 /// "Click outside (or press Escape) to close" for menus and popovers - the
 /// one way every overlay closes; attach the ref to the element holding both
@@ -15,32 +15,15 @@ export function useCloseOnOutsideClick<T extends HTMLElement>(
 ) {
   const ref = useRef<T>(null);
 
-  // Escape from the commit that shows it: a key pressed the moment it
-  // opens is already its.
-  useLayoutEffect(() => {
-    if (!open || !closeOnEscape) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (isImeKeydown(e)) return;
-      if (e.key !== "Escape") return;
-      // One Escape closes one thing: the overlay, not also the find bar.
-      e.stopPropagation();
-      onClose();
-    }
-    // An Escape outside the overlay (the editor keeps focus under its context
-    // menu) is taken in capture, before the editor's own Escape; one inside still
-    // bubbles so a field in the overlay keeps it.
-    function onKeyDownOutside(e: KeyboardEvent) {
-      const target = e.target as Node;
-      if (ref.current?.contains(target) || isInside(target, inside)) return;
-      onKeyDown(e);
-    }
-    document.addEventListener("keydown", onKeyDownOutside, true);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDownOutside, true);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [onClose, closeOnEscape, open, inside]);
+  // A layer from the commit that shows it (key-router.ts): one Escape, or
+  // Android's Back, closes the innermost overlay only. Pressed outside it (the
+  // editor keeps focus under its context menu) it is taken first, before
+  // the editor's own Escape; inside, a field in the overlay keeps it.
+  useKeyScope(open && closeOnEscape, {
+    close: onClose,
+    escapeFirst: (target) =>
+      !target || (!ref.current?.contains(target) && !isInside(target, inside)),
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -99,8 +82,8 @@ function isInside(target: Node, inside: string | HTMLElement | null): boolean {
 }
 
 /** Drops the click the current tap is about to make, and no other: a
- *  press that turned into a scroll makes none, and the next tap's own
- *  press ends the wait. */
+ *  press that turned into a scroll makes none and is cancelled, and the
+ *  next tap's own press ends the wait. */
 function swallowClick() {
   const drop = (e: MouseEvent) => {
     e.preventDefault();
@@ -109,12 +92,11 @@ function swallowClick() {
   };
   const done = () => {
     window.removeEventListener("click", drop, true);
-    window.removeEventListener("pointerdown", next, true);
-    clearTimeout(timer);
+    window.removeEventListener("pointerdown", done, true);
+    window.removeEventListener("pointercancel", done, true);
   };
-  // Added after this press's own listeners have run.
-  const next = () => done();
   window.addEventListener("click", drop, true);
-  setTimeout(() => window.addEventListener("pointerdown", next, true), 0);
-  const timer = setTimeout(done, 2000);
+  window.addEventListener("pointercancel", done, true);
+  // Added after this press's own listeners have run.
+  setTimeout(() => window.addEventListener("pointerdown", done, true), 0);
 }

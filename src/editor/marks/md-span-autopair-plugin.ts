@@ -6,10 +6,9 @@ import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { fenceLineToBlock } from "../markdown/fence-line";
 import { redirectMisattributedInput } from "./enclosure";
-import { COMPOSE_RELOCATE_DELAY_MS } from "./enclosure-caret";
 import { hasPendingRunOpen, literalTextBefore } from "./enclosure-runs";
 import { caretAt, stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "../keys/ime";
+import { afterComposition, isImeKey } from "../../utils/ime";
 import {
   ONLY_CLOSERS,
   SPECS,
@@ -281,17 +280,15 @@ export const createMdSpanAutopairPlugin = (options: {
           handleDOMEvents: {
             compositionend(view, event) {
               const committed = event.data ?? "";
-              // Once the commit is read back in and moved out of any adjacent node.
-              setTimeout(() => {
-                if (view.composing || view.isDestroyed) return;
-                convertRunClosedBeforeCaret(view, committed);
-              }, COMPOSE_RELOCATE_DELAY_MS + 10);
+              afterComposition(() => {
+                if (!view.isDestroyed)
+                  convertRunClosedBeforeCaret(view, committed);
+              });
               return false;
             },
           },
           handleKeyDown(view, event) {
-            if (event.key !== "Enter" || isImeKeyEvent(view, event))
-              return false;
+            if (event.key !== "Enter" || isImeKey(event, view)) return false;
             const state = stateWithLiveSelection(view);
             const { $from, empty } = state.selection;
             if (!empty) return false;

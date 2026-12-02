@@ -8,6 +8,7 @@ import {
 import { type Ctx, createSlice, type MilkdownPlugin } from "@milkdown/kit/ctx";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey, type Selection } from "@milkdown/kit/prose/state";
+import type { EditorView } from "@milkdown/kit/prose/view";
 
 /**
  * The editor's mounted, updated, selection and destroy callbacks, as
@@ -21,6 +22,8 @@ class Listeners {
     updated: [] as ((ctx: Ctx, doc: ProseNode, prev: ProseNode) => void)[],
     markdownUpdated: [] as ((ctx: Ctx, markdown: string) => void)[],
     selectionUpdated: [] as ((ctx: Ctx, selection: Selection) => void)[],
+    /** The view has drawn a new state: its DOM and selection are it. */
+    drawn: [] as ((view: EditorView) => void)[],
     destroy: [] as ((ctx: Ctx) => void)[],
   };
   mounted(fn: (ctx: Ctx) => void) {
@@ -37,6 +40,10 @@ class Listeners {
   }
   selectionUpdated(fn: (ctx: Ctx, selection: Selection) => void) {
     this.list.selectionUpdated.push(fn);
+    return this;
+  }
+  drawn(fn: (view: EditorView) => void) {
+    this.list.drawn.push(fn);
     return this;
   }
   destroy(fn: (ctx: Ctx) => void) {
@@ -75,7 +82,10 @@ export const listener: MilkdownPlugin = (ctx) => {
     };
     const plugin = new Plugin({
       key: new PluginKey("TEXTUS_LISTENER"),
-      view: () => ({
+      view: (view) => ({
+        update: () => {
+          for (const fn of list.drawn) fn(view);
+        },
         destroy: () => {
           if (timer) clearTimeout(timer);
           for (const fn of list.destroy) fn(ctx);

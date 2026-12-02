@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import type { PreviewServer } from "vite";
-import { emit, openApp } from "../helpers";
+import { emit, openApp, settled } from "../helpers";
 import { mixedMillion } from "./mixed-doc";
 import {
   benchUse,
@@ -73,7 +73,7 @@ const summary = (r: { latencies: number[]; frames: number[] }) => ({
  *  redo's key, timed from that event to the frame that shows it done: no
  *  matches highlighted (Replace All, redo) or some back (undo). */
 function arm(name: "replaceAll" | "undo" | "redo") {
-  const w = window as unknown as { __done: Promise<number> };
+  const w = window;
   // The highlights drawn, not the bar's count, which edits leave as it was.
   const label = () =>
     `${document.querySelectorAll('[data-active-tab="true"] .find-match').length} highlights`;
@@ -102,6 +102,7 @@ function arm(name: "replaceAll" | "undo" | "redo") {
 async function processGone(watch: { on: boolean }): Promise<never> {
   const start = renderers().map((r) => r.pid);
   while (watch.on) {
+    // Tempo: how often the renderers are looked at.
     await new Promise((r) => setTimeout(r, 2000));
     const now = new Set(renderers().map((r) => r.pid));
     if (watch.on && start.some((pid) => !now.has(pid)))
@@ -146,9 +147,7 @@ test(`find: ${DOC} "${QUERY}"`, async ({ page }) => {
   // The bar opened from the menu, to it being on screen.
   const open = await timed(page, async () => {
     await page.evaluate(() => {
-      const w = window as unknown as {
-        __devEmitTauriEvent: (n: string) => void;
-      };
+      const w = window;
       w.__devEmitTauriEvent("menu-find-replace");
     });
     await expect(bar(page)).toBeVisible();
@@ -162,6 +161,7 @@ test(`find: ${DOC} "${QUERY}"`, async ({ page }) => {
   const typed = await timed(page, async () => {
     for (const ch of QUERY) {
       await page.keyboard.type(ch);
+      // Tempo: a key at a reader's typing pace.
       await page.waitForTimeout(150);
     }
   });
@@ -173,6 +173,7 @@ test(`find: ${DOC} "${QUERY}"`, async ({ page }) => {
   const next = await timed(page, async () => {
     for (let i = 0; i < 20; i++) {
       await page.keyboard.press("Enter");
+      // Tempo: Enter at a reader's pace.
       await page.waitForTimeout(120);
     }
   });
@@ -180,6 +181,7 @@ test(`find: ${DOC} "${QUERY}"`, async ({ page }) => {
   const prev = await timed(page, async () => {
     for (let i = 0; i < 20; i++) {
       await page.keyboard.press("Shift+Enter");
+      // Tempo: Shift+Enter at a reader's pace.
       await page.waitForTimeout(120);
     }
   });
@@ -190,6 +192,7 @@ test(`find: ${DOC} "${QUERY}"`, async ({ page }) => {
   const one = await timed(page, async () => {
     for (let i = 0; i < 10; i++) {
       await bar(page).locator(".find-replace-text").nth(0).click();
+      // Tempo: a click at a reader's pace.
       await page.waitForTimeout(150);
     }
   });
@@ -241,18 +244,12 @@ test(`find: ${DOC} "${QUERY}"`, async ({ page }) => {
                 .click();
             else {
               // In the document, where the change was made.
-              await page.evaluate(() =>
-                (
-                  window as unknown as { __pmView: { focus: () => void } }
-                ).__pmView.focus(),
-              );
+              await page.evaluate(() => window.__pmView!.focus());
               await page.keyboard.press(
                 name === "undo" ? "ControlOrMeta+z" : "ControlOrMeta+Shift+z",
               );
             }
-            return page.evaluate(
-              () => (window as unknown as { __done: Promise<number> }).__done,
-            );
+            return page.evaluate(() => window.__done);
           };
           try {
             ms = await Promise.race([crashed, processGone(watch), act()]);
@@ -276,7 +273,7 @@ test(`find: ${DOC} "${QUERY}"`, async ({ page }) => {
       );
       await cdp.detach();
     }
-    await page.waitForTimeout(3000);
+    await settled(page);
     (runs[name] ??= []).push({
       ms: Math.round(ms),
       longestFrame: frameStats(run.result.frames).max,

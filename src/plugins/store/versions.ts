@@ -1,5 +1,5 @@
-// Plugin and skill versions as semver orders them, and whether a Textus
-// version meets a plugin's engine range.
+// Plugin and skill versions as semver orders them. Whether a Textus meets
+// a plugin's engine range is the backend's to say (catalog/fitting.rs).
 
 function versionParts(version: string): [number, number, number, string] {
   const [core, pre = ""] = version.split("-", 2);
@@ -37,29 +37,4 @@ function comparePre(a: string, b: string): number {
     return x[i] < y[i] ? -1 : 1;
   }
   return 0;
-}
-
-/**
- * Whether Textus `version` satisfies `range`: `^1.3.0`, `>=1.3.0`, `1.3.x`, or
- * exact. Textus pre-releases count as their release unless the range names a
- * pre-release itself; then they are told apart.
- */
-export function engineSatisfied(range: string, version: string): boolean {
-  const r = range.trim();
-  if (r === "*") return true;
-  const base = r.replace(/^(>=|\^)/, "").trim();
-  const release = base.includes("-") ? version : version.split("-")[0];
-  if (r.startsWith(">=")) return compareVersions(release, base) >= 0;
-  if (r.startsWith("^")) {
-    const [major] = versionParts(base);
-    return (
-      compareVersions(release, base) >= 0 && versionParts(release)[0] === major
-    );
-  }
-  const wild = /^(\d+)\.(\d+)\.x$/.exec(r);
-  if (wild) {
-    const [major, minor] = versionParts(release);
-    return major === Number(wild[1]) && minor === Number(wild[2]);
-  }
-  return compareVersions(release, r) === 0;
 }

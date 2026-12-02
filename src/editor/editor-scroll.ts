@@ -1,7 +1,11 @@
+import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
+import { $prose } from "@milkdown/kit/utils";
 import { NodeSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { glideScroll } from "../engine/motion/motion";
+import { ownerOf } from "../engine/scroll/scroll-owner";
 import { isPhoneLayout } from "../platform/phone-layout";
+import { keyboardUp } from "../platform/native-viewport";
+import { centresCaret } from "./modes/typewriter-plugin";
 
 /**
  * Where the caret's line is kept when the view brings it into sight: below
@@ -40,13 +44,16 @@ export function scrollOptions(root: HTMLElement) {
 
 /** The room the phone's format bar takes at the page's foot. */
 function footRoom(root: HTMLElement): number {
-  if (!document.documentElement.classList.contains("keyboard-up")) return 5;
+  if (!keyboardUp()) return 5;
   const bar = root
     .closest(".split-pane")
     ?.querySelector<HTMLElement>(":scope > .format-bar");
   return isPhoneLayout() && bar ? bar.offsetHeight + 8 : 5;
 }
 
+/** How many transactions have asked for the caret to be brought into
+ *  sight (Transaction.scrolledIntoView), counted by the editor's state. */
+const askedKey = new PluginKey<number>("scroll-asked");
 const scrolled = new WeakMap<EditorView, number>();
 
 /**
@@ -56,9 +63,7 @@ const scrolled = new WeakMap<EditorView, number>();
  * and scrolls to it - away from where the page was being read.
  */
 function asked(view: EditorView): boolean {
-  // Counted by the state: one more for each transaction that asked.
-  const count =
-    (view.state as { scrollToSelection?: number }).scrollToSelection ?? 0;
+  const count = askedKey.getState(view.state) ?? 0;
   if (count === (scrolled.get(view) ?? 0)) return false;
   scrolled.set(view, count);
   return true;
@@ -106,15 +111,35 @@ export function revealSideways(
  * False where the page isn't the app's scroller: ProseMirror does it.
  */
 function glideToCaret(view: EditorView, top: number, foot: number): boolean {
-  const scroller = view.dom.closest<HTMLElement>(".editor-scroll");
-  if (!scroller) return false;
+  const owner = ownerOf(view.dom);
+  if (!owner) return false;
   revealSideways(view, view.state.selection.head, selectionBox(view));
-  const at = selectionBox(view);
-  const box = scroller.getBoundingClientRect();
-  const bottom = box.top + scroller.clientHeight;
-  if (at.top < box.top)
-    glideScroll(scroller, at.top - (box.top + top), "--dur-fast");
-  else if (at.bottom > bottom - (foot - 5))
-    glideScroll(scroller, at.bottom - (bottom - foot), "--dur-fast");
+  // Typewriter mode puts the caret's line at the middle itself.
+  if (centresCaret(view)) return true;
+  owner.goTo(selectionBox(view), "nearest", {
+    margin: top,
+    foot,
+    glide: "--dur-fast",
+  });
   return true;
 }
+
+/** The document edited: the page's scroll owner takes its reading anchor
+ *  again once laid out, so a later size change above holds the text as it
+ *  is now, not as it was before the edit. Its state counts the
+ *  transactions that asked to bring the caret into sight (`asked`). */
+export const editorScrollPlugin = () =>
+  new Plugin<number>({
+    key: askedKey,
+    state: {
+      init: () => 0,
+      apply: (tr, count) => (tr.scrolledIntoView ? count + 1 : count),
+    },
+    view: () => ({
+      update(view, prev) {
+        if (view.state.doc !== prev.doc) ownerOf(view.dom)?.edited();
+      },
+    }),
+  });
+
+export const anchorAfterEdits = $prose(editorScrollPlugin);

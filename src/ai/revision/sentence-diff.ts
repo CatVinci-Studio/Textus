@@ -3,12 +3,19 @@
  *  the text exactly. */
 
 import { similarity } from "./sentence-similarity";
-import { mergeShortParagraphs, regroup, alignRun } from "./paragraph-align";
+import { mergeShortParagraphs, regroup } from "./paragraph-align";
 import { sentencePairs } from "./paragraph-align";
 
 export type SentenceHunk =
   | { kind: "same"; text: string }
-  | { kind: "change"; before: string; after: string };
+  | {
+      kind: "change";
+      before: string;
+      after: string;
+      /** The backend's units making up `before`, for a change of more
+       *  than one (doc_blocks/edit.rs); never cut again here. */
+      parts?: string[];
+    };
 
 /** A sentence as it is shown on its own: without the whitespace and the
  *  line break (`\` or `<br>`) it carries at its end, which stays the
@@ -78,22 +85,11 @@ export function oneLine(markdown: string): string {
     .join(" ");
 }
 
-/** Units diffed by LCS, runs of non-matching ones becoming changes.
- *  `alignTail`: `b` is a stream so far; without it every paragraph is
- *  regrouped. */
-export function diffSentenceLists(
-  a: string[],
-  b: string[],
-  alignTail?: (
-    before: string[],
-    after: string[],
-  ) => { before: string; after: string }[],
-): SentenceHunk[] {
-  // A rewrite still streaming in regroups only the paragraphs it has
-  // finished: a paragraph's shape can't be judged half written.
-  return mergeShortParagraphs(
-    regroup(sentencePairs(a, b, alignTail ?? alignRun), !alignTail),
-  ).map((p) =>
+/** Units diffed by LCS, runs of non-matching ones becoming changes, every
+ *  paragraph regrouped. A finished rewrite's only: one streaming is laid out
+ *  by its own ops (sentence-stream.ts). */
+export function diffSentenceLists(a: string[], b: string[]): SentenceHunk[] {
+  return mergeShortParagraphs(regroup(sentencePairs(a, b))).map((p) =>
     p.same
       ? { kind: "same" as const, text: p.after }
       : { kind: "change" as const, before: p.before, after: p.after },

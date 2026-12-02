@@ -1,4 +1,4 @@
-/* global __textusText */
+/* global __textusText, PAGE_RULES */
 // What every plugin page gets from Textus without writing it (API 1.7):
 // strings by data-t, the app's tooltips, arrow keys in a switch or a list,
 // a bar that gives way as it narrows, and `textus.dates`. Plain
@@ -8,7 +8,8 @@
   "use strict";
   var api = window.textus;
   var dates = __textusText.dates;
-  var TOOLTIP_MS = 500;
+  // The app's own (page-rules.ts), put before this script.
+  var TOOLTIP_MS = PAGE_RULES.TOOLTIP_MS;
 
   // ---- Strings: [data-t] its text, [data-t-label] its name (and tooltip).
   function translate(root) {
@@ -229,26 +230,15 @@
   function edges() {
     document.querySelectorAll(".tx-scroll-fade").forEach(edge);
   }
-  // A scroll moves only its own scroller's edges, and shows its bars until
-  // it rests (plugin-ui.css), as a page of Textus's does
-  // (engine/controls/scroll-reveal.ts): WebKit's own overlay bars in a frame
-  // can stay up after a scroll.
-  var resting = new WeakMap();
+  // A scroll moves only its own scroller's edges. Its bars show while it
+  // moves by the window's own rule (revealScrollBars, put in by frames.ts).
   document.addEventListener(
     "scroll",
     function (event) {
       var el =
         event.target === document ? document.documentElement : event.target;
-      if (!(el instanceof Element)) return;
-      if (el.classList.contains("tx-scroll-fade")) edge(el);
-      el.classList.add("is-scrolling");
-      clearTimeout(resting.get(el));
-      resting.set(
-        el,
-        setTimeout(function () {
-          el.classList.remove("is-scrolling");
-        }, 900),
-      );
+      if (el instanceof Element && el.classList.contains("tx-scroll-fade"))
+        edge(el);
     },
     { capture: true, passive: true },
   );

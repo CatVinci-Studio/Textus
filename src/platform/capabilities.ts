@@ -21,7 +21,7 @@ const isAndroidApp = isAndroidPlatform();
 export const isMobileApp = isIOSApp || isAndroidApp;
 
 /** Two fingers' pinch comes only as touches: Android's web view sends no
- *  gesture events and no ctrl+wheel for it (engine/controls/touch-pinch.ts). */
+ *  gesture events and no ctrl+wheel for it (engine/controls/pinch-input.ts). */
 export const pinchFromTouches = isAndroidApp;
 
 /** The caret is placed only as the selection changes, so text zoomed
@@ -29,8 +29,19 @@ export const pinchFromTouches = isAndroidApp;
 export const caretStaysWhereTextWas = isIOSApp;
 
 /** A system Back (Android's button or gesture), which the page answers
- *  first (mobile/back.ts). */
+ *  first (mobile/back.ts); kept off the edge a swipe opens the sidebar from
+ *  (mobile/usePushedSidebar.ts). */
 export const hasSystemBack = isAndroidApp;
+
+/** A command's request body reaches Rust as it is (bytes): not on
+ *  Android, whose webview can't read a request's body, so Tauri sends JSON
+ *  there and bytes go as base64 (commands/fs.rs `body_bytes`). */
+export const rawRequestBody = !isAndroidApp;
+
+/** The system may make the page anew without a reload (Android, when a
+ *  font or display size changes), with an empty sessionStorage: the app's
+ *  process keeps the window's tabs (document/reload-tabs.ts). */
+export const pageRemadeInPlace = isAndroidApp;
 
 /** More than one OS window, and windows as something the app manages
  *  (title, close, size, session restore). iOS has one fixed webview. */
@@ -130,10 +141,6 @@ export const hasDocumentsList = isIOSApp;
 
 /** A tap's light haptic (a tab picked up): both phones' plugins give one. */
 export const canHaptic = isMobileApp;
-
-/** The sponsor link: not on iOS, whose store rules keep payment outside
- *  the app from being linked to. */
-export const canLinkSponsor = !isIOSApp;
 
 /** Textus AI at all: not on iOS, which goes through App Review without it.
  *  Off, the master switch stays off (settings-normalise.ts) and the AI

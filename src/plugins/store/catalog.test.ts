@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { version as APP_VERSION } from "../../../package.json";
+import { manifestAsRead } from "./manifest-as-read";
+import { standIn } from "../../utils/stand-in";
 
 const installed = new Map<string, string>();
 const dev = new Set<string>();
@@ -42,7 +44,6 @@ const {
   catalogSnapshot,
   installFromCatalog,
   loadCatalog,
-  neededTextus,
   offeredItems,
   searchCatalog,
   sortCatalog,
@@ -54,19 +55,26 @@ const NEWER = `${major}.${minor + 1}.0`;
 
 const entry = (id: string, version: string, engine: string) => ({
   id,
+  // What the backend reads off the range (catalog/fitting.rs).
+  needsTextus: engine === `>=${NEWER}` ? NEWER : null,
   version,
   official: true,
   size: 1,
   screenshots: [],
   readme: {},
-  manifest: {
-    id,
-    name: id,
-    version,
-    publisher: "catvinci",
-    engines: { textus: engine },
-  },
+  // As Rust reads it (manifest/read.rs).
+  manifest: manifestAsRead(fields({ id, version, engine })),
 });
+
+function fields(m: { id: string; version: string; engine: string }) {
+  return {
+    id: m.id,
+    name: m.id,
+    version: m.version,
+    publisher: "catvinci",
+    engines: { textus: m.engine },
+  };
+}
 
 describe("catalog versions this Textus can run", () => {
   beforeEach(async () => {
@@ -99,14 +107,6 @@ describe("catalog versions this Textus can run", () => {
     await installFromCatalog("catvinci.ok");
     expect(ipc.installFromCatalog).toHaveBeenCalledWith("catvinci.ok");
   });
-
-  it("needs nothing newer for a plugin that runs here", () => {
-    expect(
-      neededTextus({
-        manifest: { engine: `>=${APP_VERSION}` },
-      } as Parameters<typeof neededTextus>[0]),
-    ).toBeNull();
-  });
 });
 
 describe("the catalog without Textus AI (iOS)", () => {
@@ -121,7 +121,8 @@ describe("the catalog without Textus AI (iOS)", () => {
   };
   const withManifest = (id: string, extra: object) => {
     const e = entry(id, "1.0.0", `>=${APP_VERSION}`);
-    return { ...e, manifest: { ...e.manifest, ...extra } };
+    const read = fields({ id, version: "1.0.0", engine: `>=${APP_VERSION}` });
+    return { ...e, manifest: manifestAsRead({ ...read, ...extra }) };
   };
 
   it("leaves out a plugin that says it needs Textus AI", async () => {
@@ -150,12 +151,12 @@ describe("the catalog list", () => {
     installs?: number,
     updated?: string,
   ) =>
-    ({
+    standIn<Parameters<typeof searchCatalog>[0][number]>({
       id,
       installs,
       updated,
       manifest: { name: id, description, author: "CatVinci Studio" },
-    }) as unknown as Parameters<typeof searchCatalog>[0][number];
+    });
   const list = [
     item("catvinci.kanban", "Boards of cards", 50, "2026-11-01"),
     item("catvinci.graph", "A graph view of your notes", 90, "2026-10-01"),

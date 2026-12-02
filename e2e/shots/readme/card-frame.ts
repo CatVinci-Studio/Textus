@@ -96,8 +96,10 @@ export async function film(
     while (rolling)
       shots.push({ png: await page.screenshot(), at: Date.now() });
   })();
+  // Filmed: the still before the act, for a viewer.
   await page.waitForTimeout(300);
   await act();
+  // Filmed: the act played out and held, for a viewer.
   await page.waitForTimeout(400);
   rolling = false;
   await camera;

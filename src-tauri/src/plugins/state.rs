@@ -51,20 +51,25 @@ pub struct PluginEntry {
     /// Never set by the window.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub official: bool,
+    /// What each grant approved, by permission (approval.rs): a new version
+    /// keeps only the grants it still matches.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub approved: BTreeMap<String, String>,
+    /// Where the code the grants were given for came from (approval.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 
 impl PluginsState {
     /// Whether `id` is on and was granted `permission` - what every
-    /// privileged call checks first. Writing files includes reading them,
-    /// as the window's own check (api-permissions.ts grants) has it.
+    /// privileged call checks first. A permission that includes it counts
+    /// (manifest::grants, the window's grants.ts reads the same list).
     pub fn allows(&self, id: &str, permission: &str) -> bool {
         self.all_on
-            && self.plugins.get(id).is_some_and(|p| {
-                p.enabled
-                    && p.granted.iter().any(|g| {
-                        g == permission || (permission == "files.read" && g == "files.write")
-                    })
-            })
+            && self
+                .plugins
+                .get(id)
+                .is_some_and(|p| p.enabled && super::manifest::grants(&p.granted, permission))
     }
 
     /// Whether `id` is on at all.
@@ -128,15 +133,17 @@ pub fn plugin_set(
 ) -> Result<(), String> {
     require_id(&id)?;
     // Only what its manifest asks for can be granted, whoever calls.
-    let declared = super::install::plugins_installed(app.clone())?
+    let manifest = super::install::plugins_installed(app.clone())?
         .into_iter()
         .find(|p| p.id == id)
-        .map(|p| super::manifest::declared_permissions(&p.manifest))
+        .map(|p| p.text)
         .unwrap_or_default();
+    let declared = super::manifest::declared_permissions(&manifest);
     update(&app, |state| {
         let entry = state.plugins.entry(id).or_default();
         entry.enabled = enabled;
         entry.granted = only_declared(granted, &declared);
+        super::approval::approve(entry, &manifest);
     })
 }
 
@@ -158,8 +165,7 @@ mod tests {
             PluginEntry {
                 enabled,
                 granted: granted.iter().map(|g| g.to_string()).collect(),
-                dev_path: None,
-                official: false,
+                ..PluginEntry::default()
             },
         );
         PluginsState { all_on, plugins }

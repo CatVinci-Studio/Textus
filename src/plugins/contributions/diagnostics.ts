@@ -1,5 +1,7 @@
 import type { SentBlock } from "../../editor/markdown/doc-blocks";
 import { createSubscribers } from "../../utils/store";
+import { within } from "../deadlines";
+import { isDeadline, type CallOptions } from "../host/rpc";
 
 /**
  * The plugins that find slips in the text (a Markdown rule broken, a space
@@ -32,6 +34,7 @@ type Ask = (
   blocks: SentBlock[],
   all: readonly SentBlock[],
   path: string | null,
+  options: CallOptions,
 ) => Promise<PluginDiagnostic[]>;
 
 interface Provider {
@@ -80,13 +83,12 @@ function wellFormed(d: unknown): d is PluginDiagnostic {
 }
 
 /** Every plugin's slips in `blocks`, each with who found it. One that
- *  fails adds none; one slower than `timeoutMs` is named as late, so what
+ *  fails adds none; one past its deadline is named as late, so what
  *  it found before stays rather than reading as no slips. */
 export async function diagnose(
   blocks: SentBlock[],
   doc: readonly SentBlock[],
   path: string | null,
-  timeoutMs = 200,
 ): Promise<{
   answers: (PluginDiagnostic & { plugin: string; name: string })[];
   late: string[];
@@ -94,12 +96,9 @@ export async function diagnose(
   const late: string[] = [];
   const all = await Promise.all(
     [...providers.values()].map(async ({ plugin, name, ask }) => {
-      const found = await Promise.race([
-        ask(blocks, doc, path).catch(() => []),
-        new Promise<null>((resolve) =>
-          setTimeout(() => resolve(null), timeoutMs),
-        ),
-      ]);
+      const found = await ask(blocks, doc, path, within("diagnose")).catch(
+        (err: unknown) => (isDeadline(err) ? null : []),
+      );
       if (found === null) late.push(plugin);
       return (Array.isArray(found) ? found : [])
         .filter(wellFormed)

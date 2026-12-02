@@ -11,8 +11,7 @@
 
 <p align="center">
   <a href="https://textus.md"><strong>웹사이트</strong></a> ·
-  <a href="https://github.com/CatVinci-Studio/Textus/releases/latest"><strong>다운로드</strong></a> ·
-  <a href="https://github.com/CatVinci-Studio/Textus/issues/648"><strong>후원</strong></a>
+  <a href="https://github.com/CatVinci-Studio/Textus/releases/latest"><strong>다운로드</strong></a>
 </p>
 
 <p align="center">
@@ -102,15 +101,7 @@ MIT 라이선스로 공개된 무료 오픈 소스입니다.
 
 더 많은 플러그인과 테마: [textus.md/extensions](https://textus.md/ko/extensions/).
 
-## 후원
-
-Textus는 무료 오픈 소스입니다. 개발을 응원하고 싶다면 [후원해 주세요](https://github.com/CatVinci-Studio/Textus/issues/648).
-
-**프리미어 후원사:** [Anthropic](https://www.anthropic.com/), Anthropic Startup Program을 통해.
-
-<p align="center"><img src="docs/images/readme/sponsors/sponsors.svg" alt="Sponsors" width="800"></p>
-
-### 기타 지원
+## 감사의 말
 
 이 프로젝트는 [LINUX DO 커뮤니티](https://linux.do/)를 인정하고 지지합니다.
 

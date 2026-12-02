@@ -34,7 +34,7 @@ import { useWindowWiring } from "./useWindowWiring";
 import { Sidebar } from "./frame/Sidebar";
 import { DocumentIslands } from "./islands/DocumentIslands";
 import { ClosePrompt } from "./ClosePrompt";
-import { DraftRestoredToast, WordImportNotice, ZenExit } from "./AppNotices";
+import { DraftRestoredToast, ZenExit } from "./AppNotices";
 import { OnboardingLayers } from "./OnboardingLayers";
 import { QuickPickSlot } from "../engine/controls/QuickPickSlot";
 import { PluginFormSlot } from "../plugins/views/PluginFormSlot";
@@ -81,7 +81,7 @@ function App() {
   const phone = usePhoneLayout();
 
   const { tutorial, settingsOpening, pendingClose } = shell;
-  const { draftsRestoredCount, setDraftsRestoredCount, wordImported } = shell;
+  const { draftsRestoredCount, setDraftsRestoredCount } = shell;
   const { tabs, activeTabId, setActiveTabId } = shell.tabState;
   const { addBlankTab, addStartTab } = shell.tabState;
   const { panelOpen, setPanelOpen, toggleSidebar, sidebarWidth } = shell.panels;
@@ -315,11 +315,6 @@ function App() {
           <CornerStacks
             start={
               <>
-                <WordImportNotice
-                  path={wordImported.path}
-                  onDismiss={wordImported.dismiss}
-                  t={t}
-                />
                 <DraftRestoredToast
                   count={draftsRestoredCount}
                   onDismiss={() => setDraftsRestoredCount(0)}

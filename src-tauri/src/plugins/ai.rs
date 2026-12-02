@@ -179,7 +179,7 @@ async fn checked_model(
         .into_iter()
         .flatten()
         .find_map(|v| v.as_str().filter(|s| !s.is_empty()).map(str::to_string))
-        .ok_or_else(|| crate::ai::route::NOT_CONFIGURED.to_string())?;
+        .ok_or_else(crate::ai::route::not_configured)?;
     let model = setting("writingModels")
         .and_then(|m| {
             m.get(&provider)

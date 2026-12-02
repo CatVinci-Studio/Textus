@@ -17,7 +17,7 @@ it("tells plugins what an open file held and holds after a change elsewhere", ()
   takeDiskText(
     tab,
     "# Flood\n",
-    99,
+    { version: "v99", crlf: false, bom: false },
     () => [tab],
     (_id, patch) => patches.push(patch),
   );
@@ -25,5 +25,8 @@ it("tells plugins what an open file held and holds after a change elsewhere", ()
   expect(heard).toEqual([
     { path: "/work/rain.md", before: "# Rain\n", after: "# Flood\n" },
   ]);
-  expect(patches[0]).toMatchObject({ content: "# Flood\n", diskMtime: 99 });
+  expect(patches[0]).toMatchObject({
+    content: "# Flood\n",
+    disk: { version: "v99" },
+  });
 });

@@ -944,6 +944,8 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   customApiKeySaved: "保存済み。新しいキーを入力すると置き換えます",
   customModelLabel: "モデル",
   customModelPlaceholder: "モデル名",
+  customBehavesLikeLabel: "サーバー",
+  customBehavesLikeNone: "OpenAI 互換の任意のサーバー",
   customFetchModels: "モデル一覧を取得",
   modelListLabel: "モデル一覧",
   customTestConnection: "接続をテスト",
@@ -1267,7 +1269,6 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   menuHelpMarkdown: "Markdown ガイド",
   menuHelpAgent: "AI 機能ガイド",
   menuHelpCommunity: "コミュニティに参加",
-  menuHelpSponsor: "Textus を支援",
   menuHelpReport: "問題を報告…",
   reportTitle: "問題を報告",
   reportWhat: "何が起きましたか？本来はどうなるはずでしたか？",
@@ -1512,7 +1513,6 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   draftRestoredDismiss: "OK",
   wordImportNotice:
     "{name} を新しい Markdown 文書として開きました。一部の書式は Word と異なって見える場合があります。元の Word ファイルは変更されません。",
-  wordImportDismiss: "OK",
   openFileFailed:
     "{name} を開けません。テキスト文書ではなく、この種類のファイルを開けるプラグインもありません。",
   openFileMuted:
@@ -1921,7 +1921,6 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   pluginOpenInstall: "インストールして開く",
   pluginOpenTurnOnButton: "オンにして開く",
   pluginCardLine: "おすすめのプラグイン：{name}",
-  pluginCardMovedLine: "{name}はプラグインになりました",
   conventionsCardLine:
     "このフォルダーの {app} 設定では、画像を {folder} に保存します",
   conventionsCardDetails:
@@ -1977,7 +1976,6 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   pluginAllow: "許可",
   pluginPermissionsAsk: "{name} は次の権限を求めています：",
   pluginFailedNotice: "{name} はオフになりました：{reason}",
-  pluginStoppedAnswering: "応答しなくなりました",
   pluginTooManyErrors: "エラーが多すぎました",
   pluginQuickPickEmpty: "一致するものがありません。",
   pluginPermEditorRead: "表示中の文書と選択範囲を読む",

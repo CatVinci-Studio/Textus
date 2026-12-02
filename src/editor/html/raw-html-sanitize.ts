@@ -1,3 +1,4 @@
+import { renders } from "../render-cache";
 /**
  * Renders raw HTML through the shared allow-list. A snippet whose outermost
  * tag isn't allowed returns null, so the caller shows the raw text.
@@ -6,15 +7,12 @@
 import { ALLOWED_TAGS, INLINE_TAGS, sanitizeNodes } from "./html-policy";
 import { drawHtmlMath, mayHaveHtmlMath } from "./html-math";
 import { loadKatex } from "../math/katex-loader";
-import { onMemoryIdle } from "../../utils/memory-idle";
 
 type RenderedHtml = { html: string; inline: boolean } | null;
 
 // The preview re-renders every fragment on each edit, and the output
-// depends on the text alone. Bounded.
-const renderCache = new Map<string, RenderedHtml>();
-const RENDER_CACHE_MAX = 500;
-onMemoryIdle(() => renderCache.clear());
+// depends on the text alone (render-cache.ts).
+const renderCache = renders<RenderedHtml>("html");
 
 export function renderWhitelistedHtml(raw: string): RenderedHtml {
   const cached = renderCache.get(raw);
@@ -22,7 +20,6 @@ export function renderWhitelistedHtml(raw: string): RenderedHtml {
   const { rendered, final } = renderUncached(raw);
   // Formulas waiting for KaTeX: drawn again on a later pass, not cached.
   if (!final) return rendered;
-  if (renderCache.size >= RENDER_CACHE_MAX) renderCache.clear();
   renderCache.set(raw, rendered);
   return rendered;
 }

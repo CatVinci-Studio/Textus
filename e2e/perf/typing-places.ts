@@ -4,6 +4,7 @@
  * the longest paragraph, a list item, a cell of the biggest table, a code
  * block, and the paragraph after a display formula.
  */
+import type { Selection } from "prosemirror-state";
 
 export type Place =
   | "start"
@@ -27,22 +28,14 @@ export function placeCaret(where: Place): {
     child: (i: number) => PMNode;
     textContent: string;
     isTextblock: boolean;
+    attrs: { language?: string };
     content: { size: number };
     descendants: (
       f: (n: PMNode, pos: number, parent: PMNode | null) => boolean | void,
     ) => void;
     resolve: (pos: number) => unknown;
   };
-  const view = (window as unknown as Record<string, unknown>).__pmView as {
-    state: {
-      doc: PMNode;
-      tr: { setSelection: (s: unknown) => { scrollIntoView: () => unknown } };
-      selection: { constructor: { near: (p: unknown) => unknown } };
-    };
-    dispatch: (tr: unknown) => void;
-    focus: () => void;
-    domAtPos: (pos: number) => { node: Node };
-  };
+  const view = window.__pmView!;
   const { doc } = view.state;
   // Top-level children with their positions.
   const tops: { node: PMNode; pos: number }[] = [];
@@ -132,12 +125,7 @@ export function placeCaret(where: Place): {
         const blocks = tops.filter(
           (t) =>
             t.node.type.name === "code_block" &&
-            !/mermaid/.test(
-              String(
-                (t.node as unknown as { attrs: { language?: string } }).attrs
-                  .language,
-              ),
-            ),
+            !/mermaid/.test(String(t.node.attrs.language)),
         );
         const t = fromMiddle(blocks);
         pick(t.pos + 1 + Math.floor(t.node.content.size / 2), t.node);
@@ -160,7 +148,9 @@ export function placeCaret(where: Place): {
   }
   if (pos < 0) return null;
   const tr = view.state.tr.setSelection(
-    view.state.selection.constructor.near(doc.resolve(pos)),
+    (view.state.selection.constructor as typeof Selection).near(
+      doc.resolve(pos),
+    ),
   );
   view.dispatch(tr.scrollIntoView());
   view.focus();

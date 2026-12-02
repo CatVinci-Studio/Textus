@@ -1,9 +1,12 @@
+import type { TabDisk } from "./tab-disk";
 import { useEffect, useRef } from "react";
-import { androidBridge } from "../platform/android-bridge";
+import { createSubscribers } from "../utils/store";
+import { pageRemadeInPlace } from "../platform/capabilities";
 import { drafts } from "../platform/ipc";
 import { tabIsDirty, type DocTab, type HelpDoc } from "./doc-tabs";
 import type { PluginTabView } from "../plugins/app-bridge";
 import { writeTabOrder } from "./tab-order";
+import { BATCH_WRITE_MS } from "../utils/timing";
 
 /**
  * What a window has open, kept in its sessionStorage: a reload of the page
@@ -14,9 +17,6 @@ import { writeTabOrder } from "./tab-order";
  */
 
 const KEY = "textus-reload-tabs";
-
-/** How long the tabs rest before they are written down again. */
-const WRITE_MS = 1000;
 
 /** One tab as kept: a saved document by its path alone, read again from
  *  disk; one with unsaved text, or none of its own, with its text; a
@@ -29,7 +29,8 @@ export interface KeptTab {
   helpDoc?: HelpDoc;
   draftTitle?: string;
   sourceMode?: boolean;
-  text?: { content: string; savedContent: string; diskMtime: number | null };
+  /** `disk` is missing in what a build before versions kept. */
+  text?: { content: string; savedContent: string; disk?: TabDisk | null };
 }
 
 interface KeptTabs {
@@ -59,7 +60,7 @@ export function keptTabs(
           text: {
             content: tab.content,
             savedContent: tab.savedContent,
-            diskMtime: tab.diskMtime,
+            disk: tab.disk,
           },
         }),
     };
@@ -73,11 +74,9 @@ export function keptTabs(
   };
 }
 
-/** Android may make the page anew without a reload (a font or display
- *  size changed), with an empty sessionStorage: the app's process keeps the
- *  tabs instead, asked through its own commands (not the Android bridge,
- *  which a web page opened in the app sees too). */
-const processKeeps = () => androidBridge() !== null;
+/** Where the page may be made anew without a reload, the app's process
+ *  keeps the tabs instead, asked through its own commands. */
+const processKeeps = () => pageRemadeInPlace;
 
 function session(): Storage | null {
   try {
@@ -105,7 +104,7 @@ const sameText = (a: KeptTab["text"], b: KeptTab["text"]) =>
   !!b &&
   a.content === b.content &&
   a.savedContent === b.savedContent &&
-  a.diskMtime === b.diskMtime;
+  a.disk?.version === b.disk?.version;
 
 function writeKept(kept: KeptTabs): void {
   if (processKeeps()) {
@@ -186,12 +185,20 @@ function withItsText(listed: KeptTab & { textKept?: boolean }): KeptTab {
 // tabs are its blank start, not something to write over them.
 let restored = false;
 const whenRestored = new Set<() => void>();
+const restoredNow = createSubscribers();
 
+/** The launch's restore is done: the window's documents and islands are
+ *  back (startup-restore.ts). */
 export function keptTabsRestored(): void {
   restored = true;
   for (const done of whenRestored) done();
   whenRestored.clear();
+  restoredNow.publish();
 }
+
+/** Whether the launch's restore is done, kept current in a component. */
+export const startupRestored = (): boolean => restored;
+export const subscribeStartupRestored = restoredNow.subscribe;
 
 /** Calls `done` once the launch-time restore has opened everything it
  *  opens (at once if it has); returns the cancel. */
@@ -221,7 +228,7 @@ export function useKeepTabs(
     const timer = setTimeout(() => {
       const now = latest.current;
       writeKeptTabs(keptTabs(now.liveTabs(), now.activeTabId, now.withText));
-    }, WRITE_MS);
+    }, BATCH_WRITE_MS);
     return () => clearTimeout(timer);
   }, [tabs, activeTabId, withText]);
 

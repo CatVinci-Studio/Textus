@@ -2,7 +2,7 @@ import { isolateHistory } from "@codemirror/commands";
 import { syntaxTree } from "@codemirror/language";
 import { Prec, type Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin } from "@codemirror/view";
-import { isImeKeydown } from "../../utils/ime";
+import { afterComposition, isImeKey } from "../../utils/ime";
 import {
   CONTEXT_CHARS,
   completionSession,
@@ -95,7 +95,7 @@ export function sourceCompletion(docPath: () => string | null): Extension {
       eventHandlers: {
         keydown(event) {
           if (
-            isImeKeydown(event) ||
+            isImeKey(event) ||
             event.metaKey ||
             event.ctrlKey ||
             event.altKey ||
@@ -110,9 +110,9 @@ export function sourceCompletion(docPath: () => string | null): Extension {
         },
         // What an input method committed is matched once it is in.
         compositionend() {
-          setTimeout(() => {
-            if (!this.destroyed && !this.view.composing) this.session.refresh();
-          }, 0);
+          afterComposition(() => {
+            if (!this.destroyed) this.session.refresh();
+          });
         },
       },
     },

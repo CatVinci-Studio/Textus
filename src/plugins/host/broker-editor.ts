@@ -46,12 +46,8 @@ import {
   removeDiagnosticProviders,
   type PluginDiagnostic,
 } from "../contributions/diagnostics";
-import {
-  optionalStr,
-  str,
-  type Params,
-  type PluginScope,
-} from "./broker-scope";
+import { type Params, type PluginScope } from "./broker-scope";
+import { readParams, withParams } from "./api-params";
 import { FILE_RELOADED_EVENT } from "../../utils/events";
 import { showNotice } from "../../engine/controls/notices";
 import { logPluginMessage } from "../store/plugin-log";
@@ -83,6 +79,15 @@ function keysTaken(p: PluginScope) {
   );
 }
 
+/** One change of editor.edit's or editor.propose's. */
+const CHANGE = {
+  action: "unknown",
+  text: "string?",
+  anchor: "string?",
+  block: "string?",
+  lastBlock: "string?",
+} as const;
+
 /** A change as the runtime sends it, placed by block ids against the
  *  document as it is now, as Textus AI's edits are. */
 function editOf(
@@ -91,20 +96,18 @@ function editOf(
   reason?: string,
 ): EditProposal {
   if (!isRecord(change)) throw new Error("A change is { action, ... }.");
-  const c = change as Record<string, unknown>;
+  const c = readParams(CHANGE, change);
   const action = (c.action ?? "insert_at_cursor") as EditAction;
   if (!EDIT_ACTIONS.includes(action))
     throw new Error(`No edit action ${String(action)}.`);
-  const text = optionalStr(c.text);
-  const anchor = optionalStr(c.anchor);
-  const block = optionalStr(c.block);
+  const { text, anchor, block } = c;
   const target = block
     ? resolveBlockEdit(
         doc.blocks(),
         {
           action,
           block,
-          lastBlock: optionalStr(c.lastBlock),
+          lastBlock: c.lastBlock,
           anchor,
           text: text ?? "",
         },
@@ -156,129 +159,158 @@ export function editorHandlers(p: PluginScope) {
       const text = doc()?.text();
       return text === undefined ? null : outlineOf(text);
     },
-    "editor.edit": ({ changes }: Params) => {
+    "editor.edit": withParams({ changes: "unknown" }, ({ changes }) => {
       const d = open();
       const list = Array.isArray(changes) ? changes : [changes];
       return d.edit(list.map((change) => editOf(d, change)));
-    },
-    "editor.propose": ({ change, reason }: Params) => {
-      const d = open();
-      const said = optionalStr(reason);
-      return d.propose(
-        `plugin-${p.id}-${++proposalCounter}`,
-        editOf(d, change, `${p.name()}${said ? `: ${said}` : ""}`),
-      );
-    },
-    "editor.reveal": ({ location }: Params) => {
-      const d = getActiveDocument();
-      if (!d || !isRecord(location)) return false;
-      const l = location as Record<string, unknown>;
-      return d.reveal({
-        line: typeof l.line === "number" ? l.line : undefined,
-        heading: optionalStr(l.heading),
-        block: optionalStr(l.block),
-        text: optionalStr(l.text),
-      });
-    },
-    "editor.registerPasteHandler": ({ id, pattern }: Params) =>
-      addPasteHandler(
-        p.id,
-        str(id, "id"),
-        pastePattern(str(pattern, "pattern")),
-        (text) => p.request<string | null>("$providePaste", { id, text }),
-      ),
-    "editor.unregisterPasteHandler": ({ id }: Params) =>
-      removePasteHandler(p.id, str(id, "id")),
-    "editor.registerDropHandler": ({ id, match }: Params) =>
-      addDropHandler(p.id, str(id, "id"), dropMatch(match), (file) =>
-        p.request<string | null>("$provideDrop", {
-          id,
-          file: file satisfies DroppedFileInfo,
-        }),
-      ),
-    "editor.unregisterDropHandler": ({ id }: Params) =>
-      removeDropHandler(p.id, str(id, "id")),
+    }),
+    "editor.propose": withParams(
+      { change: "unknown", reason: "string?" },
+      ({ change, reason }) => {
+        const d = open();
+        return d.propose(
+          `plugin-${p.id}-${++proposalCounter}`,
+          editOf(d, change, `${p.name()}${reason ? `: ${reason}` : ""}`),
+        );
+      },
+    ),
+    "editor.reveal": withParams(
+      {
+        location: {
+          object: {
+            line: "number?",
+            heading: "string?",
+            block: "string?",
+            text: "string?",
+          },
+        },
+      },
+      ({ location }) => {
+        const d = getActiveDocument();
+        if (!d || !location) return false;
+        return d.reveal(location);
+      },
+    ),
+    "editor.registerPasteHandler": withParams(
+      { id: "string", pattern: "string" },
+      ({ id, pattern }) =>
+        addPasteHandler(p.id, id, pastePattern(pattern), (text, options) =>
+          p.request<string | null>("$providePaste", { id, text }, options),
+        ),
+    ),
+    "editor.unregisterPasteHandler": withParams({ id: "string" }, ({ id }) =>
+      removePasteHandler(p.id, id),
+    ),
+    "editor.registerDropHandler": withParams(
+      { id: "string", match: "unknown" },
+      ({ id, match }) =>
+        addDropHandler(p.id, id, dropMatch(match), (file, options) =>
+          p.request<string | null>(
+            "$provideDrop",
+            { id, file: file satisfies DroppedFileInfo },
+            options,
+          ),
+        ),
+    ),
+    "editor.unregisterDropHandler": withParams({ id: "string" }, ({ id }) =>
+      removeDropHandler(p.id, id),
+    ),
     "editor.registerOutline": () =>
-      addOutlineProvider(p.id, (blocks) =>
-        p.request<unknown>("$provideOutline", { blocks }),
+      addOutlineProvider(p.id, (blocks, options) =>
+        p.request<unknown>("$provideOutline", { blocks }, options),
       ),
     "editor.unregisterOutline": () => removeOutlineProvider(p.id),
     "editor.blockTypes": () => blockTypeList(),
-    "editor.registerBlockType": ({ id, label, keywords }: Params) => {
-      const type = str(id, "id");
-      blockTypes.get(type)?.();
-      blockTypes.set(
-        type,
-        addSlashItems(
-          p.id,
-          [
-            {
-              label: str(label, "label"),
-              detail: p.name(),
-              keywords: typeof keywords === "string" ? keywords : undefined,
-              shown: () => true,
-              run: () =>
-                void p
-                  .request("$insertBlockType", { id: type })
-                  .catch(() => {}),
-            },
-          ],
-          `${p.id}#${type}`,
-        ),
-      );
-    },
-    "editor.unregisterBlockType": ({ id }: Params) => {
-      const type = str(id, "id");
-      blockTypes.get(type)?.();
-      blockTypes.delete(type);
-    },
+    "editor.registerBlockType": withParams(
+      { id: "string", label: "string", keywords: "string?" },
+      ({ id: type, label, keywords }) => {
+        blockTypes.get(type)?.();
+        blockTypes.set(
+          type,
+          addSlashItems(
+            p.id,
+            [
+              {
+                label,
+                detail: p.name(),
+                keywords,
+                shown: () => true,
+                run: () =>
+                  void p
+                    .request("$insertBlockType", { id: type })
+                    .catch(() => {}),
+              },
+            ],
+            `${p.id}#${type}`,
+          ),
+        );
+      },
+    ),
+    "editor.unregisterBlockType": withParams({ id: "string" }, ({ id }) => {
+      blockTypes.get(id)?.();
+      blockTypes.delete(id);
+    }),
     "editor.registerHover": () => {
       addHoverProvider(
         p.id,
-        (target) => p.request<HoverCard | null>("$provideHover", { target }),
+        (target, options) =>
+          p.request<HoverCard | null>("$provideHover", { target }, options),
         p.manifest().contributes.hovers.length > 0,
       );
     },
     "editor.unregisterHover": () => removeHoverProvider(p.id),
     "editor.registerDecorations": () => {
-      addDecorationProvider(p.id, (blocks, all, path) =>
-        p.request<PluginDecoration[]>("$decorate", {
-          blocks,
-          document: { blocks: all, path },
-        }),
+      addDecorationProvider(p.id, (blocks, all, path, options) =>
+        p.request<PluginDecoration[]>(
+          "$decorate",
+          { blocks, document: { blocks: all, path } },
+          options,
+        ),
       );
     },
     "editor.unregisterDecorations": () => removeDecorationProvider(p.id),
-    "editor.registerDiagnostics": ({ id }: Params) => {
-      const name = str(id, "id");
-      addDiagnosticProvider(`${p.id}\n${name}`, {
-        plugin: p.id,
-        name: p.name(),
-        ask: (blocks, all, path) =>
-          p.request<PluginDiagnostic[]>("$diagnose", {
-            id: name,
-            blocks,
-            document: { blocks: all, path },
-          }),
-      });
-    },
-    "editor.unregisterDiagnostics": ({ id }: Params) =>
+    "editor.registerDiagnostics": withParams(
+      { id: "string" },
+      ({ id: name }) => {
+        addDiagnosticProvider(`${p.id}\n${name}`, {
+          plugin: p.id,
+          name: p.name(),
+          ask: (blocks, all, path, options) =>
+            p.request<PluginDiagnostic[]>(
+              "$diagnose",
+              { id: name, blocks, document: { blocks: all, path } },
+              options,
+            ),
+        });
+      },
+    ),
+    "editor.unregisterDiagnostics": withParams({ id: "unknown" }, ({ id }) =>
       removeDiagnosticProviders((key) => key === `${p.id}\n${String(id)}`),
-    "editor.registerSyntax": (syntax: Params) => {
-      const name = str(syntax.id, "id");
-      const added = addSyntax(`${p.id}\n${name}`, {
-        pattern: str(syntax.pattern, "pattern"),
-        flags: typeof syntax.flags === "string" ? syntax.flags : "",
-        style: str(syntax.style, "style"),
-        tone: typeof syntax.tone === "string" ? syntax.tone : undefined,
-      });
-      if (!added)
-        throw new Error(
-          `syntax "${name}": a pattern that matches some text, and a style Textus has`,
-        );
-    },
-    "editor.unregisterSyntax": ({ id }: Params) =>
+    ),
+    "editor.registerSyntax": withParams(
+      {
+        id: "string",
+        pattern: "string",
+        flags: "string?",
+        style: "string",
+        tone: "string?",
+      },
+      ({ id: name, pattern, flags, style, tone }) => {
+        const added = addSyntax(`${p.id}\n${name}`, {
+          pattern,
+          flags: flags ?? "",
+          style,
+          tone,
+        });
+        if (!added)
+          throw new Error(
+            `syntax "${name}": a pattern that matches some text, and a style Textus has`,
+          );
+      },
+    ),
+    "editor.unregisterSyntax": withParams({ id: "unknown" }, ({ id }) =>
       removeSyntaxes((key) => key === `${p.id}\n${String(id)}`),
+    ),
     "editor.captureKeys": (capture: Params | null) => {
       const held = setKeyCapture(
         p.id,

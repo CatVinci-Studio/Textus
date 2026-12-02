@@ -4,7 +4,9 @@ import { TEXT_RUNTIME as textRuntime } from "../text-runtime";
 import pageKit from "./page-kit.js?raw";
 import pageTools from "./page-tools.js?raw";
 import pageDragCore from "./page-drag-core.js?raw";
+import { PAGE_RULES_SOURCE } from "../page-rules";
 import pageDrag from "./page-drag.js?raw";
+import { standIn } from "../../../utils/stand-in";
 
 type PageApi = {
   language: string;
@@ -41,15 +43,22 @@ type PageApi = {
     },
   ) => unknown;
 };
-const page = () => (window as unknown as { textus: PageApi }).textus;
+const page = () => standIn<{ textus: PageApi }>(window).textus;
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 beforeAll(() => {
-  (window as unknown as { textus: Partial<PageApi> }).textus = {
+  standIn<{ textus: Partial<PageApi> }>(window).textus = {
     language: "en",
     t: (key: string) => `«${key}»`,
   };
-  for (const code of [textRuntime, pageKit, pageTools, pageDragCore, pageDrag])
+  for (const code of [
+    textRuntime,
+    PAGE_RULES_SOURCE,
+    pageKit,
+    pageTools,
+    pageDragCore,
+    pageDrag,
+  ])
     (0, eval)(code);
 });
 

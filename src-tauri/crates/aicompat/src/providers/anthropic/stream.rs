@@ -211,7 +211,11 @@ impl StreamAccumulator {
             }
             Some("error") => {
                 let error = event.get("error").cloned().unwrap_or(event.clone());
-                self.error = Some(format!("Claude request failed: {error}"));
+                let kind = crate::error_kind::from_error_object(&error);
+                self.error = Some(crate::error_kind::tagged(
+                    format!("Claude request failed: {error}"),
+                    kind,
+                ));
             }
             _ => {}
         }

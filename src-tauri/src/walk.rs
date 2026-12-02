@@ -20,6 +20,28 @@ pub(crate) const SKIPPED_DIRS: &[&str] = &[
     ".venv",
 ];
 
+/// Whether a folder named `name` is one no walk enters: hidden, or one of
+/// SKIPPED_DIRS.
+pub(crate) fn skipped_dir(name: &str) -> bool {
+    name.starts_with('.') || SKIPPED_DIRS.contains(&name)
+}
+
+/// Whether a change at `rel` (from a walked folder's root) leaves every
+/// list of the folder's files as it was: it is in a folder no walk enters,
+/// or is a hidden file. An ignore file still counts: it decides what the
+/// walk keeps.
+pub(crate) fn outside_every_walk(rel: &Path) -> bool {
+    let names: Vec<String> = rel
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect();
+    let Some((last, dirs)) = names.split_last() else {
+        return false;
+    };
+    dirs.iter().any(|d| skipped_dir(d))
+        || (last.starts_with('.') && !matches!(last.as_str(), ".gitignore" | ".ignore"))
+}
+
 /// Where the walk stops; each limit marks it `truncated`. A folder of writing is
 /// far below them all, and the time budget holds on a slow network drive.
 pub(crate) struct Limits {
@@ -116,7 +138,8 @@ pub(crate) fn walk(root: &Path, limits: &Limits, keep: impl Fn(&Path) -> bool + 
 
 mod ignores;
 pub(crate) mod io;
-pub(crate) use ignores::{recheck_above, Found};
+pub(crate) use ignores::Found;
+pub(crate) use ignores::{forget_all as forget_all_rules, forget_at as forget_rules_at};
 
 /// Whether an entry of `dir` is one the walk would skip as ignored: by a
 /// `.gitignore` (or `.ignore`, or Git's excludes) or as one of SKIPPED_DIRS.

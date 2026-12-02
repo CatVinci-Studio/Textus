@@ -1,19 +1,3 @@
-/** Keys only the engine's own action was kept from: Textus's shortcuts
- *  still take them (a user's own Ctrl+R binding). */
-const guarded = new WeakSet<Event>();
-
-export function keptFromEngineOnly(event: Event): boolean {
-  return guarded.has(event);
-}
-
-/** F5 / Ctrl+R reload the window, discarding unsaved edits; Ctrl+P prints
- *  it (WebView2). */
-function isEngineKey(event: KeyboardEvent): boolean {
-  const key = event.key.toLowerCase();
-  const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey;
-  return key === "f5" || (ctrl && (key === "r" || key === "p"));
-}
-
 /** Editable text, where the engine's own menu and middle-click paste stay. */
 const EDITABLE = "input, textarea, [contenteditable='true']";
 
@@ -30,10 +14,9 @@ function guardMiddlePaste(): void {
 
 /**
  * Turns off the engine's own right-click menu (text fields take Textus's own,
- * text-field-menu.tsx) and its reload and print keys, in release builds;
- * and, in every build, its middle-click paste outside text.
- * Caught first, so a field that keeps its keys to itself (Find, a new
- * name in the tree) can't let one through.
+ * text-field-menu.tsx) in release builds, and in every build its
+ * middle-click paste outside text. Its reload and print keys are the key
+ * router's (utils/keys/key-router.ts).
  */
 export function installWebviewGuards(): void {
   guardMiddlePaste();
@@ -44,14 +27,4 @@ export function installWebviewGuards(): void {
     if (target?.closest(EDITABLE)) return;
     event.preventDefault();
   });
-
-  window.addEventListener(
-    "keydown",
-    (event) => {
-      if (!isEngineKey(event) || event.defaultPrevented) return;
-      event.preventDefault();
-      guarded.add(event);
-    },
-    true,
-  );
 }

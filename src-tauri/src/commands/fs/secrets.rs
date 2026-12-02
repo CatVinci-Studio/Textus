@@ -20,7 +20,7 @@ pub(super) fn own_config_dir(app: &tauri::AppHandle) -> Option<std::path::PathBu
     std::fs::canonicalize(dir).ok()
 }
 
-pub(super) fn not_a_secret(app: &tauri::AppHandle, path: &str) -> Result<(), String> {
+pub(crate) fn not_a_secret(app: &tauri::AppHandle, path: &str) -> Result<(), String> {
     let Some(config) = own_config_dir(app) else {
         return Ok(());
     };

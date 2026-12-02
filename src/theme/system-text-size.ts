@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { androidBridge } from "../platform/android-bridge";
-import { isIOSApp } from "../platform/capabilities";
+import { nativeViewport, onNativeViewport } from "../platform/native-viewport";
+import { isAndroidPlatform } from "../platform/os";
 import {
   UI_SYSTEM_SIZES,
   UI_TEXT_SCALES,
@@ -15,44 +15,21 @@ export function stepFor(size: number, bounds: readonly number[]): UiTextScale {
   return UI_TEXT_SCALES[at < 0 ? bounds.length : at];
 }
 
-/** iOS's body text now (Settings › Display & Brightness › Text Size), as
- *  WebKit resolves the system's body style: 17 by default. */
-function iosBodySize(): number {
-  const probe = document.createElement("span");
-  probe.style.font = "-apple-system-body";
-  document.documentElement.append(probe);
-  const size = Number.parseFloat(getComputedStyle(probe).fontSize);
-  probe.remove();
-  return size;
-}
-
-/** The Interface Size the system's text size picks, or null where there is
- *  none to follow (a desktop). */
+/** The Interface Size the system's text size picks, as the app says it
+ *  (native-viewport.ts), or null where there is none to follow (a
+ *  desktop). */
 export function systemUiScale(): UiTextScale | null {
-  const android = androidBridge();
-  if (android) return stepFor(android.fontScale(), UI_SYSTEM_SIZES.android);
-  if (!isIOSApp) return null;
-  const size = iosBodySize();
-  return size > 0 ? stepFor(size, UI_SYSTEM_SIZES.ios) : null;
+  const scale = nativeViewport()?.fontScale;
+  if (!scale) return null;
+  const bounds = isAndroidPlatform()
+    ? UI_SYSTEM_SIZES.android
+    : UI_SYSTEM_SIZES.ios;
+  return stepFor(scale, bounds);
 }
 
-/** systemUiScale(), read again whenever the system's may have changed: on
- *  coming back to Textus (the size is changed in the system's Settings),
- *  and when Android says so. */
+/** systemUiScale(), read again whenever the app says it changed. */
 export function useSystemUiScale(): UiTextScale | null {
   const [scale, setScale] = useState(systemUiScale);
-  const follows = scale !== null;
-  useEffect(() => {
-    if (!follows) return;
-    const read = () => {
-      if (document.visibilityState === "visible") setScale(systemUiScale());
-    };
-    document.addEventListener("visibilitychange", read);
-    window.addEventListener("textus-font-scale", read);
-    return () => {
-      document.removeEventListener("visibilitychange", read);
-      window.removeEventListener("textus-font-scale", read);
-    };
-  }, [follows]);
+  useEffect(() => onNativeViewport(() => setScale(systemUiScale())), []);
   return scale;
 }

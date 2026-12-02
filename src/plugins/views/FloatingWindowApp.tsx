@@ -1,7 +1,7 @@
 import { fill } from "../../i18n/fill";
 import { openPageLink } from "./page-links";
 import { useEffect, useRef, useState } from "react";
-import { connectFrame, sandboxedFrame } from "../host/frames";
+import { FrameLink, sandboxedFrame } from "../host/frames";
 import type { Endpoint } from "../host/rpc";
 import {
   emitToWindow,
@@ -58,7 +58,7 @@ export function FloatingWindowApp() {
 
   useEffect(() => {
     document.documentElement.dataset.floatingWindow = "";
-    let disconnect: (() => void) | null = null;
+    let link: FrameLink | null = null;
     const stop = unlistenAll(
       listenToThisWindow<FloatingDown>(FLOATING_DOWN, ({ payload }) => {
         if (payload.view !== VIEW) return;
@@ -75,19 +75,20 @@ export function FloatingWindowApp() {
           setFolded(payload.folded);
           const box = boxRef.current;
           if (!box) return;
-          disconnect?.();
+          link?.close();
           const frame = sandboxedFrame(payload.srcdoc, payload.title);
           frame.className = "plugin-webview-frame";
-          disconnect = connectFrame(
+          link = new FrameLink(
             frame,
             {
               message: ({ message }: { message: unknown }) =>
                 up({ kind: "message", message }),
               state: ({ state }: { state: unknown }) =>
                 up({ kind: "state", state }),
-              // Menus and the frame's height belong to the editor window.
+              // Menus, input and the frame's height belong to the editor
+              // window.
               menu: () => null,
-              menuClose: () => {},
+              input: () => {},
               height: () => {},
               openLink: openPageLink,
             },
@@ -106,7 +107,7 @@ export function FloatingWindowApp() {
     up({ kind: "hello" });
     return () => {
       stop();
-      disconnect?.();
+      link?.close();
     };
   }, []);
 

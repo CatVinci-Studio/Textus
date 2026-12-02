@@ -3,7 +3,8 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { TreeSelection } from "./tree-selection";
 import { useRowDrag } from "./useRowDrag";
-import { LEAVE_AFTER_MS, rowsOut } from "./drag-out";
+import { rowsOut } from "./drag-out";
+import { DRAG_OUT_LEAVE_MS } from "../utils/timing";
 
 const ipc = vi.hoisted(() => ({
   out: null as null | ((took: boolean) => void),
@@ -89,13 +90,13 @@ it("hands the picked rows to the system's drag once the mouse leaves the window"
   // Past the edge a moment, as a push at the edge to scroll overshoots.
   vi.useFakeTimers();
   act(() => pointer("pointermove", -100, 20));
-  act(() => vi.advanceTimersByTime(LEAVE_AFTER_MS - 50));
+  act(() => vi.advanceTimersByTime(DRAG_OUT_LEAVE_MS - 50));
   act(() => pointer("pointermove", 60, 20));
-  act(() => vi.advanceTimersByTime(LEAVE_AFTER_MS));
+  act(() => vi.advanceTimersByTime(DRAG_OUT_LEAVE_MS));
   expect(ipc.dragOut).not.toHaveBeenCalled();
 
   act(() => pointer("pointermove", -100, 20));
-  act(() => vi.advanceTimersByTime(LEAVE_AFTER_MS));
+  act(() => vi.advanceTimersByTime(DRAG_OUT_LEAVE_MS));
   vi.useRealTimers();
   // The folder carries what is inside it; the drag in the page is over.
   expect(ipc.dragOut).toHaveBeenCalledWith(["/proj/b.md", "/proj/notes"]);
@@ -119,7 +120,7 @@ it("lets go of a drag out whose end never came at the next press", () => {
   dragFrom("/proj/b.md", "mouse", new TreeSelection());
   vi.useFakeTimers();
   act(() => pointer("pointermove", -100, 20));
-  act(() => vi.advanceTimersByTime(LEAVE_AFTER_MS));
+  act(() => vi.advanceTimersByTime(DRAG_OUT_LEAVE_MS));
   vi.useRealTimers();
   expect(rowsOut()).not.toBeNull();
   act(() => pointer("pointerdown", 20, 20));

@@ -6,10 +6,7 @@ import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import type { Settings } from "../../prefs/SettingsContext";
 import { createTestEditor } from "../editor-test-kit";
-import {
-  BRACKET_COMPOSITION_DELAY_MS,
-  BRACKET_PAIRS,
-} from "./bracket-autopair-plugin";
+import { BRACKET_PAIRS } from "./bracket-autopair-plugin";
 
 const editors: Editor[] = [];
 afterEach(async () => {
@@ -290,51 +287,89 @@ describe("typing a bracket or quote", () => {
   });
 });
 
-/** An input method's composition, as prosemirror-view leaves it in the
- *  document: compositionstart, the preedit text typed in as the composition
- *  runs (no handleTextInput), then the commit and compositionend. */
-function compose(
+/** The order an engine hands a composition's commit to the page in. */
+type Engine = "blink" | "webkit" | "webkit-late";
+
+/** An input method's composition, as each engine hands it to
+ *  prosemirror-view: compositionstart, the preedit typed in as it runs (no
+ *  handleTextInput), then the commit. Blink has the commit in before
+ *  compositionend. WebKit takes the preedit out (deleteCompositionText) and
+ *  inserts the commit (insertFromComposition): on macOS both before
+ *  compositionend, in older engines the insertion after it ("webkit-late").
+ *  prosemirror-view reads the preedit's removal as far right as the same
+ *  text around it allows, as it does in WebKit. */
+async function compose(
   view: EditorView,
   committed: string,
-  options: { preedit?: string; webkitgtk?: boolean } = {},
-): void {
+  options: { preedit?: string; engine?: Engine } = {},
+): Promise<void> {
   const preedit = options.preedit ?? committed;
-  view.dom.dispatchEvent(
-    new CompositionEvent("compositionstart", { data: "" }),
-  );
+  const engine = options.engine ?? "blink";
+  const fire = (event: Event) => view.dom.dispatchEvent(event);
+  const insertCommit = () => {
+    view.dispatch(view.state.tr.insertText(committed, from));
+    fire(
+      new InputEvent("input", {
+        inputType: "insertFromComposition",
+        data: committed,
+        bubbles: true,
+      }),
+    );
+  };
+  fire(new CompositionEvent("compositionstart", { data: "", bubbles: true }));
   expect(view.composing).toBe(true);
   const { from, to } = view.state.selection;
   view.dispatch(view.state.tr.insertText(preedit, from, to));
-  if (options.webkitgtk) {
-    // WebKitGTK: deleteCompositionText, then insertFromComposition.
-    view.dispatch(view.state.tr.delete(from, from + preedit.length));
-    view.dispatch(view.state.tr.insertText(committed, from));
-  } else if (preedit !== committed) {
-    view.dispatch(
-      view.state.tr.insertText(committed, from, from + preedit.length),
+  if (engine === "blink") {
+    if (preedit !== committed)
+      view.dispatch(
+        view.state.tr.insertText(committed, from, from + preedit.length),
+      );
+  } else {
+    const { doc } = view.state;
+    const end = doc.resolve(from).end();
+    let at = from;
+    while (
+      at + preedit.length < end &&
+      doc.textBetween(at, at + 1) ===
+        doc.textBetween(at + preedit.length, at + preedit.length + 1)
+    )
+      at++;
+    const tr = view.state.tr.delete(at, at + preedit.length);
+    view.dispatch(tr.setSelection(TextSelection.create(tr.doc, from)));
+    fire(
+      new InputEvent("input", {
+        inputType: "deleteCompositionText",
+        bubbles: true,
+      }),
     );
+    if (engine === "webkit") insertCommit();
   }
   const during = view.state.doc;
-  view.dom.dispatchEvent(
-    new CompositionEvent("compositionend", { data: committed }),
+  fire(
+    new CompositionEvent("compositionend", { data: committed, bubbles: true }),
   );
-  // Nothing touches the document until the composition is over.
+  // Nothing touches the document before the commit is read in.
   expect(view.state.doc).toBe(during);
-  vi.advanceTimersByTime(BRACKET_COMPOSITION_DELAY_MS + 50);
+  await Promise.resolve();
+  if (engine === "webkit-late") {
+    expect(view.state.doc).toBe(during);
+    insertCommit();
+    await Promise.resolve();
+  }
 }
 
 describe("brackets and quotes committed by an input method", () => {
-  it.each([false, true])(
-    "pairs a committed （, and steps over the committed ） (WebKitGTK: %s)",
-    async (webkitgtk) => {
+  it.each<Engine>(["blink", "webkit", "webkit-late"])(
+    "pairs a committed （, and steps over the committed ） (%s)",
+    async (engine) => {
       const { view, save } = await openView("");
       caretAfter(view, "");
-      vi.useFakeTimers();
-      compose(view, "（", { webkitgtk });
+      await compose(view, "（", { engine });
       expect(withCaret(view)).toBe("（|）");
-      compose(view, "你好", { preedit: "nihao", webkitgtk });
+      await compose(view, "你好", { preedit: "nihao", engine });
       expect(withCaret(view)).toBe("（你好|）");
-      compose(view, "）", { webkitgtk });
+      await compose(view, "）", { engine });
       expect(withCaret(view)).toBe("（你好）|");
       expect(save()).toBe("（你好）\n");
     },
@@ -343,26 +378,38 @@ describe("brackets and quotes committed by an input method", () => {
   it("pairs the bracket at the end of a longer commit", async () => {
     const { view } = await openView("");
     caretAfter(view, "");
-    vi.useFakeTimers();
-    compose(view, "书名《", { preedit: "shuming<" });
+    await compose(view, "书名《", { preedit: "shuming<" });
     expect(withCaret(view)).toBe("书名《|》");
   });
 
   it("pairs curly quotes and steps over the closing one", async () => {
     const { view } = await openView("");
     caretAfter(view, "");
-    vi.useFakeTimers();
-    compose(view, "“");
-    compose(view, "引文");
-    compose(view, "”");
+    await compose(view, "“");
+    await compose(view, "引文");
+    await compose(view, "”");
     expect(withCaret(view)).toBe("“引文”|");
   });
+
+  it.each<Engine>(["blink", "webkit", "webkit-late"])(
+    "pairs committed straight quotes as typed ones: two make two, four make four (%s)",
+    async (engine) => {
+      const { view } = await openView("");
+      caretAfter(view, "");
+      await compose(view, '"', { engine });
+      expect(withCaret(view)).toBe('"|"');
+      await compose(view, '"', { engine });
+      expect(withCaret(view)).toBe('""|');
+      await compose(view, '"', { engine });
+      await compose(view, '"', { engine });
+      expect(withCaret(view)).toBe('""""|');
+    },
+  );
 
   it("takes both out with Backspace after a committed opener", async () => {
     const { view } = await openView("");
     caretAfter(view, "");
-    vi.useFakeTimers();
-    compose(view, "【");
+    await compose(view, "【");
     press(view, "Backspace");
     expect(withCaret(view)).toBe("|");
   });
@@ -370,8 +417,7 @@ describe("brackets and quotes committed by an input method", () => {
   it("wraps a selection the composition started over", async () => {
     const { view, save } = await openView("看 这本书 吧");
     select(view, "这本书");
-    vi.useFakeTimers();
-    compose(view, "《");
+    await compose(view, "《");
     expect(save()).toBe("看 《这本书》 吧\n");
     const { from, to } = view.state.selection;
     expect(view.state.doc.textBetween(from, to)).toBe("这本书");
@@ -382,23 +428,21 @@ describe("brackets and quotes committed by an input method", () => {
     view.dispatch(
       view.state.tr.setSelection(TextSelection.create(view.state.doc, 1)),
     );
-    vi.useFakeTimers();
-    compose(view, "（");
+    await compose(view, "（");
     expect(withCaret(view)).toBe("（|文字");
     caretAfter(view, "code");
-    compose(view, "【");
+    await compose(view, "【");
     expect(withCaret(view)).toBe("code【|");
   });
 
   it("doesn't pair twice when a commit also went through handleTextInput", async () => {
     const { view } = await openView("");
     caretAfter(view, "");
-    vi.useFakeTimers();
     type(view, "(");
     view.dom.dispatchEvent(
-      new CompositionEvent("compositionend", { data: "(" }),
+      new CompositionEvent("compositionend", { data: "(", bubbles: true }),
     );
-    vi.advanceTimersByTime(BRACKET_COMPOSITION_DELAY_MS + 50);
+    await Promise.resolve();
     expect(withCaret(view)).toBe("(|)");
   });
 
@@ -408,37 +452,36 @@ describe("brackets and quotes committed by an input method", () => {
     const { view, save } = await openView("");
     caretAfter(view, "");
     type(view, "[百度](http://www.baidu.com");
-    vi.useFakeTimers();
-    view.dom.dispatchEvent(new CompositionEvent("compositionstart"));
+    view.dom.dispatchEvent(
+      new CompositionEvent("compositionstart", { bubbles: true }),
+    );
     const { from } = view.state.selection;
     const handled = view.someProp("handleTextInput", (f) =>
       f(view, from, from, ")", () => view.state.tr.insertText(")", from)),
     );
     if (!handled) view.dispatch(view.state.tr.insertText(")", from));
     view.dom.dispatchEvent(
-      new CompositionEvent("compositionend", { data: ")" }),
+      new CompositionEvent("compositionend", { data: ")", bubbles: true }),
     );
-    vi.advanceTimersByTime(BRACKET_COMPOSITION_DELAY_MS + 50);
+    await Promise.resolve();
     expect(save()).toBe("[百度](http://www.baidu.com)\n");
   });
 
   it("off, leaves committed brackets as they are", async () => {
     const { view } = await openView("", { autoCloseBrackets: false });
     caretAfter(view, "");
-    vi.useFakeTimers();
-    compose(view, "（");
+    await compose(view, "（");
     expect(withCaret(view)).toBe("（|");
   });
 
   it("still makes a task of a committed -【】", async () => {
     const { view, save } = await openView("");
     caretAfter(view, "");
-    vi.useFakeTimers();
-    compose(view, "-【");
+    await compose(view, "-【");
     const item = view.state.doc.firstChild!.firstChild!;
     expect(item.attrs.checked).toBe(false);
     // The 】 and the space typed after the box go with it.
-    compose(view, "】");
+    await compose(view, "】");
     type(view, " milk");
     expect(save()).toBe("- [ ] milk\n");
   });

@@ -1,4 +1,5 @@
 import type { EditorView } from "@codemirror/view";
+import { createSubscribers } from "../../utils/store";
 
 /**
  * The source editor in a subtree. CodeMirror itself loads with source mode,
@@ -6,6 +7,7 @@ import type { EditorView } from "@codemirror/view";
  * import the editor at startup. `SourceEditor` registers on mount.
  */
 const views = new WeakMap<HTMLElement, SourceView>();
+const built = createSubscribers<[SourceView]>();
 
 /** What the Edit menu asks of the editor that has the keyboard. */
 export type SourceEdit = "undo" | "redo" | "select-all";
@@ -23,11 +25,32 @@ export function registerSourceView(
   view: EditorView,
   edit: (action: SourceEdit) => void,
 ): void {
-  views.set(host, { host, view, edit });
+  const source = { host, view, edit };
+  views.set(host, source);
+  built.publish(source);
 }
 
 export function unregisterSourceView(host: HTMLElement): void {
   views.delete(host);
+}
+
+/**
+ * `ready` with the source editor in `root()` - at once if it is built, and
+ * again for each one built there after (CodeMirror loads with source
+ * mode's first use; a view torn down and built again, as React may on
+ * mount, is a new one) - until the returned stop is called.
+ */
+export function eachSourceBuilt(
+  root: () => ParentNode | null,
+  ready: (view: SourceView) => void,
+): () => void {
+  const stop = built.subscribe((source) => {
+    if (root()?.contains(source.host)) ready(source);
+  });
+  const now = root();
+  const there = now ? sourceViewAt(now) : null;
+  if (there) ready(there);
+  return stop;
 }
 
 /** The active tab's source editor, if source mode or split view is showing. */

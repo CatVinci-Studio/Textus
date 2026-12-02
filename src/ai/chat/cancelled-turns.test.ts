@@ -46,7 +46,12 @@ describe("keepCancelledTurns", () => {
     expect(keepCancelledTurns([user, call], "half a sen")).toEqual([
       user,
       call,
-      { kind: "ToolResult", call_id: "c1", output: STOPPED_TOOL_RESULT },
+      {
+        kind: "ToolResult",
+        call_id: "c1",
+        output: STOPPED_TOOL_RESULT,
+        refused: false,
+      },
       { kind: "Assistant", text: "half a sen" },
     ]);
   });

@@ -31,3 +31,22 @@ export function registerZoomPane(tabId: string, pane: ZoomPane): () => void {
 export function zoomPanesOf(tabId: string): ZoomPane[] {
   return [...(panes.get(tabId) ?? [])];
 }
+
+/** Every tab's panes. */
+export function allZoomPanes(): ZoomPane[] {
+  return [...panes.values()].flatMap((own) => [...own]);
+}
+
+/** The pane the last zoom held still (the one under the pointer), by tab:
+ *  what a split view's other pane follows once the zoom is laid out. */
+const heldByZoom = new Map<string, ZoomPane>();
+
+export function zoomHeld(tabId: string, pane: ZoomPane): void {
+  heldByZoom.set(tabId, pane);
+}
+
+/** The pane of `tabId` its last zoom held, if it is still one of its. */
+export function heldInZoom(tabId: string): ZoomPane | null {
+  const pane = heldByZoom.get(tabId);
+  return pane && panes.get(tabId)?.has(pane) ? pane : null;
+}

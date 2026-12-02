@@ -61,7 +61,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete (window as unknown as { __BOOT__?: unknown }).__BOOT__;
+  delete window.__BOOT__;
 });
 
 describe("without Rust (localStorage)", () => {
@@ -77,7 +77,7 @@ describe("without Rust (localStorage)", () => {
 
 describe("with Rust (file-backed)", () => {
   beforeEach(() => {
-    (window as unknown as { __BOOT__: unknown }).__BOOT__ = {
+    window.__BOOT__ = {
       settings: {},
       rev: 1,
       uiState: {},

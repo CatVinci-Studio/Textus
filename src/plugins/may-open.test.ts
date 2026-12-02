@@ -5,7 +5,8 @@ vi.mock("./views/webviews", () => ({
     id === "a.viewer" ? [{ resource: "/elsewhere/shown.pdf" }] : [],
 }));
 
-const { mayOpen } = await import("./may-open");
+const { inOpenFolder, mayOpen } = await import("./may-open");
+const RULES = (await import("./store/hidden-rules.json")).default;
 
 describe("mayOpen", () => {
   it("opens the folder's files with files.read, never one elsewhere", () => {
@@ -31,4 +32,13 @@ describe("mayOpen", () => {
     expect(mayOpen("a.viewer", [], null, "/elsewhere/shown.pdf")).toBe(true);
     expect(mayOpen("a.other", [], null, "/elsewhere/shown.pdf")).toBe(false);
   });
+});
+
+it("hands a plugin what the backend lets it read in the open folder, and nothing else", () => {
+  const root = "/notes";
+  for (const open of RULES.inFolderCases.open)
+    expect(inOpenFolder(root, `${root}/${open}`), open).toBe(true);
+  for (const shut of RULES.inFolderCases.shut)
+    expect(inOpenFolder(root, `${root}/${shut}`), shut).toBe(false);
+  expect(inOpenFolder(root, "/elsewhere/a.md")).toBe(false);
 });

@@ -26,7 +26,7 @@ mod tests {
             path: None,
             content: "x".repeat(len),
             saved_content: String::new(),
-            disk_mtime: None,
+            disk: None,
             help_doc: None,
             imported_from: None,
         }

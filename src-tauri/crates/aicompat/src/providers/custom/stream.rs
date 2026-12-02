@@ -85,7 +85,11 @@ impl ChatStreamAccumulator {
         // Mid-stream failures arrive as an `error` object in the data
         // payload (the HTTP status was already 200 by the time they occur).
         if let Some(error) = chunk.get("error") {
-            self.error = Some(format!("Custom endpoint request failed: {error}"));
+            let kind = crate::error_kind::from_error_object(error);
+            self.error = Some(crate::error_kind::tagged(
+                format!("Custom endpoint request failed: {error}"),
+                kind,
+            ));
             return;
         }
         if let Some(usage) = chunk.get("usage").and_then(StepUsage::from_openai) {

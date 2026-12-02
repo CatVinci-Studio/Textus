@@ -1,33 +1,44 @@
 import { escapeRegExp } from "../../utils/regexp";
 
-/** One match of the find bar's query, in its editor's positions. */
+/** One match of the find bar's query, in its editor's positions. Only
+ *  where it is: what a regex captured there is read again when a
+ *  replacement needs it (`capturing`), never kept for every match. */
 export interface FindReplaceMatch {
   from: number;
   to: number;
-  /** The exact matched text. */
-  text: string;
-  /** What the query captured where it was found: a regex replacement's
-   *  $1, $<name>. */
-  groups: (string | undefined)[];
-  named?: Record<string, string | undefined>;
 }
 
 /** A regex replacement for one match: $1, $<name>, $& and $$ written out
  *  from what was captured where it was found. */
 export function expandReplacement(
   replacement: string,
-  match: FindReplaceMatch,
+  captured: RegExpExecArray | null,
 ): string {
   return replacement.replace(
     /\$(\$|&|<([^>]+)>|\d{1,2})/g,
     (all, token: string, name?: string) => {
       if (token === "$") return "$";
-      if (token === "&") return match.text;
-      if (name !== undefined) return match.named?.[name] ?? "";
+      if (token === "&") return captured?.[0] ?? "";
+      if (name !== undefined) return captured?.groups?.[name] ?? "";
       const n = Number(token);
-      return n >= 1 && n < match.groups.length ? (match.groups[n] ?? "") : all;
+      return captured && n >= 1 && n < captured.length
+        ? (captured[n] ?? "")
+        : all;
     },
   );
+}
+
+/** What `regex` captures where it matches at an index of a text (as the
+ *  search found it there, with the text around it for lookarounds and
+ *  anchors): one sticky copy for a whole Replace All. */
+export function capturing(
+  regex: RegExp,
+): (text: string, index: number) => RegExpExecArray | null {
+  const sticky = new RegExp(regex.source, regex.flags.replace("g", "") + "y");
+  return (text, index) => {
+    sticky.lastIndex = index;
+    return sticky.exec(text);
+  };
 }
 
 /** The one place a find query becomes a RegExp, so search and replacement
@@ -60,12 +71,7 @@ export function matchesIn(
   while ((m = regex.exec(text)) !== null) {
     const start = m.index;
     const end = start + m[0].length;
-    found.push({
-      ...at(start, end),
-      text: m[0],
-      groups: [...m],
-      named: m.groups,
-    });
+    found.push(at(start, end));
     // Zero-width matches would otherwise spin forever.
     regex.lastIndex = end > start ? end : end + 1;
   }

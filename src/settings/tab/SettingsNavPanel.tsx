@@ -1,5 +1,5 @@
 import type { Strings } from "../../i18n/strings";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import {
   Fragment,
   useEffect,
@@ -14,7 +14,7 @@ import {
   GoToIcon,
   PluginsTabIcon,
 } from "../../engine/controls/icons";
-import { isPhoneLayout } from "../../platform/phone-layout";
+import { usePhoneLayout } from "../../engine/controls/usePhoneLayout";
 import { SHOW_SIDEBAR_TAB_EVENT, sendAppEvent } from "../../utils/events";
 import { useSettings } from "../../prefs/SettingsContext";
 import { useMarginAvailable } from "../../ai/margin/margin-room";
@@ -49,6 +49,24 @@ function pageTrailOf(id: string, t: Strings): string {
  * them, Settings' one search - its results stand in for the list, and a
  * result goes to its page and row in the tab.
  */
+/** Plugins' own settings are in their panel: the way there, before
+ *  Shortcuts. A phone manages plugins in Settings itself. */
+function PluginsNavItem({ label }: { label: string }) {
+  const phone = usePhoneLayout();
+  if (phone) return null;
+  return (
+    <button
+      type="button"
+      className="tx-list-item settings-nav-away"
+      onClick={() => sendAppEvent(SHOW_SIDEBAR_TAB_EVENT, "plugins")}
+    >
+      <PluginsTabIcon className="settings-nav-icon" />
+      <span className="settings-nav-group-name tx-truncate">{label}</span>
+      <GoToIcon className="settings-nav-chevron" />
+    </button>
+  );
+}
+
 export function SettingsNavPanel() {
   const { settings, setSettings, t } = useSettings();
   const marginAvailable = useMarginAvailable();
@@ -86,21 +104,8 @@ export function SettingsNavPanel() {
     (p) => p.label(t),
     () => indexProps,
   );
-  // Plugins' own settings are in their panel: the way there, before
-  // Shortcuts.
-  const pluginsItem = !isPhoneLayout() && (
-    <button
-      type="button"
-      key="plugins"
-      className="tx-list-item settings-nav-away"
-      onClick={() => sendAppEvent(SHOW_SIDEBAR_TAB_EVENT, "plugins")}
-    >
-      <PluginsTabIcon className="settings-nav-icon" />
-      <span className="settings-nav-group-name tx-truncate">
-        {t.extensionsTabPlugins}
-      </span>
-      <GoToIcon className="settings-nav-chevron" />
-    </button>
+  const pluginsItem = (
+    <PluginsNavItem key="plugins" label={t.extensionsTabPlugins} />
   );
   return (
     <div className="settings-nav-panel">
@@ -114,7 +119,7 @@ export function SettingsNavPanel() {
           {...search.focusHandlers}
           onKeyDown={(e) => {
             // Escape during an input method's word cancels the word only.
-            if (e.key === "Escape" && !isImeKeydown(e)) search.setQuery("");
+            if (e.key === "Escape" && !isImeKey(e)) search.setQuery("");
           }}
         />
       </div>

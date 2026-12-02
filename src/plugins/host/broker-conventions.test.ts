@@ -19,17 +19,20 @@ const { readPendingConventions, stopPluginConventionReaders } =
   await import("../contributions/convention-readers");
 const { conventionsAppName } = await import("../../prefs/image-folder");
 import type { PluginScope } from "./broker-scope";
+import { standIn } from "../../utils/stand-in";
 
 describe("convention readers", () => {
   it("are handed their marker's text, their answer passed on, and go with their plugin", async () => {
     const asked: unknown[] = [];
-    const handlers = conventionReaderHandlers({
-      id: "a.zettel",
-      request: async (method: string, params: unknown) => {
-        asked.push([method, params]);
-        return { linkStyle: "wiki" };
-      },
-    } as unknown as PluginScope);
+    const handlers = conventionReaderHandlers(
+      standIn<PluginScope>({
+        id: "a.zettel",
+        request: async (method: string, params: unknown) => {
+          asked.push([method, params]);
+          return { linkStyle: "wiki" };
+        },
+      }),
+    );
     handlers["files.registerConventionReader"]({
       id: "zettel",
       label: "Zettel",

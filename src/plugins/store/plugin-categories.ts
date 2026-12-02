@@ -1,20 +1,21 @@
+import RULES from "./manifest-rules.json";
 import type { Strings, TextKey } from "../../i18n/strings";
 import type { PluginManifest } from "./manifest-types";
 
 /** The store's categories, in the order it lists them; a plugin names one
  *  as its manifest's `category`. The schema's enum is this list. */
-export const PLUGIN_CATEGORIES = [
-  "notes",
-  "editing",
-  "diagrams",
-  "files",
-  "import",
-  "sync",
-  "ai",
-  "companions",
-] as const;
-
-export type PluginCategory = (typeof PLUGIN_CATEGORIES)[number];
+export type PluginCategory =
+  | "notes"
+  | "editing"
+  | "diagrams"
+  | "files"
+  | "import"
+  | "sync"
+  | "ai"
+  | "companions";
+/** One list with the manifest's reading in Rust, which leaves out a
+ *  category this Textus doesn't know (manifest-rules.json). */
+export const PLUGIN_CATEGORIES = RULES.categories as readonly PluginCategory[];
 
 /** Where a plugin with no category, or one this Textus doesn't know, goes. */
 export type CategoryGroup = PluginCategory | "other";
@@ -33,14 +34,6 @@ const LABELS: Record<CategoryGroup, TextKey> = {
 
 export function categoryLabel(group: CategoryGroup, t: Strings): string {
   return t[LABELS[group]];
-}
-
-/** The manifest's `category` when it is one of ours; a newer one reads as
- *  none, so an older Textus still lists the plugin. */
-export function readCategory(value: string): PluginCategory | undefined {
-  return (PLUGIN_CATEGORIES as readonly string[]).includes(value)
-    ? (value as PluginCategory)
-    : undefined;
 }
 
 /** `items` by category, in the store's order with Other last, each keeping

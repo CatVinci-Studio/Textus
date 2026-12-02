@@ -2,7 +2,9 @@
 //! sight a while) or closed, like Vim's undofile: one file per document in
 //! the app's data folder, kept with the text it ends at, so it is used only
 //! when the document opens at that text again. Old ones go after 30 days,
-//! and the oldest first once all of them pass 50 MB.
+//! and the oldest first once all of them pass 50 MB. One document's history
+//! is kept to a share of that (UNDO_FILE_BYTES, which the window trims it to
+//! before it sends it): one long history never pushes out every other.
 
 use crate::app_dirs::AppDirs;
 use serde::{Deserialize, Serialize};
@@ -13,6 +15,10 @@ use tauri::{AppHandle, Manager};
 
 const KEPT_FOR: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 const KEPT_BYTES: u64 = 50 * 1024 * 1024;
+/// The most one document's history is kept at, as written: a sixth of
+/// KEPT_BYTES, room for the escaping its file adds.
+pub(crate) const UNDO_FILE_BYTES: u32 = 8 * 1024 * 1024;
+const _: () = assert!(UNDO_FILE_BYTES as u64 * 5 < KEPT_BYTES);
 
 #[derive(Serialize, Deserialize)]
 struct UndoFile {
@@ -39,6 +45,12 @@ fn read(file: &Path) -> Option<UndoFile> {
 }
 
 pub(crate) fn save_in(dir: &Path, path: &str, hash: &str, history: &str) -> Result<(), String> {
+    if history.len() > UNDO_FILE_BYTES as usize {
+        return Err(format!(
+            "An undo history of {} bytes is past the {UNDO_FILE_BYTES} kept",
+            history.len()
+        ));
+    }
     let kept = UndoFile {
         path: path.into(),
         hash: hash.into(),
@@ -79,6 +91,10 @@ pub(crate) fn move_in(dir: &Path, from: &str, to: &str) -> Result<(), String> {
 /// Takes away what is older than KEPT_FOR, then the oldest until the rest
 /// fit in KEPT_BYTES.
 fn sweep(dir: &Path, now: SystemTime) {
+    sweep_to(dir, now, KEPT_BYTES);
+}
+
+fn sweep_to(dir: &Path, now: SystemTime, kept: u64) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
@@ -94,7 +110,7 @@ fn sweep(dir: &Path, now: SystemTime) {
     let mut total: u64 = files.iter().map(|(_, len, _)| len).sum();
     for (when, len, path) in files {
         let old = now.duration_since(when).unwrap_or_default() > KEPT_FOR;
-        if !old && total <= KEPT_BYTES {
+        if !old && total <= kept {
             break;
         }
         if std::fs::remove_file(&path).is_ok() {
@@ -180,11 +196,29 @@ mod tests {
         );
         assert_eq!(count(), 0);
 
+        // Past the limit, the oldest goes first.
         save_in(dir.path(), "/a.md", "h", "x").unwrap();
-        std::thread::sleep(Duration::from_millis(20));
-        let big = "z".repeat(KEPT_BYTES as usize);
-        save_in(dir.path(), "/b.md", "h", &big).unwrap();
+        save_in(dir.path(), "/b.md", "h", "y").unwrap();
+        let a = file_for(dir.path(), "/a.md");
+        std::fs::File::options()
+            .write(true)
+            .open(&a)
+            .and_then(|f| f.set_modified(SystemTime::now() - Duration::from_secs(60)))
+            .unwrap();
+        let b = std::fs::metadata(file_for(dir.path(), "/b.md")).unwrap();
+        sweep_to(dir.path(), SystemTime::now(), b.len());
         assert_eq!(load_in(dir.path(), "/a.md", "h"), None);
-        assert!(load_in(dir.path(), "/b.md", "h").is_none());
+        assert_eq!(load_in(dir.path(), "/b.md", "h").as_deref(), Some("y"));
+    }
+
+    /// One history past its share is refused, never kept by sweeping
+    /// every other document's away.
+    #[test]
+    fn a_history_past_its_share_is_refused_and_the_others_stay() {
+        let dir = tempfile::tempdir().unwrap();
+        save_in(dir.path(), "/a.md", "h", "x").unwrap();
+        let big = "z".repeat(UNDO_FILE_BYTES as usize + 1);
+        assert!(save_in(dir.path(), "/b.md", "h", &big).is_err());
+        assert_eq!(load_in(dir.path(), "/a.md", "h").as_deref(), Some("x"));
     }
 }

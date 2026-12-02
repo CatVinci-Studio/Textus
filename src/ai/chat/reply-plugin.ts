@@ -1,7 +1,6 @@
-import type { PluginFile } from "../../platform/ipc";
+import { plugins, type PluginFile } from "../../platform/ipc";
 import { replyFiles } from "./reply-files";
 import { errorText } from "../../utils/error-text";
-import { parseManifest } from "../../plugins/store/manifest";
 import { type PluginManifest } from "../../plugins/store/manifest-types";
 
 /**
@@ -17,25 +16,33 @@ export interface ReplyPlugin {
 
 const MANIFEST = "textus-plugin.json";
 
+/** Reads a manifest's text as an installed one is (Rust's reading). */
+type ReadManifest = (text: string) => Promise<unknown>;
+
 /** The plugins `text` writes - one per manifest, with the named files
- *  after it up to the next manifest. */
-export function pluginsInReply(text: string): ReplyPlugin[] {
-  const plugins: ReplyPlugin[] = [];
+ *  after it up to the next manifest - each manifest read by `read`. */
+export async function pluginsInReply(
+  text: string,
+  read: ReadManifest = plugins.readManifest,
+): Promise<ReplyPlugin[]> {
+  const found: ReplyPlugin[] = [];
   let current: PluginFile[] | null = null;
   for (const { path, text: body } of replyFiles(text)) {
     if (!path) continue;
     const file = { path, text: body };
     if (path === MANIFEST) {
       current = [file];
-      plugins.push({ manifest: null, error: null, files: current });
+      found.push({ manifest: null, error: null, files: current });
     } else if (current) current.push(file);
   }
-  for (const plugin of plugins) {
-    try {
-      plugin.manifest = parseManifest(plugin.files[0].text);
-    } catch (err) {
-      plugin.error = errorText(err);
-    }
-  }
-  return plugins;
+  await Promise.all(
+    found.map(async (plugin) => {
+      try {
+        plugin.manifest = (await read(plugin.files[0].text)) as PluginManifest;
+      } catch (err) {
+        plugin.error = errorText(err);
+      }
+    }),
+  );
+  return found;
 }

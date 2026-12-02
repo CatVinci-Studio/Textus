@@ -1,41 +1,33 @@
-import { describe, expect, it } from "vitest";
-import type { DocTab } from "../../document/doc-tabs";
-import { pane, panesOf, type LayoutNode } from "../../engine/layout/tree";
-import { withDraftInFront, withTabInFront } from "./window-session";
+// @vitest-environment jsdom
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const tabs = [
-  { id: "a", path: "/n/Ideas.md" },
-  { id: "d", path: null },
-] as DocTab[];
-const saved: LayoutNode = {
-  kind: "split",
-  direction: "row",
-  children: [pane(["a"]), pane(["ai"])],
-} as unknown as LayoutNode;
+const updateWindow = vi.fn(() => Promise.resolve());
+vi.mock("../../platform/ipc", () => ({ session: { updateWindow } }));
+vi.mock("../../platform/capabilities", async (real) => ({
+  ...(await real<object>()),
+  canUseWindows: true,
+}));
+vi.mock("../../document/reload-tabs", () => ({
+  startupRestored: () => true,
+  subscribeStartupRestored: () => () => {},
+}));
 
-describe("a split brought back at launch", () => {
-  it("keeps the draft that was in front in front of its first island", () => {
-    const [first] = panesOf(withDraftInFront(saved, tabs, "d"));
-    expect(first).toMatchObject({ tabs: ["a", "d"], front: "d" });
-  });
+const { useWindowSession } = await import("./window-session");
+const { setTabZoom, zoomLanded } = await import("../../engine/zoom/tab-zoom");
 
-  it("is left as saved when a file was in front", () => {
-    expect(withDraftInFront(saved, tabs, "a")).toBe(saved);
-  });
+describe("the window's session and the zoom", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
 
-  it("puts a document opened from outside in front, in its island or the first", () => {
-    const two = {
-      ...saved,
-      children: [pane(["a"]), pane(["b", "c"])],
-    } as unknown as LayoutNode;
-    const held = withTabInFront(two, "b");
-    const [, second] = panesOf(held.root);
-    expect(second).toMatchObject({ tabs: ["b", "c"], front: "b" });
-    expect(held.island).toBe(second.id);
-    const fresh = withTabInFront(two, "e");
-    expect(panesOf(fresh.root)[0]).toMatchObject({
-      tabs: ["a", "e"],
-      front: "e",
-    });
+  it("keeps a zoom once it lands, not one set on the way however long it stays", () => {
+    renderHook(() => useWindowSession([], "/w"));
+    updateWindow.mockClear();
+    // A pinch's fingers held still part way: the zoom set, not landed.
+    act(() => setTabZoom("t1", 1.3));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(updateWindow).not.toHaveBeenCalled();
+    act(() => zoomLanded());
+    expect(updateWindow).toHaveBeenCalledOnce();
   });
 });

@@ -9,6 +9,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { standIn } from "../utils/stand-in";
 
 vi.mock("../prefs/SettingsContext", () => ({
   useSettings: () => ({
@@ -32,11 +33,11 @@ vi.mock("../editor/tab-jump", () => ({ setTabJump: vi.fn() }));
 vi.mock("../editor/nav-history", () => ({ noteJump: vi.fn() }));
 
 beforeAll(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes("max-width"),
-    addEventListener() {},
-    removeEventListener() {},
-  })) as unknown as typeof window.matchMedia;
+  // A phone's width.
+  Object.defineProperty(window, "innerWidth", {
+    value: 390,
+    configurable: true,
+  });
 });
 afterEach(cleanup);
 
@@ -106,7 +107,7 @@ describe("a document's menu on a phone", () => {
     const menu = screen.getByRole("menu", { name: "notes.md" });
     expect(menu).toHaveClass("context-menu");
     expect(document.querySelector(".sheet-scrim")).toBeNull();
-    menu.getClientRects = () => [{}] as unknown as DOMRectList;
+    menu.getClientRects = () => standIn<DOMRectList>([{}]);
     act(() => {
       expect(back()).toBe(true);
     });

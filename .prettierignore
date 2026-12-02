@@ -27,6 +27,7 @@ src-tauri/src/ai/paper/prompts/**/*.md
 # Generated from the Rust commands (src-tauri/src/bindings.rs), which
 # compares them byte for byte.
 src/platform/bindings/
+e2e/fixtures/generated/
 # Written by scripts/sync-models.mjs; its layout is the script's.
 src-tauri/crates/aicompat/data/model-capabilities.json
 # Golden output of the Word import (extract/docx.rs tests); its bytes are the test.

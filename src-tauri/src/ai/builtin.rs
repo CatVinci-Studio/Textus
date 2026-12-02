@@ -27,29 +27,6 @@ pub(crate) const SKILL_FILES: &[(&str, &str)] = bundled!("skills/";
     "skill",
 );
 
-/// The skills that were built in and are in the market now: an older
-/// profile gets the ones it had installed from there. The first twelve moved
-/// with 1.3.0-beta.1, the rest with beta.3.
-pub(crate) const MOVED_TO_MARKET: &[&str] = &[
-    "continue-story",
-    "describe",
-    "dialogue",
-    "imitate-style",
-    "change-tone",
-    "de-ai",
-    "email",
-    "notice",
-    "minutes",
-    "academic-polish",
-    "social-post",
-    "headline",
-    "expand",
-    "tighten",
-    "translate",
-    "summarize",
-    "continuity",
-];
-
 /// The reference packs, by file stem (= the name use_skill loads them by).
 pub(crate) const PACK_FILES: &[(&str, &str)] = bundled!("skills/packs/";
     "contract",

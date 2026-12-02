@@ -6,7 +6,7 @@
   padding: 8px 8px;
   border-radius: var(--shape-m);
   max-width: 92%;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* Sent from the trailing edge: the corner nearest the composer stays tight,
@@ -88,7 +88,7 @@ button.agent-context-chip:hover {
   font-size: var(--text-caption);
   line-height: 1.45;
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
   max-height: 176px;
   overflow-y: auto;
   padding: 4px 8px;
@@ -318,7 +318,7 @@ button.agent-context-chip:hover {
 
 .agent-tool-result pre {
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
   background: var(--doc-code-bg);
   border-radius: var(--shape-s);
   padding: 4px 8px;

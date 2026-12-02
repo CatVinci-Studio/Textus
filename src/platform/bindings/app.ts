@@ -164,6 +164,12 @@ export const commands = {
 	 */
 	set_menu_checks: (checks: { [key in string]: boolean }) => __TAURI_INVOKE<void>("set_menu_checks", { checks }),
 	/**
+	 *  Where the keys are in the calling window, sent as they move; the bar
+	 *  shows it while that window is in front. macOS only: elsewhere the
+	 *  page's key router asks its own scopes.
+	 */
+	set_menu_key_scope: (scope: MenuKeyScope) => __TAURI_INVOKE<void>("set_menu_key_scope", { scope }),
+	/**
 	 *  The Format menu's heading keys, keyed by menu id, following Settings ›
 	 *  Shortcuts so a rebound key doesn't keep firing. macOS only: on Windows a
 	 *  native key would fire twice beside the frontend's.
@@ -171,8 +177,6 @@ export const commands = {
 	set_menu_accelerators: (accelerators: { [key in string]: string }) => __TAURI_INVOKE<void>("set_menu_accelerators", { accelerators }),
 	/**  Help > Join the Community, and its row in Settings. */
 	open_community_page: (language: string | null) => __TAURI_INVOKE<null>("open_community_page", { language }),
-	/**  Help > Sponsor Textus, and the link under the version in Settings › About. */
-	open_sponsor_page: (language: string | null) => __TAURI_INVOKE<null>("open_sponsor_page", { language }),
 	open_about_link: (page: string) => __TAURI_INVOKE<null>("open_about_link", { page }),
 	/**  A link Ctrl/Cmd+clicked in a document. */
 	open_web_link: (url: string) => __TAURI_INVOKE<null>("open_web_link", { url }),
@@ -340,10 +344,10 @@ export type DetachedTab_Deserialize = {
 	content: string,
 	savedContent: string,
 	/**
-	 *  The source tab's disk-mtime snapshot, so the receiving window's
-	 *  external-change detection keeps its baseline.
+	 *  What the source tab knew of its file (its version and line endings),
+	 *  so the receiving window's saves write over the same version.
 	 */
-	diskMtime?: number | null,
+	disk?: TabDisk | null,
 	/**
 	 *  Bundled Help doc id when the dragged tab is a Help document, keeping its
 	 *  title and dedupe in the new window.
@@ -362,10 +366,10 @@ export type DetachedTab_Serialize = {
 	content: string,
 	savedContent: string,
 	/**
-	 *  The source tab's disk-mtime snapshot, so the receiving window's
-	 *  external-change detection keeps its baseline.
+	 *  What the source tab knew of its file (its version and line endings),
+	 *  so the receiving window's saves write over the same version.
 	 */
-	diskMtime: number | null,
+	disk: TabDisk | null,
 	/**
 	 *  Bundled Help doc id when the dragged tab is a Help document, keeping its
 	 *  title and dedupe in the new window.
@@ -506,6 +510,18 @@ export type MemoryState = {
 	pressure: number,
 };
 
+/**
+ *  Where the keys are, as the frontend reports it (its TS type is
+ *  generated from this: src/platform/bindings).
+ */
+export type MenuKeyScope = 
+/**  The document, or the window's own controls. */
+"document" | 
+/**  A text field outside the document (a search box, the AI's). */
+"field" | 
+/**  A modal dialog. */
+"modal";
+
 export type NativeEdit = "paste" | "undo" | "redo" | "select-all";
 
 /**
@@ -628,6 +644,16 @@ export type SystemInfo = {
 };
 
 /**
+ *  A tab's file as it last read or wrote it. Shape shared with `TabDisk`
+ *  in `src/document/tab-disk.ts`.
+ */
+export type TabDisk = {
+	version: Version,
+	crlf: boolean,
+	bom: boolean,
+};
+
+/**
  *  The plugin's own check answer (its `Metadata`), which the JS `Update` class
  *  is built from.
  */
@@ -660,6 +686,14 @@ export type UpdateMetadata_Serialize = {
 };
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
+
+/**
+ *  Opaque to the window (`Version` in `src/platform/bindings/files.ts`):
+ *  the modification time to the nanosecond, the size and, where the system
+ *  has one, the file's number (a save renaming a new file into place
+ *  changes it even within the clock's resolution).
+ */
+export type Version = string;
 
 export type WebAssetKind = 
 /**  A stylesheet a theme `@import`s: its text. */

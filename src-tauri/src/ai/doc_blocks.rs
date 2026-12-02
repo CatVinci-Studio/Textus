@@ -4,7 +4,7 @@
 //! by its ids, never by searching for its text.
 
 use serde::Deserialize;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value};
 
 /// An argument added to a run's rewrite that tried to swap a picture: how many
 /// it took out. Not the model's to write.
@@ -76,12 +76,7 @@ impl Document {
             .into_iter()
             .zip(ids)
             .map(|((start, end), id)| Block {
-                kind: if is_picture(&text[start..end]) {
-                    "picture"
-                } else {
-                    "paragraph"
-                }
-                .into(),
+                kind: markdown_kind(&text[start..end]).into(),
                 id,
                 start,
                 end,
@@ -118,12 +113,17 @@ impl Document {
         &self.text[self.blocks[first].start..self.blocks[last].end]
     }
 
-    /// Where a call that names its block points, in bytes: the run, or the
+    /// Where a call that names its block points, in bytes: its run (a
+    /// sentence's id names its block's), or for a comment or a picture the
     /// words `anchor` quotes once inside it. None when the ids name no run,
     /// or the words aren't in it exactly once.
     pub fn target_span(&self, args: &Value) -> Option<(usize, usize)> {
         let block = args.get("block")?.as_str()?;
-        let run = self.run(block, args.get("last_block").and_then(|v| v.as_str()))?;
+        let last = args.get("last_block").and_then(|v| v.as_str());
+        let run = self.run(
+            sentences::parse_unit_id(block).0,
+            last.map(|l| sentences::parse_unit_id(l).0),
+        )?;
         let start = self.blocks[run.0].start;
         let text = self.run_text(run);
         match args.get("anchor").and_then(|v| v.as_str()) {
@@ -137,9 +137,8 @@ impl Document {
     }
 }
 
-/// Whether a call's `block` (with `last_block` and `anchor`) names a place in
-/// `document`, else the tool result telling the model how to fix it. The
-/// frontend places the call by the same ids, so a call that passes here lands.
+/// Whether a comment's or a picture's `block` (with `anchor`) names a place
+/// in `document`, else the tool result telling the model how to fix it.
 pub fn check_target(document: &Document, args: &Value) -> Result<(), String> {
     let Some(block) = args.get("block").and_then(|v| v.as_str()) else {
         return Err(NO_BLOCK.to_string());
@@ -157,8 +156,25 @@ pub fn check_target(document: &Document, args: &Value) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether a propose_edit call's ids name a place in `document`, else the
+/// tool result telling the model how to fix it. The frontend places the call
+/// by the same ids, so a call that passes here lands.
+pub fn check_edit(document: &Document, args: &Value) -> Result<(), String> {
+    let Some(args) = args.as_object() else {
+        return Err(NO_BLOCK.to_string());
+    };
+    if args
+        .get("block")
+        .and_then(|v| v.as_str())
+        .is_none_or(str::is_empty)
+    {
+        return Err(NO_BLOCK.to_string());
+    }
+    edit::resolve_edit(document, args.clone()).map(|_| ())
+}
+
 /// Told when a call names no block for document text.
-pub const NO_BLOCK: &str = "Not proposed: name the passage by its block - `block` takes the id shown before it, like `k3f9` from `[#k3f9]` - and, for a few words inside it, quote them in `anchor`.";
+pub const NO_BLOCK: &str = "Not proposed: name the passage by its block - `block` takes the id shown before it: a block's like `k3f9` from `[#k3f9]`, a sentence's like `k3f9.2` from `[#k3f9.2]`.";
 
 /// An id as a model may write it (`k3f9`, `#k3f9` or `[#k3f9]`) as the id.
 pub fn clean_id(id: &str) -> &str {
@@ -269,15 +285,42 @@ pub fn paragraphs(text: &str) -> Vec<(usize, usize)> {
 /// `text` (the document's `[from, to)`) with each block that starts in it
 /// marked with its id.
 pub fn annotate(document: &Document, from: usize, to: usize) -> String {
+    marked(document, from, to, true)
+}
+
+/// `annotate` with block ids only: an excerpt the model reads in full
+/// (read_document) before it edits there, shown without sentence ids.
+pub fn annotate_blocks(document: &Document, from: usize, to: usize) -> String {
+    marked(document, from, to, false)
+}
+
+fn marked(document: &Document, from: usize, to: usize, by_sentence: bool) -> String {
     let blocks = &document.blocks;
-    let mut out = String::with_capacity(to - from + blocks.len() * 9);
+    let mut out = String::with_capacity(to - from + blocks.len() * 12);
     let mut at = from;
     for block in blocks.iter().filter(|b| b.start >= from && b.start < to) {
-        out.push_str(&document.text[at..block.start]);
-        out.push_str("[#");
-        out.push_str(&block.id);
-        out.push_str("] ");
-        at = block.start;
+        // The block's first sentence goes by the block's id; each after it
+        // by its own, so an edit names the sentences it changes.
+        let spans = if by_sentence {
+            sentences::unit_spans(document.block_text(block), &block.kind)
+        } else {
+            vec![(0, block.end - block.start)]
+        };
+        for (n, (start, _)) in spans.into_iter().enumerate() {
+            let start = block.start + start;
+            if start >= to {
+                break;
+            }
+            out.push_str(&document.text[at..start]);
+            out.push_str("[#");
+            if n == 0 {
+                out.push_str(&block.id);
+            } else {
+                out.push_str(&sentences::unit_id(&block.id, n + 1));
+            }
+            out.push_str("] ");
+            at = start;
+        }
     }
     out.push_str(&document.text[at..to]);
     out
@@ -341,86 +384,18 @@ fn cleaned(arguments: &str, keys: &[&str]) -> Option<Map<String, Value>> {
     Some(args)
 }
 
-/// A propose_edit call's arguments with what its ids stand for filled in, the
-/// ids kept. `block` alone names the run; with `anchor` and `replace`/`delete`
-/// the whole run is replaced with those words changed; with an insert the words
-/// stay the anchor. Ids or words that don't match are left for propose_edit to
-/// report. Arguments that aren't JSON are returned as they were.
-pub fn resolve_edit_arguments(document: &Document, arguments: &str) -> String {
-    let Some(mut args) = cleaned(arguments, &["anchor", "text"]) else {
+/// A propose_edit call's arguments with what its ids name filled in
+/// ([`edit::resolve_edit`]), the model's new text through `fix`, the ids kept. Arguments whose ids name no place
+/// are left for propose_edit to report; ones that aren't JSON are returned
+/// as they were.
+pub fn resolve_edit_arguments(document: &Document, arguments: &str, fix: edit::Fix<'_>) -> String {
+    let Ok(Value::Object(args)) = serde_json::from_str::<Value>(arguments) else {
         return arguments.to_string();
     };
-    let Some(block) = args.get("block").and_then(|v| v.as_str()) else {
-        return Value::Object(args).to_string();
-    };
-    let last_block = args.get("last_block").and_then(|v| v.as_str());
-    let Some(run) = document.run(block, last_block) else {
-        return Value::Object(args).to_string();
-    };
-    let (first, last) = run;
-    let whole = document.run_text(run).to_string();
-    args.insert(
-        "block".into(),
-        Value::String(document.blocks[first].id.clone()),
-    );
-    if last > first {
-        args.insert(
-            "last_block".into(),
-            Value::String(document.blocks[last].id.clone()),
-        );
-    } else {
-        args.remove("last_block");
+    match edit::resolve_edit_with(document, args.clone(), fix) {
+        Ok(resolved) => reorder(resolved).to_string(),
+        Err(_) => Value::Object(args).to_string(),
     }
-    let action = args
-        .get("action")
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .to_string();
-    let quoted = args
-        .get("anchor")
-        .and_then(|v| v.as_str())
-        .filter(|a| !a.is_empty() && *a != whole)
-        .map(str::to_string);
-    if let Some(part) = quoted {
-        if whole.matches(part.as_str()).count() != 1 {
-            // Not in the run as quoted: propose_edit says so.
-            return reorder(args).to_string();
-        }
-        if action == "insert_after" || action == "insert_before" {
-            return reorder(args).to_string();
-        }
-        if action == "replace" || action == "delete" {
-            let with = args.get("text").and_then(|v| v.as_str()).unwrap_or("");
-            let with = if action == "delete" { "" } else { with };
-            let text = whole.replacen(part.as_str(), with, 1);
-            args.insert("action".into(), Value::String("replace".into()));
-            args.insert("text".into(), Value::String(text));
-        }
-    }
-    if action == "replace" && last > first {
-        if let Some(Value::String(text)) = args.get("text") {
-            let run_blocks: Vec<&str> = document.blocks[first..=last]
-                .iter()
-                .map(|b| document.block_text(b))
-                .collect();
-            let (kept, swapped) = keep_pictures(&run_blocks, text, true);
-            args.insert("text".into(), Value::String(kept));
-            // For the tool's result: the model is told to use generate_image.
-            if swapped > 0 {
-                args.insert(PICTURES_KEPT_KEY.into(), json!(swapped));
-            }
-            let pictures: Vec<&str> = document.blocks[first..=last]
-                .iter()
-                .filter(|b| is_picture(document.block_text(b)))
-                .map(|b| b.id.as_str())
-                .collect();
-            if !pictures.is_empty() {
-                args.insert(PICTURES_IN_RUN_KEY.into(), json!(pictures));
-            }
-        }
-    }
-    args.insert("anchor".into(), Value::String(whole));
-    reorder(args).to_string()
 }
 
 /// An add_comment or generate_image call's arguments with its block filled in:
@@ -455,7 +430,14 @@ pub fn resolve_target_arguments(document: &Document, arguments: &str) -> String 
 /// Keys in the order the model writes them, so the call reads as before.
 fn reorder(mut args: Map<String, Value>) -> Value {
     let mut out = Map::new();
-    for key in ["action", "block", "last_block", "anchor", "text"] {
+    for key in [
+        "action",
+        "block",
+        "last_block",
+        "anchor",
+        "sentences",
+        "text",
+    ] {
         if let Some(v) = args.remove(key) {
             out.insert(key.into(), v);
         }
@@ -464,7 +446,43 @@ fn reorder(mut args: Map<String, Value>) -> Value {
     Value::Object(out)
 }
 
+/// What a block of text with no editor behind it is, by how it starts:
+/// what the editor would read it as, as far as its units go.
+fn markdown_kind(block: &str) -> &'static str {
+    let t = block.trim_start();
+    let ordered = t
+        .find(|c: char| !c.is_ascii_digit())
+        .filter(|&i| i > 0)
+        .is_some_and(|i| t[i..].starts_with(". ") || t[i..].starts_with(") "));
+    const STARTS: [(&str, &str); 9] = [
+        ("#", "heading"),
+        ("- ", "list"),
+        ("* ", "list"),
+        ("+ ", "list"),
+        (">", "quote"),
+        ("|", "table"),
+        ("<", "html"),
+        ("[^", "footnote"),
+        ("---", "rule"),
+    ];
+    if is_picture(block) {
+        "picture"
+    } else if fence_opening(t).is_some() {
+        "code"
+    } else if ordered {
+        "list"
+    } else {
+        STARTS
+            .iter()
+            .find(|(start, _)| t.starts_with(start))
+            .map_or("paragraph", |(_, kind)| kind)
+    }
+}
+
+pub(crate) mod compose;
+pub mod edit;
 mod pictures;
+pub(crate) mod sentences;
 use pictures::is_picture;
 pub(crate) use pictures::keep_pictures;
 

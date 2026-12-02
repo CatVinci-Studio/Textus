@@ -1,4 +1,5 @@
 import type { CDPSession, Page } from "@playwright/test";
+import { settled } from "../helpers";
 
 /**
  * The engine benchmark's frame clock, the same in every engine: each
@@ -12,10 +13,16 @@ export interface Timing {
   work: number[];
 }
 
+declare global {
+  interface Window {
+    __timing: { on: boolean; stamps: number[]; work: number[] };
+  }
+}
+
 /** Runs in the page. */
 function timingStart() {
   const sink = { on: true, stamps: [] as number[], work: [] as number[] };
-  (window as unknown as { __timing: typeof sink }).__timing = sink;
+  window.__timing = sink;
   const tick = (t: number) => {
     if (!sink.on) return;
     sink.stamps.push(t);
@@ -29,11 +36,7 @@ function timingStart() {
 
 /** Runs in the page. */
 function timingStop(): Timing {
-  const sink = (
-    window as unknown as {
-      __timing: { on: boolean; stamps: number[]; work: number[] };
-    }
-  ).__timing;
+  const sink = window.__timing;
   sink.on = false;
   return {
     intervals: sink.stamps.slice(1).map((t, i) => t - sink.stamps[i]!),
@@ -55,17 +58,16 @@ async function metrics(cdp: CDPSession): Promise<Record<string, number>> {
 }
 
 /** Plays `act` with the frame clock on (and Chromium's counters when
- *  `cdp` is given), then `settleMs` more for the motion it started. */
+ *  `cdp` is given), and the motion it started until it rests. */
 export async function timed(
   page: Page,
   cdp: CDPSession | null,
   act: () => Promise<void>,
-  settleMs = 500,
 ): Promise<{ timing: Timing; counters: Counters | null }> {
   const before = cdp ? await metrics(cdp) : null;
   await page.evaluate(timingStart);
   await act();
-  await page.waitForTimeout(settleMs);
+  await settled(page);
   const timing = await page.evaluate(timingStop);
   if (!cdp || !before) return { timing, counters: null };
   const after = await metrics(cdp);

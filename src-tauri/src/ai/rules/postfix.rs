@@ -83,23 +83,6 @@ pub fn proposal_text(
     (apply(text, &fixes), rules)
 }
 
-/// [`proposal_text`] on a propose_edit call's JSON arguments: Some(new
-/// arguments, rules applied) when its `text` changed.
-pub fn proposal_arguments(
-    arguments: &str,
-    document: &str,
-    conv: &Conventions,
-) -> Option<(String, Vec<&'static str>)> {
-    let mut value: serde_json::Value = serde_json::from_str(arguments).ok()?;
-    let text = value.get("text")?.as_str()?.to_string();
-    let (fixed, rules) = proposal_text(document, &text, conv);
-    if fixed == text {
-        return None;
-    }
-    value["text"] = serde_json::Value::String(fixed);
-    Some((value.to_string(), rules))
-}
-
 /// The last `n` chars of `s`.
 fn tail(s: &str, n: usize) -> &str {
     let count = s.chars().count();
@@ -291,19 +274,8 @@ mod tests {
     }
 
     #[test]
-    fn proposal_arguments_rewrite_only_text() {
+    fn korean_and_japanese_proposals_match_their_documents() {
         let conv = Conventions::default();
-        let args = r#"{"action":"replace","anchor":"进展顺利。","text":"进展顺利,没有延期。"}"#;
-        let (new_args, rules) = proposal_arguments(args, ZH_DOC, &conv).unwrap();
-        let v: serde_json::Value = serde_json::from_str(&new_args).unwrap();
-        assert_eq!(v["text"], "进展顺利，没有延期。");
-        assert_eq!(v["anchor"], "进展顺利。");
-        assert_eq!(rules, ["zh.punct.halfwidth"]);
-        assert!(proposal_arguments(r#"{"action":"delete","anchor":"x"}"#, ZH_DOC, &conv).is_none());
-        assert!(
-            proposal_arguments(r#"{"action":"append","text":"没有问题。"}"#, ZH_DOC, &conv)
-                .is_none()
-        );
         // Korean and Japanese documents.
         let ko_doc = "이번 주에는 API를 정리하고 문서를 작성했습니다. 다음 주에는 테스트를 진행할 예정입니다.";
         assert_eq!(

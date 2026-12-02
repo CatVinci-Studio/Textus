@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AvailablePlugins } from "./AvailablePlugins";
 import { currentStrings } from "../../i18n/current";
-import { parseManifest } from "../../plugins/store/manifest";
+import { manifestAsRead } from "../../plugins/store/manifest-as-read";
 import type { CatalogItem } from "../../plugins/store/catalog";
 import type { Strings } from "../../i18n/strings";
 
@@ -14,7 +14,8 @@ const item = (id: string, extra: object): CatalogItem => ({
   size: 1,
   screenshots: [],
   hasReadme: false,
-  manifest: parseManifest({
+  needsTextus: null,
+  manifest: manifestAsRead({
     id,
     name: id,
     version: "1.0.0",

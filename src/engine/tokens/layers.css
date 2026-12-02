@@ -1,0 +1,12 @@
+/* layers.ts: a mount point per layer, over the viewport, its own stacking
+   context; it takes no pointer events, what is drawn in it does. */
+.overlay-layer {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+:where(.overlay-layer) > * {
+  pointer-events: auto;
+}

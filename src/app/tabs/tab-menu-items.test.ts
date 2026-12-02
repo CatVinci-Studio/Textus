@@ -4,12 +4,13 @@ import en from "../../i18n/locales/en";
 import { documentTabMenu } from "./tab-menu-items";
 import type { DocTab } from "../../document/doc-tabs";
 import type { ContextMenuEntry } from "../../engine/controls/ContextMenu";
+import { standIn } from "../../utils/stand-in";
 
 vi.mock("../../platform/window-folder", () => ({
   windowFolder: () => "/notes",
 }));
 
-const tab = { id: "a", path: "/notes/a.md", content: "" } as unknown as DocTab;
+const tab = standIn<DocTab>({ id: "a", path: "/notes/a.md", content: "" });
 const labels = (entries: ContextMenuEntry[]) =>
   entries.map((e) => (e === "separator" ? "—" : e.label));
 

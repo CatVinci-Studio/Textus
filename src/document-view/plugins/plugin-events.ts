@@ -11,6 +11,7 @@ import {
   type ChangeSource,
 } from "../../editor/change-source";
 import { cachedDocument } from "../../editor/markdown/doc-markdown";
+import { PLUGIN_SELECTION_REST_MS } from "../../utils/timing";
 
 /**
  * What the document in front tells plugins as the user works: only for the
@@ -44,8 +45,6 @@ export function tellDocumentChange(
 }
 
 let selectionTimer: ReturnType<typeof setTimeout> | null = null;
-/** How long a selection must stay before plugins hear of it. */
-const SELECTION_SETTLE_MS = 150;
 
 export function selectionChangedForPlugins(active: boolean, ctx: Ctx): void {
   if (!active || !pluginsListen("selection")) return;
@@ -64,5 +63,5 @@ export function selectionChangedForPlugins(active: boolean, ctx: Ctx): void {
     } catch {
       /* the editor went away */
     }
-  }, SELECTION_SETTLE_MS);
+  }, PLUGIN_SELECTION_REST_MS);
 }

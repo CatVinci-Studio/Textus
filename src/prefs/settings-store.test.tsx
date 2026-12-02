@@ -34,6 +34,7 @@ import {
 import { keepInList, resetUiStateForTests } from "../storage/ui-state";
 import { installTestLocalStorage } from "../dev/test-local-storage";
 import { motionAllowed } from "../engine/motion/motion";
+import { standIn } from "../utils/stand-in";
 
 // The file-backed path, run when Rust booted the window with a snapshot.
 
@@ -67,7 +68,7 @@ vi.mock("../engine/motion/motion", async (actual) => {
 });
 
 function boot(settings: Record<string, unknown>, extra: object = {}) {
-  (window as unknown as { __BOOT__: unknown }).__BOOT__ = {
+  window.__BOOT__ = {
     settings,
     rev: 3,
     uiState: {},
@@ -115,7 +116,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  delete (window as unknown as { __BOOT__?: unknown }).__BOOT__;
+  delete window.__BOOT__;
 });
 
 describe("file-backed settings", () => {
@@ -416,12 +417,12 @@ describe("a theme, light or dark, picked", () => {
     let picture = () => {};
     const start = vi.fn((update?: unknown) => {
       picture = update as () => void;
-      return {
+      return standIn<ViewTransition>({
         ready: Promise.resolve(),
         updateCallbackDone: Promise.resolve(),
         finished: Promise.resolve(),
         skipTransition: () => {},
-      } as unknown as ViewTransition;
+      });
     });
     document.startViewTransition = start as never;
     vi.mocked(motionAllowed).mockReturnValue(true);
@@ -462,12 +463,12 @@ describe("picks made faster than the fade draws them", () => {
     pictures = [];
     document.startViewTransition = ((update: () => void) => {
       pictures.push(() => act(update));
-      return {
+      return standIn<ViewTransition>({
         ready: Promise.resolve(),
         updateCallbackDone: Promise.resolve(),
         finished: Promise.resolve(),
         skipTransition: () => {},
-      } as unknown as ViewTransition;
+      });
     }) as never;
     vi.mocked(motionAllowed).mockReturnValue(true);
     boot({ theme: "light", languageChosen: true });
@@ -575,8 +576,8 @@ describe("interface text size", () => {
   });
 
   it("takes the system's text size's step where there is one, until a size is picked", () => {
-    const bridge = window as { TextusAndroid?: unknown };
-    bridge.TextusAndroid = { fontScale: () => 2, setAppearance: () => {} };
+    const told = window as { __textusNative?: unknown };
+    told.__textusNative = { fontScale: 2 };
     try {
       boot({ languageChosen: true });
       render(
@@ -590,7 +591,7 @@ describe("interface text size", () => {
       act(() => lastSet({ uiSizeFollowsSystem: false, uiTextScale: 0.85 }));
       expect(root.dataset.uiSize).toBe("small");
     } finally {
-      delete bridge.TextusAndroid;
+      delete told.__textusNative;
     }
   });
 

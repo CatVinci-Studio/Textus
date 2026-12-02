@@ -26,7 +26,7 @@ export interface KeySample {
   type: string;
 }
 
-export interface TypingProbe {
+interface TypingProbe {
   samples: KeySample[];
   commits: number;
   mutations: number;
@@ -42,8 +42,15 @@ export interface TypingProbe {
   reset: () => void;
 }
 
+declare global {
+  interface Window {
+    __typing: TypingProbe;
+    __REACT_DEVTOOLS_GLOBAL_HOOK__?: unknown;
+  }
+}
+
 export function installTypingProbe(withReactHook: boolean) {
-  const w = window as unknown as Record<string, unknown>;
+  const w = window;
   const probe = {
     samples: [] as KeySample[],
     commits: 0,
@@ -54,6 +61,7 @@ export function installTypingProbe(withReactHook: boolean) {
     pending: Promise.resolve(),
     on: false,
     on_: "keydown",
+    // cast: instrument and reset are added below, before anything reads them.
   } as unknown as TypingProbe;
   w.__typing = probe;
   // The React DevTools hook's commit callback, nothing else.

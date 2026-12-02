@@ -2,11 +2,6 @@ import { splitHere } from "./split-here";
 import type { FormatBarSide } from "../../prefs/settings-values";
 import { PLUGIN_SETTINGS } from "../../registry/menu/plugin-menu";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { useSyncExternalStore } from "react";
-import {
-  subscribeTracking,
-  trackingShown,
-} from "../../ai/margin/track-changes-state";
 import {
   OPEN_AGENT_PANEL_EVENT,
   TRACK_CHANGES_EVENT,
@@ -19,10 +14,6 @@ import {
   typingOutsideDocument,
 } from "../../engine/controls/edit-in-focus";
 import { hasNativeMenuBar } from "../../platform/capabilities";
-import {
-  nativeMenuChecks,
-  type MenuChecks,
-} from "../../registry/menu/app-menu-model";
 import { nativeMenuAccelerators, nativeMenuLabels } from "./native-menu-text";
 import { listenToThisWindow, unlistenAll } from "../../platform/events";
 import { runCommand } from "../../registry/commands";
@@ -93,8 +84,6 @@ interface MenuBridgeHandlers extends AppActionHandlers {
   openCommunity: () => void;
   /** Help > Online Tutorials: the website's page in the UI's language. */
   openTutorials: () => void;
-  /** Help > Sponsor Textus: the website's page in the UI's language. */
-  openSponsor: () => void;
   /** The phone menu's Documents. */
   onOpenDocuments: () => void;
   /** The phone menu's Share (iOS share sheet). */
@@ -279,7 +268,6 @@ export function useMenuBridge(handlers: MenuBridgeHandlers): void {
       }),
       listenToThisWindow("menu-help-community", () => h().openCommunity()),
       listenToThisWindow("menu-help-tutorials", () => h().openTutorials()),
-      listenToThisWindow("menu-help-sponsor", () => h().openSponsor()),
       listenToThisWindow<string>("menu-open-help", (event) => {
         if (event.payload === "welcome") h().startWelcomeTutorial();
         else if (
@@ -337,23 +325,5 @@ export function useNativeMenuAccelerators(shortcuts: Shortcuts) {
     void menuIpc
       .setMenuAccelerators(JSON.parse(key) as Record<string, string>)
       .catch(() => {});
-  }, [key]);
-}
-
-/** The macOS menu bar's check marks, sent while this window has focus: the
- *  bar is app-wide, so it shows the front window. */
-export function useNativeMenuChecks(checks: MenuChecks) {
-  // Edit › Track My Changes: the document on screen's, not the window's.
-  const trackChanges = useSyncExternalStore(subscribeTracking, trackingShown);
-  const key = JSON.stringify(nativeMenuChecks({ ...checks, trackChanges }));
-  useEffect(() => {
-    if (!hasNativeMenuBar) return;
-    const send = () =>
-      void menuIpc
-        .setMenuChecks(JSON.parse(key) as Record<string, boolean>)
-        .catch(() => {});
-    if (document.hasFocus()) send();
-    window.addEventListener("focus", send);
-    return () => window.removeEventListener("focus", send);
   }, [key]);
 }

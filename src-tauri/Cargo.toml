@@ -7,7 +7,6 @@ edition = "2021"
 
 [workspace]
 members = ["crates/aicompat", "plugins/textus-files"]
-exclude = ["patches/wry"]
 resolver = "2"
 
 # Shipped builds (tauri build, tauri ios build) are sized for download:
@@ -144,6 +143,8 @@ fontdb = { version = "0.24", default-features = false, features = ["fs", "memmap
 # and autocorrect inserts the spaces Japanese and Korean must not get.
 pulldown-cmark = { version = "0.13", default-features = false }
 regex = "1"
+# JavaScript's regular expressions, as a plugin's manifest patterns run in the window.
+regress = "0.10"
 unicode-normalization = "0.1"
 unicode-segmentation = "1"
 # Every folder walk (src/walk.rs): the sidebar's file-name search and
@@ -176,11 +177,8 @@ tauri-plugin-deep-link = "2"
 # another app as real files (commands/fs/drag_out.rs): the system's own drag
 # on each desktop, which Tauri and wry don't offer.
 drag = "2.1"
-# A picture an accepted AI picture replaced goes to the system's Trash or
-# Recycle Bin when the user says so (commands/images.rs) - never deleted.
-trash = "5"
-# The file tree follows its open folders as other apps change them
-# (commands/fs/watch.rs).
+# What the windows follow on disk, as other apps change it
+# (disk/hub/watcher.rs).
 notify = "9"
 # A notification's id, which its click names (src/schedule/notify/): random,
 # so a textus:// link from a web page can't name one. In the tree through tauri.
@@ -333,8 +331,16 @@ tauri-specta = { version = "=2.0.0-rc.26", features = ["typescript"] }
 # AgentTurn and the types it holds, for the AI commands' bindings.
 aicompat = { path = "crates/aicompat", features = ["specta"] }
 
-# wry 0.57.0 with its open PR #1924: on Windows, Chinese/Japanese input could
-# break for good after switching between two Textus windows. Drop this once a
-# wry release has the fix (patches/wry/PATCHED.md).
+# wry with its open PR #1924, one commit on the release tauri resolves: on
+# Windows, Chinese/Japanese input could break for good after switching
+# between two Textus windows (wry#1908). The branch is wry's tag plus that
+# commit and nothing else; drop this once a wry release has the fix. A
+# `cargo` warning that the patch "was not used" means tauri moved to a wry
+# the branch isn't based on: rebase the commit onto that tag.
 [patch.crates-io]
-wry = { path = "patches/wry" }
+wry = { git = "https://github.com/CatVinci-Studio/wry", rev = "3cea3291564b034dbbfeb6a2e9a7e996449cb0cd" }
+
+# The Recycle Bin (commands/trash_place.rs): macOS and Linux have the app's
+# own Trash, Windows still the crate's until IFileOperation.
+[target.'cfg(not(any(target_os = "macos", target_os = "linux", target_os = "ios", target_os = "android")))'.dependencies]
+trash = "5"

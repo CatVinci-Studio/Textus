@@ -19,12 +19,19 @@ it("a note going sinks out where it was rather than vanishing", () => {
     configurable: true,
     value(this: HTMLElement) {
       return this.classList.contains("notice-leaving")
-        ? [{ finished: new Promise(() => {}) }]
+        ? [
+            {
+              finished: new Promise(() => {}),
+              playState: "running",
+              effect: { getComputedTiming: () => ({ endTime: 120 }) },
+            },
+          ]
         : [];
     },
   });
   try {
-    const { container } = render(<NoticeHost />);
+    render(<NoticeHost />);
+    const container = document.body;
     act(() => showNotice("Saved a copy."));
     act(() => void vi.advanceTimersByTime(5000));
     const leaving = container.querySelector(".notice-leaving");
@@ -84,12 +91,19 @@ it("a note going leaves its copy where it stood, though the stack shrinks under 
     configurable: true,
     value(this: HTMLElement) {
       return this.classList.contains("notice-leaving")
-        ? [{ finished: new Promise(() => {}) }]
+        ? [
+            {
+              finished: new Promise(() => {}),
+              playState: "running",
+              effect: { getComputedTiming: () => ({ endTime: 120 }) },
+            },
+          ]
         : [];
     },
   });
   try {
-    const { container } = render(<NoticeHost />);
+    render(<NoticeHost />);
+    const container = document.body;
     act(() => showNotice("First."));
     act(() => void vi.advanceTimersByTime(1000));
     act(() => showNotice("Second."));
@@ -109,7 +123,8 @@ it("a note going leaves its copy where it stood, though the stack shrinks under 
 });
 
 it("exactly one status while a note shows, none while none does", () => {
-  const { container } = render(<NoticeHost />);
+  render(<NoticeHost />);
+  const container = document.body;
   expect(screen.queryAllByRole("status")).toHaveLength(0);
   act(() => showNotice("Exported."));
   expect(screen.getAllByRole("status")).toHaveLength(1);

@@ -195,8 +195,8 @@ fn ends_stream(data: &str) -> bool {
     })
 }
 
-/// The response when it succeeded; otherwise `"{what} ({status}): {body}"`,
-/// the shape error_kind and the frontend read the status out of.
+/// The response when it succeeded; otherwise `"{what} ({status}): {body}"`
+/// (the shape [`status_of`] reads), marked with its kind (error_kind).
 pub(crate) async fn succeeded(
     res: reqwest::Response,
     what: &str,
@@ -206,7 +206,26 @@ pub(crate) async fn succeeded(
     }
     let status = res.status();
     let text = res.text().await.unwrap_or_default();
-    Err(format!("{what} ({status}): {text}"))
+    let kind = crate::error_kind::from_response(status.as_u16(), &text);
+    Err(crate::error_kind::tagged(
+        format!("{what} ({status}): {text}"),
+        kind,
+    ))
+}
+
+/// A request that got no answer, marked as a timeout or a network failure.
+pub fn unsent(error: reqwest::Error) -> String {
+    let kind = crate::error_kind::from_unsent(&error);
+    crate::error_kind::tagged(error.to_string(), kind)
+}
+
+/// The HTTP status a request's error carries, as [`succeeded`] writes it
+/// (`"... ({status}): body"`, the status shown as `400 Bad Request`).
+pub fn status_of(error: &str) -> Option<u16> {
+    error
+        .split_once(" (")
+        .and_then(|(_, rest)| rest.get(..3))
+        .and_then(|code| code.parse().ok())
 }
 
 /// Consumes an SSE body, calling `on_data` with each complete `data:` payload.
@@ -225,15 +244,21 @@ pub(crate) async fn read_sse(
     loop {
         let left = STREAM_EVENT_TIMEOUT.saturating_sub(last_event.elapsed());
         let Ok(next) = tokio::time::timeout(left, stream.next()).await else {
-            return Err(format!(
-                "{provider_label} stopped responding: nothing came for {} minutes",
-                STREAM_EVENT_TIMEOUT.as_secs() / 60
+            return Err(crate::error_kind::tagged(
+                format!(
+                    "{provider_label} stopped responding: nothing came for {} minutes",
+                    STREAM_EVENT_TIMEOUT.as_secs() / 60
+                ),
+                Some(crate::error_kind::ErrorKind::Timeout),
             ));
         };
         let Some(chunk) = next else {
             return Ok(());
         };
-        let chunk = chunk.map_err(|e| format!("{provider_label} stream failed: {e}"))?;
+        let chunk = chunk.map_err(|e| {
+            let kind = crate::error_kind::from_unsent(&e);
+            crate::error_kind::tagged(format!("{provider_label} stream failed: {e}"), kind)
+        })?;
         let mut events = false;
         let ended = lines.push(&chunk, |data| {
             events = true;

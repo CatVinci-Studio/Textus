@@ -7,13 +7,10 @@ use super::*;
 /// before being replayed; re-sending old reads made long conversations slow.
 pub(super) const OLD_TOOL_OUTPUT_LIMIT: usize = 1_500;
 pub(super) const OLD_TOOL_OUTPUT_KEEP: usize = 400;
-/// Past this much replayed history (characters), whole exchanges are dropped
-/// oldest first, so a long session forgets its start instead of failing.
-pub(super) const HISTORY_BUDGET: usize = 150_000;
-/// Exchanges are dropped in blocks of at least this many characters, counted
-/// from the start, so the history's first message (and the prompt cache)
-/// stays put until the conversation grows by another block.
-pub(super) const HISTORY_DROP_STEP: usize = HISTORY_BUDGET / 3;
+/// Exchanges are dropped in blocks of at least a third of the budget,
+/// counted from the start, so the history's first message (and the prompt
+/// cache) stays put until the conversation grows by another block.
+const DROP_STEPS: usize = 3;
 
 /// A turn's size in the character units every budget meant to approximate
 /// tokens counts in (CJK as 3).
@@ -28,7 +25,11 @@ pub(super) fn turn_chars(turn: &AgentTurn) -> usize {
 
 /// `compact_history`, telling `events` when the conversation's start was
 /// left out: the writer hears the model no longer sees it.
-pub(super) fn compact_telling(history: Vec<AgentTurn>, events: &dyn EventSink) -> Vec<AgentTurn> {
+pub(super) fn compact_telling(
+    history: Vec<AgentTurn>,
+    budget: usize,
+    events: &dyn EventSink,
+) -> Vec<AgentTurn> {
     let asked = |history: &[AgentTurn]| {
         history
             .iter()
@@ -36,7 +37,7 @@ pub(super) fn compact_telling(history: Vec<AgentTurn>, events: &dyn EventSink) -
             .count()
     };
     let before = asked(&history);
-    let history = compact_history(history);
+    let history = compact_history(history, budget);
     if asked(&history) < before {
         events.send(StreamEvent::Forgot);
     }
@@ -75,10 +76,13 @@ pub(crate) const MEMORY_TURN: &str = "remember";
 /// The name a paper card's turns go by.
 pub(crate) const PAPER_TURN: &str = "write_paper";
 
-/// Shrinks the replayed conversation to what a writing agent still needs;
+/// Shrinks the replayed conversation to what a writing agent still needs,
+/// within `budget` char units (past it, whole exchanges are dropped oldest
+/// first, so a long session forgets its start instead of failing);
 /// propose_edit results are never cut. Both cuts come out the same on every
 /// send, so the prompt cache can cover the whole history.
-pub(crate) fn compact_history(history: Vec<AgentTurn>) -> Vec<AgentTurn> {
+pub(crate) fn compact_history(history: Vec<AgentTurn>, budget: usize) -> Vec<AgentTurn> {
+    let drop_step = budget / DROP_STEPS;
     let history = without_memory_turns(history);
     let tool_names: std::collections::HashMap<String, String> = history
         .iter()
@@ -94,6 +98,7 @@ pub(crate) fn compact_history(history: Vec<AgentTurn>) -> Vec<AgentTurn> {
                 call_id,
                 output,
                 images,
+                refused,
             } if output.chars().count() > OLD_TOOL_OUTPUT_LIMIT
                     && tool_names.get(&call_id).map(String::as_str) != Some("propose_edit") =>
             {
@@ -106,6 +111,7 @@ pub(crate) fn compact_history(history: Vec<AgentTurn>) -> Vec<AgentTurn> {
                     call_id,
                     output,
                     images,
+                    refused,
                 }
             }
             turn => turn,
@@ -113,7 +119,7 @@ pub(crate) fn compact_history(history: Vec<AgentTurn>) -> Vec<AgentTurn> {
         .collect();
 
     let total: usize = turns.iter().map(turn_chars).sum();
-    if total <= HISTORY_BUDGET {
+    if total <= budget {
         return turns;
     }
     // Cut only where an exchange starts (at a user turn): dropping whole
@@ -131,7 +137,7 @@ pub(crate) fn compact_history(history: Vec<AgentTurn>) -> Vec<AgentTurn> {
     // the rest within budget, else all but the newest, as large as it is.
     let Some(&(needed, needed_before)) = starts
         .iter()
-        .find(|&&(_, before)| total - before <= HISTORY_BUDGET)
+        .find(|&&(_, before)| total - before <= budget)
         .or(starts.last())
     else {
         return turns;
@@ -141,12 +147,12 @@ pub(crate) fn compact_history(history: Vec<AgentTurn>) -> Vec<AgentTurn> {
     let mut cut = needed;
     let mut block_start = 0;
     for &(i, before) in &starts {
-        if before - block_start < HISTORY_DROP_STEP {
+        if before - block_start < drop_step {
             continue;
         }
         block_start = before;
         if i >= needed {
-            if before - needed_before <= 2 * HISTORY_DROP_STEP {
+            if before - needed_before <= 2 * drop_step {
                 cut = i;
             }
             break;
@@ -177,7 +183,9 @@ pub(super) fn for_history(turn: AgentTurn) -> AgentTurn {
             call_id,
             output,
             images,
+            refused,
         } if !images.is_empty() => AgentTurn::ToolResult {
+            refused,
             call_id,
             output: format!(
                 "{output}\n[The image was shown for that request only - call read_file again to look at it.]"

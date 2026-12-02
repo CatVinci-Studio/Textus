@@ -2,6 +2,8 @@ import { Plugin } from "@milkdown/kit/prose/state";
 import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { drawWhileNear } from "../lazy/draw-when-visible";
+import { scopedWidget } from "../scoped-view";
+import type { Scope } from "../../utils/scope";
 import { showDocImage } from "../images/image-plugin";
 import { revealMoved } from "../pointer-hold";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
@@ -72,7 +74,7 @@ function fragmentWidget(
   /** The block's source, when its words may be edited where drawn. */
   source?: string,
 ) {
-  return (view: EditorView, getPos: () => number | undefined) => {
+  return (view: EditorView, getPos: () => number | undefined, scope: Scope) => {
     // Inline fragments stay in their line; only block-level content becomes its
     // own block, as on GitHub.
     const el = document.createElement(rendered.inline ? "span" : "div");
@@ -84,6 +86,7 @@ function fragmentWidget(
     // screens, its size held when let go.
     drawWhileNear(
       el,
+      scope,
       view.dom,
       () => {
         el.innerHTML = rendered.html;
@@ -214,7 +217,7 @@ function decorateTextblock(
     if (rendered === null) continue;
     decorations.push(
       Decoration.inline(run.from, run.to, { class: "raw-html-source-hidden" }),
-      Decoration.widget(
+      scopedWidget(
         run.to,
         fragmentWidget(rendered, docPath),
         widgetSpec(`svg\n${run.text}`),
@@ -320,7 +323,7 @@ function decorateTextblock(
       }),
     );
     decorations.push(
-      Decoration.widget(
+      scopedWidget(
         item.to,
         fragmentWidget(
           rendered,

@@ -3,16 +3,20 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { watchContentZoom } from "../engine/zoom/tab-zoom";
 import { caretBox } from "./drawn-caret-box";
+import { asDrawn, zoomedRectScale } from "../engine/zoom/zoomed-rects";
 import "./drawn-caret.css";
 
 /**
  * The caret drawn in place of the system's, so it is one height through a
- * line and can glide (Smooth caret): for a caret with nothing selected in
- * a focused editor, an input method's composing included. It stands where
- * the browser's own caret is - the one the input method follows - and
- * only where the browser gives no place (beside a picture, a formula, a
- * hidden mark), where the editor computes it. Beside a picture it is as
- * tall as the picture. Placed once a frame at most.
+ * line, can glide (Smooth caret) and stands where the editor's selection
+ * is on every engine: for a caret with nothing selected in a focused
+ * editor. Placed by the editor (coordsAtPos, on the side the selection
+ * says), not where a web view would paint its own - WebKit paints that
+ * after generated content (an AI suggestion's ghost text) and keeps it at
+ * an old place for frames after the text under it moved. While an input
+ * method composes it stands where the browser's caret is, the one the
+ * input method follows. Beside a picture it is as tall as the picture.
+ * Placed once a frame at most.
  */
 /** Events after which the caret may stand elsewhere. */
 const MOVES = [
@@ -32,7 +36,6 @@ class DrawnCaret {
 
   constructor(
     private readonly view: EditorView,
-    private readonly enabled: () => boolean,
     private readonly glide: () => boolean,
   ) {
     this.root = view.dom.parentElement as HTMLElement;
@@ -69,6 +72,28 @@ class DrawnCaret {
     return box && box.height > 0 ? box : null;
   }
 
+  /** At a soft wrap the editor's one position is two places, the end of
+   *  the line above and the start of the next: the browser's caret, at
+   *  the same position, knows which (End, a click past the line's end),
+   *  and its box is read from the layout as it is now. */
+  private wrappedAbove(
+    live: DOMRect | null,
+    own: { top: number },
+  ): DOMRect | null {
+    if (!live || live.bottom > own.top + 1) return null;
+    const selection = this.view.dom.ownerDocument.getSelection();
+    if (!selection?.focusNode) return null;
+    try {
+      const pos = this.view.posAtDOM(
+        selection.focusNode,
+        selection.focusOffset,
+      );
+      return pos === this.view.state.selection.head ? live : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** The box of the picture right before or after the caret, if any. */
   private pictureBeside(): DOMRect | null {
     const { $head } = this.view.state.selection;
@@ -84,6 +109,18 @@ class DrawnCaret {
     return box.height > 0 ? box : null;
   }
 
+  /** pictureBeside, as drawn. */
+  private drawnPicture(scale: number): DOMRect | null {
+    const box = this.pictureBeside();
+    if (!box || scale === 1) return box;
+    return new DOMRect(
+      box.x * scale,
+      box.y * scale,
+      box.width * scale,
+      box.height * scale,
+    );
+  }
+
   private readonly place = () => {
     this.frame = 0;
     const { view } = this;
@@ -97,7 +134,7 @@ class DrawnCaret {
     // (caret-color is inherited, the root's position lays it out again),
     // in both islands of a split at each click from one to the other.
     // Unfocused or with a selection, the browser draws no caret anyway.
-    const drawable = this.enabled() && view.editable;
+    const drawable = view.editable;
     this.root.classList.toggle("drawn-caret-on", drawable);
     const on = drawable && view.hasFocus() && empty;
     const wasHidden = this.caret.hidden !== false;
@@ -105,20 +142,20 @@ class DrawnCaret {
     if (!on) return;
     const { $head } = view.state.selection;
     // At a line's end after a formula or a picture, the editor keeps a
-    // break; the browser's caret may stand after it, on the line below,
-    // and the editor's own place too: the side before it. Outside a
-    // composition, the line is the editor's to say. After a code block's
-    // last newline, the side before is still the line above.
+    // break; its place after it is on the line below: the side before it.
+    // After a code block's last newline, the side before is still the
+    // line above.
     const atEnd =
       $head.parentOffset === $head.parent.content.size &&
       !$head.nodeBefore?.text?.endsWith("\n");
+    // Boxes read inside the document's zoom, as drawn: an engine that
+    // reports them as laid out (zoomed-rects.ts) is told so once, here.
+    const scale = zoomedRectScale(view.dom);
     const own = view.coordsAtPos($head.pos, atEnd ? -1 : 1);
-    const offLine =
-      !!live &&
-      !view.composing &&
-      Math.abs((live.top + live.bottom) / 2 - (own.top + own.bottom) / 2) >
-        (own.bottom - own.top) / 2;
-    const at = live && !offLine ? live : own;
+    const at = asDrawn(
+      view.composing && live ? live : (this.wrappedAbove(live, own) ?? own),
+      scale,
+    );
     // In the editor's own units: the document's zoom taken off. Its width
     // unrounded: offsetWidth's whole pixels put the caret off its pixel.
     const r = this.root.getBoundingClientRect();
@@ -138,7 +175,7 @@ class DrawnCaret {
     // Beside a picture it stands as tall as the picture, as in Word.
     const { x, y, height, width } = caretBox({
       at,
-      picture: this.pictureBeside(),
+      picture: this.drawnPicture(scale),
       fontSize,
       zoom,
       dpr: window.devicePixelRatio || 1,
@@ -173,14 +210,11 @@ class DrawnCaret {
   }
 }
 
-export const createDrawnCaretPlugin = (options: {
-  enabled: () => boolean;
-  glide: () => boolean;
-}) =>
+export const createDrawnCaretPlugin = (options: { glide: () => boolean }) =>
   $prose(
     () =>
       new Plugin({
         key: new PluginKey("drawn-caret"),
-        view: (view) => new DrawnCaret(view, options.enabled, options.glide),
+        view: (view) => new DrawnCaret(view, options.glide),
       }),
   );

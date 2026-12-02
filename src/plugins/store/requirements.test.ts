@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { standIn } from "../../utils/stand-in";
 
 let windows = true;
 vi.mock("../../platform/capabilities", async (actual) => ({
@@ -25,12 +26,12 @@ vi.mock("./plugin-records", () => ({
 }));
 
 const { askForRequirements, requirementsHere } = await import("./requirements");
-const t = {
+const t = standIn<Parameters<typeof askForRequirements>[1]>({
   pluginRequiresAsk: "{name} {setting} {reason}",
   backgroundToggle: "Keep running in the background",
   pluginTurnOn: "Turn On",
   pluginRequiresLater: "Later",
-} as unknown as Parameters<typeof askForRequirements>[1];
+});
 
 describe("what a plugin requires, where", () => {
   beforeEach(() => showConfirm.mockClear());

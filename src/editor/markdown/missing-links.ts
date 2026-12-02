@@ -1,3 +1,4 @@
+import { scopedView } from "../scoped-view";
 import { onDocumentOpened } from "../../utils/open-document";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import {
@@ -9,9 +10,10 @@ import { $prose } from "@milkdown/kit/utils";
 import { fs } from "../../platform/ipc";
 import { isFarUrl } from "../../platform/far-files";
 import { windowFolder } from "../../platform/window-folder";
-import { FILE_WRITTEN_EVENT } from "../../utils/events";
+import { entriesChanged, onDiskChanged } from "../../platform/disk-changes";
 import { parseNoteLink } from "../../utils/note-link";
 import { metaDecorations } from "../meta-decorations";
+import { holdsMemory, mapSize } from "../../utils/memory-table";
 
 /**
  * Wikilinks to notes that don't exist yet, dimmed as Obsidian dims them; a
@@ -27,13 +29,17 @@ let known = new Map<string, Promise<boolean>>();
 const forget = () => {
   known = new Map();
 };
-// One forgetting for the window, before any editor asks again.
-const AGAIN_EVENTS = [FILE_WRITTEN_EVENT, "focus"];
+holdsMemory("note links: known", () => mapSize(known, () => 0));
+// One forgetting for the window, before any editor asks again: a note
+// made, moved or gone, or the window back from another app.
 let forgetting = false;
 function forgetOnChange() {
   if (forgetting) return;
   forgetting = true;
-  AGAIN_EVENTS.forEach((name) => window.addEventListener(name, forget));
+  onDiskChanged((changed) => {
+    if (entriesChanged(changed)) forget();
+  });
+  window.addEventListener("focus", forget);
   onDocumentOpened(forget);
 }
 
@@ -45,8 +51,11 @@ function exist(docPath: string, notes: string[]): Promise<boolean[]> {
   if (ask.length) {
     const answers = fs
       .resolveNoteLinks(docPath, ask, windowFolder(), true)
+      // One answer per name asked, in order; a name with none (or no
+      // answer at all: no folder to look in) counts as there - never
+      // dimmed for not knowing.
       .then(
-        (targets) => targets.map((t) => t?.exists ?? true),
+        (targets) => ask.map((_, i) => targets?.[i]?.exists ?? true),
         () => ask.map(() => true),
       );
     ask.forEach((note, i) =>
@@ -96,37 +105,35 @@ export function createMissingLinksPlugin(docPath: () => string | null) {
         key,
         state: metaDecorations(key),
         props: { decorations: (state) => key.getState(state) },
-        view(view) {
-          let timer: ReturnType<typeof setTimeout> | null = null;
+        view: scopedView("missing-links", (view, scope) => {
+          let cancel = () => {};
           const check = () => {
-            if (timer) clearTimeout(timer);
-            timer = setTimeout(() => {
+            cancel();
+            cancel = scope.timeout(() => {
               const path = docPath();
               if (!path || isFarUrl(path)) return;
               void missingIn(view, path).then((set) => {
-                if (set && !view.isDestroyed)
+                if (set && !scope.disposed)
                   view.dispatch(view.state.tr.setMeta(key, set));
               });
             }, WAIT_MS);
           };
           // A click on a missing link makes its note, then opens it.
           forgetOnChange();
-          AGAIN_EVENTS.forEach((name) => window.addEventListener(name, check));
-          const stopOpened = onDocumentOpened(check);
+          scope.listen(window, "focus", check);
+          scope.add(
+            onDiskChanged((changed) => {
+              if (entriesChanged(changed)) check();
+            }),
+          );
+          scope.add(onDocumentOpened(check));
           check();
           return {
             update(next, prev) {
               if (next.state.doc !== prev.doc) check();
             },
-            destroy() {
-              if (timer) clearTimeout(timer);
-              AGAIN_EVENTS.forEach((name) =>
-                window.removeEventListener(name, check),
-              );
-              stopOpened();
-            },
           };
-        },
+        }),
       }),
   );
 }

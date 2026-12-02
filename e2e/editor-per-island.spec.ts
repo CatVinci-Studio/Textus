@@ -9,7 +9,7 @@ test("only the tab in front has an editor; back again, its edit and its undo are
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/w/a.md": "# A\n\nalpha line\n",
       "/w/b.md": "# B\n\nbeta line\n",
@@ -43,7 +43,7 @@ test("a formula's preview belongs to its document: under the formula, gone with 
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/w/m.md":
         "# M\n\n$$\n\\begin{aligned}D_{KL}(q_\\phi(z|x)\\|p_\\theta(z|x))&=\\mathbb{E}_q[\\ln q_\\phi(z|x)-\\ln p_\\theta(x|z)-\\ln p(z)+\\ln p_\\theta(x)]\\end{aligned}\n$$\n\nafter\n",

@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { emit, openApp, settled } from "../helpers";
+import { emit, openApp, restedOn, settled } from "../helpers";
 import { mixedDoc } from "../perf/large-docs";
 
 /**
@@ -21,11 +21,6 @@ const HEAVY = mixedDoc("zh", 5000);
 const HEAVY_PATH = "/bench/heavy.md";
 /** One frame of a pointer moving at a steady hand's pace. */
 const STEP_MS = 16;
-/** A dwell over a drop zone (drop-intent's 150 ms) and the room it opens
- *  (--dur-slow) drawn to its end. */
-const REST_MS = 500;
-/** A side panel's or the AI's toggle, run to its end. */
-const TOGGLE_MS = 500;
 
 export async function openHeavy(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -36,9 +31,7 @@ export async function openHeavy(page: Page) {
   const first = HEAVY.markdown.split("\n")[0]!.replace(/^#+ /, "");
   await page.evaluate(
     async ({ path, markdown, first }) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       w.__devFiles = { [path]: markdown };
       w.__devEmitTauriEvent("tauri://drag-drop", {
         paths: [path],
@@ -58,7 +51,7 @@ export async function openHeavy(page: Page) {
     { path: HEAVY_PATH, markdown: HEAVY.markdown, first },
   );
   // The lazy blocks' first drawing and the views' first measures done.
-  await page.waitForTimeout(1500);
+  await settled(page);
   await settled(page);
 }
 
@@ -71,6 +64,7 @@ async function glide(page: Page, from: Point, to: Point, steps: number) {
       from.x + ((to.x - from.x) * i) / steps,
       from.y + ((to.y - from.y) * i) / steps,
     );
+    // Tempo: a pointer's step each frame, as a hand drags.
     await page.waitForTimeout(STEP_MS);
   }
 }
@@ -125,11 +119,11 @@ export const GESTURES: Gesture[] = [
       await page.mouse.down();
       await glide(page, start, lifted, 10);
       await glide(page, lifted, leftEdge, 20);
-      await page.waitForTimeout(REST_MS);
+      await restedOn(page);
       await glide(page, leftEdge, foot, 20);
-      await page.waitForTimeout(REST_MS);
+      await restedOn(page);
       await glide(page, foot, home, 20);
-      await page.waitForTimeout(REST_MS);
+      await restedOn(page);
       await page.keyboard.press("Escape");
       await page.mouse.up();
       await page.keyboard.up("Alt");
@@ -174,7 +168,7 @@ export const GESTURES: Gesture[] = [
     play: async (page) => {
       for (let i = 0; i < 4; i++) {
         await emit(page, "menu-toggle-sidebar");
-        await page.waitForTimeout(TOGGLE_MS);
+        await settled(page);
       }
     },
   },
@@ -189,7 +183,7 @@ export const GESTURES: Gesture[] = [
     play: async (page) => {
       for (let i = 0; i < 4; i++) {
         await emit(page, "menu-toggle-agent-panel");
-        await page.waitForTimeout(TOGGLE_MS);
+        await settled(page);
       }
     },
   },

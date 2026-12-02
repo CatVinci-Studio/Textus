@@ -26,12 +26,7 @@ export function SuggestCard({ t }: { t: Strings }) {
   const name = item
     ? pluginName({ id: item.id, manifest: item.manifest })
     : (request?.plugin ?? "");
-  const line = fill(
-    request?.situation.type === "moved"
-      ? t.pluginCardMovedLine
-      : t.pluginCardLine,
-    { name },
-  );
+  const line = fill(t.pluginCardLine, { name });
   useEffect(() => {
     if (request) announce(line);
   }, [request, line]);

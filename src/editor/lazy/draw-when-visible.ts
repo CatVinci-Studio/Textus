@@ -1,12 +1,8 @@
-import { pageIsTheHands } from "../../engine/controls/scroll-hold";
-import { holdStillWhile } from "./still-point";
+import { ownerOf } from "../../engine/scroll/scroll-owner";
+import type { Scope } from "../../utils/scope";
+import { rectsPerCssPx } from "../../engine/zoom/zoomed-rects";
 import { drawAllBlocks } from "./lazy-blocks-drawer";
-import {
-  DRAW_SCREENS,
-  KEEP_SCREENS,
-  PENDING_ATTR,
-  SETTLE_MS,
-} from "./lazy-rules";
+import { DRAW_SCREENS, KEEP_SCREENS, PENDING_ATTR } from "./lazy-rules";
 
 // Heavy views (formulas, a plugin's frame) drawn only near the screen and
 // let go far from it, so a document's DOM stays the size of a few screens
@@ -49,12 +45,15 @@ interface Kept {
   drawn: boolean;
 }
 
-/** One scroller's views: an observer that draws them as they come near,
- *  and a timer that lets go of the far ones once scrolling rests. */
+/** One scroller's views: an observer that draws them as they come near;
+ *  the far ones are let go once the page rests (ScrollOwner.atRest). */
 interface Watchers {
   near: IntersectionObserver;
   views: Set<Element>;
-  rest: ReturnType<typeof setTimeout> | undefined;
+  /** The scroller's owner's scope: the observer, the listener. */
+  scope: Scope;
+  /** The frame job letting go of what is far (letGoFar). */
+  letGo: () => (() => void) | null;
 }
 
 const kept = new WeakMap<Element, Kept>();
@@ -71,10 +70,16 @@ function drawNow(el: Element) {
   entry.draw();
 }
 
-/** The height each kept when it goes, so the page doesn't move. All read
- *  before any is written, or each write would lay the page out again. */
-function holdSizes(boxes: HTMLElement[]) {
-  const heights = boxes.map((box) => box.getBoundingClientRect().height);
+/** The height each keeps when it goes, so the page doesn't move: in its
+ *  own units, the zoom it is read inside taken off. Read in the frame's
+ *  read, written in its write. */
+function heightsOf(boxes: HTMLElement[]): number[] {
+  return boxes.map(
+    (box) => box.getBoundingClientRect().height / rectsPerCssPx(box),
+  );
+}
+
+function holdSizes(boxes: HTMLElement[], heights: number[]) {
   boxes.forEach((box, i) => {
     // Its padding and border inside the height held, as they were drawn.
     box.style.boxSizing = "border-box";
@@ -98,19 +103,13 @@ function latest(
   return now;
 }
 
-/** Draws in the scroller `observer` watches, what is on screen held where
- *  it is. Pulled past an end, the page can't be held, so it waits for the
- *  scroll heard when the page comes to rest. */
-function stillWhile(observer: IntersectionObserver, change: () => void) {
-  const scroller = observer.root as Element | null;
-  if (scroller && pageIsTheHands(scroller)) {
-    scroller.addEventListener("scroll", () => stillWhile(observer, change), {
-      once: true,
-      passive: true,
-    });
-    return;
-  }
-  holdStillWhile(scroller?.querySelector(".ProseMirror"), scroller, change);
+/** Draws in the scroller `el` is in, in its owner's next frame, with
+ *  whatever else that frame draws, what is on screen held where it is
+ *  (frame-loop.ts). */
+function stillWhile(el: Element, change: () => void) {
+  const owner = ownerOf(el);
+  if (!owner) change();
+  else owner.ask(() => change);
 }
 
 const onNear = (
@@ -129,7 +128,7 @@ const onNear = (
     screen &&
     coming.every(([, entry]) => entry.boundingClientRect.top >= screen.bottom);
   if (below) draw();
-  else stillWhile(observer, draw);
+  else stillWhile(coming[0]![0], draw);
 };
 
 /** An inline drawing (a formula in a line) stays once drawn: the line
@@ -138,9 +137,10 @@ const onNear = (
 const inline = (el: Element) => getComputedStyle(el).display === "inline";
 
 /** Lets go of the views drawn far from the screen, each holding its exact
- *  size, so nothing on screen moves. Where each is, is read at rest: an
- *  observer's report of leaving can wait for the next paint, which a
- *  scrolled box (WebKit on Linux) may not ask for. */
+ *  size, so nothing on screen moves: a job of the scroller's frame, where
+ *  each is read with the frame's reads, and they go with its writes. Read
+ *  at rest: an observer's report of leaving can wait for the next paint,
+ *  which a scrolled box (WebKit on Linux) may not ask for. */
 function letGoFar(scroller: Element, watching: Watchers) {
   const screen = scroller.getBoundingClientRect();
   const reach = KEEP_SCREENS * screen.height;
@@ -156,39 +156,48 @@ function letGoFar(scroller: Element, watching: Watchers) {
       rect.bottom < screen.top - reach || rect.top > screen.bottom + reach;
     if (far && !inline(el)) leaving.push(el as HTMLElement);
   }
-  if (!leaving.length) return;
-  // Each holds its size, but WebKit may still scroll as their insides go.
-  stillWhile(watching.near, () => {
-    holdSizes(leaving);
+  if (!leaving.length) return null;
+  const heights = heightsOf(leaving);
+  return () => {
+    holdSizes(leaving, heights);
     for (const target of leaving) {
-      kept.get(target)!.drawn = false;
+      const entry = kept.get(target);
+      if (!entry?.drawn) continue;
+      entry.drawn = false;
       target.setAttribute(PENDING_ATTR, "");
-      kept.get(target)!.undraw();
+      entry.undraw();
     }
-  });
+  };
 }
 
-/** Lets go of what is far once nothing has scrolled for a while. */
+/** Lets go of what is far once the page rests. */
 function letGoAtRest(scroller: Element) {
   const watching = watchers.get(scroller);
-  if (!watching) return;
-  clearTimeout(watching.rest);
-  watching.rest = setTimeout(() => letGoFar(scroller, watching), SETTLE_MS);
+  if (watching) ownerOf(scroller)?.atRest(watching.letGo);
 }
 
-function watchersOf(scroller: Element): Watchers {
+/** The scroller's watchers, owned by its scroll owner's scope: gone with
+ *  it, every view in it let go. */
+function watchersOf(scroller: HTMLElement, scope: Scope): Watchers {
   let found = watchers.get(scroller);
   if (!found) {
     const watching: Watchers = {
-      near: new IntersectionObserver(onNear, {
-        root: scroller,
-        rootMargin: DRAW_MARGIN,
-      }),
+      near: scope.observe(
+        new IntersectionObserver(onNear, {
+          root: scroller,
+          rootMargin: DRAW_MARGIN,
+        }),
+      ),
       views: new Set(),
-      rest: undefined,
+      scope,
+      letGo: () => letGoFar(scroller, watching),
     };
-    scroller.addEventListener("scroll", () => letGoAtRest(scroller), {
+    scope.listen(scroller, "scroll", () => letGoAtRest(scroller), {
       passive: true,
+    });
+    scope.add(() => {
+      watchers.delete(scroller);
+      for (const view of [...watching.views]) stopDrawing(view);
     });
     watchers.set(scroller, watching);
     found = watching;
@@ -198,23 +207,27 @@ function watchersOf(scroller: Element): Watchers {
 
 /**
  * Draws `el` as it comes within a screen of the screen and undraws it again
- * once scrolling rests with it four screens away, its size kept. `now`: drawn at once (on
- * screen, or cheap to draw), and let go the same way. Without an
- * IntersectionObserver or a scroller it draws once and stays.
+ * once scrolling rests with it four screens away, its size kept. `now`:
+ * drawn at once (on screen, or cheap to draw), and let go the same way.
+ * Watched until `scope` (its widget's, editor/scoped-view.ts) goes. Without
+ * an IntersectionObserver or an owned scroller it draws once and stays.
  */
 export function drawWhileNear(
   el: HTMLElement,
+  scope: Scope,
   editorDom: Element,
   draw: () => void,
   undraw: () => void,
   now = false,
 ): void {
-  const scroller = editorDom.closest(".editor-scroll");
-  if (!scroller || typeof IntersectionObserver === "undefined") {
+  const scroller = editorDom.closest<HTMLElement>(".editor-scroll");
+  const owner = ownerOf(scroller);
+  if (!scroller || !owner || typeof IntersectionObserver === "undefined") {
     draw();
     return;
   }
-  const watching = watchersOf(scroller);
+  const watching = watchersOf(scroller, owner.scope);
+  scope.add(() => stopDrawing(el));
   kept.set(el, { draw, undraw, drawn: now });
   watchers.set(el, watching);
   // Drawn at once wherever it is (a formula drawn before, its view made
@@ -227,9 +240,9 @@ export function drawWhileNear(
   watching.near.observe(el);
 }
 
-/** Lets go of a placeholder taken out of the document: one that never came
- *  near the screen would otherwise stay observed, its drawing held. */
-export function stopDrawing(node: Node): void {
+/** Lets go of a view taken out of the document (its widget's scope gone):
+ *  one that never came near the screen would otherwise stay observed. */
+function stopDrawing(node: Node): void {
   if (!(node instanceof Element)) return;
   const el = node;
   const watching = watchers.get(el);

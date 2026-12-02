@@ -94,7 +94,9 @@ function minContent(inner: HTMLElement): number {
  * Reports the least width of the content under `root` for the tab it is
  * in: `inner` (a selector under `root`) measured at its narrowest, plus
  * what surrounds it. Measured again a frame after its content or the
- * interface changes; let go when it goes.
+ * interface changes; let go when it goes. `root`, the tab's scroller, does
+ * no scroll anchoring: WebKit anchors on every layout, the measure's
+ * narrowest one too, and moved the page each time a stylesheet came.
  */
 export function useContentMin(
   root: RefObject<HTMLElement | null>,
@@ -106,6 +108,7 @@ export function useContentMin(
     const island = el?.closest<HTMLElement>("[data-tab-id]");
     const id = island?.dataset.tabId;
     if (!el || !island || !id) return;
+    el.style.overflowAnchor = "none";
     let frame = 0;
     const measure = () => {
       frame = 0;
@@ -132,6 +135,7 @@ export function useContentMin(
       cancelAnimationFrame(frame);
       changed.disconnect();
       restyled();
+      el.style.overflowAnchor = "";
       setContentMin(id, null);
     };
   }, [root, inner]);

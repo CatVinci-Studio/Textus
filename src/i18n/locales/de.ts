@@ -998,6 +998,8 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
     "Gespeichert – gib einen neuen Schlüssel ein, um ihn zu ersetzen",
   customModelLabel: "Modell",
   customModelPlaceholder: "modellname",
+  customBehavesLikeLabel: "Server",
+  customBehavesLikeNone: "Beliebiger OpenAI-kompatibler Server",
   customFetchModels: "Modelle abrufen",
   modelListLabel: "Modellliste",
   customTestConnection: "Verbindung testen",
@@ -1340,7 +1342,6 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   menuHelpMarkdown: "Markdown-Anleitung",
   menuHelpAgent: "Anleitung zu KI-Funktionen",
   menuHelpCommunity: "Zur Community",
-  menuHelpSponsor: "Textus unterstützen",
   menuHelpReport: "Problem melden…",
   reportTitle: "Problem melden",
   reportWhat: "Was ist passiert, und was hast du erwartet?",
@@ -1597,7 +1598,6 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   draftRestoredDismiss: "Verstanden",
   wordImportNotice:
     "{name} wurde als neues Markdown-Dokument geöffnet. Manche Formatierung kann anders aussehen als in Word; die Word-Datei selbst bleibt unverändert.",
-  wordImportDismiss: "Verstanden",
   openFileFailed:
     "{name} lässt sich nicht öffnen: Es ist kein Textdokument, und kein Plugin öffnet solche Dateien.",
   openFileMuted:
@@ -2019,7 +2019,6 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   pluginOpenInstall: "Installieren und öffnen",
   pluginOpenTurnOnButton: "Einschalten und öffnen",
   pluginCardLine: "Plugin-Empfehlung: {name}",
-  pluginCardMovedLine: "{name} ist jetzt ein Plugin",
   conventionsCardLine:
     "Die {app}-Einstellungen dieses Ordners legen Bilder in {folder} ab",
   conventionsCardDetails:
@@ -2075,7 +2074,6 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   pluginAllow: "Erlauben",
   pluginPermissionsAsk: "{name} möchte:",
   pluginFailedNotice: "{name} wurde ausgeschaltet: {reason}",
-  pluginStoppedAnswering: "es antwortete nicht mehr",
   pluginTooManyErrors: "es ist zu oft fehlgeschlagen",
   pluginQuickPickEmpty: "Keine Treffer.",
   pluginPermEditorRead: "Das angezeigte Dokument und seine Auswahl lesen",

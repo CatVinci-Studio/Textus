@@ -64,6 +64,13 @@ pub(crate) struct Item {
     /// Needs a window: with none open, one is opened to run it.
     #[serde(default)]
     pub(crate) or_open: bool,
+    /// Acts on the document's text at the caret (Bold, Link): off while a
+    /// text field outside the document has the keys (scope.rs).
+    #[serde(default)]
+    pub(crate) editor: bool,
+    /// Stays on while a dialog has the keys (Quit).
+    #[serde(default)]
+    pub(crate) always: bool,
 }
 
 pub(crate) static TABLE: LazyLock<Table> = LazyLock::new(|| {
@@ -94,9 +101,11 @@ impl Item {
     }
 
     /// Its accelerator as muda reads it ("mod+shift+s" -> "CmdOrCtrl+shift+s"),
-    /// unless this platform goes without.
+    /// unless this platform goes without. Only a Mac's bar has keys: on
+    /// Windows and Linux the page's key router runs the items from the same
+    /// table (src/registry/menu/menu-keys.ts), as their menu is drawn there.
     pub(crate) fn accelerator(&self) -> Option<String> {
-        if self.keys_off.iter().any(|p| p == PLATFORM) {
+        if PLATFORM != "mac" || self.keys_off.iter().any(|p| p == PLATFORM) {
             return None;
         }
         self.keys.as_deref().map(accelerator)

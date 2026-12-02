@@ -20,9 +20,10 @@ pub struct EarlierVersion {
     pub size: u64,
 }
 
-/// Whether Textus `version` is in `range`, as engineSatisfied (versions.ts)
-/// reads it: `^1.3.0`, `>=1.3.0`, `1.3.x`, exact or `*`. A pre-release of
-/// Textus counts as its release unless the range names a pre-release.
+/// Whether Textus `version` is in `range`: `^1.3.0`, `>=1.3.0`, `1.3.x`,
+/// exact or `*`. A pre-release of Textus counts as its release unless the
+/// range names a pre-release. The one reading of a plugin's engine range:
+/// the window is told the answer (`needs_textus`), it keeps no copy.
 pub(super) fn runs_on(range: &str, version: &str) -> bool {
     let range = range.trim();
     if range == "*" {
@@ -53,17 +54,34 @@ pub(super) fn runs_on(range: &str, version: &str) -> bool {
     }
 }
 
+/// The Textus a plugin's `range` (its `engines.textus`) asks for, when
+/// Textus `app` isn't in it - the range without its `>=` or `^`, for
+/// Settings to say so; None when it runs.
+pub(crate) fn needs_textus(range: &str, app: &str) -> Option<String> {
+    (!runs_on(range, app)).then(|| {
+        range
+            .trim()
+            .trim_start_matches(">=")
+            .trim_start_matches('^')
+            .trim()
+            .to_string()
+    })
+}
+
+/// A manifest's `engines.textus`; `*` when it names none.
+pub(crate) fn engine_of(manifest: &serde_json::Value) -> &str {
+    manifest["engines"]["textus"].as_str().unwrap_or("*")
+}
+
+/// The Textus this build is.
+pub(crate) const APP: &str = env!("CARGO_PKG_VERSION");
+
 /// `entry` as the version that runs on Textus `app`: the newest, or the
 /// newest earlier one that does. When none does, the newest stays, and
 /// Settings says which Textus it needs.
 pub(super) fn fitted(mut entry: CatalogEntry, app: &str) -> CatalogEntry {
-    let needs = |manifest: &serde_json::Value| {
-        manifest["engines"]["textus"]
-            .as_str()
-            .unwrap_or("*")
-            .to_string()
-    };
-    if runs_on(&needs(&entry.manifest), app) {
+    entry.needs_textus = needs_textus(engine_of(&entry.manifest), app);
+    if entry.needs_textus.is_none() {
         return entry;
     }
     let Some(earlier) = entry
@@ -74,6 +92,7 @@ pub(super) fn fitted(mut entry: CatalogEntry, app: &str) -> CatalogEntry {
     else {
         return entry;
     };
+    entry.needs_textus = None;
     entry.manifest["version"] = earlier.version.clone().into();
     entry.manifest["engines"]["textus"] = earlier.textus.clone().into();
     entry.manifest["permissions"] = earlier.permissions.clone().into();
@@ -96,6 +115,24 @@ mod tests {
         assert!(runs_on("^1.3.0", "1.4.2") && !runs_on("^1.3.0", "2.0.0"));
         assert!(runs_on("1.4.x", "1.4.9") && !runs_on("1.4.x", "1.5.0"));
         assert!(!runs_on(">=1.4.3-rc.2", "1.4.3-rc.1"));
+        assert!(runs_on(">=1.3.13-rc.2", "1.3.13-rc.12"));
+        assert!(runs_on("^1.3.0", "1.3.0-beta.1"));
+        assert!(!runs_on("^1.4.0", "1.3.0"));
+        assert!(runs_on("*", "9.0.0"));
+        assert!(!runs_on(">=1.3.0-beta.2", "1.3.0-beta.1"));
+        assert!(runs_on(">=1.3.0-beta.2", "1.3.0"));
+        assert!(runs_on(">=1.3.0-beta.2", "1.3.0-beta.2"));
+        assert!(runs_on(">=1.3.0", "2.1.0") && runs_on("1.3.x", "1.3.7"));
+        assert!(!runs_on("^1.3.0-beta.2", "1.3.0-beta.1"));
+        assert!(runs_on("^1.3.0-beta.2", "1.4.0"));
+    }
+
+    #[test]
+    fn the_window_is_told_which_textus_a_plugin_needs() {
+        assert_eq!(needs_textus(">=1.4.3", "1.4.2").as_deref(), Some("1.4.3"));
+        assert_eq!(needs_textus(" ^2.0.0 ", "1.4.2").as_deref(), Some("2.0.0"));
+        assert_eq!(needs_textus(">=1.4.2", "1.4.2"), None);
+        assert_eq!(engine_of(&json!({})), "*");
     }
 
     #[test]
@@ -122,8 +159,11 @@ mod tests {
             ("0.2.0", "u-0.2.0")
         );
         assert_eq!(got.manifest["engines"]["textus"], ">=1.4.2");
+        assert_eq!(got.needs_textus, None);
         assert_eq!(fitted(entry.clone(), "1.4.3").version, "0.3.0");
         // None runs: the newest stays, to say which Textus it needs.
-        assert_eq!(fitted(entry, "1.2.0").version, "0.3.0");
+        let none = fitted(entry, "1.2.0");
+        assert_eq!(none.version, "0.3.0");
+        assert_eq!(none.needs_textus.as_deref(), Some("1.4.3"));
     }
 }

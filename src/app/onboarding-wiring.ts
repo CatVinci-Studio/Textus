@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react";
+import { focusTab } from "./islands/focus-tab";
 import { useLatest } from "../utils/hooks/useLatest";
 import { makeBlankTab, tabIsUntouchedDraft } from "../document/doc-tabs";
 import { stepIndexOf } from "../onboarding/tutorial-steps";
@@ -85,12 +86,8 @@ export function usePracticeTabFront(
     if (!active || !typing || !tabId) return;
     if (!tabsRef.current.some((tb) => tb.id === tabId)) return;
     setActiveTabId(tabId);
-    const focus = requestAnimationFrame(() =>
-      document
-        .querySelector<HTMLElement>('[data-active-tab="true"] .ProseMirror')
-        ?.focus({ preventScroll: true }),
-    );
-    return () => cancelAnimationFrame(focus);
+    // Its editor takes the keys the moment it is built.
+    focusTab(tabId, false);
   }, [active, typing, tabId, tabsRef, setActiveTabId]);
 }
 

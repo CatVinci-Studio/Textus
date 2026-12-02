@@ -38,22 +38,46 @@ export const commands = {
 	 *  Lists each of `paths` at once, each answer sent to `on_listing` as it
 	 *  comes: a slow folder holds back only itself. `times`: with each entry's
 	 *  modification time, which costs a stat per entry outside Windows; the
-	 *  tree asks for them only to sort by date. `recheck`: the ignore files of
-	 *  the folders above looked at again (the tree reading every folder on
-	 *  coming to the front), however lately they were.
+	 *  tree asks for them only to sort by date.
 	 */
-	list_dirs: (paths: string[], times: boolean, recheck: boolean, onListing: Channel<DirListing_Deserialize>) => __TAURI_INVOKE<null>("list_dirs", { paths, times, recheck, onListing }),
-	/**
-	 *  Whether `path` is on a network drive, for the documents open from one:
-	 *  their outside changes are checked less often. Off the async runtime, as
-	 *  asking can wait on the share.
-	 */
-	on_network_drive: (path: string) => __TAURI_INVOKE<boolean>("on_network_drive", { path }),
+	list_dirs: (paths: string[], times: boolean, onListing: Channel<DirListing_Deserialize>) => __TAURI_INVOKE<null>("list_dirs", { paths, times, onListing }),
 	/**
 	 *  Millisecond mtime of a file, or None if it doesn't exist; the frontend
 	 *  compares it to detect external modifications.
 	 */
 	file_mtime_ms: (path: string) => __TAURI_INVOKE<number | null>("file_mtime_ms", { path }),
+	/**
+	 *  A document's text and the version it was read at. Off the async
+	 *  runtime: a read can wait on a slow share.
+	 */
+	read_document: (path: string) => __TAURI_INVOKE<DocumentRead>("read_document", { path }),
+	/**
+	 *  `text` written at `path` if the file there is still at `expected`;
+	 *  None writes whatever is there (a new file, the user's Overwrite).
+	 */
+	write_document: (path: string, text: string, expected: Version | null) => __TAURI_INVOKE<Written>("write_document", { path, text, expected }),
+	/**  Where `path` stands now: its version, gone, or not to be looked at. */
+	disk_state: (path: string) => __TAURI_INVOKE<DiskState>("disk_state", { path }),
+	/**
+	 *  Follows `dirs` (the tree's open folders), `files` (the tabs' files, of
+	 *  them `shown` those whose tabs are in front) and `trees` (the window's
+	 *  open folder, whole: what indexes it) for this window, in place of what
+	 *  it followed before; none stops. `visible`: the window is on screen.
+	 *  The window sends one call at a time (`src/platform/disk-changes.ts`),
+	 *  so the last one is the set it wants. Where something can't be watched
+	 *  it is polled here while in sight: the window keeps no timer. Off the
+	 *  async runtime: finding where a path really is can wait on a slow share.
+	 */
+	disk_follow: (dirs: string[], files: string[], trees: string[], shown: string[], visible: boolean) => __TAURI_INVOKE<null>("disk_follow", { dirs, files, trees, shown, visible }),
+	/**
+	 *  The window came back to the front, from another app whose changes no
+	 *  watcher reported where nothing watches: above the folders followed (an
+	 *  ignore file there), under an open folder the system doesn't report
+	 *  whole. What the caches keep of those is let go, the window hears of its
+	 *  trees, and what it polls is looked at now. What the system reports
+	 *  stays as it is.
+	 */
+	disk_window_back: () => __TAURI_INVOKE<null>("disk_window_back"),
 	/**
 	 *  The size `path` shows at, turned as its EXIF says (as the page shows a
 	 *  photo); None for what can't be read this way (SVG, a missing file).
@@ -78,11 +102,6 @@ export const commands = {
 	 *  the place the user picked in the save dialog.
 	 */
 	write_base64_file: (path: string, data: string) => __TAURI_INVOKE<null>("write_base64_file", { path, data }),
-	/**
-	 *  Persists an image pasted into the editor. Saved documents get it in their
-	 *  image folder with a relative src; unsaved drafts use the app's assets folder, absolute.
-	 */
-	save_pasted_image: (docPath: string | null, dataBase64: string, ext: string, folder: string) => __TAURI_INVOKE<SavedImage_Serialize>("save_pasted_image", { docPath, dataBase64, ext, folder }),
 	/**
 	 *  `save_pasted_image` of a picture file on disk (dropped or picked from a
 	 *  file manager), copied there by the backend: its bytes never cross to the
@@ -180,16 +199,6 @@ export const commands = {
 	 */
 	tree_put_back: (place: string, path: string) => __TAURI_INVOKE<null>("tree_put_back", { place, path }),
 	/**
-	 *  Watches `dirs`, the folders open in this window's tree, in place of what
-	 *  it watched before; none stops. `seq` numbers the window's calls, which
-	 *  can arrive out of order: an older one than the last is passed over. False
-	 *  when one couldn't be watched (the system's limit on watches, a network
-	 *  drive), or the window is gone: the tree then reads its folders again on
-	 *  focus and now and then. Off the async runtime: finding where a folder
-	 *  really is can wait on a slow share.
-	 */
-	tree_watch: (dirs: string[], seq: number | null) => __TAURI_INVOKE<boolean>("tree_watch", { dirs, seq }),
-	/**
 	 *  Where an Obsidian image embed's file is, as an absolute path for the asset
 	 *  protocol; None when it isn't an image or isn't in the vault.
 	 */
@@ -204,6 +213,11 @@ export const commands = {
 	 *  wikilinks, thousands of them, asked one by one cost a round trip each.
 	 */
 	resolve_note_links: (docPath: string, links: string[], folder: string | null, wiki: boolean) => __TAURI_INVOKE<(NoteLinkTarget | null)[]>("resolve_note_links", { docPath, links, folder, wiki }),
+	/**
+	 *  `resolve_among` as a command: one call for every link a rename, the
+	 *  metadata index or a list of new links asks about.
+	 */
+	resolve_links_among: (root: string, files: string[], asked: LinkAsked[]) => __TAURI_INVOKE<(LinkTarget | null)[]>("resolve_links_among", { root, files, asked }),
 	/**
 	 *  `link_root` for the window: where `/img/a.png` and `[a](/docs/a.md)` are
 	 *  read from.
@@ -244,7 +258,7 @@ export const commands = {
 	add_recent_folder: (path: string) => __TAURI_INVOKE<void>("add_recent_folder", { path }),
 	/**  One entry taken off both lists: the start page's × beside it. */
 	remove_recent: (path: string) => __TAURI_INVOKE<void>("remove_recent", { path }),
-	save_draft_snapshot: (tabId: string, path: string | null, content: string, diskMtime: number | null) => __TAURI_INVOKE<null>("save_draft_snapshot", { tabId, path, content, diskMtime }),
+	save_draft_snapshot: (tabId: string, path: string | null, content: string, diskVersion: Version | null) => __TAURI_INVOKE<null>("save_draft_snapshot", { tabId, path, content, diskVersion }),
 	/**
 	 *  Takes every pending draft, so at most one window claims each: each is
 	 *  moved aside into `restoring/` (kept until the window says they are
@@ -336,6 +350,8 @@ export const commands = {
 export const MARKDOWN_EXTENSIONS = ["md","markdown","mdx"] as const;
 
 export const TEXT_DOCUMENT_EXTENSIONS = ["md","markdown","mdx","txt","text"] as const;
+
+export const UNDO_FILE_BYTES = 8388608 as const;
 
 /* Types */
 export type AiRecords = {
@@ -557,6 +573,47 @@ export type DirListing_Serialize = {
 	why: Unreadable | null,
 };
 
+/**
+ *  What changed on disk. Shape shared with `DiskChanged` in
+ *  `src/platform/bindings/files.ts` (read by `src/platform/disk-changes.ts`).
+ */
+export type DiskChanged = {
+	/**  Folders whose entries may have changed, as a window gave them. */
+	dirs: string[],
+	/**  Files changed, and where each stands now. */
+	files: FileChange[],
+	/**
+	 *  Folders followed whole (a window's open folder) that an entry came
+	 *  or went somewhere under: what indexes them is out of date.
+	 */
+	trees: string[],
+	/**  The system lost track: everything followed is to be read again. */
+	all: boolean,
+};
+
+/**
+ *  Where a file stands on disk. Shape shared with `DiskState` in
+ *  `src/platform/bindings/files.ts`.
+ */
+export type DiskState = { kind: "present"; version: Version } | 
+/**  Nothing at that path. */
+{ kind: "gone" } | 
+/**
+ *  There may be something, but it can't be looked at now (a drive not
+ *  answering, no permission): never taken for gone, so a save never
+ *  recreates a file it merely couldn't see.
+ */
+{ kind: "unavailable"; error: string };
+
+/**
+ *  A document as read: its text and the version it was read at. Shape
+ *  shared with `DocumentRead` in `src/platform/bindings/files.ts`.
+ */
+export type DocumentRead = {
+	text: string,
+	version: Version,
+};
+
 export type DraftSnapshot = DraftSnapshot_Serialize | DraftSnapshot_Deserialize;
 
 export type DraftSnapshot_Deserialize = {
@@ -564,10 +621,11 @@ export type DraftSnapshot_Deserialize = {
 	path?: string | null,
 	content: string,
 	/**
-	 *  The file's time when its edits began: a restored draft whose file has
-	 *  changed since asks before it is saved over it.
+	 *  The file's version when its edits began: a restored draft whose file
+	 *  has changed since asks before it is saved over it. A draft kept
+	 *  before versions (`diskMtime`) has none.
 	 */
-	diskMtime?: number | null,
+	diskVersion?: Version | null,
 };
 
 export type DraftSnapshot_Serialize = {
@@ -575,10 +633,16 @@ export type DraftSnapshot_Serialize = {
 	path: string | null,
 	content: string,
 	/**
-	 *  The file's time when its edits began: a restored draft whose file has
-	 *  changed since asks before it is saved over it.
+	 *  The file's version when its edits began: a restored draft whose file
+	 *  has changed since asks before it is saved over it. A draft kept
+	 *  before versions (`diskMtime`) has none.
 	 */
-	diskMtime: number | null,
+	diskVersion: Version | null,
+};
+
+export type FileChange = {
+	path: string,
+	state: DiskState,
 };
 
 export type FolderIndex = {
@@ -673,6 +737,28 @@ export type IndexedFile = {
 	path: string,
 	/**  From the indexed folder, `/`-separated, to show where it is. */
 	rel: string,
+};
+
+/**
+ *  One link asked about: its note part as written (`parseNoteLink`'s
+ *  `note`), whether it is a `[[wiki link]]`, and the file it is in.
+ *  Shape shared with `LinkAsked` in `src/platform/bindings/files.ts`.
+ */
+export type LinkAsked = {
+	note: string,
+	wiki: boolean,
+	from: string,
+};
+
+/**
+ *  Where a link leads: the file, or for one that isn't among the files,
+ *  where following it makes it (a wiki link's folder from the root, else
+ *  beside the linking file). Shape shared with `LinkTarget` in
+ *  `src/platform/bindings/files.ts`.
+ */
+export type LinkTarget = {
+	path: string,
+	exists: boolean,
 };
 
 /**
@@ -861,8 +947,8 @@ export type Trashing_Serialize = {
 };
 
 /**
- *  Shape shared with `src/files/tree-listings.ts` (through the generated
- *  bindings).
+ *  Why a folder the tree had open can't be read. Shape shared with
+ *  `src/files/tree-listings.ts` (through the generated bindings).
  */
 export type Unreadable = 
 /**
@@ -870,7 +956,7 @@ export type Unreadable =
  *  connected.
  */
 { kind: "driveGone"; drive: string } | 
-/**  The read didn't come back in time: a drive that stopped answering. */
+/**  The read didn't come back: a drive that stopped answering. */
 { kind: "notResponding" } | 
 /**  The drive is there; the folder isn't. */
 { kind: "folderGone" };
@@ -880,6 +966,14 @@ export type UploadedImage = {
 };
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
+
+/**
+ *  Opaque to the window (`Version` in `src/platform/bindings/files.ts`):
+ *  the modification time to the nanosecond, the size and, where the system
+ *  has one, the file's number (a save renaming a new file into place
+ *  changes it even within the clock's resolution).
+ */
+export type Version = string;
 
 /**
  *  One window as the next launch brings it back: its documents' paths, how
@@ -941,4 +1035,19 @@ export type WorkspaceDocuments = {
 	/**  The folder holds more than was read: a limit was reached. */
 	truncated: boolean,
 };
+
+/**
+ *  What a guarded write came to. Shape shared with `Written` in
+ *  `src/platform/bindings/files.ts`.
+ */
+export type Written = 
+/**
+ *  Written at `path` - where the app moved the file meanwhile, if it
+ *  did - which is now at `version`.
+ */
+{ kind: "saved"; path: string; version: Version } | 
+/**  Someone else changed the file since: it is at `version`, unwritten. */
+{ kind: "changed"; version: Version } | 
+/**  The file is gone (deleted, or moved by another app), unwritten. */
+{ kind: "gone" };
 

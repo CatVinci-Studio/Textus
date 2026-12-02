@@ -3,6 +3,7 @@ import { WEBVIEW_RUNTIME as webviewRuntime } from "./webview-runtime";
 import pageKitRuntime from "./runtime/page-kit.js?raw";
 import pageToolsRuntime from "./runtime/page-tools.js?raw";
 import pageDragCoreRuntime from "./runtime/page-drag-core.js?raw";
+import { PAGE_RULES_SOURCE } from "./page-rules";
 import pageDragRuntime from "./runtime/page-drag.js?raw";
 import { TEXT_RUNTIME as textRuntime } from "./text-runtime";
 import tooltipCss from "../../engine/controls/Tooltip.css?inline";
@@ -32,6 +33,7 @@ const SHARED_CSS = [
 ].join("\n");
 import { createEndpoint, type Endpoint, type Handlers } from "./rpc";
 import { escapeHtml } from "../../utils/html";
+import { revealScrollBars } from "../../engine/controls/scroll-reveal";
 
 /**
  * The sandboxed frames a plugin runs in: its hidden host and its webviews.
@@ -41,6 +43,9 @@ import { escapeHtml } from "../../utils/html";
 
 /** The RPC endpoint as source, for the frames' runtimes. */
 export const RPC_SOURCE = `var createEndpoint = ${createEndpoint.toString()};\nvar localized = ${pluginString.toString()};`;
+
+/** Every scroller of a webview's page shows its bars as the window's do. */
+const SCROLL_REVEAL_SOURCE = `(${revealScrollBars.toString()})("*");`;
 
 /** Text inside a `<script>`/`<style>` element can't hold its end tag; a
  *  script can't hold "<!--" and "<script" either, which take the HTML
@@ -109,7 +114,7 @@ export function webviewDocument(
     `<style id="textus-ui">${inElement(pluginUiCss, "style")}</style>`,
     `<style id="textus-shared">${inElement(SHARED_CSS, "style")}</style>`,
     `<script type="application/json" id="textus-locale">${inElement(locale, "script")}</script>`,
-    `<script>${inElement(`${RPC_SOURCE}\n${textRuntime}\n${webviewRuntime}\n${pageKitRuntime}\n${pageToolsRuntime}\n${pageDragCoreRuntime}\n${pageDragRuntime}`, "script")}</script>`,
+    `<script>${inElement(`${RPC_SOURCE}\n${SCROLL_REVEAL_SOURCE}\n${textRuntime}\n${webviewRuntime}\n${PAGE_RULES_SOURCE}\n${pageKitRuntime}\n${pageToolsRuntime}\n${pageDragCoreRuntime}\n${pageDragRuntime}`, "script")}</script>`,
   ].join("\n");
   const theme = options.dark ? "dark" : "light";
   // Into the plugin's own <head> if it has one, so its <meta> and styles
@@ -147,12 +152,6 @@ export function webviewDocument(
   });
 }
 
-/** Stands in the runtimes' `ready` for the key of the frame they run in. */
-const FRAME_KEY = "__TEXTUS_FRAME_KEY__";
-/** Each frame's key: what says `ready` comes from the page the app put
- *  there, not one the frame was sent to since. */
-const frameKeys = new WeakMap<HTMLIFrameElement, string>();
-
 /** A sandboxed frame, not yet in the page. */
 export function sandboxedFrame(
   srcdoc: string,
@@ -160,9 +159,6 @@ export function sandboxedFrame(
   { fullscreen = false } = {},
 ): HTMLIFrameElement {
   const frame = document.createElement("iframe");
-  const key = crypto.randomUUID();
-  frameKeys.set(frame, key);
-  srcdoc = srcdoc.split(FRAME_KEY).join(key);
   frame.setAttribute("sandbox", "allow-scripts");
   // A page may fill the screen (a deck presented); the user leaves with Esc.
   if (fullscreen) frame.setAttribute("allow", "fullscreen");
@@ -175,35 +171,68 @@ export function sandboxedFrame(
 }
 
 /**
- * Connects to `frame` each time its page loads: a new channel, the old one
- * closed, `init` sent with it. Returns the function that stops.
+ * The window's link to a sandboxed frame's page. It connects when the page
+ * has loaded - its scripts, and their listener for `init`, have run by then:
+ * a new channel, `init` sent with its port. Only a load the window asked for
+ * is connected: a load it didn't (the page sent itself elsewhere, or the
+ * frame was put back in the page) loads the window's page again, so no
+ * other page is ever handed the port.
  */
-export function connectFrame(
-  frame: HTMLIFrameElement,
-  handlers: Handlers,
-  init: () => Record<string, unknown>,
-  onConnect: (endpoint: Endpoint) => void,
-  timeoutMs = 0,
-): () => void {
-  let endpoint: Endpoint | null = null;
-  const receive = (event: MessageEvent) => {
-    if (event.source !== frame.contentWindow) return;
-    const data = event.data as { textus?: string; key?: string } | null;
-    if (data?.textus !== "ready" || data.key !== frameKeys.get(frame)) return;
-    endpoint?.close();
+export class FrameLink {
+  /** The connected page's endpoint; null between loads. */
+  endpoint: Endpoint | null = null;
+  /** The first connection; rejects if the link closes first. */
+  readonly ready: Promise<Endpoint>;
+  private asked = true;
+  private settle: { resolve(e: Endpoint): void; reject(e: Error): void };
+
+  constructor(
+    private readonly frame: HTMLIFrameElement,
+    private readonly handlers: Handlers,
+    private readonly init: () => Record<string, unknown>,
+    private readonly onConnect: (endpoint: Endpoint) => void = () => {},
+  ) {
+    let settle!: FrameLink["settle"];
+    this.ready = new Promise<Endpoint>((resolve, reject) => {
+      settle = { resolve, reject };
+    });
+    // Unread when no one waits for it.
+    this.ready.catch(() => {});
+    this.settle = settle;
+    frame.addEventListener("load", this.loaded);
+  }
+
+  private readonly loaded = () => {
+    this.endpoint?.close();
+    this.endpoint = null;
+    if (!this.asked) {
+      this.asked = true;
+      // The same attribute set again loads it again.
+      this.frame.setAttribute(
+        "srcdoc",
+        this.frame.getAttribute("srcdoc") ?? "",
+      );
+      return;
+    }
+    this.asked = false;
     const channel = new MessageChannel();
-    endpoint = createEndpoint(channel.port1, handlers, timeoutMs);
-    frame.contentWindow?.postMessage({ textus: "init", ...init() }, "*", [
-      channel.port2,
-    ]);
-    onConnect(endpoint);
+    const endpoint = createEndpoint(channel.port1, this.handlers);
+    this.endpoint = endpoint;
+    this.frame.contentWindow?.postMessage(
+      { textus: "init", ...this.init() },
+      "*",
+      [channel.port2],
+    );
+    this.settle.resolve(endpoint);
+    this.onConnect(endpoint);
   };
-  window.addEventListener("message", receive);
-  return () => {
-    window.removeEventListener("message", receive);
-    endpoint?.close();
-    endpoint = null;
-  };
+
+  close(): void {
+    this.frame.removeEventListener("load", this.loaded);
+    this.endpoint?.close();
+    this.endpoint = null;
+    this.settle.reject(new Error("Closed"));
+  }
 }
 
 /** Where the hosts' frames live: out of sight, still running. */

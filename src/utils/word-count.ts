@@ -1,5 +1,5 @@
 import { eachLine } from "./markdown-lines";
-import { onMemoryIdle } from "./memory-idle";
+import { BoundedCache } from "./bounded-cache";
 
 interface WordCount {
   words: number;
@@ -43,14 +43,14 @@ function countText(text: string): number {
 }
 
 // Each paragraph's count, cached by its text: segmenting a long document
-// whole after every edit was slow, and no word crosses a line break. Kept to
-// PARAGRAPHS_KEPT or twice the last count's paragraphs, whichever is more;
-// past that only the last count's paragraphs stay. (Cleared at a fixed cap,
-// a longer document was recounted whole on every edit; keeping only the last
-// count, switching back from another tab recounted it whole.)
-const PARAGRAPHS_KEPT = 50_000;
-const paragraphCounts = new Map<string, readonly [number, number]>();
-onMemoryIdle(() => paragraphCounts.clear());
+// whole after every edit was slow, and no word crosses a line break. The
+// paragraphs counted longest ago go first, so the documents being counted
+// stay: a few long ones' text fits many times over.
+const paragraphCounts = new BoundedCache<string, readonly [number, number]>({
+  name: "word count: paragraphs",
+  maxBytes: 64 * 1024 * 1024,
+  weigh: (text) => 64 + text.length * 2,
+});
 
 /** An image's turn or width kept in its title (`{textus-rotate=90}`,
  *  images/image-rotation.ts): layout, not words. */
@@ -96,12 +96,5 @@ export function countWords(markdown: string): WordCount {
     { frontMatter: true },
   );
   flush();
-  if (paragraphCounts.size > Math.max(PARAGRAPHS_KEPT, 2 * paragraphs.length)) {
-    const kept = paragraphs.map(
-      (text) => [text, paragraphCounts.get(text)!] as const,
-    );
-    paragraphCounts.clear();
-    for (const [text, count] of kept) paragraphCounts.set(text, count);
-  }
   return { words, characters };
 }

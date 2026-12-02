@@ -96,14 +96,24 @@ var handlers = {
     if (provider && provider.onMove)
       return provider.onMove(params.item, params.target || null);
   },
-  $resolveWebview: function (params) {
-    var provider = webviewProviders.get(params.view);
-    if (!provider) throw new Error("No webview provider for " + params.view);
+  $resolveWebview: async function (params, incoming) {
+    var provider = await provided(
+      webviewProviders,
+      params.view,
+      params.registeredBy,
+      incoming.signal,
+      "No webview provider for " + params.view,
+    );
     return provider.resolve(webview(params.webview), { state: params.state });
   },
-  $resolveFileEditor: function (params) {
-    var provider = fileEditorProviders.get(params.viewType);
-    if (!provider) throw new Error("No file editor " + params.viewType);
+  $resolveFileEditor: async function (params, incoming) {
+    var provider = await provided(
+      fileEditorProviders,
+      params.viewType,
+      params.registeredBy,
+      incoming.signal,
+      "No file editor " + params.viewType,
+    );
     var file = new OpenFile(params.webview, params.path);
     openFiles.set(params.webview, file);
     return provider.resolve(file, webview(params.webview), {
@@ -134,57 +144,39 @@ var handlers = {
       changed(params.source);
     });
   },
-  $provideCompletions: async function (params) {
+  // `incoming.signal`: aborted when the window no longer wants the
+  // answer (rpc.ts), handed on so the plugin stops too.
+  $provideCompletions: async function (params, incoming) {
     var provider = completionProviders.get(params.id);
     if (!provider) return null;
-    var controller = new AbortController();
-    completionAsks.set(params.request, controller);
-    try {
-      var answer = await provider.provideCompletions({
-        text: params.text,
-        match: params.match,
-        inMath: params.inMath,
-        language: params.language,
-        query: params.query,
-        after: params.after,
-        path: params.path,
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return null;
-      if (Array.isArray(answer)) return plain(answer);
-      if (answer && answer.complete === true && Array.isArray(answer.items))
-        return { items: plain(answer.items), complete: true };
-      return null;
-    } finally {
-      completionAsks.delete(params.request);
-    }
+    var answer = await provider.provideCompletions({
+      text: params.text,
+      match: params.match,
+      inMath: params.inMath,
+      language: params.language,
+      query: params.query,
+      after: params.after,
+      path: params.path,
+      signal: incoming.signal,
+    });
+    if (incoming.signal.aborted) return null;
+    if (Array.isArray(answer)) return plain(answer);
+    if (answer && answer.complete === true && Array.isArray(answer.items))
+      return { items: plain(answer.items), complete: true };
+    return null;
   },
-  $cancelCompletions: function (params) {
-    var controller = completionAsks.get(params.request);
-    if (controller) controller.abort();
-  },
-  $provideEmbed: async function (params) {
+  $provideEmbed: async function (params, incoming) {
     var provider = embedProviders.get(params.id);
     if (!provider) return null;
-    var controller = new AbortController();
-    embedAsks.set(params.request, controller);
-    try {
-      var content = await provider.provideEmbed(params.target, {
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted || !content) return null;
-      if (typeof content.markdown !== "string") return null;
-      return {
-        markdown: content.markdown,
-        title: content.title == null ? null : String(content.title),
-      };
-    } finally {
-      embedAsks.delete(params.request);
-    }
-  },
-  $cancelEmbed: function (params) {
-    var controller = embedAsks.get(params.request);
-    if (controller) controller.abort();
+    var content = await provider.provideEmbed(params.target, {
+      signal: incoming.signal,
+    });
+    if (incoming.signal.aborted || !content) return null;
+    if (typeof content.markdown !== "string") return null;
+    return {
+      markdown: content.markdown,
+      title: content.title == null ? null : String(content.title),
+    };
   },
   $historyVersions: async function (params) {
     var source = historySources.get(params.id);
@@ -229,28 +221,34 @@ var handlers = {
     if (onText) onText(params.text);
     return null;
   },
-  $inlineCompletion: async function (params) {
+  $inlineCompletion: async function (params, incoming) {
     var source = inlineCompletions.get(params.id);
     if (!source) return null;
     var text = await source.provide({
       before: params.before,
       after: params.after,
       path: params.path,
+      signal: incoming.signal,
     });
-    return typeof text === "string" ? text : null;
+    return typeof text === "string" && !incoming.signal.aborted ? text : null;
   },
-  $contextMenu: async function (params) {
+  $contextMenu: async function (params, incoming) {
     var provide = menuProviders[params.where];
-    return provide ? plain((await provide(params.target)) || []) : [];
+    if (!provide) return [];
+    var items = await provide(params.target, { signal: incoming.signal });
+    return incoming.signal.aborted ? [] : plain(items || []);
   },
   $insertBlockType: async function (params) {
     var type = blockTypes.get(params.id);
     if (type) await type.insert();
   },
-  $provideOutline: async function (params) {
+  $provideOutline: async function (params, incoming) {
     var all = [];
     for (var i = 0; i < outlineProviders.length; i++) {
-      var items = await outlineProviders[i].provideOutline(params.blocks);
+      if (incoming.signal.aborted) return [];
+      var items = await outlineProviders[i].provideOutline(params.blocks, {
+        signal: incoming.signal,
+      });
       if (Array.isArray(items)) all = all.concat(items);
     }
     return plain(all);
@@ -272,9 +270,12 @@ var handlers = {
     var markdown = await provide(params.file);
     return typeof markdown === "string" ? markdown : null;
   },
-  $provideHover: async function (params) {
+  $provideHover: async function (params, incoming) {
     for (var i = 0; i < hoverProviders.length; i++) {
-      var card = await hoverProviders[i].provideHover(params.target);
+      if (incoming.signal.aborted) return null;
+      var card = await hoverProviders[i].provideHover(params.target, {
+        signal: incoming.signal,
+      });
       if (card && typeof card.markdown === "string")
         return {
           title: card.title == null ? null : String(card.title),
@@ -283,21 +284,25 @@ var handlers = {
     }
     return null;
   },
-  $decorate: async function (params) {
+  $decorate: async function (params, incoming) {
     var out = [];
     for (var i = 0; i < decorationProviders.length; i++) {
+      if (incoming.signal.aborted) return [];
       var marks = await decorationProviders[i].decorate(
         params.blocks,
         params.document,
+        { signal: incoming.signal },
       );
       if (Array.isArray(marks)) out = out.concat(plain(marks));
     }
     return out;
   },
-  $diagnose: async function (params) {
+  $diagnose: async function (params, incoming) {
     var provider = diagnosticProviders.get(params.id);
     if (!provider) return [];
-    var found = await provider.check(params.blocks, params.document);
+    var found = await provider.check(params.blocks, params.document, {
+      signal: incoming.signal,
+    });
     return Array.isArray(found) ? plain(found) : [];
   },
   $willSave: async function (params) {
@@ -400,19 +405,17 @@ var handlers = {
   },
 };
 
-// The window hands over the channel once this frame has loaded: the
-// first message from it, with the port and what the plugin is told
-// about where it runs.
+// The window hands over the channel once this frame has loaded (frames.ts,
+// FrameLink): the first message from it, with the port and what the
+// plugin is told about where it runs.
 window.addEventListener("message", function receive(event) {
   if (event.source !== window.parent || app) return;
   var data = event.data;
   if (!data || data.textus !== "init" || !event.ports[0]) return;
   window.removeEventListener("message", receive);
   env = data.env;
-  app = createEndpoint(event.ports[0], handlers, 0);
-  waiting.splice(0).forEach(function (send) {
-    send();
-  });
+  app = createEndpoint(event.ports[0], handlers);
+  onConnected(app);
 });
 
 // What goes wrong in the plugin's code is told to the window, which
@@ -439,7 +442,3 @@ window.__textusDefine = function (factory) {
 };
 // For code that reaches for the API without the wrapper's argument.
 window.textus = textus;
-window.parent.postMessage(
-  { textus: "ready", key: "__TEXTUS_FRAME_KEY__" },
-  "*",
-);

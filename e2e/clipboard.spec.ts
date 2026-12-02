@@ -77,10 +77,7 @@ test("a screenshot pasted as a blob: image is stored in assets/", async ({
  *  image host - and pastes a screenshot the way WebKitGTK hands it over. */
 async function pasteScreenshotWithSlowSave(page: Page) {
   await page.evaluate(() => {
-    const w = window as unknown as {
-      __devInvokeResults: Record<string, unknown>;
-      __releaseSave: () => void;
-    };
+    const w = window;
     w.__devInvokeResults = {
       save_pasted_image: new Promise((resolve) => {
         w.__releaseSave = () => resolve({ src: "assets/shot.png" });
@@ -95,9 +92,7 @@ async function pasteScreenshotWithSlowSave(page: Page) {
 }
 
 function releaseSave(page: Page) {
-  return page.evaluate(() =>
-    (window as unknown as { __releaseSave: () => void }).__releaseSave(),
-  );
+  return page.evaluate(() => window.__releaseSave());
 }
 
 /** The srcs the document's images have (not the asset: URLs shown). */
@@ -112,9 +107,11 @@ function imageSrcs(page: Page): Promise<string[]> {
 test("undo after a slow screenshot save never brings its blob: src back", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   await pasteScreenshotWithSlowSave(page);
   // Past the history's grouping delay, so the swap would be its own step.
-  await page.waitForTimeout(800);
+  await page.clock.fastForward(800);
   await releaseSave(page);
   await expect.poll(() => imageSrcs(page)).toEqual(["assets/shot.png"]);
   await page.keyboard.press("ControlOrMeta+z");
@@ -163,13 +160,7 @@ test("an image file copied in the file manager is pasted as an image, from a fil
 /** The files the backend was asked to copy in as pictures. */
 function invokedSources(page: Page) {
   return page.evaluate(() =>
-    (
-      (
-        window as unknown as {
-          __devInvokeCalls?: { cmd: string; source?: string }[];
-        }
-      ).__devInvokeCalls ?? []
-    )
+    (window.__devInvokeCalls ?? [])
       .filter((call) => call.cmd === "save_image_file")
       .map((call) => call.source),
   );

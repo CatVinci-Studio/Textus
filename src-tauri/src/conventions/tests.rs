@@ -344,3 +344,20 @@ fn a_plugins_reader_is_handed_its_marker_and_its_answer_offered() {
     set_readers("test-readers", vec![]);
     assert!(pending(&notes).is_empty());
 }
+
+/// A folder's answer is kept until a file where its settings can be
+/// changes: in it or above it, or in an app's hidden folder there.
+#[test]
+fn a_folders_answer_goes_when_a_file_its_settings_can_be_in_changes() {
+    let kept = |dir: &str| (PathBuf::from(dir), Conventions::default());
+    let mut map = HashMap::from([kept("/v"), kept("/v/notes"), kept("/w")]);
+    let answers = |map: &HashMap<PathBuf, Conventions>| {
+        let mut dirs: Vec<PathBuf> = map.keys().cloned().collect();
+        dirs.sort();
+        dirs
+    };
+    forget_in(&mut map, Path::new("/v/notes/a.md"));
+    assert_eq!(answers(&map), [PathBuf::from("/v"), PathBuf::from("/w")]);
+    forget_in(&mut map, &Path::new("/v/.obsidian").join("app.json"));
+    assert_eq!(answers(&map), [PathBuf::from("/w")]);
+}

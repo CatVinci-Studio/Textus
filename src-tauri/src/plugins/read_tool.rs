@@ -68,7 +68,7 @@ pub(crate) fn answer(installed: &[InstalledPlugin], arguments: &str) -> String {
         return format!(
             "Plugin `{id}` ({}). Its manifest, textus-plugin.json:\n{}\n\nIts files:\n{}",
             describe(plugin),
-            plugin.manifest.trim(),
+            plugin.text.trim(),
             files.join("\n")
         );
     }
@@ -80,7 +80,7 @@ pub(crate) fn answer(installed: &[InstalledPlugin], arguments: &str) -> String {
 
 /// "name 1.2.0 by publisher, official" - what the manifest says of it.
 fn describe(plugin: &InstalledPlugin) -> String {
-    let m: Value = serde_json::from_str(&plugin.manifest).unwrap_or_default();
+    let m: Value = serde_json::from_str(&plugin.text).unwrap_or_default();
     let field = |k: &str| m[k].as_str().unwrap_or("").to_string();
     let publisher = field("publisher");
     let whose = if publisher == "local" {
@@ -172,12 +172,7 @@ mod tests {
         std::fs::write(dir.join("host.js"), "exports.activate = () => {};").unwrap();
         std::fs::write(dir.join("lib/a.js"), "x").unwrap();
         std::fs::write(dir.join("icon.png"), [0x89u8, 0x50, 0xff, 0xfe]).unwrap();
-        InstalledPlugin {
-            id: id.into(),
-            dir: dir.to_string_lossy().into_owned(),
-            manifest,
-            dev: false,
-        }
+        crate::plugins::install::installed(id.into(), dir, manifest, false)
     }
 
     #[test]

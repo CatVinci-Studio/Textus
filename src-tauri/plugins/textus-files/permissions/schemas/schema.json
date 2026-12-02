@@ -355,6 +355,18 @@
           "markdownDescription": "Denies the delete_entry command without any pre-configured scope."
         },
         {
+          "description": "Enables the edge_swipe command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-edge-swipe",
+          "markdownDescription": "Enables the edge_swipe command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the edge_swipe command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-edge-swipe",
+          "markdownDescription": "Denies the edge_swipe command without any pre-configured scope."
+        },
+        {
           "description": "Enables the haptic command without any pre-configured scope.",
           "type": "string",
           "const": "allow-haptic",
@@ -487,6 +499,18 @@
           "markdownDescription": "Denies the share command without any pre-configured scope."
         },
         {
+          "description": "Enables the to_background command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-to-background",
+          "markdownDescription": "Enables the to_background command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the to_background command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-to-background",
+          "markdownDescription": "Denies the to_background command without any pre-configured scope."
+        },
+        {
           "description": "Enables the trash command without any pre-configured scope.",
           "type": "string",
           "const": "allow-trash",
@@ -497,6 +521,18 @@
           "type": "string",
           "const": "deny-trash",
           "markdownDescription": "Denies the trash command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the view_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-view-state",
+          "markdownDescription": "Enables the view_state command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the view_state command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-view-state",
+          "markdownDescription": "Denies the view_state command without any pre-configured scope."
         },
         {
           "description": "Enables the write_text command without any pre-configured scope.",
@@ -511,10 +547,10 @@
           "markdownDescription": "Denies the write_text command without any pre-configured scope."
         },
         {
-          "description": "Everything Textus's iOS and Android document access needs.\n#### This default permission set includes:\n\n- `allow-pick-document`\n- `allow-pick-folder`\n- `allow-create-document`\n- `allow-read-text`\n- `allow-modified`\n- `allow-read-data`\n- `allow-write-text`\n- `allow-list-folder`\n- `allow-create-entry`\n- `allow-rename-entry`\n- `allow-move-entry`\n- `allow-delete-entry`\n- `allow-trash`\n- `allow-remembered`\n- `allow-begin-access`\n- `allow-share`\n- `allow-haptic`\n- `allow-appearance`",
+          "description": "Everything Textus's iOS and Android document access needs.\n#### This default permission set includes:\n\n- `allow-pick-document`\n- `allow-pick-folder`\n- `allow-create-document`\n- `allow-read-text`\n- `allow-modified`\n- `allow-read-data`\n- `allow-write-text`\n- `allow-list-folder`\n- `allow-create-entry`\n- `allow-rename-entry`\n- `allow-move-entry`\n- `allow-delete-entry`\n- `allow-trash`\n- `allow-remembered`\n- `allow-begin-access`\n- `allow-share`\n- `allow-haptic`\n- `allow-appearance`\n- `allow-edge-swipe`\n- `allow-view-state`\n- `allow-to-background`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Everything Textus's iOS and Android document access needs.\n#### This default permission set includes:\n\n- `allow-pick-document`\n- `allow-pick-folder`\n- `allow-create-document`\n- `allow-read-text`\n- `allow-modified`\n- `allow-read-data`\n- `allow-write-text`\n- `allow-list-folder`\n- `allow-create-entry`\n- `allow-rename-entry`\n- `allow-move-entry`\n- `allow-delete-entry`\n- `allow-trash`\n- `allow-remembered`\n- `allow-begin-access`\n- `allow-share`\n- `allow-haptic`\n- `allow-appearance`"
+          "markdownDescription": "Everything Textus's iOS and Android document access needs.\n#### This default permission set includes:\n\n- `allow-pick-document`\n- `allow-pick-folder`\n- `allow-create-document`\n- `allow-read-text`\n- `allow-modified`\n- `allow-read-data`\n- `allow-write-text`\n- `allow-list-folder`\n- `allow-create-entry`\n- `allow-rename-entry`\n- `allow-move-entry`\n- `allow-delete-entry`\n- `allow-trash`\n- `allow-remembered`\n- `allow-begin-access`\n- `allow-share`\n- `allow-haptic`\n- `allow-appearance`\n- `allow-edge-swipe`\n- `allow-view-state`\n- `allow-to-background`"
         }
       ]
     }

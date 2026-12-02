@@ -32,6 +32,45 @@ pub enum StreamEvent {
     /// The conversation's oldest exchanges no longer fit a request and were
     /// left out of this one: the model no longer sees its start.
     Forgot,
+    /// A streaming propose_edit is placed (agent::drafts): the run it changes
+    /// (`anchor`, its text) and, for an edit by sentences, the run's units -
+    /// joined, `anchor` - that its ops name by index. Without `block`, an
+    /// edit of undecided text by its quote, or one at the end, the cursor or
+    /// the selection.
+    EditPlace {
+        call_id: String,
+        action: String,
+        block: Option<String>,
+        last_block: Option<String>,
+        anchor: Option<String>,
+        units: Option<Vec<String>>,
+    },
+    /// More of a placed edit's whole new text; `done` once it is all in.
+    EditText {
+        call_id: String,
+        delta: String,
+        done: bool,
+    },
+    /// More of an edit by sentences: op `index` replaces units `[from, to)`
+    /// (an insertion where they are equal) with text of which `delta` came
+    /// now; `done` once that text is all in. Ops come in document order.
+    EditOp {
+        call_id: String,
+        index: u32,
+        from: u32,
+        to: u32,
+        delta: String,
+        done: bool,
+    },
+    /// An edit by sentences with each op whose text is all in made, as the
+    /// finished call composes it: the run's units, same or changed. Sent
+    /// after the op that completes; what a stop keeps.
+    EditHunks {
+        call_id: String,
+        hunks: Vec<crate::ai::doc_blocks::edit::Hunk>,
+    },
+    /// The edit's arguments are all in: it may land before the step ends.
+    EditDone { call_id: String },
     /// A picture written into a propose_edit's text (images::inline) is
     /// being made: its `line` there stands for picture `id` from now on.
     /// Sent before the fragment that completes the line.
@@ -96,6 +135,42 @@ fn merged(waiting: &mut StreamEvent, next: &StreamEvent) -> bool {
             delta.push_str(more);
             true
         }
+        (
+            StreamEvent::EditText {
+                call_id,
+                delta,
+                done,
+            },
+            StreamEvent::EditText {
+                call_id: next_id,
+                delta: more,
+                done: now,
+            },
+        ) if call_id == next_id && !*done => {
+            delta.push_str(more);
+            *done = *now;
+            true
+        }
+        (
+            StreamEvent::EditOp {
+                call_id,
+                index,
+                delta,
+                done,
+                ..
+            },
+            StreamEvent::EditOp {
+                call_id: next_id,
+                index: next,
+                delta: more,
+                done: now,
+                ..
+            },
+        ) if call_id == next_id && index == next && !*done => {
+            delta.push_str(more);
+            *done = *now;
+            true
+        }
         _ => false,
     }
 }
@@ -107,6 +182,8 @@ impl EventSink for Paced<'_> {
             StreamEvent::Delta { .. }
                 | StreamEvent::Thinking { .. }
                 | StreamEvent::ToolArgsDelta { .. }
+                | StreamEvent::EditText { .. }
+                | StreamEvent::EditOp { .. }
         );
         let mut out = Vec::new();
         {

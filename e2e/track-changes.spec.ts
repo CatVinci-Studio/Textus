@@ -14,7 +14,7 @@ const editor = '[data-active-tab="true"] .ProseMirror';
 async function openDraft(page: Page, kept?: string) {
   await page.addInitScript(
     ({ path, doc, kept }) => {
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devFiles = { [path]: doc };
       if (kept) w.__devOwnNotes = { [`revisions:${path}`]: kept };
     },
@@ -49,21 +49,13 @@ async function retype(page: Page, word: string, by: string) {
 
 const kept = (page: Page) =>
   page.evaluate(
-    (path) =>
-      ((window as unknown as { __devOwnNotes?: Record<string, string> })
-        .__devOwnNotes ?? {})[`revisions:${path}`] ?? null,
+    (path) => (window.__devOwnNotes ?? {})[`revisions:${path}`] ?? null,
     PATH,
   );
 
 /** What the document's file holds. */
 const file = (page: Page) =>
-  page.evaluate(
-    (path) =>
-      (window as unknown as { __devFiles: Record<string, string> }).__devFiles[
-        path
-      ],
-    PATH,
-  );
+  page.evaluate((path) => window.__devFiles![path], PATH);
 
 const save = (page: Page) => emit(page, "menu-save-file");
 

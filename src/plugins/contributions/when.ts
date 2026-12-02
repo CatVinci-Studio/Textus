@@ -77,13 +77,9 @@ export function evaluateWhen(
   return run(clause, context) ?? true;
 }
 
-/** Whether `clause` reads as a when clause at all: what a manifest's is
- *  checked by. */
-export function whenReadable(clause: string): boolean {
-  return run(clause, {}) !== null;
-}
-
-/** `clause`'s value in `context`; null when it can't be read. */
+/** `clause`'s value in `context`; null when it can't be read. Whether a
+ *  manifest's reads at all is checked in Rust, by the same grammar
+ *  (src-tauri/src/plugins/manifest/when.rs). */
 function run(clause: string, context: WhenContext): boolean | null {
   const list = tokens(clause);
   let at = 0;

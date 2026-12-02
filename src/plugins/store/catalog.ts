@@ -4,10 +4,8 @@ import {
   type PluginCatalogEntry,
 } from "../../platform/ipc";
 import type { SkillEntry_Serialize as SkillEntry } from "../../platform/bindings/plugins";
-import { parseManifest } from "./manifest";
 import { type PluginManifest } from "./manifest-types";
-import { compareVersions, engineSatisfied } from "./versions";
-import { version as APP_VERSION } from "../../../package.json";
+import { compareVersions } from "./versions";
 import { currentStrings } from "../../i18n/current";
 import { loadPlugins } from "../manager";
 import { pluginName, pluginRecord } from "./plugin-records";
@@ -42,6 +40,9 @@ export interface CatalogItem {
   updated?: string;
   /** Not offered to install any more (merged into another); updated still. */
   unlisted?: boolean;
+  /** The Textus it needs, when not this one: the backend reads its engine
+   *  range (catalog/fitting.rs). */
+  needsTextus: string | null;
 }
 
 export type { SkillEntry };
@@ -80,26 +81,25 @@ export function catalogSnapshot(): CatalogState {
   return state;
 }
 
-/** A catalog entry whose manifest can't be read is left out. */
+/** A catalog entry whose manifest can't be read is left out (Rust leaves
+ *  it out first). */
 function item(entry: PluginCatalogEntry): CatalogItem | null {
-  try {
-    return {
-      id: entry.id,
-      version: entry.version,
-      official: entry.official,
-      manifest: parseManifest(entry.manifest),
-      size: entry.size,
-      screenshots: entry.screenshots,
-      hasReadme: Object.keys(entry.readme).length > 0,
-      icon: entry.icon ?? undefined,
-      installs: entry.installs ?? undefined,
-      installs30: entry.installs30 ?? undefined,
-      updated: entry.updated ?? undefined,
-      unlisted: entry.unlisted || undefined,
-    };
-  } catch {
-    return null;
-  }
+  if (!entry.manifest) return null;
+  return {
+    id: entry.id,
+    version: entry.version,
+    official: entry.official,
+    manifest: entry.manifest as PluginManifest,
+    size: entry.size,
+    screenshots: entry.screenshots,
+    hasReadme: Object.keys(entry.readme).length > 0,
+    icon: entry.icon ?? undefined,
+    installs: entry.installs ?? undefined,
+    installs30: entry.installs30 ?? undefined,
+    updated: entry.updated ?? undefined,
+    unlisted: entry.unlisted || undefined,
+    needsTextus: entry.needsTextus ?? null,
+  };
 }
 
 /** The catalog's plugins that run on this system and do something there. */
@@ -170,11 +170,8 @@ export function catalogAtHand(): Promise<void> {
 
 /** The Textus version the catalog's `item` needs, when it is newer than
  *  this one; null when it runs here. */
-export function neededTextus(item: CatalogItem): string | null {
-  const range = item.manifest.engine;
-  if (engineSatisfied(range, APP_VERSION)) return null;
-  return range.replace(/^(>=|\^)/, "").trim();
-}
+export const neededTextus = (item: CatalogItem): string | null =>
+  item.needsTextus;
 
 /** The catalog's item `id`, once the catalog is read. */
 export function catalogItem(

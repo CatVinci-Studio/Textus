@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { FlipOnChange, drawn, measure, play } from "./flip";
 
 /** The rows matching `selector` in `root` that are on screen, top first:
@@ -58,16 +57,11 @@ export function RowsMakeRoom({
    *  costs frames. */
   quiet?: boolean;
 }) {
-  const last = useRef(watch);
-  const still = useRef(quiet);
-  useEffect(() => {
-    last.current = watch;
-    still.current = quiet;
-  });
   return (
     <FlipOnChange
       watch={watch}
-      still={() => last.current === null || still.current}
+      // A first fill, or more than a screenful: as this render has it.
+      still={(from) => from === null || quiet}
       targets={() => rowsInSight(root(), rows)}
       duration="--dur-base"
       easing="--ease-out"

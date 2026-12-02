@@ -1,4 +1,5 @@
 import { editIpc } from "../../platform/ipc-app";
+import { modalOpen } from "../../utils/keys/key-router";
 import {
   EDIT_ACTION_EVENT,
   FOCUSED_EDIT_EVENT,
@@ -40,8 +41,8 @@ export function editInFocus(action: FocusedEdit): void {
     );
     return;
   }
-  if (focused instanceof HTMLElement && focused.closest('[aria-modal="true"]'))
-    return;
+  // Behind a modal layer (the router's), nothing.
+  if (modalOpen()) return;
   if (
     focused instanceof HTMLElement &&
     !focused.dispatchEvent(

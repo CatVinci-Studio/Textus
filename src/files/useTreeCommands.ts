@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
 } from "react";
@@ -175,17 +176,17 @@ export function useTreeCommands(input: {
     }
   };
 
+  const edited = useEffectEvent((e: Event) => {
+    const row = rowOfEvent(e);
+    const command = EDIT_ITEMS[(e as CustomEvent<string>).detail];
+    if (row && command && run(command, row) !== false) e.preventDefault();
+  });
   useEffect(() => {
     const tree = input.treeRef.current;
     if (!tree) return;
-    const onEdit = (e: Event) => {
-      const row = rowOfEvent(e);
-      const command = EDIT_ITEMS[(e as CustomEvent<string>).detail];
-      if (row && command && run(command, row) !== false) e.preventDefault();
-    };
+    const onEdit = (e: Event) => edited(e);
     tree.addEventListener(FOCUSED_EDIT_EVENT, onEdit);
     return () => tree.removeEventListener(FOCUSED_EDIT_EVENT, onEdit);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run reads latest
   }, [input.treeRef]);
 
   return (e: ReactKeyboardEvent<HTMLElement>): boolean => {

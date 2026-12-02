@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { Schema } from "@milkdown/kit/prose/model";
-import { EditorState, type Transaction } from "@milkdown/kit/prose/state";
+import {
+  AllSelection,
+  EditorState,
+  TextSelection,
+  type Transaction,
+} from "@milkdown/kit/prose/state";
 import {
   createLazyBlocksPlugin,
   flipOf,
@@ -19,7 +24,8 @@ const schema = new Schema({
   },
 });
 
-/** `count` paragraphs of 100 characters; 2,000 is past the threshold. */
+/** `count` paragraphs of 100 characters; past about 1,500 not all are
+ *  drawn as it opens (FIRST_DRAW_WEIGHT). */
 function start(count: number) {
   const line = (i: number) => `${i}`.padEnd(100, ".");
   return EditorState.create({
@@ -107,40 +113,27 @@ describe("drawing a long document's blocks lazily", () => {
   });
 
   it("draws only the ends of many small changes through the document", () => {
-    let state = start(2000);
+    let state = start(4000);
+    const before = drawn(state).length;
     // One letter in every paragraph, last first, as Replace All writes.
     const tr = state.tr;
-    for (let i = 1999; i >= 0; i--) {
+    for (let i = 3999; i >= 0; i--) {
       const at = blockStart(state, i) + 2;
       tr.insertText("x", at, at + 1);
     }
     state = state.apply(tr);
-    expect(drawn(state).length).toBeLessThan(50);
-    expect(drawn(state)).toContain(1999);
+    expect(drawn(state).length).toBeLessThanOrEqual(before + 1);
+    expect(drawn(state)).toContain(3999);
     // A few, near or far, are all drawn.
     const few = state.tr;
-    for (const i of [1990, 1000, 5])
+    for (const i of [3990, 3000, 5])
       few.insertText("y", blockStart(state, i) + 2, blockStart(state, i) + 3);
     state = state.apply(few);
-    expect(drawn(state)).toEqual(expect.arrayContaining([1000, 1990]));
-  });
-
-  it("stays on until the document is a tenth below the threshold", () => {
-    let state = start(2000);
-    // 1,600 paragraphs: below the threshold, above nine tenths of it.
-    state = state.apply(
-      state.tr.delete(blockStart(state, 1600), state.doc.content.size),
-    );
-    expect(lazyBlocksKey.getState(state)!.active).toBe(true);
-    state = state.apply(
-      state.tr.delete(blockStart(state, 1000), state.doc.content.size),
-    );
-    expect(lazyBlocksKey.getState(state)!.active).toBe(false);
-    expect(drawn(state)).toEqual([]);
+    expect(drawn(state)).toEqual(expect.arrayContaining([3000, 3990]));
   });
 });
 
-describe("what turns it on", () => {
+describe("what is drawn as it opens", () => {
   /** `count` blocks of a short formula's length, each a `type`. */
   const blocks = (count: number, type: string) =>
     EditorState.create({
@@ -155,14 +148,42 @@ describe("what turns it on", () => {
       plugins: [createLazyBlocksPlugin()],
     });
 
-  it("is how heavy the document is to draw, not its length", () => {
-    // A few thousand characters either way: as formulas, too much to draw.
-    expect(lazyBlocksKey.getState(blocks(120, "math_block"))!.active).toBe(
-      true,
-    );
-    expect(lazyBlocksKey.getState(blocks(120, "paragraph"))!.active).toBe(
-      false,
-    );
+  it("is a short document whole, with no size where that turns off", () => {
+    const state = blocks(120, "paragraph");
+    expect(drawn(state)).toHaveLength(120);
+  });
+
+  it("is out from the caret as far as its weight affords, not its length", () => {
+    // A few thousand characters either way: as formulas, too much at once.
+    const state = blocks(120, "math_block");
+    expect(drawn(state).length).toBeGreaterThan(40);
+    expect(drawn(state).length).toBeLessThan(120);
+    expect(drawn(state)[0]).toBe(0);
+  });
+
+  it("is the last blocks with the selection at the document's very end", () => {
+    const { doc } = start(10);
+    const state = EditorState.create({
+      doc,
+      selection: new AllSelection(doc),
+      plugins: [createLazyBlocksPlugin()],
+    });
+    expect(drawn(state)).toHaveLength(10);
+  });
+
+  it("is the caret's surroundings, either side", () => {
+    let state = start(4000);
+    const at = blockStart(state, 3000) + 1;
+    state = EditorState.create({
+      doc: state.doc,
+      selection: TextSelection.create(state.doc, at),
+      plugins: [createLazyBlocksPlugin()],
+    });
+    const shown = drawn(state);
+    expect(shown).toContain(3000);
+    expect(shown[0]).toBeGreaterThan(2000);
+    expect(shown.at(-1)).toBeLessThan(4000);
+    expect(shown.at(-1)! - 3000).toBeGreaterThan(500);
   });
 });
 
@@ -178,11 +199,11 @@ describe("what the view is told", () => {
     let state = start(2000);
     state = state.apply(
       withMeta(state.tr, {
-        draw: [blockStart(state, 900)],
+        draw: [blockStart(state, 1800)],
         release: [blockStart(state, 30)],
       }),
     );
-    expect(flips(state)).toEqual({ 30: false, 900: true });
+    expect(flips(state)).toEqual({ 30: false, 1800: true });
     state = state.apply(state.tr.insertText("x", 3));
     expect(flips(state)).toEqual({});
   });

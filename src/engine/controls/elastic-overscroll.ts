@@ -2,24 +2,21 @@ import { animate, motionAllowed } from "../motion/motion";
 import { isIOSApp } from "../../platform/capabilities";
 import { isMacPlatform } from "../../platform/os";
 import { fingerDown, onTrackpadTouch } from "../../platform/trackpad";
+import { OVERSCROLL_RELEASE_MS } from "../../utils/timing";
+import { ownerOf } from "../scroll/owners";
+import { OVERSCROLL_NEW_SWIPE_MS } from "../../utils/timing";
 
 /** On the scroll box while its content is pulled past an end or springs
- *  back: its scroll position doesn't say so (scroll-hold.ts). */
+ *  back: its scroll position doesn't say so (engine/scroll/scroll-owner.ts). */
 export const STRETCHED_ATTR = "data-stretched";
 /** How far the page can be pulled past an end, at most. */
 const MAX_PULL = 80;
-/** With no word from the native side of the finger (trackpad.rs), how
- *  long after the last wheel event the page lets go. A finger held still
- *  sends nothing, so shorter springs back under a paused pull. */
-const RELEASE_MS = 450;
 /** A wheel step this large is a mouse's notch or a hard flick, not a
  *  trackpad's finger; a Mac doesn't stretch the page for those. */
 const MAX_TRACKPAD_DELTA = 60;
 /** Wheel steps in a row that only shrink: the finger is off and macOS is
  *  sending the swipe's momentum, which it does for most of a second. */
 const COASTING_STEPS = 4;
-/** A pause between wheel events this long starts a new swipe. */
-const NEW_SWIPE_MS = 80;
 
 /**
  * The give a Mac page has at either end, for the document's own scroll box.
@@ -48,9 +45,9 @@ export function elasticOverscroll(
     const on = pull !== 0 || settling !== null;
     if (on === scroller.hasAttribute(STRETCHED_ATTR)) return;
     scroller.toggleAttribute(STRETCHED_ATTR, on);
-    // At rest again: what is on screen changed with no scroll, so those
-    // waiting for one to end (the drawing of blocks) hear one.
-    if (!on) scroller.dispatchEvent(new Event("scroll"));
+    // At rest again: what waited for the stretch (the drawing of blocks)
+    // is told by the page's owner.
+    if (!on) ownerOf(scroller)?.stretchEnded();
   };
   const settle = (spring: Animation | null) => {
     settling = spring;
@@ -127,7 +124,7 @@ export function elasticOverscroll(
     if (!motionAllowed()) return;
     const now = performance.now();
     const step = Math.abs(e.deltaY);
-    if (now - lastAt > NEW_SWIPE_MS) {
+    if (now - lastAt > OVERSCROLL_NEW_SWIPE_MS) {
       shrinking = 0;
       bounced = false;
     } else if (step < lastStep || (step === lastStep && shrinking > 0)) {
@@ -170,7 +167,8 @@ export function elasticOverscroll(
     window.clearTimeout(release);
     // The finger known to be down: it springs back when it lifts, held
     // still as long as it likes.
-    if (fingerDown() !== true) release = window.setTimeout(letGo, RELEASE_MS);
+    if (fingerDown() !== true)
+      release = window.setTimeout(letGo, OVERSCROLL_RELEASE_MS);
   };
 
   scroller.addEventListener("wheel", onWheel, { passive: true });

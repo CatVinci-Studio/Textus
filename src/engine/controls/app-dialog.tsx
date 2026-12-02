@@ -1,7 +1,8 @@
+import { Overlay } from "./Overlay";
 import { useRef, useSyncExternalStore } from "react";
 import { useModalDialog } from "./useModalDialog";
 import { usePresence } from "../motion/usePresence";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { createRequestQueue } from "../../utils/store";
 import { DialogActions } from "./DialogActions";
 
@@ -176,71 +177,75 @@ export function AppDialogHost({ okLabel }: { okLabel: string }) {
     answer(current, true, inputRef.current?.value, checkRef.current?.checked);
   if (!presence.mounted || !shown) return null;
   return (
-    <div
-      ref={presence.ref}
-      data-state={presence.state}
-      inert={presence.state === "closing" || undefined}
-      className="tx-backdrop"
-      onMouseDown={(e) => {
-        if (current && e.target === e.currentTarget) answer(current, false);
-      }}
-    >
+    <Overlay layer="alert">
       <div
-        key={shown.id}
-        className="close-prompt app-dialog"
-        {...dialog}
-        role={shown.confirm ? "dialog" : "alertdialog"}
-        aria-modal="true"
-        aria-label={shown.title ?? shown.text}
+        ref={presence.ref}
+        data-state={presence.state}
+        inert={presence.state === "closing" || undefined}
+        className="tx-backdrop"
+        onMouseDown={(e) => {
+          if (current && e.target === e.currentTarget) answer(current, false);
+        }}
       >
-        {shown.title && (
-          <h2 className={`app-dialog-title app-dialog-${shown.tone ?? "info"}`}>
-            {shown.title}
-          </h2>
-        )}
-        <p>{shown.text}</p>
-        {shown.input !== undefined && (
-          <input
-            ref={inputRef}
-            className="tx-input app-dialog-input"
-            defaultValue={shown.input}
-            placeholder={shown.placeholder}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !isImeKeydown(e)) ok();
-            }}
-          />
-        )}
-        {shown.checkLabel && (
-          <label className="app-dialog-check">
-            <input ref={checkRef} type="checkbox" className="ui-check" />
-            {shown.checkLabel}
-          </label>
-        )}
-        <DialogActions>
-          {shown.confirm && (
-            <button
-              className="tx-button app-dialog-cancel"
-              onClick={() => current && answer(current, false)}
+        <div
+          key={shown.id}
+          className="close-prompt app-dialog"
+          {...dialog}
+          role={shown.confirm ? "dialog" : "alertdialog"}
+          aria-modal="true"
+          aria-label={shown.title ?? shown.text}
+        >
+          {shown.title && (
+            <h2
+              className={`app-dialog-title app-dialog-${shown.tone ?? "info"}`}
             >
-              {shown.cancelLabel}
-            </button>
+              {shown.title}
+            </h2>
           )}
-          {shown.altLabel && (
+          <p>{shown.text}</p>
+          {shown.input !== undefined && (
+            <input
+              ref={inputRef}
+              className="tx-input app-dialog-input"
+              defaultValue={shown.input}
+              placeholder={shown.placeholder}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !isImeKey(e)) ok();
+              }}
+            />
+          )}
+          {shown.checkLabel && (
+            <label className="app-dialog-check">
+              <input ref={checkRef} type="checkbox" className="ui-check" />
+              {shown.checkLabel}
+            </label>
+          )}
+          <DialogActions>
+            {shown.confirm && (
+              <button
+                className="tx-button app-dialog-cancel"
+                onClick={() => current && answer(current, false)}
+              >
+                {shown.cancelLabel}
+              </button>
+            )}
+            {shown.altLabel && (
+              <button
+                className="tx-button"
+                onClick={() => current && answer(current, true, ALT)}
+              >
+                {shown.altLabel}
+              </button>
+            )}
             <button
-              className="tx-button"
-              onClick={() => current && answer(current, true, ALT)}
+              className={`tx-button primary close-prompt-primary${shown.danger ? " danger app-dialog-danger" : ""}`}
+              onClick={ok}
             >
-              {shown.altLabel}
+              {shown.confirm ? shown.okLabel : okLabel}
             </button>
-          )}
-          <button
-            className={`tx-button primary close-prompt-primary${shown.danger ? " danger app-dialog-danger" : ""}`}
-            onClick={ok}
-          >
-            {shown.confirm ? shown.okLabel : okLabel}
-          </button>
-        </DialogActions>
+          </DialogActions>
+        </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

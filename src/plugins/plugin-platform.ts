@@ -1,8 +1,6 @@
 import { hasTextusAi, isMobileApp } from "../platform/capabilities";
 import { platformName } from "../platform/window-chrome";
 import type { PluginManifest } from "./store/manifest-types";
-import { engineSatisfied } from "./store/versions";
-import { version as APP_VERSION } from "../../package.json";
 
 /** The system as a plugin is told it (textus.env.platform). */
 export function pluginPlatform(): string {
@@ -28,8 +26,11 @@ export function offeredHere(
 export const desktopOnly = (manifest: Pick<PluginManifest, "platforms">) =>
   !manifest.platforms.includes("ios");
 
-/** Whether a plugin may run in this Textus: its version range and its
- *  platforms both fit. */
-export function fitsHere(manifest: PluginManifest): boolean {
-  return engineSatisfied(manifest.engine, APP_VERSION) && runsHere(manifest);
+/** Whether a plugin may run in this Textus: its version range (as the
+ *  backend read it: `needsTextus`, null when it fits) and its platforms. */
+export function fitsHere(
+  manifest: PluginManifest,
+  needsTextus: string | null | undefined,
+): boolean {
+  return !needsTextus && runsHere(manifest);
 }

@@ -4,6 +4,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { Presence } from "../engine/motion/usePresence";
 import { TourLayer } from "./TourLayer";
+import { standIn } from "../utils/stand-in";
 
 afterEach(() => {
   cleanup();
@@ -13,11 +14,11 @@ afterEach(() => {
 /** The closing stylesheet's fade, as a browser runs it (jsdom computes no
  *  CSS animations). */
 function withExit() {
-  const exit = {
+  const exit = standIn<Animation>({
     playState: "running",
     effect: { getComputedTiming: () => ({ endTime: 120 }) },
     finished: new Promise(() => {}),
-  } as unknown as Animation;
+  });
   Object.defineProperty(HTMLElement.prototype, "getAnimations", {
     configurable: true,
     value(this: HTMLElement) {

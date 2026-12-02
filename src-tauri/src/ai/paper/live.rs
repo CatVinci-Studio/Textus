@@ -61,7 +61,7 @@ fn live_paper() {
         endpoint: Endpoint::ChatCompletions {
             base_url: base_url.to_string(),
             api_key: Some(key),
-            vendor: crate::ai::route::chat_vendor(base_url),
+            fields: aicompat::capabilities::provider("minimax").chat,
             stream_usage: true,
         },
         thinking: ThinkingLevel::default(),

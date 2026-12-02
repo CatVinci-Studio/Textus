@@ -33,7 +33,7 @@ const DRAGGED = {
   path: "/docs/dragged.md",
   content: "dragged, with edits",
   savedContent: "dragged",
-  diskMtime: 5,
+  disk: { version: "v5", crlf: false, bom: false },
 };
 const restoring = () => "restoring" in document.documentElement.dataset;
 

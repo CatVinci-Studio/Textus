@@ -1,3 +1,5 @@
+import { within } from "../deadlines";
+import { isDeadline } from "./rpc";
 import {
   RESERVED_SCHEMES,
   setFarProvider,
@@ -7,7 +9,8 @@ import type { DirEntryInfo } from "../../platform/bindings/files";
 import { OPEN_FOLDER_EVENT, sendAppEvent } from "../../utils/events";
 import { basename, joinPath, parentDir } from "../../utils/path";
 import { toBase64 } from "../store/files";
-import { str, type Params, type PluginScope } from "./broker-scope";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
 
 /**
  * `textus.files.registerProvider`: paths of a plugin's own scheme
@@ -16,8 +19,6 @@ import { str, type Params, type PluginScope } from "./broker-scope";
  */
 
 const SCHEME = /^[a-z][a-z0-9+.-]{1,30}$/;
-/** How long one call may take: a remote folder answers slower than a disk. */
-const WAIT_MS = 60_000;
 
 /** Each scheme's plugin. */
 const owners = new Map<string, string>();
@@ -80,8 +81,8 @@ export function stopPluginProviders(plugin: string): void {
 }
 
 export function providerHandlers(p: PluginScope) {
-  const own = (scheme: unknown) => {
-    const s = str(scheme, "scheme").toLowerCase();
+  const own = (scheme: string) => {
+    const s = scheme.toLowerCase();
     if (!SCHEME.test(s) || RESERVED_SCHEMES.includes(s))
       throw new Error(`${s} can't be a plugin's scheme.`);
     const owner = owners.get(s);
@@ -89,33 +90,34 @@ export function providerHandlers(p: PluginScope) {
     return s;
   };
   return {
-    "files.registerProvider": ({ scheme }: Params) => {
+    "files.registerProvider": withParams({ scheme: "string" }, ({ scheme }) => {
       const s = own(scheme);
       owners.set(s, p.id);
       setFarProvider(
         s,
         providerFiles((op, args) =>
-          Promise.race([
-            p.request("$provider", { scheme: s, op, args }),
-            new Promise<never>((_, reject) =>
-              setTimeout(() => reject(new Error(`${s}: no answer.`)), WAIT_MS),
-            ),
-          ]),
+          p
+            .request("$provider", { scheme: s, op, args }, within("provider"))
+            .catch((err: unknown) => {
+              throw isDeadline(err) ? new Error(`${s}: no answer.`) : err;
+            }),
         ),
       );
-    },
-    "files.unregisterProvider": ({ scheme }: Params) => {
-      const s = own(scheme);
-      owners.delete(s);
-      setFarProvider(s, null);
-    },
+    }),
+    "files.unregisterProvider": withParams(
+      { scheme: "string" },
+      ({ scheme }) => {
+        const s = own(scheme);
+        owners.delete(s);
+        setFarProvider(s, null);
+      },
+    ),
     /** Opens a folder the plugin provides as the window's folder. */
-    "files.openFolder": ({ url }: Params) => {
-      const at = str(url, "url");
+    "files.openFolder": withParams({ url: "string" }, ({ url: at }) => {
       const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(at)?.[1]?.toLowerCase();
       if (!scheme || owners.get(scheme) !== p.id)
         throw new Error(`${at} isn't a folder this plugin provides.`);
       sendAppEvent(OPEN_FOLDER_EVENT, at);
-    },
+    }),
   };
 }

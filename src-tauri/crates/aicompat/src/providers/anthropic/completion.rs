@@ -109,7 +109,7 @@ pub async fn call_completion_with_usage(
         .json(&body)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::http::unsent)?;
 
     let res = crate::http::succeeded(res, "Claude request failed").await?;
 
@@ -158,12 +158,8 @@ pub async fn list_models(auth: &AnthropicAuth) -> Result<Vec<String>, String> {
         let res = apply_auth(client.get(&url), auth)
             .send()
             .await
-            .map_err(|e| e.to_string())?;
-        if !res.status().is_success() {
-            let status = res.status();
-            let text = res.text().await.unwrap_or_default();
-            return Err(format!("Could not list models ({status}): {text}"));
-        }
+            .map_err(crate::http::unsent)?;
+        let res = crate::http::succeeded(res, "Could not list models").await?;
         let page: ModelListResponse = res.json().await.map_err(|e| e.to_string())?;
         entries.extend(page.data.into_iter().map(|m| (m.id, m.created_at)));
         if !page.has_more || page.last_id.is_none() {

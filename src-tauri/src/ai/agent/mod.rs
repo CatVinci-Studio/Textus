@@ -18,6 +18,7 @@ use tauri::AppHandle;
 
 mod events;
 pub(crate) use events::*;
+mod drafts;
 mod settle;
 pub(crate) use settle::*;
 
@@ -34,6 +35,7 @@ pub(crate) mod lists;
 mod model;
 mod past;
 mod prompt;
+pub(crate) mod room;
 mod session;
 pub(crate) use chapters::*;
 pub(crate) use context::*;
@@ -91,7 +93,9 @@ pub(super) async fn ai_agent_message_inner(
     // history as it came, before it is cut down for sending.
     let web_plan = WebPlan::new(web_search, session.native_search(), web_service, &history);
     let web = &web_plan;
-    let history = compact_telling(web::with_sources_in_text(history), on_event);
+    // The room the model has, by its context window.
+    let room = session.room();
+    let history = compact_telling(web::with_sources_in_text(history), room.history, on_event);
 
     // A selected picture is shown to a model that can see, not only its
     // Markdown: "what's in this picture", "redo it brighter".
@@ -112,7 +116,7 @@ pub(super) async fn ai_agent_message_inner(
     // isn't told to.
     let reads_document =
         ToolRegistry::builtin(false, false, mode, false).offers(tools::READ_DOCUMENT_TOOL_NAME);
-    let reading = context::Reading::for_provider(reads_document, entry);
+    let reading = context::Reading::within(reads_document, room);
     let (context, sent_library) = request_context_and_library(
         &workspace,
         &document,
@@ -133,9 +137,35 @@ pub(super) async fn ai_agent_message_inner(
     // generate_image, while an image model is set.
     let image_run = session.pictures(request);
 
+    // One request without tools: for a dialect or model that takes none.
+    // No tools, so no web_search: the user's message is searched up front.
+    let plain_chat = |model: Option<&str>| {
+        let (app, workspace, document, focus, ui_language) =
+            (&app, &workspace, &document, &focus, &ui_language);
+        let (history, message) = (history.clone(), message.clone());
+        let provider = request.provider.clone();
+        let model = model.map(str::to_string);
+        async move {
+            let instructions =
+                build_instructions(workspace, document, false, mode, focus, ui_language);
+            let instructions = match web.search_ahead(focus).await {
+                Some(results) => format!("{instructions}\n\n{results}"),
+                None => instructions,
+            };
+            flattened_chat_turn(
+                app,
+                &provider,
+                &instructions,
+                history,
+                message,
+                model.as_deref(),
+            )
+            .await
+        }
+    };
     let agent = session.provider(thinking, web.native).await?;
     let result = match agent {
-        Some(agent) => {
+        Some(agent) if agent.takes_tools() != Some(false) => {
             let instructions = with_web_section(
                 build_instructions(&workspace, &document, true, mode, &focus, &ui_language),
                 web,
@@ -259,8 +289,14 @@ pub(super) async fn ai_agent_message_inner(
                 async move {
                     // Edits and comments as lists to the model, one call per item past it.
                     let lists = lists::ListStream::default();
-                    let sink =
-                        |e: ProviderEvent<'_>| lists.feed(e, &|e| forward(channel, web, inline, e));
+                    // Each edit item told to the window as the edit it is.
+                    let drafts = drafts::DraftStream::new(document);
+                    let send = |e: StreamEvent| channel.send(e);
+                    let sink = |e: ProviderEvent<'_>| {
+                        lists.feed(e, &|e| {
+                            drafts.feed(e, &send, &|e| forward(channel, web, inline, e))
+                        })
+                    };
                     let turns = lists::join_calls(&turns);
                     let result = agent
                         .step_watched(instructions, &turns, tool_specs, &sink)
@@ -285,6 +321,16 @@ pub(super) async fn ai_agent_message_inner(
             };
             // `history` is cloned so the plain-chat fallback below still has
             // it; the loop would otherwise have consumed it.
+            // Whether a tool call ran: after one, the exchange has proposals
+            // the user sees, and a request without tools is no retry of it.
+            let tools_ran = std::sync::atomic::AtomicBool::new(false);
+            let mut told = report(on_event);
+            let on_loop = |event: LoopEvent<'_>| {
+                if matches!(event, LoopEvent::Turn(AgentTurn::ToolCall { .. })) {
+                    tools_ran.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+                told(event)
+            };
             match run_agent_loop_steered(
                 history.clone(),
                 user_turn,
@@ -292,56 +338,37 @@ pub(super) async fn ai_agent_message_inner(
                 step,
                 |call| tools.execute(&tool_ctx, call),
                 |name| tools.how_to_run(name),
-                report(on_event),
+                on_loop,
                 steered,
             )
             .await
             {
-                // A server that doesn't implement `tools` properly gets a single
-                // tool-less completion instead of failing the request. Only
-                // that: a rate limit, a key refused or a timeout is said as it
-                // is, not hidden behind a second request.
-                Err(e) if agent.falls_back_to_plain_chat() && refuses_tools(&e) => {
-                    let instructions = build_instructions(
-                        &workspace,
-                        &document,
-                        false,
-                        mode,
-                        &focus,
-                        &ui_language,
-                    );
-                    // No tools here, so no web_search: the user's message
-                    // is searched up front instead.
-                    let instructions = match web.search_ahead(&focus).await {
-                        Some(results) => format!("{instructions}\n\n{results}"),
-                        None => instructions,
-                    };
-                    flattened_chat_turn(
-                        &app,
-                        &request.provider,
-                        &instructions,
-                        history,
-                        message,
-                        Some(&agent.model),
-                    )
-                    .await
+                // A model whose tool support isn't known, refused as asked
+                // before any tool ran: answered once without tools. Learned
+                // as refusing tools only when that request differs from the
+                // refused one in its tools alone. Anything else - a key, a
+                // rate, a timeout, a failure after tools ran - is said as it is.
+                Err(e)
+                    if retried_without_tools(
+                        agent.takes_tools(),
+                        tools_ran.load(std::sync::atomic::Ordering::Relaxed),
+                        &e,
+                    ) =>
+                {
+                    let turns = plain_chat(Some(&agent.model)).await;
+                    if turns.is_ok() && !has_tool_turns(&history) {
+                        aicompat::capabilities::remember_refusal(
+                            agent.server(),
+                            &agent.model,
+                            aicompat::capabilities::Feature::Tools,
+                        );
+                    }
+                    turns
                 }
                 result => result.map(|turns| with_helper_turns(turns, &helpers)),
             }
         }
-        None => {
-            let instructions =
-                build_instructions(&workspace, &document, false, mode, &focus, &ui_language);
-            flattened_chat_turn(
-                &app,
-                &request.provider,
-                &instructions,
-                history,
-                message,
-                model,
-            )
-            .await
-        }
+        _ => plain_chat(model).await,
     };
     // History keeps the message as the user wrote it: replaying the document
     // copy in every later request would multiply the prompt.
@@ -356,4 +383,21 @@ pub(super) async fn ai_agent_message_inner(
 }
 
 #[cfg(test)]
+mod e2e_fixtures;
+#[cfg(test)]
 mod tests;
+
+/// Whether a request with tools that failed with `error` is answered once
+/// without them: only a model whose tool support isn't known, refused as
+/// made before any tool ran.
+fn retried_without_tools(takes_tools: Option<bool>, tools_ran: bool, error: &str) -> bool {
+    takes_tools.is_none() && !tools_ran && aicompat::capabilities::refused_as_made(error)
+}
+
+/// Whether a history has tool turns: sent without tools, it is flattened,
+/// so a plain request then differs from one with tools in more than them.
+fn has_tool_turns(history: &[AgentTurn]) -> bool {
+    history
+        .iter()
+        .any(|t| matches!(t, AgentTurn::ToolCall { .. } | AgentTurn::ToolResult { .. }))
+}

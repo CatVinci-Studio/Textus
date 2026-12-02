@@ -1,6 +1,9 @@
 //! The folder the sidebar is opened on, and the index behind its file-name search.
 
 mod folder_search;
+pub(crate) use folder_search::{
+    forget_outside as forget_searches_outside, forget_under as forget_searches_under,
+};
 
 use crate::ai::project::is_too_broad;
 use crate::walk::{walk, Limits, LIMITS};
@@ -91,6 +94,12 @@ pub async fn search_folder_text(
 ) -> Result<crate::plugins::workspace::SearchResult, String> {
     let searches = folder_search::of_window(window.label());
     read_folder(root, move |root| searches.search(root, &query)).await
+}
+
+/// The window labelled `label` is gone: its search state goes with it.
+#[cfg(desktop)]
+pub(crate) fn window_gone(label: &str) {
+    folder_search::window_gone(label);
 }
 
 /// File > Open Folder…: a folder picker. The home folder or a drive root is

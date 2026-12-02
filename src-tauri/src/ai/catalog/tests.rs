@@ -30,13 +30,13 @@ fn only_ollama_and_magpie_are_local() {
 
 #[test]
 fn deep_thinking_follows_the_default_agent_model() {
-    assert!(ai_can_think_deeper("anthropic".into(), None));
-    assert!(ai_can_think_deeper(
-        "anthropic".into(),
+    assert!(can_think_deeper("anthropic", None));
+    assert!(can_think_deeper(
+        "anthropic",
         Some("claude-haiku-5-5".into())
     ));
-    assert!(!ai_can_think_deeper("mistral".into(), None));
-    assert!(!ai_can_think_deeper("openai".into(), Some("gpt-4o".into())));
+    assert!(!can_think_deeper("mistral", None));
+    assert!(!can_think_deeper("openai", Some("gpt-4o".into())));
 }
 
 /// Every model the catalog pins must still exist upstream and not be

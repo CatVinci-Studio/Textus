@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import type { EditorView } from "@milkdown/kit/prose/view";
+import { standIn } from "../../utils/stand-in";
 
 vi.mock("../../engine/zoom/zoomed-rects", () => ({
   zoomedRectScale: () => 1.5,
@@ -19,8 +20,8 @@ describe("hoverSpot", () => {
     document.body.append(dom);
     const link = dom.querySelector("a")!;
     link.getBoundingClientRect = () => new DOMRect(100, 40, 20, 10);
-    const view = { dom } as unknown as EditorView;
-    const event = { target: link } as unknown as MouseEvent;
+    const view = standIn<EditorView>({ dom });
+    const event = standIn<MouseEvent>({ target: link });
     const { rect } = hoverSpot(view, event, null)!;
     expect([rect.left, rect.top, rect.width, rect.height]).toEqual([
       150, 60, 30, 15,
@@ -32,7 +33,7 @@ describe("hoverSpot", () => {
     dom.innerHTML = '<p><span data-type="wikilink">[[Note#^ab12cd]]</span></p>';
     document.body.append(dom);
     const link = dom.querySelector("span")!;
-    const view = { dom } as unknown as EditorView;
+    const view = standIn<EditorView>({ dom });
     const spot = hoverSpot(view, { target: link } as never, "/v/Doc.md")!;
     expect(await spot.resolve()).toEqual({
       type: "document",
@@ -47,7 +48,7 @@ describe("hoverSpot", () => {
     dom.innerHTML = '<p><span data-type="wikilink">[[Note#A#B]]</span></p>';
     document.body.append(dom);
     const link = dom.querySelector("span")!;
-    const view = { dom } as unknown as EditorView;
+    const view = standIn<EditorView>({ dom });
     const spot = hoverSpot(view, { target: link } as never, "/v/Doc.md")!;
     expect(await spot.resolve()).toMatchObject({ heading: "A#B" });
   });

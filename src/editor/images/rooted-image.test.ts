@@ -5,7 +5,10 @@ let root: string | null = null;
 vi.mock("../../platform/ipc", () => ({
   fs: {
     documentLinkRoot: () => Promise.resolve(root),
-    fileMtimeMs: (path: string) => Promise.resolve(disk.has(path) ? 1 : null),
+    diskState: (path: string) =>
+      Promise.resolve(
+        disk.has(path) ? { kind: "present", version: "v" } : { kind: "gone" },
+      ),
   },
 }));
 vi.mock("../../platform/window-folder", () => ({ windowFolder: () => null }));

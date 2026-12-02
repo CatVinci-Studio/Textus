@@ -21,7 +21,7 @@ export async function wordDocumentTab(path: string): Promise<Partial<DocTab>> {
     content: markdown,
     // Unsaved from the start, so closing it asks to save.
     savedContent: "",
-    diskMtime: null,
+    disk: null,
     importedFrom: path,
   };
 }

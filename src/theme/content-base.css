@@ -28,14 +28,34 @@
     color: var(--doc-text);
   }
 
-  /* In a document's column on screen, the same size as its column's
-     observer works it out (editor/column-type.ts), written before its
-     first layout: measured by a container, WebKit restyled the whole
-     document at each width. */
+  /* A document's text, text that names its language (text-lang.ts) and
+     the marks a CJK run owns (cjk-marks-plugin.ts) take the stack made for
+     them (engine/tokens/cjk-punct.css): the interface's punctuation face
+     stays out of the document. An imported theme's own face stays. */
+  :root:not([data-user-theme])
+    :is(.milkdown, .milkdown [lang], .milkdown .cjk-mark) {
+    font-family: var(--doc-font, var(--font-sans));
+  }
+
+  /* In a document's column on screen, the same size from the column's
+     width as its observer writes it (--doc-col-w, editor/column-type.ts),
+     before its first layout: measured by a container, WebKit restyled the
+     whole document at each width. The width is the column's zoomed one,
+     as cqi was. */
   @media screen {
     :root:not([data-column-container]) .editor-content .milkdown {
       font-size: calc(
-        var(--doc-font-size, var(--doc-auto-size, 1.03125rem)) *
+        var(
+            --doc-font-size,
+            clamp(
+              1.03125rem,
+              calc(
+                0.80875rem + var(--doc-col-w, 0px) * 0.0046875 /
+                  var(--content-zoom, 1)
+              ),
+              1.125rem
+            )
+          ) *
           var(--doc-step, 1)
       );
     }
@@ -241,7 +261,6 @@
     background: none;
     padding: 0;
     white-space: pre-wrap;
-    word-break: break-word;
     overflow-wrap: anywhere;
     /* Otherwise block code inherits the prose 1.8, a line box twice the glyphs'
        height that the native caret sizes itself to. */

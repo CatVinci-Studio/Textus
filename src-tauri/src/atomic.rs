@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
 /// Whether `path` is the temp file a write renames into place (`tmp_path`).
-#[cfg(desktop)]
+#[cfg_attr(not(desktop), allow(dead_code))]
 pub(crate) fn is_temp_name(path: &Path) -> bool {
     path.file_name()
         .and_then(|n| n.to_str())
@@ -25,134 +25,9 @@ pub(crate) fn real_path(path: &Path) -> Option<PathBuf> {
     })
 }
 
-/// Bytes of the target's name kept in its temp file's: the stamp, counter
-/// and dots add up to ~36 more, and a name may be at most 255 (bytes on
-/// ext4, characters on APFS, UTF-16 units on NTFS - none more than bytes).
-const TMP_NAME_KEEP: usize = 200;
-
-fn tmp_path(target: &Path) -> PathBuf {
-    let name = target
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("file");
-    // A name near the limit would leave no room for the temp file's own:
-    // cut, on a character, so the save of a long name still goes through.
-    let mut keep = name.len().min(TMP_NAME_KEEP);
-    while !name.is_char_boundary(keep) {
-        keep -= 1;
-    }
-    let name = &name[..keep];
-    let stamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let seq = COUNTER.fetch_add(1, Ordering::Relaxed);
-    let tmp_name = format!(".{name}.{stamp}-{seq}.tmp");
-    target.with_file_name(tmp_name)
-}
-
-/// Makes a completed rename in `target`'s directory durable. Best effort:
-/// some filesystems refuse to fsync a directory.
-fn sync_parent_dir(target: &Path) {
-    #[cfg(unix)]
-    if let Some(dir) = target.parent() {
-        let dir = if dir.as_os_str().is_empty() {
-            Path::new(".")
-        } else {
-            dir
-        };
-        if let Ok(handle) = std::fs::File::open(dir) {
-            let _ = handle.sync_all();
-        }
-    }
-    // Windows has no directory handles to sync; NTFS journals the rename.
-    #[cfg(not(unix))]
-    let _ = target;
-}
-
-/// The real path to write (symlinks are written through) and the permissions
-/// to keep. A read-only file is refused rather than replaced.
-fn existing_target(target: &Path) -> std::io::Result<(PathBuf, Option<std::fs::Permissions>)> {
-    let real = match std::fs::canonicalize(target) {
-        Ok(real) => real,
-        Err(_) => return Ok((target.to_path_buf(), None)),
-    };
-    let permissions = std::fs::metadata(&real)?.permissions();
-    if permissions.readonly() {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::PermissionDenied,
-            format!("{} is read-only", real.display()),
-        ));
-    }
-    Ok((real, Some(permissions)))
-}
-
-/// `by`: the label of the window whose save it is, when one asked for it.
-/// `fill` writes the new contents into the temp file.
-fn write_via_temp(
-    target: &Path,
-    fill: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
-    secret: bool,
-    by: Option<&str>,
-) -> std::io::Result<()> {
-    // Secrets always get a fresh owner-only file; anything else keeps what
-    // the file it replaces had.
-    let (real, permissions) = if secret {
-        (target.to_path_buf(), None)
-    } else {
-        existing_target(target)?
-    };
-    let target = real.as_path();
-    let tmp = tmp_path(target);
-    // A file replaced (a save) is not news to the saving window's tree; a
-    // new one is, and so is a save to the other windows' trees.
-    #[cfg(desktop)]
-    if permissions.is_some() {
-        crate::commands::fs::watch::note_own_write(target, by);
-    }
-    #[cfg(not(desktop))]
-    let _ = by;
-    let result = (|| {
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        if secret {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        #[cfg(not(unix))]
-        let _ = secret;
-        let mut file = options.open(&tmp)?;
-        fill(&mut file)?;
-        let existed = permissions.is_some();
-        if let Some(permissions) = permissions {
-            file.set_permissions(permissions)?;
-            keep_meta::carry_over(target, &file);
-        }
-        file.sync_all()?;
-        drop(file);
-        keep_meta::replace(&tmp, target, existed)
-    })();
-    match result {
-        Ok(()) => {
-            sync_parent_dir(target);
-            Ok(())
-        }
-        Err(e) => {
-            let _ = std::fs::remove_file(&tmp);
-            Err(e)
-        }
-    }
-}
-
 /// Sync version, for the handful of call sites that aren't already async.
 pub fn write_sync(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_via_temp(
-        target,
-        |file| file.write_all(contents.as_ref()),
-        false,
-        None,
-    )
+    write_via_temp(target, |file| file.write_all(contents.as_ref()), false)
 }
 
 /// `write_sync` of the file `from`'s bytes, streamed from it rather than
@@ -164,38 +39,22 @@ pub(crate) fn copy_sync(from: &Path, target: &Path) -> std::io::Result<()> {
         target,
         |file| std::io::copy(&mut source, file).map(|_| ()),
         false,
-        None,
     )
 }
 
 /// For credentials and API keys: the temp file is created owner-only (0600)
 /// from the start, so the secret is never world-readable.
 pub fn write_secret_sync(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_via_temp(target, |file| file.write_all(contents.as_ref()), true, None)
+    write_via_temp(target, |file| file.write_all(contents.as_ref()), true)
 }
 
 /// Async version, on the blocking pool: fsync can take tens of milliseconds
 /// on macOS and mustn't stall the runtime.
 pub async fn write(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_by(target, contents, None).await
-}
-
-/// `write`, for the window labelled `by` when a window asked for it: the
-/// other windows' trees still hear of it.
-pub async fn write_by(
-    target: &Path,
-    contents: impl AsRef<[u8]>,
-    by: Option<String>,
-) -> std::io::Result<()> {
     let target = target.to_path_buf();
     let contents = contents.as_ref().to_vec();
     tokio::task::spawn_blocking(move || {
-        write_via_temp(
-            &target,
-            |file| file.write_all(&contents),
-            false,
-            by.as_deref(),
-        )
+        write_via_temp(&target, |file| file.write_all(&contents), false)
     })
     .await
     .map_err(std::io::Error::other)?
@@ -335,7 +194,12 @@ impl Drop for TempDir {
 
 mod keep_meta;
 mod rename;
+mod stage;
 pub(crate) use rename::{rename_new, rename_or_respell, respelled, same_file};
+pub(crate) use stage::stage;
+#[cfg(test)]
+use stage::tmp_path;
+use stage::write_via_temp;
 
 #[cfg(test)]
 mod tests;
@@ -374,6 +238,8 @@ pub(crate) fn move_entry(from: &std::path::Path, to: &std::path::Path) -> std::i
     }
     copy_whole(from, to)?;
     let Err(why) = try_trash(from) else {
+        crate::disk::moves::note(from, to);
+        crate::disk::hub::announce(&[from, to]);
         return Ok(());
     };
     take_back(to);
@@ -413,7 +279,9 @@ pub(crate) fn copy_whole(from: &std::path::Path, to: &std::path::Path) -> std::i
     if std::fs::symlink_metadata(to).is_ok() {
         return Err(std::io::ErrorKind::AlreadyExists.into());
     }
-    copy_entry(from, to).inspect_err(|_| take_back(to))
+    copy_entry(from, to).inspect_err(|_| take_back(to))?;
+    crate::disk::hub::announce(&[to]);
+    Ok(())
 }
 
 /// A copy made here, removed when the move can't finish.
@@ -447,9 +315,10 @@ pub(crate) fn to_trash(path: &std::path::Path) -> Result<(), String> {
     if !path.exists() {
         return Ok(());
     }
-    // Tests' own temporary files aren't sent to the user's Trash.
+    // The tree's Trash. Tests' own temporary files aren't sent to the
+    // user's Trash.
     #[cfg(all(desktop, not(test)))]
-    return trash::delete(path).map_err(|e| e.to_string());
+    return crate::commands::trash_place::trash_one(path).map(drop);
     #[cfg(any(not(desktop), test))]
     {
         if path.is_dir() {

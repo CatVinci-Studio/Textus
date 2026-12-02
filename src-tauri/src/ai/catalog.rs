@@ -369,16 +369,20 @@ pub fn find(id: &str) -> Option<&'static ProviderCatalogEntry> {
 /// Agent model (None: the provider's agent default).
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn ai_can_think_deeper(provider: String, model: Option<String>) -> bool {
+pub fn ai_can_think_deeper(app: tauri::AppHandle, provider: String, model: Option<String>) -> bool {
+    can_think_deeper(&crate::ai::route::profile_of(&app, &provider), model)
+}
+
+fn can_think_deeper(provider: &str, model: Option<String>) -> bool {
     let Some(model) = model
         .filter(|m| !m.is_empty())
-        .or_else(|| find(&provider)?.agent_default_model.map(str::to_string))
+        .or_else(|| find(provider)?.agent_default_model.map(str::to_string))
     else {
         // No model to look up (a custom endpoint's comes from its config): the
         // table's answer for one it doesn't know.
-        return aicompat::capabilities::can_think_deeper(&provider, "");
+        return aicompat::capabilities::can_think_deeper(provider, "");
     };
-    aicompat::capabilities::can_think_deeper(&provider, &model)
+    aicompat::capabilities::can_think_deeper(provider, &model)
 }
 
 #[cfg(test)]

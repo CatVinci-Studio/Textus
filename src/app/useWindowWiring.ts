@@ -1,6 +1,6 @@
-import { canLinkSponsor } from "../platform/capabilities";
 import { useEntriesFromOtherWindows } from "./useEntriesFromOtherWindows";
 import { holdOnReturn } from "./hold-on-return";
+import { useFrontWindowMenu } from "./menu/front-window-menu";
 import { useEffect } from "react";
 import { links } from "../platform/ipc";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
@@ -9,11 +9,7 @@ import { useIslandNumbers } from "./islands/useIslandNumbers";
 import { useNavHistory } from "./useNavHistory";
 import { useExternalChangeReload } from "../document/useExternalChangeReload";
 import { tabReadOnly } from "../document/read-only";
-import {
-  useMenuBridge,
-  useNativeMenuAccelerators,
-  useNativeMenuChecks,
-} from "./menu/menu-bridge";
+import { useMenuBridge, useNativeMenuAccelerators } from "./menu/menu-bridge";
 import { useStartupRestore } from "../document/startup-restore";
 import { launchesStartPage } from "../document/first-tab";
 import { useOpenPathsPush } from "./window-file-events";
@@ -71,8 +67,6 @@ function useKeysAndCommands(input: WiringInput) {
     tabsRef,
     activeTabId,
     setActiveTabId,
-    saveTab: docs.saveTab,
-    requestCloseTab: docs.requestCloseTab,
     actions: appActions,
     searchFiles: docs.searchFiles,
     showSidebarTab: panels.showSidebarTab,
@@ -106,7 +100,7 @@ function useWhatOpens(input: WiringInput) {
   const { shell, docs, settings, setSettings } = input;
   const { tabState, tutorial } = shell;
   const { activeTabId, setTabs } = tabState;
-  const { activeTab, openFolder, openFile, openPathInTab } = docs;
+  const { openFolder, openFile, openPathInTab } = docs;
   // What opens at launch (OS-opened files, recovered drafts, a dragged-in
   // tab, a Help doc). Runs only once, at mount.
   useStartupRestore({
@@ -122,6 +116,7 @@ function useWhatOpens(input: WiringInput) {
     openFile,
     replaceTabWithFile: docs.replaceTabWithFile,
     restoreCarets: settings.restoreSessionOnStartup,
+    zoomTogether: settings.zoomTogether,
     launchStartPage: launchesStartPage(settings),
     startTutorial: tutorial.start,
     stopTutorial: tutorial.exit,
@@ -131,7 +126,6 @@ function useWhatOpens(input: WiringInput) {
   useOpenPathsPush(openPathInTab);
   useCliRequests({
     openPath: openPathInTab,
-    activePath: activeTab.path,
     settings,
     setSettings,
   });
@@ -201,7 +195,7 @@ function useNativeMenu(input: WiringInput) {
     folderOpen: openFolder.folder !== null,
     noDocument: pageOf(activeTab) !== null,
   };
-  useNativeMenuChecks(menuChecks);
+  useFrontWindowMenu(menuChecks);
   useNativeMenuAccelerators(settings.shortcuts);
   return menuChecks;
 }
@@ -266,8 +260,6 @@ function useMenuBridgeFor(
     startWelcomeTutorial: docs.startWelcomeTutorial,
     openCommunity: () => void links.openCommunityPage(settings.language),
     openTutorials: () => void links.openTutorialsPage(settings.language),
-    openSponsor: () =>
-      canLinkSponsor && void links.openSponsorPage(settings.language),
     onOpenDocuments: () => actions.setDocumentsOpen(true),
     shareActiveTab: actions.shareActiveTab,
   });

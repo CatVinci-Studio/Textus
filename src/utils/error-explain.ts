@@ -1,6 +1,6 @@
 import type { Strings, TextKey } from "../i18n/strings";
 import ERRORS_JSON from "../i18n/errors.json";
-import { errorCode, errorText } from "./error-text";
+import { errorCode, errorText, splitAiMark } from "./error-text";
 
 const ERRORS = ERRORS_JSON as Record<string, { text: string | null }>;
 
@@ -54,7 +54,8 @@ export const isNotFoundError = (err: unknown) =>
 /** An error's text for a person: what happened in their language, and the
  *  system's own words below it when they add something. */
 export function explainError(err: unknown, t: Strings): string {
-  const raw = errorText(err);
+  // An AI error's kind is said by its own surfaces (ai/error-messages.ts).
+  const [raw] = splitAiMark(errorText(err));
   // Textus' own, by its code: said in full in the user's language, or left
   // to the caller's heading.
   const code = errorCode(raw);

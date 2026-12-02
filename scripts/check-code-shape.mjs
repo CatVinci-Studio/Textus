@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MAX_LINES = 500;
@@ -49,6 +50,36 @@ const sources = [
 ].filter((p) => !isTest(p));
 
 const problems = [];
+
+/** Each setTimeout/setInterval in `text` whose delay is a number written
+ *  there, 10 ms or more: [line, ms]. */
+function literalDelays(path, text) {
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const found = [];
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && node.arguments.length >= 2) {
+      const callee = node.expression;
+      const name = ts.isIdentifier(callee)
+        ? callee.text
+        : ts.isPropertyAccessExpression(callee)
+          ? callee.name.text
+          : "";
+      const delay = node.arguments[1];
+      if (
+        (name === "setTimeout" || name === "setInterval") &&
+        ts.isNumericLiteral(delay) &&
+        Number(delay.text) >= 10
+      )
+        found.push([
+          file.getLineAndCharacterOfPosition(delay.getStart()).line + 1,
+          Number(delay.text),
+        ]);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+}
 
 // Lines.
 for (const path of sources) {
@@ -121,43 +152,164 @@ for (const path of sources) {
     });
 }
 
-// Listeners kept by hand (a Set added to, deleted from, looped over):
+// Listeners kept by hand (a Set added to, deleted from, looped over; or a
+// module's array of functions pushed to and spliced from):
 // createSubscribers in src/utils/store.ts does that. Registries that run
-// once or guard each call are not listeners.
+// once, guard each call or stop at the first that answers are not
+// listeners.
 const LISTENER_SET = /new Set<\((?:[^()]|\([^()]*\))*\) => void>\(\)/;
+const LISTENER_ARRAY =
+  /^(?:export )?(?:const|let) (\w+): \(\((?:[^()]|\([^()]*\))*\) => [^)]+\)\[\] = \[\];/;
 const REGISTRIES = new Set([
   "src/utils/store.ts",
   "src/utils/memory-idle.ts",
   "src/storage/pending-writes.ts",
   "src/document/reload-tabs.ts",
   "src/editor/math/katex-loader.ts",
+  // Back's closers, newest first, each asked until one closes something.
+  "src/mobile/back.ts",
 ]);
 for (const path of sources) {
   if (!/\.tsx?$/.test(path) || REGISTRIES.has(path)) continue;
+  const text = readFileSync(join(root, path), "utf8");
+  text.split("\n").forEach((line, i) => {
+    const list = LISTENER_ARRAY.exec(line)?.[1];
+    if (LISTENER_SET.test(line) || (list && text.includes(`${list}.splice(`)))
+      problems.push(
+        `${path}:${i + 1}: listeners kept by hand - use createSubscribers`,
+      );
+  });
+}
+
+// A hook's dependencies are what it reads: a value read but not followed
+// goes through useEffectEvent, a list rebuilt each render through useKeyed
+// (src/utils/hooks/useKeyed.ts), never a silenced exhaustive-deps.
+for (const path of sources) {
+  if (!/\.tsx?$/.test(path)) continue;
   readFileSync(join(root, path), "utf8")
     .split("\n")
     .forEach((line, i) => {
-      if (LISTENER_SET.test(line))
+      if (/eslint-disable.*react-hooks\/exhaustive-deps/.test(line))
         problems.push(
-          `${path}:${i + 1}: listeners kept by hand - use createSubscribers`,
+          `${path}:${i + 1}: exhaustive-deps silenced - follow what the hook reads (useEffectEvent, useKeyed)`,
         );
     });
 }
 
-// A fixed pause in an end-to-end test says what real time it stands for
-// (the undo grouping, a hold, a notice's life) on the line above; else it
-// waits for what it means instead (settled, an expect.poll). The suite run on
-// every pull request: not the benches, perf runs or screenshot scripts.
-const PAUSE = /\.waitForTimeout\(/;
-const OFF_SUITE = /^e2e\/(bench|perf|shots|frames)\//;
-for (const path of walk("e2e").filter(
-  (p) => /\.ts$/.test(p) && !OFF_SUITE.test(p),
+// An end-to-end test waits for what it means (settled, restedOn, a
+// locator, expect.poll, the page's own __devAtRest), never a fixed pause,
+// in Node (waitForTimeout) or in the page (a Promise around a setTimeout);
+// a timer of the app's own (a hold, the undo grouping) is moved on by
+// page.clock. The benches, perf runs, screenshot scripts and the real
+// WebKit runner keep the real time that is their input - a typist's pace,
+// a window measured, a film held - said on the line above. In the suite a
+// pause is only an input (a slow network's Latency) or a library's timer
+// that sends no event (Waits out), said so above.
+const PAUSE =
+  /\.waitForTimeout\(|new Promise\(\s*\(?(\w+)\)?\s*=>\s*setTimeout\(\s*\1\s*,/;
+const OFF_SUITE = /^e2e\/(bench|perf|shots|frames|webkit)\//;
+const REAL_TIME =
+  /^\s*\/\/ (Tempo|Measured over|Filmed|The graph plugin's force layout)\b/;
+const SUITE_INPUT = /^\s*\/\/ (Latency|Waits out):/;
+const reasonAbove = (lines, i, re) =>
+  [1, 2, 3].some((back) => re.test(lines[i - back] ?? ""));
+for (const path of walk("e2e").filter((p) => /\.ts$/.test(p))) {
+  const lines = readFileSync(join(root, path), "utf8").split("\n");
+  lines.forEach((line, i) => {
+    if (!PAUSE.test(line)) return;
+    if (!OFF_SUITE.test(path)) {
+      if (
+        line.includes(".waitForTimeout(") ||
+        !reasonAbove(lines, i, SUITE_INPUT)
+      )
+        problems.push(
+          `${path}:${i + 1}: a fixed pause - wait for what it means (settled, expect.poll, __devAtRest), or move the app's timer on with page.clock`,
+        );
+    } else if (!reasonAbove(lines, i, REAL_TIME))
+      problems.push(
+        `${path}:${i + 1}: a fixed pause - wait for what it means (settled), or say above which real time it is (Tempo:, Measured over:, Filmed:)`,
+      );
+  });
+}
+
+// A product timing (a hold, a rest, a wait) is in src/utils/timing.ts with
+// why it is that long: a constant named for one (`_MS`, `WAIT`, `DELAY`,
+// `TIMEOUT`), or a number written as a timer's delay (10 ms or more), in
+// the app or a plugin page's runtime. Files that still define their own,
+// at most this many: the editor's and the zoom's move with their rebuilds
+// (the counts only shrink); the rest are costs and rates, not timings.
+const TIMINGS_ELSEWHERE = {
+  "src/app/live-pinch.ts": 1, // a frame's cost budget
+  "src/app/useZoom.ts": 2,
+  "src/editor/click-below-end.ts": 1, // iOS's caret put back (quirk T11)
+  "src/editor/code/code-grammar.ts": 2, // highlighting's cost budgets
+  "src/editor/completion/completion-session.ts": 1,
+  "src/editor/diagram-zoom.ts": 1,
+  "src/editor/editor-listener.ts": 1,
+  "src/editor/hover/hover-card.ts": 1,
+  "src/editor/hover/link-hover-plugin.ts": 1,
+  "src/editor/keys/block-keys-plugin.ts": 1,
+  "src/editor/keys/ios-enter-before-block-plugin.ts": 1, // prosemirror-view's own (V1)
+  "src/editor/markdown/heading-id-plugin.ts": 1,
+  "src/editor/markdown/missing-links.ts": 1,
+  "src/editor/markdown/toc-plugin.ts": 1,
+  "src/editor/marks/enclosure.ts": 1,
+  "src/editor/mermaid-plugin.ts": 4,
+  "src/editor/modes/SourceEditor.tsx": 1,
+  "src/editor/pending-diagram.ts": 1,
+  "src/editor/review-focus.ts": 1,
+  "src/editor/widget-button.ts": 1,
+  "src/engine/controls/hold-keyboard.ts": 1,
+  "src/engine/controls/scroll-reveal.ts": 1,
+  "src/engine/drag/edge-scroll.ts": 2, // a frame's length and a gap's cap
+  "src/engine/motion/stream-reveal.ts": 3,
+  // A hidden frame draws no frames: its height is told by a timer too.
+  "src/plugins/host/runtime/webview-api.js": 1,
+};
+const TIMING =
+  /^\s*(export )?(const|var|let) [A-Z_]*(_MS|WAIT|DELAY|TIMEOUT)\s*=\s*[\d_]/;
+for (const path of sources) {
+  if (!/\.(tsx?|js)$/.test(path) || path === "src/utils/timing.ts") continue;
+  const text = readFileSync(join(root, path), "utf8");
+  const found = [
+    ...text
+      .split("\n")
+      .flatMap((line, i) => (TIMING.test(line) ? [i + 1] : [])),
+    ...literalDelays(path, text).map(([line]) => line),
+  ];
+  const allowed = TIMINGS_ELSEWHERE[path] ?? 0;
+  if (found.length > allowed)
+    problems.push(
+      `${path}:${found.join(",")}: ${found.length} timings outside the table (at most ${allowed}) - put them in src/utils/timing.ts with why they are that long`,
+    );
+}
+
+// A double cast (`as unknown as`) is a type the compiler can't be told: a
+// library's private field, a half-built value. Each says why in a comment
+// starting "cast:" on its line or the few above. A test's partial fake goes
+// through standIn (src/utils/stand-in.ts), which the app itself never uses.
+const DOUBLE_CAST = /\bas unknown as\b/;
+const STAND_IN = /from "[./]*\/?utils\/stand-in"|from "\.\/stand-in"/;
+for (const path of [...walk("src"), ...walk("e2e")].filter((p) =>
+  /\.tsx?$/.test(p),
 )) {
   const lines = readFileSync(join(root, path), "utf8").split("\n");
   lines.forEach((line, i) => {
-    if (PAUSE.test(line) && !/^\s*\/\//.test(lines[i - 1] ?? ""))
+    if (
+      DOUBLE_CAST.test(line) &&
+      !lines.slice(Math.max(0, i - 4), i + 1).some((l) => /\/\/ cast:/.test(l))
+    )
       problems.push(
-        `${path}:${i + 1}: a fixed pause - wait for what it means (settled, expect.poll), or say on the line above what real time it is`,
+        `${path}:${i + 1}: a double cast with no reason - type it (src/dev/dev-window.d.ts, standIn in a test), or say why after "// cast:" just above`,
+      );
+    if (
+      STAND_IN.test(line) &&
+      !isTest(path) &&
+      path !== "src/test-setup.ts" &&
+      !path.startsWith("e2e/")
+    )
+      problems.push(
+        `${path}:${i + 1}: standIn is for tests - the app's own values have their real types`,
       );
   });
 }
@@ -167,5 +319,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  `code shape: ${sources.length} files within ${MAX_LINES} lines, components within ${MAX_HOOKS} hooks, no provider ids compared, listeners shared, e2e pauses explained`,
+  `code shape: ${sources.length} files within ${MAX_LINES} lines, components within ${MAX_HOOKS} hooks, no provider ids compared, listeners shared, hook dependencies whole, e2e pauses explained, double casts explained, timings in one table`,
 );

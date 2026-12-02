@@ -1,104 +1,19 @@
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { Transaction } from "@milkdown/kit/prose/state";
-import { AttrStep, type StepMap } from "@milkdown/kit/prose/transform";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
+import { writtenBy } from "./doc-index";
 import {
   nodesBetween,
   topLevelIndex,
   topLevelStarts,
 } from "./top-level-blocks";
 
-/** One step's map, as the fast paths below read it: where its first range
- *  starts, and for a single range its old end and how much it adds. */
-interface MapShape {
-  start: number;
-  /** Null unless the map has exactly one range. */
-  one: { end: number; oldSize: number; delta: number } | null;
-}
-
-function shapeOf(map: StepMap): MapShape | null {
-  const ranges: [number, number, number][] = [];
-  map.forEach((oldStart, oldEnd, newStart, newEnd) =>
-    ranges.push([oldStart, oldEnd, newEnd - newStart]),
-  );
-  if (ranges.length === 0) return null;
-  const [start, end, newSize] = ranges[0];
-  const oldSize = end - start;
-  return {
-    start,
-    one: ranges.length > 1 ? null : { end, oldSize, delta: newSize - oldSize },
-  };
-}
-
-/**
- * Maps a position written by step `i` through the steps after it, as
- * `tr.mapping.slice(i + 1).map(pos, assoc)` does. That alone costs every
- * later step for every step: a Replace All of 35,000 matches (and its undo)
- * spent over a minute here, in each plugin that asks. Two orders cover
- * those, in one pass: later steps all after the position leave it where it
- * is (writing forward, an undo of steps written last first); later steps
- * each wholly before the one before them shift it by what they add
- * (writing last first). Anything else is mapped step by step.
- */
-function laterMapper(tr: Transaction) {
-  const { maps } = tr.mapping;
-  const shapes = maps.map((map) => shapeOf(map as StepMap));
-  const n = maps.length;
-  // For each index, over the steps from it on that change anything: the
-  // first of them, the least start, whether each lies wholly before the
-  // one before it, and what they add.
-  const first = new Array<number>(n + 1).fill(-1);
-  const leastStart = new Array<number>(n + 1).fill(Infinity);
-  const descending = new Array<boolean>(n + 1).fill(true);
-  const added = new Array<number>(n + 1).fill(0);
-  for (let j = n - 1; j >= 0; j--) {
-    const shape = shapes[j];
-    if (!shape) {
-      first[j] = first[j + 1];
-      leastStart[j] = leastStart[j + 1];
-      descending[j] = descending[j + 1];
-      added[j] = added[j + 1];
-      continue;
-    }
-    const next = first[j + 1] < 0 ? null : shapes[first[j + 1]]!;
-    first[j] = j;
-    leastStart[j] = Math.min(shape.start, leastStart[j + 1]);
-    added[j] = (shape.one?.delta ?? 0) + added[j + 1];
-    descending[j] =
-      !!shape.one &&
-      (!next ||
-        (descending[j + 1] && !!next.one && before(next.one, shape.start)));
-  }
-  return (i: number, pos: number, assoc: number): number => {
-    const k = first[i + 1];
-    if (k < 0 || pos < leastStart[i + 1]) return pos;
-    const shape = shapes[k]!;
-    if (descending[k] && before(shape.one!, pos)) return pos + added[k];
-    return tr.mapping.slice(i + 1).map(pos, assoc);
-  };
-}
-
-/** Whether a single-range map moves `pos` by exactly what it adds, whichever
- *  side `pos` keeps: its range ends before `pos`, or at it having removed
- *  something (an insertion at `pos` would depend on the side). */
-const before = (one: { end: number; oldSize: number }, pos: number) =>
-  one.end < pos || (one.end === pos && one.oldSize > 0);
-
 /** The ranges of the transaction's new document that its steps wrote,
- *  each mapped through the steps after it. An attribute step (a code
- *  block's language) maps nothing, so its node counts. */
+ *  sorted and merged (doc-index.ts, worked out once per transaction). An
+ *  attribute step (a code block's language) maps nothing, so its node
+ *  counts. */
 export function changedRanges(tr: Transaction): [number, number][] {
-  const ranges: [number, number][] = [];
-  const later = laterMapper(tr);
-  tr.mapping.maps.forEach((map, i) => {
-    map.forEach((_oldStart, _oldEnd, newStart, newEnd) =>
-      ranges.push([later(i, newStart, -1), later(i, newEnd, 1)]),
-    );
-    const step = tr.steps[i];
-    if (step instanceof AttrStep)
-      ranges.push([later(i, step.pos, 1), later(i, step.pos + 1, -1)]);
-  });
-  return ranges;
+  return writtenBy(tr).after.map(([from, to]) => [from, to]);
 }
 
 /** The ranges `trs` (an appendTransaction's, or those of them in `only`)
@@ -186,36 +101,13 @@ function unitsIn(
   return found;
 }
 
-/** Past this many changed ranges, mapping each back through the steps
- *  costs more than looking at everything between the first and last
- *  change: a Replace All of thousands. */
-const MANY_RANGES = 64;
-
-/** `after` (changedRanges) in the document `tr` started from. Past
- *  MANY_RANGES, the one range from its first change to its last: wider,
- *  which can only find more, and finding a node only draws it again. */
-function rangesBefore(
-  tr: Transaction,
-  after: readonly [number, number][],
-): (readonly [number, number])[] {
-  if (after.length <= MANY_RANGES) {
-    const back = tr.mapping.invert();
-    return after.map(([from, to]) => [back.map(from, -1), back.map(to, 1)]);
-  }
-  const start = tr.before.content.findDiffStart(tr.doc.content);
-  if (start === null) return [];
-  const end = tr.before.content.findDiffEnd(tr.doc.content)!.a;
-  return [[Math.min(start, end), Math.max(start, end)]];
-}
-
 /** Whether the blocks `tr` touched hold a node that `match`es, before or
  *  after it: an edit elsewhere leaves such nodes' decorations as mapped. */
 export function touchesNode(
   tr: Transaction,
   match: (node: ProseNode) => boolean,
 ): boolean {
-  const after = changedRanges(tr);
-  const before = rangesBefore(tr, after);
+  const { after, before } = writtenBy(tr);
   const holds = (
     doc: ProseNode,
     ranges: readonly (readonly [number, number])[],
@@ -223,6 +115,29 @@ export function touchesNode(
     touchedBlocks(doc, ranges, match).some(([from, to]) => {
       let found = false;
       nodesBetween(doc, from, to, (node) => {
+        if (found || match(node)) found = true;
+        return !found && !node.isTextblock;
+      });
+      return found;
+    });
+  return holds(tr.doc, after) || holds(tr.before, before);
+}
+
+/** Whether what `tr` wrote reaches into a node that `match`es, before or
+ *  after it: the nodes over each written range, as a walk of each step's
+ *  own documents finds them - none beside it (touchesNode counts those). */
+export function writesInto(
+  tr: Transaction,
+  match: (node: ProseNode) => boolean,
+): boolean {
+  const { after, before } = writtenBy(tr);
+  const holds = (
+    doc: ProseNode,
+    ranges: readonly (readonly [number, number])[],
+  ) =>
+    ranges.some(([from, to]) => {
+      let found = false;
+      nodesBetween(doc, from, Math.min(to, doc.content.size), (node) => {
         if (found || match(node)) found = true;
         return !found && !node.isTextblock;
       });
@@ -257,10 +172,27 @@ export function replaceDrawn(
   for (const [from, to] of blocks)
     for (const deco of set.find(from, to))
       if (drawnFor(deco, from, to)) stale.push(deco);
+  if (sameDrawing(stale, fresh)) return set;
   if (stale.length <= REMOVE_AT_MOST) return set.remove(stale).add(doc, fresh);
   const sorted = [...blocks].sort((a, b) => a[0] - b[0]);
   const kept = set.find().filter((deco) => !inBlocks(deco, sorted));
   return DecorationSet.create(doc, [...kept, ...fresh]);
+}
+
+/** Decoration.eq: place, kind and attributes alike. ProseMirror's own,
+ *  which its view diffs by, though its typings leave it out. */
+type Comparable = Decoration & { eq(other: Decoration): boolean };
+
+const byPlace = (a: Decoration, b: Decoration) =>
+  a.from - b.from || a.to - b.to;
+
+/** Whether the mapped decorations draw what fresh ones would: most keys
+ *  change none, and a remove and add walk every top-level block's set. */
+function sameDrawing(stale: Decoration[], fresh: Decoration[]): boolean {
+  if (stale.length !== fresh.length) return false;
+  const a = [...stale].sort(byPlace);
+  const b = [...fresh].sort(byPlace);
+  return a.every((deco, i) => (deco as Comparable).eq(b[i]));
 }
 
 /** Whether `deco` is drawnFor one of `blocks` (sorted, apart):

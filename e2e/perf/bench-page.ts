@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { devices, expect, type Page } from "@playwright/test";
 import { preview, type PreviewServer } from "vite";
+import { settled } from "../helpers";
 
 // What the find benchmark needs apart from its steps: the production build
 // served (`node scripts/bench-engine-build.mjs`), the engine and its
@@ -49,7 +50,7 @@ export async function throttle(page: Page) {
 /** Installed before load: each key, click and wheel's time to the frame
  *  after it, and every frame's interval while `frames.on`. */
 export function installFrameProbe() {
-  const w = window as unknown as Record<string, unknown>;
+  const w = window;
   const latencies: number[] = [];
   const frames: number[] = [];
   const state = { on: false, last: 0, pending: Promise.resolve() };
@@ -75,7 +76,7 @@ export function installFrameProbe() {
     state.last = now;
     requestAnimationFrame(tick);
   };
-  w.__probe = {
+  w.__pageProbe = {
     latencies,
     frames,
     settled: () => state.pending,
@@ -93,19 +94,24 @@ export function installFrameProbe() {
   };
 }
 
-export type Probe = {
+type Probe = {
+  latencies: number[];
+  frames: number[];
   settled: () => Promise<void>;
   start: () => void;
   stop: () => { latencies: number[]; frames: number[] };
 };
+declare global {
+  interface Window {
+    __pageProbe: Probe;
+  }
+}
 
 export const probeStart = (page: Page) =>
-  page.evaluate(() =>
-    (window as unknown as { __probe: Probe }).__probe.start(),
-  );
+  page.evaluate(() => window.__pageProbe.start());
 export const probeStop = (page: Page) =>
   page.evaluate(async () => {
-    const p = (window as unknown as { __probe: Probe }).__probe;
+    const p = window.__pageProbe;
     await p.settled();
     return p.stop();
   });
@@ -143,8 +149,11 @@ function elapsed(etime: string): number {
 /** Resident memory of the processes that render this run's pages (MB):
  *  Chromium's renderers below this process; WebKit's WebContent processes,
  *  which launchd starts, those started within a minute after this run's
- *  browser (another WebKit started meanwhile would be counted too). */
-export function renderers(): { pid: number; rss: number }[] {
+ *  browser, or within `window` seconds (another WebKit started meanwhile
+ *  would be counted too). `age` in seconds. */
+export function renderers(
+  window = 60,
+): { pid: number; rss: number; age: number }[] {
   const rows = execFileSync("ps", ["-axo", "pid=,ppid=,rss=,etime=,command="], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
@@ -180,7 +189,7 @@ export function renderers(): { pid: number; rss: number }[] {
       browser &&
       r.cmd.includes("WebKit.WebContent") &&
       r.age <= browser.age &&
-      r.age >= browser.age - 60,
+      r.age >= browser.age - window,
   );
 }
 
@@ -211,9 +220,7 @@ peakMB.last = 0;
 export async function openDocument(page: Page, path: string, markdown: string) {
   await page.evaluate(
     ({ path, markdown }) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       w.__devFiles = { ...(w.__devFiles as object), [path]: markdown };
       w.__devEmitTauriEvent("tauri://drag-drop", {
         paths: [path],
@@ -226,7 +233,7 @@ export async function openDocument(page: Page, path: string, markdown: string) {
   await expect(
     page.locator('[data-active-tab="true"] .ProseMirror').first(),
   ).toContainText(first, { timeout: 120_000 });
-  await page.waitForTimeout(ENGINE === "webkit" ? 6000 : 4000);
+  await settled(page);
 }
 
 export const PNG = Buffer.from(

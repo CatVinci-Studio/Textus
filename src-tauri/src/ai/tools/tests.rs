@@ -49,6 +49,55 @@ fn a_runtime_tool_is_offered_and_run_through_the_registry() {
 
 /// Only a valid proposal or comment ends the exchange early (the loop's
 /// ToolOutput::settled): a refused one needs the model again.
+/// What settles is whether the proposal was made, never what its text says.
+#[test]
+fn a_refusal_never_settles_whatever_its_words() {
+    fn refuses(_: &ToolContext, _: &str) -> Result<Proposed, String> {
+        Err("Edit proposed? No: the passage is gone.".into())
+    }
+    let mut tools = ToolRegistry::new(AgentMode::Write);
+    tools.add(Tool {
+        spec: aicompat::agent::ToolSpec {
+            name: PROPOSE_EDIT_TOOL_NAME.into(),
+            description: "".into(),
+            parameters: json!({}),
+        },
+        access: Access::Proposes,
+        modes: EDITING_MODES,
+        run: Run::Proposes(refuses),
+    });
+    let ctx = ctx("The cat sat on the mat.");
+    let out = execute(&tools, &ctx, PROPOSE_EDIT_TOOL_NAME, "{}");
+    assert!(!out.settled);
+    // Said to the frontend too, which shows nothing of a refused proposal.
+    assert_eq!(out.refused, Some(true));
+}
+
+#[test]
+fn a_proposal_says_whether_it_was_made_and_other_calls_say_nothing() {
+    let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let ctx = ctx("The cat sat on the mat.");
+    let run = |name: &str, args: &str| execute(&tools, &ctx, name, &named(ctx.document, args));
+    assert_eq!(
+        run(
+            PROPOSE_EDIT_TOOL_NAME,
+            r#"{"action":"append","text":"The dog ran."}"#
+        )
+        .refused,
+        Some(false)
+    );
+    assert_eq!(
+        run(
+            PROPOSE_EDIT_TOOL_NAME,
+            r#"{"action":"replace","anchor":"nowhere","text":"x"}"#
+        )
+        .refused,
+        Some(true)
+    );
+    assert_eq!(run(READ_DOCUMENT_TOOL_NAME, "{}").refused, None);
+    assert_eq!(run("made_up_tool", "{}").refused, Some(true));
+}
+
 #[test]
 fn valid_proposals_and_comments_are_settled_and_refusals_are_not() {
     let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
@@ -95,7 +144,8 @@ fn reads_run_together_and_proposals_in_order() {
         tools.how_to_run(READ_DOCUMENT_TOOL_NAME),
         ToolRun::Concurrent
     );
-    assert_eq!(tools.how_to_run(PROPOSE_EDIT_TOOL_NAME), ToolRun::InOrder);
+    // A joined edit records what it made in its call.
+    assert_eq!(tools.how_to_run(PROPOSE_EDIT_TOOL_NAME), ToolRun::Amending);
     assert_eq!(tools.how_to_run(ADD_COMMENT_TOOL_NAME), ToolRun::InOrder);
     assert_eq!(tools.how_to_run("make_figure"), ToolRun::Amending);
     assert_eq!(tools.how_to_run("no_such_tool"), ToolRun::InOrder);
@@ -153,23 +203,19 @@ fn md(text: &str) -> &'static Document {
 /// A call as the model sends it, naming the block its `anchor` is in, resolved
 /// as the agent does before the tool sees it. Words in no block stay a quote.
 fn named(document: &Document, args: &str) -> String {
-    let mut v: serde_json::Value = serde_json::from_str(args).unwrap();
-    if let Some(anchor) = v.get("anchor").and_then(|a| a.as_str()) {
-        let holding: Vec<&crate::ai::doc_blocks::Block> = document
-            .blocks
-            .iter()
-            .filter(|b| document.block_text(b).contains(anchor))
-            .collect();
-        if v.get("block").is_none() && holding.len() == 1 {
-            v["block"] = json!(holding[0].id);
-        }
-    }
-    crate::ai::doc_blocks::resolve_edit_arguments(document, &v.to_string())
+    let v: serde_json::Value = serde_json::from_str(args).unwrap();
+    let v = crate::ai::doc_blocks::edit::by_ids(document, v);
+    crate::ai::doc_blocks::resolve_edit_arguments(document, &v.to_string(), &mut str::to_string)
 }
 
 /// propose_edit, for a call as the model sends it (`named`).
 fn edit(ctx: &ToolContext, args: &str) -> String {
-    propose_edit(ctx, &named(ctx.document, args))
+    said(propose_edit(ctx, &named(ctx.document, args)))
+}
+
+/// What a proposal's result says to the model, made or refused.
+fn said(result: Result<Proposed, String>) -> String {
+    result.map_or_else(|refusal| refusal, |made| made.text)
 }
 
 fn ctx(document: &str) -> ToolContext<'static> {
@@ -524,7 +570,8 @@ fn an_edit_may_change_text_proposed_and_not_decided_yet() {
         for args in [
             r#"{"action":"replace","anchor":"It purred all night.","text":"It purred."}"#,
             r#"{"action":"delete","anchor":"Then it slept."}"#,
-            r#"{"action":"insert_after","anchor":"Then it slept.","text":"At dawn it woke."}"#,
+            // The proposal reads with the edits before: "It purred." now.
+            r#"{"action":"insert_after","anchor":"It purred.","text":"At dawn it woke."}"#,
         ] {
             let out = run(args);
             assert!(out.starts_with("Edit proposed"), "{mode:?} {args}: {out}");
@@ -663,27 +710,30 @@ fn the_size_note_counts_like_measure_text() {
 }
 
 #[test]
-fn a_repeated_word_is_told_apart_by_its_block() {
-    let doc = ctx("Textus is great.\n\nTextus is fast.");
-    let fast = doc.document.blocks[1].id.clone();
-    let out = propose_edit(
+fn words_inside_a_block_are_named_by_their_sentence_not_quoted() {
+    let doc = ctx("Textus is great. Textus is fast.\n\nTextus is new.");
+    let first = doc.document.blocks[0].id.clone();
+    // Quoted, even once in the block, they are asked for by id.
+    let out = said(propose_edit(
         &doc,
-        &json!({"action": "replace", "block": fast, "anchor": "Textus", "text": "It"}).to_string(),
+        &json!({"action": "replace", "block": first, "anchor": "fast", "text": "quick"})
+            .to_string(),
+    ));
+    assert_eq!(out, crate::ai::doc_blocks::edit::QUOTE_IN_BLOCK);
+    // By the sentence's id, the sentence changes and its neighbour stays.
+    let args = named(
+        doc.document,
+        &json!({"action": "replace", "block": first, "sentences": [{"id": format!("{first}.2"), "text": "It is fast."}]}).to_string(),
     );
+    let out = said(propose_edit(&doc, &args));
     assert!(out.starts_with("Edit proposed"), "{out}");
-    // Twice in its block, it needs more words.
-    let twice = ctx("Textus is great, Textus is fast.");
-    let id = twice.document.blocks[0].id.clone();
-    let out = propose_edit(
-        &twice,
-        &json!({"action": "replace", "block": id, "anchor": "Textus", "text": "It"}).to_string(),
-    );
-    assert!(out.contains("exactly once"), "{out}");
+    let v: serde_json::Value = serde_json::from_str(&args).unwrap();
+    assert_eq!(v["text"], "Textus is great. It is fast.");
     // Without a block, document text isn't edited.
-    let out = propose_edit(
-        &twice,
-        r#"{"action":"replace","anchor":"great","text":"good"}"#,
-    );
+    let out = said(propose_edit(
+        &doc,
+        r#"{"action":"replace","anchor":"new","text":"young"}"#,
+    ));
     assert_eq!(out, crate::ai::doc_blocks::NO_BLOCK);
 }
 
@@ -727,17 +777,65 @@ fn words_of_an_undecided_rewrite_quoted_by_its_block_go_into_the_rewrite() {
         ..ctx(doc)
     };
     let block = context.document.blocks[0].id.clone();
-    let out = propose_edit(
+    let out = said(propose_edit(
         &context,
         &json!({"action": "replace", "block": block, "anchor": "stood alone", "text": "stood tall"})
             .to_string(),
-    );
+    ));
     assert!(out.contains("goes into that proposal"), "{out}");
     // Words in neither are still refused, by the block.
-    let out = propose_edit(
+    let out = said(propose_edit(
         &context,
         &json!({"action": "replace", "block": block, "anchor": "a dragon", "text": "x"})
             .to_string(),
+    ));
+    assert!(out.contains("by its id"), "{out}");
+}
+
+/// A joined edit records its host's text as it was and as it now reads -
+/// made here, the one place, and what the window shows - and a later one
+/// joins into the text as it reads now.
+#[test]
+fn a_joined_edit_records_what_it_made_of_the_proposal() {
+    let undecided = vec![crate::ai::images::UndecidedEdit {
+        replaced: String::new(),
+        text: "It purred all night. Then it slept.".to_string(),
+    }];
+    let tools = ToolRegistry::builtin(false, false, AgentMode::Write, false);
+    let context = ToolContext {
+        undecided: &undecided,
+        ..ctx("The cat sat on the mat.")
+    };
+    let joined = |args: &str| {
+        let out = execute(&tools, &context, PROPOSE_EDIT_TOOL_NAME, args);
+        let recorded: serde_json::Value =
+            serde_json::from_str(out.call_arguments.as_deref().expect("recorded")).unwrap();
+        (
+            recorded[JOINED_KEY]["into"].as_str().unwrap().to_string(),
+            recorded[JOINED_KEY]["text"].as_str().unwrap().to_string(),
+        )
+    };
+    assert_eq!(
+        joined(r#"{"action":"insert_after","anchor":"Then it slept.","text":"At dawn it woke."}"#),
+        (
+            "It purred all night. Then it slept.".into(),
+            "It purred all night. Then it slept.\n\nAt dawn it woke.".into()
+        )
     );
-    assert!(out.contains("exactly once"), "{out}");
+    assert_eq!(
+        joined(r#"{"action":"delete","anchor":"It purred all night. "}"#),
+        (
+            "It purred all night. Then it slept.\n\nAt dawn it woke.".into(),
+            "Then it slept.\n\nAt dawn it woke.".into()
+        )
+    );
+    // An edit that stands alone records nothing of the kind.
+    let block = context.document.blocks[0].id.clone();
+    let out = execute(
+        &tools,
+        &context,
+        PROPOSE_EDIT_TOOL_NAME,
+        &json!({"action": "replace", "block": block, "text": "The dog sat."}).to_string(),
+    );
+    assert!(out.call_arguments.is_none(), "{}", out.text);
 }

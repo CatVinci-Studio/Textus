@@ -175,7 +175,7 @@ pub(crate) fn agent_endpoint(auth: &AnthropicAuth) -> Endpoint {
             Endpoint::ChatCompletions {
                 base_url: base_url.to_string(),
                 api_key: Some(secret(key).unwrap_or_else(|| panic!("{key}"))),
-                vendor: crate::ai::route::chat_vendor(base_url),
+                fields: aicompat::capabilities::provider(id).chat,
                 stream_usage: true,
             }
         }
@@ -187,7 +187,7 @@ pub(crate) fn agent_endpoint(auth: &AnthropicAuth) -> Endpoint {
                     "https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/endpoints/openapi"
                 ),
                 api_key: Some(secret("GOOGLE_VERTEX_API_KEY").expect("GOOGLE_VERTEX_API_KEY")),
-                vendor: crate::ai::route::chat_vendor("https://aiplatform.googleapis.com"),
+                fields: aicompat::capabilities::provider("google").chat,
                 stream_usage: true,
             }
         }
@@ -323,6 +323,34 @@ impl Timeline {
             s.since, s.last, s.kind, s.chars, head
         );
     }
+}
+
+/// TEXTUS_EVAL_STREAM_LOG: every tool call's argument fragments, one JSON
+/// line each with the message it answers, to replay how a proposal streamed
+/// in (where it showed while arriving).
+fn log_stream(message: &str, event: &ProviderEvent<'_>) {
+    static LOG: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
+    let log = LOG.get_or_init(|| {
+        let path = std::env::var("TEXTUS_EVAL_STREAM_LOG").ok()?;
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .ok()?;
+        Some(Mutex::new(file))
+    });
+    let Some(log) = log else { return };
+    let line = match event {
+        ProviderEvent::ToolStart { call_id, name } => {
+            json!({ "message": message, "call": call_id, "name": name })
+        }
+        ProviderEvent::ToolArgs { call_id, delta } => {
+            json!({ "message": message, "call": call_id, "delta": delta })
+        }
+        _ => return,
+    };
+    use std::io::Write;
+    let _ = writeln!(log.lock().unwrap(), "{line}");
 }
 
 impl Drop for Timeline {
@@ -882,13 +910,14 @@ pub fn run_conversation(
         let timeline = Timeline::from_env();
         let sink = |event: ProviderEvent<'_>| {
             timeline.observe(&event);
+            log_stream(&message_sent, &event);
             if let Some(inline) = &inline {
                 inline.observe(&event);
             }
         };
         let started = Instant::now();
         let result = block_on(run_agent_loop(
-            compact_history(history.clone()),
+            compact_history(history.clone(), crate::ai::agent::room::HISTORY_MOST),
             AgentTurn::user(request_message(
                 ws,
                 setup.mode,
@@ -1153,6 +1182,7 @@ pub fn run_conversation(
                 dirs,
                 &exchange,
                 &Default::default(),
+                crate::ai::side_budget::SideBudget::least(crate::ai::side_budget::Side::Memory),
                 |instructions, input| async move {
                     let turn = [AgentTurn::user(input)];
                     let (step, used) = agent.step(&instructions, &turn, &[], &|_| {}).await?;
@@ -1242,9 +1272,10 @@ pub fn judge(
         else {
             continue;
         };
-        let Some(v) = crate::ai::json_reply::object::<Value>(&raw) else {
+        let v = crate::ai::structured::from_text(&raw);
+        if !v.is_object() {
             continue;
-        };
+        }
         let mut verdict = Verdict {
             reasons: v["reasons"].as_str().unwrap_or("").to_string(),
             ..Verdict::default()

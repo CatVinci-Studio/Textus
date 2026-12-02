@@ -266,7 +266,6 @@
 .island-numbers {
   position: fixed;
   inset: 0;
-  z-index: var(--z-floating);
   pointer-events: none;
 }
 

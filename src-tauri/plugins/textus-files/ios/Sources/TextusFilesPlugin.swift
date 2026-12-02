@@ -50,12 +50,22 @@ class TextusFilesPlugin: Plugin, UIDocumentPickerDelegate {
   private var pickingFolder = false
   private var keyboardFit: KeyboardFit?
   private var systemBars: SystemBars?
-  private var hardwareKeyboard: HardwareKeyboard?
+  private var viewport: NativeViewport?
 
   @objc public override func load(webview: WKWebView) {
-    keyboardFit = KeyboardFit(webview: webview)
-    systemBars = SystemBars(webview: webview)
-    hardwareKeyboard = HardwareKeyboard(webview: webview)
+    let viewport = NativeViewport(webview: webview)
+    self.viewport = viewport
+    keyboardFit = KeyboardFit(webview: webview, viewport: viewport)
+    systemBars = SystemBars(webview: webview, viewport: viewport)
+  }
+
+  /// What the page was last told of its window (NativeViewport), asked for
+  /// again.
+  @objc public func viewState(_ invoke: Invoke) throws {
+    DispatchQueue.main.async { [weak self] in
+      let state: [String: Any] = self?.viewport?.snapshot() ?? [:]
+      invoke.resolve(state)
+    }
   }
 
   // MARK: Bookmarks

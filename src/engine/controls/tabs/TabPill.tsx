@@ -9,8 +9,7 @@ import { trackDrag } from "../../drag/pointer-drag";
 import { useEffect, useRef } from "react";
 import { CloseIcon, LockIcon, PinIcon } from "../icons";
 import { Tooltip } from "../Tooltip";
-import { nativeFiles } from "../../../platform/native-files";
-import { canHaptic } from "../../../platform/capabilities";
+import { holdStill } from "../../drag/hold-drag";
 
 // One tab in the bar and what a pointer or finger does with it: a click
 // brings it to the front, a drag along the bar reorders, one down out of it
@@ -41,9 +40,6 @@ export interface TabInfo {
 // How far a tab is dragged off the bar to leave it; dy always wins, like
 // Chrome. A reorder starts at DRAG_START_PX.
 const PULL_OUT_PX = 44;
-// A finger holds a tab this long, this still, to lift it: before that, a
-// move scrolls the bar.
-const LIFT_MS = 300;
 
 /** Another island's row than pane `own`'s under (x, y), as placed. */
 function rowAt(x: number, y: number, own: string | null): boolean {
@@ -110,8 +106,9 @@ export function TabPill({
     startX: number;
     startY: number;
     reordering: boolean;
-    /** A finger's press, until it has held still long enough to lift. */
-    waiting?: ReturnType<typeof setTimeout>;
+    /** A finger's press, until it has held still long enough to lift:
+     *  the hold's stop. */
+    waiting?: () => void;
     lifted?: boolean;
   } | null>(null);
   const title = tab.title;
@@ -144,7 +141,7 @@ export function TabPill({
       el?.removeEventListener("touchmove", hold);
       el?.removeEventListener("touchend", end);
       // A tab gone under the finger doesn't lift afterwards.
-      clearTimeout(gesture.current?.waiting);
+      gesture.current?.waiting?.();
     };
   }, []);
 
@@ -156,12 +153,11 @@ export function TabPill({
     holding.current = true;
     lifted.current = true;
     elRef.current?.classList.add("tab-pill-lifted");
-    if (canHaptic) nativeFiles.haptic();
   }
 
   function letGo() {
     const g = gesture.current;
-    if (g?.waiting) clearTimeout(g.waiting);
+    g?.waiting?.();
     holding.current = false;
     elRef.current?.classList.remove("tab-pill-lifted");
   }
@@ -172,13 +168,17 @@ export function TabPill({
 
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return;
+    // A control in the tab (its ×, its padlock) is pressed, not the tab:
+    // no drag, no tab brought to the front as it is let go.
+    if (e.target instanceof Element && e.target.closest("[data-own-press]"))
+      return;
     const touch = e.pointerType === "touch";
     lifted.current = false;
     gesture.current = {
       startX: e.clientX,
       startY: e.clientY,
       reordering: false,
-      waiting: touch ? setTimeout(lift, LIFT_MS) : undefined,
+      waiting: touch ? holdStill(e.nativeEvent, { held: lift }) : undefined,
     };
     if (touch) return;
     tracked.current = trackDrag(e.nativeEvent, {
@@ -311,12 +311,8 @@ export function TabPill({
             className="tab-pill-lock"
             role="img"
             aria-label={labels.readOnly}
-            onPointerDown={(e) => onUnlock && e.stopPropagation()}
-            onClick={(e) => {
-              if (!onUnlock) return;
-              e.stopPropagation();
-              onUnlock(tab.id);
-            }}
+            data-own-press={onUnlock ? "" : undefined}
+            onClick={() => onUnlock?.(tab.id)}
           >
             <LockIcon />
           </span>
@@ -360,11 +356,8 @@ export function TabPill({
           <span
             className="tab-pill-close"
             aria-hidden="true"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onClose(tab.id);
-            }}
+            data-own-press=""
+            onClick={() => onClose(tab.id)}
           >
             <CloseIcon />
           </span>

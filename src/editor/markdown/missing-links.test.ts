@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { editorViewCtx, type Editor } from "@milkdown/kit/core";
 import { createTestEditor } from "../editor-test-kit";
 import { fs } from "../../platform/ipc";
+import { standIn } from "../../utils/stand-in";
 
 const editors: Editor[] = [];
 const dimmed = (root: HTMLElement) =>
@@ -37,4 +38,51 @@ it("dims only the links to missing notes, and sends nothing when that stays the 
   expect(asked).toHaveBeenCalledTimes(1);
   expect(asked.mock.calls[0][1]).toEqual(["Here", "Gone"]);
   expect(dimmed(view.dom)).toEqual(["[[Gone]]"]);
+});
+
+it("dims nothing, and leaves no promise unhandled, when the names get no answer", async () => {
+  // As with no folder to look in: the backend's shape, or none, per name.
+  vi.spyOn(fs, "resolveNoteLinks").mockResolvedValue(
+    standIn<Awaited<ReturnType<typeof fs.resolveNoteLinks>>>(null),
+  );
+  const unhandled = vi.fn();
+  process.on("unhandledRejection", unhandled);
+  try {
+    const editor = await createTestEditor(
+      "See [[Nowhere]] and [[Else]].\n",
+      {},
+      "/v/b.md",
+    );
+    editors.push(editor);
+    const view = editor.action((ctx) => ctx.get(editorViewCtx));
+    await new Promise((r) => setTimeout(r, 400));
+    expect(dimmed(view.dom)).toEqual([]);
+    expect(unhandled).not.toHaveBeenCalled();
+  } finally {
+    process.off("unhandledRejection", unhandled);
+  }
+});
+
+it("asks again when a note can have come or gone, not when one was only saved", async () => {
+  const { farChanged } = await import("../../platform/disk-changes");
+  const asked = vi
+    .spyOn(fs, "resolveNoteLinks")
+    .mockImplementation(async (_doc, notes) =>
+      notes.map((note) => ({ path: `/v/${note}.md`, exists: false })),
+    );
+  const editor = await createTestEditor("See [[Soon]].\n", {}, "/v/c.md");
+  editors.push(editor);
+  const view = editor.action((ctx) => ctx.get(editorViewCtx));
+  await vi.waitFor(() => expect(dimmed(view.dom)).toEqual(["[[Soon]]"]));
+  const told = (change: object) =>
+    farChanged({ dirs: [], files: [], trees: [], all: false, ...change });
+  // Another document saved where it was: nothing to ask.
+  told({
+    files: [{ path: "/v/a.md", state: { kind: "present", version: "2" } }],
+  });
+  await new Promise((r) => setTimeout(r, 400));
+  expect(asked).toHaveBeenCalledTimes(1);
+  // A file made in a folder: asked again.
+  told({ dirs: ["/v"] });
+  await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(2));
 });

@@ -3,19 +3,39 @@ import { STOPPED_TOOL_RESULT } from "../chat/cancelled-turns";
 import { isProposalTool } from "../chat/proposal";
 import type { PendingStatus } from "./usePendingEdits";
 
-/** What propose_edit's result starts with when the proposal stands. Anything
- *  else refused it, and the call must never become a preview. */
-const PROPOSED_PREFIX = "Edit proposed";
-/** The same for generate_image: a picture was made. */
-const IMAGE_PROPOSED_PREFIX = "Image proposed";
+type ToolResult = Extract<AgentTurn, { kind: "ToolResult" }>;
 
-/** A propose_edit (or generate_image) result that refused the proposal. A
- *  stop's result isn't a refusal: what streamed is kept. */
-export function isRefusal(output: string): boolean {
-  return (
-    !output.startsWith(PROPOSED_PREFIX) &&
-    !output.startsWith(IMAGE_PROPOSED_PREFIX) &&
-    output !== STOPPED_TOOL_RESULT
+/** A proposal's result that turned it down, as the backend says: only a
+ *  proposal it took (or a stop, whose streamed text is kept) is shown. */
+export function isRefusal(result: ToolResult): boolean {
+  return result.refused !== false;
+}
+
+/** What a proposal's result started with when it stood, in histories saved
+ *  before results said `refused`. */
+const LEGACY_PROPOSED = ["Edit proposed", "Image proposed"];
+
+/** `turns` as read from a history saved before results said `refused`:
+ *  each proposal's result given it, from what its text started with. Turns
+ *  that have it pass through untouched. */
+export function withOutcomes(turns: AgentTurn[]): AgentTurn[] {
+  const proposals = new Set(
+    turns.flatMap((t) =>
+      t.kind === "ToolCall" && isProposalTool(t.name) ? [t.call_id] : [],
+    ),
+  );
+  return turns.map((t) =>
+    t.kind === "ToolResult" &&
+    t.refused === undefined &&
+    proposals.has(t.call_id)
+      ? {
+          ...t,
+          refused: !(
+            t.output === STOPPED_TOOL_RESULT ||
+            LEGACY_PROPOSED.some((p) => t.output.startsWith(p))
+          ),
+        }
+      : t,
   );
 }
 
@@ -28,11 +48,7 @@ export function refusedProposalIds(turns: AgentTurn[]): Set<string> {
   );
   const refused = new Set<string>();
   for (const t of turns)
-    if (
-      t.kind === "ToolResult" &&
-      proposals.has(t.call_id) &&
-      isRefusal(t.output)
-    )
+    if (t.kind === "ToolResult" && proposals.has(t.call_id) && isRefusal(t))
       refused.add(t.call_id);
   return refused;
 }
@@ -71,7 +87,7 @@ export function annotateProposalStatuses(
   return history.map((turn) => {
     if (turn.kind !== "ToolResult") return turn;
     const status = statuses[turn.call_id];
-    if (!status || isRefusal(turn.output)) return turn;
+    if (!status || isRefusal(turn)) return turn;
     return { ...turn, output: `${turn.output}\n\n[${STATUS_NOTES[status]}]` };
   });
 }

@@ -1,10 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { ai } from "../../platform/ipc";
-import {
-  FILE_WRITTEN_EVENT,
-  announceFileCreated,
-  sendAppEvent,
-} from "../../utils/events";
+import { announceFileCreated } from "../../utils/events";
 import type { AgentTurn } from "../types";
 import {
   keepAsCreated,
@@ -171,7 +167,6 @@ export function filesChanged(files: FileWritten[]) {
       bases.delete(file);
       void keepBase(file, undefined);
     }
-    sendAppEvent(FILE_WRITTEN_EVENT, file);
   }
   publish();
 }

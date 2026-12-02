@@ -2,7 +2,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { requestRest } from "./request-rest";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
-import { isImeKeyEvent } from "../../editor/keys/ime";
+import { isImeKey } from "../../utils/ime";
 import { pausesFeatures } from "../../editor/large-doc";
 import { caretPlaced } from "../../editor/caret-placed";
 import { createDebouncedTask } from "../../utils/debounced-task";
@@ -32,14 +32,12 @@ import {
 import { markChangeSource } from "../../editor/change-source";
 import { isReadOnly } from "../../editor/read-only-plugin";
 import { codeBlockPlugin } from "../../plugins/contributions/code-blocks";
+import { GHOST_TEXT_REST_MS } from "../../utils/timing";
 
 /** A plugin draws its blocks in this language (a base, a plot): their
  *  source isn't text the writer reads, so a completion isn't asked with it. */
 const drawnByPlugin = (language: string) => codeBlockPlugin(language) !== null;
 
-// A pause, not a breath between words: shorter, a request goes out at nearly
-// every word, for suggestions typed past before they come.
-const DEBOUNCE_MS = 800;
 const ghostTextKey = new PluginKey("ghost-text");
 
 /** Whether a reply still belongs where it was asked for: same document and
@@ -167,7 +165,7 @@ export function createGhostTextPlugin(options: {
    *  plugin's that isn't there now (nothing is offered). */
   source?: () => InlineSource | "textus" | null;
 }) {
-  const debounced = createDebouncedTask(DEBOUNCE_MS);
+  const debounced = createDebouncedTask(GHOST_TEXT_REST_MS);
   // Set by an accept: inserting the suggestion isn't typing, and shouldn't
   // ask again at once. The next keystroke asks as usual.
   let accepted = false;
@@ -236,7 +234,7 @@ export function createGhostTextPlugin(options: {
             keydown(view, event) {
               if (event.key !== "Tab" || event.shiftKey) return false;
               if (event.ctrlKey || event.metaKey || event.altKey) return false;
-              if (isImeKeyEvent(view, event)) return false;
+              if (isImeKey(event, view)) return false;
               const state = ghostTextKey.getState(view.state);
               const { selection } = view.state;
               if (!state?.suggestion || !selection.empty) return false;
@@ -251,7 +249,7 @@ export function createGhostTextPlugin(options: {
             },
           },
           handleKeyDown(view, event) {
-            if (isImeKeyEvent(view, event)) {
+            if (isImeKey(event, view)) {
               dismissForIme(view);
               return false;
             }
@@ -325,16 +323,6 @@ export function createGhostTextPlugin(options: {
         view() {
           return {
             update(view, prevState) {
-              // A CSS-drawn caret stands in at a suggestion, as WebKit paints
-              // the native one after it. Before every early return below, as
-              // a manual suggestion can come while triggering is off.
-              const ghost = ghostTextKey.getState(view.state);
-              const pinned =
-                !!ghost?.suggestion &&
-                view.state.selection.empty &&
-                view.state.selection.from === ghost.from;
-              view.dom.classList.toggle("ghost-text-caret", pinned);
-
               // Any edit or caret move makes a debounced request stale,
               // even where the checks below return early.
               if (
@@ -352,7 +340,13 @@ export function createGhostTextPlugin(options: {
               if (placed) return;
               // A suggestion is still on offer right here (say, the rest
               // after accepting one word): asking again would replace it.
-              if (pinned) return;
+              const ghost = ghostTextKey.getState(view.state);
+              if (
+                ghost?.suggestion &&
+                view.state.selection.empty &&
+                view.state.selection.from === ghost.from
+              )
+                return;
               if (pausesFeatures(view.state.doc)) return;
               if (
                 view.state.doc.eq(prevState.doc) &&

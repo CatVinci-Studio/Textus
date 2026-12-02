@@ -4,30 +4,29 @@
 //! by `useNextMessage` (src/ai/chat/next-message.ts).
 
 use crate::ai::memory::Exchange;
+use crate::ai::side_budget::{Side, SideBudget};
 
 const INSTRUCTIONS: &str = "You predict the next message a writer will send to their writing assistant, from the conversation so far. Give up to three different ones, one per line, most likely first, each as they would type it: short (at most 6 words, or 15 characters in Chinese or Japanese), in the language they write their messages in, plain text with no quotes or numbering. Make each a concrete next step on their document - go on with the next part, change something in what was just done, or a follow-up question - never a thank-you or a goodbye, and never asking again for what the assistant just did: what it wrote or changed is already in the document. If there is no clear next step, answer NONE.";
-
-/// The last few messages are enough to see where the conversation goes.
-const MESSAGES_SENT: usize = 4;
 
 /// A suggestion longer than this isn't a message the writer would type.
 const LONGEST: usize = 80;
 
 /// As many as fit as buttons over the message box.
 const MOST: usize = 3;
-/// What is sent of each message, and of the reply.
-const MESSAGE_CHARS: usize = 600;
-const REPLY_CHARS: usize = 1500;
-
-fn input(exchange: &Exchange) -> String {
-    let start = exchange.messages.len().saturating_sub(MESSAGES_SENT);
+/// What is sent, within `budget` (side_budget.rs): the last few messages
+/// are enough to see where the conversation goes.
+fn input(exchange: &Exchange, budget: SideBudget) -> String {
+    let start = exchange.messages.len().saturating_sub(budget.messages());
     let mut text = String::from("The writer's messages, oldest first:\n");
     for message in &exchange.messages[start..] {
-        text.push_str(&format!("- {}\n", crate::ai::clip(message, MESSAGE_CHARS)));
+        text.push_str(&format!(
+            "- {}\n",
+            crate::ai::clip(message, budget.chars("message"))
+        ));
     }
     text.push_str(&format!(
         "\nThe assistant's reply to the last one (what it wrote or changed is already in the document):\n{}\n\nTheir next messages:",
-        crate::ai::clip(&exchange.reply, REPLY_CHARS)
+        crate::ai::clip(&exchange.reply, budget.chars("reply"))
     ));
     text
 }
@@ -86,11 +85,12 @@ pub async fn suggest_next_message(
     if exchange.messages.is_empty() || exchange.reply.trim().is_empty() {
         return Ok(Vec::new());
     }
+    let budget = SideBudget::for_model(&app, Side::NextMessage, &provider, model.as_deref());
     let answer = crate::ai::client::call(
         &app,
         &provider,
         INSTRUCTIONS.to_string(),
-        input(&exchange),
+        input(&exchange, budget),
         model.as_deref(),
     )
     .await?;
@@ -144,7 +144,7 @@ mod tests {
             messages: (1..=6).map(|n| format!("message {n}")).collect(),
             reply: "Done.".into(),
         };
-        let text = input(&exchange);
+        let text = input(&exchange, SideBudget::least(Side::NextMessage));
         assert!(!text.contains("message 2"));
         assert!(text.contains("message 3") && text.contains("message 6"));
         assert!(text.contains("Done."));

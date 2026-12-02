@@ -19,6 +19,8 @@ vi.mock("../../platform/ipc", () => ({
       {
         id: "local.later",
         dev: false,
+        // The backend's reading of its engine range.
+        needsTextus: "99.0.0",
         manifest: JSON.stringify({
           id: "local.later",
           name: "Later",

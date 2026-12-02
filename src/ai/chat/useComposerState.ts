@@ -269,21 +269,12 @@ export function useProjectFiles(
   return projectFiles;
 }
 
-/** The composer's box as tall as its text, within its least and most
- *  (its CSS, or the height its top edge was dragged to). */
-export function fitComposer(el: HTMLTextAreaElement) {
-  el.style.height = "auto";
-  let needed = el.scrollHeight;
-  el.style.height = `${needed}px`;
-  // scrollHeight is an integer, so the height can land a hair short of the
-  // line box and WebKit then clips the caret (worst with CJK). One
-  // correction pass fits whatever the font does.
-  if (el.scrollHeight > el.clientHeight) {
-    needed += el.scrollHeight - el.clientHeight;
-    el.style.height = `${needed}px`;
-  }
-  // Scrolling only once the content outgrows the box, or an empty input
-  // draws scrollbars.
-  const max = parseFloat(getComputedStyle(el).maxHeight);
-  el.style.overflowY = needed > max ? "auto" : "hidden";
+/** The composer's box as tall as its text, within its least and most:
+ *  its hidden copy (chat-composer.css) takes the text, or the hint while
+ *  there is none, and CSS sizes the box from it. */
+function fitComposer(el: HTMLTextAreaElement) {
+  const wrap = el.parentElement;
+  if (!wrap) return;
+  wrap.dataset.value = el.value;
+  wrap.toggleAttribute("data-empty", !el.value);
 }

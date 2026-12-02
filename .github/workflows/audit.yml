@@ -28,19 +28,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Each audit fails the job; the Rust one runs after a failed npm one
+      # too, and the report then files what both found.
       - name: npm advisories (what ships in the app)
-        id: npm
-        continue-on-error: true
         run: |
           set -o pipefail
           npm ci --ignore-scripts
           npm audit --omit=dev --audit-level=high | tee npm-audit.txt
 
-      - uses: dtolnay/rust-toolchain@stable
-
       - name: Rust advisories
-        id: cargo
-        continue-on-error: true
+        if: ${{ !cancelled() }}
         working-directory: src-tauri
         run: |
           set -o pipefail
@@ -48,7 +47,7 @@ jobs:
           cargo audit | tee ../cargo-audit.txt
 
       - name: Report
-        if: steps.npm.outcome == 'failure' || steps.cargo.outcome == 'failure'
+        if: failure()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -65,4 +64,3 @@ jobs:
           else
             gh issue create --title "$title" --body-file body.md
           fi
-          exit 1

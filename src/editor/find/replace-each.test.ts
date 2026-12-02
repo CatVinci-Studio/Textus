@@ -13,6 +13,7 @@ import { createTestEditor } from "../editor-test-kit";
 import { computeMatches } from "./find-replace-plugin";
 import { pmFind } from "./pm-find";
 import { ReplaceEachStep, replaceEachTr } from "./replace-each";
+import { historyOf } from "../left-history";
 
 const schema = new Schema({
   nodes: {
@@ -121,6 +122,37 @@ describe("ReplaceEachStep", () => {
     apply(state.tr.insertText("new ", 1).setMeta("addToHistory", false));
     expect(undo(state, apply)).toBe(true);
     expect(state.doc.textContent).toBe(`new ${doc.textContent}`);
+  });
+
+  it("keeps plain text packed in the history, and a match across marks whole", () => {
+    // "ca" plain and "t" bold: the match crosses two text nodes.
+    const crossing = schema.node("doc", null, [
+      p("cat and cat"),
+      p("ca", bold("t"), " here"),
+    ]);
+    let state = EditorState.create({ doc: crossing, plugins: [history()] });
+    const apply = (tr: Transaction) => (state = state.apply(tr));
+    apply(together(state, "cat", "dog"));
+    let inverse: Step | undefined;
+    historyOf(state)!.at.done.items.forEach((item) => {
+      inverse = item.step;
+    });
+    const json = inverse!.toJSON() as { text: string; slices: unknown[] };
+    expect(json.text).toBe("catcat");
+    expect(json.slices).toHaveLength(1);
+    expect(undo(state, apply)).toBe(true);
+    expect(state.doc.eq(crossing)).toBe(true);
+  });
+
+  it("reads Replace All as undo files before 1.4.10 wrote it", () => {
+    const old = {
+      stepType: "replaceEach",
+      replacements: [
+        { from: 1, to: 4, slice: { content: [{ type: "text", text: "dog" }] } },
+      ],
+    };
+    const step = Step.fromJSON(schema, old);
+    expect(step.apply(doc).doc!.firstChild!.textContent).toBe("dog and cat");
   });
 
   it("leaves emptying a whole textblock to the step-by-step path", () => {

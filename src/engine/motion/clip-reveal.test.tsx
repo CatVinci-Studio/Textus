@@ -2,6 +2,7 @@
 
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { standIn } from "../../utils/stand-in";
 
 const runs: { frames: Keyframe[]; finish: () => void }[] = [];
 vi.mock("./motion", () => ({
@@ -9,11 +10,11 @@ vi.mock("./motion", () => ({
     let finish!: () => void;
     const finished = new Promise<void>((resolve) => (finish = resolve));
     runs.push({ frames, finish });
-    return {
+    return standIn<Animation>({
       finished,
       playState: "running",
       cancel() {},
-    } as unknown as Animation;
+    });
   },
 }));
 const { useClipReveal, footOf: foot } = await import("./clip-reveal");

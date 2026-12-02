@@ -2,7 +2,6 @@
 //! File > Open Recent. Its items are src/registry/menu/menu.json, which
 //! Windows and Linux draw in HTML from the same table.
 
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Mutex;
 use tauri::menu::{
@@ -24,7 +23,9 @@ pub(crate) use build::*;
 mod dock;
 mod plugins;
 pub(crate) use plugins::*;
+mod scope;
 pub use plugins::{set_plugin_exports, set_plugin_menu};
+pub(crate) use scope::*;
 
 /// Menu ids of File > Open Recent entries carry their path: "recent:<path>".
 const RECENT_PREFIX: &str = "recent:";
@@ -43,30 +44,40 @@ const HELP_DOC_PREFIX: &str = "help-doc:";
 /// setting. In no menu of the bar; the iPhone's app-drawn menu runs it.
 const TOGGLE_TEXTUS_AI_ID: &str = "toggle-textus-ai";
 
-/// Emit a menu event only to the focused window. `emit_to`, not `emit` on a
-/// window handle: that one looks scoped but broadcasts to every window.
-fn emit_to_focused(app: &tauri::AppHandle, event: &str) {
-    emit_to_focused_payload(app, event, ());
+/// Emit a menu event only to the window it is for. `emit_to`, not `emit` on
+/// a window handle: that one looks scoped but broadcasts to every window.
+fn emit_to_target(app: &tauri::AppHandle, origin: Origin, event: &str) {
+    emit_to_target_payload(app, origin, event, ());
 }
 
-fn emit_to_focused_payload<S: serde::Serialize + Clone>(
+fn emit_to_target_payload<S: serde::Serialize + Clone>(
     app: &tauri::AppHandle,
+    origin: Origin,
     event: &str,
     payload: S,
 ) {
-    if let Some(label) = focused_editor_window(app) {
+    if let Some(label) = target_editor_window(app, origin) {
         let _ = app.emit_to(EventTarget::webview_window(&label), event, payload);
     }
 }
 
-/// The editor window a menu command or OS open goes to. A focused detached
-/// chat resolves to its editor; failing that, any editor window. An item run
-/// from inside a window names it, since its webview focus may not register.
+/// The window a menu item was run from: named by the app-drawn menu and the
+/// page's keys (`trigger_menu_item`), none for a native bar's click.
+type Origin<'a> = Option<&'a str>;
+
+/// The editor window a menu command or OS open goes to: the focused one, a
+/// focused detached chat's editor, failing that, any editor window.
 pub(crate) fn focused_editor_window(app: &tauri::AppHandle) -> Option<String> {
+    target_editor_window(app, None)
+}
+
+/// The editor window an item run from `origin` is for: that window (or the
+/// editor of a chat window), else the focused one as for a native click.
+fn target_editor_window(app: &tauri::AppHandle, origin: Origin) -> Option<String> {
     let windows = app.windows();
-    let focused = MENU_ORIGIN
-        .with(|origin| origin.borrow().clone())
-        .filter(|label| windows.contains_key(label))
+    let from = origin
+        .filter(|label| windows.contains_key(*label))
+        .map(str::to_string)
         .or_else(|| {
             windows
                 .iter()
@@ -74,7 +85,7 @@ pub(crate) fn focused_editor_window(app: &tauri::AppHandle) -> Option<String> {
                 .map(|(label, _)| label.clone())
         });
 
-    match focused {
+    match from {
         Some(label) if crate::windows::is_editor_window(&label) => Some(label),
         Some(label) => app
             .try_state::<crate::commands::chat_window::OpenChatWindows>()
@@ -84,11 +95,11 @@ pub(crate) fn focused_editor_window(app: &tauri::AppHandle) -> Option<String> {
     .or_else(|| crate::editor_windows::last_editor(app).map(|w| w.label().to_string()))
 }
 
-/// Item `id` run in the focused window, or with no window open, in a fresh
-/// window once mounted. Not run now: a panel with no window attached itself to a closed one.
-fn emit_or_open_window(app: &tauri::AppHandle, id: &'static str) {
-    if focused_editor_window(app).is_some() {
-        emit_to_focused(app, &format!("menu-{id}"));
+/// Item `id` run in its window, or with no window open, in a fresh window
+/// once mounted. Not run now: a panel with no window attached itself to a closed one.
+fn emit_or_open_window(app: &tauri::AppHandle, origin: Origin, id: &'static str) {
+    if target_editor_window(app, origin).is_some() {
+        emit_to_target(app, origin, &format!("menu-{id}"));
     } else {
         *crate::PENDING_MENU_EVENT.lock().unwrap() = Some(id);
         let _ = crate::editor_windows::open_new_window(app);
@@ -187,15 +198,7 @@ pub(crate) fn keep_and_rebuild<T: PartialEq>(app: &AppHandle, slot: &Mutex<T>, v
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn trigger_menu_item(app: tauri::AppHandle, window: tauri::WebviewWindow, id: String) {
-    MENU_ORIGIN.with(|origin| *origin.borrow_mut() = Some(window.label().to_string()));
-    dispatch(&app, &id);
-    MENU_ORIGIN.with(|origin| *origin.borrow_mut() = None);
-}
-
-thread_local! {
-    /// The window whose app-drawn menu or shortcut is being dispatched, set only
-    /// for one `trigger_menu_item` call on its thread.
-    static MENU_ORIGIN: RefCell<Option<String>> = const { RefCell::new(None) };
+    dispatch(&app, &id, Some(window.label()));
 }
 
 /// The recent-file list behind File > Open Recent, for the app-drawn menu.
@@ -238,17 +241,20 @@ pub(crate) fn quit(app_handle: &tauri::AppHandle) {
 
 /// Opens `path` in the focused window's sidebar; with no window open, a fresh
 /// window does once it has mounted.
-fn open_folder_in_sidebar(app_handle: &tauri::AppHandle, path: &str) {
-    if focused_editor_window(app_handle).is_some() {
-        emit_to_focused_payload(app_handle, "menu-open-recent-folder", path);
+fn open_folder_in_sidebar(app_handle: &tauri::AppHandle, origin: Origin, path: &str) {
+    if target_editor_window(app_handle, origin).is_some() {
+        emit_to_target_payload(app_handle, origin, "menu-open-recent-folder", path);
     } else {
         crate::launch::open_folder_window(app_handle, path);
     }
 }
 
-/// What a menu id does, for native clicks, the app-drawn menu and the tray alike.
-/// Most run in the focused window as "menu-<id>"; those below need more.
-fn dispatch(app_handle: &tauri::AppHandle, id: &str) {
+/// What a menu id does, for native clicks, the app-drawn menu, the page's
+/// keys and the tray alike, run from `origin` (none: a native click). Most
+/// run in that window as "menu-<id>"; those below need more. A window with
+/// no backend to ask (iOS, the dev shim) sends itself the same events:
+/// menuEventOf in src/platform/menu-events.ts; keep the two in step.
+pub(crate) fn dispatch(app_handle: &tauri::AppHandle, id: &str, origin: Origin) {
     let with_payload = [
         (PLUGIN_COMMAND_PREFIX, "menu-plugin-command"),
         (EXPORT_PANDOC_PREFIX, "menu-export-pandoc"),
@@ -262,26 +268,26 @@ fn dispatch(app_handle: &tauri::AppHandle, id: &str) {
         .iter()
         .find_map(|(prefix, event)| id.strip_prefix(prefix).map(|rest| (rest, *event)))
     {
-        emit_to_focused_payload(app_handle, event, payload.to_string());
+        emit_to_target_payload(app_handle, origin, event, payload.to_string());
     } else if id == "new-file" {
         // New File: a tab in the focused window whatever
         // Settings says files open in; a window when there is none.
-        if focused_editor_window(app_handle).is_some() {
-            emit_to_focused(app_handle, "menu-new-file");
+        if target_editor_window(app_handle, origin).is_some() {
+            emit_to_target(app_handle, origin, "menu-new-file");
         } else {
             let _ = crate::editor_windows::open_new_window(app_handle);
         }
     } else if id == MANAGE_PLUGINS_ID {
-        emit_or_open_window(app_handle, MANAGE_PLUGINS_ID);
+        emit_or_open_window(app_handle, origin, MANAGE_PLUGINS_ID);
     } else if id == RECENT_CLEAR_ID {
         commands::recents::clear_recent_files(app_handle);
     } else if let Some(path) = id.strip_prefix(RECENT_FOLDER_PREFIX) {
-        open_folder_in_sidebar(app_handle, path);
+        open_folder_in_sidebar(app_handle, origin, path);
     } else if let Some(path) = id.strip_prefix(RECENT_PREFIX) {
         // The focused window decides: a fresh, untouched one takes the file itself;
         // any other sends it back through open_paths. With no window, it queues.
-        if focused_editor_window(app_handle).is_some() {
-            emit_to_focused_payload(app_handle, "menu-open-recent", path);
+        if target_editor_window(app_handle, origin).is_some() {
+            emit_to_target_payload(app_handle, origin, "menu-open-recent", path);
         } else {
             crate::queue_paths_to_open(app_handle, vec![path.to_string()]);
         }
@@ -290,38 +296,36 @@ fn dispatch(app_handle: &tauri::AppHandle, id: &str) {
     } else if id == "close-window" {
         // close() (not destroy()) so the frontend's dirty-tab prompt still
         // runs, same as the red traffic-light button.
-        if let Some((_, window)) = app_handle
-            .windows()
-            .iter()
-            .find(|(_, w)| w.is_focused().unwrap_or(false))
-        {
+        let windows = app_handle.windows();
+        let window = origin
+            .and_then(|label| windows.get(label))
+            .or_else(|| windows.values().find(|w| w.is_focused().unwrap_or(false)));
+        if let Some(window) = window {
             let _ = window.close();
         }
     } else if id == "new-window" {
         let _ = crate::editor_windows::open_new_window(app_handle);
-    } else if matches!(id, "help-community" | "help-tutorials" | "help-sponsor") {
+    } else if matches!(id, "help-community" | "help-tutorials") {
         // A window knows the UI's language; with none open (macOS keeps
         // running after the last one closes), the site picks it.
-        if focused_editor_window(app_handle).is_some() {
-            emit_to_focused(app_handle, &format!("menu-{id}"));
+        if target_editor_window(app_handle, origin).is_some() {
+            emit_to_target(app_handle, origin, &format!("menu-{id}"));
         } else if id == "help-community" {
             let _ = commands::links::open_community(app_handle, None);
-        } else if id == "help-sponsor" {
-            let _ = commands::links::open_sponsor(app_handle, None);
         } else {
             let _ = commands::links::open_tutorials(app_handle, None, None);
         }
     } else if let Some(doc) = id.strip_prefix(HELP_DOC_PREFIX) {
         // A help doc opens as a tab in the focused window; with none, a fresh
         // window drains the pending doc on mount.
-        if let Some(label) = focused_editor_window(app_handle) {
+        if let Some(label) = target_editor_window(app_handle, origin) {
             let _ = app_handle.emit_to(EventTarget::webview_window(&label), "menu-open-help", doc);
         } else {
             *crate::PENDING_SHOW_HELP.lock().unwrap() = Some(doc.to_string());
             let _ = crate::editor_windows::open_new_window(app_handle);
         }
     } else if id == TOGGLE_TEXTUS_AI_ID {
-        emit_to_focused(app_handle, "menu-toggle-textus-ai");
+        emit_to_target(app_handle, origin, "menu-toggle-textus-ai");
     } else if let Some(item) = table::find_item(id).or_else(|| table::find_own(id)) {
         let id = item
             .id
@@ -329,9 +333,9 @@ fn dispatch(app_handle: &tauri::AppHandle, id: &str) {
             .or(item.predefined.as_deref())
             .unwrap_or_default();
         if item.or_open {
-            emit_or_open_window(app_handle, id);
+            emit_or_open_window(app_handle, origin, id);
         } else {
-            emit_to_focused(app_handle, &format!("menu-{id}"));
+            emit_to_target(app_handle, origin, &format!("menu-{id}"));
         }
     }
 }

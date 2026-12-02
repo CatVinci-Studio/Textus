@@ -18,7 +18,7 @@ import {
   type SearchEntry,
   type SearchMatch,
 } from "./settings-search";
-import { isImeKeydown } from "../utils/ime";
+import { isImeKey } from "../utils/ime";
 
 // The Settings search box and the results that stand in for the page while
 // it holds a query. A combobox: ↑/↓ move, Enter goes to the row, Esc clears.
@@ -140,7 +140,7 @@ export function SettingsSearchField({
         onBlur={onBlur}
         onChange={(e) => onQueryChange(e.target.value)}
         onKeyDown={(e) => {
-          if (isImeKeydown(e)) return;
+          if (isImeKey(e)) return;
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             onMove(e.key);

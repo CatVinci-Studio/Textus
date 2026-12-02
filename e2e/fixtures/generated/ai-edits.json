@@ -1,0 +1,1862 @@
+{
+  "long-story": {
+    "calls": [
+      {
+        "arguments": "{\"action\":\"replace\",\"anchor\":\"雨下了一整夜，楼道里的灯坏了两盏。\\n\\n林阿姨把那台旧收音机搬到窗边，打开了工具盒。\\n\\n收音机是她父亲留下的，外壳已经发黄，旋钮也松了。\\n\\n她儿子站在门口看了一会儿，说这东西早就该扔了。\\n\\n她没有回头，只是用手按住了螺丝刀。\\n\\n“别打开后盖。”\\n\\n“里面全是灰。”\\n\\n“小心会触电的。”\\n\\n儿子说完这些，又觉得自己说多了，就回房间去了。\\n\\n林阿姨拧下第一颗螺丝，听见窗外的雨停了。\\n\\n雨下了一整夜，楼道里的灯坏了两盏。\\n\\n林阿姨把那台旧收音机搬到窗边，打开了工具盒。\\n\\n收音机是她父亲留下的，外壳已经发黄，旋钮也松了。\\n\\n她儿子站在门口看了一会儿，说这东西早就该扔了。\\n\\n她没有回头，只是用手按住了螺丝刀。\\n\\n“别打开后盖。”\\n\\n“里面全是灰。”\\n\\n“小心会触电的。”\\n\\n儿子说完这些，又觉得自己说多了，就回房间去了。\\n\\n林阿姨拧下第一颗螺丝，听见窗外的雨停了。\\n\\n雨下了一整夜，楼道里的灯坏了两盏。\\n\\n林阿姨把那台旧收音机搬到窗边，打开了工具盒。\\n\\n收音机是她父亲留下的，外壳已经发黄，旋钮也松了。\\n\\n她儿子站在门口看了一会儿，说这东西早就该扔了。\\n\\n她没有回头，只是用手按住了螺丝刀。\\n\\n“别打开后盖。”\\n\\n“里面全是灰。”\\n\\n“小心会触电的。”\\n\\n儿子说完这些，又觉得自己说多了，就回房间去了。\\n\\n林阿姨拧下第一颗螺丝，听见窗外的雨停了。\",\"block\":\"kohf\",\"last_block\":\"6zmc-3\",\"text\":\"雨下一整夜，楼道灯坏两盏。\\n\\n林阿姨移旧收音机至窗边，启工具盒。\\n\\n收音机乃其父留下，外壳已黄，旋钮亦松。\\n\\n其子立门口看之，曰此东西早该扔。\\n\\n妇不回头，以手按其螺丝刀。\\n\\n“勿开后盖，里面全是灰，小心触电。”\\n\\n儿子说完，自觉说多，遂回房间。\\n\\n林阿姨拧下第一颗螺丝，闻窗外雨停。\\n\\n雨下一整夜，楼道灯坏两盏。\\n\\n林阿姨移旧收音机至窗边，启工具盒。\\n\\n收音机乃其父留下，外壳已黄，旋钮亦松。\\n\\n其子立门口看之，曰此东西早该扔。\\n\\n妇不回头，以手按其螺丝刀。\\n\\n“勿开后盖，里面全是灰，小心触电。”\\n\\n儿子说完，自觉说多，遂回房间。\\n\\n林阿姨拧下第一颗螺丝，闻窗外雨停。\\n\\n雨下一整夜，楼道灯坏两盏。\\n\\n林阿姨移旧收音机至窗边，启工具盒。\\n\\n收音机乃其父留下，外壳已黄，旋钮亦松。\\n\\n其子立门口看之，曰此东西早该扔。\\n\\n妇不回头，以手按其螺丝刀。\\n\\n“勿开后盖，里面全是灰，小心触电。”\\n\\n儿子说完，自觉说多，遂回房间。\\n\\n林阿姨拧下第一颗螺丝，闻窗外雨停。\"}",
+        "events": [
+          {
+            "action": "replace",
+            "anchor": "雨下了一整夜，楼道里的灯坏了两盏。\n\n林阿姨把那台旧收音机搬到窗边，打开了工具盒。\n\n收音机是她父亲留下的，外壳已经发黄，旋钮也松了。\n\n她儿子站在门口看了一会儿，说这东西早就该扔了。\n\n她没有回头，只是用手按住了螺丝刀。\n\n“别打开后盖。”\n\n“里面全是灰。”\n\n“小心会触电的。”\n\n儿子说完这些，又觉得自己说多了，就回房间去了。\n\n林阿姨拧下第一颗螺丝，听见窗外的雨停了。\n\n雨下了一整夜，楼道里的灯坏了两盏。\n\n林阿姨把那台旧收音机搬到窗边，打开了工具盒。\n\n收音机是她父亲留下的，外壳已经发黄，旋钮也松了。\n\n她儿子站在门口看了一会儿，说这东西早就该扔了。\n\n她没有回头，只是用手按住了螺丝刀。\n\n“别打开后盖。”\n\n“里面全是灰。”\n\n“小心会触电的。”\n\n儿子说完这些，又觉得自己说多了，就回房间去了。\n\n林阿姨拧下第一颗螺丝，听见窗外的雨停了。\n\n雨下了一整夜，楼道里的灯坏了两盏。\n\n林阿姨把那台旧收音机搬到窗边，打开了工具盒。\n\n收音机是她父亲留下的，外壳已经发黄，旋钮也松了。\n\n她儿子站在门口看了一会儿，说这东西早就该扔了。\n\n她没有回头，只是用手按住了螺丝刀。\n\n“别打开后盖。”\n\n“里面全是灰。”\n\n“小心会触电的。”\n\n儿子说完这些，又觉得自己说多了，就回房间去了。\n\n林阿姨拧下第一颗螺丝，听见窗外的雨停了。",
+            "block": "kohf",
+            "callId": "s1",
+            "lastBlock": "6zmc-3",
+            "type": "editPlace",
+            "units": null
+          },
+          {
+            "callId": "s1",
+            "delta": "雨",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "下一整夜，楼",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "道灯坏两盏。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n林阿",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "姨移旧收音机",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "至窗边，启工",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "具盒。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n收音机乃其",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "父留下，外壳",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "已黄，旋钮亦",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "松。\n\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "其子立门口看",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "之，曰此东西",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "早该扔。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n妇不回头",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "，以手按其螺",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "丝刀。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n“勿开后盖",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "，里面全是灰",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "，小心触电。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "”\n\n儿",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "子说完，自觉",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "说多，遂回房",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "间。\n\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "林阿姨拧下第",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "一颗螺丝，闻",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "窗外雨停。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n雨下一",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "整夜，楼道灯",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "坏两盏。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n林阿姨移",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "旧收音机至窗",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "边，启工具盒",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "。\n\n收",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "音机乃其父留",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "下，外壳已黄",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "，旋钮亦松。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n其子",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "立门口看之，",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "曰此东西早该",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "扔。\n\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "妇不回头，以",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "手按其螺丝刀",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "。\n\n“",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "勿开后盖，里",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "面全是灰，小",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "心触电。”",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n儿子说",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "完，自觉说多",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "，遂回房间。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n林阿",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "姨拧下第一颗",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "螺丝，闻窗外",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "雨停。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n雨下一整夜",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "，楼道灯坏两",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "盏。\n\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "林阿姨移旧收",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "音机至窗边，",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "启工具盒。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n收音机",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "乃其父留下，",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "外壳已黄，旋",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "钮亦松。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n其子立门",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "口看之，曰此",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "东西早该扔。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n妇不",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "回头，以手按",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "其螺丝刀。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n“勿开",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "后盖，里面全",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "是灰，小心触",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "电。”\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n儿子说完，",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "自觉说多，遂",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "回房间。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n林阿姨拧",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "下第一颗螺丝",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "，闻窗外雨停",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "。",
+            "done": true,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "type": "editDone"
+          }
+        ],
+        "id": "s1",
+        "model": "{\"action\":\"replace\",\"block\":\"kohf\",\"last_block\":\"6zmc-3\",\"text\":\"雨下一整夜，楼道灯坏两盏。\\n\\n林阿姨移旧收音机至窗边，启工具盒。\\n\\n收音机乃其父留下，外壳已黄，旋钮亦松。\\n\\n其子立门口看之，曰此东西早该扔。\\n\\n妇不回头，以手按其螺丝刀。\\n\\n“勿开后盖，里面全是灰，小心触电。”\\n\\n儿子说完，自觉说多，遂回房间。\\n\\n林阿姨拧下第一颗螺丝，闻窗外雨停。\\n\\n雨下一整夜，楼道灯坏两盏。\\n\\n林阿姨移旧收音机至窗边，启工具盒。\\n\\n收音机乃其父留下，外壳已黄，旋钮亦松。\\n\\n其子立门口看之，曰此东西早该扔。\\n\\n妇不回头，以手按其螺丝刀。\\n\\n“勿开后盖，里面全是灰，小心触电。”\\n\\n儿子说完，自觉说多，遂回房间。\\n\\n林阿姨拧下第一颗螺丝，闻窗外雨停。\\n\\n雨下一整夜，楼道灯坏两盏。\\n\\n林阿姨移旧收音机至窗边，启工具盒。\\n\\n收音机乃其父留下，外壳已黄，旋钮亦松。\\n\\n其子立门口看之，曰此东西早该扔。\\n\\n妇不回头，以手按其螺丝刀。\\n\\n“勿开后盖，里面全是灰，小心触电。”\\n\\n儿子说完，自觉说多，遂回房间。\\n\\n林阿姨拧下第一颗螺丝，闻窗外雨停。\"}"
+      }
+    ]
+  },
+  "many-paragraphs": {
+    "calls": [
+      {
+        "arguments": "{\"action\":\"replace\",\"anchor\":\"第一段说起点。它有两句话。\\n\\n第 0 段写了很多很多的内容。又一句话在这里。\\n\\n第 1 段写了很多很多的内容。又一句话在这里。\\n\\n第 2 段写了很多很多的内容。又一句话在这里。\\n\\n第 3 段写了很多很多的内容。又一句话在这里。\\n\\n第 4 段写了很多很多的内容。又一句话在这里。\\n\\n第 5 段写了很多很多的内容。又一句话在这里。\\n\\n第 6 段写了很多很多的内容。又一句话在这里。\\n\\n第 7 段写了很多很多的内容。又一句话在这里。\\n\\n第 8 段写了很多很多的内容。又一句话在这里。\\n\\n第 9 段写了很多很多的内容。又一句话在这里。\\n\\n第 10 段写了很多很多的内容。又一句话在这里。\\n\\n第 11 段写了很多很多的内容。又一句话在这里。\\n\\n第 12 段写了很多很多的内容。又一句话在这里。\\n\\n第 13 段写了很多很多的内容。又一句话在这里。\\n\\n第 14 段写了很多很多的内容。又一句话在这里。\\n\\n第 15 段写了很多很多的内容。又一句话在这里。\\n\\n第 16 段写了很多很多的内容。又一句话在这里。\\n\\n第 17 段写了很多很多的内容。又一句话在这里。\\n\\n第 18 段写了很多很多的内容。又一句话在这里。\\n\\n第 19 段写了很多很多的内容。又一句话在这里。\",\"block\":\"iyar\",\"last_block\":\"g65u\",\"text\":\"第一段说起点。它有两句话。\\n\\n第 0 段写了许多的内容。又一句话在这里。\\n\\n第 1 段写了许多的内容。又一句话在这里。\\n\\n第 2 段写了许多的内容。又一句话在这里。\\n\\n第 3 段写了许多的内容。又一句话在这里。\\n\\n第 4 段写了许多的内容。又一句话在这里。\\n\\n第 5 段写了许多的内容。又一句话在这里。\\n\\n第 6 段写了许多的内容。又一句话在这里。\\n\\n第 7 段写了许多的内容。又一句话在这里。\\n\\n第 8 段写了许多的内容。又一句话在这里。\\n\\n第 9 段写了许多的内容。又一句话在这里。\\n\\n第 10 段写了许多的内容。又一句话在这里。\\n\\n第 11 段写了许多的内容。又一句话在这里。\\n\\n第 12 段写了许多的内容。又一句话在这里。\\n\\n第 13 段写了许多的内容。又一句话在这里。\\n\\n第 14 段写了许多的内容。又一句话在这里。\\n\\n第 15 段写了许多的内容。又一句话在这里。\\n\\n第 16 段写了许多的内容。又一句话在这里。\\n\\n第 17 段写了许多的内容。又一句话在这里。\\n\\n第 18 段写了许多的内容。又一句话在这里。\\n\\n第 19 段写了许多的内容。又一句话在这里。\"}",
+        "events": [
+          {
+            "action": "replace",
+            "anchor": "第一段说起点。它有两句话。\n\n第 0 段写了很多很多的内容。又一句话在这里。\n\n第 1 段写了很多很多的内容。又一句话在这里。\n\n第 2 段写了很多很多的内容。又一句话在这里。\n\n第 3 段写了很多很多的内容。又一句话在这里。\n\n第 4 段写了很多很多的内容。又一句话在这里。\n\n第 5 段写了很多很多的内容。又一句话在这里。\n\n第 6 段写了很多很多的内容。又一句话在这里。\n\n第 7 段写了很多很多的内容。又一句话在这里。\n\n第 8 段写了很多很多的内容。又一句话在这里。\n\n第 9 段写了很多很多的内容。又一句话在这里。\n\n第 10 段写了很多很多的内容。又一句话在这里。\n\n第 11 段写了很多很多的内容。又一句话在这里。\n\n第 12 段写了很多很多的内容。又一句话在这里。\n\n第 13 段写了很多很多的内容。又一句话在这里。\n\n第 14 段写了很多很多的内容。又一句话在这里。\n\n第 15 段写了很多很多的内容。又一句话在这里。\n\n第 16 段写了很多很多的内容。又一句话在这里。\n\n第 17 段写了很多很多的内容。又一句话在这里。\n\n第 18 段写了很多很多的内容。又一句话在这里。\n\n第 19 段写了很多很多的内容。又一句话在这里。",
+            "block": "iyar",
+            "callId": "s1",
+            "lastBlock": "g65u",
+            "type": "editPlace",
+            "units": null
+          },
+          {
+            "callId": "s1",
+            "delta": "第一段说起点。它有两句话。\n\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "第 0 段写了许多的内容。又一句话在这里。\n\n第 1 段写了许多的内容。又一",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "句话在这里。\n\n第 2 段写了许多的内容。又一句话在这里。\n\n第 3 段",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "写了许多的内容。又一句话在这里。\n\n第 4 段写了许多的内容。又一句话在这里",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "。\n\n第 5 段写了许多的内容。又一句话在这里。\n\n第 6 段写了许多的",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "内容。又一句话在这里。\n\n第 7 段写了许多的内容。又一句话在这里。\n\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "第 8 段写了许多的内容。又一句话在这里。\n\n第 9 段写了许多的内容。又一",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "句话在这里。\n\n第 10 段写了许多的内容。又一句话在这里。\n\n第 11",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": " 段写了许多的内容。又一句话在这里。\n\n第 12 段写了许多的内容。又一句话",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "在这里。\n\n第 13 段写了许多的内容。又一句话在这里。\n\n第 14 段",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "写了许多的内容。又一句话在这里。\n\n第 15 段写了许多的内容。又一句话在这",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "里。\n\n第 16 段写了许多的内容。又一句话在这里。\n\n第 17 段写了",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "许多的内容。又一句话在这里。\n\n第 18 段写了许多的内容。又一句话在这里。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n第 19 段写了许多的内容。又一句话在这里。",
+            "done": true,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "type": "editDone"
+          }
+        ],
+        "id": "s1",
+        "model": "{\"action\":\"replace\",\"block\":\"iyar\",\"last_block\":\"g65u\",\"text\":\"第一段说起点。它有两句话。\\n\\n第 0 段写了许多的内容。又一句话在这里。\\n\\n第 1 段写了许多的内容。又一句话在这里。\\n\\n第 2 段写了许多的内容。又一句话在这里。\\n\\n第 3 段写了许多的内容。又一句话在这里。\\n\\n第 4 段写了许多的内容。又一句话在这里。\\n\\n第 5 段写了许多的内容。又一句话在这里。\\n\\n第 6 段写了许多的内容。又一句话在这里。\\n\\n第 7 段写了许多的内容。又一句话在这里。\\n\\n第 8 段写了许多的内容。又一句话在这里。\\n\\n第 9 段写了许多的内容。又一句话在这里。\\n\\n第 10 段写了许多的内容。又一句话在这里。\\n\\n第 11 段写了许多的内容。又一句话在这里。\\n\\n第 12 段写了许多的内容。又一句话在这里。\\n\\n第 13 段写了许多的内容。又一句话在这里。\\n\\n第 14 段写了许多的内容。又一句话在这里。\\n\\n第 15 段写了许多的内容。又一句话在这里。\\n\\n第 16 段写了许多的内容。又一句话在这里。\\n\\n第 17 段写了许多的内容。又一句话在这里。\\n\\n第 18 段写了许多的内容。又一句话在这里。\\n\\n第 19 段写了许多的内容。又一句话在这里。\"}"
+      }
+    ]
+  },
+  "many-paragraphs-settled-as-one": {
+    "calls": [
+      {
+        "arguments": "{\"action\":\"replace\",\"anchor\":\"第一段说起点。它有两句话。\",\"block\":\"iyar\",\"text\":\"第一段说起点。它有两句话。\\n\\n第 0 段写了许多的内容。又一句话在这里。\\n\\n第 1 段写了许多的内容。又一句话在这里。\\n\\n第 2 段写了许多的内容。又一句话在这里。\\n\\n第 3 段写了许多的内容。又一句话在这里。\\n\\n第 4 段写了许多的内容。又一句话在这里。\\n\\n第 5 段写了许多的内容。又一句话在这里。\\n\\n第 6 段写了许多的内容。又一句话在这里。\\n\\n第 7 段写了许多的内容。又一句话在这里。\\n\\n第 8 段写了许多的内容。又一句话在这里。\\n\\n第 9 段写了许多的内容。又一句话在这里。\\n\\n第 10 段写了许多的内容。又一句话在这里。\\n\\n第 11 段写了许多的内容。又一句话在这里。\\n\\n第 12 段写了许多的内容。又一句话在这里。\\n\\n第 13 段写了许多的内容。又一句话在这里。\\n\\n第 14 段写了许多的内容。又一句话在这里。\\n\\n第 15 段写了许多的内容。又一句话在这里。\\n\\n第 16 段写了许多的内容。又一句话在这里。\\n\\n第 17 段写了许多的内容。又一句话在这里。\\n\\n第 18 段写了许多的内容。又一句话在这里。\\n\\n第 19 段写了许多的内容。又一句话在这里。\"}",
+        "events": [
+          {
+            "action": "replace",
+            "anchor": "第一段说起点。它有两句话。",
+            "block": "iyar",
+            "callId": "s1",
+            "lastBlock": null,
+            "type": "editPlace",
+            "units": null
+          },
+          {
+            "callId": "s1",
+            "delta": "第一段说起",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "点。它有两句",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "话。\n\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "第 0 段写",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "了许多的内容",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "。又一句话在",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "这里。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n第 1 段",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "写了许多的内",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "容。又一句话",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "在这里。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n第 2 ",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "段写了许多的",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "内容。又一句",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "话在这里。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n第 3",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": " 段写了许多",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "的内容。又一",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "句话在这里。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n第 ",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "4 段写了许",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "多的内容。又",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "一句话在这里",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "。\n\n第",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": " 5 段写了",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "许多的内容。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "又一句话在这",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "里。\n\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "第 6 段写",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "了许多的内容",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "。又一句话在",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "这里。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n第 7 段",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "写了许多的内",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "容。又一句话",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "在这里。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n第 8 ",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "段写了许多的",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "内容。又一句",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "话在这里。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n第 9",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": " 段写了许多",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "的内容。又一",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "句话在这里。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n第 ",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "10 段写了",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "许多的内容。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "又一句话在这",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "里。\n\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "第 11 段",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "写了许多的内",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "容。又一句话",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "在这里。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n第 12",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": " 段写了许多",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "的内容。又一",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "句话在这里。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n第 ",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "13 段写了",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "许多的内容。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "又一句话在这",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "里。\n\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "第 14 段",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "写了许多的内",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "容。又一句话",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "在这里。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n第 15",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": " 段写了许多",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "的内容。又一",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "句话在这里。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n第 ",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "16 段写了",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "许多的内容。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "又一句话在这",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "里。\n\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "第 17 段",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "写了许多的内",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "容。又一句话",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "在这里。\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n第 18",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": " 段写了许多",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "的内容。又一",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "句话在这里。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n\n第 ",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "19 段写了",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "许多的内容。",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "又一句话在这",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "里。",
+            "done": true,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "type": "editDone"
+          }
+        ],
+        "id": "s1",
+        "model": "{\"action\":\"replace\",\"block\":\"iyar\",\"text\":\"第一段说起点。它有两句话。\\n\\n第 0 段写了许多的内容。又一句话在这里。\\n\\n第 1 段写了许多的内容。又一句话在这里。\\n\\n第 2 段写了许多的内容。又一句话在这里。\\n\\n第 3 段写了许多的内容。又一句话在这里。\\n\\n第 4 段写了许多的内容。又一句话在这里。\\n\\n第 5 段写了许多的内容。又一句话在这里。\\n\\n第 6 段写了许多的内容。又一句话在这里。\\n\\n第 7 段写了许多的内容。又一句话在这里。\\n\\n第 8 段写了许多的内容。又一句话在这里。\\n\\n第 9 段写了许多的内容。又一句话在这里。\\n\\n第 10 段写了许多的内容。又一句话在这里。\\n\\n第 11 段写了许多的内容。又一句话在这里。\\n\\n第 12 段写了许多的内容。又一句话在这里。\\n\\n第 13 段写了许多的内容。又一句话在这里。\\n\\n第 14 段写了许多的内容。又一句话在这里。\\n\\n第 15 段写了许多的内容。又一句话在这里。\\n\\n第 16 段写了许多的内容。又一句话在这里。\\n\\n第 17 段写了许多的内容。又一句话在这里。\\n\\n第 18 段写了许多的内容。又一句话在这里。\\n\\n第 19 段写了许多的内容。又一句话在这里。\"}"
+      }
+    ]
+  },
+  "note": {
+    "calls": [
+      {
+        "arguments": "{\"action\":\"replace\",\"anchor\":\"这一句其实是在呼应第一回，可以说是一个起点。宝玉初见黛玉便觉似曾相识。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。\",\"block\":\"1ya6\",\"text\":\"这一句呼应第一回，是一个起点。宝玉初见黛玉便觉眼熟。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。\"}",
+        "events": [
+          {
+            "action": "replace",
+            "anchor": "这一句其实是在呼应第一回，可以说是一个起点。宝玉初见黛玉便觉似曾相识。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。",
+            "block": "1ya6",
+            "callId": "r1",
+            "lastBlock": null,
+            "type": "editPlace",
+            "units": null
+          },
+          {
+            "callId": "r1",
+            "delta": "这一句呼应",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "r1",
+            "delta": "第一回，是一",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "r1",
+            "delta": "个起点。宝玉",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "r1",
+            "delta": "初见黛玉便觉",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "r1",
+            "delta": "眼熟。贾母一",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "r1",
+            "delta": "句胡说，轻轻",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "r1",
+            "delta": "带过。黛玉也",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "r1",
+            "delta": "不说破。二人",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "r1",
+            "delta": "从此相识。",
+            "done": true,
+            "type": "editText"
+          },
+          {
+            "callId": "r1",
+            "type": "editDone"
+          }
+        ],
+        "id": "r1",
+        "model": "{\"action\":\"replace\",\"block\":\"1ya6\",\"text\":\"这一句呼应第一回，是一个起点。宝玉初见黛玉便觉眼熟。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。\"}"
+      }
+    ]
+  },
+  "note-by-sentences": {
+    "calls": [
+      {
+        "arguments": "{\"action\":\"replace\",\"anchor\":\"这一句其实是在呼应第一回，可以说是一个起点。宝玉初见黛玉便觉似曾相识。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。\",\"block\":\"1ya6\",\"hunks\":[{\"after\":\"这一句呼应第一回，是一个起点。\",\"before\":\"这一句其实是在呼应第一回，可以说是一个起点。\",\"kind\":\"change\"},{\"after\":\"宝玉初见黛玉便觉眼熟。\",\"before\":\"宝玉初见黛玉便觉似曾相识。\",\"kind\":\"change\"},{\"kind\":\"same\",\"text\":\"贾母一句胡说，轻轻带过。\"},{\"kind\":\"same\",\"text\":\"黛玉也不说破。\"},{\"kind\":\"same\",\"text\":\"二人从此相识。\"}],\"sentences\":[{\"id\":\"1ya6\",\"text\":\"这一句呼应第一回，是一个起点。\"},{\"id\":\"1ya6.2\",\"text\":\"宝玉初见黛玉便觉眼熟。\"}],\"text\":\"这一句呼应第一回，是一个起点。宝玉初见黛玉便觉眼熟。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。\",\"units\":[\"这一句其实是在呼应第一回，可以说是一个起点。\",\"宝玉初见黛玉便觉似曾相识。\",\"贾母一句胡说，轻轻带过。\",\"黛玉也不说破。\",\"二人从此相识。\"]}",
+        "events": [
+          {
+            "action": "replace",
+            "anchor": "这一句其实是在呼应第一回，可以说是一个起点。宝玉初见黛玉便觉似曾相识。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。",
+            "block": "1ya6",
+            "callId": "s1",
+            "lastBlock": null,
+            "type": "editPlace",
+            "units": [
+              "这一句其实是在呼应第一回，可以说是一个起点。",
+              "宝玉初见黛玉便觉似曾相识。",
+              "贾母一句胡说，轻轻带过。",
+              "黛玉也不说破。",
+              "二人从此相识。"
+            ]
+          },
+          {
+            "callId": "s1",
+            "delta": "",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "这一句",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "呼应第一回，是一",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "个起点。",
+            "done": true,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "hunks": [
+              {
+                "after": "这一句呼应第一回，是一个起点。",
+                "before": "这一句其实是在呼应第一回，可以说是一个起点。",
+                "kind": "change"
+              },
+              {
+                "kind": "same",
+                "text": "宝玉初见黛玉便觉似曾相识。"
+              },
+              {
+                "kind": "same",
+                "text": "贾母一句胡说，轻轻带过。"
+              },
+              {
+                "kind": "same",
+                "text": "黛玉也不说破。"
+              },
+              {
+                "kind": "same",
+                "text": "二人从此相识。"
+              }
+            ],
+            "type": "editHunks"
+          },
+          {
+            "callId": "s1",
+            "delta": "",
+            "done": false,
+            "from": 1,
+            "index": 1,
+            "to": 2,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "宝玉",
+            "done": false,
+            "from": 1,
+            "index": 1,
+            "to": 2,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "初见黛玉便觉眼熟",
+            "done": false,
+            "from": 1,
+            "index": 1,
+            "to": 2,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "。",
+            "done": true,
+            "from": 1,
+            "index": 1,
+            "to": 2,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "hunks": [
+              {
+                "after": "这一句呼应第一回，是一个起点。",
+                "before": "这一句其实是在呼应第一回，可以说是一个起点。",
+                "kind": "change"
+              },
+              {
+                "after": "宝玉初见黛玉便觉眼熟。",
+                "before": "宝玉初见黛玉便觉似曾相识。",
+                "kind": "change"
+              },
+              {
+                "kind": "same",
+                "text": "贾母一句胡说，轻轻带过。"
+              },
+              {
+                "kind": "same",
+                "text": "黛玉也不说破。"
+              },
+              {
+                "kind": "same",
+                "text": "二人从此相识。"
+              }
+            ],
+            "type": "editHunks"
+          },
+          {
+            "callId": "s1",
+            "type": "editDone"
+          }
+        ],
+        "id": "s1",
+        "model": "{\"action\":\"replace\",\"block\":\"1ya6\",\"sentences\":[{\"id\":\"1ya6\",\"text\":\"这一句呼应第一回，是一个起点。\"},{\"id\":\"1ya6.2\",\"text\":\"宝玉初见黛玉便觉眼熟。\"}]}"
+      }
+    ]
+  },
+  "note-cut-last": {
+    "calls": [
+      {
+        "arguments": "{\"action\":\"replace\",\"anchor\":\"这一句其实是在呼应第一回，可以说是一个起点。宝玉初见黛玉便觉似曾相识。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。\\n\\n后记一段。\",\"block\":\"1ya6\",\"hunks\":[{\"kind\":\"same\",\"text\":\"这一句其实是在呼应第一回，可以说是一个起点。\"},{\"kind\":\"same\",\"text\":\"宝玉初见黛玉便觉似曾相识。\"},{\"kind\":\"same\",\"text\":\"贾母一句胡说，轻轻带过。\"},{\"kind\":\"same\",\"text\":\"黛玉也不说破。\"},{\"after\":\"\\n\\n\",\"before\":\"二人从此相识。\\n\\n\",\"kind\":\"change\"},{\"after\":\"后记改写了一段。\",\"before\":\"后记一段。\",\"kind\":\"change\"}],\"last_block\":\"y2ig\",\"sentences\":[{\"id\":\"1ya6.5\",\"text\":\"\"},{\"id\":\"y2ig\",\"text\":\"后记改写了一段。\"}],\"text\":\"这一句其实是在呼应第一回，可以说是一个起点。宝玉初见黛玉便觉似曾相识。贾母一句胡说，轻轻带过。黛玉也不说破。\\n\\n后记改写了一段。\",\"units\":[\"这一句其实是在呼应第一回，可以说是一个起点。\",\"宝玉初见黛玉便觉似曾相识。\",\"贾母一句胡说，轻轻带过。\",\"黛玉也不说破。\",\"二人从此相识。\\n\\n\",\"后记一段。\"]}",
+        "events": [
+          {
+            "action": "replace",
+            "anchor": "这一句其实是在呼应第一回，可以说是一个起点。宝玉初见黛玉便觉似曾相识。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。\n\n后记一段。",
+            "block": "1ya6",
+            "callId": "s1",
+            "lastBlock": "y2ig",
+            "type": "editPlace",
+            "units": [
+              "这一句其实是在呼应第一回，可以说是一个起点。",
+              "宝玉初见黛玉便觉似曾相识。",
+              "贾母一句胡说，轻轻带过。",
+              "黛玉也不说破。",
+              "二人从此相识。\n\n",
+              "后记一段。"
+            ]
+          },
+          {
+            "callId": "s1",
+            "delta": "",
+            "done": false,
+            "from": 4,
+            "index": 0,
+            "to": 5,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "",
+            "done": true,
+            "from": 4,
+            "index": 0,
+            "to": 5,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "hunks": [
+              {
+                "kind": "same",
+                "text": "这一句其实是在呼应第一回，可以说是一个起点。"
+              },
+              {
+                "kind": "same",
+                "text": "宝玉初见黛玉便觉似曾相识。"
+              },
+              {
+                "kind": "same",
+                "text": "贾母一句胡说，轻轻带过。"
+              },
+              {
+                "kind": "same",
+                "text": "黛玉也不说破。"
+              },
+              {
+                "after": "\n\n",
+                "before": "二人从此相识。\n\n",
+                "kind": "change"
+              },
+              {
+                "kind": "same",
+                "text": "后记一段。"
+              }
+            ],
+            "type": "editHunks"
+          },
+          {
+            "callId": "s1",
+            "delta": "",
+            "done": false,
+            "from": 5,
+            "index": 1,
+            "to": 6,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "后",
+            "done": false,
+            "from": 5,
+            "index": 1,
+            "to": 6,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "记改写了",
+            "done": false,
+            "from": 5,
+            "index": 1,
+            "to": 6,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "一段。",
+            "done": true,
+            "from": 5,
+            "index": 1,
+            "to": 6,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "hunks": [
+              {
+                "kind": "same",
+                "text": "这一句其实是在呼应第一回，可以说是一个起点。"
+              },
+              {
+                "kind": "same",
+                "text": "宝玉初见黛玉便觉似曾相识。"
+              },
+              {
+                "kind": "same",
+                "text": "贾母一句胡说，轻轻带过。"
+              },
+              {
+                "kind": "same",
+                "text": "黛玉也不说破。"
+              },
+              {
+                "after": "\n\n",
+                "before": "二人从此相识。\n\n",
+                "kind": "change"
+              },
+              {
+                "after": "后记改写了一段。",
+                "before": "后记一段。",
+                "kind": "change"
+              }
+            ],
+            "type": "editHunks"
+          },
+          {
+            "callId": "s1",
+            "type": "editDone"
+          }
+        ],
+        "id": "s1",
+        "model": "{\"action\":\"replace\",\"block\":\"1ya6\",\"last_block\":\"y2ig\",\"sentences\":[{\"id\":\"1ya6.5\",\"text\":\"\"},{\"id\":\"y2ig\",\"text\":\"后记改写了一段。\"}]}"
+      }
+    ]
+  },
+  "story-line": {
+    "calls": [
+      {
+        "arguments": "{\"action\":\"replace\",\"anchor\":\"林阿姨把那台旧收音机搬到窗边，打开了工具盒。\",\"block\":\"e2mv\",\"hunks\":[{\"after\":\"林阿姨把那台旧收音机移至窗边，又寻来一盏台灯照着，慢慢地拆开了工具盒。\",\"before\":\"林阿姨把那台旧收音机搬到窗边，打开了工具盒。\",\"kind\":\"change\"}],\"sentences\":[{\"id\":\"e2mv\",\"text\":\"林阿姨把那台旧收音机移至窗边，又寻来一盏台灯照着，慢慢地拆开了工具盒。\"}],\"text\":\"林阿姨把那台旧收音机移至窗边，又寻来一盏台灯照着，慢慢地拆开了工具盒。\",\"units\":[\"林阿姨把那台旧收音机搬到窗边，打开了工具盒。\"]}",
+        "events": [
+          {
+            "action": "replace",
+            "anchor": "林阿姨把那台旧收音机搬到窗边，打开了工具盒。",
+            "block": "e2mv",
+            "callId": "s1",
+            "lastBlock": null,
+            "type": "editPlace",
+            "units": [
+              "林阿姨把那台旧收音机搬到窗边，打开了工具盒。"
+            ]
+          },
+          {
+            "callId": "s1",
+            "delta": "",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "林",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "阿姨",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "把那",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "台旧",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "收音",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "机移",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "至窗",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "边，",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "又寻",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "来一",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "盏台",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "灯照",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "着，",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "慢慢",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "地拆",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "开了",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "工具",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "盒。",
+            "done": false,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "delta": "",
+            "done": true,
+            "from": 0,
+            "index": 0,
+            "to": 1,
+            "type": "editOp"
+          },
+          {
+            "callId": "s1",
+            "hunks": [
+              {
+                "after": "林阿姨把那台旧收音机移至窗边，又寻来一盏台灯照着，慢慢地拆开了工具盒。",
+                "before": "林阿姨把那台旧收音机搬到窗边，打开了工具盒。",
+                "kind": "change"
+              }
+            ],
+            "type": "editHunks"
+          },
+          {
+            "callId": "s1",
+            "type": "editDone"
+          }
+        ],
+        "id": "s1",
+        "model": "{\"action\":\"replace\",\"block\":\"e2mv\",\"sentences\":[{\"id\":\"e2mv\",\"text\":\"林阿姨把那台旧收音机移至窗边，又寻来一盏台灯照着，慢慢地拆开了工具盒。\"}]}"
+      }
+    ]
+  },
+  "structure": {
+    "calls": [
+      {
+        "arguments": "{\"action\":\"replace\",\"anchor\":\"TMLR 2026 · Featured Certification\\n\\n把时间序列转成图像，再交给视觉模型。它们能识别时序模式吗？\\n\\n🔗 论文链接：[https://openreview.net/forum?id=aWVG2rN4OV](https://openreview.net/forum?id=aWVG2rN4OV)\\n\\n## 02 | 为什么把时间序列转成图像\\n\\n时间序列分析广泛用于能源、交通等领域。这条路线背后有两个直觉：\\n\\n- 分类依赖模式识别。\\n- 预测需要数值推断。\\n\\n![八种成像方法](images/fig1.png)\\n\\n图 1 | 八种成像方法。\\n\\n## 03 | 研究设计\\n\\n本文没有提出新架构。评估它们迁移后的能力。\",\"block\":\"fkni\",\"last_block\":\"et8q\",\"pictures_in_run\":[\"2oxn\"],\"text\":\"TMLR 2026 · Featured Certification\\n\\n把时间序列转成图像，再交给 ViT、MAE 这类视觉模型：它们能识别时序模式吗？\\n\\n🔗 **论文链接**：[OpenReview](https://openreview.net/forum?id=aWVG2rN4OV)\\n\\n## 02 | 为什么把时间序列转成图像？\\n\\n时间序列分析广泛用于能源、交通、医疗等领域。这条路线背后有两个直觉：\\n\\n- **分类依赖模式识别。** 可区分模式转成图像后可被识别。\\n- **预测需要数值推断。** 像素与序列结构相似。\\n\\n![八种时间序列成像方法](images/fig1.png)\\n\\n*图 1 | 八种成像方法。*\\n\\n## 03 | 研究设计：不提新模型\\n\\n本文没有提出新架构，而是评估它们迁移后的能力。![研究流程](images/flow.png)\"}",
+        "events": [
+          {
+            "action": "replace",
+            "anchor": "TMLR 2026 · Featured Certification\n\n把时间序列转成图像，再交给视觉模型。它们能识别时序模式吗？\n\n🔗 论文链接：[https://openreview.net/forum?id=aWVG2rN4OV](https://openreview.net/forum?id=aWVG2rN4OV)\n\n## 02 | 为什么把时间序列转成图像\n\n时间序列分析广泛用于能源、交通等领域。这条路线背后有两个直觉：\n\n- 分类依赖模式识别。\n- 预测需要数值推断。\n\n![八种成像方法](images/fig1.png)\n\n图 1 | 八种成像方法。\n\n## 03 | 研究设计\n\n本文没有提出新架构。评估它们迁移后的能力。",
+            "block": "fkni",
+            "callId": "s1",
+            "lastBlock": "et8q",
+            "type": "editPlace",
+            "units": null
+          },
+          {
+            "callId": "s1",
+            "delta": "TMLR 2026 · Featu",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "red Certification\n\n把时间序列转成图像，再交给 ViT、M",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "AE 这类视觉模型：它们能识别时序模式吗？\n\n🔗 **论文链接**：[Ope",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "nReview](https://openreview.net/forum?id",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "=aWVG2rN4OV)\n\n## 02 | 为什么把时间序列转成图像？\n",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "\n时间序列分析广泛用于能源、交通、医疗等领域。这条路线背后有两个直觉：\n\n-",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": " **分类依赖模式识别。** 可区分模式转成图像后可被识别。\n- **预测需要",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "数值推断。** 像素与序列结构相似。\n\n![八种时间序列成像方法](imag",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "es/fig1.png)\n*图 1 | 八种成像方法。*\n\n## 03 |",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": " 研究设计：不提新模型\n\n本文没有提出新架构，而是评估它们迁移后的能力。![",
+            "done": false,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "delta": "研究流程](images/flow.png)",
+            "done": true,
+            "type": "editText"
+          },
+          {
+            "callId": "s1",
+            "type": "editDone"
+          }
+        ],
+        "id": "s1",
+        "model": "{\"action\":\"replace\",\"block\":\"fkni\",\"last_block\":\"et8q\",\"text\":\"TMLR 2026 · Featured Certification\\n\\n把时间序列转成图像，再交给 ViT、MAE 这类视觉模型：它们能识别时序模式吗？\\n\\n🔗 **论文链接**：[OpenReview](https://openreview.net/forum?id=aWVG2rN4OV)\\n\\n## 02 | 为什么把时间序列转成图像？\\n\\n时间序列分析广泛用于能源、交通、医疗等领域。这条路线背后有两个直觉：\\n\\n- **分类依赖模式识别。** 可区分模式转成图像后可被识别。\\n- **预测需要数值推断。** 像素与序列结构相似。\\n\\n![八种时间序列成像方法](images/fig1.png)\\n*图 1 | 八种成像方法。*\\n\\n## 03 | 研究设计：不提新模型\\n\\n本文没有提出新架构，而是评估它们迁移后的能力。![研究流程](images/flow.png)\"}"
+      }
+    ]
+  }
+}

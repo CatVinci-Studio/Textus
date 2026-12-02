@@ -1,17 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { NATIVE_VIEWPORT_EVENT } from "../platform/native-viewport";
 
-vi.mock("../platform/capabilities", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  isMobileApp: true,
-}));
-
-// The app's keyboard tracking, which marks the root.
-await import("../mobile/keyboard");
 const { closeViews, openView } = await import("./editor-view-kit");
 
 afterEach(async () => {
-  vi.useRealTimers();
+  delete window.__textusNative;
   await closeViews();
 });
 
@@ -23,8 +17,21 @@ const resize = (height: number) => {
   window.dispatchEvent(new Event("resize"));
 };
 
+const keyboard = (px: number) => {
+  window.__textusNative = {
+    top: 0,
+    right: 0,
+    bottom: 34,
+    left: 0,
+    keyboard: px,
+    hardwareKeyboard: false,
+    fontScale: 1,
+  };
+  window.dispatchEvent(new Event(NATIVE_VIEWPORT_EVENT));
+};
+
 describe("the keyboard rising", () => {
-  it("brings the caret back with the editor's own scroll, and again when the page shrinks while it is up", async () => {
+  it("brings the caret back at once, and again when the keyboard grows while it is up", async () => {
     const t = await openView("one\n\ntwo");
     vi.spyOn(t.view, "hasFocus").mockReturnValue(true);
     const scrolled = vi.fn();
@@ -33,15 +40,18 @@ describe("the keyboard rising", () => {
       if (tr.scrolledIntoView) scrolled();
       dispatch(tr);
     };
-    vi.useFakeTimers();
-    resize(800);
-    window.dispatchEvent(new CustomEvent("textus-keyboard", { detail: 320 }));
-    vi.advanceTimersByTime(300);
+    keyboard(320);
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    // Told again while up: nothing new.
+    keyboard(320);
     expect(scrolled).toHaveBeenCalledTimes(1);
     // A suggestion bar over the keyboard.
-    resize(760);
-    vi.advanceTimersByTime(300);
+    keyboard(360);
     expect(scrolled).toHaveBeenCalledTimes(2);
-    window.dispatchEvent(new CustomEvent("textus-keyboard", { detail: 0 }));
+    // The window's height alone says nothing.
+    resize(500);
+    expect(scrolled).toHaveBeenCalledTimes(2);
+    keyboard(0);
+    expect(scrolled).toHaveBeenCalledTimes(2);
   });
 });

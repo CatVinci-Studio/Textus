@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { canSwitchModel, chatModel, modelChoices } from "./chat-models";
 import type { ProviderCatalogEntry } from "../provider-catalog";
+import { standIn } from "../../utils/stand-in";
 
-const entry = {
+const entry = standIn<ProviderCatalogEntry>({
   id: "openai",
   agentDefaultModel: "gpt-6.1-sol",
   knownModels: ["gpt-6.1-sol", "gpt-6-luna"],
-} as unknown as ProviderCatalogEntry;
+});
 
 describe("the composer's model", () => {
   it("is the one chosen for the provider, else its default", () => {
@@ -25,11 +26,11 @@ describe("the composer's model", () => {
   });
 
   it("offers a local provider's installed models, never one since removed", () => {
-    const ollama = {
+    const ollama = standIn<ProviderCatalogEntry>({
       id: "ollama",
       agentDefaultModel: null,
       knownModels: [],
-    } as unknown as ProviderCatalogEntry;
+    });
     const chosen = { ollama: "llama-old" };
     // Not in use: what was fetched, not the model picked there once.
     expect(modelChoices(ollama, chosen, [], false)).toEqual([]);

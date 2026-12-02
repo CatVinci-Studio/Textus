@@ -1,15 +1,11 @@
+import { layerRoot } from "../engine/tokens/layers";
 import { currentStrings } from "../i18n/current";
-import { duration } from "../engine/motion/motion";
-import { removeWhenGone } from "../engine/motion/leave";
+import { removeWhenGone } from "../engine/motion/exit";
 import { fingerDown, onTrackpadTouch } from "../platform/trackpad";
 import { scaledPx } from "../engine/tokens/chrome-scale";
 import { isMacPlatform } from "../platform/os";
-import { pinchFromTouches } from "../platform/capabilities";
-import {
-  gesturePoint,
-  listenToTouchPinch,
-  watchFingers,
-} from "../engine/controls/touch-pinch";
+import { listenToPinch } from "../engine/controls/pinch-input";
+import { pushKeyScope } from "../utils/keys/key-router";
 import "./diagram-zoom.css";
 
 /** How far a diagram can be zoomed out and in. */
@@ -53,14 +49,6 @@ export function wheelNotch(
 /** How long after a trackpad swipe's last event a wheel event still
  *  belongs to it (momentum included). */
 const SWIPE_GAP_MS = 300;
-
-/** WebKit's pinch: the zoom since the fingers went down, and where (a
- *  Mac's; an iPhone's says nothing of where). */
-interface PinchEvent extends UIEvent {
-  scale: number;
-  clientX?: number;
-  clientY?: number;
-}
 
 const ARROW_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
@@ -232,8 +220,8 @@ export function openDiagramViewer(
     drag = null;
     stage.classList.remove("diagram-viewer-dragging");
   };
-  // iOS's pinch carries no point: the fingers' middle, else the stage's.
-  const fingers = watchFingers(layer);
+  // A pinch zooms the picture, never the window; where it says nothing
+  // of where, about the stage's middle.
   const middleOfStage = () => {
     const room = stage.getBoundingClientRect();
     return {
@@ -241,65 +229,40 @@ export function openDiagramViewer(
       clientY: room.top + room.height / 2,
     };
   };
-  // WebKit's pinch zooms the picture, never the window.
-  for (const type of ["gesturestart", "gesturechange", "gestureend"])
-    layer.addEventListener(type, (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const pinch = event as PinchEvent;
-      if (type === "gesturestart") pinchFrom = scale;
-      else if (type === "gestureend") pinchFrom = null;
-      else if (pinchFrom !== null && Number.isFinite(pinch.scale)) {
-        const at = gesturePoint(
-          pinch,
-          () => fingers.middle() ?? middleOfStage(),
-        );
-        zoomAt(at.clientX, at.clientY, clampScale(pinchFrom * pinch.scale));
-      }
-    });
-  // Android's pinch is two fingers' touches, which the window's own zoom
-  // reads too (useZoom): taken here, and never let up to it.
-  const stopTouchPinch = pinchFromTouches
-    ? listenToTouchPinch(layer, {
-        start: () => {
-          endDrag();
-          pinchFrom = scale;
-          return true;
-        },
-        change: (at) => {
-          if (pinchFrom !== null)
-            zoomAt(at.clientX, at.clientY, clampScale(pinchFrom * at.scale));
-        },
-        end: () => {
-          pinchFrom = null;
-        },
-      })
-    : () => {};
-  if (pinchFromTouches)
-    layer.addEventListener("touchstart", (event) => event.stopPropagation());
+  const stopPinch = listenToPinch(
+    layer,
+    {
+      start: () => {
+        endDrag();
+        pinchFrom = scale;
+        return true;
+      },
+      change: (at) => {
+        if (pinchFrom !== null)
+          zoomAt(at.clientX, at.clientY, clampScale(pinchFrom * at.scale));
+      },
+      end: () => {
+        pinchFrom = null;
+      },
+    },
+    middleOfStage,
+    true,
+  );
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", endDrag);
   stage.addEventListener("dblclick", fit);
 
   const previous = document.activeElement as HTMLElement | null;
-  const onKey = (event: KeyboardEvent) => {
-    const step = turn && ARROW_STEPS[event.key];
-    if (event.key !== "Escape" && !step) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (step) turn?.(step);
-    else dismiss();
-  };
+  let unscope = () => {};
   let closed = false;
   function dismiss() {
     if (closed) return;
     closed = true;
     stopTrackpad();
-    fingers.stop();
-    stopTouchPinch();
-    document.removeEventListener("keydown", onKey, true);
+    stopPinch();
+    unscope();
     layer.classList.add("diagram-viewer-leaving");
-    removeWhenGone(layer, duration("--dur-fast"));
+    removeWhenGone(layer);
     previous?.focus?.({ preventScroll: true });
   }
   /** ‹ and › on the sides, and the hint naming the arrow keys; returns the
@@ -336,8 +299,20 @@ export function openDiagramViewer(
   layer.addEventListener("click", (event) => {
     if (event.target === layer) dismiss();
   });
-  document.addEventListener("keydown", onKey, true);
-  document.body.append(layer);
+  // A modal layer: every key is its, the arrows turn the pages, Escape and
+  // Android's Back close it.
+  unscope = pushKeyScope({
+    modal: true,
+    owns: () => true,
+    close: dismiss,
+    key: ({ event }) => {
+      const step = turn && ARROW_STEPS[event.key];
+      if (!step) return false;
+      turn(step);
+      return true;
+    },
+  });
+  layerRoot("modal").append(layer);
   fit();
   // The copy loaded later than it opened: fitted again, unless moved since.
   if (drawing instanceof HTMLImageElement && !drawing.complete) {

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { countWords } from "./word-count";
+import { standIn } from "./stand-in";
 
 describe("countWords", () => {
   it("counts English by words", () => {
@@ -54,10 +55,12 @@ describe("countWords", () => {
     const spy = vi
       .spyOn(Intl.Segmenter.prototype, "segment")
       .mockImplementation(function (this: Intl.Segmenter, text: string) {
-        return [...segment.call(this, text)].map((s) => ({
-          ...s,
-          isWordLike: s.isWordLike && !/\d/.test(s.segment),
-        })) as unknown as Intl.Segments;
+        return standIn<Intl.Segments>(
+          [...segment.call(this, text)].map((s) => ({
+            ...s,
+            isWordLike: s.isWordLike && !/\d/.test(s.segment),
+          })),
+        );
       });
     try {
       expect(countWords("r12 ipad h1 a1 in 2019").words).toBe(6);

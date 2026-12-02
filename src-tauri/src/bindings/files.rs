@@ -14,15 +14,18 @@ pub(super) fn group() -> Group {
                 crate::commands::fs::save_file_dialog,
                 crate::commands::fs::listing::list_dir,
                 crate::commands::fs::listing::list_dirs,
-                crate::network_fs::on_network_drive,
                 crate::commands::fs::file_mtime_ms,
+                crate::disk::read_document,
+                crate::disk::write_document,
+                crate::disk::disk_state,
+                crate::disk::hub::windows::disk_follow,
+                crate::disk::hub::windows::disk_window_back,
                 crate::commands::picture_size::picture_size,
                 crate::commands::fs::read_text_file,
                 crate::commands::fs::read_binary_file_base64,
                 crate::commands::fs::write_text_file,
                 crate::commands::fs::create_text_file,
                 crate::commands::fs::write_base64_file,
-                crate::commands::fs::save_pasted_image,
                 crate::commands::fs::save_image_file,
                 crate::commands::fs::dropped::save_dropped_file,
                 crate::commands::fs::copy_into::tree_copy_entry,
@@ -39,10 +42,10 @@ pub(super) fn group() -> Group {
                 crate::commands::tree_ops::tree_rename_entry,
                 crate::commands::tree_ops::tree_trash_entries,
                 crate::commands::tree_ops::tree_put_back,
-                crate::commands::fs::watch::tree_watch,
                 crate::commands::vault::resolve_vault_image,
                 crate::commands::vault::resolve_note_link,
                 crate::commands::vault::resolve_note_links,
+                crate::commands::vault::among::resolve_links_among,
                 crate::commands::link_root::document_link_root,
                 crate::conventions::folder_conventions,
                 crate::conventions::project_settings_read,
@@ -87,7 +90,12 @@ pub(super) fn group() -> Group {
                 crate::settings::chat_history_search,
                 crate::settings::chat_history_move_document,
             ])
+            .typ::<crate::disk::hub::DiskChanged>()
             .constant("MARKDOWN_EXTENSIONS", crate::extract::MARKDOWN_EXTENSIONS)
+            .constant(
+                "UNDO_FILE_BYTES",
+                crate::commands::undo_files::UNDO_FILE_BYTES,
+            )
             .constant(
                 "TEXT_DOCUMENT_EXTENSIONS",
                 crate::extract::TEXT_DOCUMENT_EXTENSIONS,

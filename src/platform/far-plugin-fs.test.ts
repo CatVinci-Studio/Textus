@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { onDiskChanged } from "./disk-changes";
 
 // A picked Android folder as the native plugin sees it: URLs by document id.
 const TREE =
@@ -7,6 +8,7 @@ const TREE =
 const url = (id: string) => `${TREE}/document/${encodeURIComponent(id)}`;
 const ROOT = url("primary:Notes");
 const files = new Map<string, string | null>(); // id → text, null a folder
+const times = new Map<string, number>();
 
 const idOf = (u: string) =>
   decodeURIComponent(u.slice(u.indexOf("/document/") + 10));
@@ -32,7 +34,11 @@ vi.mock("./native-files", () => ({
     readBase64: async (u: string) => btoa(files.get(idOf(u)) ?? ""),
     writeText: async (u: string, text: string) => {
       files.set(idOf(u), text);
+      times.set(idOf(u), (times.get(idOf(u)) ?? 0) + 1);
     },
+    // As Android's provider says: each write a new time.
+    modifiedMs: async (u: string) =>
+      files.has(idOf(u)) ? (times.get(idOf(u)) ?? 0) : null,
     moveEntry: async (u: string, _from: string, into: string) => {
       const id = `${idOf(into)}/${idOf(u).split("/").pop()}`;
       files.set(id, files.get(idOf(u))!);
@@ -93,6 +99,18 @@ describe("a plugin's files in a content:// folder", () => {
     expect(files.get("primary:Notes/daily")).toBeNull();
     expect(files.get("primary:Notes/daily/2026/11-17.md")).toBe("today");
     await expect(fs.create(ROOT, "a.md", "")).rejects.toThrow(/exists/);
+  });
+
+  it("tells the window of a write by the file's own URL", async () => {
+    const heard: string[] = [];
+    const stop = onDiskChanged(({ files }) =>
+      heard.push(...files.map((f) => f.path)),
+    );
+    await fs.create(ROOT, "inbox/new.md", "x");
+    await vi.waitFor(() =>
+      expect(heard).toEqual([url("primary:Notes/inbox/new.md")]),
+    );
+    stop();
   });
 
   it("writes only the version read", async () => {

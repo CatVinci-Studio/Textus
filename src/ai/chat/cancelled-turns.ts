@@ -29,6 +29,8 @@ export function keepCancelledTurns(
         kind: "ToolResult",
         call_id: turn.call_id,
         output: STOPPED_TOOL_RESULT,
+        // What streamed is kept: a stop is no refusal.
+        refused: false,
       });
   }
   if (text) closed.push({ kind: "Assistant", text });

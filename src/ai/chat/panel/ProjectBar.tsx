@@ -19,6 +19,7 @@ import { MemorySections } from "./MemoryView";
 import { RememberedSection } from "./RememberedSection";
 import { useProjectActions } from "./project-actions";
 import { useAiRoot } from "../../../ai/workspace/ai-root";
+import { LIBRARY_USE_REST_MS } from "../../../utils/timing";
 
 /** The project the document belongs to: undefined until the first load
  *  answers, so "no root" is never said before anyone has looked. */
@@ -61,7 +62,7 @@ function useLibraryUse(
       ai.libraryUse(docPath, workspaceRoot, documentText)
         .then((use) => live && setLibraryUse(use))
         .catch(() => live && setLibraryUse(null));
-    }, 300);
+    }, LIBRARY_USE_REST_MS);
     return () => {
       live = false;
       clearTimeout(timer);
@@ -236,7 +237,7 @@ export function ProjectBar({
             onChange={(e) => setEntryName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
-                e.stopPropagation();
+                e.preventDefault();
                 setNaming(false);
               }
             }}

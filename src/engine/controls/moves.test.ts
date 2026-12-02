@@ -35,7 +35,7 @@ describe("moves where nothing moves", () => {
     const el = document.createElement("div");
     const cancel = vi.fn();
     el.getAnimations = () =>
-      [{ id: "glide-from", playState: "running", cancel }] as never;
+      [{ id: "slide", playState: "running", cancel }] as never;
     el.animate = vi.fn();
     glideFrom(el, 0, 40);
     expect(cancel).toHaveBeenCalledOnce();

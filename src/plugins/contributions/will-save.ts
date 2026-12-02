@@ -1,6 +1,8 @@
 import { logPluginMessage } from "../store/plugin-log";
 import type { TextBlock } from "./save-blocks";
 import { lazyModule } from "../../lazy/lazy-module";
+import { DEADLINES } from "../deadlines";
+import type { CallOptions } from "../host/rpc";
 
 // The Markdown reader it gives a plugin blocks with: loaded once a plugin
 // listens, not with the window.
@@ -21,12 +23,12 @@ interface WillSaveRequest {
 }
 
 /** The plugin's text for the document, or null for no change. */
-type Ask = (request: WillSaveRequest) => Promise<string | null>;
+type Ask = (
+  request: WillSaveRequest,
+  options: CallOptions,
+) => Promise<string | null>;
 
 const listeners = new Map<string, Ask>();
-
-/** How long a save waits for one plugin. */
-const WILL_SAVE_MS = 1000;
 
 export function setWillSave(plugin: string, on: boolean, ask: Ask): void {
   if (on) {
@@ -46,12 +48,10 @@ async function answer(
   until: number,
 ): Promise<string> {
   const { textBlocks } = await saveBlocks.load();
-  const reply = await Promise.race([
-    ask({ ...request, blocks: textBlocks(request.text) }).catch(() => null),
-    new Promise<null>((resolve) =>
-      setTimeout(() => resolve(null), Math.max(0, until - Date.now())),
-    ),
-  ]);
+  const reply = await ask(
+    { ...request, blocks: textBlocks(request.text) },
+    { deadline: until },
+  ).catch(() => null);
   return typeof reply === "string" ? reply : request.text;
 }
 
@@ -63,7 +63,7 @@ export async function runWillSave(
 ): Promise<string> {
   let current = text;
   for (const [plugin, ask] of inIdOrder(listeners)) {
-    const until = Date.now() + WILL_SAVE_MS;
+    const until = Date.now() + DEADLINES.willSave;
     const once = await answer(ask, { path, text: current, trigger }, until);
     if (once === current) continue;
     const log = (why: string) =>

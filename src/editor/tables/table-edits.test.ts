@@ -11,6 +11,7 @@ import {
 } from "./table-edits";
 import { runTableAction, tableLayoutItems } from "../editor-menu-tables";
 import type { Strings } from "../../i18n/strings";
+import { standIn } from "../../utils/stand-in";
 
 afterEach(closeViews);
 
@@ -125,8 +126,7 @@ describe("the table's keys and pastes", () => {
 
   it("iOS's own new line at a line's end before a table is refused, leaving prosemirror's Enter", async () => {
     const t = await openView(`line\n\n${ROWS}`);
-    const input = (t.view as unknown as { input: { lastIOSEnter: number } })
-      .input;
+    const input = standIn<{ input: { lastIOSEnter: number } }>(t.view).input;
     const enter = () => {
       input.lastIOSEnter = Date.now();
       const event = new InputEvent("beforeinput", {

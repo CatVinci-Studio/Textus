@@ -1038,6 +1038,8 @@ export default {
   customApiKeySaved: "Сохранён — введите новый ключ, чтобы заменить его",
   customModelLabel: "Модель",
   customModelPlaceholder: "название модели",
+  customBehavesLikeLabel: "Сервер",
+  customBehavesLikeNone: "Любой сервер, совместимый с OpenAI",
   customFetchModels: "Загрузить модели",
   modelListLabel: "Список моделей",
   customTestConnection: "Проверить подключение",
@@ -1394,7 +1396,6 @@ export default {
   menuHelpMarkdown: "Руководство по Markdown",
   menuHelpAgent: "Руководство по ИИ",
   menuHelpCommunity: "Сообщество",
-  menuHelpSponsor: "Поддержать Textus",
   menuHelpReport: "Сообщить о проблеме…",
   reportTitle: "Сообщить о проблеме",
   reportWhat: "Что случилось и чего вы ожидали?",
@@ -1648,7 +1649,6 @@ export default {
   draftRestoredDismiss: "Понятно",
   wordImportNotice:
     "{name} открыт как новый документ Markdown. Часть оформления может выглядеть иначе, чем в Word; сам файл Word не изменён.",
-  wordImportDismiss: "Понятно",
   openFileFailed:
     "Не удаётся открыть {name}: это не текстовый документ, и ни один плагин не открывает такие файлы.",
   openFileMuted:
@@ -2072,7 +2072,6 @@ export default {
   pluginOpenInstall: "Установить и открыть",
   pluginOpenTurnOnButton: "Включить и открыть",
   pluginCardLine: "Рекомендуемый плагин: {name}",
-  pluginCardMovedLine: "{name} теперь плагин",
   conventionsCardLine:
     "Настройки {app} этой папки сохраняют изображения в {folder}",
   conventionsCardDetails:
@@ -2129,7 +2128,6 @@ export default {
   pluginAllow: "Разрешить",
   pluginPermissionsAsk: "{name} запрашивает:",
   pluginFailedNotice: "{name} выключен: {reason}",
-  pluginStoppedAnswering: "он перестал отвечать",
   pluginTooManyErrors: "он слишком часто давал сбой",
   pluginQuickPickEmpty: "Ничего не найдено.",
   pluginPermEditorRead: "Читать открытый документ и выделенный текст",

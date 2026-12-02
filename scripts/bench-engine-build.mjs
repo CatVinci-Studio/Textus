@@ -4,9 +4,26 @@
 // dev Tauri shim switched on so a browser can drive it, and left
 // unminified so the probe can name the source module behind a style write
 // (each module keeps its `//#region src/...` marker). Not CI.
+import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
 import { build } from "vite";
 
 const OUT = process.env.BENCH_DIST ?? "node_modules/.cache/engine-bench-dist";
+// BENCH_FROM="<commit>:<path>,...": those source files as that commit had
+// them, the rest as the tree has it - to run a benchmark or the WebKit
+// runner (e2e/webkit) against one old behaviour. Nothing on disk changes.
+const older = new Map(
+  (process.env.BENCH_FROM ?? "")
+    .split(",")
+    .filter(Boolean)
+    .map((spec) => {
+      const [commit, path] = spec.split(":");
+      const text = execFileSync("git", ["show", `${commit}:${path}`], {
+        encoding: "utf8",
+      });
+      return [resolve(path), text];
+    }),
+);
 
 await build({
   configFile: "vite.config.ts",
@@ -21,6 +38,11 @@ await build({
     rolldownOptions: { output: { entryFileNames: "assets/bench-[hash].js" } },
   },
   plugins: [
+    {
+      name: "bench-older-files",
+      enforce: "pre",
+      load: (id) => older.get(id.split("?")[0]) ?? null,
+    },
     {
       name: "bench-dev-shim",
       enforce: "pre",
@@ -46,4 +68,9 @@ await build({
     },
   ],
 });
-console.log(`engine bench: app built into ${OUT}`);
+console.log(
+  `engine bench: app built into ${OUT}` +
+    (older.size
+      ? `, with ${[...older.keys()].join(", ")} from BENCH_FROM`
+      : ""),
+);

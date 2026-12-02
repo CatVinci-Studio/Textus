@@ -100,11 +100,7 @@ test("files from a file manager let go on a folder of the tree are copied in, af
   ).toBeFocused();
   await page.keyboard.press("ControlOrMeta+z");
   await expect
-    .poll(() =>
-      page.evaluate(
-        () => (window as unknown as { __devTrashed?: string[] }).__devTrashed,
-      ),
-    )
+    .poll(() => page.evaluate(() => window.__devTrashed))
     .toEqual(["/trip/assets/tickets.pdf", "/trip/assets/notes.md"]);
   expect(await devFiles(page)).toContain("/trip/assets/boat.png");
   // Opened nothing, put nothing into the document.
@@ -118,7 +114,7 @@ test("let go on a file's row the tree copies into its folder; Don't Ask Again st
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/trip/log.md": "# Trip\n",
       "/trip/plan.md": "# Plan\n",
@@ -179,7 +175,7 @@ test("with no folder open, a file let go on the sidebar opens, as before", async
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/downloads/todo.md": "# Todo\n" };
   });
   await openApp(page, { settings: { language: "en" } });
@@ -264,7 +260,7 @@ test("a drop's copies go to the Trash with Undo, and nothing that was there befo
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/trip/log.md": "# Trip\n",
       "/trip/todo.md": "# Mine\n",
@@ -275,11 +271,7 @@ test("a drop's copies go to the Trash with Undo, and nothing that was there befo
   });
   await openApp(page, { settings: { language: "en", confirmTreeCopy: false } });
   await emit(page, "menu-open-folder");
-  const trashed = () =>
-    page.evaluate(
-      () =>
-        (window as unknown as { __devTrashed?: string[] }).__devTrashed ?? [],
-    );
+  const trashed = () => page.evaluate(() => window.__devTrashed ?? []);
   await systemDrop(
     page,
     ["/downloads/todo.md", "/downloads/photos"],
@@ -313,7 +305,7 @@ test("a drop's copies go to the Trash with Undo, and nothing that was there befo
 
 test("a copy changed since the drop is not undone", async ({ page }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/trip/log.md": "# Trip\n",
       "/downloads/todo.md": "# Todo\n",
@@ -327,13 +319,10 @@ test("a copy changed since the drop is not undone", async ({ page }) => {
   await expect(copy).toBeFocused();
   // Written to since (here as a save would).
   await page.evaluate(() => {
-    const w = window as unknown as {
-      __devFs: Record<string, string>;
-      __devFsTimes: Record<string, number>;
-    };
-    w.__devFs["/trip/todo.md"] = "# Todo\n\nMore.\n";
-    w.__devFsTimes["/trip/todo.md"] =
-      (w.__devFsTimes["/trip/todo.md"] ?? 1) + 1;
+    const w = window;
+    w.__devFs!["/trip/todo.md"] = "# Todo\n\nMore.\n";
+    w.__devFsTimes!["/trip/todo.md"] =
+      (w.__devFsTimes!["/trip/todo.md"] ?? 1) + 1;
   });
   await emit(page, "menu-undo");
   const message = page.getByRole("alertdialog");

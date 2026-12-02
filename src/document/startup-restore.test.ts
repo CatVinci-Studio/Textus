@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { readDocFromDisk } from "./doc-tabs";
+import { readDocument } from "./tab-disk";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DocTab } from "./doc-tabs";
+import { standIn } from "../utils/stand-in";
 
 const ipc = vi.hoisted(() => ({
   takeDetachedTab: vi.fn(),
@@ -24,7 +25,10 @@ vi.mock("../platform/ipc", () => ({
     currentWindowSession: ipc.currentWindowSession,
   },
   fs: {
-    fileMtimeMs: async (path: string) => (ipc.gone.has(path) ? null : 1),
+    diskState: async (path: string) =>
+      ipc.gone.has(path)
+        ? { kind: "gone" }
+        : { kind: "present", version: "v1" },
   },
   session: { addRecentFile: async () => {} },
   drafts: {
@@ -63,11 +67,11 @@ vi.mock("../plugins/store/plugin-lookup", () => ({
       : null,
   customEditorForContent: () => null,
 }));
-vi.mock("./doc-tabs", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./doc-tabs")>()),
-  readDocFromDisk: vi.fn(async (path: string) => ({
+vi.mock("./tab-disk", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./tab-disk")>()),
+  readDocument: vi.fn(async (path: string) => ({
     content: `# ${path}\n`,
-    diskMtime: 1,
+    disk: { version: "v1", crlf: false, bom: false },
   })),
 }));
 
@@ -76,7 +80,7 @@ const INITIAL: DocTab = {
   path: null,
   content: "",
   savedContent: "",
-  diskMtime: null,
+  disk: null,
   sourceMode: false,
   reloadKey: 0,
 };
@@ -137,14 +141,18 @@ async function restore(
       openFile,
       replaceTabWithFile,
       restoreCarets,
+      zoomTogether: false,
       launchStartPage,
       startTutorial: vi.fn(),
       stopTutorial: vi.fn(),
     }),
   );
   const { takeTabJump } = await import("../editor/tab-jump");
+  const { startupRestored } = await import("./reload-tabs");
   return {
     tabs: () => held.tabs,
+    /** The whole restore has run, the window's islands too. */
+    done: () => waitFor(() => expect(startupRestored()).toBe(true)),
     openPathInTab,
     tabsForPaths,
     openFile,
@@ -205,7 +213,11 @@ describe("startup restore into the initial tab", () => {
           {
             id: "old-draft",
             path: null,
-            text: { content: "typed", savedContent: "", diskMtime: 7 },
+            text: {
+              content: "typed",
+              savedContent: "",
+              disk: { version: "v7", crlf: false, bom: false },
+            },
           },
           { id: "old-pdf", path: null, view },
         ],
@@ -225,7 +237,7 @@ describe("startup restore into the initial tab", () => {
       tabs()[0].id,
       null,
       "typed",
-      7,
+      "v7",
     );
     expect(ipc.clearDraftSnapshot).toHaveBeenCalledWith("old-pdf");
 
@@ -238,12 +250,12 @@ describe("startup restore into the initial tab", () => {
         {
           id: "old-a",
           path: null,
-          text: { content: "a", savedContent: "", diskMtime: null },
+          text: { content: "a", savedContent: "", disk: null },
         },
         {
           id: "old-b",
           path: null,
-          text: { content: "b", savedContent: "", diskMtime: null },
+          text: { content: "b", savedContent: "", disk: null },
         },
       ],
       (i) => `new-${i}`,
@@ -319,7 +331,7 @@ describe("startup restore into the initial tab", () => {
       JSON.stringify({ keys: ["path:/docs/a.md", "id:d1"], active: "id:d1" }),
     );
     ipc.takeDraftSnapshots.mockResolvedValue([
-      { tabId: "d1", path: null, content: "draft text", diskMtime: null },
+      { tabId: "d1", path: null, content: "draft text", disk: null },
     ]);
     ipc.takePendingWindow.mockResolvedValue({
       paths: ["/docs/a.md"],
@@ -409,9 +421,8 @@ describe("startup restore into the initial tab", () => {
   it("leaves the blank tab when the last document is gone too", async () => {
     ipc.gone.add("/docs/a.md");
     ipc.takePendingWindow.mockResolvedValue({ paths: ["/docs/a.md"] });
-    const { tabs, replaceTabWithFile } = await restore();
-    await waitFor(() => expect(ipc.takeDraftSnapshots).toHaveBeenCalled());
-    await new Promise((r) => setTimeout(r, 20));
+    const { tabs, replaceTabWithFile, done } = await restore();
+    await done();
     expect(replaceTabWithFile).not.toHaveBeenCalled();
     expect(tabs()[0].path).toBeNull();
     ipc.gone.clear();
@@ -422,7 +433,7 @@ describe("startup restore into the initial tab", () => {
       path: "/docs/dragged.md",
       content: "dragged, with edits",
       savedContent: "dragged",
-      diskMtime: 5,
+      disk: { version: "v5", crlf: false, bom: false },
     });
     const { tabs } = await restore();
     await waitFor(() => expect(tabs()[0].path).toBe("/docs/dragged.md"));
@@ -438,15 +449,14 @@ describe("startup restore into the initial tab", () => {
       path: "/docs/dragged.md",
       content: "dragged, with edits",
       savedContent: "dragged",
-      diskMtime: 5,
+      disk: { version: "v5", crlf: false, bom: false },
     };
     ipc.takeDetachedTab.mockResolvedValue(dragged);
     const boot = window as Window & { __BOOT__?: unknown };
     boot.__BOOT__ = { settings: {}, label: "window-2", detachedTab: dragged };
     try {
-      const { tabs } = await restore();
-      await waitFor(() => expect(ipc.takeDetachedTab).toHaveBeenCalled());
-      await new Promise((r) => setTimeout(r, 20));
+      const { tabs, done } = await restore();
+      await done();
       // The editor isn't remounted: the tab was this one from the start.
       expect(tabs()[0]).toMatchObject({ id: "initial", reloadKey: 0 });
       expect(ipc.takeDraftSnapshots).not.toHaveBeenCalled();
@@ -550,7 +560,7 @@ describe("startup restore into the initial tab", () => {
         tabId: "old-b",
         path: "/docs/b.md",
         content: "b, unsaved",
-        diskMtime: 5,
+        diskVersion: "v5",
       },
     ]);
     const { tabs, tabsForPaths } = await restore();
@@ -570,7 +580,7 @@ describe("startup restore into the initial tab", () => {
       expect.objectContaining({
         path: "/docs/b.md",
         content: "b, unsaved",
-        diskMtime: 5,
+        disk: { version: "v5", crlf: false, bom: false },
       }),
       expect.objectContaining({ path: "/docs/c.md" }),
     ]);
@@ -580,7 +590,7 @@ describe("startup restore into the initial tab", () => {
   // an empty "Untitled" beside it.
   it("puts the first recovered draft in the initial tab", async () => {
     // b's file is gone (a drive not mounted): its edits come back untitled.
-    vi.mocked(readDocFromDisk).mockRejectedValueOnce(new Error("gone"));
+    vi.mocked(readDocument).mockRejectedValueOnce(new Error("gone"));
     ipc.takeDraftSnapshots.mockResolvedValue([
       { tabId: "old-a", path: null, content: "draft a" },
       { tabId: "old-b", path: "/gone/b.md", content: "draft b" },
@@ -625,8 +635,8 @@ describe("startup restore into the initial tab", () => {
     // c's draft, kept again under the tab it came in as, goes once it is
     // kept under the initial one: the next launch finds it once.
     await waitFor(() => expect(ipc.clearDraftSnapshot).toHaveBeenCalled());
-    const resavedAs = (
-      ipc.saveDraftSnapshot.mock.calls as unknown as [string, unknown, string][]
+    const resavedAs = standIn<[string, unknown, string][]>(
+      ipc.saveDraftSnapshot.mock.calls,
     )
       .filter((call) => call[2] === "draft c")
       .map((call) => call[0]);
@@ -664,5 +674,104 @@ describe("startup restore into the initial tab", () => {
     ]);
     localStorage.clear();
     lastIOSDocument.mockImplementation(last ?? (async () => null));
+  });
+});
+
+/** A window saved with two islands, a.md beside b.md. */
+const TWO_ISLANDS = {
+  tree: {
+    direction: "row",
+    sizes: [1, 1],
+    children: [
+      { paths: ["/docs/a.md"], front: "/docs/a.md" },
+      { paths: ["/docs/b.md"], front: "/docs/b.md" },
+    ],
+  },
+};
+
+/** The islands, by their documents' paths, as the restore is said done. */
+async function islandsWhenDone(tabs: () => DocTab[]) {
+  const { afterStartupRestore } = await import("./reload-tabs");
+  const model = await import("../engine/layout/store");
+  const { panesOf } = await import("../engine/layout/tree");
+  return new Promise<string[][]>((done) =>
+    afterStartupRestore(() => {
+      const byId = new Map(tabs().map((tab) => [tab.id, tab.path]));
+      const layout = model.splitLayout();
+      done(
+        layout
+          ? panesOf(layout.root).map((p) => p.tabs.map((id) => byId.get(id)!))
+          : [],
+      );
+    }),
+  );
+}
+
+describe("a window's islands, restored with its documents in one run", () => {
+  it("are back by the time the restore is done: no frame, no timer later", async () => {
+    ipc.takePendingWindow.mockResolvedValue({
+      paths: ["/docs/a.md", "/docs/b.md"],
+      layout: TWO_ISLANDS,
+    });
+    const { tabs } = await restore(true, false, true);
+    expect(await islandsWhenDone(tabs)).toEqual([
+      ["/docs/a.md"],
+      ["/docs/b.md"],
+    ]);
+  });
+
+  it("come back on a reload, over the tabs it kept", async () => {
+    sessionStorage.setItem("textus-window-started", "1");
+    sessionStorage.setItem(
+      "textus-reload-tabs",
+      JSON.stringify({
+        active: 0,
+        tabs: [
+          { id: "old-a", path: "/docs/a.md" },
+          { id: "old-b", path: "/docs/b.md" },
+        ],
+      }),
+    );
+    ipc.currentWindowSession.mockResolvedValue({
+      paths: ["/docs/a.md", "/docs/b.md"],
+      layout: TWO_ISLANDS,
+    });
+    const { tabs } = await restore(true, false, true);
+    expect(await islandsWhenDone(tabs)).toEqual([
+      ["/docs/a.md"],
+      ["/docs/b.md"],
+    ]);
+  });
+
+  it("after a crash, keep a document's recovered edits in its island", async () => {
+    ipc.takePendingWindow.mockResolvedValue({
+      paths: ["/docs/a.md", "/docs/b.md"],
+      layout: TWO_ISLANDS,
+    });
+    ipc.takeDraftSnapshots.mockResolvedValue([
+      { tabId: "old-b", path: "/docs/b.md", content: "b, unsaved" },
+    ]);
+    const { tabs } = await restore(true, false, true);
+    expect(await islandsWhenDone(tabs)).toEqual([
+      ["/docs/a.md"],
+      ["/docs/b.md"],
+    ]);
+    expect(tabs().find((tab) => tab.path === "/docs/b.md")?.content).toBe(
+      "b, unsaved",
+    );
+  });
+
+  it("put a document handed over as the window opened in front, in its island", async () => {
+    ipc.takePendingWindow.mockResolvedValue({
+      paths: ["/docs/a.md", "/docs/b.md"],
+      layout: TWO_ISLANDS,
+      opened: ["/docs/b.md"],
+    });
+    const { tabs } = await restore(true, false, true);
+    await islandsWhenDone(tabs);
+    const model = await import("../engine/layout/store");
+    expect(tabs().find((t) => t.id === model.tabInUse())?.path).toBe(
+      "/docs/b.md",
+    );
   });
 });

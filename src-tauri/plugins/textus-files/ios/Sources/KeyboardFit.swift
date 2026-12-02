@@ -15,18 +15,19 @@ import WebKit
 // plugin starts it from load(webview:).
 final class KeyboardFit {
   private weak var webview: WKWebView?
+  private let viewport: NativeViewport
   private var observers: [NSObjectProtocol] = []
   private var offsetObservation: NSKeyValueObservation?
   private var boundsObservation: NSKeyValueObservation?
   /// Where the keyboard last said it would end up, in screen coordinates
   /// (nil: down).
   private var keyboardEnd: CGRect?
-  private var toldCovered: CGFloat = -1
   /// The host's shape last laid out: a turn flips it.
   private var wasLandscape: Bool?
 
-  init(webview: WKWebView) {
+  init(webview: WKWebView, viewport: NativeViewport) {
     self.webview = webview
+    self.viewport = viewport
     // No scroll-into-view of a page that already fits, and no rubber band
     // that leaves the page pulled up under the status bar.
     webview.scrollView.isScrollEnabled = false
@@ -153,7 +154,7 @@ final class KeyboardFit {
   private func turned() {
     guard let host = webview?.superview else { return }
     let landscape = host.bounds.width > host.bounds.height
-    if let was = wasLandscape, was != landscape, toldCovered > 0 {
+    if let was = wasLandscape, was != landscape, viewport.keyboard > 0 {
       host.window?.endEditing(true)
       keyboardEnd = nil
     }
@@ -191,13 +192,10 @@ final class KeyboardFit {
     host.backgroundColor = .systemBackground
     var frame = host.bounds
     frame.size.height -= covered
-    // The page reads the keyboard's state from this, not from its own
-    // height, which a turn with the keyboard up leaves nothing to compare to.
-    if covered != toldCovered {
-      toldCovered = covered
-      webview.evaluateJavaScript(
-        "window.dispatchEvent(new CustomEvent('textus-keyboard', {detail: \(Double(covered))}))")
-    }
+    // The page reads the keyboard's state from the snapshot, not from its
+    // own height, which a turn with the keyboard up leaves nothing to
+    // compare to. Told once the web view has its new frame.
+    defer { viewport.keyboard = covered }
     guard webview.frame != frame else { return }
     if !animated {
       webview.frame = frame

@@ -8,6 +8,7 @@ import { pathItems } from "../../clipboard/copy-path";
 import { windowFolder } from "../../platform/window-folder";
 import { isWithin } from "../../utils/path";
 import { SHOW_SIDEBAR_TAB_EVENT, sendAppEvent } from "../../utils/events";
+import { revealInFileTree } from "../../files/tree-reveal";
 import type { Strings } from "../../i18n/strings";
 
 /** A document tab's menu items beyond Open Beside and Close: its path,
@@ -63,16 +64,10 @@ export function tabMenuItems({
     ];
   };
   const revealInTree = (id: string) => {
+    const path = byId.get(id)?.path;
     onActivate(id);
     sendAppEvent(SHOW_SIDEBAR_TAB_EVENT, "tree");
-    // Once the tree has opened down to it.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() =>
-        document
-          .querySelector('.sidebar .tree-row[aria-selected="true"]')
-          ?.scrollIntoView({ block: "nearest" }),
-      ),
-    );
+    if (path) revealInFileTree(path);
   };
   const readOnlyItem = (id: string) => {
     const tab = byId.get(id);

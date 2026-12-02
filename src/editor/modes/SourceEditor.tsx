@@ -26,7 +26,7 @@ import {
   undo,
 } from "@codemirror/commands";
 import { indentUnit } from "@codemirror/language";
-import { centerSourceCaret } from "./mode-caret";
+import { typewriterSource } from "./mode-caret";
 import { sourceHighlighting } from "./source-highlight";
 import { sourceEscapes } from "./source-escapes";
 import {
@@ -44,6 +44,7 @@ import { mayTakeKeys } from "../take-keys";
 import "./source-editor.css";
 import { sharedEnds } from "../../utils/lcs";
 import { registerZoomPane } from "../../engine/zoom/zoom-panes";
+import { ownScroller } from "../../engine/scroll/scroll-owner";
 import { followOutlineJumps } from "./source-jumps";
 
 /** A change the tab's markdown made, not the user. */
@@ -199,6 +200,7 @@ export function SourceEditor({
         cut: (_event, view) => (tellSelection(view, true), false),
       }),
       compartment.of(readOnlyOf(latest.current.readOnly)),
+      typewriterSource(() => latest.current.typewriter),
       ...latest.current.more,
       EditorView.updateListener.of((update) => {
         if (update.docChanged || update.selectionSet) touched = true;
@@ -209,11 +211,6 @@ export function SourceEditor({
           if (timer !== null) clearTimeout(timer);
           timer = setTimeout(report, REPORT_MS);
         }
-        if (
-          latest.current.typewriter &&
-          (update.docChanged || update.selectionSet)
-        )
-          requestAnimationFrame(() => centerSourceCaret(update.view));
       }),
     ];
     // The tab's last source view left its undo, selection and scroll: this
@@ -238,6 +235,11 @@ export function SourceEditor({
       view.focus();
     };
     registerSourceView(host, view, edit);
+    // Written only through its owner, or by CodeMirror itself.
+    const stopOwner = ownScroller(view.scrollDOM, {
+      blocks: () => null,
+      ownFocus: true,
+    });
     const stopZoomPane = tabId
       ? registerZoomPane(tabId, {
           kind: "source",
@@ -276,14 +278,16 @@ export function SourceEditor({
       report();
       if (tabId && touched)
         leaveSource(tabId, {
-          state: view.state.toJSON({ history: historyField }),
-          text: view.state.doc.toString(),
+          state: view.state.toJSON({ history: historyField }) as {
+            doc: string;
+          },
           scroll: place ?? view.scrollSnapshot(),
         });
       stopFlush?.();
       stopJumps?.();
       stopFocus?.();
       stopZoomPane?.();
+      stopOwner();
       stopFormat();
       host.removeEventListener(SOURCE_EDIT_EVENT, onEdit);
       scroller.removeEventListener("scroll", onScrollEvent);

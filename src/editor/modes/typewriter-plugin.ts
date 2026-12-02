@@ -1,6 +1,8 @@
+import { onInput } from "../../utils/keys/input-modality";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
-import { glideScroll } from "../../engine/motion/motion";
+import type { EditorView } from "@milkdown/kit/prose/view";
+import { ownerOf } from "../../engine/scroll/scroll-owner";
 
 /**
  * Transaction meta for an edit made by pointing rather than typing (ticking
@@ -9,6 +11,15 @@ import { glideScroll } from "../../engine/motion/motion";
 export const TYPEWRITER_HOLD = "typewriterHold";
 
 const typewriterKey = new PluginKey<boolean>("typewriter");
+
+/** Each view's typewriter, while on: it puts the caret's line at the
+ *  middle, so the view's own following (editor-scroll.ts) stands aside. */
+const centring = new WeakMap<EditorView, () => boolean>();
+
+/** Whether `view`'s caret is kept at the middle by typewriter mode. */
+export function centresCaret(view: EditorView): boolean {
+  return centring.get(view)?.() ?? false;
+}
 
 /**
  * Typewriter scrolling: keeps the cursor's line near the vertical centre of
@@ -27,17 +38,14 @@ export function createTypewriterPlugin(options: { enabled: () => boolean }) {
         view(editorView) {
           // Centres the caret line's middle, not its top, which sat half a line high.
           const center = (view: typeof editorView) => {
-            const scrollContainer =
-              view.dom.closest<HTMLElement>(".editor-scroll");
-            if (!scrollContainer || view.dom.offsetParent === null) return;
-            const coords = view.coordsAtPos(view.state.selection.head);
-            const containerRect = scrollContainer.getBoundingClientRect();
-            const targetY = containerRect.top + containerRect.height / 2;
-            const delta = (coords.top + coords.bottom) / 2 - targetY;
+            const owner = ownerOf(view.dom);
+            if (!owner || view.dom.offsetParent === null) return;
             // Glides there; the next key retargets from wherever it is.
-            if (Math.abs(delta) > 2)
-              glideScroll(scrollContainer, delta, "--dur-base");
+            owner.goTo(view.coordsAtPos(view.state.selection.head), "center", {
+              glide: "--dur-base",
+            });
           };
+          centring.set(editorView, options.enabled);
           let wasEnabled = options.enabled();
           // A resized window moves the middle; turning the mode on centres
           // straight away instead of waiting for the next keystroke.
@@ -50,16 +58,17 @@ export function createTypewriterPlugin(options: { enabled: () => boolean }) {
           // scrolled text under the pointer and a drag ran away. Cleared by any key
           // or a press outside the document.
           let pointerPlaced = false;
-          const onPointerDown = (event: PointerEvent) => {
-            pointerPlaced =
-              event.target instanceof Node &&
-              editorView.dom.contains(event.target);
-          };
           const onKey = () => {
             pointerPlaced = false;
           };
-          window.addEventListener("pointerdown", onPointerDown, true);
-          window.addEventListener("keydown", onKey, true);
+          // As the window's input hub hears them (input-modality.ts).
+          const unheard = onInput((input) => {
+            if (input.kind === "keydown") onKey();
+            else if (input.kind === "pointer")
+              pointerPlaced =
+                input.event.target instanceof Node &&
+                editorView.dom.contains(input.event.target);
+          });
           // A phone's keyboard may type without a usable keydown.
           editorView.dom.addEventListener("beforeinput", onKey);
           return {
@@ -77,9 +86,9 @@ export function createTypewriterPlugin(options: { enabled: () => boolean }) {
               center(view);
             },
             destroy() {
+              centring.delete(editorView);
               window.removeEventListener("resize", onResize);
-              window.removeEventListener("pointerdown", onPointerDown, true);
-              window.removeEventListener("keydown", onKey, true);
+              unheard();
               editorView.dom.removeEventListener("beforeinput", onKey);
             },
           };

@@ -2,13 +2,12 @@ import {
   startTransition,
   useCallback,
   useDeferredValue,
-  useEffect,
   useId,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { comboFromEvent } from "../utils/shortcuts";
+import { useKeyScope } from "../utils/keys/useKeyScope";
 import { useWindowEvent } from "../utils/hooks/useWindowEvent";
 import { TOGGLE_FIND_REPLACE_EVENT } from "../utils/events";
 import { matchEntries, type SearchEntry } from "./settings-search";
@@ -24,23 +23,16 @@ function useFindKey(owns: () => boolean) {
     searchInput.current?.select();
   }, []);
   // Ctrl/⌘+F finds in Settings while it is open, not in the document behind
-  // it; on a Mac the Edit › Find menu takes the keys first.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (comboFromEvent(e) !== "mod+f" || !owns()) return;
-      // A shortcut being recorded takes the keys as they are.
-      if (
-        e.target instanceof Element &&
-        e.target.closest(".shortcut-capture-active")
-      )
-        return;
-      e.preventDefault();
-      e.stopPropagation();
+  // it: a scope over the window's keys (Edit › Find's own key included).
+  // Opened with Settings, and kept in that place: a dialog opened from
+  // Settings stays over it whatever Settings draws next.
+  useKeyScope(true, {
+    key: (press) => {
+      if (press.combo !== "mod+f" || !owns()) return false;
       focusSearch();
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [focusSearch, owns]);
+      return true;
+    },
+  });
   useWindowEvent(TOGGLE_FIND_REPLACE_EVENT, () => owns() && focusSearch());
 
   return searchInput;

@@ -197,9 +197,9 @@ pub(crate) fn deep_effort(efforts: &[String]) -> Option<String> {
         .cloned()
 }
 
-/// What `level` sends to `model` on `provider_id`. Nothing for Auto, for a
-/// format that takes nothing, and for a model that refused thinking
-/// parameters earlier this session.
+/// What `level` sends to `model` on `provider_id`, as the table has it.
+/// Nothing for Auto and for a format that takes nothing. (A server that
+/// refused thinking parameters gets `without_parameters`: AgentProvider.)
 pub fn plan(provider_id: &str, model: &str, level: ThinkingLevel) -> Thinking {
     let caps = provider(provider_id);
     let base = Thinking {
@@ -210,7 +210,7 @@ pub fn plan(provider_id: &str, model: &str, level: ThinkingLevel) -> Thinking {
         show: caps.thinking == ThinkingFormat::Gemini,
         ..Thinking::default()
     };
-    if caps.thinking == ThinkingFormat::None || refused(provider_id, model) {
+    if caps.thinking == ThinkingFormat::None {
         return base;
     }
     let reasoning = model_reasoning(provider_id, model);

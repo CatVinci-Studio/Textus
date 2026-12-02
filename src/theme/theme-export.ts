@@ -7,7 +7,11 @@ const ORNAMENT_PREFIX = ":root:not([data-user-theme]) .milkdown ";
 export function cssBlocks(
   css: string,
 ): { selector: string; declarations: string[] }[] {
-  const uncommented = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  // Without comments and statements such as @import, which would read as
+  // part of the next block's selector.
+  const uncommented = css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/@[\w-]+[^{};]*;/g, "");
   return [...uncommented.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
     selector: match[1].trim(),
     declarations: match[2]

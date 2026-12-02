@@ -1,8 +1,15 @@
 import { viewKey } from "../../engine/frame/island-parts";
 import { tabZoomStyle } from "../../engine/zoom/tab-zoom";
-import { Suspense, useRef, type CSSProperties, type ReactNode } from "react";
+import {
+  Suspense,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { tabsDrawn } from "./focus-tab";
 import { EditorKept, KeptWhileHidden } from "./kept";
-import { userHasActed } from "./user-input";
+import { lastInput } from "../../utils/keys/input-modality";
 import { PageTabContent } from "../tabs/page-tabs";
 import { useDocumentInFront } from "../tabs/useDocumentInFront";
 import { EditorPane } from "../../document-view/EditorPane";
@@ -88,6 +95,8 @@ export function DocumentViews({
   // AI tab or a page tab active.
   const inFront = useDocumentInFront();
   const listed = useOpeningOrder(tabs);
+  // Each commit: a tab brought to the front is drawn now (focus-tab.ts).
+  useLayoutEffect(tabsDrawn);
   // Read when an editor is made (editor-core-syntax): a change remounts the
   // documents, each with its text as it stands.
   const singleTilde = useSettingsIfAny()?.settings.singleTilde;
@@ -123,7 +132,7 @@ export function DocumentViews({
             }
             onFocusCapture={
               pane && tab.id !== activeTabId
-                ? () => userHasActed() && onActivate(tab.id)
+                ? () => lastInput() !== null && onActivate(tab.id)
                 : undefined
             }
           >

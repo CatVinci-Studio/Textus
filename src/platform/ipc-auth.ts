@@ -22,6 +22,8 @@ export interface CustomEndpointEdit {
   baseUrl: string;
   apiKey: string | null;
   model: string;
+  /** The catalog provider the server is; empty for a plain one. */
+  behavesLike: string;
 }
 
 /** Provider ids with an OAuth flow and their command names, looked up by
@@ -69,7 +71,15 @@ export const auth = {
   customEndpointsStatus: () => command("custom_endpoints_status"),
   /** Resolves to the endpoint's id, a new one's too. */
   setCustomEndpoint: (e: CustomEndpointEdit) =>
-    command("set_custom_endpoint", e.id, e.name, e.baseUrl, e.apiKey, e.model),
+    command(
+      "set_custom_endpoint",
+      e.id,
+      e.name,
+      e.baseUrl,
+      e.apiKey,
+      e.model,
+      e.behavesLike || null,
+    ),
   clearCustomEndpoint: (id: string) => command("clear_custom_endpoint", id),
   fetchCustomModels: (
     id: string | null,

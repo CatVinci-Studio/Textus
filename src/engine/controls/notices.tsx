@@ -1,8 +1,11 @@
+import { Overlay } from "./Overlay";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ListMotion } from "../motion/flip";
-import { duration } from "../motion/motion";
 import "./notices.css";
 import { createSubscribers } from "../../utils/store";
+import { NOTICE_MS } from "../../utils/timing";
+import { ACTION_NOTICE_MS } from "../../utils/timing";
+import { NOTICE_AFTER_HOLD_MS } from "../../utils/timing";
 
 /** Short notes at the bottom of the window that go by themselves, and
  *  progress bars for slow work: what a plugin says without stopping the user.
@@ -24,9 +27,6 @@ interface Notice {
   onGone?: () => void;
 }
 
-/** How long a note stays: long enough to read a line, or to act on one. */
-const NOTICE_MS = 4500;
-const ACTION_NOTICE_MS = 12000;
 /** At most this many at once; an older one gives way. */
 const MAX_SHOWN = 3;
 
@@ -58,9 +58,6 @@ function hold(id: number) {
   clearTimeout(timers.get(id));
   timers.delete(id);
 }
-
-/** What a note has left once the pointer moves off it. */
-const AFTER_HOLD_MS = 1500;
 
 function add(notice: Omit<Notice, "id">): number {
   // Said again while showing: the one note stays, its time starts over.
@@ -169,80 +166,83 @@ export function NoticeHost() {
   // without.
   const live = shown.length > 0;
   return (
-    <div
-      ref={stack}
-      className="notice-stack"
-      role={live ? "status" : undefined}
-      aria-live={live ? "polite" : undefined}
-      aria-hidden={live ? undefined : true}
-    >
-      {/* A note gone sinks out where it was while the others close up. */}
-      <ListMotion
-        ids={shown.map((notice) => String(notice.id))}
-        container={stack}
-        ghostClass="notice-leaving"
-        exitMs={duration("--dur-fast")}
-      />
-      {shown.map((notice) => (
-        <div
-          key={notice.id}
-          data-flip-id={notice.id}
-          className="notice floating-surface"
-          data-tone={notice.tone}
-          onMouseEnter={notice.progress ? undefined : () => hold(notice.id)}
-          onMouseLeave={
-            notice.progress ? undefined : () => arm(notice.id, AFTER_HOLD_MS)
-          }
-        >
-          <div className="notice-text">
-            {notice.source && (
-              <span className="notice-source">{notice.source}</span>
+    <Overlay layer="toast">
+      <div
+        ref={stack}
+        className="notice-stack"
+        role={live ? "status" : undefined}
+        aria-live={live ? "polite" : undefined}
+        aria-hidden={live ? undefined : true}
+      >
+        {/* A note gone sinks out where it was while the others close up. */}
+        <ListMotion
+          ids={shown.map((notice) => String(notice.id))}
+          container={stack}
+          ghostClass="notice-leaving"
+        />
+        {shown.map((notice) => (
+          <div
+            key={notice.id}
+            data-flip-id={notice.id}
+            className="notice floating-surface"
+            data-tone={notice.tone}
+            onMouseEnter={notice.progress ? undefined : () => hold(notice.id)}
+            onMouseLeave={
+              notice.progress
+                ? undefined
+                : () => arm(notice.id, NOTICE_AFTER_HOLD_MS)
+            }
+          >
+            <div className="notice-text">
+              {notice.source && (
+                <span className="notice-source">{notice.source}</span>
+              )}
+              <span>{notice.text}</span>
+              {notice.progress?.message && (
+                <span className="notice-detail">{notice.progress.message}</span>
+              )}
+            </div>
+            {notice.action && (
+              <button
+                type="button"
+                className="notice-cancel"
+                onClick={notice.action.run}
+              >
+                {notice.action.label}
+              </button>
             )}
-            <span>{notice.text}</span>
-            {notice.progress?.message && (
-              <span className="notice-detail">{notice.progress.message}</span>
+            {notice.onCancel && notice.cancelLabel && (
+              <button
+                type="button"
+                className="notice-cancel"
+                onClick={() => notice.onCancel?.()}
+              >
+                {notice.cancelLabel}
+              </button>
+            )}
+            {/* Under the words and their buttons, the bar across. */}
+            {notice.progress && (
+              <div
+                className={`tx-progress notice-bar${notice.progress.fraction === null ? " is-indeterminate" : ""}`}
+                style={
+                  notice.progress.fraction === null
+                    ? undefined
+                    : ({ "--value": notice.progress.fraction } as CSSProperties)
+                }
+                role="progressbar"
+                aria-label={notice.text}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={
+                  notice.progress.fraction === null
+                    ? undefined
+                    : Math.round(notice.progress.fraction * 100)
+                }
+              />
             )}
           </div>
-          {notice.action && (
-            <button
-              type="button"
-              className="notice-cancel"
-              onClick={notice.action.run}
-            >
-              {notice.action.label}
-            </button>
-          )}
-          {notice.onCancel && notice.cancelLabel && (
-            <button
-              type="button"
-              className="notice-cancel"
-              onClick={() => notice.onCancel?.()}
-            >
-              {notice.cancelLabel}
-            </button>
-          )}
-          {/* Under the words and their buttons, the bar across. */}
-          {notice.progress && (
-            <div
-              className={`tx-progress notice-bar${notice.progress.fraction === null ? " is-indeterminate" : ""}`}
-              style={
-                notice.progress.fraction === null
-                  ? undefined
-                  : ({ "--value": notice.progress.fraction } as CSSProperties)
-              }
-              role="progressbar"
-              aria-label={notice.text}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={
-                notice.progress.fraction === null
-                  ? undefined
-                  : Math.round(notice.progress.fraction * 100)
-              }
-            />
-          )}
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </Overlay>
   );
 }

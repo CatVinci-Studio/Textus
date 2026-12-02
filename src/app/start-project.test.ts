@@ -8,9 +8,11 @@ const dirs: Record<string, { name: string; path: string; is_dir: boolean }[]> =
   {};
 vi.mock("../platform/ipc", () => ({
   fs: {
-    fileMtimeMs: async (p: string) => {
+    diskState: async (p: string) => {
       if (unreadable.has(p)) throw new Error("Permission denied");
-      return files.has(p) ? 1 : null;
+      return files.has(p)
+        ? { kind: "present", version: "v" }
+        : { kind: "gone" };
     },
     listDir: async (p: string) => dirs[p] ?? [],
   },

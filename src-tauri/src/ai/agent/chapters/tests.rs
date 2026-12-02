@@ -156,6 +156,7 @@ fn helper_turns_go_after_their_call_s_result() {
     let result = |id: &str| AgentTurn::ToolResult {
         call_id: id.into(),
         output: "ok".into(),
+        refused: None,
         images: Vec::new(),
     };
     let helpers: HelperTurns = Mutex::new(vec![("c1".into(), vec![call("h1"), result("h1")])]);

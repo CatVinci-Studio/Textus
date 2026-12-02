@@ -37,7 +37,7 @@ test("an outside agent's button starts a conversation with it, each press a new 
   await page.addInitScript(
     ({ manifest, icon }) => {
       if (window.top !== window) return;
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devPlugins = [
         {
           id: manifest.id,
@@ -82,8 +82,13 @@ test("an outside agent's button starts a conversation with it, each press a new 
   const bar = page.locator(".window-bar");
   const status = page.locator(".plugin-status-item").first();
   await expect(bar).not.toHaveAttribute("data-fit", /status|agents/);
-  // Less than a tab's room left beside the status: it gives way.
-  await page.setViewportSize({ width: 440, height: 760 });
+  // Less than a tab's room left beside the status: it gives way. The
+  // window's own buttons take their room too where the app draws them
+  // (Windows, Linux; not a Mac, which the WebKit device is on a Mac).
+  const captions = await page
+    .locator(".window-caption")
+    .evaluateAll((els) => els.reduce((w, el) => w + el.clientWidth, 0));
+  await page.setViewportSize({ width: 360 + captions, height: 760 });
   await expect(bar).toHaveAttribute("data-fit", /status|agents/);
   await expect(status.locator(".plugin-status-text")).toBeHidden();
   // The tab in front ends before the status starts.

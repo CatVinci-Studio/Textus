@@ -3,8 +3,21 @@ import { ProposalStream, type ProposalStreamEffects } from "./proposal-stream";
 
 type Call =
   | { effect: "place"; callId: string; action: string; text?: string }
-  | { effect: "feed"; callId: string; text: string; done: boolean }
-  | { effect: "finalize"; callId: string; action: string; text?: string }
+  | {
+      effect: "feed";
+      callId: string;
+      text: string;
+      done: boolean;
+      ops?: { from: number; to: number; text: string; done: boolean }[];
+      hunks?: unknown[];
+    }
+  | {
+      effect: "finalize";
+      callId: string;
+      action: string;
+      text?: string;
+      hunks?: unknown[];
+    }
   | { effect: "discard"; callId: string };
 
 function machine() {
@@ -12,14 +25,21 @@ function machine() {
   const effects: ProposalStreamEffects = {
     place: (callId, p) =>
       calls.push({ effect: "place", callId, action: p.action, text: p.text }),
-    feed: (callId, text, done) =>
-      calls.push({ effect: "feed", callId, text, done }),
+    feed: (callId, text, done, _final, sentences) =>
+      calls.push({
+        effect: "feed",
+        callId,
+        text,
+        done,
+        ...(sentences ? { ops: sentences.ops.map((op) => ({ ...op })) } : {}),
+      }),
     finalize: (callId, p) =>
       calls.push({
         effect: "finalize",
         callId,
         action: p.action,
         text: p.text,
+        ...(p.hunks ? { hunks: p.hunks } : {}),
       }),
     discard: (callId) => calls.push({ effect: "discard", callId }),
   };
@@ -27,20 +47,66 @@ function machine() {
 }
 
 describe("ProposalStream", () => {
-  it("places once the anchor is complete, then feeds the growing text", () => {
+  it("places where the backend placed it, then feeds the growing text", () => {
     const { stream, calls } = machine();
     stream.toolStart("c1", "propose_edit");
-    stream.argsDelta("c1", '{"action":"replace","anchor":"ol');
-    expect(calls).toEqual([]); // anchor still open - not locatable yet
-    stream.argsDelta("c1", 'd","text":"new ');
+    // Its own argument fragments place nothing: the backend reads them.
+    stream.argsDelta("c1", '{"action":"replace","anchor":"old","text":"new');
+    expect(calls).toEqual([]);
+    stream.place({
+      callId: "c1",
+      action: "replace",
+      block: "k3f9",
+      anchor: "old",
+    });
     expect(calls[0]).toMatchObject({ effect: "place", callId: "c1" });
-    stream.argsDelta("c1", "words");
-    const feeds = calls.filter((c) => c.effect === "feed");
-    expect(feeds[feeds.length - 1]).toEqual({
+    stream.text("c1", "new ", false);
+    stream.text("c1", "words", false);
+    expect(calls.at(-1)).toEqual({
       effect: "feed",
       callId: "c1",
       text: "new words",
       done: false,
+    });
+  });
+
+  it("feeds an edit by sentences as its changes, each where its op says", () => {
+    const { stream, calls } = machine();
+    stream.toolStart("c1", "propose_edit");
+    const units = ["One. ", "Two. ", "Three."];
+    stream.place({
+      callId: "c1",
+      action: "replace",
+      block: "k3f9",
+      anchor: units.join(""),
+      units,
+    });
+    stream.op("c1", { index: 0, from: 1, to: 2, delta: "", done: false });
+    stream.op("c1", { index: 0, from: 1, to: 2, delta: "Deux.", done: true });
+    // The backend composes what completed; the text is its, never the window's.
+    const hunks = [
+      { kind: "same" as const, text: "One. " },
+      { kind: "change" as const, before: "Two. ", after: "Deux. " },
+      { kind: "same" as const, text: "Three." },
+    ];
+    stream.hunks("c1", hunks);
+    stream.op("c1", { index: 1, from: 3, to: 3, delta: "Four", done: false });
+    expect(calls.at(-1)).toEqual({
+      effect: "feed",
+      callId: "c1",
+      text: "One. Deux. Three.",
+      done: false,
+      ops: [
+        { from: 1, to: 2, text: "Deux.", done: true },
+        { from: 3, to: 3, text: "Four", done: false },
+      ],
+    });
+    // Stopped now, it keeps the change that completed.
+    stream.finish("stopped");
+    expect(calls.at(-1)).toMatchObject({
+      effect: "finalize",
+      text: "One. Deux. Three.",
+      hunks,
     });
   });
 
@@ -99,7 +165,7 @@ describe("ProposalStream", () => {
   it("discards a placed draft whose final arguments don't validate", () => {
     const { stream, calls } = machine();
     stream.toolStart("c1", "propose_edit");
-    stream.argsDelta("c1", '{"action":"replace","anchor":"a","text":"b');
+    stream.place({ callId: "c1", action: "replace", anchor: "a" });
     stream.finalCall("c1", '{"action":"replace"}'); // replace without anchor
     expect(calls[calls.length - 1]).toEqual({
       effect: "discard",
@@ -110,10 +176,8 @@ describe("ProposalStream", () => {
   it("stop freezes a placed draft as a decidable proposal", () => {
     const { stream, calls } = machine();
     stream.toolStart("c1", "propose_edit");
-    stream.argsDelta(
-      "c1",
-      '{"action":"replace","anchor":"a","text":"partial wor',
-    );
+    stream.place({ callId: "c1", action: "replace", anchor: "a" });
+    stream.text("c1", "partial wor", false);
     stream.finish("stopped");
     expect(calls[calls.length - 2]).toEqual({
       effect: "feed",
@@ -132,7 +196,8 @@ describe("ProposalStream", () => {
   it("failure discards a placed draft", () => {
     const { stream, calls } = machine();
     stream.toolStart("c1", "propose_edit");
-    stream.argsDelta("c1", '{"action":"replace","anchor":"a","text":"b');
+    stream.place({ callId: "c1", action: "replace", anchor: "a" });
+    stream.text("c1", "b", false);
     stream.finish("failed");
     expect(calls[calls.length - 1]).toEqual({
       effect: "discard",

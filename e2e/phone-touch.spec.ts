@@ -371,12 +371,22 @@ test.describe("a phone's menu from a page over the window", () => {
     await page.locator(".ui-select:visible").first().tap();
     const menu = page.locator(".context-menu");
     await expect(menu).toBeVisible();
-    const box = (await menu.boundingBox())!;
-    const onTop = await page.evaluate(
-      ([x, y]) => !!document.elementFromPoint(x, y)?.closest(".context-menu"),
-      [box.x + box.width / 2, box.y + box.height / 2],
-    );
-    expect(onTop).toBe(true);
+    // Every point of it is the menu's: nothing of the page under it (a
+    // row's "?") shows through or takes the tap.
+    const covered = await menu.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      // Inside its rounded corners.
+      const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+      const over = new Set<string>();
+      for (let x = box.left + r; x < box.right - r; x += 4)
+        for (let y = box.top + 1; y < box.bottom - 1; y += 4) {
+          const hit = document.elementFromPoint(x, y);
+          if (!hit?.closest(".context-menu"))
+            over.add(String(hit?.className ?? null));
+        }
+      return [...over];
+    });
+    expect(covered).toEqual([]);
   });
 });
 

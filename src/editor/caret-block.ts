@@ -42,13 +42,8 @@ export function sameCaretBlock(a: CaretBlock, b: CaretBlock): boolean {
   );
 }
 
-const EDITOR = ".milkdown .ProseMirror";
-
-/** The caret's block in the focused editor, or in `root`'s when given (the
- *  format bar reads the document on screen without taking focus). */
-export function caretBlock(root?: Element | null): CaretBlock {
-  const editor =
-    root?.querySelector(EDITOR) ?? document.activeElement?.closest(EDITOR);
+/** The caret's block in `editor` (a ProseMirror element), as drawn. */
+export function caretBlockIn(editor: Element): CaretBlock {
   // ProseMirror marks the node view of a node selection; the DOM selection
   // only brackets it.
   const image = editor?.querySelector<HTMLElement>(

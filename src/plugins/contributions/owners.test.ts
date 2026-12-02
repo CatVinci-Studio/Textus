@@ -20,6 +20,7 @@ import {
   customEditorForContent,
   frontMatterKeys,
 } from "../store/plugin-lookup";
+import { standIn } from "../../utils/stand-in";
 
 const undo: (() => void)[] = [];
 afterEach(() => {
@@ -68,7 +69,7 @@ it("asks only the owner of a declared hover kind; others for the rest", async ()
 });
 
 it("reads the claims of default editors and declared hovers", () => {
-  const contributes = {
+  const contributes = standIn<Contributes>({
     customEditors: [
       { priority: "default", filenamePatterns: ["*.PDF"], frontMatter: [] },
       { priority: "option", filenamePatterns: ["*.txt"], frontMatter: [] },
@@ -79,7 +80,7 @@ it("reads the claims of default editors and declared hovers", () => {
       },
     ],
     hovers: ["citation"],
-  } as unknown as Contributes;
+  });
   expect(ownedClaims(contributes)).toEqual([
     "editor:*.pdf",
     "editor:front-matter:kanban-plugin",
@@ -89,7 +90,7 @@ it("reads the claims of default editors and declared hovers", () => {
 
 it("opens a file with the owner of its pattern", () => {
   const record = (id: string) =>
-    ({
+    standIn<PluginRecord>({
       id,
       status: "on",
       manifest: {
@@ -103,7 +104,7 @@ it("opens a file with the owner of its pattern", () => {
           ],
         },
       },
-    }) as unknown as PluginRecord;
+    });
   publish({ allOn: true, records: [record("a.pdf"), record("b.pdf")] });
   undo.push(claim("editor:*.pdf", "a.pdf"), claim("editor:*.pdf", "b.pdf"));
   expect(customEditorFor("/x/y.pdf")?.plugin).toBe("a.pdf");
@@ -112,7 +113,7 @@ it("opens a file with the owner of its pattern", () => {
 
 it("opens a Markdown document whose front matter a plugin claims, by its owner", () => {
   const record = (id: string) =>
-    ({
+    standIn<PluginRecord>({
       id,
       status: "on",
       manifest: {
@@ -127,7 +128,7 @@ it("opens a Markdown document whose front matter a plugin claims, by its owner",
           ],
         },
       },
-    }) as unknown as PluginRecord;
+    });
   publish({ allOn: true, records: [record("a.board"), record("b.board")] });
   const key = "editor:front-matter:kanban-plugin";
   undo.push(claim(key, "a.board"), claim(key, "b.board"));

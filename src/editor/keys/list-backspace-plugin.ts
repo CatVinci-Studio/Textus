@@ -5,7 +5,7 @@ import {
   type EditorState,
 } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
-import { isImeKeyEvent } from "./ime";
+import { isImeKey } from "../../utils/ime";
 
 /**
  * Backspace at the start of a task or a numbered item: it becomes body text
@@ -50,8 +50,7 @@ export const listBackspacePlugin = $prose(
     new Plugin({
       props: {
         handleKeyDown(view, event) {
-          if (event.key !== "Backspace" || isImeKeyEvent(view, event))
-            return false;
+          if (event.key !== "Backspace" || isImeKey(event, view)) return false;
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
             return false;
           const tr = unnumberItem(view.state);

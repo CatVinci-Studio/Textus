@@ -125,7 +125,16 @@ pub(crate) fn join_calls(turns: &[AgentTurn]) -> Vec<AgentTurn> {
                 parts.sort_by_key(|(n, _)| *n);
                 let list_items: Vec<Value> = parts
                     .iter()
-                    .map(|(_, args)| serde_json::from_str(args).unwrap_or(Value::Null))
+                    .map(|(_, args)| {
+                        let mut item: Value = serde_json::from_str(args).unwrap_or(Value::Null);
+                        // The units an edit by sentences was laid out by are
+                        // the window's, not the model's.
+                        if let Some(item) = item.as_object_mut() {
+                            item.remove(crate::ai::doc_blocks::edit::HUNKS_KEY);
+                            item.remove(crate::ai::doc_blocks::edit::UNITS_KEY);
+                        }
+                        item
+                    })
                     .collect();
                 let key = list_key(name).unwrap_or("items");
                 out.push(AgentTurn::ToolCall {
@@ -167,6 +176,8 @@ pub(crate) fn join_calls(turns: &[AgentTurn]) -> Vec<AgentTurn> {
                     call_id: list.to_string(),
                     output: outputs.join("\n"),
                     images,
+                    // Model-facing only: the frontend keeps the items' own.
+                    refused: None,
                 });
             }
             _ => out.push(turn.clone()),

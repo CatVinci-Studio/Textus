@@ -1,5 +1,7 @@
 import type { SentBlock } from "../../editor/markdown/doc-blocks";
 import { createSubscribers } from "../../utils/store";
+import { within } from "../deadlines";
+import type { CallOptions } from "../host/rpc";
 
 /**
  * Plugins that add to the outline (`editor.registerOutline`): a
@@ -14,9 +16,8 @@ export interface PluginOutlineItem {
   plugin: string;
 }
 
-type Provide = (blocks: SentBlock[]) => Promise<unknown>;
+type Provide = (blocks: SentBlock[], options: CallOptions) => Promise<unknown>;
 
-const ANSWER_MS = 1500;
 const MAX_ITEMS = 500;
 const providers = new Map<string, Provide>();
 const subscribers = createSubscribers();
@@ -51,13 +52,7 @@ export async function askOutline(
   const asked = [...providers]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(async ([plugin, provide]) =>
-      itemsOf(
-        plugin,
-        await Promise.race([
-          provide(blocks).catch(() => []),
-          new Promise((resolve) => setTimeout(() => resolve([]), ANSWER_MS)),
-        ]),
-      ),
+      itemsOf(plugin, await provide(blocks, within("outline")).catch(() => [])),
     );
   return (await Promise.all(asked)).flat().slice(0, MAX_ITEMS);
 }

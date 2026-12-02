@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
+import type { Selection } from "prosemirror-state";
 import type { LargeDoc } from "./large-docs";
+import { settled } from "../helpers";
 
 // What the benchmarks measure with, in the page and from the test: long
 // tasks, input-to-frame latency, per-plugin time in each dispatch, and
@@ -8,7 +10,7 @@ import type { LargeDoc } from "./large-docs";
 /** What the page keeps while it is measured (installed before load). */
 export function installProbes() {
   type Stats = Record<string, { ms: number; calls: number }>;
-  const w = window as unknown as Record<string, unknown>;
+  const w = window;
   const longTasks: { start: number; duration: number }[] = [];
   try {
     new PerformanceObserver((list) => {
@@ -72,7 +74,8 @@ export function installProbes() {
         pluginViews: { update?: (...a: unknown[]) => unknown }[];
         dispatch: (tr: unknown) => void;
       };
-      const view = w.__pmView as View;
+      // cast: the plugin and field lists are prosemirror-view's internals.
+      const view = w.__pmView as unknown as View;
       const add = (name: string, ms: number) => {
         const s = (plugins[name] ??= { ms: 0, calls: 0 });
         s.ms += ms;
@@ -133,7 +136,12 @@ interface Bench {
   settled: () => Promise<void>;
   instrument: () => void;
 }
-export type BenchWindow = Window & { __bench: Bench };
+declare global {
+  interface Window {
+    /** Installed by `installProbes` before the app loads. */
+    __bench: Bench;
+  }
+}
 
 export function pct(values: number[], p: number): number {
   if (values.length === 0) return 0;
@@ -145,9 +153,7 @@ export const r1 = (n: number) => Math.round(n * 10) / 10;
 export async function openDoc(page: Page, doc: LargeDoc, path: string) {
   return page.evaluate(
     async ({ path, markdown, firstText }) => {
-      const w = window as unknown as Record<string, unknown> & {
-        __devEmitTauriEvent: (name: string, payload: unknown) => void;
-      };
+      const w = window;
       w.__devFiles = { [path]: markdown };
       const start = performance.now();
       w.__devEmitTauriEvent("tauri://drag-drop", {
@@ -168,16 +174,15 @@ export async function openDoc(page: Page, doc: LargeDoc, path: string) {
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
       const visible = performance.now() - start;
       // Ready: no long task for a full second (the end of the last one).
-      const { longTasks } = (window as unknown as BenchWindow).__bench;
+      const { longTasks } = window.__bench;
       const quietSince = () => {
         const last = longTasks.filter((t) => t.start >= start).at(-1);
         return last ? last.start + last.duration : start + visible;
       };
       while (performance.now() - quietSince() < 1000)
+        // Tempo: how often the quiet is looked at.
         await new Promise((r) => setTimeout(r, 100));
-      const heap = (
-        performance as unknown as { memory?: { usedJSHeapSize: number } }
-      ).memory?.usedJSHeapSize;
+      const heap = performance.memory?.usedJSHeapSize;
       return {
         visible,
         ready: quietSince() - start,
@@ -195,25 +200,7 @@ function firstLine(doc: LargeDoc): string {
 /** The caret at the end of a paragraph in the middle of the document. */
 export async function caretToMiddle(page: Page) {
   await page.evaluate(() => {
-    type PMNode = {
-      childCount: number;
-      child: (i: number) => PMNode;
-      nodeSize: number;
-      type: { name: string };
-      textContent: string;
-    };
-    const view = (window as unknown as Record<string, unknown>).__pmView as {
-      state: {
-        doc: PMNode;
-        tr: {
-          setSelection: (s: unknown) => unknown;
-          scrollIntoView: () => unknown;
-        };
-        selection: { constructor: { near: (p: unknown) => unknown } };
-      };
-      dispatch: (tr: unknown) => void;
-      focus: () => void;
-    };
+    const view = window.__pmView!;
     const { doc } = view.state;
     let pos = 0;
     const middle = Math.floor(doc.childCount / 2);
@@ -227,14 +214,11 @@ export async function caretToMiddle(page: Page) {
     }
     // TextSelection isn't reachable from here; Selection.near of a
     // resolved position inside a paragraph is one.
-    const $pos = (
-      doc as unknown as { resolve: (p: number) => unknown }
-    ).resolve(pos);
-    const tr = view.state.tr.setSelection(
-      view.state.selection.constructor.near($pos),
-    ) as { scrollIntoView: () => unknown };
-    view.dispatch(tr.scrollIntoView());
+    const near = (view.state.selection.constructor as typeof Selection).near;
+    view.dispatch(
+      view.state.tr.setSelection(near(doc.resolve(pos))).scrollIntoView(),
+    );
     view.focus();
   });
-  await page.waitForTimeout(500);
+  await settled(page);
 }

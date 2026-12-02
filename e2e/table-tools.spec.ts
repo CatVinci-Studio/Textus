@@ -86,6 +86,8 @@ test("a table's tools align the caret's column, size it, and delete it", async (
 test("a row's grip picks the row, and pulled it moves the row; a column's the same", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   const table = await open(
     page,
     "intro\n\n| h | k |\n| --- | --- |\n| 1 | x |\n| 2 | y |\n| 3 | z |\n",
@@ -178,7 +180,7 @@ test("a row's grip picks the row, and pulled it moves the row; a column's the sa
   expect(Math.abs(pressed - h1.width)).toBeLessThan(2);
   await page.mouse.move(edge.x + 40, edge.y, { steps: 6 });
   // Held past the history's grouping: still one undo step.
-  await page.waitForTimeout(700);
+  await page.clock.fastForward(700);
   await page.mouse.up();
   const after = (await heads.nth(0).boundingBox())!;
   expect(Math.abs(after.width - (h0.width + 40))).toBeLessThan(3);
@@ -223,6 +225,47 @@ test("a row pulled to the page's bottom edge scrolls it on; Esc puts it all back
   await expect(page.locator(".table-drop-room")).toHaveCount(0);
   await expect(table.locator("tbody tr").nth(2)).toHaveText(/r2/);
   await expect(table).not.toHaveAttribute("data-dragging", /.*/);
+});
+
+test("a row pulled along writes the pull's rules once, however far it goes", async ({
+  page,
+}) => {
+  const body = Array.from({ length: 60 }, (_, i) => `| r${i + 1} | ${i} |`);
+  const table = await open(
+    page,
+    `| h | k |\n| --- | --- |\n${body.join("\n")}\n`,
+  );
+  await table.locator("td", { hasText: /^r2$/ }).hover();
+  const g = (await page.locator(".table-grip-row").boundingBox())!;
+  // A stylesheet written restyles the whole window: the rows passed and
+  // the page scrolled on change only what the rules read.
+  await table.evaluate((wrapper) => {
+    const w = window as { __sheetWrites?: number };
+    w.__sheetWrites = 0;
+    new MutationObserver((records) => {
+      for (const r of records)
+        if (
+          r.target instanceof HTMLStyleElement ||
+          r.target.parentElement instanceof HTMLStyleElement
+        )
+          w.__sheetWrites!++;
+    }).observe(wrapper, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + g.width / 2, g.y + 400, { steps: 20 });
+  await expect(page.locator(".table-drop-room")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => (window as { __sheetWrites?: number }).__sheetWrites,
+    ),
+  ).toBe(1);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
 });
 
 test("a column pulled to a wide table's side scrolls the table on, its room along", async ({
@@ -490,7 +533,7 @@ test.describe("on a touch screen", () => {
     );
     await expect(table.locator("tr")).toHaveCount(5);
     // Nothing else moves it on a phone: no pointer passes over the table.
-    await page.waitForTimeout(300);
+    await settled(page);
     expect(await gripAtCaret()).toBe("at caret");
   });
 });

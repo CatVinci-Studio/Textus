@@ -4,6 +4,7 @@ import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
 import { Decoration, type DecorationSet } from "@milkdown/kit/prose/view";
 import { createParser } from "prosemirror-highlight/refractor";
 import { refractor } from "refractor";
+import { afterComposition } from "../../utils/ime";
 import {
   changedRanges,
   decorateAll,
@@ -98,15 +99,21 @@ const isLong = (node: ProseNode | null | undefined) =>
   !!node && isCodeBlock(node) && node.content.size > LONG_BLOCK;
 
 /** `prev` after an edit: short blocks it touched coloured again now, long
- *  ones left to the pause, their tokens mapped with the text. */
+ *  ones left to the pause, their tokens mapped with the text. Under an
+ *  input method's composition every block waits for it to settle: a token
+ *  redrawn there splits the text node the preedit is in (settled-decorations.ts). */
 function edited(prev: Highlights, tr: Transaction): Highlights {
   const doc = tr.doc;
+  const composing = !!tr.getMeta("composition");
   const mapped = prev.pending.map((pos) => tr.mapping.map(pos));
   const now: [number, number][] = [];
   for (const [from, to] of touchedBlocks(doc, changedRanges(tr), isCodeBlock))
-    if (isLong(doc.nodeAt(from))) mapped.push(from);
+    if (composing || isLong(doc.nodeAt(from))) mapped.push(from);
     else now.push([from, to]);
-  const pending = [...new Set(mapped)].filter((pos) => isLong(doc.nodeAt(pos)));
+  const pending = [...new Set(mapped)].filter((pos) => {
+    const node = doc.nodeAt(pos);
+    return !!node && isCodeBlock(node);
+  });
   return {
     ...prev,
     set: redrawBlocks(
@@ -164,19 +171,24 @@ export function highlightPlugin(): Plugin<Highlights> {
       queueMicrotask(refresh);
       const stop = onAddedLanguages(refresh);
       let timer: ReturnType<typeof setTimeout> | undefined;
+      // What waits is coloured once no composition is open.
+      const catchUp = () =>
+        afterComposition(() => {
+          if (!view.isDestroyed && key.getState(view.state)?.pending.length)
+            view.dispatch(view.state.tr.setMeta(key, LATER));
+        });
+      view.dom.addEventListener("compositionend", catchUp);
       return {
         update(_view, prevState) {
           const pending = key.getState(view.state)?.pending;
           // Each edit puts the colouring off again, until a pause.
           if (!pending?.length || view.state.doc === prevState.doc) return;
           clearTimeout(timer);
-          timer = setTimeout(() => {
-            if (!view.isDestroyed && key.getState(view.state)?.pending.length)
-              view.dispatch(view.state.tr.setMeta(key, LATER));
-          }, COLOUR_AFTER);
+          timer = setTimeout(catchUp, COLOUR_AFTER);
         },
         destroy() {
           clearTimeout(timer);
+          view.dom.removeEventListener("compositionend", catchUp);
           stop();
         },
       };

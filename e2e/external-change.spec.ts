@@ -11,7 +11,7 @@ test("an open document changed on disk takes the new text in place", async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/work/rain.md": "# Rain\n\nThree days of rain.\n" };
   });
   await openApp(page);
@@ -20,15 +20,22 @@ test("an open document changed on disk takes the new text in place", async ({
   await expect(editor.locator("h1")).toContainText("Rain");
   await editor.evaluate((e) => ((e as HTMLElement).dataset.mark = "kept"));
 
-  // Written elsewhere: new text, a new time.
+  // Written elsewhere: new text, a new version, which the backend tells.
   await page.evaluate(() => {
-    const w = window as unknown as {
-      __devFs: Record<string, string>;
-      __devFsTimes?: Record<string, number>;
-    };
-    w.__devFs["/work/rain.md"] = "# Flood\n\nThree days of rain.\n";
+    const w = window;
+    w.__devFs!["/work/rain.md"] = "# Flood\n\nThree days of rain.\n";
     w.__devFsTimes = { ...w.__devFsTimes, "/work/rain.md": 99 };
-    window.dispatchEvent(new Event("textus:file-written"));
+  });
+  await emit(page, "disk-changed", {
+    dirs: ["/work"],
+    files: [
+      {
+        path: "/work/rain.md",
+        state: { kind: "present", version: "shim:99" },
+      },
+    ],
+    trees: [],
+    all: false,
   });
   await expect(editor.locator("h1")).toContainText("Flood");
   await expect(editor).toHaveAttribute("data-mark", "kept");
@@ -40,7 +47,7 @@ test("with unsaved changes, saving over a file changed elsewhere offers to take 
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/work/rain.md": "# Rain\n\nThree days of rain.\n" };
   });
   await openApp(page, { settings: { language: "en" } });
@@ -50,17 +57,10 @@ test("with unsaved changes, saving over a file changed elsewhere offers to take 
   await page.keyboard.press("End");
   await page.keyboard.type(" Mine.");
   await page.evaluate(() => {
-    const w = window as unknown as {
-      __devFs: Record<string, string>;
-      __devFsTimes?: Record<string, number>;
-    };
-    w.__devFs["/work/rain.md"] = "# Flood\n\nThree days of rain.\n";
+    const w = window;
+    w.__devFs!["/work/rain.md"] = "# Flood\n\nThree days of rain.\n";
     w.__devFsTimes = { ...w.__devFsTimes, "/work/rain.md": 99 };
-    (
-      window as unknown as {
-        __devEmitTauriEvent: (name: string) => void;
-      }
-    ).__devEmitTauriEvent("menu-save-file");
+    window.__devEmitTauriEvent("menu-save-file");
   });
   const dialog = page.locator(".app-dialog");
   await expect(dialog.getByRole("button")).toHaveText([
@@ -72,14 +72,9 @@ test("with unsaved changes, saving over a file changed elsewhere offers to take 
   await expect(editor.locator("h1")).toContainText("Flood");
   await expect(editor).not.toContainText("Mine.");
   await expect(page.locator(".tab-pill-dirty-dot")).toHaveCount(0);
-  expect(
-    await page.evaluate(
-      () =>
-        (window as unknown as { __devFs: Record<string, string> }).__devFs[
-          "/work/rain.md"
-        ],
-    ),
-  ).toContain("Flood");
+  expect(await page.evaluate(() => window.__devFs!["/work/rain.md"])).toContain(
+    "Flood",
+  );
 });
 
 test("coming back from another app leaves the document where it was read", async ({
@@ -87,7 +82,7 @@ test("coming back from another app leaves the document where it was read", async
 }) => {
   const long = Array.from({ length: 200 }, (_, i) => `Line ${i}.`).join("\n\n");
   await page.addInitScript((text) => {
-    (window as unknown as Record<string, unknown>).__devFs = {
+    window.__devFs = {
       "/work/long.md": `# Long\n\n${text}\n`,
     };
   }, long);
@@ -100,12 +95,9 @@ test("coming back from another app leaves the document where it was read", async
   await scroller.evaluate((el) => (el.scrollTop = 600));
   // Away, then back: the webview scrolls to the caret as it gives the
   // editor its focus back.
-  type Dev = { __devEmitTauriEvent(name: string, payload?: unknown): void };
-  await page.evaluate(() =>
-    (window as unknown as Dev).__devEmitTauriEvent("tauri://blur"),
-  );
+  await page.evaluate(() => window.__devEmitTauriEvent("tauri://blur"));
   await page.evaluate(() => {
-    (window as unknown as Dev).__devEmitTauriEvent("tauri://focus");
+    window.__devEmitTauriEvent("tauri://focus");
     const el = document.querySelector<HTMLElement>(
       '[data-active-tab="true"] .editor-scroll',
     )!;
@@ -119,10 +111,10 @@ test("switching between documents leaves each where it was read", async ({
 }) => {
   const long = (name: string) =>
     `# ${name}\n\n${Array.from({ length: 200 }, (_, i) => `${name} line ${i}.`).join("\n\n")}\n`;
-  await page.addInitScript(
-    (docs) => ((window as unknown as Record<string, unknown>).__devFs = docs),
-    { "/work/a.md": long("A"), "/work/b.md": long("B") },
-  );
+  await page.addInitScript((docs) => (window.__devFs = docs), {
+    "/work/a.md": long("A"),
+    "/work/b.md": long("B"),
+  });
   await openApp(page);
   const active = page.locator('[data-active-tab="true"]');
   const scroller = active.locator(".editor-scroll");
@@ -159,16 +151,17 @@ test("switching between documents leaves each where it was read", async ({
 test("a narrower window keeps the paragraph that was at the top, not the offset", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   const words =
     "a long line of words that wraps again when the page narrows ".repeat(6);
   const doc = Array.from({ length: 80 }, (_, i) => `P${i} ${words}`).join(
     "\n\n",
   );
   await page.setViewportSize({ width: 1280, height: 760 });
-  await page.addInitScript(
-    (d) => ((window as unknown as Record<string, unknown>).__devFs = d),
-    { "/work/long.md": doc },
-  );
+  await page.addInitScript((d) => (window.__devFs = d), {
+    "/work/long.md": doc,
+  });
   await openApp(page);
   // As WebKit, which keeps no scroll anchor of its own.
   await page.addStyleTag({ content: "* { overflow-anchor: none; }" });
@@ -185,23 +178,25 @@ test("a narrower window keeps the paragraph that was at the top, not the offset"
       );
       return p?.textContent?.split(" ")[0];
     });
-  await scroller.hover();
-  await page.mouse.wheel(0, 4000);
+  // One scroll that lands at once: a wheel is delivered over several
+  // frames, and on a loaded machine its last steps came after the
+  // paragraph at the top was read. Heard before the window narrows, as a
+  // reader's scroll always is: WebKitGTK may hold the event to the next
+  // rendering, which would be the resize's, and the place would then be
+  // read from the narrowed page.
+  await scroller.evaluate(
+    (el) =>
+      new Promise<void>((heard) => {
+        el.addEventListener("scroll", () => heard(), { once: true });
+        el.scrollTop = 4000;
+      }),
+  );
   await expect.poll(atTop).not.toBe("P0");
   await settled(page);
-  // The paragraph at the top is taken a pause after the scroll stops, not
-  // on every frame of it; a slow machine is still scrolling, so it is read
-  // once it stays put that long.
-  let before = await atTop();
-  await expect
-    .poll(async () => {
-      const was = before;
-      // Real time: longer than EditorPane's 300 ms pause.
-      await page.waitForTimeout(400);
-      before = await atTop();
-      return before === was;
-    })
-    .toBe(true);
+  // The paragraph at the top is taken a pause after the scroll stops
+  // (EditorPane's 300 ms), not on every frame of it.
+  await page.clock.fastForward(400);
+  const before = await atTop();
   await page.setViewportSize({ width: 820, height: 760 });
   await expect.poll(atTop).toBe(before);
   await page.setViewportSize({ width: 1280, height: 760 });
@@ -211,12 +206,14 @@ test("a narrower window keeps the paragraph that was at the top, not the offset"
 test("a document comes back with its caret, its undo and its redo", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   const long = (name: string) =>
     `# ${name}\n\n${Array.from({ length: 120 }, (_, i) => `${name} line ${i}.`).join("\n\n")}\n`;
-  await page.addInitScript(
-    (docs) => ((window as unknown as Record<string, unknown>).__devFs = docs),
-    { "/work/a.md": long("A"), "/work/b.md": long("B") },
-  );
+  await page.addInitScript((docs) => (window.__devFs = docs), {
+    "/work/a.md": long("A"),
+    "/work/b.md": long("B"),
+  });
   await openApp(page);
   const editor = page.locator('[data-active-tab="true"] .ProseMirror');
   const scroller = page.locator('[data-active-tab="true"] .editor-scroll');
@@ -237,7 +234,7 @@ test("a document comes back with its caret, its undo and its redo", async ({
   await page.keyboard.press("End");
   await page.keyboard.type(" ONE");
   // Past the editor's undo grouping (500 ms): the two words undo apart.
-  await page.waitForTimeout(700);
+  await page.clock.fastForward(700);
   await page.keyboard.type(" TWO");
   await expect(line).toHaveText("A line 60. ONE TWO");
   await settled(page);
@@ -297,9 +294,11 @@ test("a document comes back with its caret, its undo and its redo", async ({
 test("the editor taking the focus scrolls nothing; typing brings the caret into sight", async ({
   page,
 }) => {
+  // The app's own timers moved on at once, not waited out (page.clock).
+  await page.clock.install();
   const text = Array.from({ length: 200 }, (_, i) => `Line ${i}.`).join("\n\n");
   await page.addInitScript((body) => {
-    (window as unknown as Record<string, unknown>).__devFs = {
+    window.__devFs = {
       "/work/long.md": `# Long\n\n${body}\n`,
     };
   }, text);
@@ -314,9 +313,9 @@ test("the editor taking the focus scrolls nothing; typing brings the caret into 
   await page.mouse.wheel(0, -20000);
   await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(0);
   await settled(page);
-  // Real time: ProseMirror takes a focus within 300 ms of a click as the
-  // click's own, and keeps the caret the browser placed.
-  await page.waitForTimeout(300);
+  // Past the 300 ms in which ProseMirror takes a focus as a click's own,
+  // keeping the caret the browser placed.
+  await page.clock.fastForward(300);
   // Focus given to the element itself, the page's selection gone meanwhile
   // (a menu or a dialog took it): the browser starts the caret at the top,
   // and the editor, putting its own back, must not scroll to it.
@@ -357,10 +356,10 @@ test("a document shown again in the island not in use is where it was read", asy
 }) => {
   const long = (name: string) =>
     `# ${name}\n\n${Array.from({ length: 200 }, (_, i) => `${name} line ${i}.`).join("\n\n")}\n`;
-  await page.addInitScript(
-    (docs) => ((window as unknown as Record<string, unknown>).__devFs = docs),
-    { "/work/a.md": long("A"), "/work/b.md": long("B") },
-  );
+  await page.addInitScript((docs) => (window.__devFs = docs), {
+    "/work/a.md": long("A"),
+    "/work/b.md": long("B"),
+  });
   await page.setViewportSize({ width: 1400, height: 780 });
   await openApp(page);
   await openPath(page, "/work/a.md");
@@ -390,7 +389,7 @@ test("a tracked document keeps its original while another tab is in front, throu
   page,
 }) => {
   await page.addInitScript(() => {
-    (window as unknown as Record<string, unknown>).__devFs = {
+    window.__devFs = {
       "/work/a.md": "# A\n\nThe first line.\n",
       "/work/b.md": "# B\n\nAnother file.\n",
     };
@@ -406,13 +405,7 @@ test("a tracked document keeps its original while another tab is in front, throu
   await page.keyboard.press("End");
   await page.keyboard.type(" Added words.");
   await expect(editor.locator(".own-insert")).toContainText("Added words.");
-  const file = () =>
-    page.evaluate(
-      () =>
-        (window as unknown as { __devFs: Record<string, string> }).__devFs[
-          "/work/a.md"
-        ],
-    );
+  const file = () => page.evaluate(() => window.__devFs!["/work/a.md"]);
 
   // Its tab out of sight, the autosave writes the original, not the change
   // nobody decided on.
@@ -431,7 +424,7 @@ test("a file made or removed on disk by another app shows in the tree", async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = { "/proj/a.md": "# A\n", "/proj/notes/n.md": "# N\n" };
     w.__devPickFolder = "/proj";
   });
@@ -440,16 +433,17 @@ test("a file made or removed on disk by another app shows in the tree", async ({
   const row = (name: string) => page.locator(".tree-row", { hasText: name });
   await row("notes").click();
   await expect(row("n.md")).toBeVisible();
-  // Written elsewhere; the disk watch names the open folders it touched.
+  // Written elsewhere; the backend names the open folders it touched.
   await page.evaluate(() => {
-    const fs = (window as unknown as { __devFs: Record<string, string> })
-      .__devFs;
+    const fs = window.__devFs!;
     fs["/proj/b.md"] = "# B\n";
     delete fs["/proj/notes/n.md"];
     fs["/proj/notes/m.md"] = "# M\n";
   });
-  await emit(page, "tree-dirs-changed", {
+  await emit(page, "disk-changed", {
     dirs: ["/proj", "/proj/notes"],
+    files: [],
+    trees: [],
     all: false,
   });
   await expect(row("b.md")).toBeVisible();
@@ -460,9 +454,7 @@ test("a file made or removed on disk by another app shows in the tree", async ({
   await row("notes").click();
   await expect(row("m.md")).toHaveCount(0);
   await page.evaluate(() => {
-    (window as unknown as { __devFs: Record<string, string> }).__devFs[
-      "/proj/notes/z.md"
-    ] = "# Z\n";
+    window.__devFs!["/proj/notes/z.md"] = "# Z\n";
   });
   await row("notes").click();
   await expect(row("z.md")).toBeVisible();

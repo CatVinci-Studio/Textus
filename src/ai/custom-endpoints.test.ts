@@ -14,6 +14,7 @@ const endpoint = (id: string, name: string, base_url: string) => ({
   base_url,
   has_api_key: true,
   model: "gpt-6-luna",
+  behaves_like: "",
 });
 
 describe("custom endpoints in the provider lists", () => {

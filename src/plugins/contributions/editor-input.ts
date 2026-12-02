@@ -11,6 +11,7 @@ import {
   type InputState,
 } from "./editor-input-state";
 import { captures, held, type KeyCapture } from "./key-holder";
+import { INPUT_SOURCE_AFTER_FOCUS_MS } from "../../utils/timing";
 /**
  * A plugin that takes over the editor's keyboard (Vim, Emacs). A sandboxed
  * plugin can't answer a keydown in time, so the editor holds back the keys it
@@ -98,7 +99,7 @@ export const createEditorInputPlugin = () =>
           setCursorStyle(held.cursorStyle);
           // WebKit lets every input source in again as an element takes
           // the focus: after it has.
-          setTimeout(() => syncRomanInput(true), 50);
+          setTimeout(() => syncRomanInput(true), INPUT_SOURCE_AFTER_FOCUS_MS);
           return false;
         },
         blur() {

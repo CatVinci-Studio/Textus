@@ -1,4 +1,5 @@
 import type { CDPSession, Page } from "@playwright/test";
+import { settled } from "../helpers";
 
 /**
  * Frame timing for the motion benchmark: every frame's interval, long tasks
@@ -34,6 +35,21 @@ const BUDGET = 1000 / 60;
 
 type Metrics = Record<string, number>;
 
+/** What the meter gathers in the page while it is on. */
+type Sink = {
+  frames: number[];
+  long: number[];
+  forced: number;
+  scripts: Record<string, { ms: number; forced: number }>;
+  on: boolean;
+  observers: PerformanceObserver[];
+};
+declare global {
+  interface Window {
+    __meter: Sink;
+  }
+}
+
 async function metrics(cdp: CDPSession): Promise<Metrics> {
   const { metrics } = (await cdp.send("Performance.getMetrics")) as {
     metrics: { name: string; value: number }[];
@@ -57,22 +73,13 @@ export class FrameMeter {
     return new FrameMeter(page, cdp);
   }
 
-  /** Runs `action` with the meter on, then lets `settleMs` of frames go
-   *  by so the motion it started is measured to its end. */
+  /** Runs `action` with the meter on, and the motion it started until it
+   *  rests, so it is measured to its end. */
   async measure(
     name: string,
     action: () => Promise<void>,
-    settleMs = 400,
   ): Promise<FrameReport> {
     await this.page.evaluate(() => {
-      type Sink = {
-        frames: number[];
-        long: number[];
-        forced: number;
-        scripts: Record<string, { ms: number; forced: number }>;
-        on: boolean;
-        observers: PerformanceObserver[];
-      };
       const sink: Sink = {
         frames: [],
         long: [],
@@ -81,7 +88,7 @@ export class FrameMeter {
         on: true,
         observers: [],
       };
-      (window as unknown as { __meter: Sink }).__meter = sink;
+      window.__meter = sink;
       const tick = (t: number) => {
         if (!sink.on) return;
         sink.frames.push(t);
@@ -102,6 +109,7 @@ export class FrameMeter {
       observe("longtask", (e) => sink.long.push(e.duration));
       observe("long-animation-frame", (e) => {
         const scripts =
+          // cast: TypeScript's DOM types lack the long animation frame's scripts.
           (
             e as unknown as {
               scripts?: {
@@ -128,22 +136,11 @@ export class FrameMeter {
     const before = await metrics(this.cdp);
     const start = Date.now();
     await action();
-    await this.page.waitForTimeout(settleMs);
+    await settled(this.page);
     const ms = Date.now() - start;
     const after = await metrics(this.cdp);
     const raw = await this.page.evaluate(() => {
-      const sink = (
-        window as unknown as {
-          __meter: {
-            frames: number[];
-            long: number[];
-            forced: number;
-            scripts: Record<string, { ms: number; forced: number }>;
-            on: boolean;
-            observers: PerformanceObserver[];
-          };
-        }
-      ).__meter;
+      const sink = window.__meter;
       sink.on = false;
       for (const o of sink.observers) o.disconnect();
       return {

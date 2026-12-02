@@ -1,16 +1,10 @@
-import {
-  decodeUrlPath,
-  fileUrlPath,
-  hasUrlScheme,
-  isDrivePath,
-  isNoteFile,
-} from "./path";
-import { MARKDOWN_EXTENSIONS } from "../platform/bindings/files";
+import { decodeUrlPath, fileUrlPath, hasUrlScheme, isDrivePath } from "./path";
 
 /**
  * What a link to a note says, read one way for every reader: a click, a
- * hover, metadata, backlinks, rename. Where it leads is `link-resolve.ts`'s
- * (and Rust `vault.rs`'s) job; this only takes the written link apart.
+ * hover, metadata, backlinks, rename. Where it leads is the backend's
+ * (`commands/vault.rs`, asked through `files/link-targets.ts`); this only
+ * takes the written link apart.
  */
 
 export interface NoteLink {
@@ -91,24 +85,4 @@ export function parseNoteLink(written: string): NoteLink | null {
   const parts = anchorParts(hash < 0 ? "" : decode(bare.slice(hash + 1)));
   if (!note && !parts.headings.length && !parts.block) return null;
   return { wiki: false, embed: false, note, ...parts, alias: null };
-}
-
-/**
- * The file names a link's note may be, in the order they are tried: a
- * Markdown note first (`[[Note v1.2]]` is `Note v1.2.md`, not a ".2" file),
- * then one of `documents` (the plugins' document types, lower case, no dot),
- * then the name as written (`[[file.pdf]]`). Rust's `file_names` in
- * `commands/vault.rs` tries the same, in the same order.
- */
-export function noteFileNames(
-  note: string,
-  documents: readonly string[] = [],
-): string[] {
-  const dot = note.lastIndexOf(".");
-  const ext = dot < 0 ? "" : note.slice(dot + 1).toLowerCase();
-  if (isNoteFile(note) || (ext && documents.includes(ext))) return [note];
-  return [
-    ...[...MARKDOWN_EXTENSIONS, ...documents].map((e) => `${note}.${e}`),
-    note,
-  ];
 }

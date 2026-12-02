@@ -1,6 +1,6 @@
 import { Tooltip } from "../../engine/controls/Tooltip";
 import { fill } from "../../i18n/fill";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   defaultShortcuts,
   type ShortcutAction,
@@ -9,12 +9,11 @@ import {
 import type { Strings } from "../../i18n/strings";
 import type { FixedShortcutGroup } from "../../registry/fixed-shortcuts";
 import {
-  comboFromEvent,
   isBindableCombo,
   formatCombo,
   isReservedCombo,
 } from "../../utils/shortcuts";
-import { isImeKeydown } from "../../utils/ime";
+import { useKeyScope } from "../../utils/keys/useKeyScope";
 import { modIsMeta } from "../../platform/os";
 import { keyOwner } from "../../prefs/key-owner";
 
@@ -160,33 +159,31 @@ function ShortcutRecorder({
     return true;
   }
 
-  useEffect(() => {
-    if (!recording) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (isImeKeydown(e)) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (e.key === "Escape") {
-        setRecording(false);
-        return;
-      }
-      const captured = comboFromEvent(e);
-      if (!captured || !isBindableCombo(captured)) return;
-      // Named where another owns the key, before the reserved ones.
-      const owner = ownerOf(captured);
-      if (owner) {
-        setError(fill(t.shortcutConflict, { action: owner }));
-        return;
-      }
-      if (isReservedCombo(captured)) {
-        setError(t.shortcutReserved);
-        return;
-      }
-      if (bind(captured)) setRecording(false);
-    }
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+  // While recording, every key is the recorder's: a scope over the window's.
+  useKeyScope(recording, {
+    key: (press) => record(press.combo, press.event),
   });
+
+  /** A key pressed while recording; always taken. */
+  function record(captured: string, e: KeyboardEvent): boolean {
+    if (e.key === "Escape") {
+      setRecording(false);
+      return true;
+    }
+    if (!isBindableCombo(captured)) return true;
+    // Named where another owns the key, before the reserved ones.
+    const owner = ownerOf(captured);
+    if (owner) {
+      setError(fill(t.shortcutConflict, { action: owner }));
+      return true;
+    }
+    if (isReservedCombo(captured)) {
+      setError(t.shortcutReserved);
+      return true;
+    }
+    if (bind(captured)) setRecording(false);
+    return true;
+  }
 
   return (
     <div className="shortcut-setting">

@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
-  type TouchEvent as ReactTouchEvent,
   type KeyboardEvent,
   type CSSProperties,
 } from "react";
@@ -22,12 +21,12 @@ import { pluginRecord } from "../store/plugin-records";
 import { pluginName, windowInfo } from "../store/plugin-records";
 import { localize } from "../store/manifest";
 import "./PluginListView.css";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { trackDrag } from "../../engine/drag/pointer-drag";
 import { listMove } from "../../engine/controls/list-keys";
 import { keyOf, usePluginListItems } from "./usePluginListItems";
 import { liftedCopy } from "../../engine/drag/ghost";
-import { useLongPress } from "../../utils/hooks/useLongPress";
+import { useLongPress } from "../../engine/drag/useLongPress";
 
 /** A list item as a plugin gives it. */
 export interface PluginListItem {
@@ -188,7 +187,7 @@ export const PluginListPane = memo(function PluginListPane({
   const paged = usePagedRows(rows.length, active);
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (isImeKeydown(e) || !rows.length) return;
+    if (isImeKey(e) || !rows.length) return;
     const row = rows[Math.min(active, rows.length - 1)];
     const moved = listMove(e.key, active, rows.length, false);
     if (moved !== null) {
@@ -282,9 +281,11 @@ export const PluginListPane = memo(function PluginListPane({
                 {...(item.actions?.length
                   ? {
                       ...press.handlers,
-                      onTouchStart: (e: ReactTouchEvent) => {
+                      onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
+                        if (info?.move)
+                          dragHandlers(item, key).onPointerDown(e);
                         pressed.current = item;
-                        press.handlers.onTouchStart(e);
+                        press.handlers.onPointerDown(e);
                       },
                     }
                   : {})}

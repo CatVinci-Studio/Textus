@@ -9,7 +9,7 @@ globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
   disconnect() {}
-} as unknown as typeof ResizeObserver;
+};
 
 function box(top: number, height: number) {
   return { offsetTop: top, offsetHeight: height };

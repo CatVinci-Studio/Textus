@@ -81,7 +81,6 @@ pub(crate) fn build_with_app_chrome(
     #[cfg(target_os = "linux")]
     let builder = builder.visible(false);
     let window = builder.build()?;
-    hide_native_menu_bar(&window);
     #[cfg(target_os = "linux")]
     {
         end_web_process_with_window(&window);
@@ -145,7 +144,6 @@ fn show_with_gtk_frame(window: &tauri::WebviewWindow) -> tauri::Result<()> {
         }
         gtk_window.set_decorated(true);
         gtk_window.show_all();
-        hide_native_menu_bar(&shown);
     })
 }
 
@@ -229,17 +227,6 @@ pub(crate) fn detect_wayland() {
     let wayland = gtk::gdk::Display::default()
         .is_some_and(|display| display.type_().name() == "GdkWaylandDisplay");
     let _ = WAYLAND.set(wayland);
-}
-
-/// Takes the native menu bar off a window without detaching its menu. Keep the
-/// cfg in step with `appDrawsWindowFrame`. Hiding, not removing, keeps the
-/// accelerators on Windows; GTK drops them, so the frontend handles those keys.
-#[cfg(desktop)]
-pub(crate) fn hide_native_menu_bar(window: &tauri::WebviewWindow) {
-    #[cfg(any(windows, target_os = "linux"))]
-    let _ = window.hide_menu();
-    #[cfg(not(any(windows, target_os = "linux")))]
-    let _ = window;
 }
 
 /// From a command, only an async one: a sync command building a window can

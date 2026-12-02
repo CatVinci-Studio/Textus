@@ -200,6 +200,7 @@ fn a_picture_not_decided_yet_is_known_with_its_markdown() {
     let result = |id: &str, note: &str| AgentTurn::ToolResult {
         call_id: id.into(),
         output: format!("Image proposed. {note}"),
+        refused: None,
         images: Vec::new(),
     };
     let history = vec![
@@ -227,6 +228,7 @@ fn an_edit_that_went_into_an_undecided_one_is_read_into_it() {
     let result = |id: &str, note: &str| AgentTurn::ToolResult {
         call_id: id.into(),
         output: format!("Edit proposed.\n\n[{note}]"),
+        refused: None,
         images: Vec::new(),
     };
     let pending = "Status: the user has NOT yet accepted or rejected this proposed edit.";
@@ -265,6 +267,7 @@ fn undecided_edits_are_read_off_the_status_notes() {
     let result = |id: &str, note: &str| AgentTurn::ToolResult {
         call_id: id.into(),
         output: format!("Edit proposed.\n\n[{note}]"),
+        refused: None,
         images: Vec::new(),
     };
     let history = vec![
@@ -673,4 +676,56 @@ fn an_edit_into_undecided_text_is_made_as_the_page_makes_it() {
         edited_text("The rain fell.", "insert_after", "The rain", "softly").unwrap(),
         "The rain softly fell."
     );
+    let text = "The tide went out. Boats lay on the mud.\n\nAt dusk they came back.";
+    assert_eq!(
+        edited_text(
+            text,
+            "replace",
+            "Boats lay on the mud.",
+            "Boats leaned in the mud."
+        )
+        .unwrap(),
+        "The tide went out. Boats leaned in the mud.\n\nAt dusk they came back."
+    );
+    assert_eq!(
+        edited_text(text, "delete", "At dusk they came back.", "").unwrap(),
+        "The tide went out. Boats lay on the mud."
+    );
+    // A deleted paragraph leaves no empty one, however the breaks fall.
+    assert_eq!(
+        edited_text("One.\n\nTwo.\n\n\nThree.", "delete", "Two.", "").unwrap(),
+        "One.\n\nThree."
+    );
+    assert_eq!(
+        edited_text(" One.\n\nTwo.", "delete", "Two.", "").unwrap(),
+        " One."
+    );
+    assert_eq!(
+        edited_text(
+            text,
+            "insert_after",
+            "The tide went out.",
+            "Gulls followed it."
+        )
+        .unwrap(),
+        "The tide went out. Gulls followed it. Boats lay on the mud.\n\nAt dusk they came back."
+    );
+    assert_eq!(
+        edited_text(
+            text,
+            "insert_after",
+            "Boats lay on the mud.",
+            "Night came on."
+        )
+        .unwrap(),
+        "The tide went out. Boats lay on the mud.\n\nNight came on.\n\nAt dusk they came back."
+    );
+    assert_eq!(
+        edited_text("潮水退了。", "insert_after", "潮水退了。", "海鸥跟着飞走。").unwrap(),
+        "潮水退了。\n\n海鸥跟着飞走。"
+    );
+    // No edit for an anchor not there once, or an action that isn't anchored.
+    assert_eq!(edited_text(text, "replace", "Rain.", "x"), None);
+    assert_eq!(edited_text("A. A.", "replace", "A.", "x"), None);
+    assert_eq!(edited_text(text, "append", "", "More."), None);
 }

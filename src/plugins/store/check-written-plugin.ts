@@ -1,11 +1,18 @@
 import { checkPlugin, type PluginCheck } from "./plugin-check";
-import { parseManifest } from "./manifest";
-import { engineSatisfied } from "./versions";
+import type { PluginManifest } from "./manifest-types";
 
 /** A plugin Create mode's AI wrote, as its check_plugin tool reads it: the
  *  manifest as install parses it, the `local.` id install needs, and what
- *  checkPlugin finds in the code. The answer is for the model, in English. */
-export function checkWrittenPlugin(files: unknown, version: string): string {
+ *  checkPlugin finds in the code. The answer is for the model, in English.
+ *  `needsTextus`: the Textus an engine range asks for when not this one
+ *  (the backend's reading, plugins.needsTextus); `readManifest`: the
+ *  manifest read as install reads it (plugins.readManifest). */
+export async function checkWrittenPlugin(
+  files: unknown,
+  version: string,
+  needsTextus: (range: string) => Promise<string | null>,
+  readManifest: (text: string) => Promise<unknown>,
+): Promise<string> {
   const list = Array.isArray(files)
     ? files
         .filter(
@@ -19,13 +26,13 @@ export function checkWrittenPlugin(files: unknown, version: string): string {
     return "No textus-plugin.json among the files: pass every file the plugin has.";
   let manifest;
   try {
-    manifest = parseManifest(manifestFile.text);
+    manifest = (await readManifest(manifestFile.text)) as PluginManifest;
   } catch (err) {
     return `textus-plugin.json doesn't install: ${(err as Error).message}`;
   }
   const problems: string[] = [];
   const range = manifest.engine;
-  if (!engineSatisfied(range, version))
+  if ((await needsTextus(range)) !== null)
     problems.push(
       `engines.textus "${range}" leaves out this Textus (${version}): use ">=${version}" or a range that holds it.`,
     );

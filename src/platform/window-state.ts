@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { createSubscribers } from "../utils/store";
 import { thisWindow } from "./this-window";
+import { WINDOW_RESIZE_REST_MS } from "../utils/timing";
 
 /** The window as the system holds it: filling the screen, or full screen. */
 interface WindowState {
@@ -53,7 +54,7 @@ function start(): () => void {
     settle = setTimeout(() => {
       settle = undefined;
       sync();
-    }, 100);
+    }, WINDOW_RESIZE_REST_MS);
   });
   const fullscreen = win
     .listen<boolean>("window-fullscreen", (event) => {

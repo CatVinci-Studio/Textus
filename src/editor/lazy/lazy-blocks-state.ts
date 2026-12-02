@@ -11,7 +11,7 @@ import {
   DecorationSet,
   type EditorView,
 } from "@milkdown/kit/prose/view";
-import { drawsLazily, keepsDrawingLazily } from "./lazy-rules";
+import { blockWeight, FIRST_DRAW_WEIGHT } from "./lazy-rules";
 import { changedRanges } from "../changed-ranges";
 import {
   nodesBetween,
@@ -19,16 +19,18 @@ import {
   topLevelStarts,
 } from "../top-level-blocks";
 
-// Which top-level blocks of a long document are drawn. The document itself
-// is always whole - saving, find, the outline and undo read it - but only
-// the blocks near the screen get DOM; every other one is a placeholder of
-// its height. This module only decides which; the view draws them.
+// Which top-level blocks of a document are drawn. The document itself is
+// always whole - saving, find, the outline and undo read it - but only the
+// blocks near the screen get DOM; every other one is a placeholder of its
+// height. This module only decides which; the view draws them. Every
+// document, whatever its size: a short one is drawn whole at first
+// (FIRST_DRAW_WEIGHT) and stays so (releasesFarBlocks); a longer one lets
+// go of what is far once the page rests. No block is redrawn as a document
+// grows past that weight.
 
 interface LazyBlocksState {
-  /** Off for documents below the threshold: every block drawn, as before. */
-  active: boolean;
-  /** The top-level blocks drawn in full, each a node decoration; while
-   *  active, every other top-level block is a placeholder. Kept here, not
+  /** The top-level blocks drawn in full, each a node decoration; every
+   *  other top-level block is a placeholder. Kept here, not
    *  given to the view: ProseMirror matches each top-level block against
    *  every decoration at the top on every update, so a hundred of them over
    *  20,000 blocks would cost each keystroke millions of comparisons. */
@@ -45,22 +47,8 @@ export type LazyBlocksMeta =
 
 export const lazyBlocksKey = new PluginKey<LazyBlocksState>("lazy-blocks");
 
-/** Blocks drawn either side of the caret's before the view has measured
- *  what is on screen: a few screens' worth of short paragraphs. */
-const FIRST_DRAWN = 40;
-
-/** A change larger than this (in positions, about characters) is drawn
- *  only at its ends; the view draws what of it reaches the screen. */
-const LARGE_CHANGE = 20_000;
-
 /** Marks a node decoration as this plugin's. */
 const SPEC = { lazyBlockDrawn: true } as const;
-
-const INACTIVE: LazyBlocksState = {
-  active: false,
-  drawn: DecorationSet.empty,
-  flips: DecorationSet.empty,
-};
 
 interface FlipSpec {
   lazyBlockFlip: boolean;
@@ -157,14 +145,38 @@ function drawSelection(drawn: DecorationSet, state: EditorState) {
   return drawBlock(drawn, state.doc, blockAt($head));
 }
 
+/** The blocks drawn before the view has measured what is on screen: out
+ *  from the caret's, one either side in turn, while their weight is within
+ *  what a first drawing affords. */
 function firstDrawn(state: EditorState): DecorationSet {
   const { doc } = state;
-  const at = state.selection.$head.index(0);
+  const starts = topLevelStarts(doc);
+  const last = doc.childCount - 1;
+  if (last < 0) return DecorationSet.empty;
+  // At the document's end (after a last block of no text, a rule) the
+  // index is past its last block.
+  const at = Math.min(state.selection.$head.index(0), last);
+  const weightOf = (i: number) => blockWeight(doc.child(i));
+  let [from, to] = [at, at];
+  let weight = weightOf(at);
+  let [up, down] = [true, true];
+  while (up || down) {
+    if (up) {
+      up = from > 0 && weight + weightOf(from - 1) <= FIRST_DRAW_WEIGHT;
+      if (up) weight += weightOf(--from);
+    }
+    if (down) {
+      down = to < last && weight + weightOf(to + 1) <= FIRST_DRAW_WEIGHT;
+      if (down) weight += weightOf(++to);
+    }
+  }
   const decorations: Decoration[] = [];
-  doc.forEach((node, pos, index) => {
-    if (Math.abs(index - at) <= FIRST_DRAWN)
-      decorations.push(Decoration.node(pos, pos + node.nodeSize, {}, SPEC));
-  });
+  for (let i = from; i <= to; i++) {
+    const pos = starts[i]!;
+    decorations.push(
+      Decoration.node(pos, pos + doc.child(i).nodeSize, {}, SPEC),
+    );
+  }
   return drawSelection(DecorationSet.create(doc, decorations), state);
 }
 
@@ -235,13 +247,6 @@ function apply(
   prev: LazyBlocksState,
   state: EditorState,
 ): LazyBlocksState {
-  const active = prev.active
-    ? keepsDrawingLazily(state.doc)
-    : drawsLazily(state.doc);
-  if (!active) return prev.active ? INACTIVE : prev;
-  if (!prev.active)
-    return { active, drawn: firstDrawn(state), flips: DecorationSet.empty };
-
   const mapped = tr.docChanged
     ? prev.drawn.map(tr.mapping, tr.doc)
     : prev.drawn;
@@ -249,16 +254,18 @@ function apply(
   const meta = tr.getMeta(lazyBlocksKey) as LazyBlocksMeta | undefined;
   if (meta) drawn = applyMeta(drawn, meta, tr);
   // What was just written or pasted is drawn, wherever it lands; of a
-  // large change (the file reloaded, a Replace All through the whole
-  // document) only its two ends: drawing every block it reached drew the
-  // whole document, seconds and a gigabyte in WebKit.
+  // change weighing more than a drawing affords (the file reloaded, a
+  // Replace All through a long document) only its two ends: drawing every
+  // block it reached drew the whole document, seconds and a gigabyte in
+  // WebKit. A block weighs at least its size, so a range longer than the
+  // budget isn't walked.
   if (tr.docChanged) {
     let blocks = new Map<number, ProseNode>();
     let size = 0;
     for (const [from, to] of changedRanges(tr)) {
-      if (to - from <= LARGE_CHANGE)
+      if (to - from <= FIRST_DRAW_WEIGHT)
         nodesBetween(state.doc, from, Math.max(from, to), (node, pos) => {
-          if (!blocks.has(pos)) size += node.nodeSize;
+          if (!blocks.has(pos)) size += blockWeight(node);
           blocks.set(pos, node);
           return false;
         });
@@ -270,7 +277,7 @@ function apply(
         }
       }
     }
-    if (size > LARGE_CHANGE) blocks = endsOf(blocks);
+    if (size > FIRST_DRAW_WEIGHT) blocks = endsOf(blocks);
     drawn = drawBlocks(drawn, state.doc, blocks);
   }
   if (tr.docChanged || tr.selectionSet || meta)
@@ -280,7 +287,7 @@ function apply(
       ? DecorationSet.empty
       : flipsBetween(mapped, drawn, state.doc);
   if (drawn === prev.drawn && flips === prev.flips) return prev;
-  return { active, drawn, flips };
+  return { drawn, flips };
 }
 
 /** Keeps which top-level blocks are drawn; the decorations it provides
@@ -292,14 +299,10 @@ export function createLazyBlocksPlugin(
   return new Plugin<LazyBlocksState>({
     key: lazyBlocksKey,
     state: {
-      init: (_config, state) =>
-        drawsLazily(state.doc)
-          ? {
-              active: true,
-              drawn: firstDrawn(state),
-              flips: DecorationSet.empty,
-            }
-          : INACTIVE,
+      init: (_config, state) => ({
+        drawn: firstDrawn(state),
+        flips: DecorationSet.empty,
+      }),
       apply: (tr, prev, _old, state) => apply(tr, prev, state),
     },
     props: {

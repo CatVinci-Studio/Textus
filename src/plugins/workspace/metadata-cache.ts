@@ -4,7 +4,7 @@ import {
   plugins as pluginsIpc,
   type PluginDocumentMeta,
 } from "../../platform/ipc";
-import { FILE_WRITTEN_EVENT } from "../../utils/events";
+import { onDiskChanged } from "../../platform/disk-changes";
 import {
   emitPluginEvent,
   getWindowAccess,
@@ -17,13 +17,12 @@ import {
   type FrontmatterValue,
 } from "../../utils/frontmatter";
 import {
-  pathIndex,
-  resolveTarget,
+  existingTarget,
+  linksAmong,
+  type LinksAmong,
   type NoteTarget,
-  type PathIndex,
-} from "../../files/link-resolve";
-
-export { pathIndex, resolveTarget };
+} from "../../files/link-targets";
+import { PLUGIN_ASK_REST_MS } from "../../utils/timing";
 
 /**
  * textus.metadata on the window's side: Rust's index of the open folder plus
@@ -68,7 +67,10 @@ interface FolderIndex {
   root: string;
   documents: MetaDocument[];
   byPath: Map<string, MetaDocument>;
-  paths: PathIndex;
+  /** The documents' paths, and where links lead among them (asked of the
+   *  backend's resolver). */
+  files: string[];
+  links: LinksAmong;
   /** What the backend had read when this was made: the next ask gets
    *  only what changed after it. */
   generation: number;
@@ -76,22 +78,21 @@ interface FolderIndex {
   sent: Map<string, PluginDocumentMeta>;
 }
 
-/** `resolveTarget`'s path, for a target that exists. `wiki`: `link` is a
- *  wiki link's inside, without its brackets. */
-export function resolveIn(
-  paths: PathIndex,
+/** The existing file a link leads to. `wiki`: `link` is a wiki link's
+ *  inside, without its brackets. */
+function resolveIn(
+  links: LinksAmong,
   link: string,
   from: string,
   wiki: boolean,
-): string | null {
-  const target = resolveTarget(paths, wiki ? `[[${link}]]` : link, from);
-  return target?.exists ? target.path : null;
+): Promise<string | null> {
+  return existingTarget(links, wiki ? `[[${link}]]` : link, from);
 }
 
-export function documentOf(
+export async function documentOf(
   meta: PluginDocumentMeta,
-  paths: PathIndex,
-): MetaDocument {
+  links: LinksAmong,
+): Promise<MetaDocument> {
   let frontmatter: Frontmatter = {};
   if (meta.frontmatter)
     try {
@@ -105,13 +106,15 @@ export function documentOf(
     title: meta.title,
     frontmatter,
     headings: meta.headings,
-    links: meta.links.map((l) => ({
-      target: l.target,
-      text: l.text,
-      line: l.line,
-      wiki: l.wiki,
-      resolved: resolveIn(paths, l.target, meta.path, l.wiki),
-    })),
+    links: await Promise.all(
+      meta.links.map(async (l) => ({
+        target: l.target,
+        text: l.text,
+        line: l.line,
+        wiki: l.wiki,
+        resolved: await resolveIn(links, l.target, meta.path, l.wiki),
+      })),
+    ),
     tags: withFrontmatterTags(meta.tags, frontmatter),
     tasks: meta.tasks.map((t) => ({
       ...t,
@@ -170,7 +173,7 @@ export async function refreshMetadataIndex(
       root,
       was?.generation ?? null,
     );
-    current = updated(root, was, got);
+    current = await updated(root, was, got);
     const changed = got.whole
       ? was
         ? [...current.sent.keys()]
@@ -187,11 +190,11 @@ export async function refreshMetadataIndex(
 /** `was` with what the backend sent: only the changed documents read
  *  again while no document came or went (their links resolve as before);
  *  nothing new, `was` itself. */
-function updated(
+async function updated(
   root: string,
   was: FolderIndex | null,
   got: Awaited<ReturnType<typeof pluginsIpc.metadataAll>>,
-): FolderIndex {
+): Promise<FolderIndex> {
   if (was && !got.whole && !got.documents.length && !got.gone.length)
     return { ...was, generation: got.generation };
   const sent = new Map(got.whole || !was ? [] : was.sent);
@@ -209,22 +212,22 @@ function updated(
   const metas = [...sent.values()].sort((a, b) =>
     a.rel.toLowerCase() < b.rel.toLowerCase() ? -1 : 1,
   );
-  const paths = same
-    ? was.paths
-    : pathIndex(
-        root,
-        metas.map((d) => d.path),
-      );
-  const documents = metas.map((m) =>
-    same && !fresh.has(m.path)
-      ? was.byPath.get(slashed(m.path))!
-      : documentOf(m, paths),
+  const files = same ? was.files : metas.map((d) => d.path);
+  const links = same ? was.links : linksAmong(root, files);
+  // Every link of every document asked at once: one call to the resolver.
+  const documents = await Promise.all(
+    metas.map((m) =>
+      same && !fresh.has(m.path)
+        ? was.byPath.get(slashed(m.path))!
+        : documentOf(m, links),
+    ),
   );
   return {
     root,
     documents,
     byPath: new Map(documents.map((d) => [slashed(d.path), d])),
-    paths,
+    files,
+    links,
     generation: got.generation,
     sent,
   };
@@ -304,7 +307,7 @@ function soon() {
     const [asker] = watchers;
     const root = getWindowAccess()?.rootPath();
     if (asker && root) void refreshMetadataIndex(asker, root).catch(() => {});
-  }, 400);
+  }, PLUGIN_ASK_REST_MS);
 }
 
 /** A plugin listens to metadata.onDidChange, a folder open or not yet. */
@@ -312,11 +315,11 @@ export function watchMetadata(plugin: string): void {
   watchers.add(plugin);
   if (stopWatching) return;
   const onWritten = () => soon();
-  window.addEventListener(FILE_WRITTEN_EVENT, onWritten);
+  const stopChanges = onDiskChanged(onWritten);
   window.addEventListener("focus", onWritten);
   const stopSave = onPluginEvent("didSave", onWritten);
   stopWatching = () => {
-    window.removeEventListener(FILE_WRITTEN_EVENT, onWritten);
+    stopChanges();
     window.removeEventListener("focus", onWritten);
     stopSave();
   };

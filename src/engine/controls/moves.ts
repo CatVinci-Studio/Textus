@@ -6,7 +6,10 @@ import {
   type DurationToken,
   type EasingToken,
 } from "../motion/motion";
-import { measure, play } from "../motion/flip";
+import { measure, play, slide } from "../motion/flip";
+import { copyOf } from "../motion/copy";
+import { rectsPerCssPx } from "../zoom/zoomed-rects";
+import { BEAT_KEPT_MS } from "../../utils/timing";
 
 /** The few moves everything in Textus is made of: enter, exit, and mark (tint
  *  what is about to change, then `land`). Only opacity and transform animate;
@@ -133,9 +136,6 @@ export async function land(
  */
 const beats = new Map<string, number>();
 
-/** How long a beat is kept to be joined: well past any entrance. */
-const BEAT_KEPT_MS = 3000;
-
 function prune(now: number) {
   for (const [key, at] of beats) if (now - at > BEAT_KEPT_MS) beats.delete(key);
 }
@@ -236,38 +236,31 @@ export function crossfade(
       delay: out / 2,
       fill: "backwards",
     });
-  for (const ghost of ghosts)
-    void exit(ghost, { from: "none", duration: out }).then(() =>
-      ghost.remove(),
-    );
-  if (layer) window.setTimeout(() => layer.remove(), out + 100);
+  const gone = ghosts.map((ghost) =>
+    exit(ghost, { from: "none", duration: out }).then(() => ghost.remove()),
+  );
+  if (layer) void Promise.all(gone).then(() => layer.remove());
   play(below, { duration: "--dur-slow", easing: "--ease-out" });
 }
 
-/** A copy fading out: none of its own entrances replay. */
-const GHOST_CLASS = "motion-ghost";
+/** What makes an editor a textbox with a name, kept off its copies. */
+const NAMES_A_TEXTBOX = [
+  "contenteditable",
+  "role",
+  "aria-label",
+  "aria-multiline",
+  "aria-describedby",
+  "tabindex",
+];
 
 /** Where the fading copies are laid: an empty copy of `root` beside it, out
  *  of its DOM (ProseMirror reads any change there as an edit) but styled alike. */
 function ghostLayer(root: HTMLElement): HTMLElement | null {
   const parent = root.parentElement;
   if (!parent) return null;
-  const layer = root.cloneNode(false) as HTMLElement;
   // Styled as the editor is - its classes, its data- attributes - but no
   // second textbox named Document: nothing that names it comes along.
-  for (const name of [
-    "contenteditable",
-    "id",
-    "role",
-    "aria-label",
-    "aria-multiline",
-    "aria-describedby",
-    "tabindex",
-  ])
-    layer.removeAttribute(name);
-  layer.setAttribute("aria-hidden", "true");
-  layer.classList.add(GHOST_CLASS);
-  layer.inert = true;
+  const layer = copyOf(root, { shallow: true, strip: NAMES_A_TEXTBOX });
   Object.assign(layer.style, {
     position: "absolute",
     left: "0",
@@ -284,22 +277,17 @@ function ghostLayer(root: HTMLElement): HTMLElement | null {
   // own pixels, which a zoom of the text scales.
   const at = layer.getBoundingClientRect();
   const to = root.getBoundingClientRect();
-  const scale = zoomOf(root, to);
+  const scale = rectsPerCssPx(root);
   layer.style.left = `${(to.left - at.left) / scale}px`;
   layer.style.top = `${(to.top - at.top) / scale}px`;
   return layer;
 }
 
-/** How much larger on screen `root` is than in its own pixels. */
-function zoomOf(root: HTMLElement, box: DOMRect): number {
-  return root.offsetWidth ? box.width / root.offsetWidth : 1;
-}
-
 function ghostIn(el: HTMLElement, layer: HTMLElement, root: HTMLElement) {
-  const ghost = el.cloneNode(true) as HTMLElement;
+  const ghost = copyOf(el);
   const box = el.getBoundingClientRect();
   const to = root.getBoundingClientRect();
-  const scale = zoomOf(root, to);
+  const scale = rectsPerCssPx(root);
   Object.assign(ghost.style, {
     position: "absolute",
     left: `${(box.left - to.left) / scale}px`,
@@ -314,22 +302,14 @@ function ghostIn(el: HTMLElement, layer: HTMLElement, root: HTMLElement) {
 /** A copy of an absolutely placed element (a margin card) where it stands,
  *  for it to fade out after the element itself has gone. */
 function ghostBeside(el: HTMLElement) {
-  const ghost = el.cloneNode(true) as HTMLElement;
-  ghost.setAttribute("aria-hidden", "true");
-  ghost.removeAttribute("id");
-  ghost.classList.add(GHOST_CLASS);
-  ghost.inert = true;
-  ghost.style.pointerEvents = "none";
+  const ghost = copyOf(el);
   el.after(ghost);
   return ghost;
 }
 
-const GLIDE_ID = "glide-from";
-const glides = new WeakMap<Element, { dx: number; dy: number }>();
-
 /** `el` glides to where it now is from `dx`, `dy` px away, on `translate`
- *  (its own transform left alone). A glide still running on it is carried
- *  on from where it had got to, so a second move doesn't jump. */
+ *  (its own transform left alone): flip.ts's slide, carried on from where
+ *  one still running on it had got to, so a second move doesn't jump. */
 export function glideFrom(
   el: Element,
   dx: number,
@@ -339,24 +319,7 @@ export function glideFrom(
     easing = "--ease-out",
   }: { duration?: DurationToken; easing?: EasingToken } = {},
 ): void {
-  const last = glides.get(el);
-  for (const running of el.getAnimations?.() ?? []) {
-    if (running.id !== GLIDE_ID) continue;
-    if (last && running.playState === "running") {
-      const left = 1 - (running.effect?.getComputedTiming().progress ?? 1);
-      dx += last.dx * left;
-      dy += last.dy * left;
-    }
-    running.cancel();
-  }
-  glides.delete(el);
-  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-  const run = animate(
-    el,
-    [{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }],
-    { duration, easing, id: GLIDE_ID },
-  );
-  if (run) glides.set(el, { dx, dy });
+  slide(el, dx, dy, { duration, easing, onTranslate: true, carry: true });
 }
 
 /** What comes after `el` in `root` glides down from where it stood, after it

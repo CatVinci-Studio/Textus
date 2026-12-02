@@ -43,7 +43,6 @@
 .diagram-viewer {
   position: fixed;
   inset: 0;
-  z-index: var(--z-modal);
   background: var(--ui-overlay-strong);
   animation: motion-fade-in var(--dur-base) var(--ease-out) both;
 }

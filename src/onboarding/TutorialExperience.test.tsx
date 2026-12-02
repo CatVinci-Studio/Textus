@@ -52,7 +52,7 @@ globalThis.ResizeObserver = class {
   observe() {}
   disconnect() {}
   unobserve() {}
-} as unknown as typeof ResizeObserver;
+};
 
 const t = resolveStrings("en");
 let tour: Tutorial;

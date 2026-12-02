@@ -11,7 +11,7 @@ it("an editor going because its tab closed leaves no original and no state behin
   setWindowTabs(() => [{ id: "a", path: "/w/a.md" }]);
   // Out of sight, still open: kept for its next editor.
   leaveTracked("/w/a.md", "original");
-  leaveTab("a", { markdown: "text" } as never);
+  leaveTab("a", { markdown: "text", bytes: 4 } as never);
   expect(leftTracked("/w/a.md")).toBe("original");
   expect(leftBy("a", "text")).not.toBeNull();
   // Closed: the model drops the tab before its editor unmounts.

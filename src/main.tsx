@@ -7,6 +7,9 @@ import { AppearanceSync } from "./theme/apply-appearance";
 import { loadLocale } from "./i18n/strings";
 import { lazyModule, startWarming } from "./lazy/lazy-module";
 import { installDevTauriShim } from "./dev/tauri-shim";
+import { installScrollWriteCounter } from "./dev/scroll-writes";
+import * as timing from "./utils/timing";
+import { installMemoryTable } from "./utils/memory-table";
 import { installPolyfills } from "./utils/polyfills";
 import { watchMemory } from "./app/watch-memory";
 import { publishWindowChrome } from "./platform/window-chrome";
@@ -15,7 +18,9 @@ import { showsStartPage, type DocTab } from "./document/doc-tabs";
 import { windowTabs } from "./engine/layout/store";
 import { startPageModule } from "./app/start-page-module";
 import { WindowEdges, WindowOutline } from "./app/frame/WindowEdges";
+import { Overlay } from "./engine/controls/Overlay";
 import { installWebviewGuards } from "./engine/controls/webview-guards";
+import { installKeyRouter } from "./utils/keys/key-router";
 import { installLinkGuard } from "./app/link-guard";
 import { installTextFieldMenu } from "./engine/controls/text-field-menu";
 import { installScrollReveal } from "./engine/controls/scroll-reveal";
@@ -33,6 +38,15 @@ import { AppErrorBoundary } from "./app/report/AppErrorBoundary";
 
 installPolyfills();
 installDevTauriShim();
+if (import.meta.env.DEV) {
+  installScrollWriteCounter();
+  installMemoryTable();
+  // The tests move the app's timers on by the app's own lengths.
+  window.__devTiming = { ...timing };
+}
+// First of the window's listeners: the keys go through the router before
+// anything else hears them.
+installKeyRouter(!import.meta.env.DEV);
 installWebviewGuards();
 installLinkGuard();
 installTextFieldMenu();
@@ -117,8 +131,14 @@ if (view === "background") {
             ) : (
               <App />
             )}
-            {view !== "floating" && <WindowEdges />}
-            {view !== "floating" && <WindowOutline />}
+            {/* The window's own frame, over every layer: its outline, then
+                the edges it is resized by. */}
+            {view !== "floating" && (
+              <Overlay layer="edges">
+                <WindowOutline />
+                <WindowEdges />
+              </Overlay>
+            )}
           </SettingsProvider>
         </AppErrorBoundary>
       </React.StrictMode>,

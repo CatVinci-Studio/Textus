@@ -1,5 +1,4 @@
-import { holdColumnShare } from "../column-type";
-import { onMemoryIdle } from "../../utils/memory-idle";
+import { renders } from "../render-cache";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
@@ -14,7 +13,8 @@ import {
   type RevealState,
   type Touches,
 } from "../reveal-state";
-import { drawWhileNear, stopDrawing } from "../lazy/draw-when-visible";
+import { drawWhileNear } from "../lazy/draw-when-visible";
+import { scopedWidget } from "../scoped-view";
 import { viewsWaitForScreen } from "../lazy/lazy-rules";
 import { katexNow, mathSourceHtml, onKatexReady } from "./katex-loader";
 import { renderFormula } from "./matrix-rows";
@@ -25,9 +25,7 @@ const KATEX_READY = "katex-ready";
 
 // A formula is redrawn whenever the caret enters or leaves it, and KaTeX is
 // the expensive part; renders are pure in (source, mode), so they're cached.
-const RENDER_CACHE_LIMIT = 1000;
-const renderCache = new Map<string, string>();
-onMemoryIdle(() => renderCache.clear());
+const renderCache = renders<string>("math");
 
 const cacheKeyOf = (value: string, displayMode: boolean) =>
   `${displayMode ? "B" : "I"}${value}`;
@@ -49,7 +47,6 @@ function renderKatex(value: string, displayMode: boolean): string | null {
     // Shown as its source, escaped; tried again next time.
     return mathSourceHtml(value);
   }
-  if (renderCache.size >= RENDER_CACHE_LIMIT) renderCache.clear();
   renderCache.set(cacheKey, html);
   return html;
 }
@@ -59,9 +56,6 @@ function renderKatex(value: string, displayMode: boolean): string | null {
  *  below the line from an inline one - so it scrolls, moves and hides with
  *  its document. Filled by the plugin's view as the source changes. */
 const PREVIEW = "math-float-preview";
-/** An inline formula's preview: as wide at most as this share of the
- *  column (editor-media.css). */
-const PREVIEW_SHARE = 0.8;
 function previewBox(block: boolean): HTMLElement {
   const holder = document.createElement(block ? "div" : "span");
   holder.className = block ? "math-preview-room" : "math-preview-anchor";
@@ -116,9 +110,9 @@ function decorateMath(
     fence
       ? Decoration.node(from, to, { class: "math-fence-hidden" })
       : Decoration.inline(from + 1, to - 1, { class: "math-source-hidden" }),
-    Decoration.widget(
+    scopedWidget(
       to,
-      (view: EditorView, getPos: () => number | undefined) => {
+      (view, getPos, scope) => {
         const el = document.createElement(displayMode ? "div" : "span");
         el.className = displayMode
           ? "math-block-rendered"
@@ -135,7 +129,14 @@ function decorateMath(
           renderCache.has(cacheKeyOf(source, displayMode)) ||
           !viewsWaitForScreen(view.state.doc);
         if (!now) el.innerHTML = mathSourceHtml(source);
-        drawWhileNear(el, view.dom, draw, () => el.replaceChildren(), now);
+        drawWhileNear(
+          el,
+          scope,
+          view.dom,
+          draw,
+          () => el.replaceChildren(),
+          now,
+        );
         caretToSourceOnClick(el, view, getPos);
         return el;
       },
@@ -144,7 +145,6 @@ function decorateMath(
       {
         side: -1,
         key: `math:${displayMode ? "B" : "I"}:${node.textContent}`,
-        destroy: stopDrawing,
       },
     ),
   ];
@@ -155,7 +155,7 @@ function mathReveal(enabled: () => boolean): Reveal {
     match: isMath,
     decorate: (node, pos, touches) =>
       enabled() ? decorateMath(node, pos, touches) : [],
-    config: enabled,
+    settings: ["enableMath"],
   };
 }
 
@@ -252,10 +252,6 @@ export function createMathPreviewPlugin(options: { enabled: () => boolean }) {
             // Nothing to preview until there's source: an empty box would
             // show bare.
             box.hidden = !options.enabled() || !source.trim();
-            // An inline formula's hangs below its line, a share of the column
-            // wide at most; a block's lies in the flow, as wide as it.
-            if (!box.hidden && found.node.type.name === "math_inline")
-              holdColumnShare(box, PREVIEW_SHARE);
             const displayMode = found.node.type.name === "math_block";
             const drawn = renderKatex(source, displayMode);
             const key = `${drawn === null ? "?" : ""}${source}`;

@@ -14,7 +14,15 @@
   --doc-accent: #9a5628;
   --doc-code-bg: #f1e9d8;
   /* Each system's own serif with even-height figures (Georgia's rise and
-     fall); the CJK faces follow <html lang>. */
+     fall); the CJK faces follow the text's lang. */
+}
+
+/* Made again where a text names its language, for its CJK faces, on a
+   document's text and on a CJK run's marks, for their punctuation face. */
+[data-content-theme="paper"],
+[data-content-theme="paper"] [lang],
+[data-content-theme="paper"] .milkdown,
+[data-content-theme="paper"] .cjk-mark {
   --doc-font:
     var(--font-cjk-punct-serif), Charter, "Bitstream Charter", Cambria,
     "Noto Serif", "DejaVu Serif", "Times New Roman", var(--font-cjk-serif),
@@ -53,6 +61,12 @@
   --doc-quote-border: #3568d4;
   --doc-accent: #3467d2;
   --doc-code-bg: #eef1f5;
+}
+
+[data-content-theme="slate"],
+[data-content-theme="slate"] [lang],
+[data-content-theme="slate"] .milkdown,
+[data-content-theme="slate"] .cjk-mark {
   --doc-font:
     var(--font-cjk-punct), var(--font-apple-system), "Inter",
     var(--font-text-sans), sans-serif;
@@ -90,6 +104,12 @@
   --doc-quote-border: #4c7a4c;
   --doc-accent: #487448;
   --doc-code-bg: #e9efe3;
+}
+
+[data-content-theme="forest"],
+[data-content-theme="forest"] [lang],
+[data-content-theme="forest"] .milkdown,
+[data-content-theme="forest"] .cjk-mark {
   --doc-font:
     var(--font-cjk-punct), var(--font-apple-system), "Inter",
     var(--font-text-sans), sans-serif;

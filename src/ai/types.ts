@@ -1,3 +1,4 @@
+import type { SentenceHunk } from "./revision/sentence-diff";
 import type { EditAction } from "../editor/markdown/edit-actions";
 import type {
   ChatAttachment as Attachment,
@@ -22,6 +23,16 @@ export interface EditProposal {
   text?: string;
   /** One sentence on why, shown on the proposal card (optional). */
   reason?: string;
+  /** An edit by sentences, as the backend resolved it: the run's units,
+   *  same or changed (doc_blocks/edit.rs). Absent for whole new text, which
+   *  is compared with its original once finished. */
+  hunks?: SentenceHunk[];
+  /** An edit by sentences: the run's original units, which its streaming
+   *  changes name by index. */
+  units?: string[];
+  /** An edit of a proposal still undecided, as the backend made it in that
+   *  proposal (tools/joins.rs): its text as it read, and with the edit. */
+  joined?: { into: string; text: string };
   /** A generate_image proposal's picture, held by the backend until Accept
    *  saves it; `text` names it by generatedImageSrc(id) until then. */
   image?: {
@@ -76,4 +87,11 @@ export type AgentTurn =
   | { kind: "User"; text: string; images?: ImageAttachment[] }
   | { kind: "Assistant"; text: string; sources?: WebSource[] }
   | { kind: "ToolCall"; call_id: string; name: string; arguments: string }
-  | { kind: "ToolResult"; call_id: string; output: string };
+  | {
+      kind: "ToolResult";
+      call_id: string;
+      output: string;
+      /** For a proposal (an edit, a picture) or a tool not offered: whether
+       *  the backend turned it down. As `refused` on aicompat's AgentTurn. */
+      refused?: boolean;
+    };

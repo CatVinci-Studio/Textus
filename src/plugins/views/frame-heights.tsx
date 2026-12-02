@@ -1,15 +1,20 @@
-import { keepFresh } from "../../utils/keep-fresh";
+import { BoundedCache } from "../../utils/bounded-cache";
 // How tall each plugin block's page last said it was, by the block's widget
 // key: the block made again (its tab reopened, scrolled back to) starts at
 // that height instead of growing from nothing, then 120px, to it.
 
-/** How many blocks' heights are kept. */
-const HEIGHTS_KEPT = 500;
-
-const heights = new Map<string, number>();
+/** Each block's height: its key and a number. */
+const heights = new BoundedCache<string, number>({
+  name: "plugin frames: heights",
+  // Each small: the count bounds it first.
+  maxEntries: 500,
+  maxBytes: 64 * 1024,
+  weigh: (key) => 64 + key.length * 2,
+  release: "never",
+});
 
 export function rememberFrameHeight(key: string, height: number): void {
-  keepFresh(heights, key, height, HEIGHTS_KEPT);
+  heights.set(key, height);
 }
 
 /** The height `key`'s page last reported, if it has. */

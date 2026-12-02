@@ -373,5 +373,4 @@ export const frameClock = new FrameClock();
 // The dev server's tests wait for it to stop (e2e/helpers.ts settled): what
 // it moves is written each frame, not a CSS animation the page lists.
 if (import.meta.env.DEV && typeof window !== "undefined")
-  (window as unknown as { __devFrameMoving: () => boolean }).__devFrameMoving =
-    () => frameClock.moving();
+  window.__devFrameMoving = () => frameClock.moving();

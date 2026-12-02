@@ -10,6 +10,7 @@ import { holeAround, placeCard, type Box } from "./tour-place";
 import { useGlide, useTargetBox, type TourFrame } from "./tour-glide";
 import { usePresenceProps } from "../engine/motion/usePresence";
 import "./TourLayer.css";
+import { useKeyScope } from "../utils/keys/useKeyScope";
 
 /** The hole's corner radius: --shape-m, as the ring's. */
 const RADIUS = 14;
@@ -104,23 +105,18 @@ function useTourView(
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     window.addEventListener("resize", measure);
-    // Not an Esc something else took (completion, find, a menu, the IME),
-    // nor one in a text the step has the learner type in.
-    const escape = (e: KeyboardEvent) =>
-      e.key === "Escape" &&
-      !e.defaultPrevented &&
-      !e.isComposing &&
-      !(e.target as HTMLElement | null)?.closest?.(
-        "input, textarea, [contenteditable='true']",
-      ) &&
-      onEscape();
-    window.addEventListener("keydown", escape);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
-      window.removeEventListener("keydown", escape);
     };
-  }, [card, onEscape]);
+  }, [card]);
+  // A layer: an Esc nothing else took (completion, find, a menu, the IME
+  // are theirs), nor one in a text the step has the learner type in.
+  useKeyScope(true, {
+    close: onEscape,
+    escapeFrom: (target) =>
+      !target?.closest("input, textarea, [contenteditable='true']"),
+  });
   return { view, cardSize };
 }
 

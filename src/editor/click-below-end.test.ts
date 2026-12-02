@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { closeViews, openView, type TestView } from "./editor-view-kit";
 import { setWindowZoom } from "../engine/zoom/tab-zoom";
+import { boxesDrawnInZoom, forgetZoomProbe } from "../engine/zoom/zoomed-rects";
 
 vi.mock("../platform/capabilities", async (real) => ({
   ...(await real<typeof import("../platform/capabilities")>()),
@@ -90,8 +91,13 @@ it("a click below a table that ends the document starts a paragraph; below a lis
 });
 
 it("counts the click against the table as drawn, the document zoomed", async () => {
-  // As macOS's web view reports inside the zoom: laid out, not drawn.
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+  // As older macOS web views report inside the zoom: laid out, not drawn
+  // (the engine's probe box reads 10 px wide inside zoom: 2).
+  forgetZoomProbe();
+  const rects = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");
+  rects.mockReturnValue({ width: 10 } as DOMRect);
+  expect(boxesDrawnInZoom()).toBe(false);
+  rects.mockReturnValue({
     top: 100,
     bottom: 200,
     width: 300,
@@ -106,5 +112,6 @@ it("counts the click against the table as drawn, the document zoomed", async () 
     expect(click(t, 320)).toBe(true);
   } finally {
     setWindowZoom(1);
+    forgetZoomProbe();
   }
 });

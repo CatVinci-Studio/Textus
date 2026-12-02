@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useTreeKeys } from "./useTreeKeys";
+import { standIn } from "../../utils/stand-in";
 
 afterEach(() => {
   cleanup();
@@ -28,9 +29,9 @@ function Tree({ rows, selected }: { rows: string[]; selected?: string }) {
 
 it("keeps one row in the tab order as rows come and go, each row reachable", async () => {
   // jsdom lays nothing out: every row counts as shown.
-  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([
-    {},
-  ] as unknown as DOMRectList);
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue(
+    standIn<DOMRectList>([{}]),
+  );
   const { container, rerender } = render(<Tree rows={["a", "b"]} />);
   const stops = () =>
     [...container.querySelectorAll('[tabindex="0"]')].map(
@@ -56,9 +57,9 @@ it("keeps one row in the tab order as rows come and go, each row reachable", asy
 });
 
 it("typing goes to the next row whose name starts with it, a letter again to the one after", () => {
-  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([
-    {},
-  ] as unknown as DOMRectList);
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue(
+    standIn<DOMRectList>([{}]),
+  );
   const { container } = render(
     <Tree rows={["apple", "banana", "blue", "cherry", "Bold"]} />,
   );

@@ -4,7 +4,7 @@ questions, and the helpers that research one question each. The genre's
 
 ## plan
 
-You plan the research for a {{genre}} of about {{chars}} characters, written in the language tagged "{{language}}". Split its topic into {{least}}-{{most}} research questions that together cover it in breadth and depth: {{angles}} - as fits the topic. Each question is one sentence, specific enough to search for, and none repeats another. Reply with a JSON array of the questions as strings and nothing else.
+You plan the research for a {{genre}} of about {{chars}} characters, written in the language tagged "{{language}}". Split its topic into {{least}}-{{most}} research questions that together cover it in breadth and depth: {{angles}} - as fits the topic. Each question is one sentence, specific enough to search for, and none repeats another. Reply with a JSON object {"questions": […]}, the questions as strings, and nothing else.
 
 ## helper
 

@@ -14,11 +14,11 @@ vi.mock("../prefs/SettingsContext", () => ({
   useSettings: () => ({ t: { cancel: "Cancel", dialogOk: "OK" } }),
 }));
 beforeAll(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes("max-width"),
-    addEventListener() {},
-    removeEventListener() {},
-  })) as unknown as typeof window.matchMedia;
+  // A phone's width.
+  Object.defineProperty(window, "innerWidth", {
+    value: 390,
+    configurable: true,
+  });
 });
 afterEach(cleanup);
 

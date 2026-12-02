@@ -27,6 +27,13 @@ export interface TableItem {
   suffix?: string;
   en: string;
   keys?: string;
+  /** Other spellings of the key, as a keyboard reports it (+ for =). */
+  alsoKeys?: string[];
+  /** The document's editor answers the key itself where it has the keys:
+   *  the item runs only for a key nothing on the page took. */
+  editor?: boolean;
+  /** Stays on while a dialog has the keys (a Mac's bar; menu/scope.rs). */
+  always?: boolean;
   keysOff?: string[];
   /** Only on these platforms' native bars. */
   on?: string[];
@@ -61,6 +68,7 @@ interface Table {
   texts: { key: string; label: StringKey; en: string }[];
 }
 
+// cast: JSON strings; menu-en.test checks each label is a StringKey.
 export const MENU_TABLE = TABLE as unknown as Table;
 
 export const isMenu = (node: TableNode): node is TableMenu =>

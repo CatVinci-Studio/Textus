@@ -163,12 +163,7 @@ test("an Obsidian Excalidraw note is drawn and edited, saved as it was kept", as
   await page.mouse.down();
   await page.mouse.move(box.x + 420, box.y + 300, { steps: 5 });
   await page.mouse.up();
-  const saved = () =>
-    page.evaluate(
-      (p) =>
-        (window as unknown as { __devFs: Record<string, string> }).__devFs[p],
-      path,
-    );
+  const saved = () => page.evaluate((p) => window.__devFs![p], path);
   await expect.poll(saved).toContain('"type": "rectangle"');
   const text = await saved();
   expect(text).toMatch(/^---\nexcalidraw-plugin: parsed\n---\n/);
@@ -180,7 +175,7 @@ test("a text file no plugin opens shows read-only, not as Markdown to rewrite", 
   page,
 }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
+    const w = window;
     w.__devFs = {
       "/work/all.base": "views:\n  - type: table\n    name: All\n",
     };
@@ -221,7 +216,7 @@ test("a plugin's code language is coloured in the editor and source mode, by any
   await page.addInitScript(
     ({ manifest, grammar }) => {
       if (window.top !== window) return;
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devPlugins = [
         {
           id: manifest.id,
@@ -300,14 +295,7 @@ test("a plugin's page is in the UI's language, and changes with it; a board's li
     await page.mouse.move(x, done.y + done.height / 2);
   await page.mouse.up();
   await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as unknown as { __devFs: Record<string, string> }).__devFs[
-            "/work/notes/board.md"
-          ],
-      ),
-    )
+    .poll(() => page.evaluate(() => window.__devFs!["/work/notes/board.md"]))
     .toMatch(/## Done[\s\S]*## Todo/);
 });
 
@@ -372,8 +360,9 @@ test("a plugin's page asked for beside, with no room for it, opens as a tab and 
   await page.getByRole("menuitem", { name: "Preview MDX" }).click();
   await expect(page.locator(".tab-pill")).toHaveCount(2);
   await expect(page.locator(".tab-pill-active")).not.toContainText("page.mdx");
-  // Read once: a notice goes by itself after a while.
-  await page.waitForTimeout(300);
+  // Nothing is said: no notice, once the page is open and at rest.
+  await expect(tabFrame(page).locator("body")).toContainText("Some words");
+  await settled(page);
   expect(await page.locator(".notice").count()).toBe(0);
   // Alone in front, it still draws the document it was asked for from.
   await expect(tabFrame(page).locator("body")).toContainText("Some words");
@@ -507,7 +496,10 @@ test("a database's column heads centre their icon on their name, a Chinese one t
       const icon = th.querySelector(".tx-icon")!.getBoundingClientRect();
       return name.top + name.height / 2 - (icon.top + icon.height / 2);
     });
-    expect(Math.abs(off)).toBeLessThanOrEqual(1.5);
+    // Centred by the line's leading, which Blink puts above the text in
+    // whole pixels (the half floored): a name whose font's height leaves an
+    // odd leading sits up to just under a pixel high, never a pixel off.
+    expect(Math.abs(off)).toBeLessThan(1);
   }
 });
 
@@ -541,7 +533,7 @@ test("a plugin reads the document in front as a save would write it", async ({
 }) => {
   const file = "---\ntitle: Notes\n---\n# Notes\n\nFirst  line.\n";
   await page.addInitScript((f) => {
-    (window as unknown as Record<string, unknown>).__devFs = {
+    window.__devFs = {
       "/work/fm.md": f,
     };
   }, file);
@@ -585,7 +577,7 @@ test("a plugin reads the document and hears it change in Source Mode and Source 
   await page.addInitScript(
     ({ manifest, host }) => {
       if (window.top !== window) return;
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devPlugins = [
         {
           id: manifest.id,
@@ -612,8 +604,7 @@ test("a plugin reads the document and hears it change in Source Mode and Source 
   ).toContainText("Slides");
   const lastSeen = () =>
     page.evaluate(() => {
-      const stores = (window as unknown as Record<string, unknown>)
-        .__devPluginStore as
+      const stores = window.__devPluginStore as
         Record<string, { kv: Record<string, unknown> }> | undefined;
       const seen = stores?.["example.reader|global|"]?.kv.seen as
         { path: string | null; text: string | null }[] | undefined;
@@ -659,25 +650,24 @@ test("Git marks the blocks changed since the last commit in the margin", async (
 }) => {
   test.skip(!hasPlugin("catvinci.git"), "no plugins checkout");
   await page.addInitScript(() => {
-    (window as unknown as { __devInvokeResults: unknown }).__devInvokeResults =
-      {
-        plugin_git_status: {
-          branch: "main",
-          changes: [
-            { path: "/work/notes/a.md", state: "modified", staged: false },
-          ],
-        },
-        plugin_git_log: [
-          {
-            hash: "abc1234",
-            at: 0,
-            author: "A",
-            subject: "s",
-            path: "/work/notes/a.md",
-          },
+    window.__devInvokeResults = {
+      plugin_git_status: {
+        branch: "main",
+        changes: [
+          { path: "/work/notes/a.md", state: "modified", staged: false },
         ],
-        plugin_git_show: "# A\n\nKept paragraph.\n",
-      };
+      },
+      plugin_git_log: [
+        {
+          hash: "abc1234",
+          at: 0,
+          author: "A",
+          subject: "s",
+          path: "/work/notes/a.md",
+        },
+      ],
+      plugin_git_show: "# A\n\nKept paragraph.\n",
+    };
   });
   await openWithPlugins(page, {
     plugins: { "catvinci.git": permissions("catvinci.git") },
@@ -830,7 +820,7 @@ test("a database shown as another plugin's view: the timeline's rows in date ord
     },
   });
   await page.evaluate(() => {
-    (window as unknown as Record<string, unknown>).__devPickFolder = "/work";
+    window.__devPickFolder = "/work";
   });
   await emit(page, "menu-open-folder");
   await expect(page.locator(".tree-row").first()).toBeVisible();
@@ -859,7 +849,7 @@ test("a folder a plugin opens as one document: one row in the sidebar, its text 
     "made for the next version",
   );
   await page.evaluate(() => {
-    (window as unknown as Record<string, unknown>).__devPickFolder = "/work";
+    window.__devPickFolder = "/work";
   });
   await emit(page, "menu-open-folder");
   const bundle = page.locator('.tree-row[data-path="/work/Trip.textbundle"]');
@@ -920,7 +910,7 @@ async function withIconTheme(page: Page) {
   await page.addInitScript(
     ({ manifest, files }) => {
       if (window.top !== window) return;
-      const w = window as unknown as Record<string, unknown>;
+      const w = window;
       w.__devPlugins = [
         {
           id: manifest.id,

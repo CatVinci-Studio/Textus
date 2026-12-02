@@ -94,8 +94,8 @@ function projectReadme(
 // shared storage, read through the system) may well be there: opened, it
 // says for itself.
 const exists = (path: string) =>
-  fs.fileMtimeMs(path).then(
-    (t) => t !== null,
+  fs.diskState(path).then(
+    (state) => state.kind !== "gone",
     () => true,
   );
 

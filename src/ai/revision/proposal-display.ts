@@ -1,6 +1,8 @@
 import type { EditProposal } from "../types";
 import type { ProposalStreamEffects } from "./proposal-stream";
 import { stopRewrite, streamPendingInsertText } from "./pending-animation";
+import { opsText } from "./sentence-stream";
+import type { SentenceHunk } from "./sentence-diff";
 
 /** How a streaming proposal is shown: typed in as it arrives, or, with motion
  *  off, redrawn at most every DRAW_EVERY ms. The completed call makes it decidable. */
@@ -16,15 +18,20 @@ export interface ProposalCanvas {
 export function typewriter(canvas: ProposalCanvas): ProposalStreamEffects {
   return {
     place: (callId, proposal) => canvas.show(callId, proposal, true),
-    feed: (callId, text, done, final) =>
-      streamPendingInsertText(callId, canvas.text(callId, text), done, final),
+    // A rewrite by sentences types out its changes' texts, each in its
+    // place; whole text types out as it is.
+    feed: (callId, text, done, final, sentences) =>
+      streamPendingInsertText(
+        callId,
+        sentences ? opsText(sentences.ops) : canvas.text(callId, text),
+        done,
+        final,
+        sentences,
+      ),
     finalize: (callId, proposal) => {
       // A rewrite stopped while it typed in sentence by sentence keeps
       // what it reads as on screen.
-      const kept = stopRewrite(
-        callId,
-        canvas.text(callId, proposal.text ?? ""),
-      );
+      const kept = stopRewrite(callId);
       if (kept) streamPendingInsertText(callId, kept, true);
       canvas.show(callId, proposal, false);
     },
@@ -37,19 +44,26 @@ const DRAW_EVERY = 150;
 export function drawn(canvas: ProposalCanvas): ProposalStreamEffects {
   const placed = new Map<string, EditProposal>();
   const latest = new Map<string, string>();
+  const composed = new Map<string, SentenceHunk[]>();
   const waiting = new Map<string, ReturnType<typeof setTimeout>>();
   const draw = (callId: string) => {
     waiting.delete(callId);
     const proposal = placed.get(callId);
     const text = latest.get(callId);
+    const hunks = composed.get(callId);
     if (proposal && text !== undefined)
-      canvas.show(callId, { ...proposal, text }, true);
+      canvas.show(
+        callId,
+        { ...proposal, text, ...(hunks ? { hunks } : {}) },
+        true,
+      );
   };
   const forget = (callId: string) => {
     clearTimeout(waiting.get(callId));
     waiting.delete(callId);
     placed.delete(callId);
     latest.delete(callId);
+    composed.delete(callId);
   };
   return {
     place: (callId, proposal) => {
@@ -57,8 +71,9 @@ export function drawn(canvas: ProposalCanvas): ProposalStreamEffects {
       latest.set(callId, proposal.text ?? "");
       draw(callId);
     },
-    feed: (callId, text, done) => {
+    feed: (callId, text, done, _final, sentences) => {
       latest.set(callId, text);
+      if (sentences?.hunks) composed.set(callId, sentences.hunks);
       // Whole: drawn as it is now, the call's own add following.
       if (done) {
         draw(callId);
@@ -101,8 +116,8 @@ export function perCall(
         chosen.delete(chosen.keys().next().value as string);
       display.place(callId, proposal);
     },
-    feed: (callId, text, done, final) =>
-      of(callId).feed(callId, text, done, final),
+    feed: (callId, text, done, final, sentences) =>
+      of(callId).feed(callId, text, done, final, sentences),
     finalize: (callId, proposal) => {
       of(callId).finalize(callId, proposal);
       chosen.delete(callId);

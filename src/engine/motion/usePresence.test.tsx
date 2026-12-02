@@ -9,6 +9,7 @@ import {
   usePresenceProps,
   usePresenceState,
 } from "./usePresence";
+import { standIn } from "../../utils/stand-in";
 
 afterEach(() => {
   cleanup();
@@ -31,11 +32,11 @@ function Host({ open, label = "Panel" }: { open: boolean; label?: string }) {
 /** Gives the element a running exit, the way a closing stylesheet does
  *  (jsdom computes no CSS animations of its own). */
 function withExit(finished: Promise<unknown>) {
-  const animation = {
+  const animation = standIn<Animation>({
     playState: "running",
     effect: { getComputedTiming: () => ({ endTime: 120 }) },
     finished,
-  } as unknown as Animation;
+  });
   Object.defineProperty(HTMLElement.prototype, "getAnimations", {
     configurable: true,
     value(this: HTMLElement) {
@@ -73,7 +74,7 @@ function withMoves() {
       },
     };
     anim.currentTime = closing ? 0 : 60;
-    return anim as unknown as Animation;
+    return standIn<Animation>(anim);
   };
   Object.defineProperty(HTMLElement.prototype, "getAnimations", {
     configurable: true,
@@ -128,20 +129,25 @@ describe("Presence", () => {
     }
   });
 
-  it("leaves after the fallback time when the exit never reports back", () => {
+  it("leaves as the window is hidden when the exit never reports back, with no timer", () => {
     vi.useFakeTimers();
     const restore = withExit(new Promise(() => {}));
+    let hidden = false;
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => hidden,
+    });
     try {
       const { rerender } = render(<Host open />);
       rerender(<Host open={false} />);
+      act(() => vi.advanceTimersByTime(60_000));
       expect(screen.getByRole("dialog", { hidden: true })).toBeInTheDocument();
-      // The longest exit the tokens have (--dur-sheet), and a little.
-      act(() => vi.advanceTimersByTime(400));
-      expect(screen.getByRole("dialog", { hidden: true })).toBeInTheDocument();
-      act(() => vi.advanceTimersByTime(110));
+      hidden = true;
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
       expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
     } finally {
       restore();
+      delete (document as { hidden?: unknown }).hidden;
     }
   });
 

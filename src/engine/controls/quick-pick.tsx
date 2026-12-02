@@ -1,3 +1,4 @@
+import { Overlay } from "./Overlay";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   answer,
@@ -10,7 +11,7 @@ import {
 import { formatCombo } from "../../utils/shortcuts";
 import { useModalDialog } from "./useModalDialog";
 import "./quick-pick.css";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 import { listMove } from "./list-keys";
 import { useShownItems } from "./quick-pick-shown";
 import { DialogActions } from "./DialogActions";
@@ -28,16 +29,18 @@ export function QuickPickHost({
   // Answered, it plays the dialogs' exit; one queued after it takes its
   // place at once.
   return (
-    <Presence show={!!current}>
-      {current && (
-        <QuickPick
-          key={current.id}
-          request={current}
-          emptyLabel={emptyLabel}
-          okLabel={okLabel}
-        />
-      )}
-    </Presence>
+    <Overlay layer="alert">
+      <Presence show={!!current}>
+        {current && (
+          <QuickPick
+            key={current.id}
+            request={current}
+            emptyLabel={emptyLabel}
+            okLabel={okLabel}
+          />
+        )}
+      </Presence>
+    </Overlay>
   );
 }
 
@@ -110,7 +113,7 @@ function QuickPick({
             setIndex(0);
           }}
           onKeyDown={(e) => {
-            if (isImeKeydown(e)) return;
+            if (isImeKey(e)) return;
             const moved = listMove(e.key, index, shown.length, false);
             if (moved !== null) {
               e.preventDefault();

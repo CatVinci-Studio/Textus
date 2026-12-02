@@ -13,7 +13,7 @@ const draft: DocTab = {
   path: null,
   content: "# Notes\n",
   savedContent: "",
-  diskMtime: null,
+  disk: null,
   sourceMode: false,
   reloadKey: 0,
 };

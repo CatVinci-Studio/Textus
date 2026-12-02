@@ -3,14 +3,21 @@ import { fill } from "../i18n/fill";
 import { explainError } from "../utils/error-explain";
 import { logPluginError } from "./store/plugin-log";
 import { version as APP_VERSION } from "../../package.json";
-import { plugins as pluginsIpc, type PluginsState } from "../platform/ipc";
+import {
+  plugins as pluginsIpc,
+  type InstalledPlugin,
+  type PluginsState,
+} from "../platform/ipc";
 import { runCommand } from "../registry/commands";
 import { showMessage } from "../engine/controls/app-dialog";
 import { commandRegistered, commandUnregistered } from "./dynamic-commands";
 import type { PluginHost } from "./host/broker";
+import type { CallOptions } from "./host/rpc";
+import { within } from "./deadlines";
 import { lazyModule } from "../lazy/lazy-module";
 import { type PluginOrigin } from "./store/files";
-import { parseManifest, type Permission } from "./store/manifest";
+import { type Permission } from "./store/manifest";
+import type { PluginManifest } from "./store/manifest-types";
 import {
   applyContributions,
   contributingPlugins,
@@ -52,19 +59,17 @@ import { pluginSetting, setPluginSetting } from "./plugin-setting-values";
 // ---------------------------------------------------------------------------
 
 function makeRecord(
-  id: string,
-  origin: PluginOrigin,
-  text: string,
+  plugin: InstalledPlugin,
   state: PluginsState,
-  dir?: string,
 ): PluginRecord {
+  const { id, dir } = plugin;
+  const origin: PluginOrigin = plugin.dev ? "dev" : "installed";
   const entry = state.plugins[id];
   const granted = (entry?.granted ?? []) as Permission[];
-  try {
-    const manifest = parseManifest(text);
-    if (manifest.id !== id)
-      throw new Error(`id "${manifest.id}" is not its folder's, "${id}".`);
-    const compatible = fitsHere(manifest);
+  // Read, its id held to its folder's, in Rust; none with the problem.
+  const manifest = plugin.manifest as PluginManifest | null;
+  if (manifest) {
+    const compatible = fitsHere(manifest, plugin.needsTextus);
     return {
       id,
       origin,
@@ -79,22 +84,21 @@ function makeRecord(
       }),
       problem: compatible ? undefined : manifest.engine,
     };
-  } catch (err) {
-    return {
-      id,
-      origin,
-      manifest: null,
-      dir,
-      granted,
-      official: !!entry?.official,
-      status: nextStatus(null, {
-        type: "read",
-        manifest: "broken",
-        enabled: false,
-      }),
-      problem: String((err as Error)?.message ?? err),
-    };
   }
+  return {
+    id,
+    origin,
+    manifest: null,
+    dir,
+    granted,
+    official: !!entry?.official,
+    status: nextStatus(null, {
+      type: "read",
+      manifest: "broken",
+      enabled: false,
+    }),
+    problem: plugin.problem ?? "",
+  };
 }
 
 let loading: Promise<void> | null = null;
@@ -130,10 +134,7 @@ export function loadPlugins(reload = false): Promise<void> {
       return;
     }
     const records: PluginRecord[] = [];
-    for (const p of installed)
-      records.push(
-        makeRecord(p.id, p.dev ? "dev" : "installed", p.manifest, state, p.dir),
-      );
+    for (const p of installed) records.push(makeRecord(p, state));
     records.sort((a, b) => compareNames(pluginName(a), pluginName(b)));
     const was = pluginsSnapshot();
     const before = new Map(was.records.map((r) => [r.id, r]));
@@ -286,12 +287,13 @@ export async function askPlugin(
   method: string,
   params: unknown,
   needs?: Permission,
+  options?: CallOptions,
 ): Promise<unknown> {
   const record = await loadedRecord(id);
   if (!pluginMayRun(record)) throw new Error(`${id} is turned off.`);
   if (needs && !grants(record.granted, needs))
     throw new Error(`${id} was not granted ${needs}.`);
-  return (await host(record)).request(method, params);
+  return (await host(record)).request(method, params, options);
 }
 
 export function runPluginCommand(
@@ -322,19 +324,26 @@ export async function resolveWebview(
     target?: unknown;
     codeBlock?: CodeBlockSeen;
   },
+  signal?: AbortSignal,
 ): Promise<void> {
+  const registeredBy = within("register").deadline;
   const plugin = await loadedRecord(record.plugin);
   if (!pluginMayRun(plugin)) throw new Error(`${record.plugin} is turned off.`);
   const running = await host(plugin);
   // Gone while the plugin started: drawn now, nothing would let it go.
   if (!webview(record.id)) return;
   if (record.kind === "editor")
-    await running.request("$resolveFileEditor", {
-      viewType: target.viewType,
-      webview: record.id,
-      path: record.resource,
-      target: target.target ?? null,
-    });
+    await running.request(
+      "$resolveFileEditor",
+      {
+        viewType: target.viewType,
+        webview: record.id,
+        path: record.resource,
+        target: target.target ?? null,
+        registeredBy,
+      },
+      { signal },
+    );
   else if (record.kind === "settings")
     await running.request("$resolveSettingsPage", { webview: record.id });
   else if (record.kind === "codeBlock")
@@ -343,11 +352,16 @@ export async function resolveWebview(
       ...target.codeBlock,
     });
   else
-    await running.request("$resolveWebview", {
-      view: target.view,
-      webview: record.id,
-      state: webviewState(record.key) ?? target.state ?? null,
-    });
+    await running.request(
+      "$resolveWebview",
+      {
+        view: target.view,
+        webview: record.id,
+        state: webviewState(record.key) ?? target.state ?? null,
+        registeredBy,
+      },
+      { signal },
+    );
 }
 
 /** A code block as its plugin is shown it (textus CodeBlock). */
@@ -417,5 +431,5 @@ export function apply(record: PluginRecord) {
 
 /** A plugin's contributions out. */
 export function withdraw(id: string) {
-  withdrawContributions(id, contributionDeps);
+  withdrawContributions(id);
 }

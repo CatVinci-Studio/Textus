@@ -5,7 +5,6 @@ import type { Strings } from "../i18n/strings";
 import { unsavedDocumentAt } from "../registry/open-documents";
 import { linkRewrite } from "./link-rewrite-lazy";
 import { showConfirm, showMessage } from "../engine/controls/app-dialog";
-import { FILE_WRITTEN_EVENT, sendAppEvent } from "../utils/events";
 import { basename, isWithin } from "../utils/path";
 
 /** A document's text a link update changed: where it is, and its text
@@ -53,7 +52,10 @@ export async function updateLinksAfterMove(
     path: d.path,
     text: unsavedDocumentAt(d.path)?.text() ?? d.text,
   }));
-  const updates = current.flatMap((doc) => planner(doc) ?? []);
+  // Every document planned at once: their links go to the resolver together.
+  const updates = (await Promise.all(current.map(planner))).flatMap(
+    (update) => update ?? [],
+  );
   if (updates.length === 0) return [];
   const update = renameRule(conventions);
   if (update === "never") return [];
@@ -72,7 +74,7 @@ export async function updateLinksAfterMove(
     // Planned again on the text as it is now: it may have changed meanwhile.
     const changed = await rewrite(
       path,
-      (text) => planner({ path, text })?.text ?? text,
+      async (text) => (await planner({ path, text }))?.text ?? text,
     );
     if (changed === null) failed.push(path);
     else if (changed) written.push({ path, ...changed });
@@ -86,19 +88,19 @@ export async function updateLinksAfterMove(
  *  couldn't be written. */
 async function rewrite(
   path: string,
-  next: (text: string) => string,
+  next: (text: string) => string | Promise<string>,
 ): Promise<Omit<TextEdit, "path"> | false | null> {
   try {
     const open = unsavedDocumentAt(path);
+    // The tab's text and its revision as planned on: typed in meanwhile,
+    // its replacement is refused rather than written over the typing.
+    const revision = open?.revision();
     const before = open ? open.text() : await fs.readTextFile(path);
-    const after = next(before);
+    const after = await next(before);
     if (after === before) return false;
     if (open)
-      return open.replaceText(after, open.revision())
-        ? { before, after }
-        : null;
+      return open.replaceText(after, revision!) ? { before, after } : null;
     await fs.writeTextFile(path, after);
-    sendAppEvent(FILE_WRITTEN_EVENT, path);
     return { before, after };
   } catch {
     return null;

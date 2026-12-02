@@ -1,3 +1,4 @@
+import { Overlay } from "../engine/controls/Overlay";
 import { useModalDialog } from "../engine/controls/useModalDialog";
 import { Select } from "../engine/controls/Select";
 import { usePresenceProps } from "../engine/motion/usePresence";
@@ -20,41 +21,45 @@ export function LanguageWelcome({
   // Continue fades it out over the tutorial arriving.
   const presence = usePresenceProps<HTMLDivElement>();
   return (
-    <div {...presence} className="tx-backdrop language-welcome-backdrop">
-      <div
-        {...modal}
-        className="language-welcome"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="language-welcome-title"
-      >
-        <img className="language-welcome-mark" src={appIcon} alt="" />
-        <div className="language-welcome-eyebrow">{t.tutorialWelcomeTitle}</div>
-        <h1 id="language-welcome-title">{t.languageWelcomeTitle}</h1>
-        <p>{t.languageWelcomeBody}</p>
-        {/* A dropdown, not a row of buttons: ten languages don't fit a
-            phone's width side by side. Each is named in itself. */}
-        <Select
-          className="settings-select language-welcome-select"
-          aria-label={t.languageLabel}
-          value={language}
-          onChange={(e) => onLanguage(e.target.value as Lang)}
+    <Overlay layer="modal">
+      <div {...presence} className="tx-backdrop language-welcome-backdrop">
+        <div
+          {...modal}
+          className="language-welcome"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="language-welcome-title"
         >
-          {LANGS.map((lang) => (
-            <option key={lang} value={lang}>
-              {LANG_NAMES[lang]}
-            </option>
-          ))}
-        </Select>
-        <button
-          type="button"
-          className="tx-button primary language-welcome-continue"
-          onClick={onContinue}
-        >
-          {t.tutorialNext}
-          <span aria-hidden>→</span>
-        </button>
+          <img className="language-welcome-mark" src={appIcon} alt="" />
+          <div className="language-welcome-eyebrow">
+            {t.tutorialWelcomeTitle}
+          </div>
+          <h1 id="language-welcome-title">{t.languageWelcomeTitle}</h1>
+          <p>{t.languageWelcomeBody}</p>
+          {/* A dropdown, not a row of buttons: ten languages don't fit a
+              phone's width side by side. Each is named in itself. */}
+          <Select
+            className="settings-select language-welcome-select"
+            aria-label={t.languageLabel}
+            value={language}
+            onChange={(e) => onLanguage(e.target.value as Lang)}
+          >
+            {LANGS.map((lang) => (
+              <option key={lang} value={lang}>
+                {LANG_NAMES[lang]}
+              </option>
+            ))}
+          </Select>
+          <button
+            type="button"
+            className="tx-button primary language-welcome-continue"
+            onClick={onContinue}
+          >
+            {t.tutorialNext}
+            <span aria-hidden>→</span>
+          </button>
+        </div>
       </div>
-    </div>
+    </Overlay>
   );
 }

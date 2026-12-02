@@ -1,5 +1,5 @@
+import { inPlace } from "../../engine/controls/focus-return";
 import { CJK_SCRIPT } from "../../utils/cjk";
-import { keepWhile } from "../../engine/controls/scroll-hold";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import {
   useCallback,
@@ -22,10 +22,7 @@ import type { EditorState } from "@milkdown/kit/prose/state";
 import type { GrammarPopoverInfo } from "./GrammarPopover";
 import type { EditorRunner } from "../../editor/useEditorRunner";
 import { markChangeSource } from "../../editor/change-source";
-
-/** The pointer leaving an underline may be on its way to the card: it
- *  stays this long. */
-const HOVER_GRACE_MS = 150;
+import { GRAMMAR_HOVER_GRACE_MS } from "../../utils/timing";
 
 /** The popover for one underline, placed at (x, y), with where it stands
  *  among the paragraph's other underlines. */
@@ -136,7 +133,10 @@ function usePointerHover(
       if (!target) return;
       const related = e.relatedTarget as HTMLElement | null;
       if (related?.closest?.(".grammar-popover")) return;
-      hideTimer.current = setTimeout(() => setPopover(null), HOVER_GRACE_MS);
+      hideTimer.current = setTimeout(
+        () => setPopover(null),
+        GRAMMAR_HOVER_GRACE_MS,
+      );
     },
     [setPopover],
   );
@@ -333,7 +333,5 @@ export function useGrammarPopover(
  *  puts back its own selection from before and scrolls to that, however
  *  far it is. */
 function focusInPlace(view: EditorView): void {
-  keepWhile(view.dom.closest<HTMLElement>(".editor-scroll"), () =>
-    view.focus(),
-  );
+  inPlace(view.dom, () => view.focus());
 }

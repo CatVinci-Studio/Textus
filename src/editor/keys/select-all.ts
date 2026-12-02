@@ -7,18 +7,21 @@ import {
 } from "@milkdown/kit/prose/state";
 import { keydownHandler } from "@milkdown/kit/prose/keymap";
 import { $prose } from "@milkdown/kit/utils";
-import { isWebKitEngine } from "../../platform/os";
 import "./select-all.css";
 
-/** The highlight Select All paints itself: WebKit draws none for the
- *  whole document when it starts beside a heading's fold arrow or a code
- *  block's tools, or ends by a table. Chromium draws its own. */
+/** The highlight Select All paints itself, on every engine that can
+ *  paint one (the CSS Custom Highlight API): what a web view draws for the
+ *  whole document differs by engine (WebKit draws none when it starts
+ *  beside a heading's fold arrow or a code block's tools, or ends by a
+ *  table), the editor's own is the same everywhere. */
 const HIGHLIGHT = "select-all";
-const PAINTS = isWebKitEngine();
+const PAINTS =
+  typeof Highlight !== "undefined" &&
+  typeof CSS !== "undefined" &&
+  !!CSS.highlights;
 
 function paintedHighlight(): Highlight | null {
-  if (!PAINTS || typeof Highlight === "undefined" || !CSS.highlights)
-    return null;
+  if (!PAINTS) return null;
   let painted = CSS.highlights.get(HIGHLIGHT);
   if (!painted) CSS.highlights.set(HIGHLIGHT, (painted = new Highlight()));
   return painted;

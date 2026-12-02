@@ -60,6 +60,9 @@ interface PastedImage {
   name: string;
   type: string;
   base64: () => Promise<string>;
+  /** Its bytes, where it has them (pasted, dropped from a page): saved as
+   *  they are, never turned into base64 for it. */
+  blob?: Blob;
   /** A file the backend reads itself: then copied there, never read here. */
   path?: string;
 }
@@ -133,9 +136,9 @@ function saveToImageFolder(
   return (
     path
       ? fs.saveImageFile(docPath, path, ext, folder)
-      : image
-          .base64()
-          .then((data) => fs.savePastedImage(docPath, data, ext, folder))
+      : (image.blob ? Promise.resolve(image.blob) : image.base64()).then(
+          (data) => fs.savePastedImage(docPath, data, ext, folder),
+        )
   ).then((saved) => {
     if (saved.path) announceFileCreated(saved.path);
     return saved;
@@ -221,7 +224,7 @@ export async function storeBlobImages(
       // WebKit makes these blobs as PNG; an untyped one is taken for PNG too.
       const type = blob.type.startsWith("image/") ? blob.type : "image/png";
       const src = await storeImage(
-        { name: "image", type, base64: () => blobToBase64(blob) },
+        { name: "image", type, blob, base64: () => blobToBase64(blob) },
         store,
       );
       if (src === null) continue;
@@ -286,6 +289,7 @@ export function pastedImages(sources: {
     ...sources.files.map((file) => ({
       name: file.name,
       type: file.type,
+      blob: file,
       base64: () => blobToBase64(file),
     })),
     ...sources.paths.map(fileImage),

@@ -67,7 +67,7 @@ pub async fn exchange_code(
         }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::http::unsent)?;
 
     let res = crate::http::succeeded(res, "token exchange failed").await?;
 
@@ -87,7 +87,7 @@ pub async fn refresh(refresh_token: &str) -> Result<ClaudeCredential, String> {
         }))
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(crate::http::unsent)?;
 
     let res = crate::http::succeeded(res, "token refresh failed").await?;
 

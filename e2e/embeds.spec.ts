@@ -7,7 +7,7 @@ test("an image embed shows as its picture, its source hidden", async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    (window as unknown as { __devFiles: Record<string, string> }).__devFiles = {
+    window.__devFiles = {
       "/work/a.md": "Before\n\n![[pic.png]]\n\nAfter\n",
       "/work/pic.png": "",
     };
@@ -43,9 +43,7 @@ for (const phone of [false, true]) {
     if (phone) test.use(PHONE);
     test("[TOC] lists the headings", async ({ page }) => {
       await page.addInitScript(() => {
-        (
-          window as unknown as { __devFiles: Record<string, string> }
-        ).__devFiles = {
+        window.__devFiles = {
           "/work/toc.md": "# Title\n\n[TOC]\n\n## One\n\nText\n\n## Two\n",
         };
       });
@@ -65,7 +63,7 @@ test("a diagram folds to its line, its source kept, and stays folded", async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    (window as unknown as { __devFiles: Record<string, string> }).__devFiles = {
+    window.__devFiles = {
       "/work/d.md": "before\n\n```mermaid\ngraph LR\n  A --> B\n```\n\nafter\n",
     };
   });
@@ -100,7 +98,7 @@ test("a diagram first in a document is drawn as it opens, its source a click awa
   page,
 }) => {
   await page.addInitScript(() => {
-    (window as unknown as { __devFiles: Record<string, string> }).__devFiles = {
+    window.__devFiles = {
       "/work/d.md": "```mermaid\ngraph LR\n  A --> B\n```\n\nafter\n",
     };
   });
@@ -118,7 +116,7 @@ test("a heading folds its section away, keeps the text, and opens for a caret", 
   page,
 }) => {
   await page.addInitScript(() => {
-    (window as unknown as { __devFiles: Record<string, string> }).__devFiles = {
+    window.__devFiles = {
       "/work/f.md":
         "# One\n\nfirst body\n\n## Inner\n\ninner body\n\n# Two\n\nsecond body\n",
     };
@@ -165,7 +163,7 @@ test("a diagram with a syntax error shows the error under its source", async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    (window as unknown as { __devFiles: Record<string, string> }).__devFiles = {
+    window.__devFiles = {
       "/work/d.md":
         "before\n\n```mermaid\ngraph LR\n  A --> B\n  linkStyle 5 stroke:#f00\n  A -->\n```\n\nafter\n",
     };
@@ -192,16 +190,16 @@ test("a diagram drawn above the screen doesn't move what is on screen", async ({
   );
   await page.addInitScript(
     (text) => {
-      (window as unknown as { __devFiles: Record<string, string> }).__devFiles =
-        {
-          "/work/d.md": text,
-        };
+      window.__devFiles = {
+        "/work/d.md": text,
+      };
     },
     "Top\n\n```mermaid\ngraph TD\n  A --> B\n  B --> C\n  C --> D\n  D --> E\n```\n\n" +
       words.join("\n\n"),
   );
   // Mermaid arrives once the reader has scrolled past the diagram.
   await page.route(/\/\.vite\/deps\/mermaid\.js/, async (route) => {
+    // Latency: a slow disk's, the test's input.
     await new Promise((done) => setTimeout(done, 1500));
     await route.continue();
   });
@@ -227,7 +225,7 @@ test("a wide picture after a list item's text leaves no gap above the item", asy
   page,
 }) => {
   await page.addInitScript(() => {
-    (window as unknown as { __devFiles: Record<string, string> }).__devFiles = {
+    window.__devFiles = {
       "/work/a.md": "- one\n- two, then a picture![](wide.svg)\n\nAfter\n",
       "/work/wide.svg": "",
     };
@@ -265,11 +263,10 @@ for (const animations of [false, true])
     page,
   }) => {
     await page.addInitScript(() => {
-      (window as unknown as { __devFiles: Record<string, string> }).__devFiles =
-        {
-          "/work/d.md":
-            "before\n\n```mermaid\ngraph TD\n  A --> B\n  B --> C\n```\n\n## Two\n\ntail\n",
-        };
+      window.__devFiles = {
+        "/work/d.md":
+          "before\n\n```mermaid\ngraph TD\n  A --> B\n  B --> C\n```\n\n## Two\n\ntail\n",
+      };
     });
     await openApp(page, { animations });
     await openPath(page, "/work/d.md");
@@ -307,7 +304,7 @@ test("a folded callout hides a picture under its title, and shows it opened", as
   page,
 }) => {
   await page.addInitScript((png) => {
-    (window as unknown as { __devFiles: Record<string, string> }).__devFiles = {
+    window.__devFiles = {
       "/work/c.md": `Intro\n\n> [!check]- Answer\n> ![graph](data:image/png;base64,${png})\n> More body.\n\nAfter\n`,
     };
   }, PNG);

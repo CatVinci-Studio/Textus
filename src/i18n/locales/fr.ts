@@ -1036,6 +1036,8 @@ utiliser une.
     "Enregistrée. Saisissez une nouvelle clé pour la remplacer",
   customModelLabel: "Modèle",
   customModelPlaceholder: "nom-du-modèle",
+  customBehavesLikeLabel: "Serveur",
+  customBehavesLikeNone: "Tout serveur compatible OpenAI",
   customFetchModels: "Récupérer les modèles",
   modelListLabel: "Liste des modèles",
   customTestConnection: "Tester la connexion",
@@ -1392,7 +1394,6 @@ utiliser une.
   menuHelpMarkdown: "Guide Markdown",
   menuHelpAgent: "Guide des fonctions IA",
   menuHelpCommunity: "Rejoindre la communauté",
-  menuHelpSponsor: "Soutenir Textus",
   menuHelpReport: "Signaler un problème…",
   reportTitle: "Signaler un problème",
   reportWhat: "Que s'est-il passé, et qu'attendiez-vous ?",
@@ -1655,7 +1656,6 @@ utiliser une.
   draftRestoredDismiss: "OK",
   wordImportNotice:
     "{name} a été ouvert comme un nouveau document Markdown. Une partie de la mise en forme peut différer de Word ; le fichier Word lui-même reste inchangé.",
-  wordImportDismiss: "OK",
   openFileFailed:
     "Impossible d’ouvrir {name} : ce n’est pas un document texte, et aucun plugin n’ouvre ce type de fichier.",
   openFileMuted:
@@ -2083,7 +2083,6 @@ utiliser une.
   pluginOpenInstall: "Installer et ouvrir",
   pluginOpenTurnOnButton: "Activer et ouvrir",
   pluginCardLine: "Plugin suggéré : {name}",
-  pluginCardMovedLine: "{name} est désormais un plugin",
   conventionsCardLine:
     "Les réglages {app} de ce dossier placent les images dans {folder}",
   conventionsCardDetails:
@@ -2141,7 +2140,6 @@ utiliser une.
   pluginAllow: "Autoriser",
   pluginPermissionsAsk: "{name} demande à :",
   pluginFailedNotice: "{name} a été désactivée : {reason}",
-  pluginStoppedAnswering: "elle ne répondait plus",
   pluginTooManyErrors: "elle a échoué trop souvent",
   pluginQuickPickEmpty: "Aucun résultat.",
   pluginPermEditorRead: "Lire le document affiché et sa sélection",

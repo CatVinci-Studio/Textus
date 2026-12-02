@@ -13,8 +13,7 @@ import {
   goToNextCell,
 } from "@milkdown/kit/prose/tables";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "./ime";
-import { isImeKeydown } from "../../utils/ime";
+import { isImeKey } from "../../utils/ime";
 
 const INDENT = "  ";
 
@@ -83,7 +82,7 @@ export const tabExtendPlugin = $prose(
     new Plugin({
       props: {
         handleKeyDown(view, event) {
-          if (event.key !== "Tab" || isImeKeyEvent(view, event)) return false;
+          if (event.key !== "Tab" || isImeKey(event, view)) return false;
           // Ctrl+Tab goes to the next document tab.
           if (event.ctrlKey || event.metaKey || event.altKey) return false;
 
@@ -130,7 +129,7 @@ export const tabStaysPlugin = $prose(
         const keepFocus = (event: KeyboardEvent) => {
           if (event.key !== "Tab" || event.defaultPrevented) return;
           if (event.ctrlKey || event.metaKey || event.altKey) return;
-          if (isImeKeydown(event)) return;
+          if (isImeKey(event)) return;
           event.preventDefault();
         };
         view.dom.addEventListener("keydown", keepFocus);

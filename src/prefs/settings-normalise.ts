@@ -138,6 +138,7 @@ function withDefaultShapes(settings: Settings): Settings {
     )
       out[key] = fallback;
   }
+  // cast: every key was checked against its default above.
   return out as unknown as Settings;
 }
 

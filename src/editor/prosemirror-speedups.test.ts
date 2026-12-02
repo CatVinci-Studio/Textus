@@ -6,6 +6,7 @@ import {
   fastFindIndex,
   fastForChild,
 } from "./prosemirror-speedups";
+import { standIn } from "../utils/stand-in";
 
 const schema = new Schema({
   nodes: {
@@ -31,16 +32,12 @@ function doc(n: number, seed = 7): Node {
   return schema.node("doc", null, blocks);
 }
 
-const originalFindIndex = (
-  Fragment.prototype as unknown as {
-    findIndex: (pos: number) => { index: number; offset: number };
-  }
-).findIndex;
-const originalForChild = (
-  DecorationSet.prototype as unknown as {
-    forChild: (offset: number, node: Node) => DecorationSet;
-  }
-).forChild;
+const originalFindIndex = standIn<{
+  findIndex: (pos: number) => { index: number; offset: number };
+}>(Fragment.prototype).findIndex;
+const originalForChild = standIn<{
+  forChild: (offset: number, node: Node) => DecorationSet;
+}>(DecorationSet.prototype).forChild;
 
 describe("fastFindIndex", () => {
   it("answers as Fragment.findIndex at every position", () => {

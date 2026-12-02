@@ -11,8 +11,7 @@
 
 <p align="center">
   <a href="https://textus.md"><strong>官網</strong></a> ·
-  <a href="https://github.com/CatVinci-Studio/Textus/releases/latest"><strong>下載</strong></a> ·
-  <a href="https://github.com/CatVinci-Studio/Textus/issues/648"><strong>贊助</strong></a>
+  <a href="https://github.com/CatVinci-Studio/Textus/releases/latest"><strong>下載</strong></a>
 </p>
 
 <p align="center">
@@ -103,15 +102,7 @@
 
 更多外掛程式和主題：[textus.md/extensions](https://textus.md/zh-hant/extensions/)。
 
-## 贊助
-
-Textus 免費開源。歡迎[贊助我們](https://github.com/CatVinci-Studio/Textus/issues/648)，支持它的開發。
-
-**首席贊助：** [Anthropic](https://www.anthropic.com/)，透過 Anthropic Startup Program。
-
-<p align="center"><img src="docs/images/readme/sponsors/sponsors.svg" alt="Sponsors" width="800"></p>
-
-### 其他支持
+## 致謝
 
 本專案認可並支持 [LINUX DO 社群](https://linux.do/)。
 

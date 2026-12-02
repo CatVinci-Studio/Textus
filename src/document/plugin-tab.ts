@@ -14,7 +14,7 @@ export function pluginTab(
     path: null,
     content: "",
     savedContent: "",
-    diskMtime: null,
+    disk: null,
     importedFrom: undefined,
     view: {
       plugin: editor.plugin,

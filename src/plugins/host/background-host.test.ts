@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { parseManifest, type Permission } from "../store/manifest";
+import type { Permission } from "../store/manifest";
+import { manifestAsRead } from "../store/manifest-as-read";
 import type { BackgroundRun } from "./background-host";
 import { HOST_RUNTIME } from "./host-runtime";
+import { standIn } from "../../utils/stand-in";
 
 const ipc = vi.hoisted(() => ({
   set: vi.fn(),
@@ -26,7 +28,7 @@ function run(
 ): BackgroundRun {
   return {
     info: {
-      manifest: parseManifest({
+      manifest: manifestAsRead({
         id: "catvinci.remind",
         name: "Remind",
         version: "0.1.0",
@@ -55,7 +57,7 @@ function run(
 
 type Call = (params: unknown) => Promise<unknown> | unknown;
 const handler = (r: BackgroundRun, name: string) =>
-  (backgroundHandlers(r) as unknown as Record<string, Call>)[name];
+  standIn<Record<string, Call>>(backgroundHandlers(r))[name];
 
 beforeEach(() => {
   ipc.set.mockReset().mockResolvedValue({ id: "morning" });
@@ -180,7 +182,7 @@ describe("scheduling and notifying", () => {
 describe("the runtime in background code", () => {
   it("throws, saying why, where the editor or UI is reached", () => {
     const host = HOST_RUNTIME;
-    const w = window as unknown as Record<string, unknown>;
+    const w = standIn<Record<string, unknown>>(window);
     w.__textusBackground = true;
     w.createEndpoint = () => ({ call: () => Promise.resolve(), notify() {} });
     new Function("createEndpoint", host)(w.createEndpoint);
@@ -196,7 +198,7 @@ describe("the runtime in background code", () => {
 
   it("deletes a secret set to nothing, never keeping the word null", async () => {
     const host = HOST_RUNTIME;
-    const w = window as unknown as Record<string, unknown>;
+    const w = standIn<Record<string, unknown>>(window);
     w.__textusBackground = true;
     const calls: [string, unknown][] = [];
     let handlers: Record<string, (params: unknown) => Promise<unknown>> = {};

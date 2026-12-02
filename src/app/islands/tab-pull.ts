@@ -1,6 +1,6 @@
 import { trackDrag } from "../../engine/drag/pointer-drag";
 import { dragGhost } from "../../engine/drag/ghost";
-import { dropIntent } from "../../engine/drag/drop-intent";
+import { dropIntent, dwellAgain } from "../../engine/drag/drop-intent";
 import { scaledPx } from "../../engine/tokens/chrome-scale";
 import {
   barDropAt,
@@ -91,7 +91,7 @@ export function pullTab(
   let start: { x: number; y: number } | null = null;
   let left = false;
   let lift: { id: string; piece: IslandLift } | null = null;
-  let timer = 0;
+  let cancelAgain = () => {};
   let last = { x: 0, y: 0, alt: false };
 
   const wholeIsland = (alt: boolean) =>
@@ -219,8 +219,8 @@ export function pullTab(
       x,
       y,
     );
-    window.clearTimeout(timer);
-    if (again !== undefined) timer = window.setTimeout(aim, again);
+    cancelAgain();
+    if (again !== undefined) cancelAgain = dwellAgain(aim, again);
     // The same place keeps the layout it was given: a fresh one per move
     // would redraw the islands on every move.
     if (shown === (place?.key ?? null) && place?.key !== current?.key)
@@ -232,7 +232,7 @@ export function pullTab(
     x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight;
 
   function stop(landing = false) {
-    window.clearTimeout(timer);
+    cancelAgain();
     if (!landing) ghost.remove();
     lift?.piece.remove();
     marks.remove();

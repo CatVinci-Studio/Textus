@@ -14,7 +14,7 @@
   font-size: var(--text-body);
   line-height: 1.5;
   color: var(--ui-text);
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* An exchange that ran out of steps: not an error - the work so far
@@ -335,7 +335,7 @@
   font-size: var(--text-body);
   line-height: 1.5;
   color: var(--ui-text);
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .agent-permission-actions {

@@ -178,11 +178,6 @@ pub(crate) fn push_layer_skill(skills: &mut Vec<AgentSkill>, skill: AgentSkill) 
     skills.push(skill);
 }
 
-/// The settings.json field where older profiles listed the built-ins turned off,
-/// read only to know which market skills to install.
-#[cfg(not(target_os = "ios"))]
-pub(crate) const DISABLED_BUILTINS_KEY: &str = "disabledBuiltinSkills";
-
 /// Windows refuses these as file names whatever the extension ("con.md").
 pub(crate) const WINDOWS_RESERVED_NAMES: &[&str] = &[
     "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",

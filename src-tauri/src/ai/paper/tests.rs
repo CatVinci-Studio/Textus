@@ -249,17 +249,14 @@ async fn web_plans_sharing_a_budget_spend_it_together() {
 }
 
 #[test]
-fn questions_come_from_a_json_array_or_a_list() {
+fn questions_are_read_from_the_answer_each_once() {
     assert_eq!(
-        research::parse_questions("Here:\n[\"What is it?\", \"What is it?\", \"Who uses it?\"]"),
+        research::parse_questions(&serde_json::json!({
+            "questions": ["What is it?", "What is it?", " Who uses it? ", 3]
+        })),
         ["What is it?", "Who uses it?"]
     );
-    assert_eq!(
-        research::parse_questions(
-            "1. How do green roofs cool?\n- What do the measurements show?\nok"
-        ),
-        ["How do green roofs cool?", "What do the measurements show?"]
-    );
+    assert!(research::parse_questions(&serde_json::Value::Null).is_empty());
 }
 
 /// A model that plans two questions, and as each question's helper keeps
@@ -274,11 +271,13 @@ impl crate::ai::agent::Model for Scripted {
         tools: &'a [aicompat::agent::ToolSpec],
     ) -> futures_util::future::BoxFuture<'a, Result<aicompat::agent::StepResult, String>> {
         use aicompat::agent::{AgentTurn, StepResult};
-        let step = if tools.is_empty() {
-            StepResult::Done(
-                r#"["How do green roofs cool a street?", "What do city measurements show?"]"#
-                    .into(),
-            )
+        let step = if tools.iter().any(|t| t.name == "plan_research") {
+            StepResult::ToolCalls(vec![AgentTurn::ToolCall {
+                call_id: "plan".into(),
+                name: "plan_research".into(),
+                arguments: json!({"questions": ["How do green roofs cool a street?", "What do city measurements show?"]}).to_string(),
+                reasoning: None,
+            }])
         } else if turns.len() == 1 {
             let AgentTurn::User { text, .. } = &turns[0] else {
                 panic!()
@@ -469,8 +468,8 @@ impl crate::ai::agent::Model for Empty {
         _turns: &'a [aicompat::agent::AgentTurn],
         tools: &'a [aicompat::agent::ToolSpec],
     ) -> futures_util::future::BoxFuture<'a, Result<aicompat::agent::StepResult, String>> {
-        let reply = if tools.is_empty() {
-            r#"["First question here?", "Second question here?"]"#
+        let reply = if tools.iter().any(|t| t.name == "plan_research") {
+            r#"{"questions": ["First question here?", "Second question here?"]}"#
         } else {
             "Nothing found."
         };
@@ -693,28 +692,37 @@ fn a_section_is_checked_for_length_citations_and_figures() {
         "{} cool [3](https://wrong.example/) and [4](https://x.example/) and [3] alone.\n\n```chart\n{{\"type\": \"radar\", \"series\": []}}\n```",
         "Green ".repeat(20)
     );
+    // A source's number is the citation: its address is the source's,
+    // however it was written, and alone it is linked too.
+    let bad = checks::linked(&bad, &sources);
+    assert!(
+        bad.contains("cool [3](https://example.org/study) and [4](https://x.example/) and [3](https://example.org/study) alone."),
+        "{bad}"
+    );
     let found = checks::problems(&bad, &section, &sources, "en").join("\n");
     assert!(
-        found.contains("Far too short: 25 against about 100"),
-        "{found}"
-    );
-    assert!(
-        found.contains(
-            "[3] links to https://wrong.example/ but source 3 is https://example.org/study"
-        ),
+        found.contains("Far too short: 24 against about 100"),
         "{found}"
     );
     assert!(
         found.contains("[4] isn't one of this section's sources"),
         "{found}"
     );
-    assert!(found.contains("written as [n] alone"), "{found}");
     assert!(found.contains("Chart 1: \"type\" \"radar\""), "{found}");
     assert!(
         found.contains("1 planned diagram(s), 0 ```mermaid"),
         "{found}"
     );
+    let uncited = format!("{} cool.", "Green ".repeat(97));
+    let found = checks::problems(&uncited, &section, &sources, "en").join("\n");
     assert!(found.contains("Nothing is cited"), "{found}");
+    let alone = checks::linked("Cool [9] and [3].", &sources);
+    assert_eq!(alone, "Cool [9] and [3](https://example.org/study).");
+    let found = checks::problems(&alone, &section, &sources, "en").join("\n");
+    assert!(
+        found.contains("[9] isn't one of this section's sources"),
+        "{found}"
+    );
 }
 
 #[test]
@@ -1160,6 +1168,7 @@ fn a_paper_card_s_turns_are_not_sent_to_the_model() {
     let result = AgentTurn::ToolResult {
         call_id: "paper-1".into(),
         output: "{}".into(),
+        refused: None,
         images: Vec::new(),
     };
     let kept = crate::ai::agent::without_memory_turns(vec![
@@ -1201,9 +1210,9 @@ impl crate::ai::agent::Model for Librarian {
             arguments: args.to_string(),
             reasoning: None,
         };
-        let step = if tools.is_empty() {
+        let step = if tools.iter().any(|t| t.name == "plan_research") {
             StepResult::Done(
-                r#"["How do tidal barrages store energy?", "Second question about it?"]"#.into(),
+                r#"{"questions": ["How do tidal barrages store energy?", "Second question about it?"]}"#.into(),
             )
         } else if turns.len() == 1 {
             assert!(instructions.contains("reference library"), "{instructions}");
@@ -1693,8 +1702,10 @@ impl crate::ai::agent::Model for SearchCiter {
             arguments: json!({"claim": "c", "evidence": "e", "sources": [source]}).to_string(),
             reasoning: None,
         };
-        let step = if tools.is_empty() {
-            StepResult::Done(r#"["First question here?", "Second question here?"]"#.into())
+        let step = if tools.iter().any(|t| t.name == "plan_research") {
+            StepResult::Done(
+                r#"{"questions": ["First question here?", "Second question here?"]}"#.into(),
+            )
         } else if turns.len() == 1 {
             StepResult::ToolCalls(vec![
                 note("a", "https://lite.duckduckgo.com/lite/?q=green+roof"),
@@ -1813,9 +1824,9 @@ fn the_outline_is_told_as_its_arguments_stream() {
         call_id: "c",
         name: "submit",
     });
-    watch.push(tool_args(r#"{"sections": [{"title": "A"}, {"title": 3}]}"#));
+    watch.push(tool_args(r#"{"sections": [{"title": "A"}, {"title": 3}, "#));
     std::thread::sleep(std::time::Duration::from_millis(260));
-    watch.push(tool_args(r#"[{"title": "B"}"#));
+    watch.push(tool_args(r#"{"title": "B"}"#));
     let events = events.into_inner().unwrap();
     assert_eq!(
         events.last(),
@@ -1830,24 +1841,6 @@ fn the_outline_is_told_as_its_arguments_stream() {
 #[test]
 fn a_section_is_shown_as_its_writer_streams_it() {
     use aicompat::agent::ProviderEvent;
-    assert_eq!(
-        stream::string_value(
-            r#"{"markdown": "Line one\nsays \"hi\" \u00e9"#,
-            "\"markdown\""
-        ),
-        "Line one\nsays \"hi\" é"
-    );
-    // An escape cut in half waits for the rest.
-    assert_eq!(
-        stream::string_value(r#"{"markdown": "ab\u00"#, "\"markdown\""),
-        "ab"
-    );
-    assert_eq!(
-        stream::string_value(r#"{"markdown": "ab\"#, "\"markdown\""),
-        "ab"
-    );
-    assert_eq!(stream::string_value(r#"{"mark"#, "\"markdown\""), "");
-
     let events = std::sync::Mutex::new(Vec::new());
     let send = |e: PaperEvent| events.lock().unwrap().push(e);
     let watch = draft::SectionWatch::new(2, &send);
@@ -1856,7 +1849,10 @@ fn a_section_is_shown_as_its_writer_streams_it() {
         call_id: "c",
         name: "submit",
     });
-    watch.push(tool_args(r#"{"markdown": "Green roofs"#));
+    // A value that spells the key is not the key.
+    watch.push(tool_args(
+        r#"{"format": "markdown", "markdown": "Green roofs"#,
+    ));
     // Too soon after the last: held back.
     watch.push(tool_args(" cool"));
     assert_eq!(
@@ -1953,6 +1949,74 @@ fn a_section_that_never_holds_is_repaired_to_keep() {
     assert_eq!(
         draft::repaired(text, &sources),
         "Cool [3](https://example.org/study) and , as [3](https://example.org/study) said.\n\n```chart\n{\"series\": [{\"data\": [1]}]}\n```\n\nEnd."
+    );
+}
+
+/// Hands its section over citing its source by number, the address
+/// mistyped once and left off once, as writers do; counts its hand-overs.
+#[derive(Default)]
+struct Mistypes(std::sync::atomic::AtomicUsize);
+
+impl crate::ai::agent::Model for Mistypes {
+    fn step<'a>(
+        &'a self,
+        _instructions: &'a str,
+        turns: &'a [aicompat::agent::AgentTurn],
+        _tools: &'a [aicompat::agent::ToolSpec],
+    ) -> futures_util::future::BoxFuture<'a, Result<aicompat::agent::StepResult, String>> {
+        use aicompat::agent::{AgentTurn, StepResult};
+        if matches!(turns.last(), Some(AgentTurn::ToolResult { output, .. }) if output.starts_with("Kept"))
+        {
+            return Box::pin(async { Ok(StepResult::Done("Done.".into())) });
+        }
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let body = format!(
+            "{} roofs cool [3](https://example.org/study/), as [3] found.\n\n```chart\n{{\"series\": [{{\"data\": [1]}}]}}\n```",
+            "Green ".repeat(95)
+        );
+        let step = StepResult::ToolCalls(vec![AgentTurn::ToolCall {
+            call_id: format!("c{}", turns.len()),
+            name: draft::SUBMIT_SECTION_TOOL.into(),
+            arguments: json!({ "markdown": body }).to_string(),
+            reasoning: None,
+        }]);
+        Box::pin(async move { Ok(step) })
+    }
+}
+
+#[tokio::test]
+async fn a_citation_holds_by_its_number_whatever_address_was_written() {
+    let plan = outline_of(1, 100);
+    let english = Paper {
+        language: "en".into(),
+        ..paper()
+    };
+    let writer = Mistypes::default();
+    let mut handed = Vec::new();
+    draft::draft(
+        &writer,
+        &english,
+        &plan,
+        &drafting_dossier(),
+        &[],
+        &|_| {},
+        &mut |_, md: &str| {
+            handed.push(md.to_string());
+            Ok(())
+        },
+        &|_| {},
+        None,
+    )
+    .await
+    .unwrap();
+    // Kept on the first hand-over, not sent back for its addresses.
+    assert_eq!(writer.0.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(
+        handed[0].contains(
+            "cool [3](https://example.org/study), as [3](https://example.org/study) found."
+        ),
+        "{}",
+        handed[0]
     );
 }
 
@@ -2176,26 +2240,38 @@ async fn a_report_opens_on_a_headline_and_a_standfirst_and_lists_its_sources() {
 #[test]
 fn the_chosen_genre_is_read_from_the_reply_and_fitted_to_its_lengths() {
     assert_eq!(
-        choose::read("{\"genre\": \"report\", \"chars\": 6000}", Some(8000)),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"report\", \"chars\": 6000}"),
+            Some(8000)
+        ),
         (Genre::Report, 6000)
     );
     assert_eq!(
         choose::read(
-            "Sure: {\"genre\": \"report\", \"chars\": 99000}",
+            &crate::ai::structured::from_text("Sure: {\"genre\": \"report\", \"chars\": 99000}"),
             Some(8000)
         ),
         (Genre::Report, 10000)
     );
     assert_eq!(
-        choose::read("{\"genre\": \"paper\"}", Some(8000)),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"paper\"}"),
+            Some(8000)
+        ),
         (Genre::Paper, 8000)
     );
     assert_eq!(
-        choose::read("I can't tell.", Some(3000)),
+        choose::read(
+            &crate::ai::structured::from_text("I can't tell."),
+            Some(3000)
+        ),
         (Genre::Paper, 5000)
     );
     assert_eq!(
-        choose::read("{\"genre\": \"poem\", \"chars\": 300}", Some(8000)),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"poem\", \"chars\": 300}"),
+            Some(8000)
+        ),
         (Genre::Paper, 8000)
     );
 }
@@ -2310,7 +2386,10 @@ fn a_brief_is_short_researched_lightly_and_written_straight_on() {
     let shape = outline::Shape::of(&brief.scale, 600, 6);
     assert_eq!((shape.max_sections, shape.max_figures), (1, 0));
     assert_eq!(
-        choose::read("{\"genre\": \"brief\", \"chars\": 5000}", Some(8000)),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"brief\", \"chars\": 5000}"),
+            Some(8000)
+        ),
         (Genre::Brief, 1500)
     );
 }
@@ -2396,11 +2475,17 @@ async fn an_analysis_opens_on_an_executive_summary_and_lists_its_sources() {
         "资料来源"
     );
     assert_eq!(
-        choose::read("{\"genre\": \"analysis\", \"chars\": 7000}", None),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"analysis\", \"chars\": 7000}"),
+            None
+        ),
         (Genre::Analysis, 7000)
     );
     assert_eq!(
-        choose::read("{\"genre\": \"review\"}", None),
+        choose::read(
+            &crate::ai::structured::from_text("{\"genre\": \"review\"}"),
+            None
+        ),
         (Genre::Review, 7500)
     );
 }

@@ -49,14 +49,9 @@ async fn several_folders_are_listed_in_one_call_each_answer_on_its_own() {
         Ok(())
     });
     let path = |d: &str| dir.path().join(d).to_string_lossy().to_string();
-    list_dirs(
-        vec![path("a"), path("b"), path("gone")],
-        false,
-        false,
-        channel,
-    )
-    .await
-    .unwrap();
+    list_dirs(vec![path("a"), path("b"), path("gone")], false, channel)
+        .await
+        .unwrap();
     let mut got: Vec<serde_json::Value> = got
         .lock()
         .unwrap()
@@ -161,14 +156,43 @@ fn twelve_open_folders_four_deep_cost_twelve_folder_reads() {
     assert_eq!((again.dir_reads, again.stats, again.opens), (12, 1, 0));
 }
 
-#[tokio::test]
-async fn a_folder_that_never_answers_times_out_instead_of_holding_the_tree() {
-    let started = std::time::Instant::now();
-    let read = within(Duration::from_millis(100), || {
-        std::thread::sleep(Duration::from_secs(5));
-        Ok(())
+/// A read given up on tells of its answer when it comes, however close
+/// to the limit: the same read is awaited, nothing kept by name.
+#[tokio::test(start_paused = true)]
+async fn a_listing_given_up_on_tells_the_windows_once_when_it_comes_back() {
+    let (told, heard) = std::sync::mpsc::channel();
+    let slow = async {
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        "listed"
+    };
+    let tell = told.clone();
+    let answer = within(Duration::from_secs(1), slow, move || {
+        tell.send(()).unwrap();
     })
     .await;
-    assert!(read.unwrap_err().contains("timed out"));
-    assert!(started.elapsed() < Duration::from_secs(2));
+    assert_eq!(answer, None);
+    assert!(heard.try_recv().is_err());
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(heard.try_recv().is_ok());
+    // Within the limit: the answer, and nothing told later.
+    let quick = async { "listed" };
+    let answer = within(Duration::from_secs(1), quick, move || {
+        told.send(()).unwrap();
+    })
+    .await;
+    assert_eq!(answer, Some("listed"));
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(heard.try_recv().is_err());
+}
+
+#[tokio::test]
+async fn a_folder_gone_says_why_from_the_same_read() {
+    let dir = tempfile::tempdir().unwrap();
+    crate::disk::volumes::read_from(dir.path());
+    let gone = dir.path().join("gone").to_string_lossy().to_string();
+    let read = list_soon(gone, false).await;
+    let Err((_, why)) = read else {
+        panic!("a folder gone was read")
+    };
+    assert_eq!(why, Some(crate::disk::volumes::Unreadable::FolderGone));
 }

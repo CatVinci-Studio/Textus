@@ -9,7 +9,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatCombo } from "../../utils/shortcuts";
-import { TOOLTIP_OPEN_MS, Tooltip } from "./Tooltip";
+import { Tooltip } from "./Tooltip";
+import { TOOLTIP_OPEN_MS } from "../../utils/timing";
 
 // jsdom has no ResizeObserver; nothing here resizes, so a stub will do.
 globalThis.ResizeObserver = class {

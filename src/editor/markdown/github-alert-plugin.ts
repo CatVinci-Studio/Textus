@@ -10,10 +10,9 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import type { EditorState } from "@milkdown/kit/prose/state";
 import { escapeHtml } from "../../utils/html";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKeyEvent } from "../keys/ime";
+import { isImeKey } from "../../utils/ime";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import {
-  GITHUB_ALERTS,
   calloutHeading,
   readCalloutLine,
   type AlertType,
@@ -273,9 +272,10 @@ function alertReveal(
       });
       return decorations;
     },
+    // The labels are the interface's language's.
+    settings: ["language"],
     // A fold flipped draws everything again: rare, and a click.
-    config: () =>
-      GITHUB_ALERTS.map(labelOf).join("\n") + "|" + toggled().join(","),
+    config: () => toggled().join(","),
   };
 }
 
@@ -328,8 +328,7 @@ export function createGithubAlertPlugin(labelOf: AlertLabel) {
           return githubAlertKey.getState(state)?.set;
         },
         handleKeyDown(view, event) {
-          if (event.key !== "Backspace" || isImeKeyEvent(view, event))
-            return false;
+          if (event.key !== "Backspace" || isImeKey(event, view)) return false;
           if (event.metaKey || event.ctrlKey || event.altKey) return false;
           const state = stateWithLiveSelection(view);
           const marker = markerBeforeCaret(state);

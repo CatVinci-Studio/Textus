@@ -12,6 +12,7 @@ import {
   SUPPLIED_FONT_STYLE_ID,
   themeFontFaces,
 } from "./supplied-font";
+import { standIn } from "../utils/stand-in";
 
 vi.mock("../platform/ipc", () => ({
   systemIpc: {
@@ -73,18 +74,20 @@ describe("text font and character spacing", () => {
     // "Hidden" is known to the web view by its Chinese name alone.
     const cjk = ["PingFang SC", "Songti SC", "微软雅黑", "隐藏"];
     let font = "";
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      set font(value: string) {
-        font = value;
-      },
-      measureText: (text: string) => {
-        const named = /"([^"]+)"/.exec(font)?.[1];
-        const known =
-          !!named && named !== "Hidden" && named !== "Microsoft YaHei";
-        const own = known && (/^[ -~]+$/.test(text) || cjk.includes(named!));
-        return { width: own ? 1 : 2 };
-      },
-    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      standIn<CanvasRenderingContext2D>({
+        set font(value: string) {
+          font = value;
+        },
+        measureText: (text: string) => {
+          const named = /"([^"]+)"/.exec(font)?.[1];
+          const known =
+            !!named && named !== "Hidden" && named !== "Microsoft YaHei";
+          const own = known && (/^[ -~]+$/.test(text) || cjk.includes(named!));
+          return { width: own ? 1 : 2 };
+        },
+      }),
+    );
     const family = (name: string, zh?: string) => ({
       name,
       local: zh ? [{ language: "zh", name: zh }] : [],
@@ -119,10 +122,12 @@ describe("text font and character spacing", () => {
 
   it("offers a font the web view can't find by name, served from its files", () => {
     // WKWebView finds no font the user installed: nothing draws by name.
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      font: "",
-      measureText: () => ({ width: 1 }),
-    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      standIn<CanvasRenderingContext2D>({
+        font: "",
+        measureText: () => ({ width: 1 }),
+      }),
+    );
     const inter = {
       name: "Inter",
       local: [],
@@ -146,61 +151,20 @@ describe("text font and character spacing", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps serving the chosen font once the web view draws it", async () => {
-    // The name draws only while its @font-face is in the page.
+  // What draws never hangs on whether the web view finds a name: a chosen
+  // font Rust has files for is served from them, nothing measured first.
+  it("serves the chosen font from its files, and takes it away again", async () => {
     const served = () => document.getElementById(SUPPLIED_FONT_STYLE_ID);
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      () => {
-        let font = "";
-        return {
-          set font(value: string) {
-            font = value;
-          },
-          measureText: () => ({
-            width: served() && font.includes('"Inter"') ? 2 : 1,
-          }),
-        } as unknown as CanvasRenderingContext2D;
-      },
-    );
     await supplyFont("Inter");
     expect(served()?.textContent).toContain("/f/Inter.otf");
     await supplyFont("Inter");
     expect(served()).not.toBeNull();
     await supplyFont("");
     expect(served()).toBeNull();
-    vi.restoreAllMocks();
   });
 
-  it("gives a theme the faces of the fonts drawn only from their files", async () => {
-    // Georgia draws by name; Inter only from an @font-face once served.
-    let served = false;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      () => {
-        let font = "";
-        return {
-          set font(value: string) {
-            font = value;
-          },
-          measureText: () => ({
-            width:
-              font.includes('"Georgia"') || (served && font.includes('"Inter"'))
-                ? 2
-                : 1,
-          }),
-        } as unknown as CanvasRenderingContext2D;
-      },
-    );
+  it("gives a theme the faces of every font it names that has files", async () => {
     const faces = await themeFontFaces(["Inter", "", "Georgia", "Inter"]);
     expect(faces).toBe(fontFaceCss("Inter", (await fontList())[0]));
-    // Served already (the text font, a theme), it still needs its files.
-    served = true;
-    Object.defineProperty(document, "fonts", {
-      configurable: true,
-      value: [{ family: '"Inter"' }],
-    });
-    expect(await themeFontFaces(["Inter"])).toBe(faces);
-    Reflect.deleteProperty(document, "fonts");
-    expect(await themeFontFaces(["Inter"])).toBe("");
-    vi.restoreAllMocks();
   });
 });

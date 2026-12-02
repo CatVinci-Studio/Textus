@@ -179,14 +179,17 @@
   background: var(--doc-code-bg, var(--ui-subtle));
   color: var(--ui-muted);
   font-size: var(--text-secondary);
+  /* One line as tall as an icon (icon-masks.css), the icons on its top:
+     the name, centred in the line by its leading, centres on them in any
+     font. Middle aligns to the Latin x-height, which a CJK name ("页面")
+     sits above by a font's worth. */
+  line-height: calc(18px * var(--icon-scale, 1));
   font-weight: 500;
   word-break: keep-all;
 }
-/* Centred on the head's name, which is smaller than the icon: on the
-   baseline rule a CJK name ("页面") sat below its icon. */
 .tx-table th .tx-icon {
   margin-right: var(--space-1);
-  vertical-align: middle;
+  vertical-align: top;
 }
 @media (any-hover: hover) {
   .tx-table tbody tr:hover > td {
@@ -208,7 +211,6 @@
   position: fixed;
   top: 0;
   left: 0;
-  z-index: var(--z-popover);
   max-width: 242px;
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--ui-border);
@@ -257,7 +259,6 @@
    the place the item will land, kept as an empty outline. */
 .tx-drag-ghost {
   position: fixed;
-  z-index: var(--z-select);
   margin: 0;
   pointer-events: none;
 }

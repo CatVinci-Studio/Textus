@@ -8,11 +8,12 @@ import {
   setPluginColors,
 } from "./plugin-colors";
 import { CUSTOM_CSS_STYLE_ID, PLUGIN_COLORS_STYLE_ID } from "./style-ids";
+import { standIn } from "../utils/stand-in";
 
 // jsdom draws no canvas: one that reads back the colour it was given, for
 // the contrast checks (hex and rgb() are all these tests use).
 beforeAll(() => {
-  HTMLCanvasElement.prototype.getContext = function () {
+  const getContext = function () {
     let fill = "#000";
     const parse = (v: string): number[] => {
       const hex = /^#([0-9a-f]{6})$/i.exec(v);
@@ -21,7 +22,7 @@ beforeAll(() => {
       const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(v);
       return rgb ? rgb.slice(1).map(Number) : [0, 0, 0];
     };
-    return {
+    return standIn<CanvasRenderingContext2D>({
       clearRect() {},
       fillRect() {},
       set fillStyle(v: string) {
@@ -31,8 +32,10 @@ beforeAll(() => {
         return fill;
       },
       getImageData: () => ({ data: [...parse(fill), 255] }),
-    } as unknown as CanvasRenderingContext2D;
-  } as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    });
+  };
+  HTMLCanvasElement.prototype.getContext =
+    standIn<typeof HTMLCanvasElement.prototype.getContext>(getContext);
 });
 
 const applied = () =>

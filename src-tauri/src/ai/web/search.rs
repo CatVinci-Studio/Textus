@@ -309,21 +309,13 @@ fn without_escapes(s: &str) -> String {
     out
 }
 
-/// Brave marks the query's words in its descriptions with <strong>.
+/// Brave's titles and descriptions are HTML (the query's words in
+/// <strong>, characters as entities): their text, as a browser reads it.
 fn without_tags(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut in_tag = false;
-    for c in s.chars() {
-        match c {
-            '<' => in_tag = true,
-            '>' if in_tag => in_tag = false,
-            c if !in_tag => out.push(c),
-            _ => {}
-        }
-    }
-    out.replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&amp;", "&")
+    dom_query::Document::from(s)
+        .select("body")
+        .text()
+        .to_string()
 }
 
 /// The results in one service's answer, or the error it reports inside a

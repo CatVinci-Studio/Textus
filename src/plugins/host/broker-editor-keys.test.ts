@@ -9,14 +9,15 @@ vi.mock("../../engine/controls/notices", () => notices);
 import { editorHandlers, stopPluginEditor } from "./broker-editor";
 import type { PluginScope } from "./broker-scope";
 import { pluginSyntaxes } from "../contributions/syntax";
+import { standIn } from "../../utils/stand-in";
 
 const scope = (id: string, name: string) =>
-  ({
+  standIn<PluginScope>({
     id,
     name: () => name,
     t: () => en as Strings,
     event: vi.fn(),
-  }) as unknown as PluginScope;
+  });
 
 afterEach(() => {
   stopPluginEditor("a.vim");

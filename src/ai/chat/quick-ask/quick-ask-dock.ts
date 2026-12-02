@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { revealOffset } from "./useQuickAskReveal";
+import { revealIn } from "./useQuickAskReveal";
 import { useLatest } from "../../../utils/hooks/useLatest";
 
 /** On the root while the docked Quick Ask is up: the keyboard toolbar gives
@@ -63,6 +63,5 @@ export function keepClearOfDock(
   }
   const area = scroller.getBoundingClientRect();
   if (!force && (at.bottom < area.top || at.top > area.bottom)) return;
-  const visible = { top: area.top, bottom: dock.getBoundingClientRect().top };
-  scroller.scrollTop += revealOffset(at, visible);
+  revealIn(scroller, at, dock.getBoundingClientRect().top);
 }

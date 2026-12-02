@@ -7,10 +7,10 @@ import {
   type Page,
 } from "@playwright/test";
 import { preview, type PreviewServer } from "vite";
-import { emit, openApp } from "../helpers";
+import { emit, openApp, settled } from "../helpers";
 import { mixedMillion } from "./mixed-doc";
 import { placeCaret, type Place } from "./typing-places";
-import { installTypingProbe, type TypingProbe } from "./typing-probe";
+import { installTypingProbe } from "./typing-probe";
 import {
   summarise,
   table,
@@ -85,10 +85,7 @@ function loadDoc(name: string): { path: string; markdown: string } {
   };
 }
 
-const probe = (page: Page) =>
-  page.evaluate(
-    () => (window as unknown as { __typing: TypingProbe }).__typing.pending,
-  );
+const probe = (page: Page) => page.evaluate(() => window.__typing.pending);
 
 async function metrics(cdp: CDPSession | null) {
   if (!cdp) return null;
@@ -107,7 +104,7 @@ async function measured(
   on: "keydown" | "beforeinput" = "keydown",
 ): Promise<CaseRun> {
   await page.evaluate((on) => {
-    const t = (window as unknown as { __typing: TypingProbe }).__typing;
+    const t = window.__typing;
     t.instrument();
     t.reset();
     t.on_ = on;
@@ -122,7 +119,7 @@ async function measured(
   const before = await metrics(cdp);
   const sentAt = await act();
   await probe(page);
-  await page.waitForTimeout(300);
+  await settled(page);
   const after = await metrics(cdp);
   if (profile) {
     const { profile: data } = await cdp.send("Profiler.stop");
@@ -132,7 +129,7 @@ async function measured(
     writeFileSync(`${OUT}/${file}.cpuprofile`, JSON.stringify(data));
   }
   const got = await page.evaluate(() => {
-    const t = (window as unknown as { __typing: TypingProbe }).__typing;
+    const t = window.__typing;
     t.on = false;
     return {
       samples: [...t.samples],
@@ -163,6 +160,7 @@ async function pace(
   let next = Date.now();
   for (let i = 0; i < keys.length; i++) {
     const wait = next - Date.now();
+    // Tempo: each key sent on its own schedule (`every`).
     if (wait > 0) await page.waitForTimeout(wait);
     sent.push(Date.now());
     await page.keyboard.press(keys[i]);
@@ -186,7 +184,7 @@ const rhythm = (i: number) =>
 async function at(page: Page, where: Place) {
   const r = await page.evaluate(placeCaret, where);
   if (!r) throw new Error(`skip: no ${where}`);
-  await page.waitForTimeout(800);
+  await settled(page);
   return r;
 }
 
@@ -196,17 +194,13 @@ async function sourceCaret(page: Page) {
     const el = document.querySelector(
       '[data-active-tab="true"] .cm-content',
     ) as HTMLElement;
-    const CM = (
-      globalThis as unknown as {
-        __benchCM: { EditorView: { findFromDOM: (e: Element) => any } };
-      }
-    ).__benchCM;
-    const view = CM.EditorView.findFromDOM(el);
+    const CM = window.__benchCM;
+    const view = CM.EditorView.findFromDOM(el)!;
     const line = view.state.doc.line(Math.floor(view.state.doc.lines / 2));
     view.dispatch({ selection: { anchor: line.to }, scrollIntoView: true });
     view.focus();
   });
-  await page.waitForTimeout(800);
+  await settled(page);
 }
 
 async function openDocument(
@@ -215,9 +209,7 @@ async function openDocument(
   waitReady = true,
 ) {
   await page.evaluate(({ path, markdown }) => {
-    const w = window as unknown as Record<string, unknown> & {
-      __devEmitTauriEvent: (name: string, payload: unknown) => void;
-    };
+    const w = window;
     w.__devFiles = { ...(w.__devFiles as object), [path]: markdown };
     w.__devEmitTauriEvent("tauri://drag-drop", {
       paths: [path],
@@ -228,7 +220,7 @@ async function openDocument(
   await expect(
     page.locator('[data-active-tab="true"] .ProseMirror').first(),
   ).toContainText(first, { timeout: 120_000 });
-  if (waitReady) await page.waitForTimeout(ENGINE === "webkit" ? 6000 : 4000);
+  if (waitReady) await settled(page);
 }
 
 type Case = {
@@ -282,7 +274,7 @@ const CASES: Case[] = [
     run: async (page, cdp) => {
       await at(page, "middle");
       await pace(page, chars(90), 20);
-      await page.waitForTimeout(1000);
+      await settled(page);
       return measured(page, cdp, "backspace held", () =>
         pace(page, Array(90).fill("Backspace"), 33),
       );
@@ -325,7 +317,7 @@ const CASES: Case[] = [
               ),
             );
             await probe(page);
-            await page.waitForTimeout(500);
+            await settled(page);
           }
           return [];
         },
@@ -339,7 +331,7 @@ const CASES: Case[] = [
     run: async (page, cdp) => {
       await at(page, "middle");
       await pace(page, chars(40), 300);
-      await page.waitForTimeout(800);
+      await settled(page);
       return measured(page, cdp, "undo/redo", () =>
         pace(
           page,
@@ -363,7 +355,7 @@ const CASES: Case[] = [
             sent.push(Date.now());
             await page.keyboard.press(key);
             await probe(page);
-            await page.waitForTimeout(1500);
+            await settled(page);
           }
         return sent;
       });
@@ -390,7 +382,7 @@ const CASES: Case[] = [
     name: "outline open",
     run: async (page, cdp) => {
       await page.locator('[data-rail-id="outline"]').click();
-      await page.waitForTimeout(1500);
+      await settled(page);
       await at(page, "middle");
       const r = await measured(page, cdp, "outline open", () =>
         pace(page, chars(KEYS), rhythm),
@@ -404,7 +396,7 @@ const CASES: Case[] = [
     run: async (page, cdp) => {
       await emit(page, "menu-toggle-source-mode");
       await page.waitForSelector('[data-active-tab="true"] .cm-content');
-      await page.waitForTimeout(2000);
+      await settled(page);
       await sourceCaret(page);
       return measured(page, cdp, "source mode", () =>
         pace(page, chars(KEYS), rhythm),
@@ -415,14 +407,14 @@ const CASES: Case[] = [
     name: "source and preview",
     run: async (page, cdp) => {
       await emit(page, "menu-toggle-split-view");
-      await page.waitForTimeout(4000);
+      await settled(page);
       await sourceCaret(page);
       const r = await measured(page, cdp, "source and preview", () =>
         pace(page, chars(KEYS), rhythm),
       );
       await emit(page, "menu-view-mode-default");
       await page.waitForSelector('[data-active-tab="true"] .ProseMirror');
-      await page.waitForTimeout(3000);
+      await settled(page);
       return r;
     },
   },
@@ -446,9 +438,11 @@ const IME: Case = {
               selectionStart: text.length,
               selectionEnd: text.length,
             });
+            // Tempo: an input method's keys at a typist's pace.
             await page.waitForTimeout(71);
           }
           await cdp!.send("Input.insertText", { text: "中" });
+          // Tempo: an input method's keys at a typist's pace.
           await page.waitForTimeout(150);
         }
         return [];
@@ -511,7 +505,7 @@ for (const name of DOCS) {
         ),
       );
     }
-    await page.waitForTimeout(ENGINE === "webkit" ? 6000 : 4000);
+    await settled(page);
     // TYPING_NOSPELL=1: the editor without the browser's spell check.
     if (process.env.TYPING_NOSPELL)
       await page.evaluate(() =>

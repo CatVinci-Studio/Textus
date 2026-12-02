@@ -49,11 +49,9 @@ type ListResult =
   { entries: DirEntryInfo[] } | { error: unknown; why?: Unreadable | null };
 
 /** How a batch is read: `times`, with each entry's modification time,
- *  which costs a stat per entry; `recheck`, the ignore files above looked
- *  at again. */
+ *  which costs a stat per entry. */
 interface ListHow {
   times: boolean;
-  recheck: boolean;
 }
 
 /** Reads `paths` as `how` says, each answer going to `each` as it comes. */
@@ -65,11 +63,6 @@ export type Lister = (
 
 /** Ends the key of a listing read with its entries' times. */
 const TIMED = "|times";
-
-/** How long a folder that couldn't be read waits before it is read again
- *  on its own, doubling up to the last while it still can't: a share that
- *  dropped shows again once it is back, with no Try Again. */
-export const RETRY_MS = [3_000, 6_000, 15_000, 30_000, 60_000];
 
 /** Listings kept for folders no row shows now; the oldest go first. */
 const KEPT = 400;
@@ -109,14 +102,13 @@ export class TreeListings {
    *  answer void. */
   private readonly flying = new Map<string, { key: string }>();
   private queued = new Map<string, string>();
-  private rechecking = false;
   private readonly listeners = new Map<string, Set<() => void>>();
+  /** Asked when each folder's next answer comes: whether it lists a path. */
+  private readonly answered = new Map<string, Set<() => void>>();
+  /** Rows being revealed: drawn wherever they are in their folder. */
+  private readonly revealing = new Set<string>();
   private readonly open = new Map<string, Set<string>>();
   private readonly scrolls = new Map<string, number>();
-  /** The one timer that reads the failed folders again, all in one batch,
-   *  and how many times it has in a row. */
-  private retryTimer: ReturnType<typeof setTimeout> | null = null;
-  private retries = 0;
 
   constructor(private readonly lister: Lister = together) {}
 
@@ -155,16 +147,57 @@ export class TreeListings {
     this.queued.set(path, key);
   }
 
+  /** Whether `dir`'s entries list `path`: at once when the kept answer
+   *  does, else by the folder's next answer (a row just made is listed by
+   *  the read its change brings), asked for now when no read is on its
+   *  way. No clock: the folder's answer ends the wait; `stop` gives it up. */
+  whenListed(
+    dir: string,
+    path: string,
+  ): { listed: Promise<boolean>; stop: () => void } {
+    const lists = () =>
+      !this.listings.get(dir)?.failed &&
+      (this.listings.get(dir)?.entries ?? []).some((e) => e.path === path);
+    if (lists()) return { listed: Promise.resolve(true), stop: () => {} };
+    let told = () => {};
+    const listed = new Promise<boolean>((answer) => {
+      told = () => answer(lists());
+    });
+    let set = this.answered.get(dir);
+    if (!set) this.answered.set(dir, (set = new Set()));
+    set.add(told);
+    if (!this.flying.has(dir) && !this.queued.has(dir)) {
+      if (!this.queued.size) queueMicrotask(() => void this.flush());
+      this.queued.set(dir, this.listings.get(dir)?.key ?? "");
+    }
+    const stop = () => {
+      set.delete(told);
+      if (!set.size && this.answered.get(dir) === set)
+        this.answered.delete(dir);
+    };
+    return { listed, stop };
+  }
+
+  /** `path`'s row drawn wherever it is in its folder until the returned
+   *  function lets it go: a row being revealed. */
+  reveal(dir: string, path: string): () => void {
+    this.revealing.add(path);
+    const redraw = () => {
+      for (const listener of [...(this.listeners.get(dir) ?? [])]) listener();
+    };
+    redraw();
+    return () => {
+      if (this.revealing.delete(path)) redraw();
+    };
+  }
+
+  /** Whether `path`'s row is being revealed. */
+  isRevealing = (path: string): boolean => this.revealing.has(path);
+
   /** Read again now, whatever it was read for: Try Again. */
   retry(path: string, base: string, times = false): void {
     this.fold(path);
     this.want(path, base, times);
-  }
-
-  /** The next folders read look again at the ignore files above them:
-   *  every folder is being read again on coming to the front. */
-  recheck(): void {
-    this.rechecking = true;
   }
 
   /** Folded: no longer watched, so read again when it next opens. */
@@ -218,17 +251,17 @@ export class TreeListings {
             },
       );
       this.evict();
-      this.retryLater();
       for (const listener of [...(this.listeners.get(path) ?? [])]) listener();
+      const waiting = this.answered.get(path);
+      this.answered.delete(path);
+      for (const told of waiting ?? []) told();
     };
     const timed = [...batch].filter(([, key]) => key.endsWith(TIMED));
     const plain = [...batch].filter(([, key]) => !key.endsWith(TIMED));
-    const recheck = this.rechecking;
-    this.rechecking = false;
     const read = async (paths: string[], times: boolean) => {
       if (!paths.length) return;
       try {
-        await this.lister(paths, { times, recheck }, answer);
+        await this.lister(paths, { times }, answer);
       } catch (error) {
         // The call itself failed: each folder still waiting says so.
         for (const path of paths) answer(path, { error });
@@ -244,38 +277,6 @@ export class TreeListings {
         true,
       ),
     ]);
-  }
-
-  /** The folders a row shows that couldn't be read. */
-  private failedShown(): [string, string][] {
-    const out: [string, string][] = [];
-    for (const [path, listing] of this.listings)
-      if (listing.failed && listing.key && this.listeners.has(path))
-        out.push([path, listing.key]);
-    return out;
-  }
-
-  /** Reads the failed folders again after a while, together, waiting
-   *  longer each time they still fail; nothing to wait for once none do. */
-  private retryLater(): void {
-    if (!this.failedShown().length) {
-      if (this.retryTimer) clearTimeout(this.retryTimer);
-      this.retryTimer = null;
-      this.retries = 0;
-      return;
-    }
-    if (this.retryTimer) return;
-    const wait = RETRY_MS[Math.min(this.retries, RETRY_MS.length - 1)];
-    this.retryTimer = setTimeout(() => {
-      this.retryTimer = null;
-      const failed = this.failedShown();
-      if (!failed.length) return;
-      this.retries++;
-      for (const [path, key] of failed) {
-        this.fold(path);
-        this.wantKey(path, key);
-      }
-    }, wait);
   }
 
   /** Down to KEPT listings beyond those a row shows, the oldest first. */

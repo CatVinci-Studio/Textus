@@ -22,7 +22,9 @@ import {
   fileIn,
   launch,
   toWebp,
+  aiExchange,
 } from "./shot-kit";
+import { settled } from "../../helpers";
 
 /** What each shot needs from a language's Sample. */
 const NEEDS = {
@@ -61,7 +63,7 @@ async function shoot(page: Page, browser: Browser, lang: string, name: Shot) {
   // No pointer resting on anything, no stray focus ring.
   await page.mouse.move(0, 450);
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(300);
+  await settled(page);
   const fonts = await page.evaluate(() => {
     const faces: { family: string; status: string }[] = [];
     document.fonts.forEach((face) =>
@@ -128,32 +130,7 @@ for (const lang of LANGS) {
       // The AI's conversation, opened as a person opens it.
       await page.getByRole("button", { name: "Textus AI" }).first().click();
       await canned(page, {
-        ai_agent_message: [
-          { kind: "User", text: s.ask },
-          {
-            kind: "ToolCall",
-            call_id: "e1",
-            name: "propose_edit",
-            arguments: JSON.stringify({
-              action: "replace",
-              anchor: s.anchor,
-              text: s.edited,
-              reason: s.reason,
-            }),
-          },
-          { kind: "ToolResult", call_id: "e1", output: "Edit proposed" },
-          {
-            kind: "ToolCall",
-            call_id: "c1",
-            name: "add_comment",
-            arguments: JSON.stringify({
-              anchor: s.commentAnchor,
-              comment: s.comment,
-            }),
-          },
-          { kind: "ToolResult", call_id: "c1", output: "Comment added" },
-          { kind: "Assistant", text: s.reply },
-        ],
+        ai_agent_message: aiExchange(s),
       });
       const composer = page.locator(".agent-panel-view textarea");
       await composer.fill(s.ask);
@@ -338,6 +315,7 @@ for (const lang of LANGS) {
       // Read: the notes and the ones they name but don't have yet.
       await expect(graph.locator("#stats")).toHaveText(/\d/);
       // The layout settles, then fills the pane as Fit does.
+      // The graph plugin's force layout runs on its own clock and tells no end: its time to settle.
       await page.waitForTimeout(5000);
       await graph.locator("#fit").click();
       await caretAtEnd(page);

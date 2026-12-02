@@ -3,10 +3,12 @@ import { afterEach, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { useMarginRoom } from "./margin-layout";
-import { forgetTabZoom, setTabZoom } from "../../engine/zoom/tab-zoom";
+import { setTabZoom } from "../../engine/zoom/tab-zoom";
+import { closeTabScope } from "../../utils/tab-scope";
+import { standIn } from "../../utils/stand-in";
 
 afterEach(() => {
-  forgetTabZoom("t");
+  closeTabScope("t");
   document.body.innerHTML = "";
 });
 
@@ -25,7 +27,7 @@ it("measures the margin's room again when its own tab's zoom changes", () => {
   const contentEl = document.querySelector<HTMLElement>(".content")!;
   Object.defineProperty(scrollEl, "clientWidth", { value: 1200 });
   const measured = vi.spyOn(contentEl, "getBoundingClientRect");
-  const view = { dom: document.querySelector(".pm") } as unknown as EditorView;
+  const view = standIn<EditorView>({ dom: document.querySelector(".pm") });
   renderHook(() => useMarginRoom(view, scrollEl, contentEl, () => {}, false));
   const before = measured.mock.calls.length;
   // Zoom not together: only this tab's zoom moves, not the window's.

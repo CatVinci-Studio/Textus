@@ -103,6 +103,20 @@ impl<'a> Session<'a> {
         })
     }
 
+    /// The room the request's model has ([`super::room::Room`]): by the
+    /// model asked for, else the provider's agent default.
+    pub(crate) fn room(&self) -> super::room::Room {
+        let model = self
+            .model
+            .as_deref()
+            .filter(|m| !m.is_empty())
+            .or(self.entry.agent_default_model);
+        super::room::Room::for_model(
+            &crate::ai::route::profile_of(self.app, &self.provider),
+            model,
+        )
+    }
+
     /// The model's own web search, if it has one.
     pub(crate) fn native_search(&self) -> Option<NativeSearch> {
         crate::ai::web::native_search_for(self.entry.id, self.model.as_deref())

@@ -7,7 +7,6 @@
   overflow-y: auto;
   /* Over a toast and the find bar, as the app's menus are: it was just
      opened. */
-  z-index: var(--z-menu);
   transform-origin: var(--transform-origin, top left);
   /* Quicker than a popover: a menu is opened to be used at once. */
   animation: motion-pop-in var(--dur-fast) var(--ease-out);
