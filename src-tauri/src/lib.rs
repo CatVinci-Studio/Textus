@@ -31,6 +31,7 @@ mod extract;
 mod frontmatter;
 mod ids;
 mod json_file;
+pub mod linux_renderer;
 #[cfg(desktop)]
 mod mcp;
 mod media;
