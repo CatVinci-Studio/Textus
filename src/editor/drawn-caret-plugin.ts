@@ -18,15 +18,9 @@ import "./drawn-caret.css";
  * input method follows. Beside a picture it is as tall as the picture.
  * Placed once a frame at most.
  */
+const COMPOSING = ["compositionstart", "compositionupdate", "compositionend"];
 /** Events after which the caret may stand elsewhere. */
-const MOVES = [
-  "focus",
-  "blur",
-  "compositionstart",
-  "compositionupdate",
-  "compositionend",
-  "input",
-];
+const MOVES = ["focus", "blur", ...COMPOSING, "input"];
 
 class DrawnCaret {
   private readonly root: HTMLElement;
@@ -45,6 +39,8 @@ class DrawnCaret {
     this.caret.dataset.editorChrome = "";
     this.caret.hidden = true;
     this.root.append(this.caret);
+    for (const name of COMPOSING)
+      view.dom.addEventListener(name, this.heardComposing);
     for (const name of MOVES) view.dom.addEventListener(name, this.schedule);
     document.addEventListener("selectionchange", this.schedule);
     // The lines move under it when the document zooms or the page
@@ -66,7 +62,7 @@ class DrawnCaret {
     const selection = this.view.dom.ownerDocument.getSelection();
     if (!selection?.rangeCount || !selection.isCollapsed) return null;
     if (!this.view.dom.contains(selection.focusNode)) return null;
-    const range = selection.getRangeAt(0);
+    const range = this.pastComposed(selection.getRangeAt(0));
     const rects = range.getClientRects();
     const box = rects.length ? rects[rects.length - 1] : null;
     return box && box.height > 0 ? box : null;
@@ -107,6 +103,35 @@ class DrawnCaret {
       dom instanceof HTMLImageElement ? dom : dom.querySelector("img");
     const box = (img ?? dom).getBoundingClientRect();
     return box.height > 0 ? box : null;
+  }
+
+  /** The text an input method is composing, as its last update had it. */
+  private composed = "";
+  private readonly heardComposing = (event: Event) => {
+    this.composed =
+      event.type === "compositionupdate"
+        ? ((event as CompositionEvent).data ?? "")
+        : "";
+  };
+
+  /**
+   * The browser's caret at the start of the text being composed taken to
+   * its end, where Chrome and macOS show it: WebKitGTK with fcitx5-rime
+   * reports it before the first letter while you type.
+   */
+  private pastComposed(range: Range): Range {
+    const node = range.startContainer;
+    if (
+      !this.view.composing ||
+      !this.composed ||
+      !(node instanceof Text) ||
+      !node.data.startsWith(this.composed, range.startOffset)
+    )
+      return range;
+    const end = range.cloneRange();
+    end.setStart(node, range.startOffset + this.composed.length);
+    end.collapse(true);
+    return end;
   }
 
   /** pictureBeside, as drawn. */
@@ -200,6 +225,8 @@ class DrawnCaret {
 
   destroy() {
     cancelAnimationFrame(this.frame);
+    for (const name of COMPOSING)
+      this.view.dom.removeEventListener(name, this.heardComposing);
     for (const name of MOVES)
       this.view.dom.removeEventListener(name, this.schedule);
     document.removeEventListener("selectionchange", this.schedule);

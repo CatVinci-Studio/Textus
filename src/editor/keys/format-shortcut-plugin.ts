@@ -21,6 +21,7 @@ import {
   spanCovering,
   mergedContent,
   outOfSpans,
+  takeOffAll,
   type FormatSpec,
 } from "./format-merge";
 
@@ -146,6 +147,7 @@ export function toggleFormat(view: EditorView, spec: FormatSpec): boolean {
   // position one step behind.
   const state = stateWithLiveSelection(view);
   const off =
+    (state.selection.empty ? null : takeOffAll(state, spec)) ??
     toggleOff(state, spec) ??
     wrapInLinkSource(state, spec.delim.repeat(spec.rung));
   if (off) {
@@ -230,9 +232,16 @@ function wrapMerged(
   range: { from: number; to: number },
   spec: FormatSpec,
 ): { from: number; size: number } | null {
-  const from = outOfSpans(state, range.from, -1, spec);
-  const to = outOfSpans(state, range.to, 1, spec);
-  const $from = state.doc.resolve(from);
+  let from = outOfSpans(state, range.from, -1, spec);
+  let to = outOfSpans(state, range.to, 1, spec);
+  // One end in another style's span (half in bold, made italic): that span
+  // is taken in whole, nested inside the new one.
+  let $from = state.doc.resolve(from);
+  const $to = state.doc.resolve(to);
+  const shared = $from.sharedDepth(to);
+  if ($from.depth > shared) from = $from.before(shared + 1);
+  if ($to.depth > shared) to = $to.after(shared + 1);
+  $from = state.doc.resolve(from);
   if (!$from.sameParent(state.doc.resolve(to)) || !holdsSpans($from.parent))
     return null;
   const content = mergedContent(state.doc.slice(from, to).content, spec);

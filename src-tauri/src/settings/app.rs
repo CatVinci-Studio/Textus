@@ -238,6 +238,8 @@ pub fn boot_script(app: &AppHandle, label: &str) -> (String, Option<tauri::windo
         "label": label,
         // Built without its shadow (editor_windows.rs): the page draws the edge.
         "windows10": windows_10(),
+        // Linux's older renderer: the page skips its large movements.
+        "cpuPaint": crate::linux_renderer::cpu_paint(),
         // Something to open as it starts: its first frame is held back (startup-restore.ts).
         "restoring": crate::launch::window_restores(app, label),
         "detachedTab": detached_tab(app, label),

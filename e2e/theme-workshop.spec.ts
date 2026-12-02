@@ -1,6 +1,6 @@
 import { pickAppearance } from "./appearance-nav";
 import { expect, test, type Page } from "@playwright/test";
-import { emit, openApp, pasteMarkdown } from "./helpers";
+import { emit, openApp, pasteMarkdown, PHONE } from "./helpers";
 
 // Create › Theme without the AI: a starting theme, its type adjusted beside a
 // page that shows it, then installed as a theme and put in use.
@@ -304,4 +304,56 @@ test("the workshop scrolls as one page, its bar at the tab's edge", async ({
   await expect(
     page.locator(".theme-workshop-actions .primary"),
   ).toBeInViewport();
+});
+
+test.describe("on an Android phone", () => {
+  // Android offers Textus AI, so Create and its workshop: Settings' page.
+  test.use({
+    ...PHONE,
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 16; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36",
+  });
+
+  test("the workshop in Settings is one column the screen's width, and scrolls", async ({
+    page,
+  }) => {
+    await openApp(page, { settings: { textusAi: false } });
+    await page.getByRole("button", { name: "菜单", exact: true }).tap();
+    await page.getByRole("menuitem", { name: /设置/ }).tap();
+    const nav = page.locator(".settings-nav");
+    await nav.getByRole("button", { name: "外观 › 主题" }).tap();
+    await page.getByText("制作你的主题").first().tap();
+    await expect(page.locator(".theme-workshop")).toBeVisible();
+    const width = page.viewportSize()!.width;
+    const box = (await page.locator(".theme-workshop").boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+    // Whatever holds it scrolls: its buttons, below the rows, can be reached.
+    const scroller = await page.locator(".theme-workshop").evaluate((el) => {
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const y = getComputedStyle(p).overflowY;
+        if ((y === "auto" || y === "scroll") && p.scrollHeight > p.clientHeight)
+          return true;
+      }
+      return false;
+    });
+    expect(scroller).toBe(true);
+  });
+});
+
+test.describe("on an iPhone", () => {
+  test.use(PHONE);
+
+  test("nothing offers the workshop, where Create isn't shown", async ({
+    page,
+  }) => {
+    await openApp(page);
+    await page.getByRole("button", { name: "菜单", exact: true }).tap();
+    await page.getByRole("menuitem", { name: /设置/ }).tap();
+    await page
+      .locator(".settings-nav")
+      .getByRole("button", { name: "外观 › 主题" })
+      .tap();
+    await expect(page.locator(".theme-gallery-item").first()).toBeVisible();
+    await expect(page.getByText("制作你的主题")).toHaveCount(0);
+  });
 });

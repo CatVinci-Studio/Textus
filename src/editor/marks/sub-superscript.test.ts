@@ -27,6 +27,25 @@ describe("subscript and superscript", () => {
     expect(t.markdown()).toBe(source);
   });
 
+  // Strikethrough against a subscript: `~~a H~~~2~` and `~~H~2~~~` read
+  // back as neither, so the subscript is saved as a <sub> tag there.
+  it.each([
+    ["~~a H~~<sub>2</sub>O", ["a H"]],
+    ["~~a H<sub>2</sub>~~&#x4F;", ["a H2"]],
+    ["H<sub>2</sub>~~O~~", ["O"]],
+  ])("reads and saves a subscript against tildes: %s", async (source, del) => {
+    const t = await openView(source);
+    expect(tags(t.view.dom, "sub")).toEqual(["2"]);
+    expect(tags(t.view.dom, "del")).toEqual(del);
+    expect(t.markdown()).toBe(source);
+  });
+
+  it("leaves a <sub> tag away from tildes as the HTML it is", async () => {
+    const t = await openView("a <sub>2</sub> b");
+    expect(t.view.dom.querySelector("sub[data-type]")).toBeNull();
+    expect(t.markdown()).toBe("a <sub>2</sub> b");
+  });
+
   it("reads one tilde as typed where the setting says so", async () => {
     const source = "H~2~O and ~a~ and ~~b~~";
     const t = await openView(source, { singleTilde: "text" });

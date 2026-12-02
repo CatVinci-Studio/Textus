@@ -162,7 +162,8 @@ test("a narrower window keeps the paragraph that was at the top, not the offset"
   await page.addInitScript((d) => (window.__devFs = d), {
     "/work/long.md": doc,
   });
-  await openApp(page);
+  // The text the window's width, so narrowing it wraps every line again.
+  await openApp(page, { settings: { contentWidth: "full" } });
   // As WebKit, which keeps no scroll anchor of its own.
   await page.addStyleTag({ content: "* { overflow-anchor: none; }" });
   await openPath(page, "/work/long.md");
@@ -197,7 +198,16 @@ test("a narrower window keeps the paragraph that was at the top, not the offset"
   // (EditorPane's 300 ms), not on every frame of it.
   await page.clock.fastForward(400);
   const before = await atTop();
+  /** The first paragraph's height: taller once its lines wrap again. */
+  const height = () =>
+    scroller.evaluate(
+      (el) =>
+        el.querySelector(".ProseMirror > p")!.getBoundingClientRect().height,
+    );
+  const wide = await height();
   await page.setViewportSize({ width: 820, height: 760 });
+  // At least a line more (a line is some 20 px).
+  await expect.poll(height).toBeGreaterThan(wide + 10);
   await expect.poll(atTop).toBe(before);
   await page.setViewportSize({ width: 1280, height: 760 });
   await expect.poll(atTop).toBe(before);

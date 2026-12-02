@@ -16,6 +16,8 @@ interface Boot {
   label: string;
   /** Windows 10, whose window the page draws the edge of. */
   windows10: boolean;
+  /** Linux's older WebKitGTK renderer, every frame through the CPU. */
+  cpuPaint: boolean;
   /** Something may open in this window as it starts (window_restores). */
   restoring: boolean;
   /** The tab dragged out into this window, unless too large to copy here;
@@ -40,6 +42,7 @@ export function readBoot(): Boot | null {
           newProfile: raw.newProfile === true,
           label: typeof raw.label === "string" ? raw.label : "",
           windows10: raw.windows10 === true,
+          cpuPaint: raw.cpuPaint === true,
           restoring: raw.restoring !== false,
           detachedTab:
             isRecord(raw.detachedTab) &&

@@ -1,5 +1,6 @@
 import { tokenPx } from "../tokens/token-px";
 import { onAppearance } from "../tokens/appearance";
+import { paintsOnCpu } from "../../platform/cpu-paint";
 /**
  * Timing for motion CSS can't express on its own (FLIP, the AI sheet under a
  * finger, smooth scrolling), from the same tokens and switches as motion.css.
@@ -118,7 +119,11 @@ let allowed: boolean | null = null;
  *  a FLIP asks for every element it moves. */
 export function motionAllowed(): boolean {
   if (allowed === null) {
-    allowed = !prefersReducedMotion() && !stylesheetDisablesAnimation();
+    // Painted through the CPU, a large movement would stutter: none at all.
+    allowed =
+      !prefersReducedMotion() &&
+      !stylesheetDisablesAnimation() &&
+      !paintsOnCpu();
     queueMicrotask(() => {
       allowed = null;
     });

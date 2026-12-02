@@ -23,6 +23,7 @@ import {
   type ImageAttrs,
 } from "../images/image-html";
 import { type PeekingHandle, isAutolinkLiteralGuard } from "./link-output";
+import { subscriptsAsTags } from "../marks/sub-beside-tildes";
 import {
   type Phrasing,
   alternateNestedMarkers,
@@ -388,10 +389,11 @@ const root: Handle = (node, parent, state, info) => {
   underscoresAtWordEdges(node as Phrasing);
   alternateNestedMarkers(node as Phrasing);
   markLatexAhead(node as Phrasing);
-  encodeAroundAttention(node as Phrasing);
   const { singleTilde = "strikethrough" } = state.options as {
     singleTilde?: SingleTildeMode;
   };
+  if (singleTilde === "subscript") subscriptsAsTags(node as Phrasing);
+  encodeAroundAttention(node as Phrasing);
   state.unsafe = state.unsafe
     .filter((pattern) => !isAutolinkLiteralGuard(pattern))
     .map((pattern) => (isHeadingGuard(pattern) ? headingGuard : pattern))

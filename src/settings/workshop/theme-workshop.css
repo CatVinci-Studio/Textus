@@ -8,6 +8,11 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* In Settings (a phone's, where Create opens no tab): Settings' own page
+   scrolls it, not the chat's fixed column (plugins-surfaces.css). */
+.extensions-panel:has(> .theme-workshop-studio) {
+  container: workshop / inline-size;
+}
 .create-tab > .theme-workshop-studio {
   flex: none;
   max-width: 1280px;

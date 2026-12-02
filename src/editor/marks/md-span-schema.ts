@@ -24,6 +24,7 @@ import {
   subscriptSyntax,
   superscriptSyntax,
 } from "./script-syntax";
+import { tagsAsSubscripts } from "./sub-beside-tildes";
 import type { SingleTildeMode } from "../../prefs/settings-values";
 
 // Registers "==highlighted==" with remark the way remark-math registers
@@ -54,6 +55,10 @@ const remarkScripts = (subscripts: boolean): RemarkPluginRaw<unknown> =>
     if (subscripts) data.micromarkExtensions.push(subscriptSyntax());
     (data.fromMarkdownExtensions ??= []).push(scriptsFromMarkdown());
     (data.toMarkdownExtensions ??= []).push(scriptsToMarkdown());
+    // `<sub>2</sub>` against a strikethrough's tildes, as saved there.
+    return subscripts
+      ? (tree: unknown) => tagsAsSubscripts(tree as MdastNode)
+      : undefined;
   };
 
 /** The scripts for an editor whose `~text~` reads as `singleTilde` says. */
@@ -310,7 +315,14 @@ export const mdSpanSchema = $nodeSchema("md_span", () => ({
                   : "mark",
             children,
             undefined,
-            delim === "~" && rung === 1 ? { data: { tildes: 1 } } : undefined,
+            delim === "~" && rung === 1
+              ? {
+                  data: {
+                    tildes: 1,
+                    ...(node.attrs.sub === true && { subscript: true }),
+                  },
+                }
+              : undefined,
           );
       }
       if (after) state.addNode("text", undefined, after);

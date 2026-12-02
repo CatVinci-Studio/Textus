@@ -3,14 +3,10 @@
 
 fn main() {
     textus_lib::prepare_portable();
-    // WebKitGTK's DMA-BUF renderer draws a blank window on NVIDIA's driver and
-    // makes menus and dialogs flash on others, so use the older renderer unless
-    // the user set it. Set before any thread exists, which makes set_var sound.
+    // The older WebKitGTK renderer on NVIDIA's driver only; set before any
+    // thread exists, which makes set_var sound.
     #[cfg(target_os = "linux")]
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        // SAFETY: first statement of main, single-threaded.
-        unsafe { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1") };
-    }
+    textus_lib::linux_renderer::prepare();
     // `textus help`, `textus search ...`: answered and gone before any window.
     #[cfg(not(any(target_os = "ios", target_os = "android")))]
     if let Some(code) = textus_lib::cli::entry() {
