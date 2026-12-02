@@ -94,6 +94,27 @@ describe("Ctrl+B and Ctrl+I over a selection", () => {
     expect((await pressOver("a **bb** c\n", 4, 9)).saved).toBe("a **bb c**\n");
   });
 
+  // "**ab** cd": span(0-4), its text 1-3, after it 4-7.
+  it("makes italic a selection from inside bold into plain text", async () => {
+    expect(await pressOver("**ab** cd\n", 2, 7, "i")).toEqual({
+      saved: "***ab** cd*\n",
+      handled: true,
+    });
+    // And from plain text into bold.
+    expect((await pressOver("cd **ab**\n", 0, 5, "i")).saved).toBe(
+      "*cd **ab***\n",
+    );
+    // Bold half in italic: "x *ab* cd", "b c" selected.
+    expect((await pressOver("x *ab* cd\n", 4, 8)).saved).toBe(
+      "x ***ab* c**d\n",
+    );
+  });
+
+  it("saves what reloads as the same nesting", async () => {
+    for (const saved of ["***ab** cd*\n", "*cd **ab***\n", "x ***ab* c**d\n"])
+      expect((await pressOver(saved, 0, 0, "x")).saved).toBe(saved);
+  });
+
   it("takes in a bold-italic the selection reaches into", async () => {
     // "a ***bc*** d" loads as italic around bold: "a b" selected.
     expect((await pressOver("a ***bc*** d\n", 0, 4)).saved).toBe(
@@ -190,10 +211,10 @@ describe("Ctrl+B and Ctrl+` on a selection with one end inside the span", () => 
 });
 
 it("keeps Ctrl+B from the browser where it can't apply", async () => {
-  // "x *ab* cd": the selection "b c" crosses the italic's end.
-  const { saved, handled } = await pressOver("x *ab* cd\n", 4, 8);
+  // "x `abcd` y": the selection "bc" is inside code.
+  const { saved, handled } = await pressOver("x `abcd` y\n", 4, 6);
   expect(handled).toBe(true);
-  expect(saved).toBe("x *ab* cd\n");
+  expect(saved).toBe("x `abcd` y\n");
 });
 
 describe("Ctrl+B and Ctrl+I over several blocks", () => {
