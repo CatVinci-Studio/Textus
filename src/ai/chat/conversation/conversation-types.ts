@@ -91,6 +91,9 @@ export interface ConversationActions {
   /** Adds turns made outside a request (a paper's card and proposal) to
    *  the end of the history; a request in flight is left alone. */
   append: (turns: AgentTurn[]) => void;
+  /** The notes (add_comment calls) `ids` names marked done in the record,
+   *  so they stay off the document when it opens again. */
+  markNotesDone: (ids: readonly string[]) => void;
 }
 
 /** A conversation as the chat surfaces read and drive it. */

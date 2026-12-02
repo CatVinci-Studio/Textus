@@ -86,7 +86,16 @@ export type WebSource = Source;
 export type AgentTurn =
   | { kind: "User"; text: string; images?: ImageAttachment[] }
   | { kind: "Assistant"; text: string; sources?: WebSource[] }
-  | { kind: "ToolCall"; call_id: string; name: string; arguments: string }
+  | {
+      kind: "ToolCall";
+      call_id: string;
+      name: string;
+      arguments: string;
+      /** A note it left (add_comment) that the writer marked done: kept in
+       *  the record the model reads, never placed on the document again.
+       *  Frontend only; the backend ignores it. */
+      done?: boolean;
+    }
   | {
       kind: "ToolResult";
       call_id: string;

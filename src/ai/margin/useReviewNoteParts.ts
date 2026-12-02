@@ -86,7 +86,8 @@ export function useNoteCallbacks(
  *  Ask's, each still streaming in once its passage and text are whole),
  *  placed on their passages; a draft placed before its context came is
  *  placed again from the completed call when that differs. Notes marked
- *  done stay away. */
+ *  done stay away: marked in the conversation's record, kept with it, and
+ *  here too for one still streaming in, not yet in the record. */
 export function useConversationNotes(
   run: EditorRunner,
   conversation: AgentConversation,
@@ -102,14 +103,17 @@ export function useConversationNotes(
   const quickDrafts = quickConversation.streaming?.comments;
   const comments = useMemo(
     () =>
-      commentCalls([
-        ...conversation.history,
-        ...(panelTurns ?? []),
-        ...(panelDrafts ?? []),
-        ...quickConversation.history,
-        ...(quickTurns ?? []),
-        ...(quickDrafts ?? []),
-      ]),
+      commentCalls(
+        [
+          ...conversation.history,
+          ...(panelTurns ?? []),
+          ...(panelDrafts ?? []),
+          ...quickConversation.history,
+          ...(quickTurns ?? []),
+          ...(quickDrafts ?? []),
+        ],
+        { open: true },
+      ),
     [
       conversation.history,
       panelTurns,

@@ -261,6 +261,17 @@ export class ConversationModel {
     reset: this.reset,
     restore: this.restore,
     append: (turns) => this.setHistory((prev) => [...prev, ...turns]),
+    markNotesDone: (ids) => {
+      const done = (turn: AgentTurn) =>
+        turn.kind === "ToolCall" &&
+        turn.name === "add_comment" &&
+        !turn.done &&
+        ids.includes(turn.call_id);
+      if (!this.state.history.some(done)) return;
+      this.setHistory((prev) =>
+        prev.map((turn) => (done(turn) ? { ...turn, done: true } : turn)),
+      );
+    },
   };
 
   private end() {

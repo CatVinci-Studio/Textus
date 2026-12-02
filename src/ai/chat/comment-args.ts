@@ -29,17 +29,21 @@ export function parseComment(argumentsJson: string): Comment | null {
   }
 }
 
-/** The add_comment calls in a conversation's turns, in order. */
+/** The add_comment calls in a conversation's turns, in order; with
+ *  `open`, only those the writer hasn't marked done. */
 export function commentCalls(
   turns: readonly {
     kind: string;
     name?: string;
     call_id?: string;
     arguments?: string;
+    done?: boolean;
   }[],
+  { open = false }: { open?: boolean } = {},
 ): ({ id: string } & Comment)[] {
   return turns.flatMap((turn) => {
     if (turn.kind !== "ToolCall" || turn.name !== "add_comment") return [];
+    if (open && turn.done) return [];
     const comment = turn.call_id && parseComment(turn.arguments ?? "");
     return comment ? [{ id: turn.call_id!, ...comment }] : [];
   });
