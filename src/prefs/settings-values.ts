@@ -151,6 +151,10 @@ export type SingleTildeMode = (typeof SINGLE_TILDE_MODES)[number];
  *  lines, GitHub's comments and Obsidian break the line. */
 export const SINGLE_NEWLINE_MODES = ["join", "break"] as const;
 export type SingleNewlineMode = (typeof SINGLE_NEWLINE_MODES)[number];
+/** The sidebar's lists' text (the file tree, the outline, search, plugins'
+ *  panels): a step under the interface's text, or the same size. */
+export const SIDEBAR_TEXT_SIZES = ["smaller", "same"] as const;
+export type SidebarTextSize = (typeof SIDEBAR_TEXT_SIZES)[number];
 export type ColorSwatchMode = (typeof COLOR_SWATCH_MODES)[number];
 
 /// In the order the menus list them, the default first.

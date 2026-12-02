@@ -17,6 +17,7 @@ import {
   type ProxyType,
   type FormatBarSide,
   type UiTextScale,
+  type SidebarTextSize,
   type DocTextSize,
   type DocLineSpacing,
   type DocLetterSpacing,
@@ -252,6 +253,9 @@ export interface Settings {
    *  Android's font size) instead of uiTextScale; where there is none to
    *  follow (a desktop), uiTextScale. */
   uiSizeFollowsSystem: boolean;
+  /** The sidebar's lists a step smaller than the interface's text, or the
+   *  same size (data-sidebar-text on <html>, ui-sizes.css). */
+  sidebarText: SidebarTextSize;
   /** The reader's own document text size and line spacing, over the
    *  theme's; "auto" keeps the theme's. */
   docTextSize: DocTextSize;
@@ -425,6 +429,7 @@ export const DEFAULT_SETTINGS: Settings = {
   zoom: 1,
   uiTextScale: 1,
   uiSizeFollowsSystem: true,
+  sidebarText: "smaller",
   docTextSize: "auto",
   docLineSpacing: "auto",
   docFont: "",

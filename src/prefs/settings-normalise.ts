@@ -22,6 +22,8 @@ import {
   SINGLE_TILDE_MODES,
   type SingleTildeMode,
   SINGLE_NEWLINE_MODES,
+  SIDEBAR_TEXT_SIZES,
+  type SidebarTextSize,
   type SingleNewlineMode,
   DIAGRAM_ENGINES,
   type DiagramEngine,
@@ -237,6 +239,11 @@ function readSettings(parsed: Raw | null): Settings {
         typeof parsed.uiSizeFollowsSystem === "boolean"
           ? parsed.uiSizeFollowsSystem
           : parsed.uiTextScale === undefined || parsed.uiTextScale === 1,
+      sidebarText: SIDEBAR_TEXT_SIZES.includes(
+        parsed.sidebarText as SidebarTextSize,
+      )
+        ? (parsed.sidebarText as SidebarTextSize)
+        : DEFAULT_SETTINGS.sidebarText,
       docTextSize: DOC_TEXT_SIZES.includes(parsed.docTextSize as DocTextSize)
         ? (parsed.docTextSize as DocTextSize)
         : DEFAULT_SETTINGS.docTextSize,

@@ -135,6 +135,7 @@ Text names a role, never a size. Sizes are set per **Interface size** preset (Sm
 | `title`           | 20      | 17    | 1.3         | 600     | A sheet's, panel's or navigation bar's title                                      |
 | `large-title`     | 26      | 34    | 1.2         | 600     | A page's own title                                                                |
 
+- `list` takes `body`'s size when **Settings › Appearance › Sidebar text** is "Same as the interface" (`data-sidebar-text` on `<html>`); a sidebar list names `list`, never a size, so it follows.
 - `--text-mark` (10) is not a text size: the digit in a count badge or a numbered mark.
 - Weights are 400, 500 and 600 only.
 - The line heights and weights in the table are the rule for new work; they become tokens later (Planned). Today the base sets 1.5 for text and 1.2 for controls.

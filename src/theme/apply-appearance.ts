@@ -80,6 +80,15 @@ function usePageAttributes(settings: Settings): void {
     );
   }, [settings.plainFrame]);
 
+  // The sidebar's text at the interface's own size (ui-sizes.css); the
+  // boot script sets the same before the first paint.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (settings.sidebarText === "smaller")
+      root.removeAttribute("data-sidebar-text");
+    else root.setAttribute("data-sidebar-text", settings.sidebarText);
+  }, [settings.sidebarText]);
+
   useEffect(() => {
     const root = document.documentElement;
     if (settings.contentWidth === "auto")
