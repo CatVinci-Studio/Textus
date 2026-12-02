@@ -1,8 +1,9 @@
 import { editorViewCtx } from "@milkdown/kit/core";
 import { NodeSelection } from "@milkdown/kit/prose/state";
-import type {
-  ContextMenuEntry,
-  ContextMenuItem,
+import {
+  tidy,
+  type ContextMenuEntry,
+  type ContextMenuItem,
 } from "../engine/controls/ContextMenu";
 import { contributedMenuItems } from "./editor-menu-items";
 import { linkForMenu, linkMenuItems, type MenuLink } from "./editor-menu-links";
@@ -141,7 +142,7 @@ export interface ContextMenuOptions {
   /** From contextMenuTarget: an embed's picture right-clicked. */
   picture?: HTMLImageElement | null;
   /** Already filtered down to the AI features that are switched on. */
-  aiItems: ContextMenuItem[];
+  aiItems: ContextMenuEntry[];
   /** Textus AI's items for the image right-clicked. */
   pictureAiItems?: ContextMenuItem[];
   copyOrCut: (cut: boolean) => void;
@@ -287,9 +288,10 @@ function drawnBlockItems(
 /** Items as one submenu once there are more than `max`. */
 function grouped(
   label: string,
-  items: ContextMenuItem[],
+  entries: ContextMenuEntry[],
   max = 1,
 ): ContextMenuEntry[] {
+  const items = tidy(entries);
   return items.length > max ? [{ label, items }] : items;
 }
 

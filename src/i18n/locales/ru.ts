@@ -1300,6 +1300,24 @@ export default {
   infoTipLabel: "Подробнее о «{label}»",
   infoTipLabelPlain: "Подробнее",
   askAi: "Спросить ИИ…",
+  aiPresetPolish: "Улучшить",
+  aiPresetPolishAsk:
+    "Улучши выделенный текст: сделай его яснее и глаже, сохранив смысл и тон.",
+  aiPresetShorten: "Сократить",
+  aiPresetShortenAsk:
+    "Сократи выделенный текст: убери лишнее, сохранив каждую мысль.",
+  aiPresetExpand: "Расширить",
+  aiPresetExpandAsk:
+    "Расширь выделенный текст: добавь подробности и примеры в том же тоне.",
+  aiPresetProofread: "Вычитать",
+  aiPresetProofreadAsk:
+    "Вычитай выделенный текст: исправь опечатки, грамматику и пунктуацию.",
+  aiPresetSummarize: "Кратко изложить",
+  aiPresetSummarizeAsk:
+    "Кратко изложи выделенный текст в нескольких предложениях. Ответь здесь, не меняя документ.",
+  aiPresetTranslate: "Перевести",
+  aiPresetTranslateAsk:
+    "Переведи выделенный текст на русский, сохранив форматирование. Если он уже на русском, спроси, на какой язык перевести.",
   agentProposalTitle: "Предлагаемая правка",
   chatClose: "Закрыть чат",
   dialogOk: "ОК",

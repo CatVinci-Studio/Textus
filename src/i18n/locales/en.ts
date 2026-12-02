@@ -1210,6 +1210,24 @@ type /name in a conversation to use one.
   infoTipLabel: "More about {label}",
   infoTipLabelPlain: "More information",
   askAi: "Ask AI…",
+  aiPresetPolish: "Polish",
+  aiPresetPolishAsk:
+    "Polish the selected text: make it clearer and smoother, keeping its meaning and voice.",
+  aiPresetShorten: "Shorten",
+  aiPresetShortenAsk:
+    "Shorten the selected text: cut what it doesn't need, keeping every point.",
+  aiPresetExpand: "Expand",
+  aiPresetExpandAsk:
+    "Expand the selected text with more detail and examples, in the same voice.",
+  aiPresetProofread: "Proofread",
+  aiPresetProofreadAsk:
+    "Proofread the selected text: fix typos, grammar and punctuation.",
+  aiPresetSummarize: "Summarize",
+  aiPresetSummarizeAsk:
+    "Summarize the selected text in a few sentences. Answer here; don't change the document.",
+  aiPresetTranslate: "Translate",
+  aiPresetTranslateAsk:
+    "Translate the selected text into English, keeping its formatting. If it is already English, ask me which language to translate it into.",
   agentProposalTitle: "Proposed revision",
   chatClose: "Close chat",
   dialogOk: "OK",

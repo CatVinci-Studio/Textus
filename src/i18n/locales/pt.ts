@@ -1270,6 +1270,24 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   infoTipLabel: "Mais sobre “{label}”",
   infoTipLabelPlain: "Mais informações",
   askAi: "Perguntar à IA…",
+  aiPresetPolish: "Aprimorar",
+  aiPresetPolishAsk:
+    "Aprimore o texto selecionado: mais claro e fluido, mantendo o sentido e o tom.",
+  aiPresetShorten: "Encurtar",
+  aiPresetShortenAsk:
+    "Encurte o texto selecionado: tire o que sobra e mantenha cada ideia.",
+  aiPresetExpand: "Expandir",
+  aiPresetExpandAsk:
+    "Expanda o texto selecionado com mais detalhes e exemplos, no mesmo tom.",
+  aiPresetProofread: "Revisar",
+  aiPresetProofreadAsk:
+    "Revise o texto selecionado: corrija erros de digitação, gramática e pontuação.",
+  aiPresetSummarize: "Resumir",
+  aiPresetSummarizeAsk:
+    "Resuma o texto selecionado em poucas frases. Responda aqui; não altere o documento.",
+  aiPresetTranslate: "Traduzir",
+  aiPresetTranslateAsk:
+    "Traduza o texto selecionado para o português, mantendo a formatação. Se já estiver em português, pergunte para qual idioma traduzir.",
   agentProposalTitle: "Revisão proposta",
   chatClose: "Fechar conversa",
   dialogOk: "OK",

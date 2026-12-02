@@ -42,6 +42,8 @@ export function useComposerSkills({
   const [skills, setSkills] = useState<AgentSkill[]>([]);
   const [skillList, setSkillList] = useState<SkillListItem[] | null>(null);
   const [recent, setRecent] = useState<string[]>(recentSkills);
+  // The workspace has answered (or failed): `skills` is what it has.
+  const [loaded, setLoaded] = useState(false);
 
   // Loaded fresh each time the chat opens, so an edited skill file takes
   // effect on the next chat without a restart.
@@ -51,7 +53,10 @@ export function useComposerSkills({
       .then((ws) => {
         if (!cancelled && ws?.skills) setSkills(ws.skills);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -87,6 +92,7 @@ export function useComposerSkills({
 
   return {
     skills,
+    loaded,
     available,
     // An agent's commands are its own: none of Textus's recent ones.
     recent: agent ? [] : recent,

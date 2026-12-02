@@ -1173,6 +1173,24 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   infoTipLabel: "「{label}」について",
   infoTipLabelPlain: "詳細",
   askAi: "AIに聞く…",
+  aiPresetPolish: "推敲",
+  aiPresetPolishAsk:
+    "選択したテキストを推敲してください。意味と語調はそのままに、より明確で読みやすく。",
+  aiPresetShorten: "簡潔にする",
+  aiPresetShortenAsk:
+    "選択したテキストを簡潔にしてください。要点はすべて残し、不要な部分を削ってください。",
+  aiPresetExpand: "膨らませる",
+  aiPresetExpandAsk:
+    "選択したテキストに詳細や例を加えて膨らませてください。語調は同じままで。",
+  aiPresetProofread: "校正",
+  aiPresetProofreadAsk:
+    "選択したテキストを校正してください。誤字、文法、句読点を直してください。",
+  aiPresetSummarize: "要約",
+  aiPresetSummarizeAsk:
+    "選択したテキストを数文で要約してください。ここで答え、文書は変更しないでください。",
+  aiPresetTranslate: "翻訳",
+  aiPresetTranslateAsk:
+    "選択したテキストを書式を保ったまま日本語に翻訳してください。すでに日本語なら、何語に翻訳するか聞いてください。",
   agentProposalTitle: "修正の提案",
   chatClose: "チャットを閉じる",
   dialogOk: "OK",

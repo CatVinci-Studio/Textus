@@ -8,6 +8,8 @@ import type { useInlineChat } from "../ai/chat/quick-ask/useInlineChat";
 import { setQuickAskWidget } from "../ai/chat/quick-ask/quick-ask-widget-plugin";
 import { keepClearOfDock } from "../ai/chat/quick-ask/quick-ask-dock";
 import type { AgentPanelFrame } from "../ai/chat/panel/agent-panel";
+import { sendPresetInQuickAsk } from "../ai/chat/composer-asks";
+import type { AiPreset } from "../ai/chat/quick-ask/ai-presets";
 
 /** Opening, closing and handing on Quick Ask, from every entry point (the
  *  shortcut, the context menu, its own buttons). */
@@ -99,6 +101,13 @@ export function useQuickAskControls({
     if (wasVisible) chatComposer()?.focus();
   }
 
+  /** The editor menu's one-click action: Quick Ask on the selection,
+   *  sending it as if typed there. */
+  function runAiPreset(preset: AiPreset) {
+    openAgentConversation();
+    void sendPresetInQuickAsk(preset);
+  }
+
   function startNewAgentConversation() {
     requestChatAction("new");
   }
@@ -137,6 +146,7 @@ export function useQuickAskControls({
     performChatAction,
     requestChatAction,
     openAgentConversation,
+    runAiPreset,
     startNewAgentConversation,
     toggleAgentConversation,
     expandQuickAsk,

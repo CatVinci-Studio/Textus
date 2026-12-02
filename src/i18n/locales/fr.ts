@@ -1298,6 +1298,24 @@ utiliser une.
   infoTipLabel: "En savoir plus sur « {label} »",
   infoTipLabelPlain: "En savoir plus",
   askAi: "Demander à l'IA…",
+  aiPresetPolish: "Peaufiner",
+  aiPresetPolishAsk:
+    "Peaufine le texte sélectionné : plus clair et plus fluide, en gardant son sens et son ton.",
+  aiPresetShorten: "Raccourcir",
+  aiPresetShortenAsk:
+    "Raccourcis le texte sélectionné : retire le superflu en gardant chaque idée.",
+  aiPresetExpand: "Développer",
+  aiPresetExpandAsk:
+    "Développe le texte sélectionné avec plus de détails et d'exemples, sur le même ton.",
+  aiPresetProofread: "Relire",
+  aiPresetProofreadAsk:
+    "Relis le texte sélectionné : corrige les coquilles, la grammaire et la ponctuation.",
+  aiPresetSummarize: "Résumer",
+  aiPresetSummarizeAsk:
+    "Résume le texte sélectionné en quelques phrases. Réponds ici, sans modifier le document.",
+  aiPresetTranslate: "Traduire",
+  aiPresetTranslateAsk:
+    "Traduis le texte sélectionné en français, en gardant sa mise en forme. S'il est déjà en français, demande-moi dans quelle langue le traduire.",
   agentProposalTitle: "Révision proposée",
   chatClose: "Fermer la conversation",
   dialogOk: "OK",
