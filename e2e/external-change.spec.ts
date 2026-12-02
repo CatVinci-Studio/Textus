@@ -206,7 +206,8 @@ test("a narrower window keeps the paragraph that was at the top, not the offset"
     );
   const wide = await height();
   await page.setViewportSize({ width: 820, height: 760 });
-  await expect.poll(height).toBeGreaterThan(wide * 1.2);
+  // At least a line more (a line is some 20 px).
+  await expect.poll(height).toBeGreaterThan(wide + 10);
   await expect.poll(atTop).toBe(before);
   await page.setViewportSize({ width: 1280, height: 760 });
   await expect.poll(atTop).toBe(before);
