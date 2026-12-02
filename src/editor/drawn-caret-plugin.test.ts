@@ -89,6 +89,37 @@ describe("the drawn caret", () => {
     };
   });
 
+  it("stands after the text being composed when the browser's caret is before it", async () => {
+    const t = await openView("one two");
+    vi.spyOn(t.view, "hasFocus").mockReturnValue(true);
+    // Each place in the text 10px on from the one before.
+    Range.prototype.getClientRects = function (this: Range) {
+      const x = this.startOffset * 10;
+      return standIn<DOMRectList>([
+        DOMRect.fromRect({ x, y: 0, width: 1, height: 16 }),
+      ]);
+    };
+    t.select(5);
+    t.view.dom.dispatchEvent(new Event("focus"));
+    Object.defineProperty(t.view, "composing", { value: true });
+    // "two" being typed, the browser's caret before its "t" (WebKitGTK
+    // with fcitx5-rime).
+    const text = t.view.dom.querySelector("p")!.firstChild!;
+    getSelection()!.collapse(text, 4);
+    t.view.dom.dispatchEvent(
+      new CompositionEvent("compositionupdate", { data: "two" }),
+    );
+    await frame();
+    const caret =
+      t.view.dom.parentElement!.querySelector<HTMLElement>(".drawn-caret")!;
+    const x = Number(/translate\(([-\d.]+)px/.exec(caret.style.transform)![1]);
+    const root = t.view.dom.parentElement!.getBoundingClientRect().x;
+    expect(x + root).toBeCloseTo(70, 0);
+    Range.prototype.getClientRects = function () {
+      return standIn<DOMRectList>([box()]);
+    };
+  });
+
   it("stands at the end of the line above at a soft wrap when the browser's caret is there", async () => {
     const t = await openView("one two");
     vi.spyOn(t.view, "hasFocus").mockReturnValue(true);
