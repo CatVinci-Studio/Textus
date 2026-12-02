@@ -180,10 +180,17 @@ test("a narrower window keeps the paragraph that was at the top, not the offset"
     });
   // One scroll that lands at once: a wheel is delivered over several
   // frames, and on a loaded machine its last steps came after the
-  // paragraph at the top was read.
-  await scroller.evaluate((el) => {
-    el.scrollTop = 4000;
-  });
+  // paragraph at the top was read. Heard before the window narrows, as a
+  // reader's scroll always is: WebKitGTK may hold the event to the next
+  // rendering, which would be the resize's, and the place would then be
+  // read from the narrowed page.
+  await scroller.evaluate(
+    (el) =>
+      new Promise<void>((heard) => {
+        el.addEventListener("scroll", () => heard(), { once: true });
+        el.scrollTop = 4000;
+      }),
+  );
   await expect.poll(atTop).not.toBe("P0");
   await settled(page);
   // The paragraph at the top is taken a pause after the scroll stops
