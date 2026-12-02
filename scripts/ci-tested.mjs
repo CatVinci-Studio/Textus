@@ -6,13 +6,12 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-/** Jobs only the full suite has, beside the required checks. */
+/** The required check, and jobs only the full suite runs. */
 export const FULL_SUITE_JOBS = [
-  "check",
-  "e2e",
-  "native",
+  "ci",
   "native (macos-26)",
   "native (windows-2025)",
+  "ios",
 ];
 
 const passed = (run) =>

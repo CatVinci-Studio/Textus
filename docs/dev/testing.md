@@ -68,17 +68,13 @@ a key the macOS menu takes reaches nothing.
 
 CI has three layers (`.github/workflows/ci.yml`):
 
-| When                                     | What runs                                                                                                                                                                                              | Required                      |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
-| Every pull request (forks too)           | `check` (types, lint, formats, repo checks and build, beside the unit tests in 2 shards); the whole e2e suite in Chromium (2 shards) and in WebKit (3 shards); Rust on Linux when `src-tauri/` changed | check, e2e, native, ci-config |
-| A push to `main` (a merged pull request) | `check`, Rust and the Linux app build; the browsers' cache refreshed. No e2e: it ran on the pull request                                                                                               | -                             |
-| Before a release (the version bump's PR) | everything: the above, plus Rust on macOS and Windows and the iOS simulator                                                                                                                            | all of them                   |
+| When                                      | What runs                                                                                                                                                            | Required |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Every pull request (forks too)            | `static`, `unit` (2 shards), `e2e` (Chromium 2 shards, WebKit 3), `rust-linux`, whatever the change                                                                  | `ci`     |
+| A push to `main` (a merged pull request)  | `static`, `unit`, `rust-linux` (it writes the Rust cache); the browsers' cache refreshed. No e2e: it ran on the pull request                                         | -        |
+| The version bump's PR, nightly, a release | the full suite: the above plus Rust and unit tests on macOS and Windows, the iOS simulator, the Android APK, WebKit's width sweep and a11y scan, the docs round trip | `ci`     |
 
-A change to GitHub's settings, the license or the root Markdown alone
-checks only their format (`light` in `scripts/ci-changes.mjs`).
-Documentation alone (`docs`) checks format, links and the source files
-the developer docs name (`scripts/check-links.mjs`) and the unit tests that read `docs/`, with no
-build or e2e. A run with no test in it
+A run with no test in it
 fails, and so does a test that fails once: nothing is run again.
 
 A contributor runs **`npm run check`** before pushing, and the e2e flows
@@ -210,9 +206,10 @@ how fast.
 The save round trip (`src/document-view/save-roundtrip*.test.ts`, see
 [markdown-roundtrip.md](markdown-roundtrip.md#the-round-trip-test)) is part
 of `npm test`. It tests platform-independent code, so CI runs it only in
-the `unit` shards, and on a pull request only when the change can reach
-saving; the native jobs' `npm test` skips it with
-`TEXTUS_SKIP_ROUNDTRIP=1`. Locally `npm run check` always runs it - on the
+the `unit` shards; the native jobs' `npm test` skips it with
+`TEXTUS_SKIP_ROUNDTRIP=1`. On a pull request the shards skip the round trip
+over the repository's own docs (`TEXTUS_SKIP_DOCS_ROUNDTRIP=1`, 91 s); the
+nightly run and the full suite run it. Locally `npm run check` always runs it - on the
 help guides in English, Chinese and Japanese, all ten languages with
 `TEXTUS_ROUNDTRIP_ALL=1`.
 
@@ -220,7 +217,7 @@ Layout and motion are checked as numbers in the engine's unit tests (the
 solver, the tab strip, the row insets, the drop zones): an e2e flow checks
 what a user sees happen - where a tab lands, which island it joins - not
 pixels or styles. There are no screenshot baselines. Every flow runs in
-WebKit too (`E2E_WEBKIT=1`), in CI's `e2e-webkit` job, which the `e2e`
+WebKit too (`E2E_WEBKIT=1`), in CI's `e2e webkit` shards, which the `ci`
 check requires; the width sweep (`fit-sweep.spec.ts`) and the
 accessibility scan (`a11y.spec.ts`) run there only in the full suite
 (`E2E_FULL=1`), Chromium running them on every pull request. `playwright.webview.config.ts` runs the flows in an old Chromium you
@@ -265,55 +262,42 @@ device is a manual step on a Mac.
 
 ## How CI is laid out
 
-`.github/workflows/ci.yml` runs at two depths. A pull request into `main`
-runs the quick suite: `check`, the e2e flows, and `native` on Linux when
-the change reaches Rust; a push to `main` runs it again without the e2e
-flows, which the pull request ran. The full suite - every job below on every
-platform, whatever changed - runs on the pull request that changes the
-version, and again on the tagged commit before a release is built
-(`release.yml` calls `ci.yml`) unless that pull request's run already
-passed on the same tree (`scripts/ci-tested.mjs`). Run the e2e flows locally before a pull request
-that reaches the browser. The required checks are `check`, `e2e`, `native`
-and `ci-config`; `e2e` and `native` are one-line jobs that pass when every
-job they stand for passed, or when all of them were skipped.
+`.github/workflows/ci.yml` runs at two depths. Every pull request runs
+the quick suite, the same whatever it changed. The full suite runs on the
+pull request that changes the version, every night on `main` (a failure
+mails the workflow's last editor), by hand (`gh workflow run ci.yml`), and
+on the tagged commit before a release is built (`release.yml` calls
+`ci.yml`) unless the version bump's run already passed on the same tree
+(`scripts/ci-tested.mjs`). The one required check is `ci`: it passes when
+every job passed, or was skipped because the run isn't the full suite.
 
-| Job                                    | Runs                                                                                                                                                               | When                                                   |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| `changes`                              | `scripts/ci-changes.mjs`: which of the jobs below to run                                                                                                           | always                                                 |
-| `ci-config`                            | `scripts/guard-ci-config.mjs`: fails a change to CI or test configuration                                                                                          | a pull request from a fork; skipped (passed) otherwise |
-| `check-static`                         | types, lint, `format:check`, `npm run check:repo`, then `vite build` of the app and of the playground; for a light change only `format:check` and the README check | always                                                 |
-| `unit (1/2)` and `unit (2/2)`          | `vitest run --shard=N/2`; `check` passes only when they and `check-static` do                                                                                      | not for a light or documentation change                |
-| `e2e (1/2)` and `e2e (2/2)`            | `npm run test:e2e -- --shard=N/2`, with a pinned textus-plugins checkout                                                                                           | a pull request, the full suite                         |
-| `e2e webkit (1/3)` … `(3/3)`           | every flow in WebKit, the width sweep and a11y scan only in the full suite; `e2e` passes only when they do                                                         | a pull request, the full suite                         |
-| `browser cache (chromium)`, `(webkit)` | the Playwright browser fetched and cached when this version's is missing                                                                                           | a push to `main`                                       |
-| `native (ubuntu-22.04)`                | `npm run check:native`, then Android's `cargo clippy` with warnings as errors (`aarch64-linux-android`, the image's default NDK)                                   | the change reaches Rust                                |
-| `native (macos-26)`                    | `npm test`, then `npm run check:native`                                                                                                                            | the full suite                                         |
-| `native (windows-2025)`                | `npm run check:native`                                                                                                                                             | the full suite                                         |
-| `native (windows-2025, unit tests)`    | `npm test`                                                                                                                                                         | the full suite                                         |
-| `ios`                                  | the unsigned iOS simulator build, started in the simulator                                                                                                         | the full suite                                         |
+| Job                                      | Runs                                                                                                                         | When                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `changes`                                | `scripts/ci-changes.mjs`: whether this is the full suite                                                                     | always                                                 |
+| `ci-config`                              | `scripts/guard-ci-config.mjs`: fails a change to CI or test configuration                                                    | a pull request from a fork; skipped (passed) otherwise |
+| `static`                                 | types, lint, `format:check`, `npm run check:repo`, then `vite build` of the app and of the playground                        | always                                                 |
+| `unit (1/2)` and `unit (2/2)`            | `vitest run --shard=N/2`; the docs round trip only in the full suite                                                         | always                                                 |
+| `e2e chromium (N/2)`, `e2e webkit (N/3)` | every flow, with a pinned textus-plugins checkout; WebKit's width sweep and a11y scan only in the full suite                 | a pull request, the full suite                         |
+| `browser cache (chromium)`, `(webkit)`   | the Playwright browser fetched and cached when this version's is missing                                                     | a push to `main`                                       |
+| `rust-linux`                             | `npm run check:native`, Android's `cargo clippy`, then the debug app built and driven under xvfb (`scripts/drive-linux.mjs`) | always                                                 |
+| `native (macos-26)`                      | `npm test`, then `npm run check:native`                                                                                      | the full suite                                         |
+| `native (windows-2025)`                  | `npm run check:native`                                                                                                       | the full suite                                         |
+| `native (windows-2025, unit tests)`      | `npm test`                                                                                                                   | the full suite                                         |
+| `ios`, `android`                         | the unsigned iOS simulator build started in the simulator; the debug APK                                                     | the full suite                                         |
+| `ci`                                     | the required check over all of the above                                                                                     | always                                                 |
 
-macOS, Windows and iOS run only in the full suite; in the quick one
-`native` is the Linux job alone. A release builds only once the full suite
-passed on its tree, on the version bump's pull request or on the tag
-([releasing.md](releasing.md#what-the-workflow-does)).
+Some choices that keep a pull request's checks short:
 
-`scripts/ci-changes.mjs` has the rules for "reaches"; the header of
-`ci.yml` sums them up. A light change - only GitHub's settings and
-templates (not its workflows), the license, the Markdown at the root or
-the pictures in `docs/images/` -
-runs `check`'s formatting and README checks alone, merged too. Some choices that keep a pull request's checks short:
-
-- The e2e flows are spread over two shards test by test, not file by file
+- The e2e flows are spread over shards test by test, not file by file
   (`fullyParallel` in `playwright.config.ts`), and each shard runs two
-  workers: a runner has four cores. A shard takes two to three and a half
-  minutes. Locally the suite runs one worker unless you pass `--workers`.
-- The unit tests run once per platform, but not twice on Linux: `check`
-  already runs them on the same image the Linux native job uses. On
-  Windows they get a job of their own, because there both they and the
-  Rust build are slowest; on macOS they stay in the Rust job, as macOS
-  runners are the scarce ones.
-- `check` builds with `vite build`, not `npm run build`: the `tsc` in front
-  of the latter has just run in `npm run check`.
+  workers: a runner has four cores. A shard's test step takes six to nine
+  minutes. Locally the suite runs four workers.
+- The unit tests run once per platform, but not twice on Linux. On Windows
+  they get a job of their own, because there both they and the Rust build
+  are slowest; on macOS they stay in the Rust job, as macOS runners are the
+  scarce ones.
+- `static` builds with `vite build`, not `npm run build`: the `tsc` in
+  front of the latter has just run.
 - Rust builds without debug info (`CARGO_PROFILE_DEV_DEBUG=0`): smaller
   caches to restore, and less to link.
 - Rust builds and the Playwright browser are cached from `main` only. A pull
@@ -676,7 +660,7 @@ also needs the screen unlocked.
 
 `scripts/drive-linux.mjs <binary>` drives the debug build through
 `tauri-driver` (WebKitWebDriver): it starts on a document, takes typing and
-saves it to disk. CI's `linux-app` job runs it under xvfb.
+saves it to disk. CI's `rust-linux` job runs it under xvfb.
 
 `scripts/smoke-ios-sim.sh <Textus.app>` does the same for iOS in the
 simulator: past onboarding, so the window loads its plugins and menus as at
