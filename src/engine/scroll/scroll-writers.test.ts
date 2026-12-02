@@ -75,7 +75,7 @@ describe("a document's scroll position", () => {
     const writers: string[] = [];
     for (const dir of DOCUMENT_CODE)
       for (const path of files(join(SRC, dir))) {
-        const file = relative(SRC, path);
+        const file = relative(SRC, path).replaceAll("\\", "/");
         if (file in NOT_A_DOCUMENT) continue;
         const text = readFileSync(path, "utf8");
         const computed = computedWrites(text);

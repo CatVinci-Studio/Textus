@@ -27,25 +27,26 @@ pub(crate) fn real_path(path: &Path) -> Option<PathBuf> {
 
 /// Sync version, for the handful of call sites that aren't already async.
 pub fn write_sync(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_via_temp(target, |file| file.write_all(contents.as_ref()), false)
+    write_via_temp(target, |file| file.write_all(contents.as_ref()), Over::Kept)
 }
 
-/// `write_sync` of the file `from`'s bytes, streamed from it rather than
-/// held whole: a picture copied in from disk never passes through memory
-/// or the webview.
-pub(crate) fn copy_sync(from: &Path, target: &Path) -> std::io::Result<()> {
-    let mut source = std::fs::File::open(from)?;
-    write_via_temp(
-        target,
-        |file| std::io::copy(&mut source, file).map(|_| ()),
-        false,
-    )
+/// The contents `fill` writes, through a temp file, over the empty file
+/// at `target` this process claimed for its name (create_new).
+pub(crate) fn fill_claimed_sync(
+    target: &Path,
+    fill: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    write_via_temp(target, fill, Over::Claimed)
 }
 
 /// For credentials and API keys: the temp file is created owner-only (0600)
 /// from the start, so the secret is never world-readable.
 pub fn write_secret_sync(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    write_via_temp(target, |file| file.write_all(contents.as_ref()), true)
+    write_via_temp(
+        target,
+        |file| file.write_all(contents.as_ref()),
+        Over::Secret,
+    )
 }
 
 /// Async version, on the blocking pool: fsync can take tens of milliseconds
@@ -54,7 +55,7 @@ pub async fn write(target: &Path, contents: impl AsRef<[u8]>) -> std::io::Result
     let target = target.to_path_buf();
     let contents = contents.as_ref().to_vec();
     tokio::task::spawn_blocking(move || {
-        write_via_temp(&target, |file| file.write_all(&contents), false)
+        write_via_temp(&target, |file| file.write_all(&contents), Over::Kept)
     })
     .await
     .map_err(std::io::Error::other)?
@@ -196,10 +197,10 @@ mod keep_meta;
 mod rename;
 mod stage;
 pub(crate) use rename::{rename_new, rename_or_respell, respelled, same_file};
-pub(crate) use stage::stage;
 #[cfg(test)]
 use stage::tmp_path;
 use stage::write_via_temp;
+pub(crate) use stage::{stage, Over};
 
 #[cfg(test)]
 mod tests;
