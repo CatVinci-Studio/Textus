@@ -84,8 +84,6 @@ export class ScrollOwner {
   private held: Anchor | null = null;
   /** The position this owner last wrote, and why. */
   private own: number | null = null;
-  /** The position the last scroll event was heard at. */
-  private heardTop: number;
   private ownWhy: WriteReason = "hold";
   private depth = 0;
   /** Sessions open (`begin`): the frame loop waits for their end. */
@@ -111,7 +109,6 @@ export class ScrollOwner {
   constructor(scroller: HTMLElement, shape: OwnedScroller) {
     this.scroller = scroller;
     this.shape = shape;
-    this.heardTop = scroller.scrollTop;
     scroller.addEventListener("scroll", this.scrolled, { passive: true });
   }
 
@@ -192,14 +189,7 @@ export class ScrollOwner {
 
   private scrolled = () => {
     this.rest.moved();
-    // WebKitGTK reports a scroll as the page narrows with its position
-    // unchanged; it comes before the resize round, so reading it as the
-    // reader's would take the reflowed place as the one to hold. With
-    // nothing held yet, it is the first place to hold all the same.
-    const top = this.scroller.scrollTop;
-    const still = top === this.heardTop && this.held !== null;
-    this.heardTop = top;
-    if (this.depth || still) return;
+    if (this.depth) return;
     if (this.own !== null && this.scroller.scrollTop === this.own) return;
     // The engine's own scroll while guarded (a focus revealing the caret):
     // taken back until the reader does something.

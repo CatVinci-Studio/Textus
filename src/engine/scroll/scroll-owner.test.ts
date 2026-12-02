@@ -319,21 +319,6 @@ describe("a box that changes size by itself", () => {
   });
 });
 
-describe("a scroll heard where the page already was", () => {
-  it("is no reader's: a narrower page still holds the block being read", () => {
-    fakeObserver();
-    const p = page(Array(20).fill(100));
-    p.scrollTo(1000);
-    // Rewrapped taller above; the engine reports a scroll at the same
-    // position before the resize round.
-    p.state.heights[3] = 340;
-    p.scroller.dispatchEvent(new Event("scroll"));
-    watchSize(p.scroller, { rewraps: true });
-    round(p.scroller);
-    expect(topOf(p, 10)).toBe(0);
-  });
-});
-
 describe("shown again", () => {
   it("puts the reading place back after a hidden scroller was reset", () => {
     const p = page(Array(20).fill(100));
