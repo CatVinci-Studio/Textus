@@ -299,11 +299,14 @@ test("the workshop scrolls as one page, its bar at the tab's edge", async ({
     false,
   );
   // Scrolled to the end, the sample page and the buttons are still in view.
-  await tab.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  // Scrolled again on each look: the sample page, still loading, can grow
+  // the tab after the first scroll.
+  const end = page.locator(".theme-workshop-actions .primary");
+  await expect(async () => {
+    await tab.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await expect(end).toBeInViewport({ timeout: 500 });
+  }).toPass();
   await expect(page.locator(".theme-workshop-preview")).toBeInViewport();
-  await expect(
-    page.locator(".theme-workshop-actions .primary"),
-  ).toBeInViewport();
 });
 
 test.describe("on an Android phone", () => {

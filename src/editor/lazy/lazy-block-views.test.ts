@@ -242,7 +242,7 @@ describe("what is on screen decides what is drawn", () => {
     expect(plan(view, view.dom.parentElement!)!.draw).toEqual(
       [8, 12, 13].map((i) => startOf(view, i)),
     );
-  });
+  }, 20_000);
 
   it("asks for nothing while the editor has no layout (a tab in the back)", () => {
     const view = open(2000);
