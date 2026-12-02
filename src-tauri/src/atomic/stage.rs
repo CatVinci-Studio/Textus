@@ -107,18 +107,30 @@ impl Drop for Staged {
     }
 }
 
+/// What a write puts its new file over.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Over {
+    /// A file whose permissions, attributes and dates the new one keeps.
+    Kept,
+    /// A secret: a fresh owner-only file, nothing kept.
+    Secret,
+    /// An empty file this process just claimed (create_new) to hold the
+    /// name: nothing to keep, so a plain rename puts the new one in place.
+    /// Windows' ReplaceFileW would move the claim aside first, leaving the
+    /// name free for a moment to another claim.
+    Claimed,
+}
+
 /// `fill` writes the new contents into the temp file.
 pub(crate) fn stage(
     target: &Path,
     fill: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
-    secret: bool,
+    over: Over,
 ) -> std::io::Result<Staged> {
-    // Secrets always get a fresh owner-only file; anything else keeps what
-    // the file it replaces had.
-    let (real, permissions) = if secret {
-        (target.to_path_buf(), None)
-    } else {
-        existing_target(target)?
+    let secret = over == Over::Secret;
+    let (real, permissions) = match over {
+        Over::Kept => existing_target(target)?,
+        Over::Secret | Over::Claimed => (target.to_path_buf(), None),
     };
     let given = target.to_path_buf();
     let target = real.as_path();
@@ -153,7 +165,7 @@ pub(crate) fn stage(
 pub(super) fn write_via_temp(
     target: &Path,
     fill: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
-    secret: bool,
+    over: Over,
 ) -> std::io::Result<()> {
-    stage(target, fill, secret)?.commit()
+    stage(target, fill, over)?.commit()
 }

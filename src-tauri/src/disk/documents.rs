@@ -118,7 +118,11 @@ fn write_with(
     if let Some(parent) = place.parent().filter(|p| !p.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent)?;
     }
-    let staged = crate::atomic::stage(&place, |file| file.write_all(text), false)?;
+    let staged = crate::atomic::stage(
+        &place,
+        |file| file.write_all(text),
+        crate::atomic::Over::Kept,
+    )?;
     meanwhile();
     // Looked at again right before the rename: someone may have written
     // while the new text was being written and synced.

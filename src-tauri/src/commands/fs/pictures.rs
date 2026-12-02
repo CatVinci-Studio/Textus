@@ -133,7 +133,9 @@ pub(crate) fn write_new_file_sync(
         dir,
         name,
         |path| reuse && std::fs::read(path).is_ok_and(|held| held == bytes),
-        |path| crate::atomic::write_sync(path, bytes),
+        |path| {
+            crate::atomic::fill_claimed_sync(path, |file| std::io::Write::write_all(file, bytes))
+        },
     )
 }
 
@@ -144,7 +146,12 @@ pub(crate) fn copy_new_file_sync(dir: &Path, name: &str, from: &Path) -> std::io
         dir,
         name,
         |_| false,
-        |path| crate::atomic::copy_sync(from, path),
+        |path| {
+            let mut source = std::fs::File::open(from)?;
+            crate::atomic::fill_claimed_sync(path, |file| {
+                std::io::copy(&mut source, file).map(|_| ())
+            })
+        },
     )
 }
 
