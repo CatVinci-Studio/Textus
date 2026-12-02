@@ -1565,6 +1565,7 @@ para usar una.
   showHiddenFilesHint:
     "Nombres que empiezan por un punto. Solo los muestra el árbol de archivos.",
   autosaveLabel: "Guardar automáticamente",
+  openInReadingModeLabel: "Abrir los documentos en modo lectura",
   settingsFileSummary:
     "Importa o exporta los ajustes de la app y el historial de IA",
   settingsFileExport: "Exportar…",

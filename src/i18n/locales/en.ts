@@ -1487,6 +1487,7 @@ type /name in a conversation to use one.
   showHiddenFilesHint:
     "Names that start with a dot. Only the file tree lists them.",
   autosaveLabel: "Save automatically",
+  openInReadingModeLabel: "Open documents in reading mode",
   settingsFileSummary: "Import or export the app’s settings and AI history",
   settingsFileExport: "Export…",
   settingsFileImport: "Import…",

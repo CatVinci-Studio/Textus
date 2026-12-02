@@ -1577,6 +1577,7 @@ utiliser une.
   showHiddenFilesHint:
     "Noms commençant par un point. Seule l’arborescence les affiche.",
   autosaveLabel: "Enregistrer automatiquement",
+  openInReadingModeLabel: "Ouvrir les documents en mode lecture",
   settingsFileSummary:
     "Importez ou exportez les réglages de l’app et l’historique de l’IA",
   settingsFileExport: "Exporter…",

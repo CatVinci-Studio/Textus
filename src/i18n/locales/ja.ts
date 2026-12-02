@@ -1444,6 +1444,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   showHiddenFilesHint:
     "名前が . で始まるもの。表示されるのはファイルツリーだけです。",
   autosaveLabel: "自動保存",
+  openInReadingModeLabel: "文書を閲覧モードで開く",
   settingsFileSummary: "アプリの設定と AI の履歴を読み込み／書き出します",
   settingsFileExport: "書き出す…",
   settingsFileImport: "読み込む…",

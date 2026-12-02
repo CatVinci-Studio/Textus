@@ -1577,6 +1577,7 @@ export default {
   showHiddenFilesHint:
     "Имена, начинающиеся с точки. Их показывает только дерево файлов.",
   autosaveLabel: "Сохранять автоматически",
+  openInReadingModeLabel: "Открывать документы в режиме чтения",
   settingsFileSummary: "Импорт и экспорт настроек приложения и истории ИИ",
   settingsFileExport: "Экспортировать…",
   settingsFileImport: "Импортировать…",

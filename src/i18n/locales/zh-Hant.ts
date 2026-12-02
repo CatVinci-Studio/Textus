@@ -1370,6 +1370,7 @@ export default {
   showHiddenFilesLabel: "顯示隱藏的檔案和資料夾",
   showHiddenFilesHint: "名稱以 . 開頭。只有檔案樹會列出它們。",
   autosaveLabel: "自動儲存",
+  openInReadingModeLabel: "開啟文件時用閱讀模式",
   settingsFileSummary: "匯入/匯出軟體的設定以及 AI 歷史紀錄",
   settingsFileExport: "匯出…",
   settingsFileImport: "匯入…",

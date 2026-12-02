@@ -15,7 +15,22 @@ export function tabReadOnly(tab: DocTab): boolean {
 }
 
 /** Remembers whether the file at `path` is read-only, for when it opens
- *  again. */
+ *  again. Turned off is kept too, so Settings' openInReadingMode doesn't
+ *  turn it back on. */
 export function keepReadOnly(path: string, on: boolean): void {
   keepInList("readOnlyPaths", path, on);
+  keepInList("editablePaths", path, !on);
+}
+
+/** Whether a document just read from disk opens in reading mode with
+ *  Settings' openInReadingMode `byDefault`: as its file was left, else by
+ *  default. A file with no text yet (a note just made) opens to be written. */
+export function opensReadOnly(
+  path: string,
+  content: string,
+  byDefault: boolean,
+): boolean {
+  if (readOnlyPaths().includes(path)) return true;
+  if (!byDefault || content === "") return false;
+  return !uiList("editablePaths").includes(path);
 }

@@ -1523,6 +1523,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   showHiddenFilesHint:
     "Namen, die mit einem Punkt beginnen. Nur der Dateibaum zeigt sie.",
   autosaveLabel: "Automatisch speichern",
+  openInReadingModeLabel: "Dokumente im Lesemodus öffnen",
   settingsFileSummary:
     "Einstellungen der App und den KI-Verlauf importieren oder exportieren",
   settingsFileExport: "Exportieren…",

@@ -283,6 +283,9 @@ export interface Settings {
   /** The tab row's + opens the start page, which New File there then
    *  turns into the document, instead of a blank document at once. */
   addTabShowsStartPage: boolean;
+  /** A document opened from disk starts in reading mode, unless reading
+   *  mode was turned off for that file (document/read-only.ts). */
+  openInReadingMode: boolean;
   /** Suggest an H1 or first content line as a draft's Save As filename. */
   autoSuggestFilename: boolean;
   /** Write a document that has a file back to it once typing rests. */
@@ -435,6 +438,7 @@ export const DEFAULT_SETTINGS: Settings = {
   startPageOnLaunch: false,
   closeLastToStartPage: false,
   addTabShowsStartPage: false,
+  openInReadingMode: false,
   autoSuggestFilename: true,
   autosave: false,
   confirmTreeCopy: true,

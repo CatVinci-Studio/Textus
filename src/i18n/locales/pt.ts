@@ -1548,6 +1548,7 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   showHiddenFilesHint:
     "Nomes que começam com um ponto. Só a árvore de arquivos os mostra.",
   autosaveLabel: "Salvar automaticamente",
+  openInReadingModeLabel: "Abrir documentos no modo leitura",
   settingsFileSummary:
     "Importe ou exporte as configurações do app e o histórico de IA",
   settingsFileExport: "Exportar…",

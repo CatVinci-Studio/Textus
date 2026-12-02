@@ -1429,6 +1429,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   showHiddenFilesLabel: "숨김 파일과 폴더 표시",
   showHiddenFilesHint: "이름이 .으로 시작하는 항목. 파일 트리에만 표시됩니다.",
   autosaveLabel: "자동 저장",
+  openInReadingModeLabel: "문서를 읽기 모드로 열기",
   settingsFileSummary: "앱 설정과 AI 기록을 가져오거나 내보냅니다",
   settingsFileExport: "내보내기…",
   settingsFileImport: "가져오기…",
