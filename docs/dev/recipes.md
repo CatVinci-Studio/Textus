@@ -175,7 +175,7 @@ Example: `layout.panels()` and `onDidChangePanels` (commit 36709ec9), or
    `docs/dev/plugins/reference.md` and the AI skill's copy from
    `textus.d.ts`; `plugin-reference.test.ts` fails while they are stale.
 6. **Create mode's guide**: name the call in
-   `src-tauri/src/ai/skills/plugin.md`; `src/plugins/plugin-guide.test.ts`
+   `src-tauri/src/ai/skills/plugin.md`; `scripts/rules/plugin-guide.test.ts`
    fails on a call it doesn't name.
 7. **The version**: a release that adds calls raises `API_VERSION` in
    `src/plugins/host/runtime/host-core.js`, the version in `textus.d.ts`'s header, and the table in
@@ -216,7 +216,7 @@ Example: `layout.panels()` and `onDidChangePanels` (commit 36709ec9), or
   callers read the flag, never the OS. A new flag gets a comment saying
   why the platform differs.
 - **Asking `isIOSApp` directly** is allowed only in the files listed in
-  `src/platform/ios-gates.test.ts`, each with its reason; most needs belong
+  `scripts/rules/ios-gates.test.ts`, each with its reason; most needs belong
   in a flag or in the phone layout instead.
 - **The phone layout**: `usePhoneLayout()` (`src/engine/controls/usePhoneLayout.ts`) in
   components, and CSS in `src/mobile/styles/`, every selector starting

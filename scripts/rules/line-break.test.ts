@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
-const src = join(__dirname, "../..");
+const src = join(__dirname, "../../src");
 const sheets = (readdirSync(src, { recursive: true }) as string[])
   .filter((file) => file.endsWith(".css"))
   .map((file) => [file, readFileSync(join(src, file), "utf8")] as const);

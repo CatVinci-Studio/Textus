@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BACKEND_COMMANDS } from "./volume";
+import { BACKEND_COMMANDS } from "../../src/platform/volume";
 
 /** The dev shim's sources, where the browser answers backend commands. */
-const shim = readdirSync(join(__dirname, "../dev"))
+const shim = readdirSync(join(__dirname, "../../src/dev"))
   .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
-  .map((name) => readFileSync(join(__dirname, "../dev", name), "utf8"))
+  .map((name) => readFileSync(join(__dirname, "../../src/dev", name), "utf8"))
   .join("\n");
 
 describe("the volume's backend commands", () => {

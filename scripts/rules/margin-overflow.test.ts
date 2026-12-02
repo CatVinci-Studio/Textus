@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 // narrowed, the column was narrowed for the cards and placed again, and the
 // text jumped as the scrollbar went (WebKit with visible scroll bars).
 const css = readFileSync(
-  new URL("./margin-cards.css", import.meta.url),
+  new URL("../../src/ai/margin/margin-cards.css", import.meta.url),
   "utf8",
 );
 

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 // top-level blocks, which restyles all of them on each one added. Kept out
 // of the app's own stylesheets here.
 
-const root = join(__dirname, "../..");
+const root = join(__dirname, "../../src");
 
 function cssFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

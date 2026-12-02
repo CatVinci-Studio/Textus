@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // colour written straight into a rule is one no theme reaches. A literal is
 // allowed only where it is not a colour on screen.
 
-const SRC = fileURLToPath(new URL("../..", import.meta.url));
+const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 
 /** Not part of the window a theme recolours: the document themes
  *  themselves, the browser playground's page, a printout on paper. */

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // the moves) or the frame clock, so timing, easing and reduced motion are
 // one thing. What steps outside is listed here with its reason.
 
-const SRC = fileURLToPath(new URL("../..", import.meta.url));
+const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 
 /** `file callback`: a frame callback that asks for the next frame itself. */
 const OWN_LOOPS: Record<string, string> = {

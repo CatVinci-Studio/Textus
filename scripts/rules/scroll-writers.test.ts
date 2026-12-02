@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 // follow and its put-back). This keeps any new direct write out of the
 // code that holds or moves a document.
 
-const SRC = join(import.meta.dirname, "../..");
+const SRC = join(import.meta.dirname, "../../src");
 
 /** Where documents are scrolled. */
 const DOCUMENT_CODE = [

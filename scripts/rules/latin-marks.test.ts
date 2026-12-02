@@ -6,7 +6,10 @@ import { expect, it } from "vitest";
 // both; in Chromium the CJK faces put it beside. Latin faces lead the one
 // text stack whatever the language, which no language block reorders.
 it("leads the text stack with Latin faces, in every language", () => {
-  const css = readFileSync(join(__dirname, "base.css"), "utf8");
+  const css = readFileSync(
+    join(__dirname, "../../src/engine/tokens/base.css"),
+    "utf8",
+  );
   const stacks = [...css.matchAll(/--font-text-sans:\s*([^;]+);/g)];
   expect(stacks).toHaveLength(1);
   expect(stacks[0][1].trim()).toBe(

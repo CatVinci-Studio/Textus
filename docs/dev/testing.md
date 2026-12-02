@@ -254,7 +254,7 @@ counts and costs per frame, before and after a change.
 
 Animations only move `opacity` and `transform`
 ([design-language.md](../design/design-language.md#10-motion---in-force)); the unit test
-`src/engine/motion/motion-properties.test.ts` reads every stylesheet and fails on
+`scripts/rules/motion-properties.test.ts` reads every stylesheet and fails on
 anything else.
 
 CI also builds the iOS app for the simulator, unsigned, on macOS (the `ios`

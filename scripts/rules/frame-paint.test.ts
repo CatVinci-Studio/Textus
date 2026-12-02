@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // gaps; where a solid colour is needed (a mix, a shadow) the frame colour is
 // used instead, as a gradient there is no value at all.
 
-const SRC = join(__dirname, "../..");
+const SRC = join(__dirname, "../../src");
 
 function cssFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

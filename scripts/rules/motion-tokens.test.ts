@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // Timing comes from motion.css's tokens and movement from its shared moves,
 // so one change there reaches everything and reduced motion reaches it too.
 
-const SRC = fileURLToPath(new URL("../..", import.meta.url));
+const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 
 /** Keyframes of their own, and why the shared moves don't cover them. */
 const OWN_KEYFRAMES: Record<string, string> = {

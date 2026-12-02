@@ -29,7 +29,7 @@ const ALLOWED: Record<string, string> = {
   "engine/controls/elastic-overscroll.ts": "the system's own overscroll",
 };
 
-const SRC = fileURLToPath(new URL("..", import.meta.url));
+const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 
 function asking(): string[] {
   return readdirSync(SRC, { recursive: true, encoding: "utf8" })

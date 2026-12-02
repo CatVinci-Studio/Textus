@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DOC_DEFAULTS } from "./doc-defaults";
+import { DOC_DEFAULTS } from "../../src/engine/tokens/doc-defaults";
 
-const css = readFileSync(new URL("./base.css", import.meta.url), "utf8");
+const css = readFileSync(
+  new URL("../../src/engine/tokens/base.css", import.meta.url),
+  "utf8",
+);
 
 /** The value of `--doc-<name>` in the first block after `marker`. */
 function declared(marker: string, name: string): string | undefined {

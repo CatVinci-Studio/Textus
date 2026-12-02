@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { UI_SIZE_NAMES } from "../../prefs/settings-values";
+import { UI_SIZE_NAMES } from "../../src/prefs/settings-values";
 
-const sheet = (name: string) => readFileSync(join(__dirname, name), "utf8");
+const sheet = (name: string) =>
+  readFileSync(join(__dirname, "../../src/engine/tokens", name), "utf8");
 
 /** A token in the rule whose selector list starts with `selector`. */
 function token(css: string, selector: string, name: string) {

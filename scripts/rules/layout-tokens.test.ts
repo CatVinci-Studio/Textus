@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 
-const css = readFileSync(join(__dirname, "layout-tokens.css"), "utf8");
+const css = readFileSync(
+  join(__dirname, "../../src/engine/tokens/layout-tokens.css"),
+  "utf8",
+);
 const value = (layout: string, name: string) =>
   new RegExp(
     `\\[data-layout="${layout}"\\] \\{[^}]*?${name}:\\s*([^;]+);`,

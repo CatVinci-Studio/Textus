@@ -3,6 +3,7 @@
   "entry": [
     "src/plugin-api.ts",
     "src/**/*.test.{ts,tsx}",
+    "scripts/rules/*.test.ts",
     "scripts/**/*.mjs",
     "*.config.ts",
     "e2e/**/*.spec.ts",

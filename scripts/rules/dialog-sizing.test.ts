@@ -17,7 +17,7 @@ const DIALOG_STYLESHEETS = [
 describe("desktop dialogs size themselves without dvh", () => {
   it.each(DIALOG_STYLESHEETS)("%s", (file) => {
     const css = readFileSync(
-      fileURLToPath(new URL(`../../${file}`, import.meta.url)),
+      fileURLToPath(new URL(`../../src/${file}`, import.meta.url)),
       "utf8",
     ).replace(/\/\*[\s\S]*?\*\//g, "");
     expect(css).not.toMatch(/[\d.][dsl]vh\b/);

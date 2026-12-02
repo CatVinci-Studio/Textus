@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 // the engine re-check everything it may reach. Either restyled all of a
 // long document (thousands of elements) on a toggle's first frame.
 
-const SRC = fileURLToPath(new URL("../..", import.meta.url));
+const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 
 function stylesheets(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

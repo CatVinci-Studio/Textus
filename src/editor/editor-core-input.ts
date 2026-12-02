@@ -78,7 +78,7 @@ export function withEditorInput(editor: Editor, env: CoreEnv): Editor {
       .use(listener)
       // The block keys: after the inline ones above (enclosures, autopairs,
       // headings, callouts), ahead of the preset keymaps, which Milkdown adds
-      // last. The order is pinned in editor-extensions.test.ts.
+      // last. The order is pinned in scripts/rules/editor-extensions.test.ts.
       .use(
         editing(
           blockKeysPlugin({

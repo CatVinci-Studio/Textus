@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import unanswered from "./shim-unanswered.json";
+import unanswered from "../../src/dev/shim-unanswered.json";
 
 /** Every backend command, as the generated bindings name them. */
-const bindings = join(__dirname, "../platform/bindings");
+const bindings = join(__dirname, "../../src/platform/bindings");
 const commands = new Set(
   readdirSync(bindings)
     .filter((name) => name.endsWith(".ts"))
@@ -18,9 +18,9 @@ const commands = new Set(
 );
 
 /** The dev shim's sources, where the browser answers them. */
-const shim = readdirSync(__dirname)
+const shim = readdirSync(join(__dirname, "../../src/dev"))
   .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
-  .map((name) => readFileSync(join(__dirname, name), "utf8"))
+  .map((name) => readFileSync(join(__dirname, "../../src/dev", name), "utf8"))
   .join("\n");
 
 it("the dev shim answers every backend command, or lists it as answered by nothing in the browser", () => {
