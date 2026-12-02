@@ -36,7 +36,7 @@ import { zoomAnchor } from "./zoom-hold";
  * too heavy for every frame is laid out every other one or so; nothing
  * gives the layout up for the rest of the pinch.
  *
- * Measured by e2e/webkit/live-pinch.run.ts in WKWebView on an M-series
+ * Measured by bench/webkit/live-pinch.run.ts in WKWebView on an M-series
  * Mac: a layout is the window's, 6-11 ms on any screen of a long mixed
  * document (it was 11 ms at 100k characters, 22-25 at 700k, 34-41 at
  * 1.8M with the column zoomed whole; 13-18 with formulas and tables on

@@ -149,7 +149,8 @@ that is also the visual regression target.
 | `dev/`           | The browser shim that stands in for Tauri under `npm run dev` and in the e2e flows (`tauri-shim.ts`, with `plugin-shim-api.ts` for the plugin commands).                                                                                                                                                                                                                                                                                                                                                                                               |
 
 Tests sit next to the file they test (`x.ts` and `x.test.ts`). End-to-end
-flows are in `e2e/`.
+flows are in `e2e/`; measurements (benchmarks, stopwatch flows, the
+real-WebKit runner) in `bench/`.
 
 ## The plugin system
 

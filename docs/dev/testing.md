@@ -89,7 +89,7 @@ near what they changed.
 | `npm run check`: types, lint, unit tests, formats               | locally, CI                        | every pull request                  |
 | e2e flows in Chromium (`npm run test:e2e`)                      | locally (4 workers), CI (2 shards) | every pull request                  |
 | e2e flows in WebKit (`E2E_WEBKIT=1`)                            | locally, CI                        | every pull request                  |
-| Stopwatch flows (`@perf`, `npm run test:perf`)                  | locally                            | when timing is the point; never CI  |
+| Stopwatch flows (`bench/frames/`, `npm run test:perf`)          | locally                            | when timing is the point; never CI  |
 | Benchmarks (`bench:large-doc`, `bench:plugins`, `bench:motion`) | one machine                        | before a release that touches speed |
 
 The e2e flows run as the machine they are on: on a Mac the browser
@@ -99,8 +99,8 @@ in the real app. The suite compares no screenshots: layout is checked as
 numbers (boxes, counts), which hold in every engine and on every machine.
 
 A flow that takes more than about 15 seconds says so with `test.slow()` and
-a line on why; a check of timing or frames is `@perf`, never a plain
-assertion.
+a line on why; a check of timing or frames is a stopwatch flow in
+`bench/frames/`, never a plain assertion in `e2e/`.
 
 ## Running each layer
 
@@ -187,8 +187,8 @@ run by hand:
 
 ```sh
 E2E_WEBKIT=1 npm run test:e2e          # adds the WebKit project (npx playwright install webkit once)
-npm run test:perf                      # the stopwatch flows (@perf: frame budgets, slides) - never in CI
-npm run bench:motion                   # frame timing of every animation and scroll (e2e/bench/)
+npm run test:perf                      # the stopwatch flows (bench/frames/: frame budgets, slides) - never in CI
+npm run bench:motion                   # frame timing of every animation and scroll (bench/motion/)
 npm run bench:engine                   # the window's gestures frame by frame, WebKit and Chromium
 npm run bench:large-doc                # large documents (below)
 npm run bench:typing                   # every key's latency in very large documents (below)
@@ -202,10 +202,12 @@ cd src-tauri && cargo test --lib live_eval -- --ignored --nocapture --test-threa
 ```
 
 A flow that times itself (a frame budget, a slide checked frame by frame)
-is tagged `{ tag: "@perf" }`: it depends on how busy the machine is, so CI
-leaves it out (`grepInvert` in `playwright.config.ts`) and it never blocks a
-pull request or a release. Write e2e flows that check what happened, not
-how fast.
+goes in `bench/frames/`, not `e2e/`: it depends on how busy the machine is,
+so CI leaves it out and it never blocks a pull request or a release. Its
+title still ends in `@perf`. Write e2e flows that check what happened, not
+how fast. Everything under `bench/` - benchmarks, stopwatch flows, the
+real-WebKit runner - runs with `playwright.bench.config.ts`, one project
+per folder (`motion`, `engine`, `perf`, `frames`, `webkit-host`).
 
 The save round trip (`src/document-view/save-roundtrip*.test.ts`, see
 [markdown-roundtrip.md](markdown-roundtrip.md#the-round-trip-test)) is part
@@ -235,7 +237,7 @@ WebKitGTK on a laptop - and prints each one's dropped frames, long tasks,
 forced layouts and style and layout time. Run it on `main` and on your
 branch, on a quiet machine (other builds or test runs skew it), and
 compare. `BENCH_CPU=1` runs it at full speed, `BENCH_TRACE=1` also saves a
-Chromium trace of each scenario; the header of `e2e/bench/motion.bench.ts`
+Chromium trace of each scenario; the header of `bench/motion/motion.bench.ts`
 has the rest.
 
 `npm run bench:engine` measures the window engine's gestures (dragging an
@@ -327,7 +329,7 @@ npm run bench:large-doc                       # every document, a few minutes
 PERF_DOCS=zh-5k PERF_LABEL=after npm run bench:large-doc
 ```
 
-`e2e/perf/large-doc.perf.ts` opens generated documents (`e2e/perf/large-docs.ts`:
+`bench/perf/large-doc.perf.ts` opens generated documents (`bench/perf/large-docs.ts`:
 Chinese and English, 1k to 20k top-level blocks with formulas, diagrams,
 code, images, tables and HTML, plus 200k characters of plain text) in
 Chromium and measures opening, memory (JS heap, DOM nodes and layout
@@ -335,7 +337,7 @@ objects after a garbage collection, on opening and after scrolling), typing in t
 p50/p95, with each plugin's share), IME commits, scrolling end to end, a
 jump to the last heading, a save and a tab switch. It asserts nothing and is not part of
 `test:e2e` or CI. Results print to the console and land in
-`test-results/perf/`; the documents are written to `e2e/perf/fixtures/` for
+`test-results/perf/`; the documents are written to `bench/perf/fixtures/` for
 opening by hand in the real app, where WebKitGTK, WKWebView and WebView2
 can only be timed by eye. Compare runs on the same machine only.
 
@@ -347,7 +349,7 @@ TYPING_ENGINE=webkit TYPING_DOCS=shuihu,mixed-1000k npm run bench:typing
 TYPING_CPU=4 TYPING_CASES="middle,table-cell" TYPING_PROFILE=middle npm run bench:typing
 ```
 
-`e2e/perf/typing.perf.ts` types into a large document in every place and
+`bench/perf/typing.perf.ts` types into a large document in every place and
 mode a writer types in (start, middle, end, a long paragraph, a list, a
 table cell, code, after a formula, Enter, Backspace held, a paste, undo,
 select all, saving, the outline open, source mode, Source and Preview, a
@@ -356,7 +358,7 @@ end of the frame that shows it, with the key's own task, the frame, the
 ProseMirror dispatch and each plugin's share, React commits and DOM
 mutations per key. Documents: the books in `software/testcases`
 (`TYPING_BOOKS`) or a generated mixed document of any size
-(`e2e/perf/mixed-doc.ts`, which `node e2e/perf/mixed-doc.ts <dir> <chars>`
+(`bench/perf/mixed-doc.ts`, which `node bench/perf/mixed-doc.ts <dir> <chars>`
 also writes to disk). It runs the production build (`node
 scripts/bench-engine-build.mjs` first); `TYPING_CPU=4` also caps the heap
 at 1 GB, `TYPING_PROFILE` keeps a CPU profile of the cases named. Results
@@ -366,11 +368,11 @@ land in `test-results/typing/`. Not in CI.
 
 ```sh
 node scripts/bench-engine-build.mjs
-npx playwright test -c playwright.perf.config.ts find.perf.ts     # WebKit, the 1.8-million-character document
-BENCH_ENGINE=chromium BENCH_CPU=4 npx playwright test -c playwright.perf.config.ts find.perf.ts
+npx playwright test -c playwright.bench.config.ts --project=perf find.perf.ts     # WebKit, the 1.8-million-character document
+BENCH_ENGINE=chromium BENCH_CPU=4 npx playwright test -c playwright.bench.config.ts --project=perf find.perf.ts
 ```
 
-`e2e/perf/find.perf.ts` opens the find bar on a generated mixed document
+`bench/perf/find.perf.ts` opens the find bar on a generated mixed document
 (`FIND_DOC=mixed-<k>k`, `FIND_QUERY`) and times typing the query, Enter and
 Shift+Enter through the matches, Replace, and Replace All with its undo and
 redo (`FIND_REPEAT` times), each from its event to the frame that shows it,
@@ -387,7 +389,7 @@ npm run bench:plugins                          # none, each official plugin, all
 PERF_PLUGINS=none,tasks PERF_LABEL=after npm run bench:plugins
 ```
 
-`e2e/perf/plugins.perf.ts` opens a folder of 5,000 notes (`e2e/perf/large-folder.ts`:
+`bench/perf/plugins.perf.ts` opens a folder of 5,000 notes (`bench/perf/large-folder.ts`:
 front matter, wikilinks, tags, dated tasks) with the 20k-block document in
 front, links, tags, tasks and drawn blocks among its paragraphs. For no
 plugin, each official plugin from the textus-plugins checkout alone, and
@@ -401,14 +403,14 @@ frames are kept in the page's process, as in WebKit. Results land in
 
 ```sh
 node scripts/bench-engine-build.mjs
-npx playwright test -c playwright.perf.config.ts memory.perf.ts                     # WebKit (Playwright's)
-BENCH_ENGINE=chromium npx playwright test -c playwright.perf.config.ts memory.perf.ts
-BENCH_ENGINE=chromium BENCH_CPU=4 npx playwright test -c playwright.perf.config.ts memory.perf.ts
-npx playwright test -c playwright.webkit-host.config.ts memory                      # the app's WebKit (macOS)
-MEM_SCENARIOS=replace MEM_CYCLES=20 npx playwright test -c playwright.webkit-host.config.ts memory
+npx playwright test -c playwright.bench.config.ts --project=perf memory.perf.ts                     # WebKit (Playwright's)
+BENCH_ENGINE=chromium npx playwright test -c playwright.bench.config.ts --project=perf memory.perf.ts
+BENCH_ENGINE=chromium BENCH_CPU=4 npx playwright test -c playwright.bench.config.ts --project=perf memory.perf.ts
+npx playwright test -c playwright.bench.config.ts --project=webkit-host memory                      # the app's WebKit (macOS)
+MEM_SCENARIOS=replace MEM_CYCLES=20 npx playwright test -c playwright.bench.config.ts --project=webkit-host memory
 ```
 
-Three scenarios (`e2e/perf/memory-scenarios.ts`), each sampled after its
+Three scenarios (`bench/perf/memory-scenarios.ts`), each sampled after its
 steps once the page has been idle 3 s (and, in Chromium, after a garbage
 collection):
 
@@ -424,7 +426,7 @@ collection):
 Each sample holds the page process's memory - resident MB from `ps` in
 Playwright, and in the WebKit runner the web content process's footprint
 (Activity Monitor's figure), resident size and threads - beside what the
-page holds (`e2e/perf/memory-probe.ts`): DOM elements, Chromium's JS
+page holds (`bench/perf/memory-probe.ts`): DOM elements, Chromium's JS
 heap (through CDP), each live editor's document size and undo history
 (events, Replace All replacements, characters kept to put back), and the
 app's table of caches
@@ -440,13 +442,13 @@ Not CI.
 
 ```sh
 node scripts/bench-engine-build.mjs
-npx playwright test -c playwright.perf.config.ts speed.perf.ts                      # WebKit (Playwright's)
-BENCH_ENGINE=chromium npx playwright test -c playwright.perf.config.ts speed.perf.ts
-BENCH_ENGINE=chromium BENCH_CPU=4 npx playwright test -c playwright.perf.config.ts speed.perf.ts
-npx playwright test -c playwright.webkit-host.config.ts speed                       # the app's WebKit (macOS)
+npx playwright test -c playwright.bench.config.ts --project=perf speed.perf.ts                      # WebKit (Playwright's)
+BENCH_ENGINE=chromium npx playwright test -c playwright.bench.config.ts --project=perf speed.perf.ts
+BENCH_ENGINE=chromium BENCH_CPU=4 npx playwright test -c playwright.bench.config.ts --project=perf speed.perf.ts
+npx playwright test -c playwright.bench.config.ts --project=webkit-host speed                       # the app's WebKit (macOS)
 ```
 
-`e2e/perf/speed-scenarios.ts`, with real input (Playwright's wheel and
+`bench/perf/speed-scenarios.ts`, with real input (Playwright's wheel and
 keyboard; the runner's native trackpad scroll events and key presses):
 
 - `scroll`: `SPEED_EVENTS` (300) wheel steps of 40 px down a mixed document
@@ -467,8 +469,8 @@ Results land in `test-results/speed/` and `test-results/webkit/`. Not CI.
 
 ```sh
 node scripts/bench-engine-build.mjs                                   # the frontend it loads
-npx playwright test -c playwright.webkit-host.config.ts               # every scenario (macOS)
-npx playwright test -c playwright.webkit-host.config.ts zoom-pictures # one
+npx playwright test -c playwright.bench.config.ts --project=webkit-host               # every scenario (macOS)
+npx playwright test -c playwright.bench.config.ts --project=webkit-host zoom-pictures # one
 ```
 
 Playwright's WebKit is its own build, not the one the macOS app runs in,
@@ -477,7 +479,7 @@ and the two differ where it matters for scrolling and zoom: under CSS
 growth that Playwright's WebKit and Chromium don't. A pinch below pictures
 with the old picture hold (59349742f) jumped about 900 px in WKWebView and
 6 px in both Playwright engines, so the e2e flows never saw it.
-`e2e/webkit/` runs the built frontend in a real WKWebView instead:
+`bench/webkit/` runs the built frontend in a real WKWebView instead:
 
 - `host/main.swift` is a small macOS program (built on first use by
   `build-host.sh` into `node_modules/.cache/webkit-host/`, with the Xcode
@@ -494,8 +496,8 @@ with the old picture hold (59349742f) jumped about 900 px in WKWebView and
   `wheel`, `pinch`, `resize`, `memory`); `app.ts` opens the app as the e2e
   flows do (onboarding done, English), opens a document by a drop and waits
   for the page to rest.
-- The scenarios are `e2e/webkit/*.run.ts`, Playwright tests that use the
-  host instead of a browser (`playwright.webkit-host.config.ts`), one at a
+- The scenarios are `bench/webkit/*.run.ts`, Playwright tests that use the
+  host instead of a browser (`playwright.bench.config.ts --project=webkit-host`), one at a
   time, never in CI. Each records what it measured in
   `test-results/webkit/<name>.jsonl`.
 
@@ -508,7 +510,7 @@ had them (nothing on disk changes) and point the runner at that build:
 BENCH_DIST=node_modules/.cache/engine-bench-old \
   BENCH_FROM=59349742f:src/engine/controls/scroll-hold.ts node scripts/bench-engine-build.mjs
 BENCH_DIST=$PWD/node_modules/.cache/engine-bench-old \
-  npx playwright test -c playwright.webkit-host.config.ts zoom-pictures   # fails: the page jumps ~900 px
+  npx playwright test -c playwright.bench.config.ts --project=webkit-host zoom-pictures   # fails: the page jumps ~900 px
 ```
 
 `BENCH_FROM` takes `<commit>:<path>` pairs, comma-separated, and works for

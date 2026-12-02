@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openApp } from "./helpers";
-import { openDoc } from "./perf/session-actions";
+import { openDoc } from "./session-actions";
 
 // Each tab out of front keeps what its editor left (editor/tab-left.ts),
 // however soon after it showed the next tab came: the editor's state is
