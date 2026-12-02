@@ -1,5 +1,9 @@
 import { Fragment, type Node as ProseNode } from "@milkdown/kit/prose/model";
-import type { EditorState } from "@milkdown/kit/prose/state";
+import {
+  TextSelection,
+  type EditorState,
+  type Transaction,
+} from "@milkdown/kit/prose/state";
 import { LINK } from "../markdown/link-source";
 import { isEnclosureName } from "../marks/enclosure-runs";
 
@@ -142,4 +146,52 @@ export function blockRanges(
     return false;
   });
   return ranges;
+}
+
+/**
+ * The selection's words, every one already `spec` (spaces at its edges, or
+ * an end just outside a span, don't count): each `spec` span they are in
+ * taken off, a `***` keeping its other half. One step over any number of
+ * blocks. Null when a word isn't `spec`, or there are none.
+ */
+export function takeOffAll(
+  state: EditorState,
+  spec: FormatSpec,
+): Transaction | null {
+  const spans = new Set<number>();
+  let words = false;
+  let allOn = true;
+  for (const range of blockRanges(state))
+    state.doc.nodesBetween(range.from, range.to, (node, pos) => {
+      if (!allOn || WRAPPABLE.has(node.type.name)) return false;
+      if (!node.isText) return true;
+      const text = node.text!.slice(
+        Math.max(0, range.from - pos),
+        range.to - pos,
+      );
+      if (!text.trim()) return false;
+      words = true;
+      const $pos = state.doc.resolve(Math.max(pos, range.from));
+      let on = false;
+      for (let d = $pos.depth; d > 0 && !$pos.node(d).isTextblock; d--)
+        if (gives($pos.node(d), spec)) {
+          spans.add($pos.before(d));
+          on = true;
+        }
+      allOn &&= on;
+      return false;
+    });
+  if (!words || !allOn) return null;
+  const tr = state.tr;
+  // From the last, so the ones before keep their positions.
+  for (const pos of [...spans].sort((a, b) => b - a)) {
+    const node = tr.doc.nodeAt(pos)!;
+    if (node.attrs.rung === 3)
+      tr.setNodeMarkup(pos, undefined, { ...node.attrs, rung: 3 - spec.rung });
+    else tr.replaceWith(pos, pos + node.nodeSize, node.content);
+  }
+  const { from, to } = state.selection;
+  return tr.setSelection(
+    TextSelection.create(tr.doc, tr.mapping.map(from, -1), tr.mapping.map(to)),
+  );
 }

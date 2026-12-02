@@ -35,6 +35,24 @@ async function pressOver(
   });
 }
 
+/** All of `markdown` selected, Ctrl+`key` pressed; what was saved. */
+async function pressOverBlocks(markdown: string, key: string) {
+  const editor = await createTestEditor(markdown);
+  editors.push(editor);
+  return editor.action((ctx) => {
+    const view: EditorView = ctx.get(editorViewCtx);
+    const { doc } = view.state;
+    view.dispatch(
+      view.state.tr.setSelection(
+        TextSelection.create(doc, 1, doc.content.size - 1),
+      ),
+    );
+    const event = new KeyboardEvent("keydown", { key, ctrlKey: true });
+    view.someProp("handleKeyDown", (f) => f(view, event));
+    return ctx.get(serializerCtx)(view.state.doc);
+  });
+}
+
 describe("Ctrl+B and Ctrl+I over a selection", () => {
   // Offsets count a code span as its text plus two: "x a `b` c y" is
   // x(0) space(1) a(2) space(3) code(4-7) space(7) c(8) space(9) y(10).
@@ -130,6 +148,29 @@ describe("Ctrl+B and Ctrl+I over a selection", () => {
 });
 
 describe("Ctrl+B and Ctrl+I on their own formatting", () => {
+  // A selection whose words are all bold, its edges past the bold: " bc",
+  // "b" from just before the bold, "c " to the space after it.
+  it.each([
+    [1, 4],
+    [2, 4],
+    [4, 7],
+    [1, 7],
+  ])("takes bold off %i-%i, its spaces aside", async (from, to) => {
+    expect((await pressOver("a **bc** de\n", from, to)).saved).toBe(
+      "a bc de\n",
+    );
+  });
+
+  it("takes off each italic of a selection that is all italic", async () => {
+    // "a *bc* *de* f" with "bc de" selected: both italics go.
+    expect((await pressOver("a *bc* *de* f\n", 2, 11, "i")).saved).toBe(
+      "a bc de f\n",
+    );
+    // Over two blocks, one bold-italic: the italic half goes, bold stays.
+    const editor = await pressOverBlocks("*ab*\n\n***de***\n", "i");
+    expect(editor).toBe("ab\n\n**de**\n");
+  });
+
   // "a **bold** c": a(0) space(1) span(2), its text 3-7, after it 8.
   it("takes bold off around the caret", async () => {
     expect(await pressOver("a **bold** c\n", 4, 4)).toEqual({
@@ -189,11 +230,10 @@ describe("Ctrl+B and Ctrl+` on a selection with one end inside the span", () => 
     expect((await pressOver("a ***x*** d\n", 2, 7)).saved).toBe("a *x* d\n");
   });
 
-  it("leaves bold alone when only part of its text is selected", async () => {
-    // "a **bcde** f": bold(2-8), "de" 5-7.
-    expect((await pressOver("a **bcde** f\n", 5, 8)).saved).toBe(
-      "a **bcde** f\n",
-    );
+  it("takes bold off part of its text selected to just past it", async () => {
+    // "a **bcde** f": bold(2-8), "de" 5-7: as with a selection inside it.
+    expect((await pressOver("a **bcde** f\n", 5, 8)).saved).toBe("a bcde f\n");
+    expect((await pressOver("a **bcde** f\n", 1, 4)).saved).toBe("a bcde f\n");
     expect((await pressOver("a `bcde` f\n", 5, 8, "`")).saved).toBe(
       "a `bcde` f\n",
     );

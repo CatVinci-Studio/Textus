@@ -21,6 +21,7 @@ import {
   spanCovering,
   mergedContent,
   outOfSpans,
+  takeOffAll,
   type FormatSpec,
 } from "./format-merge";
 
@@ -146,6 +147,7 @@ export function toggleFormat(view: EditorView, spec: FormatSpec): boolean {
   // position one step behind.
   const state = stateWithLiveSelection(view);
   const off =
+    (state.selection.empty ? null : takeOffAll(state, spec)) ??
     toggleOff(state, spec) ??
     wrapInLinkSource(state, spec.delim.repeat(spec.rung));
   if (off) {
