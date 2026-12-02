@@ -24,7 +24,13 @@ const isSpan = (node: ProseNode) => node.type.name === "md_span";
 export const holdsSpans = (node: ProseNode) =>
   node.inlineContent &&
   !node.type.spec.code &&
+  !isScript(node) &&
   (isSpan(node) || !isEnclosureName(node.type.name));
+
+/** A subscript or superscript, `H~2~O` or `x^2^`: read as its text, so
+ *  nothing is nested inside. */
+const isScript = (node: ProseNode) =>
+  isSpan(node) && (node.attrs.sub === true || node.attrs.delim === "^");
 
 /** A span that already gives `spec`: the same, or `***` for bold or italic. */
 export const gives = (node: ProseNode, spec: FormatSpec) =>

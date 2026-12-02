@@ -25,6 +25,9 @@ const DOCS = [
   "a ==b **c *d* e** f== g\n",
   "a ~~b *c*~~ **d** e\n",
   "a [bc](u) *d* e\n",
+  "a H~2~O *b* c\n",
+  "a x^2^ *b* c\n",
+  "~~a H<sub>2</sub>~~ b\n",
   "**开头**后续文字\n",
   "前面*斜体*中间**加粗**后面\n",
   "# a **bc** d\n",
@@ -45,7 +48,7 @@ const KEYS = [
 ];
 
 /** Each text character's position, its styles, and whether it is in code,
- *  maths or a link's source, which no style is checked on. */
+ *  maths, a link's source or a sub- or superscript, which no style goes in. */
 function chars(doc: ProseNode) {
   const out: {
     pos: number;
@@ -69,7 +72,12 @@ function chars(doc: ProseNode) {
         if (delim === "=" && rung === 2) styles.add("H");
         if (delim === "~" && rung === 2) styles.add("S");
       }
-      if (n.type.spec.code || (n.type.name !== "md_span" && n.isInline))
+      if (
+        n.type.spec.code ||
+        (n.type.name !== "md_span" && n.isInline) ||
+        n.attrs.sub === true ||
+        n.attrs.delim === "^"
+      )
         verbatim = true;
     }
     for (let i = 0; i < node.text!.length; i++)
