@@ -109,8 +109,8 @@
 :root[data-window-chrome="mobile"] .settings-phone-heading {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 16px 6px;
+  gap: 8px;
+  margin: 0 16px 8px;
   font-size: var(--text-footnote);
   font-weight: 400;
   color: var(--ui-muted);

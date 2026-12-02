@@ -9,6 +9,15 @@ import { useLatest } from "../../../utils/hooks/useLatest";
  * each as if the writer had typed it: in the preset's mode, once the
  * workspace's skills are known so its `/skill` resolves as typed would.
  */
+export interface QuickAskPresetsHost {
+  /** This composer is Quick Ask's. */
+  on: boolean;
+  input: RefObject<HTMLTextAreaElement | null>;
+  mode: PanelMode;
+  setMode: (mode: PanelMode) => void;
+  submit: (text: string) => void;
+}
+
 export function useQuickAskPresets({
   on,
   input,
@@ -17,15 +26,9 @@ export function useQuickAskPresets({
   mode,
   setMode,
   submit,
-}: {
-  /** This composer is Quick Ask's. */
-  on: boolean;
-  input: RefObject<HTMLTextAreaElement | null>;
+}: QuickAskPresetsHost & {
   skills: readonly { name: string }[];
   skillsLoaded: boolean;
-  mode: PanelMode;
-  setMode: (mode: PanelMode) => void;
-  submit: (text: string) => void;
 }) {
   const [asked, setAsked] = useState<AiPreset | null>(null);
   // New each render; read on the render that sends.

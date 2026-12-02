@@ -10,7 +10,6 @@ import {
   resolveSkillName,
   type PickerSkill,
 } from "./skill-picker";
-import { useQuickAskPresets } from "./quick-ask/useQuickAskPresets";
 import { MENTION_TOKEN, SKILL_COMMAND, agentCommandText } from "./skill-syntax";
 import type { PanelMode } from "../../prefs/SettingsContext";
 import {
@@ -116,7 +115,6 @@ export function ChatComposer({
     useSelectionChip(selectedText, selectionChip);
   const {
     skills,
-    loaded: skillsLoaded,
     available,
     recent,
     refreshRecent,
@@ -133,16 +131,7 @@ export function ChatComposer({
     // Research has no skills: the message is a paper's topic.
     mode: mode === "research" ? null : mode,
     agentAnswers: !compact && mode !== "create",
-  });
-
-  useQuickAskPresets({
-    on: compact,
-    input: inputRef,
-    skills,
-    skillsLoaded,
-    mode,
-    setMode,
-    submit,
+    presets: { on: compact, input: inputRef, mode, setMode, submit },
   });
 
   const mentionPicker = useMentionPicker({
