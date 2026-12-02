@@ -1300,6 +1300,24 @@ export default {
   infoTipLabel: "Подробнее о «{label}»",
   infoTipLabelPlain: "Подробнее",
   askAi: "Спросить ИИ…",
+  aiPresetPolish: "Улучшить",
+  aiPresetPolishAsk:
+    "Улучши выделенный текст: сделай его яснее и глаже, сохранив смысл и тон.",
+  aiPresetShorten: "Сократить",
+  aiPresetShortenAsk:
+    "Сократи выделенный текст: убери лишнее, сохранив каждую мысль.",
+  aiPresetExpand: "Расширить",
+  aiPresetExpandAsk:
+    "Расширь выделенный текст: добавь подробности и примеры в том же тоне.",
+  aiPresetProofread: "Вычитать",
+  aiPresetProofreadAsk:
+    "Вычитай выделенный текст: исправь опечатки, грамматику и пунктуацию.",
+  aiPresetSummarize: "Кратко изложить",
+  aiPresetSummarizeAsk:
+    "Кратко изложи выделенный текст в нескольких предложениях. Ответь здесь, не меняя документ.",
+  aiPresetTranslate: "Перевести",
+  aiPresetTranslateAsk:
+    "Переведи выделенный текст на русский, сохранив форматирование. Если он уже на русском, спроси, на какой язык перевести.",
   agentProposalTitle: "Предлагаемая правка",
   chatClose: "Закрыть чат",
   dialogOk: "ОК",
@@ -1381,6 +1399,7 @@ export default {
   menuBlockquote: "Цитата",
   menuCodeBlock: "Блок кода",
   menuTable: "Таблица",
+  menuFootnote: "Сноска",
   menuToggleSourceMode: "Режим исходного кода",
   menuFormatBar: "Панель форматирования",
   menuFormatBarTop: "Сверху",
@@ -1547,6 +1566,9 @@ export default {
   docLetterSpacingCondensed: "Уплотнённый",
   docLetterSpacingBy: "На",
   uiTextScaleLabel: "Размер интерфейса",
+  sidebarTextLabel: "Текст боковой панели",
+  sidebarTextSmaller: "Мельче",
+  sidebarTextSame: "Как в интерфейсе",
   fileIconThemeLabel: "Значки файлов",
   fileIconThemeDefault: "Стандартные",
   uiTextSmall: "Мелкий",
@@ -1577,6 +1599,7 @@ export default {
   showHiddenFilesHint:
     "Имена, начинающиеся с точки. Их показывает только дерево файлов.",
   autosaveLabel: "Сохранять автоматически",
+  openInReadingModeLabel: "Открывать документы в режиме чтения",
   settingsFileSummary: "Импорт и экспорт настроек приложения и истории ИИ",
   settingsFileExport: "Экспортировать…",
   settingsFileImport: "Импортировать…",

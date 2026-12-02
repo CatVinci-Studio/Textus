@@ -141,7 +141,9 @@ Three kinds of place a plugin's code runs, none of which can reach the app:
    storage, cookies, DOM or `window.__TAURI__`. It is written as `srcdoc` -
    the API's runtime and the plugin's `main`, read from its folder by the
    broker - under a Content Security Policy of its own, `default-src 'none';
-script-src 'unsafe-inline'`: no network, no other script. Everything goes
+script-src 'unsafe-inline'; img-src data: blob:; style-src 'unsafe-inline'`:
+   no network, no other script; pictures only from bytes already in hand, so an
+   export format can draw its page onto a canvas. Everything goes
    through the API (section 5). (A Worker made from a blob would share the
    app's origin; the sandboxed frame doesn't.)
 2. **Webviews** - what a plugin draws (a sidebar panel, a view, a custom

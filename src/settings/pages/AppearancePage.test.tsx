@@ -21,6 +21,7 @@ vi.mock("../../prefs/SettingsContext", async (importOriginal) => ({
 // The rows' own controls are not under test; the page's groups are.
 vi.mock("../sections/interface-size", () => ({
   InterfaceSizeRow: () => <div className="settings-row">Interface size</div>,
+  SidebarTextRow: () => <div className="settings-row">Sidebar text</div>,
 }));
 vi.mock("../sections/text-font", () => ({
   DocTextFold: () => <div className="settings-row">Body text</div>,

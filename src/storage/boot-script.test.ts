@@ -92,6 +92,25 @@ describe("the boot script and the layout", () => {
   });
 });
 
+// The sidebar's text size before the app's first paint, as
+// apply-appearance.ts sets it.
+describe("the boot script and the sidebar's text", () => {
+  it.each([
+    ["same", "same"],
+    ["smaller", null],
+    [undefined, null],
+  ])("puts sidebarText %s on the first frame as %s", (sidebarText, shown) => {
+    document.documentElement.removeAttribute("data-sidebar-text");
+    new Function(BOOT_JS)();
+    standIn<{ __textusBoot: (b: unknown, c: unknown) => void }>(
+      window,
+    ).__textusBoot({ settings: { sidebarText }, tables: {} }, null);
+    expect(document.documentElement.getAttribute("data-sidebar-text")).toBe(
+      shown,
+    );
+  });
+});
+
 // The boot script picks Interface Size's step before the app does: from the
 // same table, and following the system's text size by the same rule
 // (settings-normalise, theme/system-text-size).

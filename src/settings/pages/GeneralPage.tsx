@@ -109,6 +109,11 @@ export function GeneralPage({ t, settings, setSettings }: SettingsPageProps) {
           onChange={(v) => setSettings({ autosave: v })}
         />
         <ToggleRow
+          label={t.openInReadingModeLabel}
+          checked={settings.openInReadingMode}
+          onChange={(v) => setSettings({ openInReadingMode: v })}
+        />
+        <ToggleRow
           label={t.privacyDraftRecoveryToggle}
           checked={settings.enableDraftRecovery}
           onChange={(v) => setSettings({ enableDraftRecovery: v })}

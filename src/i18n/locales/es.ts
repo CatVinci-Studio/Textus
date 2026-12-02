@@ -1287,6 +1287,24 @@ para usar una.
   infoTipLabel: "Más sobre «{label}»",
   infoTipLabelPlain: "Más información",
   askAi: "Preguntar a la IA…",
+  aiPresetPolish: "Pulir",
+  aiPresetPolishAsk:
+    "Pule el texto seleccionado: hazlo más claro y fluido, manteniendo su sentido y su tono.",
+  aiPresetShorten: "Acortar",
+  aiPresetShortenAsk:
+    "Acorta el texto seleccionado: quita lo que sobra y conserva cada idea.",
+  aiPresetExpand: "Ampliar",
+  aiPresetExpandAsk:
+    "Amplía el texto seleccionado con más detalles y ejemplos, con el mismo tono.",
+  aiPresetProofread: "Corregir",
+  aiPresetProofreadAsk:
+    "Corrige el texto seleccionado: erratas, gramática y puntuación.",
+  aiPresetSummarize: "Resumir",
+  aiPresetSummarizeAsk:
+    "Resume el texto seleccionado en unas pocas frases. Responde aquí; no cambies el documento.",
+  aiPresetTranslate: "Traducir",
+  aiPresetTranslateAsk:
+    "Traduce el texto seleccionado al español, manteniendo su formato. Si ya está en español, pregúntame a qué idioma traducirlo.",
   agentProposalTitle: "Revisión propuesta",
   chatClose: "Cerrar el chat",
   dialogOk: "Aceptar",
@@ -1368,6 +1386,7 @@ para usar una.
   menuBlockquote: "Cita",
   menuCodeBlock: "Bloque de código",
   menuTable: "Tabla",
+  menuFootnote: "Nota al pie",
   menuToggleSourceMode: "Modo código fuente",
   menuFormatBar: "Barra de formato",
   menuFormatBarTop: "Arriba",
@@ -1535,6 +1554,9 @@ para usar una.
   docLetterSpacingCondensed: "Comprimido",
   docLetterSpacingBy: "En",
   uiTextScaleLabel: "Tamaño de la interfaz",
+  sidebarTextLabel: "Texto de la barra lateral",
+  sidebarTextSmaller: "Más pequeño",
+  sidebarTextSame: "Igual que la interfaz",
   fileIconThemeLabel: "Iconos de archivo",
   fileIconThemeDefault: "Predeterminados",
   uiTextSmall: "Pequeño",
@@ -1565,6 +1587,7 @@ para usar una.
   showHiddenFilesHint:
     "Nombres que empiezan por un punto. Solo los muestra el árbol de archivos.",
   autosaveLabel: "Guardar automáticamente",
+  openInReadingModeLabel: "Abrir los documentos en modo lectura",
   settingsFileSummary:
     "Importa o exporta los ajustes de la app y el historial de IA",
   settingsFileExport: "Exportar…",

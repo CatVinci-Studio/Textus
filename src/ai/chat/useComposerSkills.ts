@@ -11,6 +11,10 @@ import {
 } from "./skill-picker";
 import { SKILL_TRIGGER } from "./skill-syntax";
 import { useAgentCommands } from "../agents/useAgentOptions";
+import {
+  useQuickAskPresets,
+  type QuickAskPresetsHost,
+} from "./quick-ask/useQuickAskPresets";
 import type { AgentCommand } from "../agents/agent-offers";
 
 /**
@@ -24,6 +28,7 @@ export function useComposerSkills({
   lang,
   mode,
   agentAnswers,
+  presets,
 }: {
   docPath: string | null;
   workspaceRoot: string | null;
@@ -36,26 +41,15 @@ export function useComposerSkills({
   /** The chat's external agent, if one is chosen, answers what is sent:
    *  its own commands are offered, and sent as typed. */
   agentAnswers: boolean;
+  /** Quick Ask's one-click actions, sent once these skills are known so a
+   *  `/skill` resolves as typed would. */
+  presets: QuickAskPresetsHost;
 }) {
   const agent = useAgentCommands(agentAnswers);
   const agentCommands = agent?.commands ?? null;
-  const [skills, setSkills] = useState<AgentSkill[]>([]);
+  const { skills, loaded } = useWorkspaceSkills(docPath, workspaceRoot);
   const [skillList, setSkillList] = useState<SkillListItem[] | null>(null);
   const [recent, setRecent] = useState<string[]>(recentSkills);
-
-  // Loaded fresh each time the chat opens, so an edited skill file takes
-  // effect on the next chat without a restart.
-  useEffect(() => {
-    let cancelled = false;
-    ai.loadAgentWorkspace(docPath, workspaceRoot)
-      .then((ws) => {
-        if (!cancelled && ws?.skills) setSkills(ws.skills);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [docPath, workspaceRoot]);
 
   // Fetched again each time the menu opens, so a skill installed or moved a
   // moment ago is already there.
@@ -84,6 +78,8 @@ export function useComposerSkills({
     if (agentCommands) return agentCommands.map(commandAsSkill);
     return mode ? pickerSkills([...listed, ...extra], lang, mode) : [];
   }, [skillList, skills, lang, mode, agentCommands]);
+
+  useQuickAskPresets({ ...presets, skills, skillsLoaded: loaded });
 
   return {
     skills,
@@ -114,4 +110,30 @@ function commandAsSkill(command: AgentCommand): PickerSkill {
     terms: [command.name, command.description],
     allTerms: [command.name],
   };
+}
+
+/** The workspace's skills, loaded fresh each time the chat opens, so an
+ *  edited skill file takes effect on the next chat without a restart;
+ *  `loaded` once the workspace has answered (or failed). */
+function useWorkspaceSkills(
+  docPath: string | null,
+  workspaceRoot: string | null,
+) {
+  const [skills, setSkills] = useState<AgentSkill[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    ai.loadAgentWorkspace(docPath, workspaceRoot)
+      .then((ws) => {
+        if (!cancelled && ws?.skills) setSkills(ws.skills);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [docPath, workspaceRoot]);
+  return { skills, loaded };
 }

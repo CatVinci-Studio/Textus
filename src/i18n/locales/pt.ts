@@ -1270,6 +1270,24 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   infoTipLabel: "Mais sobre “{label}”",
   infoTipLabelPlain: "Mais informações",
   askAi: "Perguntar à IA…",
+  aiPresetPolish: "Aprimorar",
+  aiPresetPolishAsk:
+    "Aprimore o texto selecionado: mais claro e fluido, mantendo o sentido e o tom.",
+  aiPresetShorten: "Encurtar",
+  aiPresetShortenAsk:
+    "Encurte o texto selecionado: tire o que sobra e mantenha cada ideia.",
+  aiPresetExpand: "Expandir",
+  aiPresetExpandAsk:
+    "Expanda o texto selecionado com mais detalhes e exemplos, no mesmo tom.",
+  aiPresetProofread: "Revisar",
+  aiPresetProofreadAsk:
+    "Revise o texto selecionado: corrija erros de digitação, gramática e pontuação.",
+  aiPresetSummarize: "Resumir",
+  aiPresetSummarizeAsk:
+    "Resuma o texto selecionado em poucas frases. Responda aqui; não altere o documento.",
+  aiPresetTranslate: "Traduzir",
+  aiPresetTranslateAsk:
+    "Traduza o texto selecionado para o português, mantendo a formatação. Se já estiver em português, pergunte para qual idioma traduzir.",
   agentProposalTitle: "Revisão proposta",
   chatClose: "Fechar conversa",
   dialogOk: "OK",
@@ -1351,6 +1369,7 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   menuBlockquote: "Citação",
   menuCodeBlock: "Bloco de Código",
   menuTable: "Tabela",
+  menuFootnote: "Nota de rodapé",
   menuToggleSourceMode: "Modo Código-Fonte",
   menuFormatBar: "Barra de formatação",
   menuFormatBarTop: "Em cima",
@@ -1518,6 +1537,9 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   docLetterSpacingCondensed: "Condensado",
   docLetterSpacingBy: "Em",
   uiTextScaleLabel: "Tamanho da interface",
+  sidebarTextLabel: "Texto da barra lateral",
+  sidebarTextSmaller: "Menor",
+  sidebarTextSame: "Igual à interface",
   fileIconThemeLabel: "Ícones de arquivo",
   fileIconThemeDefault: "Padrão",
   uiTextSmall: "Pequeno",
@@ -1548,6 +1570,7 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   showHiddenFilesHint:
     "Nomes que começam com um ponto. Só a árvore de arquivos os mostra.",
   autosaveLabel: "Salvar automaticamente",
+  openInReadingModeLabel: "Abrir documentos no modo leitura",
   settingsFileSummary:
     "Importe ou exporte as configurações do app e o histórico de IA",
   settingsFileExport: "Exportar…",

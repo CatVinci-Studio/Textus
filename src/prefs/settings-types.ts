@@ -17,6 +17,7 @@ import {
   type ProxyType,
   type FormatBarSide,
   type UiTextScale,
+  type SidebarTextSize,
   type DocTextSize,
   type DocLineSpacing,
   type DocLetterSpacing,
@@ -252,6 +253,9 @@ export interface Settings {
    *  Android's font size) instead of uiTextScale; where there is none to
    *  follow (a desktop), uiTextScale. */
   uiSizeFollowsSystem: boolean;
+  /** The sidebar's lists a step smaller than the interface's text, or the
+   *  same size (data-sidebar-text on <html>, ui-sizes.css). */
+  sidebarText: SidebarTextSize;
   /** The reader's own document text size and line spacing, over the
    *  theme's; "auto" keeps the theme's. */
   docTextSize: DocTextSize;
@@ -283,6 +287,9 @@ export interface Settings {
   /** The tab row's + opens the start page, which New File there then
    *  turns into the document, instead of a blank document at once. */
   addTabShowsStartPage: boolean;
+  /** A document opened from disk starts in reading mode, unless reading
+   *  mode was turned off for that file (document/read-only.ts). */
+  openInReadingMode: boolean;
   /** Suggest an H1 or first content line as a draft's Save As filename. */
   autoSuggestFilename: boolean;
   /** Write a document that has a file back to it once typing rests. */
@@ -422,6 +429,7 @@ export const DEFAULT_SETTINGS: Settings = {
   zoom: 1,
   uiTextScale: 1,
   uiSizeFollowsSystem: true,
+  sidebarText: "smaller",
   docTextSize: "auto",
   docLineSpacing: "auto",
   docFont: "",
@@ -435,6 +443,7 @@ export const DEFAULT_SETTINGS: Settings = {
   startPageOnLaunch: false,
   closeLastToStartPage: false,
   addTabShowsStartPage: false,
+  openInReadingMode: false,
   autoSuggestFilename: true,
   autosave: false,
   confirmTreeCopy: true,

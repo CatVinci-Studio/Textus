@@ -1246,6 +1246,24 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   infoTipLabel: "Mehr zu „{label}“",
   infoTipLabelPlain: "Mehr erfahren",
   askAi: "KI fragen…",
+  aiPresetPolish: "Überarbeiten",
+  aiPresetPolishAsk:
+    "Überarbeite den markierten Text: klarer und flüssiger, mit gleicher Bedeutung und gleichem Ton.",
+  aiPresetShorten: "Kürzen",
+  aiPresetShortenAsk:
+    "Kürze den markierten Text: streiche, was er nicht braucht, und behalte jeden Punkt.",
+  aiPresetExpand: "Ausbauen",
+  aiPresetExpandAsk:
+    "Baue den markierten Text mit mehr Details und Beispielen aus, im gleichen Ton.",
+  aiPresetProofread: "Korrektur lesen",
+  aiPresetProofreadAsk:
+    "Lies den markierten Text Korrektur: Tippfehler, Grammatik und Zeichensetzung.",
+  aiPresetSummarize: "Zusammenfassen",
+  aiPresetSummarizeAsk:
+    "Fasse den markierten Text in wenigen Sätzen zusammen. Antworte hier und ändere das Dokument nicht.",
+  aiPresetTranslate: "Übersetzen",
+  aiPresetTranslateAsk:
+    "Übersetze den markierten Text ins Deutsche und behalte die Formatierung. Ist er schon deutsch, frag mich, in welche Sprache.",
   agentProposalTitle: "Vorgeschlagene Überarbeitung",
   chatClose: "Chat schließen",
   dialogOk: "OK",
@@ -1327,6 +1345,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   menuBlockquote: "Zitat",
   menuCodeBlock: "Codeblock",
   menuTable: "Tabelle",
+  menuFootnote: "Fußnote",
   menuToggleSourceMode: "Quellcodemodus",
   menuFormatBar: "Formatleiste",
   menuFormatBarTop: "Oben",
@@ -1492,6 +1511,9 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   docLetterSpacingCondensed: "Schmal",
   docLetterSpacingBy: "Um",
   uiTextScaleLabel: "Größe der Oberfläche",
+  sidebarTextLabel: "Text der Seitenleiste",
+  sidebarTextSmaller: "Kleiner",
+  sidebarTextSame: "Wie die Oberfläche",
   fileIconThemeLabel: "Dateisymbole",
   fileIconThemeDefault: "Standard",
   uiTextSmall: "Klein",
@@ -1523,6 +1545,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   showHiddenFilesHint:
     "Namen, die mit einem Punkt beginnen. Nur der Dateibaum zeigt sie.",
   autosaveLabel: "Automatisch speichern",
+  openInReadingModeLabel: "Dokumente im Lesemodus öffnen",
   settingsFileSummary:
     "Einstellungen der App und den KI-Verlauf importieren oder exportieren",
   settingsFileExport: "Exportieren…",

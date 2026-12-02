@@ -4,7 +4,7 @@ import { type ContentWidth, type Settings } from "../../prefs/SettingsContext";
 import { classicLookChange, isClassicLook } from "../../prefs/classic-look";
 import { LinkRow, SettingRow, ToggleRow } from "../sections/controls";
 import { DocTextFold } from "../sections/text-font";
-import { InterfaceSizeRow } from "../sections/interface-size";
+import { InterfaceSizeRow, SidebarTextRow } from "../sections/interface-size";
 import { ThemeSection, ThemesTab } from "../sections/theme";
 import { Select } from "../../engine/controls/Select";
 import { appDrawsWindowFrame } from "../../platform/window-chrome";
@@ -31,6 +31,7 @@ export function AppearancePage({
           onOpen={() => openPage("look-themes")}
         />
         <InterfaceSizeRow t={t} settings={settings} setSettings={setSettings} />
+        <SidebarTextRow t={t} settings={settings} setSettings={setSettings} />
         <FileIconThemeRow t={t} settings={settings} setSettings={setSettings} />
       </SettingsGroup>
       {/* How a document's text is set: its own, whatever the theme. */}

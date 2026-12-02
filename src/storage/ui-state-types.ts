@@ -66,6 +66,9 @@ export interface UiState {
   fileTreeHidden: string;
   /** The documents left read-only (View › Read Only), by path. */
   readOnlyPaths: string[];
+  /** The documents reading mode was turned off for, by path: they open
+   *  editable even with Settings' openInReadingMode on. */
+  editablePaths: string[];
   /** Documents pinned in their row, by path (document/pinned.ts). */
   pinnedPaths: string[];
   /** Files Textus AI left something in, by path: revisions waiting, a file

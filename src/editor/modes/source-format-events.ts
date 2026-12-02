@@ -12,6 +12,7 @@ import {
   setSourceBlock,
   toggleSourceMark,
 } from "./source-format";
+import { insertSourceFootnote } from "./source-footnote";
 
 /** A mark's key in source mode: written out, or false when the source is
  *  read-only. */
@@ -29,11 +30,17 @@ function insertSourceMarkdown(view: EditorView, markdown: string): boolean {
   return true;
 }
 
+/** Blocks source mode puts in rather than sets a line's prefix to. */
+const SOURCE_INSERTS: Record<string, (view: EditorView) => boolean> = {
+  footnote: insertSourceFootnote,
+};
+
 /** What each window event does in the source editor; true when it did
  *  something. */
 const ACTIONS: Record<string, (view: EditorView, detail: string) => boolean> = {
   [TOGGLE_MARK_EVENT]: toggleSourceMark,
-  [INSERT_BLOCK_EVENT]: setSourceBlock,
+  [INSERT_BLOCK_EVENT]: (view, kind) =>
+    SOURCE_INSERTS[kind]?.(view) ?? setSourceBlock(view, kind),
   [INSERT_LINK_EVENT]: (view) => (insertSourceLink(view), true),
   [INSERT_MARKDOWN_EVENT]: insertSourceMarkdown,
 };

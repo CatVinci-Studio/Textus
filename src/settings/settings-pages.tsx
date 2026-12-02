@@ -173,3 +173,20 @@ export function pageTrail(page: SettingsPageDef, t: Strings): string {
 export function settingsPage(id: string): SettingsPageDef | undefined {
   return settingsPages().find((p) => p.id === id);
 }
+
+/** Pages in runs, as a phone lists them: a group's pages together under
+ *  its name, and the pages around them in runs of their own. */
+export interface SettingsSection {
+  group?: SettingsGroupId;
+  pages: SettingsPageDef[];
+}
+
+export function settingsSections(pages: SettingsPageDef[]): SettingsSection[] {
+  const sections: SettingsSection[] = [];
+  for (const page of pages) {
+    const last = sections[sections.length - 1];
+    if (last && last.group === page.group) last.pages.push(page);
+    else sections.push({ group: page.group, pages: [page] });
+  }
+  return sections;
+}

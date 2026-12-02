@@ -169,6 +169,13 @@
   --space-8: 56px;
 }
 
+/* Sidebar text "Same as the interface": the lists' text at the body's
+   size, whatever the step; after the presets, so it wins over theirs. A
+   phone's lists are at it already (ds-base.css). */
+:root[data-sidebar-text="same"]:not([data-window-chrome="mobile"]) {
+  --text-list: var(--text-body);
+}
+
 /* A touch tablet's bar is a finger's row at every size, a tab in it a
    finger tall: after the presets, so it wins over theirs. */
 :root[data-touch]:not([data-window-chrome="mobile"]) {

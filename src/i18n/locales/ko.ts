@@ -1159,6 +1159,24 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   infoTipLabel: "‘{label}’ 설명",
   infoTipLabelPlain: "설명",
   askAi: "AI에게 묻기…",
+  aiPresetPolish: "다듬기",
+  aiPresetPolishAsk:
+    "선택한 글을 다듬어 주세요. 의미와 어조는 그대로 두고 더 명확하고 매끄럽게.",
+  aiPresetShorten: "줄이기",
+  aiPresetShortenAsk:
+    "선택한 글을 줄여 주세요. 요점은 모두 남기고 필요 없는 부분을 덜어 내세요.",
+  aiPresetExpand: "늘리기",
+  aiPresetExpandAsk:
+    "선택한 글에 세부 내용과 예를 더해 늘려 주세요. 어조는 그대로 유지하세요.",
+  aiPresetProofread: "교정",
+  aiPresetProofreadAsk:
+    "선택한 글을 교정해 주세요. 오타, 문법, 문장 부호를 고쳐 주세요.",
+  aiPresetSummarize: "요약",
+  aiPresetSummarizeAsk:
+    "선택한 글을 몇 문장으로 요약해 주세요. 여기에서 답하고 문서는 바꾸지 마세요.",
+  aiPresetTranslate: "번역",
+  aiPresetTranslateAsk:
+    "선택한 글을 서식을 유지한 채 한국어로 번역해 주세요. 이미 한국어라면 어떤 언어로 번역할지 물어봐 주세요.",
   agentProposalTitle: "수정 제안",
   chatClose: "대화 닫기",
   dialogOk: "확인",
@@ -1240,6 +1258,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   menuBlockquote: "인용",
   menuCodeBlock: "코드 블록",
   menuTable: "표",
+  menuFootnote: "각주",
   menuToggleSourceMode: "소스 모드",
   menuFormatBar: "서식 막대",
   menuFormatBarTop: "위쪽",
@@ -1403,6 +1422,9 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   docLetterSpacingCondensed: "좁게",
   docLetterSpacingBy: "간격",
   uiTextScaleLabel: "인터페이스 크기",
+  sidebarTextLabel: "사이드바 글자",
+  sidebarTextSmaller: "한 단계 작게",
+  sidebarTextSame: "인터페이스와 같게",
   fileIconThemeLabel: "파일 아이콘",
   fileIconThemeDefault: "기본",
   uiTextSmall: "작게",
@@ -1429,6 +1451,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   showHiddenFilesLabel: "숨김 파일과 폴더 표시",
   showHiddenFilesHint: "이름이 .으로 시작하는 항목. 파일 트리에만 표시됩니다.",
   autosaveLabel: "자동 저장",
+  openInReadingModeLabel: "문서를 읽기 모드로 열기",
   settingsFileSummary: "앱 설정과 AI 기록을 가져오거나 내보냅니다",
   settingsFileExport: "내보내기…",
   settingsFileImport: "가져오기…",

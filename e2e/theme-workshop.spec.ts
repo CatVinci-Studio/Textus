@@ -323,8 +323,10 @@ test.describe("on an Android phone", () => {
     await openApp(page, { settings: { textusAi: false } });
     await page.getByRole("button", { name: "菜单", exact: true }).tap();
     await page.getByRole("menuitem", { name: /设置/ }).tap();
-    const nav = page.locator(".settings-nav");
-    await nav.getByRole("button", { name: "外观 › 主题" }).tap();
+    await page
+      .getByRole("region", { name: "外观" })
+      .getByRole("button", { name: "主题" })
+      .tap();
     await page.getByText("制作你的主题").first().tap();
     await expect(page.locator(".theme-workshop")).toBeVisible();
     const width = page.viewportSize()!.width;
@@ -353,8 +355,8 @@ test.describe("on an iPhone", () => {
     await page.getByRole("button", { name: "菜单", exact: true }).tap();
     await page.getByRole("menuitem", { name: /设置/ }).tap();
     await page
-      .locator(".settings-nav")
-      .getByRole("button", { name: "外观 › 主题" })
+      .getByRole("region", { name: "外观" })
+      .getByRole("button", { name: "主题" })
       .tap();
     await expect(page.locator(".theme-gallery-item").first()).toBeVisible();
     await expect(page.getByText("制作你的主题")).toHaveCount(0);

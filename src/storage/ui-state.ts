@@ -142,6 +142,11 @@ const LOCAL: {
     decode: (raw) => JSON.parse(raw),
     encode: (value) => JSON.stringify(value),
   },
+  editablePaths: {
+    key: "textus-editable-paths",
+    decode: (raw) => JSON.parse(raw),
+    encode: (value) => JSON.stringify(value),
+  },
   pinnedPaths: {
     key: "textus-pinned-paths",
     decode: (raw) => JSON.parse(raw),

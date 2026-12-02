@@ -92,15 +92,31 @@
   margin: 8px 16px 0;
 }
 
-/* Its full height, the sidebar scrolling it: on a phone on its side,
+/* The desktop's order in cards, as iOS's Settings: a group's pages in a
+   card under its name, the pages between groups in cards of their own.
+   Its full height, the sidebar scrolling it: on a phone on its side,
    shrunk to fit, it clipped the last categories out of reach. */
-:root[data-window-chrome="mobile"] .settings-nav {
+:root[data-window-chrome="mobile"] .settings-phone-list {
   flex: none;
+  display: flex;
   flex-direction: column;
-  flex-wrap: nowrap;
-  gap: 0;
+  gap: 24px;
   margin: 16px 16px 36px;
-  padding: 0;
+}
+
+/* A group's name over its card: small and muted, in line with the rows'
+   text. */
+:root[data-window-chrome="mobile"] .settings-phone-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 8px;
+  font-size: var(--text-footnote);
+  font-weight: 400;
+  color: var(--ui-muted);
+}
+
+:root[data-window-chrome="mobile"] .settings-phone-card {
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--ui-border) 75%, transparent);
   border-radius: var(--shape-m);
@@ -110,11 +126,9 @@
 :root[data-window-chrome="mobile"] .settings-nav-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   width: 100%;
   min-height: max(var(--touch-target), 48px);
-  position: relative;
   padding: 0 16px;
   border-radius: 0;
   font-size: var(--text-body);
@@ -122,15 +136,33 @@
   white-space: normal;
 }
 
-/* The hairline between rows starts where the text does, as iOS's. */
+/* A page's icon as large as the body's type; a heading's stays small. */
+:root[data-window-chrome="mobile"] .settings-nav-item .settings-phone-icon {
+  --icon-scale: 1.2;
+  color: var(--ui-muted);
+}
+
+/* The row's height, so the hairline over it can start at its text. */
+:root[data-window-chrome="mobile"] .settings-phone-label {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* The hairline between rows starts where the text does, as iOS's, and
+   runs on to the card's edge, which cuts it. */
 :root[data-window-chrome="mobile"]
   .settings-nav-item
-  + .settings-nav-item::before {
+  + .settings-nav-item
+  .settings-phone-label::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 18px;
-  right: 0;
+  left: 0;
+  right: -100vw;
   border-top: 1px solid var(--ui-border);
 }
 
@@ -284,7 +316,8 @@
   }
   :root[data-window-chrome="mobile"]
     .settings-nav-item
-    + .settings-nav-item::before {
+    + .settings-nav-item
+    .settings-phone-label::before {
     border-top-width: 0.5px;
   }
 }

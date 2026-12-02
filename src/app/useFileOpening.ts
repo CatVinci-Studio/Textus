@@ -36,6 +36,8 @@ import type { DropTarget } from "../engine/layout/drop-zones";
 import { explainError } from "../utils/error-explain";
 import { isBinaryContent, openUnreadable } from "./open-unreadable";
 import { pluginTab } from "../document/plugin-tab";
+import { opensReadOnly } from "../document/read-only";
+import { loadSettings } from "../prefs/settings-store";
 import { tabInUse } from "../engine/layout/store";
 
 /** How a document opens, beyond which file. */
@@ -227,9 +229,11 @@ export function useFileOpening(opts: {
         view: undefined,
         // Text that isn't Markdown (YAML, a web page) shows as plain text,
         // whatever the window's view, read-only unless a plugin's textFiles
-        // takes its type.
+        // takes its type. A document opens in reading mode as its file was
+        // left, or as Settings' openInReadingMode says.
         ...(textFileOf(path) && { sourceMode: true, splitView: false }),
-        ...(!asDocument && textFileOf(path)?.claimed === false
+        ...((!asDocument && textFileOf(path)?.claimed === false) ||
+        opensReadOnly(path, content, loadSettings().openInReadingMode)
           ? { readOnly: true }
           : {}),
       };

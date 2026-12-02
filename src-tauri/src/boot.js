@@ -89,6 +89,10 @@ window.__textusBoot = function (boot, themeCss) {
       root.style.setProperty("--ui-text-scale", String(scale));
       root.setAttribute("data-ui-size", tables.uiSizeNames[step]);
     }
+    // The sidebar's text at the interface's size (ui-sizes.css;
+    // apply-appearance.ts sets the same).
+    if (settings.sidebarText === "same")
+      root.setAttribute("data-sidebar-text", "same");
     // The reader's document size and spacing (DOC_TEXT_SIZES and
     // DOC_LINE_HEIGHTS in prefs/settings-types.ts; apply-appearance.ts).
     if (typeof settings.docTextSize === "number") {

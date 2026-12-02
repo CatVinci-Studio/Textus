@@ -225,7 +225,8 @@ declare global {
        *  "textus.closeTab" ({ save: true } closes once saved) and
        *  "textus.insertBlock" with a Format menu block at the caret - "h1"
        *  to "h6", "paragraph", "bullet-list", "ordered-list", "task-list",
-       *  "blockquote", "code-block", "math-block", "rule" or "table".
+       *  "blockquote", "code-block", "math-block", "rule", "table" or
+       *  "footnote" (1.4.11).
        *  "textus.showFolder" with a folder's path inside the open one shows
        *  it in the sidebar, as double-clicking it does (1.3.12).
        *  "textus.offerPlugin" with { id } suggests an official plugin from

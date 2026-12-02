@@ -167,7 +167,9 @@ for (const device of DEVICES)
         await page.getByRole("menuitem", { name: /设置/ }).tap();
         const dialog = page.getByRole("dialog", { name: "设置" });
         await expect(
-          dialog.getByRole("button", { name: "外观 › 基础" }),
+          dialog
+            .getByRole("region", { name: "外观" })
+            .getByRole("button", { name: "基础" }),
         ).toBeVisible();
         await fitsTheScreen(page, '[role="dialog"]');
       } else {

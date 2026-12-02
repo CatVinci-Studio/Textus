@@ -97,6 +97,9 @@ export function useReviewNotes({
 
   function doneNote(id: string) {
     doneNotes.current.add(id);
+    // In the record too, so it stays off when the document opens again.
+    conversation.markNotesDone([id]);
+    quickConversation.markNotesDone([id]);
     setOpenNote(null);
     setNoteHot(null);
     run((ctx) => {
