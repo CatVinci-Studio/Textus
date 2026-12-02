@@ -1028,6 +1028,9 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   copyAs: "다른 형식으로 복사",
   appErrorTitle: "문제가 발생했습니다",
   appErrorReload: "다시 불러오기",
+  webViewTooOldTitle: "Android System WebView를 업데이트해야 합니다",
+  webViewTooOldBody:
+    "Textus는 Android System WebView로 화면을 그립니다. 이 휴대폰의 버전은 {version}입니다. Google Play나 휴대폰의 앱 스토어에서 Android System WebView(또는 Chrome)를 {needed} 이상으로 업데이트한 뒤 Textus를 다시 여세요.",
   copyAsPlainText: "일반 텍스트로 복사",
   copyAsPlainTextShort: "일반 텍스트",
   copyAsHtmlShort: "HTML",

@@ -3,12 +3,23 @@
 Textus draws its interface with the system's web engine, so the oldest
 engine a user may have is the oldest one the frontend has to work in.
 
-| Platform                             | Engine              | Oldest supported                             |
-| ------------------------------------ | ------------------- | -------------------------------------------- |
-| Windows 10 and 11                    | WebView2 (Chromium) | Chromium 105                                 |
-| macOS 11 and later                   | WKWebView           | the installed Safari's; the build assumes 16 |
-| iPhone and iPad (iOS 16.4 and later) | WKWebView           | Safari 16.4                                  |
-| Linux                                | WebKitGTK           | what the distribution ships                  |
+| Platform                             | Engine                            | Oldest supported                             |
+| ------------------------------------ | --------------------------------- | -------------------------------------------- |
+| Windows 10 and 11                    | WebView2 (Chromium)               | Chromium 105                                 |
+| macOS 11 and later                   | WKWebView                         | the installed Safari's; the build assumes 16 |
+| iPhone and iPad (iOS 16.4 and later) | WKWebView                         | Safari 16.4                                  |
+| Linux                                | WebKitGTK                         | what the distribution ships                  |
+| Android 7 and later                  | Android System WebView (Chromium) | Chromium 105                                 |
+
+## Android
+
+Android System WebView updates from Google Play, apart from Android
+itself, so a current phone runs a current Chromium. A phone without Google
+Play, or with its updates turned off, can keep one from years ago (a
+crash report came from WebView 92). Below 105 the layout falls apart for
+the reasons below, so `platform/old-webview.ts` reads the version from the
+user agent at startup and, below 105, `main.tsx` shows only a page saying
+to update Android System WebView or Chrome (`app/report/WebViewTooOld.tsx`).
 
 ## Why Chromium 105 on Windows
 

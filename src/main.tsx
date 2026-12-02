@@ -35,6 +35,8 @@ import "./mobile/styles/index.css";
 import { watchErrors } from "./app/report/recent-errors";
 import { watchInput } from "./app/report/input-trail";
 import { AppErrorBoundary } from "./app/report/AppErrorBoundary";
+import { WebViewTooOld } from "./app/report/WebViewTooOld";
+import { tooOldAndroidWebView } from "./platform/old-webview";
 
 installPolyfills();
 installDevTauriShim();
@@ -115,7 +117,15 @@ if (view === "background") {
     loadLocale(loadSettings().language).catch(() => {}),
     startPage,
   ]).then(() => {
-    ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+    const root = ReactDOM.createRoot(
+      document.getElementById("root") as HTMLElement,
+    );
+    const oldWebView = tooOldAndroidWebView();
+    if (oldWebView) {
+      root.render(<WebViewTooOld version={oldWebView} />);
+      return;
+    }
+    root.render(
       <React.StrictMode>
         <AppErrorBoundary>
           <SettingsProvider>
