@@ -295,7 +295,12 @@
           "label": "menuCodeBlock",
           "en": "Code Block"
         },
-        { "id": "insert-block:table", "label": "menuTable", "en": "Table" }
+        { "id": "insert-block:table", "label": "menuTable", "en": "Table" },
+        {
+          "id": "insert-block:footnote",
+          "label": "menuFootnote",
+          "en": "Footnote"
+        }
       ]
     },
     {

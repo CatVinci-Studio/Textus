@@ -1254,6 +1254,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   menuBlockquote: "引用",
   menuCodeBlock: "コードブロック",
   menuTable: "表",
+  menuFootnote: "脚注",
   menuToggleSourceMode: "ソースモード",
   menuFormatBar: "書式バー",
   menuFormatBarTop: "上",

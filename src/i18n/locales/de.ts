@@ -1327,6 +1327,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   menuBlockquote: "Zitat",
   menuCodeBlock: "Codeblock",
   menuTable: "Tabelle",
+  menuFootnote: "Fußnote",
   menuToggleSourceMode: "Quellcodemodus",
   menuFormatBar: "Formatleiste",
   menuFormatBarTop: "Oben",

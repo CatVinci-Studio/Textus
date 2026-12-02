@@ -29,6 +29,7 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
   { id: "code-block", label: (t) => t.menuCodeBlock, turns: true },
   { id: "math-block", label: (t) => t.menuMathBlock },
   { id: "table", label: (t) => t.menuTable },
+  { id: "footnote", label: (t) => t.menuFootnote },
   { id: "rule", label: (t) => t.menuDivider },
 ];
 

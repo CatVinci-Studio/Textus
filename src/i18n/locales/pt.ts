@@ -1351,6 +1351,7 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   menuBlockquote: "Citação",
   menuCodeBlock: "Bloco de Código",
   menuTable: "Tabela",
+  menuFootnote: "Nota de rodapé",
   menuToggleSourceMode: "Modo Código-Fonte",
   menuFormatBar: "Barra de formatação",
   menuFormatBarTop: "Em cima",

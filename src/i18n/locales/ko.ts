@@ -1240,6 +1240,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   menuBlockquote: "인용",
   menuCodeBlock: "코드 블록",
   menuTable: "표",
+  menuFootnote: "각주",
   menuToggleSourceMode: "소스 모드",
   menuFormatBar: "서식 막대",
   menuFormatBarTop: "위쪽",

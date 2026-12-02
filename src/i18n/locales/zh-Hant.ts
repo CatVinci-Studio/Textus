@@ -1185,6 +1185,7 @@ export default {
   menuBlockquote: "引用區塊",
   menuCodeBlock: "程式碼區塊",
   menuTable: "表格",
+  menuFootnote: "註腳",
   menuToggleSourceMode: "原始碼模式",
   menuFormatBar: "格式列",
   menuFormatBarTop: "頂部",

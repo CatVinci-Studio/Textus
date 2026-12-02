@@ -1381,6 +1381,7 @@ export default {
   menuBlockquote: "Цитата",
   menuCodeBlock: "Блок кода",
   menuTable: "Таблица",
+  menuFootnote: "Сноска",
   menuToggleSourceMode: "Режим исходного кода",
   menuFormatBar: "Панель форматирования",
   menuFormatBarTop: "Сверху",

@@ -1292,6 +1292,7 @@ type /name in a conversation to use one.
   menuBlockquote: "Blockquote",
   menuCodeBlock: "Code Block",
   menuTable: "Table",
+  menuFootnote: "Footnote",
   menuToggleSourceMode: "Source Mode",
   menuFormatBar: "Format Bar",
   menuFormatBarTop: "Top",

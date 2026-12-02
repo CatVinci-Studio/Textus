@@ -1379,6 +1379,7 @@ utiliser une.
   menuBlockquote: "Citation",
   menuCodeBlock: "Bloc de code",
   menuTable: "Tableau",
+  menuFootnote: "Note de bas de page",
   menuToggleSourceMode: "Mode source",
   menuFormatBar: "Barre de mise en forme",
   menuFormatBarTop: "En haut",

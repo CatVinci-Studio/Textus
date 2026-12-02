@@ -1368,6 +1368,7 @@ para usar una.
   menuBlockquote: "Cita",
   menuCodeBlock: "Bloque de código",
   menuTable: "Tabla",
+  menuFootnote: "Nota al pie",
   menuToggleSourceMode: "Modo código fuente",
   menuFormatBar: "Barra de formato",
   menuFormatBarTop: "Arriba",

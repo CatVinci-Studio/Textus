@@ -1183,6 +1183,7 @@ export default {
   menuBlockquote: "引用",
   menuCodeBlock: "代码块",
   menuTable: "表格",
+  menuFootnote: "脚注",
   menuToggleSourceMode: "源码模式",
   menuFormatBar: "格式栏",
   menuFormatBarTop: "顶部",
