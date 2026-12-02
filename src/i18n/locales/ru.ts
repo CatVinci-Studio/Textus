@@ -1167,6 +1167,9 @@ export default {
   copyAs: "Копировать как",
   appErrorTitle: "Что-то пошло не так",
   appErrorReload: "Перезагрузить",
+  webViewTooOldTitle: "Нужно обновить Android System WebView",
+  webViewTooOldBody:
+    "Textus рисует своё окно с помощью Android System WebView, а на этом телефоне у него версия {version}. Обновите Android System WebView (или Chrome) до версии {needed} или новее в Google Play или магазине приложений телефона и снова откройте Textus.",
   copyAsPlainText: "Копировать как обычный текст",
   copyAsPlainTextShort: "Обычный текст",
   copyAsHtmlShort: "HTML",

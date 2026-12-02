@@ -1137,6 +1137,9 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   copyAs: "Copiar como",
   appErrorTitle: "Algo deu errado",
   appErrorReload: "Recarregar",
+  webViewTooOldTitle: "É preciso atualizar o Android System WebView",
+  webViewTooOldBody:
+    "O Textus desenha a sua janela com o Android System WebView, e o deste telefone está na versão {version}. Atualize o Android System WebView (ou o Chrome) para a versão {needed} ou posterior no Google Play ou na loja de aplicativos do telefone e abra o Textus de novo.",
   copyAsPlainText: "Copiar como texto simples",
   copyAsPlainTextShort: "Texto simples",
   copyAsHtmlShort: "HTML",

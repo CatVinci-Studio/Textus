@@ -1078,6 +1078,9 @@ type /name in a conversation to use one.
   copyAs: "Copy As",
   appErrorTitle: "Something went wrong",
   appErrorReload: "Reload",
+  webViewTooOldTitle: "Android System WebView needs an update",
+  webViewTooOldBody:
+    "Textus draws its window with Android System WebView, and this phone's is version {version}. Update Android System WebView (or Chrome) to version {needed} or later from Google Play or your phone's app store, then open Textus again.",
   copyAsPlainText: "Copy as Plain Text",
   copyAsPlainTextShort: "Plain Text",
   copyAsHtmlShort: "HTML",

@@ -1161,6 +1161,9 @@ utiliser une.
   copyAs: "Copier en tant que",
   appErrorTitle: "Un problème est survenu",
   appErrorReload: "Recharger",
+  webViewTooOldTitle: "Android System WebView doit être mis à jour",
+  webViewTooOldBody:
+    "Textus affiche sa fenêtre avec Android System WebView, et celui de ce téléphone est en version {version}. Mettez à jour Android System WebView (ou Chrome) en version {needed} ou ultérieure depuis Google Play ou la boutique d’applications du téléphone, puis rouvrez Textus.",
   copyAsPlainText: "Copier en texte brut",
   copyAsPlainTextShort: "Texte brut",
   copyAsHtmlShort: "HTML",

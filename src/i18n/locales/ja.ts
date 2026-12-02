@@ -1042,6 +1042,9 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   copyAs: "形式を選択してコピー",
   appErrorTitle: "問題が発生しました",
   appErrorReload: "再読み込み",
+  webViewTooOldTitle: "Android System WebView の更新が必要です",
+  webViewTooOldBody:
+    "Textus は Android System WebView で画面を表示します。この端末のバージョンは {version} です。Google Play または端末のアプリストアで Android System WebView（または Chrome）をバージョン {needed} 以降に更新してから、Textus をもう一度開いてください。",
   copyAsPlainText: "プレーンテキストとしてコピー",
   copyAsPlainTextShort: "プレーンテキスト",
   copyAsHtmlShort: "HTML",

@@ -972,6 +972,9 @@ export default {
   copyAs: "复制为",
   appErrorTitle: "出了点问题",
   appErrorReload: "重新加载",
+  webViewTooOldTitle: "需要更新 Android System WebView",
+  webViewTooOldBody:
+    "Textus 用 Android System WebView 显示界面，这台手机上的版本是 {version}。请在 Google Play 或手机的应用商店里把 Android System WebView（或 Chrome）更新到 {needed} 或更高版本，再打开 Textus。",
   copyAsPlainText: "复制为纯文本",
   copyAsPlainTextShort: "纯文本",
   copyAsHtmlShort: "HTML",

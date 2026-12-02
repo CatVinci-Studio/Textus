@@ -1111,6 +1111,9 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   copyAs: "Kopieren als",
   appErrorTitle: "Etwas ist schiefgelaufen",
   appErrorReload: "Neu laden",
+  webViewTooOldTitle: "Android System WebView muss aktualisiert werden",
+  webViewTooOldBody:
+    "Textus zeichnet sein Fenster mit Android System WebView, und auf diesem Telefon ist es Version {version}. Aktualisiere Android System WebView (oder Chrome) bei Google Play oder im App-Store deines Telefons auf Version {needed} oder neuer und öffne Textus dann erneut.",
   copyAsPlainText: "Als reinen Text kopieren",
   copyAsPlainTextShort: "Reiner Text",
   copyAsHtmlShort: "HTML",
