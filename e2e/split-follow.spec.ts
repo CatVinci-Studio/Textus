@@ -28,6 +28,11 @@ for (const zoom of [1, 1.5])
     await expect(
       page.locator('[data-active-tab="true"] .split-preview table'),
     ).toBeVisible();
+    // The source side's editor is made apart from the preview: both are
+    // there before either is scrolled.
+    await expect(
+      page.locator('[data-active-tab="true"] .split-source .cm-scroller'),
+    ).toBeVisible();
     await settled(page);
     for (const place of PLACES) {
       const at = await page.evaluate(bringToTop, place);

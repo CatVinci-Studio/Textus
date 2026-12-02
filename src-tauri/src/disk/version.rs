@@ -15,13 +15,20 @@ use std::path::Path;
 pub struct Version(String);
 
 impl Version {
-    pub(crate) fn of(meta: &std::fs::Metadata) -> Self {
+    /// The version of the file open as `file`: its number read from the
+    /// handle on Windows, where the metadata has none.
+    pub(crate) fn of(file: &std::fs::File) -> std::io::Result<Self> {
+        let meta = file.metadata()?;
+        Ok(Self::from_parts(&meta, &file_number(file, &meta)?))
+    }
+
+    fn from_parts(meta: &std::fs::Metadata, number: &str) -> Self {
         let nanos = meta
             .modified()
             .ok()
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map_or(0, |d| d.as_nanos());
-        Version(format!("{nanos:x}.{:x}{}", meta.len(), file_number(meta)))
+        Version(format!("{nanos:x}.{:x}.{number}", meta.len()))
     }
 
     /// As a plugin holds it between its read and its write.
@@ -36,16 +43,58 @@ impl Version {
 }
 
 #[cfg(unix)]
-fn file_number(meta: &std::fs::Metadata) -> String {
-    use std::os::unix::fs::MetadataExt;
-    format!(".{:x}", meta.ino())
+fn file_number(_file: &std::fs::File, meta: &std::fs::Metadata) -> std::io::Result<String> {
+    Ok(inode(meta))
 }
 
-/// Windows' file index needs a handle of its own; the time (100 ns) and
-/// size are what it has.
-#[cfg(not(unix))]
-fn file_number(_meta: &std::fs::Metadata) -> String {
-    String::new()
+#[cfg(unix)]
+fn inode(meta: &std::fs::Metadata) -> String {
+    use std::os::unix::fs::MetadataExt;
+    format!("{:x}", meta.ino())
+}
+
+/// Windows keeps a file's number (its volume and index) off the metadata:
+/// asked of the handle. NTFS stamps times from a clock that may not move
+/// between two quick saves, so without it a same-size save could keep
+/// the version.
+#[cfg(windows)]
+fn file_number(file: &std::fs::File, _meta: &std::fs::Metadata) -> std::io::Result<String> {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::Storage::FileSystem::{
+        GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+    };
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the handle is `file`'s, open for the call's length.
+    unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &mut info) }
+        .map_err(std::io::Error::other)?;
+    Ok(format!(
+        "{:x}.{:x}",
+        info.dwVolumeSerialNumber,
+        (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow)
+    ))
+}
+
+#[cfg(not(any(unix, windows)))]
+fn file_number(_file: &std::fs::File, _meta: &std::fs::Metadata) -> std::io::Result<String> {
+    Ok(String::new())
+}
+
+/// `path` opened only to be looked at: no read access asked, a folder as
+/// well as a file, nothing kept from others (a save renaming over it).
+#[cfg(windows)]
+fn open_to_look(path: &Path) -> std::io::Result<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    // FILE_FLAG_BACKUP_SEMANTICS: what lets a folder be opened.
+    std::fs::OpenOptions::new()
+        .access_mode(0)
+        .custom_flags(0x0200_0000)
+        .open(path)
+}
+
+#[cfg(not(any(unix, windows)))]
+fn open_to_look(path: &Path) -> std::io::Result<std::fs::File> {
+    std::fs::File::open(path)
 }
 
 /// Where a file stands on disk. Shape shared with `DiskState` in
@@ -69,15 +118,25 @@ pub enum DiskState {
 
 impl DiskState {
     pub(crate) fn of(path: &Path) -> Self {
-        match std::fs::metadata(path) {
-            Ok(meta) => DiskState::Present {
-                version: Version::of(&meta),
-            },
+        match Self::looked_at(path) {
+            Ok(version) => DiskState::Present { version },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => DiskState::Gone,
             Err(e) => DiskState::Unavailable {
                 error: e.to_string(),
             },
         }
+    }
+
+    /// Unix has the number on the metadata: nothing is opened.
+    #[cfg(unix)]
+    fn looked_at(path: &Path) -> std::io::Result<Version> {
+        let meta = std::fs::metadata(path)?;
+        Ok(Version::from_parts(&meta, &inode(&meta)))
+    }
+
+    #[cfg(not(unix))]
+    fn looked_at(path: &Path) -> std::io::Result<Version> {
+        Version::of(&open_to_look(path)?)
     }
 
     pub(crate) fn version(&self) -> Option<&Version> {

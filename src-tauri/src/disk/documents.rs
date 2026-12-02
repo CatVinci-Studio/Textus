@@ -63,7 +63,7 @@ pub(crate) fn hold(paths: &[&Path]) -> Vec<MutexGuard<'static, ()>> {
 /// renaming a new file over it meanwhile leaves this read whole and old.
 pub(crate) fn read_now(path: &Path) -> std::io::Result<DocumentRead> {
     let mut file = std::fs::File::open(path)?;
-    let version = Version::of(&file.metadata()?);
+    let version = Version::of(&file)?;
     let mut text = String::new();
     std::io::Read::read_to_string(&mut file, &mut text)?;
     Ok(DocumentRead { text, version })
@@ -133,7 +133,11 @@ fn write_with(
     }
     let target = staged.target().to_path_buf();
     staged.commit()?;
-    let version = Version::of(&std::fs::metadata(&target)?);
+    let version = match DiskState::of(&target) {
+        DiskState::Present { version } => version,
+        DiskState::Gone => return Err(std::io::ErrorKind::NotFound.into()),
+        DiskState::Unavailable { error } => return Err(std::io::Error::other(error)),
+    };
     Ok(Written::Saved {
         path: place.to_string_lossy().into_owned(),
         version,
