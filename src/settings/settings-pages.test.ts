@@ -11,8 +11,13 @@ vi.mock("../platform/capabilities", async (importOriginal) => ({
 }));
 vi.mock("../platform/phone-layout", () => ({ isPhoneLayout: () => false }));
 
-const { SETTINGS_GROUPS, pageTrail, settingsPage, settingsPages } =
-  await import("./settings-pages");
+const {
+  SETTINGS_GROUPS,
+  pageTrail,
+  settingsPage,
+  settingsPages,
+  settingsSections,
+} = await import("./settings-pages");
 
 describe("settings pages", () => {
   it("lists Models, Chat & writing, Memory & projects, Skills, External tools under Textus AI", () => {
@@ -59,6 +64,20 @@ describe("settings pages", () => {
       "Appearance › Themes",
     );
     expect(pageTrail(settingsPage("general")!, en)).toBe("General");
+  });
+
+  it("lists a phone's pages in runs: each group's together, the pages between them in theirs", () => {
+    const sections = settingsSections(settingsPages()).map((s) => ({
+      group: s.group,
+      ids: s.pages.map((p) => p.id),
+    }));
+    expect(sections).toEqual([
+      { group: undefined, ids: ["general"] },
+      { group: "look", ids: ["look-basic", "look-themes"] },
+      { group: "edit", ids: ["edit-text", "edit-img", "edit-export"] },
+      { group: "ai", ids: ["models", "chat", "memory", "skills", "mcp"] },
+      { group: undefined, ids: ["shortcuts", "privacy", "about"] },
+    ]);
   });
 
   it("has a name for every page in every language", async () => {

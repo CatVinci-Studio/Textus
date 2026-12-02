@@ -27,7 +27,7 @@ test.describe("a phone on its side", () => {
       "column",
     );
     // Every category in the list, none clipped: the sidebar scrolls it.
-    const nav = page.locator(".settings-nav");
+    const nav = page.locator(".settings-phone-list");
     await expect(nav.getByRole("button", { name: "About" })).toBeAttached();
     const clipped = await nav.evaluate(
       (el) => el.scrollHeight - el.clientHeight,

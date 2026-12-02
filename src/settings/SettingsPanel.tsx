@@ -15,6 +15,7 @@ import {
 } from "./SettingsSearch";
 import type { SearchEntry, SearchMatch } from "./settings-search";
 import "./SettingsPanel.css";
+import { PhoneSettingsList } from "./PhoneSettingsList";
 import { useSettingsSearch } from "./useSettingsSearch";
 import { pageTrail, settingsPage, settingsPages } from "./settings-pages";
 import { pageProps } from "./pages/types";
@@ -89,8 +90,9 @@ export function SettingsPanel({
     emitMenuEvent(`help-doc:${doc}`);
   };
 
-  // The phone's list is flat: a page in a group is named with it
-  // ("Appearance › Basics"), or "Basics" alone would read as General's.
+  // A page's name with its group's ("Appearance › Basics"): the list's on
+  // the desktop, the bar's over a page on a phone, where the list puts
+  // the group in a heading instead.
   const categories = settingsPages().map((page) => ({
     id: page.id,
     label: pageTrail(page, t),
@@ -171,7 +173,16 @@ export function SettingsPanel({
             onPick={() => pick(flatMatches[activeIndex])}
             {...search.focusHandlers}
           />
-          {(!phone || !searching) && (
+          {phone && !searching && (
+            <PhoneSettingsList
+              t={t}
+              onOpen={(id) => {
+                setQuery("");
+                nav.open(id);
+              }}
+            />
+          )}
+          {!phone && (
             <nav className="settings-nav">
               {categories.map((c) => (
                 <button
@@ -187,7 +198,6 @@ export function SettingsPanel({
                   <span className="settings-nav-label" data-label={c.label}>
                     {c.label}
                   </span>
-                  {phone && <ChevronIcon className="settings-nav-chevron" />}
                 </button>
               ))}
             </nav>
