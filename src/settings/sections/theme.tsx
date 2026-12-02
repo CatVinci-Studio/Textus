@@ -3,6 +3,11 @@ import { Byline } from "../pages/CatalogRow";
 import { Segmented } from "../../engine/controls/Segmented";
 import { fill } from "../../i18n/fill";
 import { requestWorkshop } from "../../ai/chat/create-request";
+import { extensionsTabs } from "../pages/extensions-tab";
+
+/** The workshop lives in Extensions › Create, which only shows where Textus
+ *  AI is offered (not on iOS): elsewhere nothing offers it. */
+const workshopShown = extensionsTabs().includes("create");
 import { useRef, useState } from "react";
 import { isEffectiveDark } from "../../theme/imported-theme";
 import { useSettings, THEME_MODES } from "../../prefs/SettingsContext";
@@ -277,10 +282,11 @@ export function ThemesTab({ t }: { t: Strings }) {
       <ExtensionsTabLayout
         t={t}
         intro={t.extensionsIntroThemes}
-        primary={{
-          label: t.createMakeTheme,
-          onSelect: () => requestWorkshop(),
-        }}
+        primary={
+          workshopShown
+            ? { label: t.createMakeTheme, onSelect: () => requestWorkshop() }
+            : undefined
+        }
         query={query}
         onQuery={setQuery}
         actions={[
@@ -346,14 +352,16 @@ export function ThemesTab({ t }: { t: Strings }) {
                       {t.themeGalleryUse}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="tx-button text-button settings-inline-button"
-                    disabled={busy}
-                    onClick={() => requestWorkshop(theme.id)}
-                  >
-                    {t.themeEditInWorkshop}
-                  </button>
+                  {workshopShown && (
+                    <button
+                      type="button"
+                      className="tx-button text-button settings-inline-button"
+                      disabled={busy}
+                      onClick={() => requestWorkshop(theme.id)}
+                    >
+                      {t.themeEditInWorkshop}
+                    </button>
+                  )}
                   <ThemeCardMore
                     t={t}
                     name={theme.name}

@@ -286,15 +286,20 @@
    doesn't scroll. Empty, its box sits in the middle - the title over it,
    starting points under it; once it starts those go and the box slides down
    under the conversation (useBoxSlide). */
-.settings-content:has(> .extensions-panel > .create-studio) {
+.settings-content:has(
+  > .extensions-panel > .create-studio:not(.theme-workshop-studio, [hidden])
+) {
   display: flex;
   flex-direction: column;
   overflow-y: hidden;
 }
-.settings-content:has(> .extensions-panel > .create-studio) > .extensions-tabs {
+.settings-content:has(
+    > .extensions-panel > .create-studio:not(.theme-workshop-studio, [hidden])
+  )
+  > .extensions-tabs {
   align-self: flex-start;
 }
-.extensions-panel:has(> .create-studio) {
+.extensions-panel:has(> .create-studio:not(.theme-workshop-studio, [hidden])) {
   flex: 1;
   min-height: 0;
   display: flex;

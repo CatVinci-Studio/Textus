@@ -187,6 +187,28 @@ it("lets a second finger landing during a hold take the touch back", () => {
   vi.useRealTimers();
 });
 
+it("puts a lift down, dropping nothing, before a long press's own answer", () => {
+  vi.useFakeTimers();
+  const touch = (type: string) =>
+    standIn<PointerEvent>(
+      Object.assign(new MouseEvent(type, { buttons: 1 }), {
+        pointerId: 1,
+        pointerType: "touch",
+      }),
+    );
+  const calls: string[] = [];
+  holdToDrag(touch("pointerdown"), {
+    lift: () => calls.push("lift"),
+    move() {},
+    end: (_x, _y, dropped) => calls.push(`end ${dropped}`),
+    held: () => calls.push("held"),
+  });
+  vi.advanceTimersByTime(HOLD_MS);
+  window.dispatchEvent(touch("pointerup"));
+  expect(calls).toEqual(["lift", "end false", "held"]);
+  vi.useRealTimers();
+});
+
 it("reads a finger let go before the hold as a tap, and a rest at the one hold length", () => {
   vi.useFakeTimers();
   const touch = (type: string, x = 0) =>

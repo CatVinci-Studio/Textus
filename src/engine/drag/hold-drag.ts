@@ -10,7 +10,8 @@ interface HoldDragHandlers {
   move: (x: number, y: number, e: PointerEvent) => void;
   /** Let go after it moved (`dropped` false: cancelled). */
   end: (x: number, y: number, dropped: boolean, e?: PointerEvent) => void;
-  /** Lifted and let go where it was: the long press's own answer (a menu). */
+  /** Lifted and let go where it was: the long press's own answer (a menu),
+   *  after `end` has put the lift down, dropping nothing. */
   held?: (x: number, y: number) => void;
 }
 
@@ -84,9 +85,12 @@ export function holdToDrag(
             travelled ||= Math.hypot(x - from.x, y - from.y) >= DRAG_START_PX;
             if (travelled) handlers.move(x, y, e);
           },
+          // A long press ends the lift too, dropping nothing - its copy
+          // under the finger and its marks taken away - before its menu.
           end: (x, y, dropped, e) => {
-            if (!travelled && dropped && handlers.held) handlers.held(x, y);
-            else handlers.end(x, y, travelled && dropped, e);
+            const longPress = !travelled && dropped && handlers.held;
+            handlers.end(x, y, travelled && dropped, e);
+            if (longPress) handlers.held!(x, y);
           },
         },
         { started: true },

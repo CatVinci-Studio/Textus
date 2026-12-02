@@ -216,11 +216,7 @@ export function useRowDrag(
         holdToDrag(e.nativeEvent, {
           ...handlers,
           lift: handlers.start,
-          held: (x, y) => {
-            shift?.stop();
-            copy?.stop();
-            latest.current.onHeld({ x, y }, path, isDir);
-          },
+          held: (x, y) => latest.current.onHeld({ x, y }, path, isDir),
         });
       else tracked = trackDrag(e.nativeEvent, handlers);
     },
