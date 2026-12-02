@@ -305,8 +305,8 @@ runs `check`'s formatting and README checks alone, merged too. Some choices that
 
 - The e2e flows are spread over two shards test by test, not file by file
   (`fullyParallel` in `playwright.config.ts`), and each shard runs two
-  workers: a runner has four cores. A shard takes two to three and a half
-  minutes. Locally the suite runs one worker unless you pass `--workers`.
+  workers: a runner has four cores. A shard's test step takes six to nine
+  minutes. Locally the suite runs four workers.
 - The unit tests run once per platform, but not twice on Linux: `check`
   already runs them on the same image the Linux native job uses. On
   Windows they get a job of their own, because there both they and the
@@ -649,7 +649,7 @@ starters send nothing; templates name the menu items as the menus do).
 
 The real frontend in Chromium against the Vite dev server, with the dev
 Tauri shim (`dev/tauri-shim.ts`) standing in for the backend. Each test
-drives a flow and compares a screenshot: first run, the sidebar lesson, a
+drives a flow and checks what it leaves (no screenshots are compared): first run, the sidebar lesson, a
 document in light and dark (including the table-header regression, #15),
 split view, zen mode, the AI panel, an agent reply with a reasoned edit, the
 sentence picker and a comment (accepting only some sentences is checked in
