@@ -214,12 +214,17 @@ impl State {
                     super::caches::changed(path, true);
                     changed.dirs.extend(followed.given.iter().cloned());
                 }
-                Kind::File => changed
-                    .files
-                    .extend(followed.given.iter().map(|given| FileChange {
-                        path: given.clone(),
-                        state: now.clone(),
-                    })),
+                Kind::File => {
+                    // Found by a poll (another machine's write on a network
+                    // drive): what holds its contents is out of date too.
+                    super::caches::changed(path, false);
+                    changed
+                        .files
+                        .extend(followed.given.iter().map(|given| FileChange {
+                            path: given.clone(),
+                            state: now.clone(),
+                        }))
+                }
             }
         }
         changed

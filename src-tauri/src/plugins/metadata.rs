@@ -5,11 +5,10 @@
 use super::access::{checked_root, in_folder};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use super::workspace::MAX_DOCUMENT_BYTES;
-
+mod look;
 mod parse;
 #[cfg(test)]
 use parse::front_matter;
@@ -33,6 +32,17 @@ struct RootIndex {
     removed: Vec<(u64, String)>,
     /// A caller behind this has missed removals: it is sent the whole index.
     floor: u64,
+    /// The folder as the system names it (links resolved), as the disk hub
+    /// may say a change is.
+    real: Option<PathBuf>,
+    /// Walked, and every file looked at, since the disk hub last said an
+    /// entry came or went under it: an ask then looks only at `written`.
+    walked: bool,
+    /// Counts each time `walked` is let go: a walk under way when it is
+    /// ends unwalked.
+    unwalked: u64,
+    /// Files the hub said were written since they were last looked at.
+    written: HashSet<PathBuf>,
 }
 
 /// Removals kept for callers catching up; past it, they get the whole index.
@@ -42,15 +52,74 @@ const ROOTS_KEPT: usize = 2;
 
 static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// The index of the folders plugins ask about, by root.
+/// The index of the folders plugins ask about, by root; kept until the disk
+/// hub says what it holds changed (disk/caches.rs), never for a while.
 #[derive(Default)]
 pub struct MetadataIndex(Arc<Mutex<HashMap<String, RootIndex>>>);
 
-fn modified_of(meta: &std::fs::Metadata) -> Option<u128> {
+/// The app's one index.
+static SHARED: std::sync::LazyLock<MetadataIndex> =
+    std::sync::LazyLock::new(MetadataIndex::default);
+
+pub(super) fn modified_of(meta: &std::fs::Metadata) -> Option<u128> {
     meta.modified()
         .ok()
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map(|d| d.as_millis())
+}
+
+impl MetadataIndex {
+    fn locked(&self) -> std::sync::MutexGuard<'_, HashMap<String, RootIndex>> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The disk hub saw something change at `path`; `entries`: an entry
+    /// came, went or was renamed there.
+    pub(crate) fn changed(&self, path: &Path, entries: bool) {
+        for (root, known) in self.locked().iter_mut() {
+            let given = Path::new(root);
+            let rel = path.strip_prefix(given).ok().or_else(|| {
+                known
+                    .real
+                    .as_deref()
+                    .and_then(|r| path.strip_prefix(r).ok())
+            });
+            let Some(rel) = rel else { continue };
+            if crate::walk::outside_every_walk(rel) {
+                continue;
+            }
+            if entries {
+                known.walked = false;
+                known.unwalked += 1;
+            } else {
+                known.written.insert(given.join(rel));
+            }
+        }
+    }
+
+    /// Every folder not inside one of `reported` (whose changes the system
+    /// reports whole) walked again when next asked; all of them for none.
+    pub(crate) fn forget_outside(&self, reported: &[PathBuf]) {
+        for (root, known) in self.locked().iter_mut() {
+            let inside = |r: &PathBuf| {
+                Path::new(root).starts_with(r)
+                    || known.real.as_deref().is_some_and(|x| x.starts_with(r))
+            };
+            if !reported.iter().any(inside) {
+                known.walked = false;
+                known.unwalked += 1;
+            }
+        }
+    }
+}
+
+/// The disk hub's word to the app's index (disk/caches.rs).
+pub(crate) fn changed(path: &Path, entries: bool) {
+    SHARED.changed(path, entries);
+}
+
+pub(crate) fn forget_outside(reported: &[PathBuf]) {
+    SHARED.forget_outside(reported);
 }
 
 /// Brings `root`'s index up to date: what was added, changed or gone gets
@@ -60,74 +129,144 @@ fn refresh(index: &MetadataIndex, root: &Path, after: Option<u64>) -> MetadataAl
     refresh_within(index, root, after, &crate::walk::LIMITS)
 }
 
+/// What an ask looks at on disk.
+struct Plan {
+    /// To walk the folder (and look at every file), with `unwalked` as it
+    /// was: None to look only at `written`.
+    walk_at: Option<u64>,
+    written: Vec<PathBuf>,
+    /// Where each file stood when last read.
+    seen: HashMap<String, (Option<u128>, u64)>,
+}
+
+/// What to look at: every file (walked), or those the hub said were
+/// written. Taken under the lock; the disk is read outside it, so the hub
+/// telling of a change never waits on a slow drive.
+fn plan(index: &MetadataIndex, root: &Path, key: &str) -> Plan {
+    let mut all = index.locked();
+    if !all.contains_key(key) && all.len() >= ROOTS_KEPT {
+        all.clear();
+    }
+    // Generations count across folders: one dropped and indexed again never
+    // repeats a number a window holds, which then gets the whole index.
+    let now = GENERATION.load(std::sync::atomic::Ordering::SeqCst);
+    let known = all.entry(key.to_string()).or_insert_with(|| RootIndex {
+        generation: now,
+        floor: now + 1,
+        real: std::fs::canonicalize(root).ok(),
+        ..RootIndex::default()
+    });
+    let seen = known
+        .docs
+        .iter()
+        .map(|(path, c)| (path.clone(), (c.modified, c.size)))
+        .collect();
+    let written = known.written.drain().collect();
+    Plan {
+        walk_at: (!known.walked).then_some(known.unwalked),
+        written,
+        seen,
+    }
+}
+
 fn refresh_within(
     index: &MetadataIndex,
     root: &Path,
     after: Option<u64>,
     limits: &crate::walk::Limits,
 ) -> MetadataAll {
-    let walk = crate::walk::walk(root, limits, crate::extract::is_markdown);
-    let cut_short = walk.truncated;
     let key = root.to_string_lossy().to_string();
-    let mut all = index.0.lock().unwrap_or_else(|e| e.into_inner());
-    if !all.contains_key(&key) && all.len() >= ROOTS_KEPT {
-        all.clear();
-    }
-    // Generations count across folders: one dropped and indexed again never
-    // repeats a number a window holds, which then gets the whole index.
-    let now = GENERATION.load(std::sync::atomic::Ordering::SeqCst);
-    let known = all.entry(key).or_insert_with(|| RootIndex {
-        generation: now,
-        floor: now + 1,
-        ..RootIndex::default()
-    });
+    let Plan {
+        walk_at,
+        written,
+        seen,
+    } = plan(index, root, &key);
+    let rel_of = |path: &Path| {
+        path.strip_prefix(root)
+            .map(|r| r.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_default()
+    };
+    let to_look = |path: PathBuf, rel: String| {
+        let key = path.to_string_lossy().to_string();
+        look::ToLook {
+            seen: seen.get(&key).copied(),
+            path,
+            key,
+            rel,
+        }
+    };
+    let walk = walk_at.map(|_| crate::walk::walk(root, limits, crate::extract::is_markdown));
+    let files: Vec<look::ToLook> = match &walk {
+        Some(walk) => walk
+            .files
+            .iter()
+            .map(|f| to_look(f.path.clone(), f.rel.clone()))
+            .collect(),
+        None => written
+            .into_iter()
+            .filter(|p| crate::extract::is_markdown(p))
+            .map(|p| {
+                let rel = rel_of(&p);
+                to_look(p, rel)
+            })
+            .collect(),
+    };
+    let found = look::look_at(&files);
+
+    let mut all = index.locked();
+    let Some(known) = all.get_mut(&key) else {
+        // Pushed out by another folder meanwhile: asked again from nothing.
+        drop(all);
+        return refresh_within(index, root, None, limits);
+    };
     let next = GENERATION.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
     let mut any = false;
-    let mut present = HashSet::new();
-    for file in walk.files {
-        let path = file.path.to_string_lossy().to_string();
-        present.insert(path.clone());
-        let Ok(stat) = std::fs::metadata(&file.path) else {
-            continue;
-        };
-        if stat.len() > MAX_DOCUMENT_BYTES {
-            continue;
-        }
-        let modified = modified_of(&stat);
-        if let Some(cached) = known.docs.get(&path) {
-            if cached.modified == modified && cached.size == stat.len() {
-                continue;
+    for (i, found) in found {
+        let file = &files[i];
+        match found {
+            look::Found::Same | look::Found::Unread => {}
+            look::Found::Gone => {
+                if known.docs.remove(&file.key).is_some() {
+                    known.removed.push((next, file.key.clone()));
+                    any = true;
+                }
+            }
+            look::Found::Read {
+                modified,
+                size,
+                meta,
+            } => {
+                known.docs.insert(
+                    file.key.clone(),
+                    Cached {
+                        modified,
+                        size,
+                        meta: *meta,
+                        generation: next,
+                    },
+                );
+                any = true;
             }
         }
-        let Ok(text) = std::fs::read_to_string(&file.path) else {
-            continue;
-        };
-        let mut meta = parse_document(&path, &file.rel, &text);
-        meta.modified_ms = modified.map(|m| m as f64);
-        known.docs.insert(
-            path,
-            Cached {
-                modified,
-                size: stat.len(),
-                meta,
-                generation: next,
-            },
-        );
-        any = true;
     }
-    let gone: Vec<String> = known
-        .docs
-        .keys()
-        .filter(|p| !present.contains(*p))
-        // A walk cut short (a slow drive, a huge folder) reached only part
-        // of the folder: what it missed is gone only if its file is.
-        .filter(|p| !cut_short || !Path::new(p).exists())
-        .cloned()
-        .collect();
-    for path in gone {
-        known.docs.remove(&path);
-        known.removed.push((next, path));
-        any = true;
+    if let (Some(at), Some(walk)) = (walk_at, &walk) {
+        let present: HashSet<&str> = files.iter().map(|f| f.key.as_str()).collect();
+        let gone: Vec<String> = known
+            .docs
+            .keys()
+            .filter(|p| !present.contains(p.as_str()))
+            // A walk cut short (a slow drive, a huge folder) reached only part
+            // of the folder: what it missed is gone only if its file is.
+            .filter(|p| !walk.truncated || !Path::new(p).exists())
+            .cloned()
+            .collect();
+        for path in gone {
+            known.docs.remove(&path);
+            known.removed.push((next, path));
+            any = true;
+        }
+        // Whole, and nothing said to have changed while it was walked.
+        known.walked = !walk.truncated && known.unwalked == at;
     }
     if known.removed.len() > REMOVALS_KEPT {
         let cut = known.removed.len() - REMOVALS_KEPT / 2;
@@ -186,16 +325,14 @@ pub struct MetadataAll {
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_metadata_all(
     app: tauri::AppHandle,
-    index: tauri::State<'_, MetadataIndex>,
     id: String,
     root: String,
     after: Option<u64>,
 ) -> Result<MetadataAll, String> {
     checked_root(&app, &id, &root)?;
-    let shared = MetadataIndex(index.0.clone());
     let root_path = std::path::PathBuf::from(&root);
     // The walk and the reads are blocking file work.
-    tauri::async_runtime::spawn_blocking(move || refresh(&shared, &root_path, after))
+    tauri::async_runtime::spawn_blocking(move || refresh(&SHARED, &root_path, after))
         .await
         .map_err(|e| e.to_string())
 }

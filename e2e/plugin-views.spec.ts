@@ -1253,7 +1253,7 @@ test("a file icon theme chosen before the window opens draws as soon as its plug
   await expect(note).toHaveAttribute("src", light!);
 });
 
-test("a block's page that asks for more width is drawn that wide, up to the page; one that asks none keeps to the text", async ({
+test("a block's page that asks for a width is drawn that wide, narrower than the text or up to the page; one that asks none keeps to the text", async ({
   page,
 }) => {
   const manifest = {
@@ -1293,7 +1293,7 @@ test("a block's page that asks for more width is drawn that wide, up to the page
       ];
       w.__devFs = {
         "/work/a.md":
-          "Text above.\n\n```wide\n0\n```\n\n```wide\n860\n```\n\n```wide\n4000\n```\n\nBelow.\n",
+          "Text above.\n\n```wide\n0\n```\n\n```wide\n860\n```\n\n```wide\n4000\n```\n\n```wide\n300\n```\n\nBelow.\n",
       };
       w.__devPluginState = {
         allOn: true,
@@ -1306,7 +1306,7 @@ test("a block's page that asks for more width is drawn that wide, up to the page
   await openApp(page, { settings: { menuBarShown: false } });
   await openPath(page, "/work/a.md");
   const blocks = page.locator('[data-active-tab="true"] .plugin-code-block');
-  await expect(blocks).toHaveCount(3);
+  await expect(blocks).toHaveCount(4);
   await expect(blocks.nth(2)).toHaveAttribute("data-want-width", "");
   for (const zoom of ["1", "1.5"]) {
     await page.evaluate(
@@ -1334,7 +1334,7 @@ test("a block's page that asks for more width is drawn that wide, up to the page
         ),
       };
     });
-    const [none, some, more] = room.blocks;
+    const [none, some, more, less] = room.blocks;
     for (const block of room.blocks)
       expect(Math.abs(block!.left - room.text.left)).toBeLessThan(2);
     // Old pages, and pages that ask nothing: the text's width.
@@ -1346,5 +1346,8 @@ test("a block's page that asks for more width is drawn that wide, up to the page
     expect(Math.abs(some!.width - whole)).toBeLessThan(3);
     // More than the page has: up to its edge, its gutter kept.
     expect(Math.abs(more!.right - room.right)).toBeLessThan(3);
+    // Less than the text: that narrow, so what sits at its right end (its
+    // source button) is at its content's.
+    expect(Math.abs(less!.width - 302 * Number(zoom))).toBeLessThan(3);
   }
 });

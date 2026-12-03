@@ -1,7 +1,39 @@
 //! The disk calls a folder listing makes, in one place so tests can count
 //! them: on a network drive each is a round trip, and the count is the cost.
+//! A debug build can make each one slow, as a network drive is
+//! (TEXTUS_DEV_DISK_LATENCY_MS): what it costs measured on any disk.
 
 use std::path::Path;
+
+#[cfg(debug_assertions)]
+static LATENCY_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
+
+/// The round trip each call waits in a debug build; 0 for none.
+#[cfg(all(test, debug_assertions))]
+pub(crate) fn set_latency_ms(ms: u64) {
+    LATENCY_MS.store(ms, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// One round trip to the disk: waited out in a debug build asked to.
+#[cfg(debug_assertions)]
+pub(crate) fn round_trip() {
+    use std::sync::atomic::Ordering;
+    let mut ms = LATENCY_MS.load(Ordering::Relaxed);
+    if ms == u64::MAX {
+        ms = std::env::var("TEXTUS_DEV_DISK_LATENCY_MS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0);
+        LATENCY_MS.store(ms, Ordering::Relaxed);
+    }
+    if ms > 0 {
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+    }
+}
+
+#[cfg(not(debug_assertions))]
+#[inline(always)]
+pub(crate) fn round_trip() {}
 
 #[cfg(test)]
 pub(crate) use counting::{counted, one_at_a_time, Counts};
@@ -30,6 +62,24 @@ pub(crate) fn read(path: &Path) -> std::io::Result<Vec<u8>> {
     std::fs::read(path)
 }
 
+/// A file's text and where it stands, in one open (the open hands over its
+/// times on a network drive too); None past `max` bytes.
+pub(crate) fn read_text_and_metadata(
+    path: &Path,
+    max: u64,
+) -> std::io::Result<Option<(String, std::fs::Metadata)>> {
+    use std::io::Read;
+    note(path, Op::Open);
+    let mut file = std::fs::File::open(path)?;
+    let meta = file.metadata()?;
+    if meta.len() > max {
+        return Ok(None);
+    }
+    let mut text = String::with_capacity(meta.len() as usize);
+    file.read_to_string(&mut text)?;
+    Ok(Some((text, meta)))
+}
+
 #[cfg_attr(not(test), allow(dead_code))]
 #[derive(Clone, Copy)]
 enum Op {
@@ -40,7 +90,9 @@ enum Op {
 
 #[cfg(not(test))]
 #[inline(always)]
-fn note(_path: &Path, _op: Op) {}
+fn note(_path: &Path, _op: Op) {
+    round_trip();
+}
 
 #[cfg(test)]
 use counting::note;
@@ -64,6 +116,7 @@ mod counting {
     static SCOPES: Mutex<Vec<(PathBuf, Counts)>> = Mutex::new(Vec::new());
 
     pub(super) fn note(path: &Path, op: Op) {
+        super::round_trip();
         let mut scopes = SCOPES.lock().unwrap_or_else(|e| e.into_inner());
         for (root, counts) in scopes.iter_mut() {
             if path.starts_with(root.as_path()) {

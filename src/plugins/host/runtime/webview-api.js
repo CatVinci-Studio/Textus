@@ -178,9 +178,9 @@ var api = {
     };
   },
   // The width its content needs, in the page's own px (1.13): a block in
-  // the document is drawn that wide, from the text's left edge up to the
-  // page's right one, wider than the text if it needs to be (a table with
-  // many columns). The content's own width, not the page's, which follows
+  // the document is drawn that wide from the text's left edge, narrower
+  // than the text or up to the page's right edge (a table with many
+  // columns). The content's own width, not the page's, which follows
   // the block. null or 0: the text's width again.
   setContentWidth: function (width) {
     var next = typeof width === "number" && width > 0 ? Math.ceil(width) : 0;

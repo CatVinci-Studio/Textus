@@ -103,6 +103,10 @@ fn a_caller_is_sent_only_what_changed_since_it_asked() {
     assert!(!quiet.whole && quiet.documents.is_empty() && quiet.gone.is_empty());
     std::fs::write(dir.path().join("b.md"), "# B, longer now").unwrap();
     std::fs::remove_file(dir.path().join("a.md")).unwrap();
+    // Unseen until the disk hub tells: the index keeps what it read.
+    assert!(ask(Some(quiet.generation)).documents.is_empty());
+    index.changed(&dir.path().join("b.md"), false);
+    index.changed(&dir.path().join("a.md"), true);
     let again = ask(Some(quiet.generation));
     assert_eq!(again.documents.len(), 1);
     assert!(again.documents[0].path.ends_with("b.md"));
@@ -121,6 +125,42 @@ fn a_caller_is_sent_only_what_changed_since_it_asked() {
 }
 
 #[test]
+fn an_ask_reads_the_disk_only_where_the_hub_said_something_changed() {
+    use crate::walk::io::{counted, one_at_a_time, Counts};
+    let _alone = one_at_a_time();
+    let dir = tempfile::tempdir().unwrap();
+    for i in 0..20 {
+        std::fs::write(dir.path().join(format!("n{i}.md")), format!("# N{i}")).unwrap();
+    }
+    let index = MetadataIndex::default();
+    let first = refresh(&index, dir.path(), None);
+    assert_eq!(first.documents.len(), 20);
+    // Asked again with nothing said: no call to the disk at all, which on
+    // a network drive was a round trip for every note at every ask.
+    let quiet = counted(dir.path(), || {
+        refresh(&index, dir.path(), Some(first.generation));
+    });
+    assert_eq!(quiet, Counts::default());
+    // One note written: that note alone looked at and read.
+    let edited = dir.path().join("n3.md");
+    std::fs::write(&edited, "# N3, edited").unwrap();
+    index.changed(&edited, false);
+    let mut seen = None;
+    let one = counted(dir.path(), || {
+        seen = Some(refresh(&index, dir.path(), Some(first.generation)))
+    });
+    assert_eq!((one.stats, one.opens), (1, 1));
+    assert_eq!(seen.unwrap().documents[0].title, "N3, edited");
+    // Back from another app, the folder not one the system reports:
+    // every note looked at again, only the changed ones read.
+    index.forget_outside(&[]);
+    let all = counted(dir.path(), || {
+        refresh(&index, dir.path(), Some(first.generation));
+    });
+    assert_eq!((all.stats, all.opens), (20, 0));
+}
+
+#[test]
 fn a_walk_cut_short_reports_no_file_it_missed_as_gone() {
     let dir = tempfile::tempdir().unwrap();
     for name in ["a.md", "b.md", "c.md"] {
@@ -135,6 +175,7 @@ fn a_walk_cut_short_reports_no_file_it_missed_as_gone() {
         ..crate::walk::LIMITS
     };
     std::fs::remove_file(dir.path().join("c.md")).unwrap();
+    index.changed(&dir.path().join("c.md"), true);
     let cut = refresh_within(&index, dir.path(), Some(first.generation), &short);
     assert!(cut.gone.iter().all(|path| path.ends_with("c.md")));
     // A whole walk says what really went.
@@ -148,4 +189,52 @@ fn front_matter_is_read_as_the_app_does() {
     for (name, text, yaml, _) in crate::ai::workspace::tests::frontmatter_cases() {
         assert_eq!(front_matter(&text).0, yaml, "{name}");
     }
+}
+
+/// What the index costs on a slow drive, each disk call `ms` long:
+/// `TEXTUS_TIMINGS=1 cargo test --lib slow_drive_timings -- --ignored --nocapture`.
+#[test]
+#[ignore]
+#[cfg(debug_assertions)]
+fn slow_drive_timings() {
+    for (files, ms) in [(49, 30), (49, 150), (500, 30), (500, 150)] {
+        let dir = tempfile::tempdir().unwrap();
+        for i in 0..files {
+            let sub = dir.path().join(format!("db{}", i % 5));
+            std::fs::create_dir_all(&sub).unwrap();
+            std::fs::write(
+                sub.join(format!("n{i}.md")),
+                format!("---\nrate: {i}\n---\n# N{i}\n"),
+            )
+            .unwrap();
+        }
+        let index = MetadataIndex::default();
+        crate::walk::io::set_latency_ms(ms);
+        let time = |f: &dyn Fn()| {
+            let at = std::time::Instant::now();
+            f();
+            at.elapsed().as_millis()
+        };
+        let cold = time(&|| assert_eq!(refresh(&index, dir.path(), None).documents.len(), files));
+        let walks = time(&|| {
+            index.forget_outside(&[]);
+            refresh(&index, dir.path(), Some(0));
+        });
+        let warm = time(&|| {
+            refresh(&index, dir.path(), Some(0));
+        });
+        let edited = dir.path().join("db0").join("n0.md");
+        std::fs::write(&edited, "---\nrate: 99\n---\n# N0, edited\n").unwrap();
+        told_written(&index, &edited);
+        let edit = time(&|| {
+            refresh(&index, dir.path(), Some(0));
+        });
+        crate::walk::io::set_latency_ms(0);
+        println!("TIMING files={files} latency={ms}ms cold={cold}ms again={warm}ms after-edit={edit}ms window-back={walks}ms");
+    }
+}
+
+/// What the disk hub tells the index of a file written.
+fn told_written(index: &MetadataIndex, path: &Path) {
+    index.changed(path, false);
 }
