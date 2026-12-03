@@ -28,7 +28,13 @@ const REWRITE =
 /** Puts the caret right after `needle` in the document's own text (not in
  *  a proposal's widget) and types `text` there. */
 async function typeAfter(page: Page, needle: string, text: string) {
-  await page.evaluate(
+  // Focused first, and ProseMirror's own caret put back (20 ms after a
+  // focus) before the range is placed: placed in the focus's task, the
+  // range could lose to it on a slow WebKit runner, and the text went in
+  // at the editor's last caret, the paragraph's start.
+  await page.locator(editor).focus();
+  await selectionRead(page);
+  const at = await page.evaluate(
     ({ selector, needle }) => {
       const root = document.querySelector(selector)!;
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -37,21 +43,27 @@ async function typeAfter(page: Page, needle: string, text: string) {
           continue;
         const i = n.textContent!.indexOf(needle);
         if (i === -1) continue;
-        (root as HTMLElement).focus();
         const range = document.createRange();
         range.setStart(n, i + needle.length);
         range.collapse(true);
         const sel = window.getSelection()!;
         sel.removeAllRanges();
         sel.addRange(range);
-        return;
+        return window.__pmView!.posAtDOM(n, i + needle.length);
       }
       throw new Error(`not found: ${needle}`);
     },
     { selector: editor, needle },
   );
-  // Typed where the range was put, not where the editor last had its caret.
-  await selectionRead(page);
+  // Typed where the range was put: once the editor has read it.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { empty, head } = window.__pmView!.state.selection;
+        return empty ? head : -1;
+      }),
+    )
+    .toBe(at);
   await page.keyboard.type(text);
 }
 

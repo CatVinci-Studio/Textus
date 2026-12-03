@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeViews, openView } from "../editor-view-kit";
 import { tocEntries } from "./toc-plugin";
 
-afterEach(closeViews);
+afterEach(async () => {
+  vi.useRealTimers();
+  await closeViews();
+});
 
 const tocLinks = (root: HTMLElement) =>
   [...root.querySelectorAll(".md-toc a")].map((a) => a.textContent);
@@ -54,10 +57,14 @@ describe("[TOC]", () => {
   it("follows a heading's edit once typing rests", async () => {
     const t = await openView("[TOC]\n\n# Old");
     t.caretAtEnd();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     t.type("er");
-    // The heading's id follows its text after a rest of its own, and the
-    // TOC after that.
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    // The heading's id follows its text after a rest of its own (300 ms),
+    // and the TOC after that (300 ms more).
+    await vi.advanceTimersByTimeAsync(300);
+    expect(tocLinks(t.view.dom)).toEqual(["Old"]);
+    await vi.advanceTimersByTimeAsync(300);
+    vi.useRealTimers();
     expect(tocLinks(t.view.dom)).toEqual(["Older"]);
     expect(t.view.dom.querySelector(".md-toc a")?.getAttribute("href")).toBe(
       "#older",

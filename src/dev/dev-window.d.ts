@@ -106,6 +106,8 @@ declare global {
     __devInvokeResults?: Record<string, unknown>;
     __devInvokeCalls?: DevInvokeCall[];
     __devHeld?: Record<string, unknown[]>;
+    /** The AI's replies stay running before their end while set. */
+    __devReplyHeld?: boolean;
     __devLinks?: unknown[];
     __devNewWindows?: unknown[];
     __devStorageLatency?: number;

@@ -145,15 +145,28 @@ test("messages sent during a reply wait their turn; a failure holds them until t
   await settled(page);
   await expect(turns).not.toContainText("fourth");
   // Going on, then two more wait behind it; one is sent now, into the
-  // reply running, and the other keeps its place.
+  // reply running, and the other keeps its place. The reply is held
+  // running meanwhile: "fourth"'s reply took a third of a second, and a
+  // slow runner's steps outlasted it and the next, so nothing was left
+  // to send now.
+  await page.evaluate(() => {
+    window.__devReplyHeld = true;
+  });
   await queue.locator(".inline-chat-action").click();
   await box.fill("one more question");
   await box.press("Enter");
   await box.fill("mind the tone");
   await box.press("Enter");
   await queue.getByRole("button", { name: "现在发: mind the tone" }).click();
+  await expect(turns).toContainText("mind the tone");
+  await expect(queue.locator(".chat-queue-text")).toHaveText([
+    "one more question",
+  ]);
+  await page.evaluate(() => {
+    window.__devReplyHeld = false;
+  });
   await expect(queue).toHaveCount(0);
-  // Sent in that order, however quickly the reply ends.
+  // Sent in that order.
   await expect(turns).toContainText(/mind the tone[\s\S]*one more question/);
 });
 
