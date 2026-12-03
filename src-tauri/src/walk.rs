@@ -103,6 +103,9 @@ pub(crate) fn walk(root: &Path, limits: &Limits, keep: impl Fn(&Path) -> bool + 
                     return WalkState::Quit;
                 }
                 let path = entry.path();
+                if entry.file_type().is_some_and(|t| t.is_dir()) {
+                    io::round_trip();
+                }
                 if !entry.file_type().is_some_and(|t| t.is_file()) || !keep(path) {
                     return WalkState::Continue;
                 }

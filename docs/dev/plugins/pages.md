@@ -58,11 +58,11 @@ textus.views.registerWebview("jane.board.view", {
   it first (`if (api.onDidChangeView)`) and keep the old way beside it.
   `api.onWillClose(() => …)` runs as the page goes away: what it sends
   its plugin there (a save the page was waiting to make) still arrives.
-  A code block's page whose content is wider than the text (a table with
-  many columns) says how wide with `api.setContentWidth(px)` (1.13), in
-  its own px, measured on the content: the block then runs from the
-  text's left edge on to the page's right one, as a Markdown table does,
-  and scrolls inside only past that. `null` asks for the text's width
+  A code block's page sized by its content (a table, wide or narrow)
+  says how wide with `api.setContentWidth(px)` (1.13), in its own px,
+  measured on the content: the block is then that wide from the text's
+  left edge - narrower than the text, or on to the page's right edge, as
+  a Markdown table is - and scrolls inside only past that. `null` asks for the text's width
   again; older Textus ignores it, so check for it first.
 - From 1.3.13 a page may go full screen (`element.requestFullscreen()`);
   Esc leaves it.

@@ -277,7 +277,6 @@ pub fn run() {
         )
         .manage(plugins::uri::PendingUris::default())
         .manage(plugins::ai_tools::PluginAiTools::default())
-        .manage(plugins::metadata::MetadataIndex::default())
         .manage(disk::hub::Hub::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
