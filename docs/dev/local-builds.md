@@ -75,10 +75,12 @@ A change to one component took 13 s, one to a locale file 16 s (59 test
 files import it), against about 70 s for `npm run check`; a change to the
 editor or to `docs/` runs the round trip and took 52 s.
 
-It's for the loop while you work. Run `npm run check` (or
-`npm run check:all`) before you open a pull request: it also catches a test
-that breaks without importing what you changed, and runs the README,
-installer and updater checks.
+It's for the loop while you work. Run `npm run check` before you push:
+it runs exactly what CI's static and unit jobs run (typecheck, ESLint with
+no warnings, Prettier, the repo rules, both builds, every unit test), one
+step at a time, and adds rustfmt, clippy and the touched modules' Rust
+tests when `src-tauri/` changed. It prints one line per step and ends with
+`CHECK: ok`; a failing step shows its output and ends with `CHECK: failed`.
 
 ## Installers
 
