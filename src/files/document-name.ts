@@ -51,6 +51,18 @@ export function pluginDocumentExtensions(): string[] {
   return [...found].sort();
 }
 
+/** Markdown's own extensions: the tree's and the search's Markdown-only
+ *  filter. */
+const MARKDOWN_EXTENSIONS = new Set(["md", "markdown", "mdx"]);
+
+/** Whether a file name is a Markdown file's (".md" alone is a hidden
+ *  file's name, not one). */
+export function isMarkdownName(name: string): boolean {
+  const file = basename(name);
+  const dot = file.lastIndexOf(".");
+  return dot > 0 && MARKDOWN_EXTENSIONS.has(file.slice(dot + 1).toLowerCase());
+}
+
 /** Whether a file name is a document's, listed before every other file. */
 export const isDocumentName = (name: string): boolean =>
   documentTypeOf(name) !== null;

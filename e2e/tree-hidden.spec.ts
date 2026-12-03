@@ -35,3 +35,28 @@ test("with the setting on, a dot folder lists, opens lazily and is muted", async
   await treeRow(page, "skills").click();
   await expect(treeRow(page, "s.md")).toBeVisible();
 });
+
+test("the tree's Markdown-only filter keeps Markdown files and folders, in the tree and the file search alike", async ({
+  page,
+}) => {
+  await openTreeFolder(page, "/m", {
+    "/m/plan.md": "# Plan",
+    "/m/plan.txt": "plan",
+    "/m/plan.png": "x",
+    "/m/notes/plan two.mdx": "# Two",
+  });
+  await expect(treeRow(page, "plan.txt")).toBeVisible();
+  await page.locator(".tree-toolbar").hover();
+  await page.getByRole("button", { name: "Sort" }).click();
+  await page.getByRole("menuitemradio", { name: "Markdown only" }).click();
+  await expect(treeRow(page, "plan.txt")).toHaveCount(0);
+  await expect(treeRow(page, "plan.png")).toHaveCount(0);
+  await expect(treeRow(page, "plan.md")).toBeVisible();
+  await expect(treeRow(page, "notes")).toBeVisible();
+  await page.locator('[data-rail-id="search"]').click();
+  await page.locator(".search-panel input").first().fill("plan");
+  await expect(page.locator(".file-search-row")).toHaveText([
+    /plan\.md/,
+    /plan two\.mdx/,
+  ]);
+});

@@ -623,6 +623,7 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   treeSearchFailed: "Não foi possível ler esta pasta.",
   treeSearchScopeAll: "Todos os arquivos",
   treeSearchScopeDocuments: "Só documentos",
+  treeSearchScopeMarkdown: "Só Markdown",
   treeNewFolder: "Nova pasta",
   treeNewDocumentPrompt: "Nome do novo documento",
   treeNewFolderPrompt: "Nome da nova pasta",

@@ -635,6 +635,7 @@ utiliser une.
   treeSearchFailed: "Impossible de lire ce dossier.",
   treeSearchScopeAll: "Tous les fichiers",
   treeSearchScopeDocuments: "Documents seulement",
+  treeSearchScopeMarkdown: "Markdown seulement",
   treeNewFolder: "Nouveau dossier",
   treeNewDocumentPrompt: "Nom du nouveau document",
   treeNewFolderPrompt: "Nom du nouveau dossier",

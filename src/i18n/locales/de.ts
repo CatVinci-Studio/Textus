@@ -616,6 +616,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   treeSearchFailed: "Dieser Ordner kann nicht gelesen werden.",
   treeSearchScopeAll: "Alle Dateien",
   treeSearchScopeDocuments: "Nur Dokumente",
+  treeSearchScopeMarkdown: "Nur Markdown",
   treeNewFolder: "Neuer Ordner",
   treeNewDocumentPrompt: "Name des neuen Dokuments",
   treeNewFolderPrompt: "Name des neuen Ordners",

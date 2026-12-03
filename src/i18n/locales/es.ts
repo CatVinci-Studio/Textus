@@ -633,6 +633,7 @@ para usar una.
   treeSearchFailed: "No se puede leer esta carpeta.",
   treeSearchScopeAll: "Todos los archivos",
   treeSearchScopeDocuments: "Solo documentos",
+  treeSearchScopeMarkdown: "Solo Markdown",
   treeNewFolder: "Nueva carpeta",
   treeNewDocumentPrompt: "Nombre del nuevo documento",
   treeNewFolderPrompt: "Nombre de la nueva carpeta",

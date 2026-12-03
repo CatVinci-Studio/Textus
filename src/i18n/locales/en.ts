@@ -606,6 +606,7 @@ type /name in a conversation to use one.
   treeSearchFailed: "This folder can't be read.",
   treeSearchScopeAll: "All files",
   treeSearchScopeDocuments: "Documents only",
+  treeSearchScopeMarkdown: "Markdown only",
   treeNewFolder: "New Folder",
   treeNewDocumentPrompt: "Name of the new document",
   treeNewFolderPrompt: "Name of the new folder",

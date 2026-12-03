@@ -579,6 +579,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   treeSearchFailed: "이 폴더를 읽을 수 없습니다.",
   treeSearchScopeAll: "모든 파일",
   treeSearchScopeDocuments: "문서만",
+  treeSearchScopeMarkdown: "Markdown만",
   treeNewFolder: "새 폴더",
   treeNewDocumentPrompt: "새 문서 이름",
   treeNewFolderPrompt: "새 폴더 이름",

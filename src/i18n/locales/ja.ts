@@ -590,6 +590,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   treeSearchFailed: "このフォルダーを読み込めません。",
   treeSearchScopeAll: "すべてのファイル",
   treeSearchScopeDocuments: "文書のみ",
+  treeSearchScopeMarkdown: "Markdown のみ",
   treeNewFolder: "新規フォルダー",
   treeNewDocumentPrompt: "新しい文書の名前",
   treeNewFolderPrompt: "新しいフォルダーの名前",
