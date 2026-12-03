@@ -140,11 +140,15 @@ class FrameClock {
     // before anything is written.
     const seen = moving ? this.columns.seen(parts, was?.parts) : null;
     // Parts given a new place (their end, or drawn at once somewhere new):
-    // laid out again. The rest keep what they hold.
+    // laid out again. The rest keep what they hold - unless their container
+    // moved (the sidebar put away): each is written relative to it, so one
+    // that stays put on the page needs new numbers too.
+    const rebased =
+      !!was && (was.origin.x !== origin.x || was.origin.y !== origin.y);
     const placed = new Set<string>();
     for (const [key, part] of parts) {
       const before = was?.parts.get(key);
-      if (!before || !samePart(before, part)) placed.add(key);
+      if (rebased || !before || !samePart(before, part)) placed.add(key);
       // Already on its way there: it keeps going, not started over.
       const running = this.runs.get(key);
       if (moving && running && sameRect(running.to, part.rect)) continue;

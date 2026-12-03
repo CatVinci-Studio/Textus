@@ -162,6 +162,9 @@ pub struct ViewContribution {
     pub id: String,
     pub title: String,
     pub r#type: ViewType,
+    /// "page": its tab zooms, the page told the zoom to draw by itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zoom: Option<PageZoom>,
 }
 
 /// A file type the plugin opens in a tab.
@@ -176,6 +179,9 @@ pub struct CustomEditorContribution {
     /// Front matter keys that make a Markdown document the plugin's.
     pub front_matter: Vec<String>,
     pub priority: EditorPriority,
+    /// "page": its tab zooms, the page told the zoom to draw by itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zoom: Option<PageZoom>,
 }
 
 /// Files opened as documents in the editor: `keep`, what of their syntax
@@ -361,6 +367,10 @@ pub struct CodeBlockContribution {
     /// "interface": drawn at the interface's text size.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub size: Option<BlockSize>,
+    /// "scale": the document's zoom as a larger text scale, not the
+    /// page root's CSS zoom ("css", the default).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zoom: Option<PageZoom>,
 }
 
 /// A small page of the plugin's that floats; `place`: "desktop", "window"

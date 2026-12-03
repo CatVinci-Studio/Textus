@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { matchFiles, searchEntries } from "./file-search";
+import {
+  inScope,
+  matchFiles,
+  searchEntries,
+  type SearchScope,
+} from "./file-search";
 import { isDocumentName } from "./document-name";
 import { publish, type PluginsSnapshot } from "../plugins/store/plugin-records";
 import { nameCollator } from "../utils/name-order";
@@ -23,7 +28,7 @@ const index = searchEntries(
   nameCollator("en"),
 );
 
-const names = (query: string, scope?: "all" | "documents", limit?: number) =>
+const names = (query: string, scope?: SearchScope, limit?: number) =>
   matchFiles(index, query, scope, limit).map((entry) => entry.name);
 
 describe("file name search", () => {
@@ -45,6 +50,16 @@ describe("file name search", () => {
   it("leaves other files out with the documents-only filter", () => {
     expect(names("cover", "documents")).toEqual([]);
     expect(names("chapter", "documents")).toHaveLength(3);
+  });
+
+  it("keeps only Markdown files with the Markdown-only filter", () => {
+    expect(names("章", "documents")).toHaveLength(2);
+    expect(names("章", "markdown")).toEqual(["第一章 草稿.md"]);
+    expect(names("cover", "markdown")).toEqual([]);
+    for (const name of ["a.md", "b.MARKDOWN", "c.mdx"])
+      expect(inScope(name, "markdown")).toBe(true);
+    for (const name of ["d.txt", "e.text", "f.png", ".md"])
+      expect(inScope(name, "markdown")).toBe(false);
   });
 
   it("matches Chinese names", () => {

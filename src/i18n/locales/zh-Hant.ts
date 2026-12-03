@@ -549,6 +549,7 @@ export default {
   treeSearchFailed: "無法讀取這個資料夾。",
   treeSearchScopeAll: "所有檔案",
   treeSearchScopeDocuments: "僅文件",
+  treeSearchScopeMarkdown: "僅 Markdown",
   treeNewFolder: "新增資料夾",
   treeNewDocumentPrompt: "新文件的名稱",
   treeNewFolderPrompt: "新資料夾的名稱",

@@ -23,8 +23,17 @@ var onConnected = null;
 var connected = new Promise(function (resolve) {
   onConnected = resolve;
 });
+var queued = 0;
+// At once when connected and nothing waits before it: a page going away
+// (its pagehide's last save) runs no promise callbacks after it.
 function send(method, params) {
+  if (app && !queued) {
+    app.notify(method, params);
+    return;
+  }
+  queued++;
   connected.then(function (link) {
+    queued--;
     link.notify(method, params);
   });
 }

@@ -3,12 +3,19 @@
   "entry": [
     "src/plugin-api.ts",
     "src/**/*.test.{ts,tsx}",
+    "scripts/rules/*.test.ts",
     "scripts/**/*.mjs",
     "*.config.ts",
-    "e2e/**/*.{spec,perf,bench,run}.ts",
+    "e2e/**/*.spec.ts",
+    "bench/**/*.{spec,perf,bench,run}.ts",
     "e2e/shots/**/*.ts"
   ],
-  "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts", "scripts/**/*.mjs"],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "e2e/**/*.ts",
+    "bench/**/*.ts",
+    "scripts/**/*.mjs"
+  ],
   "ignore": ["src/platform/bindings/**"],
   "ignoreExportsUsedInFile": false,
   "rules": {

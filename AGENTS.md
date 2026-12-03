@@ -38,7 +38,7 @@ Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
   request ([CONTRIBUTING.md](CONTRIBUTING.md#before-you-push)).
 - **Don't change CI or the test setup to make a check pass**: `.github/`,
   `playwright*.config.ts`, `vite*.config.ts`, `eslint.config.js`,
-  `tsconfig*.json`, `scripts/check-*.mjs`, `e2e/helpers.ts`, or a test's
+  `tsconfig*.json`, `scripts/check-*.mjs`, `scripts/rules/`, `e2e/helpers.ts`, or a test's
   expectation. Fix the code; if a check is truly wrong, change it in a pull
   request of its own that says why.
 - **Reproduce a bug before fixing it**, in the engine where it was seen,

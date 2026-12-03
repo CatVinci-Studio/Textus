@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { MAC, openApp, pasteMarkdown, settled } from "./helpers";
+import { emit, MAC, openApp, pasteMarkdown, settled } from "./helpers";
 
 // A table's own tools at its top right: they show on hover and while the
 // caret is in it, and change what the file says.
@@ -308,7 +308,7 @@ test("the grips sit at the middle of their row and column, the document zoomed t
     const b = (await page.locator(selector).boundingBox())!;
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
-  for (const zoom of ["1", "1.5"]) {
+  for (const zoom of ["1", "1.5", "0.8"]) {
     await page.evaluate(
       (z) => document.documentElement.style.setProperty("--content-zoom", z),
       zoom,
@@ -320,7 +320,170 @@ test("the grips sit at the middle of their row and column, the document zoomed t
     const col = await middle(".table-grip-col");
     expect(Math.abs(row.y - (c.y + c.height / 2))).toBeLessThan(2);
     expect(Math.abs(col.x - (c.x + c.width / 2))).toBeLessThan(2);
+    // Neither covers a word: the row's first cell's, the column's head's.
+    const covers = await page.evaluate(() => {
+      const textBox = (el: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect();
+      };
+      const meet = (a: DOMRect, b: DOMRect) =>
+        a.left < b.right &&
+        b.left < a.right &&
+        a.top < b.bottom &&
+        b.top < a.bottom;
+      const wrapper = document.querySelector(".table-wrapper")!;
+      const rowGrip = wrapper.querySelector(".table-grip-row")!;
+      const colGrip = wrapper.querySelector(".table-grip-col")!;
+      const first = [...wrapper.querySelectorAll("tr")].find((tr) =>
+        tr.textContent?.includes("y"),
+      )!.firstElementChild!;
+      const head = wrapper.querySelectorAll("th")[1]!;
+      return [
+        meet(rowGrip.getBoundingClientRect(), textBox(first)),
+        meet(colGrip.getBoundingClientRect(), textBox(head)),
+      ];
+    });
+    expect(covers).toEqual([false, false]);
   }
+});
+
+test("a grip stands out on a dark page and stays quiet on a light one", async ({
+  page,
+}) => {
+  // Relative luminance of a computed colour, in sRGB.
+  const contrast = () =>
+    page.evaluate(() => {
+      const channels = (css: string) => {
+        const n = css.match(/[\d.]+/g)!.map(Number);
+        const unit = css.startsWith("color(") ? 1 : 255;
+        return n.slice(0, 3).map((v) => v / unit);
+      };
+      const lum = (css: string) => {
+        const [r, g, b] = channels(css).map((v) =>
+          v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+        );
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const grip = document.querySelector(".table-grip-row")!;
+      // The page's colour, as a computed colour.
+      const paper = grip.parentElement!.appendChild(
+        document.createElement("i"),
+      );
+      paper.style.color = "var(--doc-bg)";
+      const [a, b] = [
+        lum(getComputedStyle(grip).borderTopColor),
+        lum(getComputedStyle(paper).color),
+      ];
+      paper.remove();
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+  const table = await open(page, "| h | k |\n| --- | --- |\n| 1 | x |\n");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await table.locator("td").first().hover();
+  expect(await contrast()).toBeGreaterThan(2.5);
+  await page.emulateMedia({ colorScheme: "light" });
+  await table.locator("td").last().hover();
+  expect(await contrast()).toBeLessThan(3);
+});
+
+/** A table of `cols` columns, each cell saying `words` and its number. */
+const tableOf = (cols: number, words: string) => {
+  const row = (w: string) =>
+    `| ${Array.from({ length: cols }, (_, i) => `${w}${i}`).join(" | ")} |`;
+  const rule = `| ${Array(cols).fill("---").join(" | ")} |`;
+  return [row("H"), rule, row(words), row(words)].join("\n");
+};
+
+/** Each table's box against the text's and the page's, as drawn. */
+async function tableRoom(page: Page, scope = "") {
+  return page.evaluate((scope) => {
+    const text = document
+      .querySelector(`${scope} .ProseMirror`)!
+      .getBoundingClientRect();
+    const pane = document
+      .querySelector(`${scope} .ProseMirror`)!
+      .closest(".editor-scroll, .split-preview")!;
+    const box = pane.getBoundingClientRect();
+    const column = pane.querySelector(".editor-content");
+    return {
+      gutter: column ? parseFloat(getComputedStyle(column).paddingLeft) : 0,
+      text: { left: text.left, right: text.right },
+      page: { left: box.left, right: box.left + pane.clientWidth },
+      paneScrolls: pane.scrollWidth > pane.clientWidth,
+      tables: [
+        ...document.querySelectorAll(`${scope} .ProseMirror > .table-wrapper`),
+      ].map((wrapper) => {
+        const b = wrapper.getBoundingClientRect();
+        const scroller = wrapper.querySelector(".table-scroll")!;
+        return {
+          left: b.left,
+          right: b.right,
+          scrolls: scroller.scrollWidth > scroller.clientWidth + 1,
+        };
+      }),
+    };
+  }, scope);
+}
+
+test("a table is as wide as it needs from the text's left edge, at most the page, scrolling past it; zoomed too", async ({
+  page,
+}) => {
+  await open(
+    page,
+    [
+      "Text above.",
+      tableOf(3, "a"),
+      tableOf(5, "medium words here "),
+      tableOf(14, "longish cell text "),
+      "Text below.\n",
+    ].join("\n\n"),
+  );
+  for (const zoom of ["1", "1.5", "0.8"]) {
+    await page.evaluate(
+      (z) => document.documentElement.style.setProperty("--content-zoom", z),
+      zoom,
+    );
+    await settled(page);
+    const room = await tableRoom(page);
+    const [narrow, medium, wide] = room.tables;
+    for (const table of room.tables)
+      expect(Math.abs(table!.left - room.text.left)).toBeLessThan(2);
+    // A small one keeps to what it needs, inside the text.
+    expect(narrow!.right).toBeLessThan(room.text.right);
+    expect(narrow!.scrolls).toBe(false);
+    // One wider than the text runs on past it, whole.
+    expect(medium!.right).toBeGreaterThan(room.text.right + 20);
+    expect(medium!.scrolls).toBe(false);
+    // One wider than the page stops at its edge, the text's gutter kept
+    // there too, and scrolls inside; the page never scrolls sideways.
+    expect(room.gutter).toBeGreaterThan(10);
+    expect(
+      Math.abs(wide!.right - (room.page.right - room.gutter)),
+    ).toBeLessThan(3);
+    expect(wide!.scrolls).toBe(true);
+    expect(room.paneScrolls).toBe(false);
+  }
+});
+
+test("a table in split view's preview runs on to its pane's edge, not past it", async ({
+  page,
+}) => {
+  await open(
+    page,
+    ["Text above.", tableOf(14, "longish cell text "), "Below.\n"].join("\n\n"),
+  );
+  await emit(page, "menu-toggle-split-view");
+  const scope = '[data-active-tab="true"] .split-preview';
+  await expect(page.locator(`${scope} table`)).toBeVisible();
+  await settled(page);
+  const room = await tableRoom(page, scope);
+  const wide = room.tables[0]!;
+  expect(Math.abs(wide.left - room.text.left)).toBeLessThan(2);
+  expect(wide.right).toBeGreaterThan(room.text.right);
+  expect(wide.right).toBeLessThanOrEqual(room.page.right);
+  expect(wide.scrolls).toBe(true);
+  expect(room.paneScrolls).toBe(false);
 });
 
 test("a selection dragged from the text above into an empty cell keeps both ends", async ({
@@ -403,52 +566,6 @@ test("the + strips under and beside a table add a row and a column, reached from
   await page.mouse.down();
   await page.mouse.up();
   await expect(table.locator("tr").first().locator("th")).toHaveCount(3);
-});
-
-test("a row or column added opens up, and one dragged glides into its place @perf", async ({
-  page,
-}) => {
-  const table = await open(page, TABLE, true);
-  const moving = (cell: string) =>
-    table
-      .locator(cell)
-      .evaluate((el) =>
-        el.getAnimations().some((a) => a.playState !== "finished"),
-      );
-  // Tab in the last cell adds a row.
-  await table.locator("td").last().click();
-  await page.keyboard.press("Tab");
-  await expect(table.locator("tr")).toHaveCount(3);
-  expect(await moving("tr:last-child td >> nth=0")).toBe(true);
-  // A column added before the last: the last one slides over.
-  await table.locator("th").first().click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Insert Column Right" }).click();
-  await expect(table.locator("tr").first().locator("th")).toHaveCount(3);
-  expect(await moving("tr:first-child th >> nth=1")).toBe(true);
-  expect(await moving("tr:first-child th >> nth=2")).toBe(true);
-  // The last row pulled to the top lands there, not snapped.
-  await table.locator("tr:last-child td").first().hover();
-  const grip = page.locator(".table-grip-row");
-  const g = (await grip.boundingBox())!;
-  const top = (await table.locator("td").first().boundingBox())!;
-  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(g.x + g.width / 2, top.y + 2, { steps: 8 });
-  await page.mouse.up();
-
-  await expect(table.locator("tbody tr:nth-child(2) td").first()).toHaveText(
-    "",
-  );
-  // One pulled a little and let go glides back home, not snapped.
-  await table.locator("tbody tr:last-child td").first().hover();
-  const g2 = (await grip.boundingBox())!;
-  await page.mouse.move(g2.x + g2.width / 2, g2.y + g2.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(g2.x + g2.width / 2, g2.y + g2.height / 2 - 10, {
-    steps: 4,
-  });
-  await page.mouse.up();
-  expect(await moving("tbody tr:last-child td >> nth=0")).toBe(true);
 });
 
 test.describe("on a touch screen", () => {

@@ -2,7 +2,7 @@
 // inside one function): the link to the window, shared helpers, webviews,
 // storage and the plugin's context.
 
-var API_VERSION = "1.12";
+var API_VERSION = "1.13";
 var app = null;
 // The window's endpoint once it is handed over (host-handlers.js): what the
 // plugin's code calls before then waits for it, in order.

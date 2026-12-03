@@ -57,6 +57,23 @@ describe("a webview's page", () => {
     );
   });
 
+  it("is drawn at its zoom from its first paint, ahead of a style of its own", () => {
+    const zoomed = (html: string) =>
+      webviewDocument(html, {
+        themeCss: "",
+        dark: false,
+        frameHosts: [],
+        language: "en",
+        l10n: {},
+        zoom: 1.5,
+      });
+    expect(zoomed("<p>x</p>")).toMatch(/<html[^>]* style="zoom: 1.5;"/);
+    expect(
+      zoomed('<html style="color: red"><head></head><body>x</body></html>'),
+    ).toMatch(/<html style="zoom: 1.5; color: red"/);
+    expect(page("<p>x</p>")).toMatch(/<html lang="de" data-theme="light">/);
+  });
+
   it("keeps a language the page names itself", () => {
     expect(page('<html lang="ja"><body>x</body></html>')).toMatch(
       /<html lang="ja"/,

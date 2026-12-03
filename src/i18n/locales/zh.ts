@@ -549,6 +549,7 @@ export default {
   treeSearchFailed: "无法读取这个文件夹。",
   treeSearchScopeAll: "所有文件",
   treeSearchScopeDocuments: "仅文档",
+  treeSearchScopeMarkdown: "仅 Markdown",
   treeNewFolder: "新建文件夹",
   treeNewDocumentPrompt: "新文档的名称",
   treeNewFolderPrompt: "新文件夹的名称",

@@ -31,6 +31,9 @@ export const DEADLINES = {
   activate: 10_000,
   /** A plugin's deactivate, before its frame is removed. */
   deactivate: 1000,
+  /** A page's frame closed: what it sends as it goes (its last save) is
+   *  still heard this long. */
+  pageClose: 1000,
   /** A background job's run. */
   job: 30_000,
 } as const;

@@ -3,7 +3,7 @@
 
 // The window's theme as CSS variables, kept current: a plugin's page
 // styled with var(--ui-text), var(--ui-bg) follows Textus's theme and dark
-// mode.
+// mode. Its text rewritten only when it changed: pages redraw on that.
 function setTheme(css, dark) {
   var style = document.getElementById("textus-theme");
   if (!style) {
@@ -11,9 +11,67 @@ function setTheme(css, dark) {
     style.id = "textus-theme";
     (document.head || document.documentElement).prepend(style);
   }
-  style.textContent = css;
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  if (typeof css === "string" && style.textContent !== css)
+    style.textContent = css;
+  if (typeof dark === "boolean")
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
 }
+
+// How the page is drawn (page-view.ts): its zoom - its root's own, the
+// document's in the frame kept out of it - its text's scale and pixel
+// ratio, and its theme when that changed. Applied, then those who lay out
+// by it told, then the page measured and its height answered, all at once:
+// the window's frame changes once, to it.
+var view = {
+  seq: 0,
+  zoom: parseFloat(document.documentElement.style.zoom) || 1,
+  scale: 1,
+  ratio: window.devicePixelRatio || 1,
+};
+// "css": the zoom is the root's CSS zoom (a block's default); "scale" and
+// "page": the page's px are the screen's, the zoom its own to use (init).
+var zoomMode = "css";
+var viewers = new Set();
+// The width the page last asked for (setContentWidth), 0 for none.
+var contentWidth = 0;
+function applyView(next) {
+  var root = document.documentElement;
+  setTheme(next.css, next.dark);
+  // Only a change: a page in a tab may zoom its own root.
+  if (zoomMode === "css" && next.zoom !== view.zoom)
+    root.style.zoom = next.zoom === 1 ? "" : String(next.zoom);
+  if (next.sourceRoom > 0)
+    root.style.setProperty("--block-source-room", next.sourceRoom + "px");
+  view = {
+    seq: next.seq,
+    zoom: next.zoom,
+    scale: next.scale,
+    ratio: next.ratio,
+  };
+  viewers.forEach(function (viewer) {
+    try {
+      viewer(pageView());
+    } catch (error) {
+      logged("error", [error]);
+    }
+  });
+  tellHeight(true);
+}
+function pageView() {
+  return { zoom: view.zoom, scale: view.scale, ratio: view.ratio };
+}
+
+// Before the page's own pagehide listeners, which come after this one.
+var closers = new Set();
+window.addEventListener("pagehide", function () {
+  closers.forEach(function (closer) {
+    try {
+      closer();
+    } catch (error) {
+      logged("error", [error]);
+    }
+  });
+});
 
 // localized(l10n, language, key, args): the frame is given it
 // (plugin-string.ts).
@@ -105,6 +163,41 @@ var api = {
       },
     );
   },
+  // How the page is drawn (1.13): its zoom, its text's scale, and the
+  // screen pixels per page pixel a canvas is backed at; told synchronously
+  // as it changes, before the page's height is measured - lay out there.
+  get view() {
+    return pageView();
+  },
+  onDidChangeView: function (callback) {
+    viewers.add(callback);
+    return {
+      dispose: function () {
+        viewers.delete(callback);
+      },
+    };
+  },
+  // The width its content needs, in the page's own px (1.13): a block in
+  // the document is drawn that wide, from the text's left edge up to the
+  // page's right one, wider than the text if it needs to be (a table with
+  // many columns). The content's own width, not the page's, which follows
+  // the block. null or 0: the text's width again.
+  setContentWidth: function (width) {
+    var next = typeof width === "number" && width > 0 ? Math.ceil(width) : 0;
+    if (next === contentWidth) return;
+    contentWidth = next;
+    send("contentWidth", { width: next || null });
+  },
+  // Called as the page goes away (1.13): what it sends there still
+  // reaches its plugin.
+  onWillClose: function (callback) {
+    closers.add(callback);
+    return {
+      dispose: function () {
+        closers.delete(callback);
+      },
+    };
+  },
   // How the page looks as a picture, asked when the document is
   // exported: an SVG's markup or an image's data: URL.
   onExport: function (provider) {
@@ -124,6 +217,8 @@ window.addEventListener("message", function receive(event) {
   window.removeEventListener("message", receive);
   state = data.state === undefined ? null : data.state;
   api.language = data.language || "en";
+  if (data.zoomMode) zoomMode = data.zoomMode;
+  if (data.view) applyView(data.view);
   app = createEndpoint(event.ports[0], {
     message: function (params) {
       // Before the page listens, kept for its first listener; a page
@@ -137,21 +232,13 @@ window.addEventListener("message", function receive(event) {
         new MessageEvent("message", { data: params.message }),
       );
     },
-    theme: function (params) {
-      setTheme(params.css, params.dark);
-    },
+    view: applyView,
     visible: function (params) {
       if (api.visible === !!params.visible) return;
       api.visible = !!params.visible;
       visibility.forEach(function (callback) {
         callback(api.visible);
       });
-    },
-    // A page drawn in the document takes the document's zoom itself:
-    // its frame is kept out of the window's, so it draws sharp.
-    zoom: function (params) {
-      document.documentElement.style.zoom =
-        params.zoom === 1 ? "" : String(params.zoom);
     },
     export: function (params) {
       return loaded.then(function () {
@@ -193,11 +280,13 @@ function contentHeight() {
     window.scrollY
   );
 }
-function tellHeight() {
+// Tagged with the view it was measured in; `asked` answers a view even
+// when the height is the same.
+function tellHeight(asked) {
   var height = Math.ceil(contentHeight());
-  if (height < 0 || height === told) return;
+  if (height < 0 || (height === told && !asked)) return;
   told = height;
-  send("height", { height: height });
+  send("height", { height: height, seq: view.seq });
 }
 // Once a frame: or after a moment, as a frame not yet on screen may hold
 // its animation frames back, and every later change would wait on it.
@@ -210,7 +299,7 @@ function soon() {
     if (done) return;
     done = true;
     pending = false;
-    tellHeight();
+    tellHeight(false);
     contain();
   };
   requestAnimationFrame(run);

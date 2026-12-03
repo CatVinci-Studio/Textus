@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The app built for the engine benchmark (e2e/bench/engine-*.bench.ts): a
+// The app built for the engine benchmark (bench/engine/engine-*.bench.ts): a
 // production build - React's production bundle, the real chunks - with the
 // dev Tauri shim switched on so a browser can drive it, and left
 // unminified so the probe can name the source module behind a style write
@@ -11,7 +11,7 @@ import { build } from "vite";
 const OUT = process.env.BENCH_DIST ?? "node_modules/.cache/engine-bench-dist";
 // BENCH_FROM="<commit>:<path>,...": those source files as that commit had
 // them, the rest as the tree has it - to run a benchmark or the WebKit
-// runner (e2e/webkit) against one old behaviour. Nothing on disk changes.
+// runner (bench/webkit) against one old behaviour. Nothing on disk changes.
 const older = new Map(
   (process.env.BENCH_FROM ?? "")
     .split(",")

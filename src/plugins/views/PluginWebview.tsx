@@ -1,5 +1,5 @@
-import { contentZoom, watchContentZoom } from "../../engine/zoom/tab-zoom";
 import {
+  type CSSProperties,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -12,8 +12,15 @@ import { pluginName, pluginRecord } from "../store/plugin-records";
 import { grantedHosts } from "../store/permissions";
 import { windowInfo } from "../store/plugin-records";
 import { useSettingsIfAny } from "../../prefs/SettingsContext";
-import { watchTheme, webviewThemeCss } from "./theme-vars";
-import { windowIsDark } from "../../engine/tokens/appearance";
+import {
+  documentWidth,
+  FrameView,
+  pageView,
+  zoomMode as zoomModeOf,
+  type PageSpec,
+} from "./page-view";
+import type { PageZoom } from "../store/manifest-types";
+import { closePage, hearing } from "./page-close";
 import { pageMenuEntries } from "./webview-menu";
 import { openPageLink } from "./page-links";
 import {
@@ -29,7 +36,7 @@ import {
   type ContextMenuEntry,
 } from "../../engine/controls/ContextMenu";
 import { Presence } from "../../engine/motion/usePresence";
-import { frameHeight, rememberFrameHeight } from "./frame-heights";
+import { frameRoom, rememberFrameRoom, roomStyle } from "./frame-heights";
 import {
   setWebviewState,
   subscribeWebviews,
@@ -41,17 +48,22 @@ import {
 } from "./webviews";
 import { CLIPBOARD_PICK_MS } from "../../utils/timing";
 
-/** A webview's whole page, in the window's theme, and its frame's title. */
+/** A webview's whole page, drawn as `spec` says where `at` is, its
+ *  frame's title, and what the page is given in it. */
 export function webviewPage(
   record: WebviewRecord,
   html: string,
-  inDocument = record.kind === "codeBlock",
+  spec: PageSpec = { kind: record.kind },
+  at?: Element,
 ) {
   const plugin = pluginRecord(record.plugin);
+  const view = pageView(spec, at);
   return {
     srcdoc: webviewDocument(html, {
-      themeCss: webviewThemeCss(inDocument),
-      dark: windowIsDark(),
+      themeCss: view.css,
+      dark: view.dark,
+      zoom: zoomModeOf(spec) === "css" ? view.zoom : 1,
+      sourceRoom: view.sourceRoom,
       frameHosts: grantedHosts(plugin?.granted ?? []),
       language: windowInfo().language(),
       l10n: plugin?.manifest?.l10n ?? {},
@@ -59,19 +71,16 @@ export function webviewPage(
       sidebar: record.kind === "sidebar",
     }),
     title: plugin ? pluginName(plugin) : record.plugin,
+    view,
   };
 }
 
-/** The tallest a code block's frame grows: at most 70% of the window, so a
- *  long table or board scrolls inside and the note around it stays in
- *  view. */
-/** How long a page asked for too early waits to be asked again (ms). */
 /** The text items a page may put in its menu (api.textItems), its own
  *  prefix before them ("text:cut"). */
 const CLIPBOARD_ITEMS = ["cut", "copy", "paste"];
 
 /** A page's own zoom, kept current, and the way to tell the page when it
- *  changes (set once the page is up). */
+ *  changes (set while it is shown). */
 function useZoomTeller(zoom: number) {
   const ownZoom = useRef(zoom);
   ownZoom.current = zoom;
@@ -88,8 +97,10 @@ export function PluginWebview({
   id,
   className,
   fitHeight,
+  fitWidth,
   zoom = 1,
   interfaceSize = false,
+  zoomMode,
   heightKey,
 }: {
   id: string;
@@ -97,14 +108,19 @@ export function PluginWebview({
    *  starting there. */
   heightKey?: string;
   className?: string;
-  /** A block in the document drawn at the interface's size, not the
-   *  document's text and zoom (an overview that widens instead). */
+  /** A block in the document drawn at the interface's text size, not
+   *  the document's; it zooms with the document all the same. */
   interfaceSize?: boolean;
   /** The frame as tall as its page, up to this many pixels (asked as it
    *  changes, when a function). */
   fitHeight?: number | (() => number);
+  /** Told the width the page's content asks for (`setContentWidth`), in
+   *  the px of the document round the frame; null when it asks for none. */
+  fitWidth?: (width: number | null) => void;
   /** A page in the document: its own size, times the document's zoom. */
   zoom?: number;
+  /** How the page takes the document's zoom (page-view.ts). */
+  zoomMode?: PageZoom;
 }) {
   const html = useSyncExternalStore(subscribeWebviews, () => webviewHtml(id));
   // The page is made again in a new language, its strings and `lang` too.
@@ -121,30 +137,32 @@ export function PluginWebview({
 
   // The size the page draws at: its own times the document's.
   const { ownZoom, tellZoom } = useZoomTeller(zoom);
-  // The box keeps the page's last height until its frame is in it: painted
-  // empty first, a block in the document shrank to nothing for a frame.
-  // Divided by the document's zoom, which the frame is drawn outside of.
-  useLayoutEffect(() => {
-    const box = boxRef.current;
-    const height = heightKey === undefined ? undefined : frameHeight(heightKey);
-    if (box && height !== undefined && !box.firstChild)
-      box.style.minHeight = `calc(${height}px / var(--content-zoom, 1))`;
-  }, [heightKey, html]);
+  // The latest, so a new one doesn't make the page again.
+  const widthTold = useRef(fitWidth);
+  widthTold.current = fitWidth;
+  // The frame shown, closed in order (page-close.ts) when it is replaced
+  // or, before React takes the box out of the page, when this unmounts.
+  const closeFrame = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => () => closeFrame.current?.(), []);
   useEffect(() => {
     const box = boxRef.current;
     const current = webview(id);
     if (!box || html === null || !current) return;
     // A code block's page is drawn in the document, at its text size and
     // zoom (unless it asks for the interface's); a settings page is only as
-    // tall as its page, still interface.
-    const inDocument = current.kind === "codeBlock";
-    const page = webviewPage(current, html, inDocument && !interfaceSize);
-    const docZoom = () => (interfaceSize ? 1 : contentZoom(frame));
+    // tall as its page, still interface (page-view.ts).
+    const spec = (): PageSpec => ({
+      kind: current.kind,
+      interfaceSize,
+      fenceZoom: ownZoom.current,
+      zoom: zoomMode,
+    });
+    const page = webviewPage(current, html, spec(), box);
+    // What the plugin has yet to hear of what the page said.
+    const heard = new Set<Promise<unknown>>();
     const frame = sandboxedFrame(page.srcdoc, page.title, { fullscreen: true });
+    const view = new FrameView(frame, spec, page.view);
     frame.className = "plugin-webview-frame";
-    const lastHeight =
-      heightKey === undefined ? undefined : frameHeight(heightKey);
-    if (lastHeight !== undefined) frame.style.height = `${lastHeight}px`;
     let endpoint: Parameters<typeof webviewConnected>[1] = null;
     // The clipboard is the page's only through a menu the window drew: a
     // Cut, Copy or Paste the user just picked there (the window's text menu,
@@ -186,7 +204,7 @@ export function PluginWebview({
       frame,
       {
         message: ({ message }: { message: unknown }) =>
-          webviewMessage(id, message),
+          hearing(heard, () => webviewMessage(id, message)),
         state: ({ state }: { state: unknown }) =>
           setWebviewState(current.key, state),
         menu: ({ items, x, y }: { items: unknown; x: unknown; y: unknown }) =>
@@ -226,45 +244,41 @@ export function PluginWebview({
             `(page) ${String(message ?? "")}`,
           ),
         openLink: openPageLink,
-        height: ({ height }: { height: unknown }) => {
+        contentWidth: ({ width }: { width: unknown }) =>
+          widthTold.current?.(
+            typeof width === "number" && width > 0
+              ? documentWidth(spec(), frame, width)
+              : null,
+          ),
+        height: ({ height, seq }: { height: unknown; seq?: unknown }) => {
           if (!fitHeight || typeof height !== "number") return;
           const fitted = Math.min(
             Math.max(height, 24),
             typeof fitHeight === "function" ? fitHeight() : fitHeight,
           );
-          frame.style.height = `${fitted}px`;
-          if (heightKey !== undefined) rememberFrameHeight(heightKey, fitted);
+          if (heightKey === undefined) {
+            frame.style.height = `${fitted}px`;
+            return;
+          }
+          const room = { height: fitted, zoom: view.zoomAt(seq) };
+          rememberFrameRoom(heightKey, room);
+          for (const [name, value] of Object.entries(roomStyle(room)))
+            box.style.setProperty(name, value);
         },
       },
       () => ({
         state: webviewState(current.key) ?? null,
         language: windowInfo().language(),
+        view: view.connecting(),
+        zoomMode: zoomModeOf(spec()),
       }),
       (connected) => {
         endpoint = connected;
         webviewConnected(id, connected);
-        if (inDocument)
-          connected?.notify("zoom", {
-            zoom: docZoom() * ownZoom.current,
-          });
+        view.connected(connected);
       },
     );
-    // A page in the document draws at the document's zoom itself.
-    tellZoom.current = inDocument
-      ? () =>
-          endpoint?.notify("zoom", {
-            zoom: docZoom() * ownZoom.current,
-          })
-      : null;
-    const stopZoom = inDocument
-      ? watchContentZoom(() => tellZoom.current?.(), frame)
-      : () => {};
-    const stopTheme = watchTheme(() =>
-      endpoint?.notify("theme", {
-        css: webviewThemeCss(inDocument),
-        dark: windowIsDark(),
-      }),
-    );
+    tellZoom.current = view.request;
     // Out of sight (its tab behind another, its panel closed) the page is
     // told, to keep what it would lose if let go.
     const sight = new IntersectionObserver(([entry]) =>
@@ -272,14 +286,16 @@ export function PluginWebview({
     );
     sight.observe(box);
     box.replaceChildren(frame);
-    box.style.minHeight = "";
-    return () => {
+    const close = () => {
+      closeFrame.current = null;
       sight.disconnect();
-      stopTheme();
-      stopZoom();
-      link.close();
-      webviewConnected(id, null);
-      frame.remove();
+      view.stop();
+      tellZoom.current = null;
+      closePage(id, frame, link, heard);
+    };
+    closeFrame.current = close;
+    return () => {
+      if (closeFrame.current === close) close();
     };
   }, [
     id,
@@ -288,6 +304,7 @@ export function PluginWebview({
     ownZoom,
     tellZoom,
     interfaceSize,
+    zoomMode,
     language,
     heightKey,
   ]);
@@ -298,6 +315,11 @@ export function PluginWebview({
         ref={boxRef}
         className={`plugin-webview ${className ?? ""}`}
         data-webview-id={id}
+        style={
+          heightKey === undefined
+            ? undefined
+            : (roomStyle(frameRoom(heightKey)) as CSSProperties)
+        }
       />
       {/* On the body: a page in a document sits inside its zoom, which
           would scale the menu's window coordinates a second time. */}

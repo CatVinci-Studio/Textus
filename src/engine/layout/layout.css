@@ -70,7 +70,7 @@
 /* Weightless, so what floats over a view (the review bars) keeps its own. */
 /* By the view's tab (data-tab-id), never by whether it is the tab in use
    (data-active-tab): that flips as the AI opens, and a rule keyed on it
-   restyles the whole document under the view (restyle-scope.test.ts). */
+   restyles the whole document under the view (scripts/rules/restyle-scope.test.ts). */
 :where(.app-shell[data-tabs="bar"] .main-pane [data-tab-id]) > * {
   position: relative;
 }

@@ -35,23 +35,12 @@ export const commands = {
 	 */
 	move_tab_to_new_window: (tab: DetachedTab_Deserialize) => __TAURI_INVOKE<null>("move_tab_to_new_window", { tab }),
 	/**
-	 *  Physical-pixel screen bounds of every open window, so a single-tab window
-	 *  dragged by its title bar can spot entering another window's tab row.
-	 */
-	list_window_bounds: () => __TAURI_INVOKE<WindowBounds[]>("list_window_bounds"),
-	/**
-	 *  Tauri's onMoved has no "drag ended" event, so on the first onMoved the
-	 *  frontend starts this: a thread streams `window-drag-tick` {x, y, down} until the
-	 *  button is released. Returns false when there is nothing to track.
-	 */
-	start_window_drag_tracking: () => __TAURI_INVOKE<boolean>("start_window_drag_tracking"),
-	/**
 	 *  The floating tab. Once a tab is in flight its document is handed to Rust and
-	 *  its source is gone (destroy is what macOS honors mid-drag). This thread polls
+	 *  its source tab is gone. This thread polls
 	 *  the cursor until release: over a tab row the tab lands there, over a
 	 *  window's documents it opens split there, else in a new window.
 	 */
-	start_floating_tab_drag: (tab: DetachedTab_Deserialize, title: string, dirty: boolean, destroySource: boolean, rowHeight: number | null, look: string) => __TAURI_INVOKE<null>("start_floating_tab_drag", { tab, title, dirty, destroySource, rowHeight, look }),
+	start_floating_tab_drag: (tab: DetachedTab_Deserialize, title: string, dirty: boolean, rowHeight: number | null, look: string) => __TAURI_INVOKE<null>("start_floating_tab_drag", { tab, title, dirty, rowHeight, look }),
 	/**  Sync, so it runs on the main thread, where GTK must be asked. */
 	drag_modifiers: () => __TAURI_INVOKE<DragModifiers>("drag_modifiers"),
 	/**
@@ -702,19 +691,6 @@ export type WebAssetKind =
 "font" | 
 /**  A picture: a data URL. */
 "image";
-
-export type WindowBounds = {
-	label: string,
-	x: number,
-	y: number,
-	width: number,
-	height: number,
-	/**
-	 *  Physical-per-logical-pixel ratio for this window, which may sit on a
-	 *  different-DPI display. Always finite, so specta types it `number`.
-	 */
-	scaleFactor: number,
-};
 
 /**
  *  One window as the next launch brings it back: its documents' paths, how

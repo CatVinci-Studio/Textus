@@ -19,7 +19,6 @@ interface FloatingDragArgs {
   tab: Generated.DetachedTab_Deserialize & { helpDoc: HelpDoc | null };
   title: string;
   dirty: boolean;
-  destroySource: boolean;
 }
 
 export const windowIpc = {
@@ -29,7 +28,6 @@ export const windowIpc = {
       "take_detached_tab",
       null,
     ) as Promise<DetachedTabDoc | null>,
-  listWindowBounds: () => desktopQueryCommand("list_window_bounds", []),
   /** Whether Shift, Alt (Option) or Ctrl is held while the system drags
    *  files over the window, when the page hears no keys. */
   dragModifiers: () =>
@@ -43,7 +41,7 @@ export const windowIpc = {
   /** `rowHeight`: how far down a window its tab row reaches, for a drop -
    *  the window's own measure, so Rust's test and the window's agree. */
   startFloatingTabDrag: (
-    { tab, title, dirty, destroySource }: FloatingDragArgs,
+    { tab, title, dirty }: FloatingDragArgs,
     rowHeight: number,
     /** The pill's look, as CSS declarations (drag-pill-look.ts). */
     look: string,
@@ -53,12 +51,9 @@ export const windowIpc = {
       tab,
       title,
       dirty,
-      destroySource,
       rowHeight,
       look,
     ),
-  startWindowDragTracking: () =>
-    desktopQueryCommand("start_window_drag_tracking", false),
   takePendingShowHelp: () =>
     desktopQueryCommand("take_pending_show_help", null),
   /** The menu event this window was opened to carry out (a macOS menu

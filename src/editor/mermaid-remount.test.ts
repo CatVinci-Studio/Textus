@@ -20,13 +20,15 @@ Object.defineProperty(HTMLElement.prototype, "clientWidth", {
 
 // The browser reports a new editor laid out a frame or so after it is
 // made: until then, what it shows is what its first state decorated.
+let layoutsDue = 0;
 class LaidOut {
   constructor(private callback: (entries: unknown[]) => void) {}
   observe(target: Element) {
-    setTimeout(
-      () => this.callback([{ target, contentRect: { width: 800 } }]),
-      100,
-    );
+    layoutsDue++;
+    setTimeout(() => {
+      layoutsDue--;
+      this.callback([{ target, contentRect: { width: 800 } }]);
+    }, 100);
   }
   unobserve() {}
   disconnect() {}
@@ -44,6 +46,14 @@ const shown = (editor: Editor) =>
     ctx.get(editorViewCtx).dom.querySelector(".mermaid-preview"),
   );
 
+// The first pass runs when the layout is reported; a drawing it finds
+// cached it takes at once, and one it has to draw it asks for within the
+// same turn of the event loop (the drawing module is loaded by then).
+const firstPass = async () => {
+  await vi.waitFor(() => expect(layoutsDue).toBe(0));
+  await new Promise((resolve) => setImmediate(resolve));
+};
+
 describe("a diagram in a tab made again", () => {
   it("shows its drawing at once, not its source and then the drawing", async () => {
     const first = await createTestEditor(DOC, { diagramEngine: "mermaid" });
@@ -57,7 +67,7 @@ describe("a diagram in a tab made again", () => {
     editors.push(again);
     expect(shown(again)).not.toBeNull();
     // Its first pass finds the same drawing: nothing drawn twice.
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await firstPass();
     expect(render).toHaveBeenCalledTimes(1);
   });
 
@@ -68,7 +78,7 @@ describe("a diagram in a tab made again", () => {
     await vi.waitFor(() => expect(shown(front)).not.toBeNull());
     const back = await createTestEditor(doc, { diagramEngine: "mermaid" });
     editors.push(back);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await firstPass();
     const id = (editor: Editor) =>
       editor.action(
         (ctx) =>

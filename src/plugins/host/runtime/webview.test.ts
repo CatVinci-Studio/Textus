@@ -119,6 +119,98 @@ it("offers a page two fingers' pinch as the ctrl+wheel it zooms by, where no ges
   delete (window as { ongesturestart?: unknown }).ongesturestart;
 });
 
+it("applies a view at once: its theme rewritten only when changed, its zoom, and the height it makes answered", async () => {
+  let handlers: Handlers = {};
+  const sent: [string, unknown][] = [];
+  const scope = standIn<Record<string, unknown>>(window);
+  scope.createEndpoint = (_port: unknown, h: Handlers) => {
+    handlers = h;
+    return {
+      notify: (method: string, params: unknown) => sent.push([method, params]),
+      call: async () => null,
+    };
+  };
+  document.body.replaceChildren();
+  const content = document.createElement("div");
+  document.body.append(content);
+  let tall = 100;
+  content.getBoundingClientRect = () =>
+    standIn<DOMRect>({ height: tall, bottom: tall });
+  (0, eval)(webview);
+  const view = {
+    seq: 1,
+    zoom: 1,
+    scale: 1,
+    ratio: 1,
+    css: ":root{--a:1}",
+    dark: false,
+  };
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      source: window.parent,
+      data: { textus: "init", view },
+      ports: [new MessageChannel().port1],
+    }),
+  );
+  // What it sent before it was connected has gone.
+  await new Promise((r) => setTimeout(r, 0));
+  const theme = document.getElementById("textus-theme")!;
+  const rewrites: number[] = [];
+  new MutationObserver(() => rewrites.push(1)).observe(theme, {
+    childList: true,
+  });
+  sent.length = 0;
+  tall = 150;
+  // A page lays itself out as it is told, before it is measured.
+  const page = scope.textus as {
+    view: { zoom: number; scale: number; ratio: number };
+    onDidChangeView: (fn: (v: { zoom: number }) => void) => void;
+    onWillClose: (fn: () => void) => void;
+  };
+  page.onDidChangeView((v) => sent.push(["told", v.zoom]));
+  handlers.view({ seq: 2, zoom: 1.5, scale: 1, ratio: 1.5 });
+  // Measured and answered in the same task, tagged with its view.
+  expect(sent).toEqual([
+    ["told", 1.5],
+    ["height", { height: 150, seq: 2 }],
+  ]);
+  expect(page.view).toEqual({ zoom: 1.5, scale: 1, ratio: 1.5 });
+  sent.length = 0;
+  expect(document.documentElement.style.zoom).toBe("1.5");
+  // The same height answers a view all the same.
+  handlers.view({
+    seq: 3,
+    zoom: 1,
+    scale: 1,
+    ratio: 1,
+    css: ":root{--a:1}",
+    dark: true,
+  });
+  expect(sent[1]).toEqual(["height", { height: 150, seq: 3 }]);
+  // The width its content needs, said once per change; null lets go.
+  sent.length = 0;
+  const widths = scope.textus as {
+    setContentWidth: (width: number | null) => void;
+  };
+  widths.setContentWidth(812.4);
+  widths.setContentWidth(813);
+  widths.setContentWidth(null);
+  expect(sent).toEqual([
+    ["contentWidth", { width: 813 }],
+    ["contentWidth", { width: null }],
+  ]);
+  // Told as it goes, before its own pagehide.
+  const closing: string[] = [];
+  page.onWillClose(() => closing.push("will close"));
+  window.addEventListener("pagehide", () => closing.push("pagehide"));
+  window.dispatchEvent(new Event("pagehide"));
+  expect(closing).toEqual(["will close", "pagehide"]);
+  expect(document.documentElement.style.zoom).toBe("");
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  await Promise.resolve();
+  expect(rewrites).toEqual([]);
+});
+
 const LINT_TIMEOUT = 30_000;
 
 it(

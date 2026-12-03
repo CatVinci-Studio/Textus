@@ -124,3 +124,11 @@
 .editor-scroll {
   overflow-anchor: none;
 }
+
+/* Nothing in a page runs past its pane: a table goes on only to its edge
+   (--page-room). For the one frame a narrowed pane's width isn't told yet
+   (document-scroller.ts) a table may, and must not bring a sideways
+   scrollbar that narrows the pane again. */
+:is(.editor-scroll, .split-preview) {
+  overflow-x: hidden;
+}

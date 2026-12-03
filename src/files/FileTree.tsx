@@ -31,6 +31,8 @@ import "./FileTree.css";
 import { isWithin } from "../utils/path";
 import type { FileOpenHow } from "./tree-shared";
 import { useTreeView } from "./useTreeData";
+import { SEARCH_SCOPES, type SearchScope } from "./file-search";
+import type { Strings } from "../i18n/strings";
 import { useRowMenu } from "./useRowMenu";
 import { collapseAllItem } from "./useTreeCommands";
 import { useTreeEdits } from "./useTreeEdits";
@@ -60,6 +62,13 @@ interface FileTreeProps {
    *  it to its new path. */
   onEntryMoved: (from: string, to: string) => void;
 }
+
+/** Each filter's name in the tree's menu. */
+const SCOPE_LABELS = {
+  all: "treeSearchScopeAll",
+  documents: "treeSearchScopeDocuments",
+  markdown: "treeSearchScopeMarkdown",
+} as const satisfies Record<SearchScope, keyof Strings>;
 
 /** A value that changes whenever a folder of the tree is read again. */
 const rereadOf = (view: {
@@ -183,15 +192,12 @@ export function FileTree({
           onSelect: pick("modified"),
         },
         "separator",
-        // What the tree lists: every file, or documents and folders.
-        ...(["all", "documents"] as const).map((next) => ({
-          label:
-            next === "all" ? t.treeSearchScopeAll : t.treeSearchScopeDocuments,
+        // What the tree and the file search list: every file, documents
+        // or Markdown, and folders.
+        ...SEARCH_SCOPES.map((next) => ({
+          label: t[SCOPE_LABELS[next]],
           checked: scope === next,
-          onSelect: () => {
-            setScope(next);
-            setUiState("fileSearchScope", next);
-          },
+          onSelect: () => setScope(next),
         })),
         "separator",
         {

@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   type Dispatch,
-  type MutableRefObject,
   type SetStateAction,
 } from "react";
 import { listenToThisWindow, unlistenAll } from "../../platform/events";
@@ -19,10 +18,7 @@ import {
   type DetachedTabDoc,
   type DocTab,
 } from "../../document/doc-tabs";
-import { drafts, windowIpc, type WindowBounds } from "../../platform/ipc";
-import { flushPendingWrites } from "../../storage/pending-writes";
-import { useLatest } from "../../utils/hooks/useLatest";
-import { canDragTabsBetweenWindows } from "../../platform/capabilities";
+import { windowIpc } from "../../platform/ipc";
 import { arrivalPreview, splitForDrop } from "../islands/split-drop";
 import { dropGeometry } from "../../engine/layout/drop-zones";
 import { placeOnArrival } from "../../engine/layout/store";
@@ -33,118 +29,16 @@ import { moveTab } from "../../engine/layout/ops";
 
 // The drop target is a window's top strip (window bar plus tab bar), with
 // headroom, not its whole body: at the interface's scale, and handed to
-// Rust with a drag so both test the same strip.
+// Rust with a drag so both test the same strip. A tab joins another window
+// only by being pulled out of its row: moving a window, even one of a single
+// tab, never merges it into the window under the pointer (#828).
 const TAB_ROW_HEIGHT_LOGICAL = 80;
 const rowStrip = () => scaledPx(TAB_ROW_HEIGHT_LOGICAL);
-
-// Hit-testing is in global logical points, so each window's bounds use its
-// own scaleFactor: it may sit on a different-DPI display.
-/** How far down window `w` the point is (logical points), or null when
- *  it is outside the window. */
-function depthIn(lx: number, ly: number, w: WindowBounds): number | null {
-  const x = w.x / w.scaleFactor;
-  const y = w.y / w.scaleFactor;
-  const inside =
-    lx >= x &&
-    lx <= x + w.width / w.scaleFactor &&
-    ly >= y &&
-    ly <= y + w.height / w.scaleFactor;
-  return inside ? ly - y : null;
-}
 
 interface DragHoverPreview {
   title: string;
   dirty: boolean;
   x: number;
-}
-
-/** A single-tab window merges by dragging the whole window onto another's
- *  tab row. Tauri has no "drag ended" event, so Rust streams cursor and
- *  button ticks; on entering a row the window hands off its document and is
- *  destroyed, the one operation macOS honors mid-drag. */
-function useWindowDragMerge(
-  tabsRef: MutableRefObject<DocTab[]>,
-  liveTabs: () => DocTab[],
-  t: Strings,
-) {
-  const hitTestWindow = useCallback(
-    async (screenX: number, screenY: number): Promise<string | null> => {
-      const selfLabel = thisWindow().label;
-      try {
-        // Front first (Rust lists them so): the window the point is in,
-        // then whether over its tab row - not a row hidden behind it.
-        const bounds = await windowIpc.listWindowBounds();
-        const front = bounds.find(
-          (b) => b.label !== selfLabel && depthIn(screenX, screenY, b) !== null,
-        );
-        const depth = front && depthIn(screenX, screenY, front);
-        return front && depth! <= rowStrip() ? front.label : null;
-      } catch {
-        return null;
-      }
-    },
-    [],
-  );
-
-  const windowDragRef = useRef<"idle" | "watching" | "handed-off">("idle");
-  const latest = useLatest({ hitTestWindow, liveTabs, t });
-
-  useEffect(() => {
-    // Only where a window's tab can join another's (not iOS, nor Linux).
-    if (!canDragTabsBetweenWindows) return;
-    const win = thisWindow();
-
-    async function handleTick(x: number, y: number, down: boolean) {
-      if (!down) {
-        windowDragRef.current = "idle";
-        return;
-      }
-      if (windowDragRef.current !== "watching") return;
-      const target = await latest.current.hitTestWindow(x, y);
-      // Re-check the phase: a tick may have finished the handoff while
-      // this hit test was in flight.
-      if (!target || windowDragRef.current !== "watching") return;
-      const tab = latest.current.liveTabs()[0];
-      if (!tab) return;
-      windowDragRef.current = "handed-off";
-      // Rust destroys this window at once; held-back storage writes are sent
-      // first and land before the drag command. The tab's draft goes with
-      // it: left here, it would come back as "recovered" at the next start.
-      void flushPendingWrites();
-      await drafts.clearDraftSnapshot(tab.id).catch(() => undefined);
-      void windowIpc.startFloatingTabDrag(
-        floatingDragArgs(tab, latest.current.t, true),
-        rowStrip(),
-        dragPillLook(),
-      );
-    }
-
-    // Ticks run strictly in order - two interleaved handlers could both
-    // pass the "watching" check and hand the document off twice.
-    let chain: Promise<void> = Promise.resolve();
-    const unlistenTick = listenToThisWindow<{
-      x: number;
-      y: number;
-      down: boolean;
-    }>("window-drag-tick", (event) => {
-      const { x, y, down } = event.payload;
-      chain = chain.then(() => handleTick(x, y, down)).catch(() => {});
-    });
-
-    const unlistenMoved = win.onMoved(() => {
-      // Rust checks the button is really down (setPosition fires onMoved too)
-      // and refuses to double-track, so a stray call is harmless.
-      if (windowDragRef.current !== "idle" || tabsRef.current.length !== 1)
-        return;
-      windowDragRef.current = "watching";
-      void windowIpc.startWindowDragTracking().then((started) => {
-        if (!started && windowDragRef.current === "watching")
-          windowDragRef.current = "idle";
-      });
-    });
-
-    return unlistenAll(unlistenTick, unlistenMoved);
-  }, [latest, tabsRef]);
 }
 
 /** What Rust sends while a floating tab is over this window: over its tab
@@ -155,7 +49,6 @@ interface DragHover extends DragHoverPreview {
 }
 
 export function useTabDragMerge(opts: {
-  tabsRef: MutableRefObject<DocTab[]>;
   /** A handed-off document must carry the edit the editor's debounce still
    *  holds. */
   liveTabs: () => DocTab[];
@@ -164,7 +57,7 @@ export function useTabDragMerge(opts: {
   setTabs: Dispatch<SetStateAction<DocTab[]>>;
   setActiveTabId: (id: string) => void;
 }) {
-  const { tabsRef, liveTabs, t, removeTab, setTabs, setActiveTabId } = opts;
+  const { liveTabs, t, removeTab, setTabs, setActiveTabId } = opts;
 
   // A floating tab hovering this window's tab row; x is window-local.
   const [dragHoverPreview, setDragHoverPreview] =
@@ -184,7 +77,7 @@ export function useTabDragMerge(opts: {
       if (!tab) return;
       try {
         await windowIpc.startFloatingTabDrag(
-          floatingDragArgs(tab, t, false),
+          floatingDragArgs(tab, t),
           rowStrip(),
           dragPillLook(),
         );
@@ -202,7 +95,7 @@ export function useTabDragMerge(opts: {
       const tab = liveTabs().find((tb) => tb.id === id);
       if (!tab) return;
       try {
-        await windowIpc.moveTabToNewWindow(floatingDragArgs(tab, t, false));
+        await windowIpc.moveTabToNewWindow(floatingDragArgs(tab, t));
       } catch {
         return;
       }
@@ -210,8 +103,6 @@ export function useTabDragMerge(opts: {
     },
     [liveTabs, removeTab, t],
   );
-
-  useWindowDragMerge(tabsRef, liveTabs, t);
 
   // Where in this window a global point is, from the corner one hover
   // cached.
@@ -266,7 +157,7 @@ export function useTabDragMerge(opts: {
       if (split) splitForDrop(newTab.id, split, true);
     });
     return unlistenAll(unlisten);
-  }, [arrival, setActiveTabId, setTabs, tabsRef]);
+  }, [arrival, setActiveTabId, setTabs]);
 
   // Rust sends the global cursor every tick; made window-local here.
   useEffect(() => {
@@ -291,7 +182,7 @@ export function useTabDragMerge(opts: {
       },
     );
     return unlistenAll(unlisten);
-  }, [arrival, setActiveTabId, setTabs, tabsRef]);
+  }, [arrival, setActiveTabId, setTabs]);
 
   return { dragHoverPreview, handleTabDetach, moveTabToNewWindow };
 }

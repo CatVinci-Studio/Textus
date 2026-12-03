@@ -12,7 +12,7 @@ import {
 import { type DirEntryInfo } from "../platform/bindings/files";
 import { useSettings } from "../prefs/SettingsContext";
 import { isInside, onTheWay } from "../utils/path";
-import { isDocumentName } from "./document-name";
+import { inScope } from "./file-search";
 import {
   folderDocumentAround,
   folderDocumentOf,
@@ -68,7 +68,7 @@ function useShownEntries(
     const shown = entries.filter(
       (entry) =>
         (showHidden || !entry.hidden) &&
-        (entry.is_dir || scope === "all" || isDocumentName(entry.name)),
+        (entry.is_dir || inScope(entry.name, scope)),
     );
     return shown.sort(
       (a, b) =>

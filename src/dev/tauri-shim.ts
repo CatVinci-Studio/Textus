@@ -1902,6 +1902,10 @@ export function installDevTauriShim(): void {
               onEvent?.onmessage?.({ type: "turn", turn });
             }
             const next = Math.min(sent + 3, reply.length);
+            // Held (`window.__devReplyHeld`): the reply stays running
+            // before its last words, for a test to send into it however
+            // slow the machine.
+            if (next >= reply.length && w.__devReplyHeld) return;
             onEvent?.onmessage?.({
               type: "delta",
               text: reply.slice(sent, next),

@@ -25,6 +25,27 @@ describe("frameClock", () => {
     expect(el.style.left).toBe("0px");
   });
 
+  it("writes again what stays put on the page when its container moves", () => {
+    const sheet = document.createElement("div");
+    const view = document.createElement("div");
+    frameClock.attach("sheet", sheet);
+    frameClock.attach("view", view);
+    // The AI's island at the window's right: the same place on the page
+    // with the sidebar open (islands from 300) and closed (from 50).
+    const parts = new Map<string, FramePart>([
+      ["sheet", { rect: { x: 900, y: 0, w: 400, h: 100 } }],
+      ["view", { rect: { x: 900, y: 0, w: 400, h: 100 }, follow: "sheet" }],
+    ]);
+    frameClock.set("islands", parts, { x: 300, y: 0 }, false);
+    expect(sheet.style.left).toBe("600px");
+    frameClock.set("islands", new Map(parts), { x: 50, y: 0 }, true);
+    expect(sheet.style.left).toBe("850px");
+    expect(view.style.left).toBe("850px");
+    frameClock.drop("islands");
+    frameClock.attach("sheet", null);
+    frameClock.attach("view", null);
+  });
+
   it("writes nothing for a layout already drawn", () => {
     const el = document.createElement("div");
     frameClock.attach("t", el);

@@ -3,11 +3,16 @@ import {
   useEffect,
   useLayoutEffect,
   useState,
+  useSyncExternalStore,
   type RefObject,
 } from "react";
 
 import { useRevealAsked } from "./tree-reveal";
-import { type SearchScope } from "./file-search";
+import {
+  searchScope,
+  setSearchScope,
+  subscribeSearchScope,
+} from "./file-search";
 import { useSettings } from "../prefs/SettingsContext";
 import { migrateTreeHidden } from "../prefs/tree-hidden-migration";
 import { getUiState } from "../storage/ui-state";
@@ -22,11 +27,8 @@ function savedSort(): TreeSort {
   return getUiState("fileTreeSort") === "modified" ? "modified" : "name";
 }
 
-function savedScope(): SearchScope {
-  return getUiState("fileSearchScope") === "documents" ? "documents" : "all";
-}
-
-/** What the tree shows: its sort, its scope (every file or documents), and
+/** What the tree shows: its sort, its scope (every file, documents or
+ *  Markdown, shared with the file search), and
  *  `generation`, bumped by Refresh to remount every node and re-index.
  *  `reload` re-reads only the folders named and opens them; `refresh`
  *  re-reads them as they are. */
@@ -56,7 +58,7 @@ export function useTreeView(
   const [generation, setGeneration] = useState(0);
   const memory = useTreeMemory(root, generation, treeRef);
   const [sort, setSort] = useState<TreeSort>(savedSort);
-  const [scope, setScope] = useState<SearchScope>(savedScope);
+  const scope = useSyncExternalStore(subscribeSearchScope, searchScope);
   const showHidden = useShowHidden();
   const [versions, reload] = useFolderCounts();
   const changes = useFolderChanges();
@@ -67,7 +69,7 @@ export function useTreeView(
     sort,
     setSort,
     scope,
-    setScope,
+    setScope: setSearchScope,
     showHidden,
     versions,
     reload,

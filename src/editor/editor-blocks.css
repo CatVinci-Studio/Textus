@@ -121,6 +121,15 @@
   pointer-events: none;
 }
 
+/* A table's: no taller than its top edge. Its fit steps watch it for the
+   table's width (fit-steps.ts), and a table's height - a row typed into,
+   its scrollbar coming as it narrows - is no change to them: watched,
+   that came after the round that had told it, a loop WebKit reports. */
+.block-toolbar.table-toolbar {
+  bottom: auto;
+  height: 0;
+}
+
 /* Hugging the pills at the block's right, at most as wide as the block:
    what doesn't fit gives way (a table's fit steps) instead of running past
    it. The gaps under and between them are theirs, so the pointer on its way

@@ -10,6 +10,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { fs } from "../platform/ipc";
@@ -22,7 +23,13 @@ import { PathText } from "../engine/controls/PathText";
 import { FileIcon } from "../engine/controls/file-icons";
 import { localeOf } from "../i18n/langs";
 import { nameCollator } from "../utils/name-order";
-import { matchFiles, searchEntries, type SearchEntry } from "./file-search";
+import {
+  matchFiles,
+  searchEntries,
+  searchScope,
+  subscribeSearchScope,
+  type SearchEntry,
+} from "./file-search";
 import { pinyinEngine } from "../utils/pinyin";
 import type { Strings } from "../i18n/strings";
 import { isImeKey } from "../utils/ime";
@@ -131,6 +138,8 @@ function useFileMatches(
   query: string,
 ) {
   const deferredQuery = useDeferredValue(query);
+  // The tree's filter holds here too.
+  const scope = useSyncExternalStore(subscribeSearchScope, searchScope);
   // Bumped once a large index's pinyin keys are all in: asked again.
   const [pinyinReady, setPinyinReady] = useReducer((n: number) => n + 1, 0);
   // The index as of its pinyin keys: the same query finds more once they
@@ -145,12 +154,12 @@ function useFileMatches(
         ? matchFiles(
             searched.index.entries,
             deferredQuery,
-            "all",
+            scope,
             undefined,
             setPinyinReady,
           )
         : [],
-    [searched, deferredQuery],
+    [searched, deferredQuery, scope],
   );
 }
 

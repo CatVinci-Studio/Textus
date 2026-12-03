@@ -22,7 +22,7 @@ import { parentDir } from "../utils/path";
  * through its provider (an Android pick, a plugin's own kind of path). A
  * file wrapper asks `volumeOf(path)` once; no wrapper asks which kind a
  * path is. The backend's commands are listed in `BACKEND_COMMANDS`, which
- * the dev shim is checked against (volume.test.ts).
+ * the dev shim is checked against (scripts/rules/volume.test.ts).
  */
 export interface Volume {
   listDir(path: string): Promise<DirEntryInfo[]>;

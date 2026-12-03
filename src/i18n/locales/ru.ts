@@ -634,6 +634,7 @@ export default {
   treeSearchFailed: "Не удаётся прочитать эту папку.",
   treeSearchScopeAll: "Все файлы",
   treeSearchScopeDocuments: "Только документы",
+  treeSearchScopeMarkdown: "Только Markdown",
   treeNewFolder: "Новая папка",
   treeNewDocumentPrompt: "Название нового документа",
   treeNewFolderPrompt: "Название новой папки",

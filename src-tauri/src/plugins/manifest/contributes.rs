@@ -145,6 +145,7 @@ pub fn contributes(raw: Option<&Value>, id: &str) -> Read<Contributes> {
             id: own_id(o.get("id"), id, &format!("{at}.id"))?,
             title: text(o.get("title"), &format!("{at}.title"))?,
             r#type: view_type(o.get("type"), &format!("{at}.type"))?,
+            zoom: page_zoom(o),
         })
     })?;
     let custom_editors = each(c, "customEditors", |o, at| custom_editor(o, at, id))?;
@@ -344,7 +345,16 @@ fn custom_editor(o: &Json, at: &str, id: &str) -> Read<CustomEditorContribution>
         } else {
             EditorPriority::Default
         },
+        zoom: page_zoom(o),
     })
+}
+
+/// How a page takes the zoom; a way this Textus doesn't know is a later
+/// one's, left out (the page then zooms as by default).
+fn page_zoom(o: &Json) -> Option<PageZoom> {
+    o.get("zoom")
+        .and_then(Value::as_str)
+        .and_then(PageZoom::named)
 }
 
 fn code_block(o: &Json, at: &str) -> Read<CodeBlockContribution> {
@@ -381,6 +391,7 @@ fn code_block(o: &Json, at: &str) -> Read<CodeBlockContribution> {
     Ok(CodeBlockContribution {
         frame: only(o, at, "frame", BlockFrame::named, "none")?,
         size: only(o, at, "size", BlockSize::named, "interface")?,
+        zoom: page_zoom(o),
         title: optional_text(o.get("title"), &format!("{at}.title"))?,
         language,
     })

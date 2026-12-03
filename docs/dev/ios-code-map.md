@@ -23,7 +23,7 @@ what the system can do follows the platform.**
   `src/platform/capabilities.ts` (`hasSystemBack`, `canPickImageFile`,
   `hasTextusAi`, the safe area...). `isAndroidApp` isn't exported, and the
   files that may read `isIOSApp` are listed with their reasons in
-  `src/platform/ios-gates.test.ts`; a new one needs a reason there.
+  `scripts/rules/ios-gates.test.ts`; a new one needs a reason there.
 - **A phone's two menus:** ☰ is the app and its files (new, open, save,
   plugins, Settings); the document's ⋯
   (`mobile/DocumentMenu.tsx`) is the document in front (outline, find and
@@ -86,7 +86,7 @@ Contributions for phones are reviewed against this section.
 - Where the flags are used:
   - App: setting the window title, reporting session paths, destroying the window when the last tab closes, Zen mode full screen, dragging tabs out
   - Elsewhere: `useTabDragMerge` (drag a whole window to merge it), `startup-restore`, `useAppUpdate`, `useDetachedChat`, the pop-out buttons in MilkdownEditor and AgentPanelView, the Settings panel (new document mode, session restore, CLI, update button, workspace folder, open in file manager, expand to window), ProjectBar, export, full screen in `app-menu-actions`, and `window-chrome` (`data-window-chrome="mobile"` on iOS)
-- `src/platform/ios-gates.test.ts` lists the files that may still ask `isIOSApp`, each with what iOS can't do or does its own way. A new check fails it until it is added there with its reason; most belong in a capability flag or the phone layout instead.
+- `scripts/rules/ios-gates.test.ts` lists the files that may still ask `isIOSApp`, each with what iOS can't do or does its own way. A new check fails it until it is added there with its reason; most belong in a capability flag or the phone layout instead.
 - In the `platform/ipc-*.ts` wrappers, all desktop commands go through `desktopQueryCommand` (answers a fallback on iOS) or `desktopActionCommand` / `desktopAction` (reject on iOS), from `platform/ipc-call.ts`. This is the last line of defense: a call site that was missed still cannot reach Rust.
 - Desktop behavior does not change at all. On desktop every flag is equal to the old check. `canDragTabsBetweenWindows` is the old `isMacPlatform()`.
 - Mod in shortcuts: `modIsMeta()` in `src/platform/os.ts` follows the same rule as ProseMirror. Mac, iPhone and iPad all count as Cmd. On iPhone, `navigator.platform` is `iPhone`. iPad reports `MacIntel` in WebKit's desktop-class mode and `iPad` in mobile mode (see `isIOSPlatform`). When it reports `iPhone` or `iPad`, `isMacPlatform()` returns false, and Cmd would not work with a hardware keyboard. So the app shortcuts (`utils/shortcuts.ts`) and the editor's Mod+Enter (`block-keys-plugin.ts`) use `modIsMeta()` instead.

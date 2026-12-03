@@ -2,7 +2,11 @@
 
 The rules the code keeps, each with what checks it. `npm run check` runs
 every script named here; a rule marked _review_ has no script, and a
-maintainer looks for it in the pull request. Formatting is Prettier,
+maintainer looks for it in the pull request. The interface's rules are one
+table in `scripts/check-design.mjs`, with one allow-list format (`path`,
+`folder/` or `path:name`, each with why); rules that read the source's text
+and are written as tests are in `scripts/rules/` (`npx vitest run
+scripts/rules`), part of `npm test`. Formatting is Prettier,
 rustfmt and `.editorconfig`, so it is never worth discussing.
 
 ## Where code goes
@@ -86,11 +90,12 @@ model; a second copy kept in sync by hand is a bug waiting to happen
 
 | Rule                                                                      | Checked by                                    |
 | ------------------------------------------------------------------------- | --------------------------------------------- |
-| Colours, shadows, radii from tokens; spacing on the 4-point grid          | `check-design-values.mjs`                     |
-| Text sizes from the type scale (`--text-*`)                               | `check-text-sizes.mjs`                        |
-| Sizes set from script follow the interface size                           | `check-sizes.mjs`                             |
-| The window frame is laid out by the engine, never read back from the page | `check-layout-reads.mjs`                      |
-| Text fields are rounded rectangles, not capsules                          | `check-field-shapes.mjs`                      |
+| Colours, shadows, radii from tokens; spacing on the 4-point grid          | `check-design.mjs` (design values)            |
+| Text sizes from the type scale (`--text-*`)                               | `check-design.mjs` (text sizes)               |
+| Sizes set from script follow the interface size                           | `check-design.mjs` (sizes)                    |
+| The window frame is laid out by the engine, never read back from the page | `check-design.mjs` (layout reads)             |
+| Text fields are rounded rectangles, not capsules                          | `check-design.mjs` (field shapes)             |
+| A hover tint only on devices that hover; a press tints with a token       | `check-design.mjs` (hover)                    |
 | Nothing new in the startup chunk                                          | the build (`vite.startup-budget.ts`, 1.25 MB) |
 | Every control has a name; keyboard works                                  | `e2e/a11y.spec.ts`, _review_                  |
 

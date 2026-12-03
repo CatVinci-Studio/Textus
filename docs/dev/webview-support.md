@@ -110,7 +110,7 @@ Still different in Chromium 107, not fixed yet:
 
 ## Keeping it working
 
-`src/engine/controls/engine-support.test.ts`, part of `npm run check`, reads the app's
+`scripts/rules/engine-support.test.ts`, part of `npm run check`, reads the app's
 stylesheets and code and fails on:
 
 - CSS newer than Chromium 105 that isn't inside an `@supports` testing for
