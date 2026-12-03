@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { registerZoomPane } from "../../engine/zoom/zoom-panes";
+import type { PageZoom } from "../store/manifest-types";
 import { disposeWebview, resolveWebview } from "../manager";
 import type { CodeBlockSeen } from "../manager";
 import {
@@ -94,15 +96,31 @@ function WebviewOrProblem({
   error,
   retry,
   className,
+  zoomMode,
 }: {
   record: WebviewRecord | null;
   error: string | null;
   retry?: () => void;
   className?: string;
+  zoomMode?: PageZoom;
 }) {
   if (error) return <PluginProblem error={error} retry={retry} />;
   if (!record) return null;
-  return <PluginWebview id={record.id} className={className} />;
+  return (
+    <PluginWebview id={record.id} className={className} zoomMode={zoomMode} />
+  );
+}
+
+/** How a tab's view or editor takes the zoom, as its manifest says. */
+function tabZoom(
+  plugin: string,
+  view: string,
+  kind: "view" | "editor",
+): PageZoom | undefined {
+  const contributes = pluginRecord(plugin)?.manifest?.contributes;
+  return kind === "view"
+    ? contributes?.views.find((v) => v.id === view)?.zoom
+    : contributes?.customEditors.find((e) => e.viewType === view)?.zoom;
 }
 
 /** A sidebar tab's panel, a view in a tab of its own, or a floating view. */
@@ -176,13 +194,23 @@ export function PluginTabPane({
     kind === "editor" ? { viewType: view, target } : { view, state },
     resource,
   );
+  // A page that asked to zoom: Cmd +/- and a pinch over its tab reach it
+  // as its view's zoom (page-view.ts), and it draws by it.
+  const zooms = tabZoom(plugin, view, kind) === "page";
+  const paneRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const scroller = paneRef.current;
+    if (!zooms || !scroller) return;
+    return registerZoomPane(tabId, { kind: "page", scroller });
+  }, [zooms, tabId]);
   return (
-    <div className="plugin-tab-pane">
+    <div ref={paneRef} className="plugin-tab-pane">
       <WebviewOrProblem
         record={record}
         error={error}
         retry={retry}
         className="plugin-webview-tab"
+        zoomMode={zooms ? "page" : undefined}
       />
     </div>
   );

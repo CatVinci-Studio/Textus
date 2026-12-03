@@ -404,6 +404,11 @@ export type CodeBlockContribution_Deserialize = {
 	frame?: BlockFrame | null,
 	/**  "interface": drawn at the interface's text size. */
 	size?: BlockSize | null,
+	/**
+	 *  "scale": the document's zoom as a larger text scale, not the
+	 *  page root's CSS zoom ("css", the default).
+	 */
+	zoom?: PageZoom | null,
 };
 
 /**  Code blocks of a language the plugin draws in the document. */
@@ -415,6 +420,11 @@ export type CodeBlockContribution_Serialize = {
 	frame?: BlockFrame,
 	/**  "interface": drawn at the interface's text size. */
 	size?: BlockSize,
+	/**
+	 *  "scale": the document's zoom as a larger text scale, not the
+	 *  page root's CSS zoom ("css", the default).
+	 */
+	zoom?: PageZoom,
 };
 
 /**  A code language coloured from a grammar file of the plugin's. */
@@ -494,8 +504,8 @@ export type Contributes_Deserialize = {
 	keybindings: KeybindingContribution[],
 	menus: Partial<{ [key in MenuId]: MenuContribution_Deserialize[] }>,
 	sidebarTabs: SidebarTabContribution_Deserialize[],
-	views: ViewContribution[],
-	customEditors: CustomEditorContribution[],
+	views: ViewContribution_Deserialize[],
+	customEditors: CustomEditorContribution_Deserialize[],
 	documentTypes: DocumentTypeContribution_Deserialize[],
 	folderDocuments: FolderDocumentContribution[],
 	textFiles: TextFileContribution_Deserialize[],
@@ -526,8 +536,8 @@ export type Contributes_Serialize = {
 	keybindings: KeybindingContribution[],
 	menus: Partial<{ [key in MenuId]: MenuContribution_Serialize[] }>,
 	sidebarTabs: SidebarTabContribution_Serialize[],
-	views: ViewContribution[],
-	customEditors: CustomEditorContribution[],
+	views: ViewContribution_Serialize[],
+	customEditors: CustomEditorContribution_Serialize[],
 	documentTypes: DocumentTypeContribution_Serialize[],
 	folderDocuments: FolderDocumentContribution[],
 	textFiles: TextFileContribution_Serialize[],
@@ -554,7 +564,10 @@ export type Contributes_Serialize = {
 };
 
 /**  A file type the plugin opens in a tab. */
-export type CustomEditorContribution = {
+export type CustomEditorContribution = CustomEditorContribution_Serialize | CustomEditorContribution_Deserialize;
+
+/**  A file type the plugin opens in a tab. */
+export type CustomEditorContribution_Deserialize = {
 	viewType: string,
 	displayName: string,
 	/**  Glob-like file name patterns: "*.pdf", "*.kanban.md". */
@@ -562,6 +575,21 @@ export type CustomEditorContribution = {
 	/**  Front matter keys that make a Markdown document the plugin's. */
 	frontMatter: string[],
 	priority: EditorPriority,
+	/**  "page": its tab zooms, the page told the zoom to draw by itself. */
+	zoom?: PageZoom | null,
+};
+
+/**  A file type the plugin opens in a tab. */
+export type CustomEditorContribution_Serialize = {
+	viewType: string,
+	displayName: string,
+	/**  Glob-like file name patterns: "*.pdf", "*.kanban.md". */
+	filenamePatterns: string[],
+	/**  Front matter keys that make a Markdown document the plugin's. */
+	frontMatter: string[],
+	priority: EditorPriority,
+	/**  "page": its tab zooms, the page told the zoom to draw by itself. */
+	zoom?: PageZoom,
 };
 
 /**
@@ -760,6 +788,12 @@ export type MenuContribution_Serialize = {
  *  view's right-click menu, the Plugins menu, or the tray menu.
  */
 export type MenuId = "editor/context" | "editor/slash" | "file/context" | "tab/context" | "view/title" | "floating/context" | "app/plugins" | "app/tray";
+
+/**
+ *  How a plugin's page takes the document's zoom (plugins/views/page-view.ts):
+ *  as its root's CSS zoom, as a larger text scale, or told and left to it.
+ */
+export type PageZoom = "css" | "scale" | "page";
 
 export type PluginAiStatus = {
 	/**  Textus AI is on. */
@@ -1289,10 +1323,24 @@ export type VerbatimRules = {
 };
 
 /**  A view the plugin opens in a tab of its own. */
-export type ViewContribution = {
+export type ViewContribution = ViewContribution_Serialize | ViewContribution_Deserialize;
+
+/**  A view the plugin opens in a tab of its own. */
+export type ViewContribution_Deserialize = {
 	id: string,
 	title: string,
 	type: ViewType,
+	/**  "page": its tab zooms, the page told the zoom to draw by itself. */
+	zoom?: PageZoom | null,
+};
+
+/**  A view the plugin opens in a tab of its own. */
+export type ViewContribution_Serialize = {
+	id: string,
+	title: string,
+	type: ViewType,
+	/**  "page": its tab zooms, the page told the zoom to draw by itself. */
+	zoom?: PageZoom,
 };
 
 /**  A view drawn by Textus from the plugin's items, or a page of its own. */

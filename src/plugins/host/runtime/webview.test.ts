@@ -161,9 +161,21 @@ it("applies a view at once: its theme rewritten only when changed, its zoom, and
   });
   sent.length = 0;
   tall = 150;
+  // A page lays itself out as it is told, before it is measured.
+  const page = scope.textus as {
+    view: { zoom: number; scale: number; ratio: number };
+    onDidChangeView: (fn: (v: { zoom: number }) => void) => void;
+    onWillClose: (fn: () => void) => void;
+  };
+  page.onDidChangeView((v) => sent.push(["told", v.zoom]));
   handlers.view({ seq: 2, zoom: 1.5, scale: 1, ratio: 1.5 });
   // Measured and answered in the same task, tagged with its view.
-  expect(sent).toEqual([["height", { height: 150, seq: 2 }]]);
+  expect(sent).toEqual([
+    ["told", 1.5],
+    ["height", { height: 150, seq: 2 }],
+  ]);
+  expect(page.view).toEqual({ zoom: 1.5, scale: 1, ratio: 1.5 });
+  sent.length = 0;
   expect(document.documentElement.style.zoom).toBe("1.5");
   // The same height answers a view all the same.
   handlers.view({
@@ -175,6 +187,12 @@ it("applies a view at once: its theme rewritten only when changed, its zoom, and
     dark: true,
   });
   expect(sent[1]).toEqual(["height", { height: 150, seq: 3 }]);
+  // Told as it goes, before its own pagehide.
+  const closing: string[] = [];
+  page.onWillClose(() => closing.push("will close"));
+  window.addEventListener("pagehide", () => closing.push("pagehide"));
+  window.dispatchEvent(new Event("pagehide"));
+  expect(closing).toEqual(["will close", "pagehide"]);
   expect(document.documentElement.style.zoom).toBe("");
   expect(document.documentElement.dataset.theme).toBe("dark");
   await Promise.resolve();

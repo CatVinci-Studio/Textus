@@ -26,7 +26,8 @@ import { windowTabs } from "../engine/layout/store";
 /// one), scoped to the editor content; the window chrome stays at 100%. Published as `--content-zoom` on the tab's own
 /// element (the window's default on the root, for tabs not zoomed yet).
 /// Fed by trackpad pinch, mod+wheel and the View menu; a tab that shows no
-/// document (Settings, an AI conversation, a plugin's page) isn't zoomed.
+/// document (Settings, an AI conversation) isn't zoomed, nor a plugin's page
+/// unless it asked to be (its zoom then its own to draw by).
 
 /// Multiplicative step for the menu/keyboard Zoom In/Out items.
 const MENU_STEP = 1.1;
@@ -123,7 +124,7 @@ export function useZoom(
         if (pane.kind === "source")
           mutate = () =>
             holdSource(pane.scroller, pane.view, line, prev, next, setZoomVar);
-        else if (owner) {
+        else if (pane.kind === "rendered" && owner) {
           const held = zoomAnchor(
             pane.scroller,
             pane.content()!,

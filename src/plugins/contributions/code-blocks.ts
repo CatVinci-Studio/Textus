@@ -1,3 +1,4 @@
+import type { PageZoom } from "../store/manifest-types";
 import {
   claim,
   claimKey,
@@ -15,6 +16,8 @@ import {
 const frameless = new Set<string>();
 /** "language plugin" -> drawn at the interface's size. */
 const interfaceSized = new Set<string>();
+/** "language plugin" -> how its page takes the zoom, when not by default. */
+const zoomedAs = new Map<string, PageZoom>();
 
 const claimOf = claimKey.codeBlock;
 
@@ -25,8 +28,11 @@ export function addCodeBlockLanguage(
   plugin: string,
   frame?: "none",
   size?: "interface",
+  zoom?: PageZoom,
 ): () => void {
   const key = `${language.toLowerCase()} ${plugin}`;
+  if (zoom) zoomedAs.set(key, zoom);
+  else zoomedAs.delete(key);
   if (frame === "none") frameless.add(key);
   else frameless.delete(key);
   if (size === "interface") interfaceSized.add(key);
@@ -35,6 +41,7 @@ export function addCodeBlockLanguage(
   return () => {
     frameless.delete(key);
     interfaceSized.delete(key);
+    zoomedAs.delete(key);
     release();
   };
 }
@@ -45,11 +52,17 @@ export function codeBlockFrameless(language: string): boolean {
   return !!owner && frameless.has(`${language.toLowerCase()} ${owner}`);
 }
 
-/** Whether `language`'s blocks are drawn at the interface's size, not the
- *  document's text and zoom. */
+/** Whether `language`'s blocks are drawn at the interface's text size,
+ *  not the document's (both take the document's zoom). */
 export function codeBlockAtInterfaceSize(language: string): boolean {
   const owner = codeBlockPlugin(language);
   return !!owner && interfaceSized.has(`${language.toLowerCase()} ${owner}`);
+}
+
+/** How `language`'s blocks' pages take the document's zoom. */
+export function codeBlockZoom(language: string): PageZoom | undefined {
+  const owner = codeBlockPlugin(language);
+  return owner ? zoomedAs.get(`${language.toLowerCase()} ${owner}`) : undefined;
 }
 
 /** The plugin that draws `language`, if one does. */

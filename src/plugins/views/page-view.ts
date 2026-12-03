@@ -4,9 +4,11 @@ import {
   watchContentZoom,
 } from "../../engine/zoom/tab-zoom";
 import { windowIsDark } from "../../engine/tokens/appearance";
+import { scaledPx } from "../../engine/tokens/chrome-scale";
 import type { Endpoint } from "../host/rpc";
 import { watchTheme, webviewThemeCss } from "./theme-vars";
 import type { WebviewKind } from "./webviews";
+import type { PageZoom } from "../store/manifest-types";
 
 /**
  * How a plugin's page is drawn - its theme, its zoom, its text's scale -
@@ -22,6 +24,10 @@ export interface PageSpec {
   interfaceSize?: boolean;
   /** The block's own size (its fence's `zoom=`). */
   fenceZoom?: number;
+  /** How it takes the zoom (the manifest's `zoom`): its root's CSS zoom
+   *  ("css", a block's default), its text's scale ("scale"), or told and
+   *  left to it ("page", a tab that asked to zoom). */
+  zoom?: PageZoom;
 }
 
 interface PageLook {
@@ -37,6 +43,8 @@ export interface PageView extends PageLook {
   scale: number;
   /** Screen pixels per page pixel: what a canvas is backed at. */
   ratio: number;
+  /** The room a block leaves its source button, in page px (0: none). */
+  sourceRoom: number;
 }
 
 /** What a page is sent: `css` and `dark` only when they changed. */
@@ -50,8 +58,18 @@ function inDocument(spec: PageSpec): boolean {
 
 /** Whether a page follows the document's zoom. */
 function followsZoom(spec: PageSpec): boolean {
-  return spec.kind === "codeBlock";
+  return spec.kind === "codeBlock" || spec.zoom === "page";
 }
+
+/** How `spec`'s page takes the zoom. */
+export function zoomMode(spec: PageSpec): PageZoom {
+  return spec.zoom ?? (spec.kind === "codeBlock" ? "css" : "page");
+}
+
+/** What a block's source button takes at its page's end, in interface
+ *  px: the button is drawn at the interface's size, out of the document's zoom
+ *  (plugin-code-blocks.css), so the page's px for it shrink as it zooms. */
+const SOURCE_ROOM_PX = 44;
 
 /** The look of each kind, read once for every frame changing together. */
 let looks: Map<boolean, PageLook> | null = null;
@@ -70,16 +88,38 @@ function pageLook(spec: PageSpec): PageLook {
   return look;
 }
 
-const TEXT_SCALE = /--ui-text-scale:\s*([\d.]+)/;
+const TEXT_SCALE = /--ui-text-scale:\s*([\d.]+);/g;
+
+/** The text scale `css` gives: its last, which is the one that holds. */
+function textScale(css: string): number {
+  const all = [...css.matchAll(TEXT_SCALE)];
+  return Number(all[all.length - 1]?.[1] ?? 1);
+}
 
 /** The page's whole view, `at` being where it is shown. */
 export function pageView(spec: PageSpec, at: Element | undefined): PageView {
   const look = pageLook(spec);
-  const zoom = followsZoom(spec)
-    ? (spec.interfaceSize ? 1 : contentZoom(at)) * (spec.fenceZoom ?? 1)
-    : 1;
-  const scale = Number(TEXT_SCALE.exec(look.css)?.[1] ?? 1);
-  return { ...look, zoom, scale, ratio: window.devicePixelRatio * zoom };
+  const zoom = followsZoom(spec) ? contentZoom(at) * (spec.fenceZoom ?? 1) : 1;
+  const base = textScale(look.css);
+  const mode = zoomMode(spec);
+  // Only "css" zooms the page's root; else its px are the screen's.
+  const root = mode === "css" ? zoom : 1;
+  const scale = mode === "scale" ? base * zoom : base;
+  const css = mode === "scale" ? withTextScale(look.css, scale) : look.css;
+  return {
+    css,
+    dark: look.dark,
+    zoom,
+    scale,
+    ratio: window.devicePixelRatio * root,
+    sourceRoom: spec.kind === "codeBlock" ? scaledPx(SOURCE_ROOM_PX) / root : 0,
+  };
+}
+
+/** `css` with its text scale `scale`, last so it holds: every length
+ *  of a plugin's page grows by it (scale-lengths.ts). */
+function withTextScale(css: string, scale: number): string {
+  return css.replace(/\n\}$/, `\n  --ui-text-scale: ${scale.toFixed(3)};\n}`);
 }
 
 /** What a page that has `had` is sent to have `now`; null when nothing
@@ -94,7 +134,8 @@ export function viewMessage(
     !look &&
     had.zoom === now.zoom &&
     had.scale === now.scale &&
-    had.ratio === now.ratio
+    had.ratio === now.ratio &&
+    had.sourceRoom === now.sourceRoom
   )
     return null;
   const { css, dark, ...rest } = now;

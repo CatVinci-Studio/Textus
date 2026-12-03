@@ -28,13 +28,18 @@ var view = {
   scale: 1,
   ratio: window.devicePixelRatio || 1,
 };
+// "css": the zoom is the root's CSS zoom (a block's default); "scale" and
+// "page": the page's px are the screen's, the zoom its own to use (init).
+var zoomMode = "css";
 var viewers = new Set();
 function applyView(next) {
+  var root = document.documentElement;
   setTheme(next.css, next.dark);
   // Only a change: a page in a tab may zoom its own root.
-  if (next.zoom !== view.zoom)
-    document.documentElement.style.zoom =
-      next.zoom === 1 ? "" : String(next.zoom);
+  if (zoomMode === "css" && next.zoom !== view.zoom)
+    root.style.zoom = next.zoom === 1 ? "" : String(next.zoom);
+  if (next.sourceRoom > 0)
+    root.style.setProperty("--block-source-room", next.sourceRoom + "px");
   view = {
     seq: next.seq,
     zoom: next.zoom,
@@ -53,6 +58,18 @@ function applyView(next) {
 function pageView() {
   return { zoom: view.zoom, scale: view.scale, ratio: view.ratio };
 }
+
+// Before the page's own pagehide listeners, which come after this one.
+var closers = new Set();
+window.addEventListener("pagehide", function () {
+  closers.forEach(function (closer) {
+    try {
+      closer();
+    } catch (error) {
+      logged("error", [error]);
+    }
+  });
+});
 
 // localized(l10n, language, key, args): the frame is given it
 // (plugin-string.ts).
@@ -144,6 +161,30 @@ var api = {
       },
     );
   },
+  // How the page is drawn (1.13): its zoom, its text's scale, and the
+  // screen pixels per page pixel a canvas is backed at; told synchronously
+  // as it changes, before the page's height is measured - lay out there.
+  get view() {
+    return pageView();
+  },
+  onDidChangeView: function (callback) {
+    viewers.add(callback);
+    return {
+      dispose: function () {
+        viewers.delete(callback);
+      },
+    };
+  },
+  // Called as the page goes away (1.13): what it sends there still
+  // reaches its plugin.
+  onWillClose: function (callback) {
+    closers.add(callback);
+    return {
+      dispose: function () {
+        closers.delete(callback);
+      },
+    };
+  },
   // How the page looks as a picture, asked when the document is
   // exported: an SVG's markup or an image's data: URL.
   onExport: function (provider) {
@@ -163,6 +204,7 @@ window.addEventListener("message", function receive(event) {
   window.removeEventListener("message", receive);
   state = data.state === undefined ? null : data.state;
   api.language = data.language || "en";
+  if (data.zoomMode) zoomMode = data.zoomMode;
   if (data.view) applyView(data.view);
   app = createEndpoint(event.ports[0], {
     message: function (params) {

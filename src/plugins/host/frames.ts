@@ -98,6 +98,8 @@ export function webviewDocument(
     sidebar?: boolean;
     /** The zoom the page draws itself at, from its first paint. */
     zoom?: number;
+    /** The room a block leaves its source button, in page px. */
+    sourceRoom?: number;
   },
 ): string {
   const locale = JSON.stringify({
@@ -145,16 +147,21 @@ export function webviewDocument(
   // The UI's language as the page's, for its hyphens, quotes and voice: a
   // `lang` the page left as "{{lang}}" (or none) takes it.
   const lang = ` lang="${escapeHtml(options.language)}"`;
-  const zoom =
-    options.zoom && options.zoom !== 1 ? `zoom: ${options.zoom};` : "";
+  // Its zoom and its source button's room from its first paint.
+  const rootStyle = [
+    options.zoom && options.zoom !== 1 ? `zoom: ${options.zoom};` : "",
+    options.sourceRoom ? `--block-source-room: ${options.sourceRoom}px;` : "",
+  ]
+    .join(" ")
+    .trim();
   return page.replace(/<html(\s[^>]*)?>/i, (tag) => {
     const named = tag.replace(/\slang="\{\{lang\}\}"/i, "");
     // Ahead of a style of the page's own, which may set its zoom itself.
-    const styled = !zoom
+    const styled = !rootStyle
       ? named
       : /\sstyle="/i.test(named)
-        ? named.replace(/\sstyle="/i, (at) => `${at}${zoom} `)
-        : named.replace(/>$/, ` style="${zoom}">`);
+        ? named.replace(/\sstyle="/i, (at) => `${at}${rootStyle} `)
+        : named.replace(/>$/, ` style="${rootStyle}">`);
     return styled.replace(
       />$/,
       `${/\slang=/i.test(named) ? "" : lang}${/data-theme=/i.test(named) ? "" : ` data-theme="${theme}"`}${platformAttrs}>`,

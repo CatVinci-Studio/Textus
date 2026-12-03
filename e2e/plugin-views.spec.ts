@@ -544,6 +544,84 @@ test("a block's page keeps its size through a theme change, hears no other chang
     .toBe("new");
   await expect(inside).toHaveAttribute("data-theme", "dark");
   expect(await scale()).toBe(before);
+  // Zoomed, it zooms with the text round it, at the interface's text
+  // size still, its source button's room the same on screen.
+  await emit(page, "menu-zoom-in");
+  await expect
+    .poll(() => inside.evaluate((html) => (html as HTMLElement).style.zoom))
+    .toBe("1.1");
+  expect(await scale()).toBe(before);
+  const room = await inside.evaluate((html) =>
+    parseFloat(getComputedStyle(html).getPropertyValue("--block-source-room")),
+  );
+  expect(room * 1.1).toBeCloseTo(44, 0);
+});
+
+test("a plugin's tab that asks to zoom is told the zoom by Cmd +/-, its page left to draw by it", async ({
+  page,
+}) => {
+  const manifest = {
+    id: "example.zoomer",
+    name: "Zoomer",
+    version: "0.1.0",
+    publisher: "example",
+    main: "host.js",
+    engines: { textus: ">=1.4.6" },
+    contributes: {
+      customEditors: [
+        {
+          viewType: "example.zoomer.page",
+          displayName: "Zoomer",
+          filenamePatterns: ["*.zz"],
+          zoom: "page",
+        },
+      ],
+    },
+  };
+  const host = `exports.activate = function () {
+    textus.views.registerFileEditor("example.zoomer.page", {
+      resolve: function (document, webview) {
+        webview.html = '<p id="zoom"></p><script>' +
+          'var api = acquireTextusApi();' +
+          'var show = function () { document.getElementById("zoom").textContent = String(api.view.zoom); };' +
+          'if (api.onDidChangeView) api.onDidChangeView(show); show();' +
+          '</scr' + 'ipt>';
+      },
+    });
+  };`;
+  await page.addInitScript(
+    ({ manifest, host }) => {
+      if (window.top !== window) return;
+      const w = window;
+      w.__devPlugins = [
+        {
+          id: manifest.id,
+          dir: `/plugins/${manifest.id}`,
+          manifest: JSON.stringify(manifest),
+          dev: false,
+          files: { "host.js": host },
+        },
+      ];
+      w.__devFs = { "/work/a.zz": "x" };
+      w.__devPluginState = {
+        allOn: true,
+        plugins: { [manifest.id]: { enabled: true, granted: [] } },
+      };
+    },
+    { manifest, host },
+  );
+  await openApp(page);
+  await openPath(page, "/work/a.zz");
+  const shown = tabFrame(page).locator("#zoom");
+  await expect(shown).toHaveText("1");
+  await emit(page, "menu-zoom-in");
+  await expect(shown).toHaveText("1.1");
+  // Its own to draw by: the page's root isn't zoomed for it.
+  expect(
+    await tabFrame(page)
+      .locator("html")
+      .evaluate((html) => (html as HTMLElement).style.zoom),
+  ).toBe("");
 });
 
 test("a block's page is at the document's zoom from its first paint, and a pinch draws it scaled whole", async ({

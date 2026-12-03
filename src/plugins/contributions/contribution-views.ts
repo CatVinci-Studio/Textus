@@ -42,7 +42,13 @@ const sidebarTabs: ContributionKind = ({ id, record, manifest, text }) =>
 
 const codeBlocks: ContributionKind = ({ id, manifest }) =>
   manifest.contributes.codeBlocks.map((block) =>
-    addCodeBlockLanguage(block.language, id, block.frame, block.size),
+    addCodeBlockLanguage(
+      block.language,
+      id,
+      block.frame,
+      block.size,
+      block.zoom,
+    ),
   );
 
 /** Only the names now: the grammar is read when a block first uses one. */

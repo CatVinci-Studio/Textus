@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { setWindowZoom, zoomChange } from "../../engine/zoom/tab-zoom";
 import { FrameView, pageView, viewMessage } from "./page-view";
 
-const view = { css: ":root{}", dark: false, zoom: 1, scale: 1, ratio: 1 };
+const view = {
+  css: ":root{}",
+  dark: false,
+  zoom: 1,
+  scale: 1,
+  ratio: 1,
+  sourceRoom: 0,
+};
 
 describe("a page's view", () => {
   it("is sent only for a change, its theme only when that changed", () => {
@@ -13,6 +20,7 @@ describe("a page's view", () => {
       zoom: 1.5,
       scale: 1,
       ratio: 1.5,
+      sourceRoom: 0,
     });
     expect(viewMessage(view, { ...view, dark: true }, 3)).toMatchObject({
       css: ":root{}",
@@ -36,7 +44,11 @@ describe("a page's view", () => {
     zoomChange(() => setWindowZoom(1.4));
     await Promise.resolve();
     expect(sent).toEqual([
-      ["view", { seq: 2, zoom: 1.4, scale: 1, ratio: 1.4 }],
+      [
+        "view",
+        // The source button's room in the page's px, shrunk by its zoom.
+        { seq: 2, zoom: 1.4, scale: 1, ratio: 1.4, sourceRoom: 44 / 1.4 },
+      ],
     ]);
     frameView.stop();
     setWindowZoom(1);

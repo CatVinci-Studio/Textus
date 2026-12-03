@@ -12,7 +12,13 @@ import { pluginName, pluginRecord } from "../store/plugin-records";
 import { grantedHosts } from "../store/permissions";
 import { windowInfo } from "../store/plugin-records";
 import { useSettingsIfAny } from "../../prefs/SettingsContext";
-import { FrameView, pageView, type PageSpec } from "./page-view";
+import {
+  FrameView,
+  pageView,
+  zoomMode as zoomModeOf,
+  type PageSpec,
+} from "./page-view";
+import type { PageZoom } from "../store/manifest-types";
 import { closePage, hearing } from "./page-close";
 import { pageMenuEntries } from "./webview-menu";
 import { openPageLink } from "./page-links";
@@ -29,12 +35,7 @@ import {
   type ContextMenuEntry,
 } from "../../engine/controls/ContextMenu";
 import { Presence } from "../../engine/motion/usePresence";
-import {
-  frameRoom,
-  rememberFrameRoom,
-  roomStyle,
-  type FrameRoom,
-} from "./frame-heights";
+import { frameRoom, rememberFrameRoom, roomStyle } from "./frame-heights";
 import {
   setWebviewState,
   subscribeWebviews,
@@ -60,7 +61,8 @@ export function webviewPage(
     srcdoc: webviewDocument(html, {
       themeCss: view.css,
       dark: view.dark,
-      zoom: view.zoom,
+      zoom: zoomModeOf(spec) === "css" ? view.zoom : 1,
+      sourceRoom: view.sourceRoom,
       frameHosts: grantedHosts(plugin?.granted ?? []),
       language: windowInfo().language(),
       l10n: plugin?.manifest?.l10n ?? {},
@@ -69,15 +71,6 @@ export function webviewPage(
     }),
     title: plugin ? pluginName(plugin) : record.plugin,
     view,
-  };
-}
-
-/** A block's room, by its page's last height: one at the interface's size
- *  keeps it whatever the document's zoom. */
-function boxRoom(room: FrameRoom | undefined, interfaceSize: boolean) {
-  return {
-    ...roomStyle(room),
-    ...(interfaceSize ? { "--frame-zoom": "var(--content-zoom, 1)" } : {}),
   };
 }
 
@@ -105,6 +98,7 @@ export function PluginWebview({
   fitHeight,
   zoom = 1,
   interfaceSize = false,
+  zoomMode,
   heightKey,
 }: {
   id: string;
@@ -112,14 +106,16 @@ export function PluginWebview({
    *  starting there. */
   heightKey?: string;
   className?: string;
-  /** A block in the document drawn at the interface's size, not the
-   *  document's text and zoom (an overview that widens instead). */
+  /** A block in the document drawn at the interface's text size, not
+   *  the document's; it zooms with the document all the same. */
   interfaceSize?: boolean;
   /** The frame as tall as its page, up to this many pixels (asked as it
    *  changes, when a function). */
   fitHeight?: number | (() => number);
   /** A page in the document: its own size, times the document's zoom. */
   zoom?: number;
+  /** How the page takes the document's zoom (page-view.ts). */
+  zoomMode?: PageZoom;
 }) {
   const html = useSyncExternalStore(subscribeWebviews, () => webviewHtml(id));
   // The page is made again in a new language, its strings and `lang` too.
@@ -151,6 +147,7 @@ export function PluginWebview({
       kind: current.kind,
       interfaceSize,
       fenceZoom: ownZoom.current,
+      zoom: zoomMode,
     });
     const page = webviewPage(current, html, spec(), box);
     // What the plugin has yet to hear of what the page said.
@@ -251,9 +248,7 @@ export function PluginWebview({
           }
           const room = { height: fitted, zoom: view.zoomAt(seq) };
           rememberFrameRoom(heightKey, room);
-          for (const [name, value] of Object.entries(
-            boxRoom(room, interfaceSize),
-          ))
+          for (const [name, value] of Object.entries(roomStyle(room)))
             box.style.setProperty(name, value);
         },
       },
@@ -261,6 +256,7 @@ export function PluginWebview({
         state: webviewState(current.key) ?? null,
         language: windowInfo().language(),
         view: view.connecting(),
+        zoomMode: zoomModeOf(spec()),
       }),
       (connected) => {
         endpoint = connected;
@@ -294,6 +290,7 @@ export function PluginWebview({
     ownZoom,
     tellZoom,
     interfaceSize,
+    zoomMode,
     language,
     heightKey,
   ]);
@@ -307,7 +304,7 @@ export function PluginWebview({
         style={
           heightKey === undefined
             ? undefined
-            : (boxRoom(frameRoom(heightKey), interfaceSize) as CSSProperties)
+            : (roomStyle(frameRoom(heightKey)) as CSSProperties)
         }
       />
       {/* On the body: a page in a document sits inside its zoom, which

@@ -7,4 +7,5 @@
 
 ### Improved
 
+- Database and task blocks in a note zoom with the note, as everything else in it does.
 - Charts and other plugin blocks in a note grow and shrink with the text in one step when you zoom, so the text below them no longer jumps after a pinch or a zoom step.

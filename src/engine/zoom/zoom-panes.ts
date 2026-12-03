@@ -11,7 +11,9 @@ export type ZoomPane =
       /** The zoomed column, once the editor has drawn it. */
       content: () => Element | null;
     }
-  | { kind: "source"; scroller: HTMLElement; view: EditorView };
+  | { kind: "source"; scroller: HTMLElement; view: EditorView }
+  /** A plugin's page that asked to zoom: told the zoom, it draws by it. */
+  | { kind: "page"; scroller: HTMLElement };
 
 const panes = new Map<string, Set<ZoomPane>>();
 
