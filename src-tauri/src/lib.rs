@@ -76,7 +76,7 @@ use std::collections::HashMap;
 #[cfg(desktop)]
 use std::sync::atomic::AtomicU32;
 #[cfg(desktop)]
-use tab_drag::{DragTrackers, PendingDetachedTabs};
+use tab_drag::PendingDetachedTabs;
 #[cfg(desktop)]
 use tauri::{EventTarget, WebviewUrl, WebviewWindowBuilder};
 
@@ -96,7 +96,6 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(PendingDetachedTabs(Mutex::new(HashMap::new())))
-        .manage(DragTrackers::default())
         .manage(SessionTabsState(Mutex::new(HashMap::new())))
         .manage(PendingChatHandoffs(Mutex::new(HashMap::new())))
         .manage(OpenChatWindows(Mutex::new(Vec::new())))

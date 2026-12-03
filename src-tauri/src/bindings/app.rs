@@ -15,8 +15,6 @@ pub(super) fn group() -> Group {
                 crate::launch::open_folder_in_new_window,
                 crate::tab_drag::take_detached_tab,
                 crate::tab_drag::move_tab_to_new_window,
-                crate::tab_drag::list_window_bounds,
-                crate::tab_drag::start_window_drag_tracking,
                 crate::tab_drag::start_floating_tab_drag,
                 crate::drag_modifiers::drag_modifiers,
                 crate::commands::floating_window::floating_desktop_supported,

@@ -263,10 +263,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         #[cfg(desktop)]
         tab_drag::move_tab_to_new_window,
         #[cfg(desktop)]
-        tab_drag::list_window_bounds,
-        #[cfg(desktop)]
-        tab_drag::start_window_drag_tracking,
-        #[cfg(desktop)]
         tab_drag::start_floating_tab_drag,
         #[cfg(desktop)]
         drag_modifiers::drag_modifiers,
