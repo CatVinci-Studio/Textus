@@ -50,7 +50,7 @@ export default defineConfig({
       },
     },
     // The same flows in Playwright's WebKit, with E2E_WEBKIT=1 (CI's
-    // e2e-webkit job sets it on every pull request). The width sweep and
+    // e2e webkit shards set it on every pull request). The width sweep and
     // the accessibility scan there only in the full suite (E2E_FULL=1):
     // Chromium runs them on every pull request.
     ...(process.env.E2E_WEBKIT

@@ -68,8 +68,9 @@ Runs the whole typecheck, then ESLint, Prettier and the unit tests for only
 the files your branch changed since it left `origin/main`, committed or
 not. The tests are the ones `vitest related` finds: changed test files and
 the tests that import a changed file. The save round trip, which takes half
-of `npm test`, runs only when the change can reach saving (the same rule as
-CI, `reachesSaving` in `scripts/ci-changes.mjs`).
+of `npm test`, runs only when the change can reach saving (the editor, the
+document code, the Markdown helpers, the help guides, `docs/` or the npm
+dependencies).
 
 A change to one component took 13 s, one to a locale file 16 s (59 test
 files import it), against about 70 s for `npm run check`; a change to the

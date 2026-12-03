@@ -1,46 +1,38 @@
 name: CI
 
-# Three layers (docs/dev/testing.md has the table):
+# docs/dev/testing.md has the table. Every pull request runs the same quick
+# suite whatever it changed:
 #
-#   pull request   check (types, lint, format, repo checks and build beside
-#                  the unit tests in 2 shards), the whole e2e suite in
-#                  Chromium (2 shards) and in WebKit (3 shards; its width
-#                  sweep and a11y scan in the full suite only),
-#                  plus the Rust checks on Linux when src-tauri/ changed
-#                  (scripts/ci-changes.mjs), with a check of the Android
-#                  target. A change to GitHub's settings
-#                  or root Markdown alone checks only their format;
-#                  documentation alone checks format, links and the tests
-#                  that read the docs, without builds or e2e. Required:
-#                  check, e2e, native, ci-config. A contributor runs
-#                  `npm run check` locally.
-#   push to main   check, and the Rust checks and Linux app build
-#                  (scripts/ci-changes.mjs takes every push as native):
-#                  the merged tree's build. The e2e suite ran on the pull
-#                  request; here only the browsers' cache is refreshed.
-#   before release the full suite on every platform: native on Linux, macOS
-#                  and Windows, e2e, the iOS simulator. It runs on the pull
-#                  request that bumps the version; release.yml calls it on
-#                  the tagged commit unless that run passed on the same
-#                  tree (scripts/ci-tested.mjs).
+#   static      types, lint, format, repo rules, the app and playground builds
+#   unit        the unit tests in 2 shards (without the round trip over the
+#               repository's own docs)
+#   e2e         the flows in Chromium (2 shards) and WebKit (3 shards)
+#   rust-linux  rustfmt, clippy, the Rust tests, the Android target's clippy,
+#               and the debug app built and driven under xvfb
+#   ci          the one required check: every job above passed (skipped
+#               counts for the full suite's jobs only)
 #
-# `check`'s save round trip (src/document-view/save-roundtrip*.test.ts)
-# runs only when the change can reach saving: the editor, src/document*/,
-# the Markdown helpers, the npm dependencies or CI. Markdown under src/,
-# e2e/ or src-tauri/ (help guides, the AI skills) is code, not
-# documentation.
+# The full suite adds macOS and Windows (Rust and unit tests), the iOS
+# simulator, the Android APK, and WebKit's width sweep and a11y scan. It runs
+# on the pull request that bumps the version (scripts/ci-changes.mjs), every
+# night on main, and from release.yml on a tag unless that tree already
+# passed (scripts/ci-tested.mjs). A push to main runs static, unit and
+# rust-linux (which writes the Rust cache); its e2e ran on the pull request.
+# Before pushing, `npm run check` runs static and unit locally.
 #
-# Caches: Rust builds and the Playwright browsers are saved from main only
-# (the browsers by `browser-cache`).
-# Pull requests restore main's and write none, so they don't evict main's
-# from the repository's 10 GB.
+# Caches: Rust builds and the Playwright browsers are saved from main only.
+# Pull requests restore main's and write none.
 
 on:
   pull_request:
   push:
     branches: [main]
-  # From the release workflow before it builds a tag: the full suite,
-  # whatever changed.
+  # Nightly on main, the full suite: Windows, macOS and iOS breakage shows
+  # the next morning, not on the release's pull request.
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+  # From the release workflow before it builds a tag: the full suite.
   workflow_call:
     inputs:
       full:
@@ -53,23 +45,16 @@ permissions:
 # A pull request's newer push replaces its older run. A push to main never
 # does: each commit there gets its own run, grouped by commit.
 concurrency:
-  group: ci-${{ inputs.full && 'full-' || '' }}${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: ci-${{ (inputs.full || github.event_name == 'schedule') && 'full-' || '' }}${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Whether the change is light, reaches the Rust build (`native`) or
-  # saving (`roundtrip`): scripts/ci-changes.mjs.
+  # Whether this run is the full suite: asked for (release, nightly, by
+  # hand) or a pull request that bumps the version.
   changes:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     outputs:
-      light: ${{ steps.diff.outputs.light }}
-      docs: ${{ steps.diff.outputs.docs }}
-      native: ${{ steps.diff.outputs.native }}
-      roundtrip: ${{ steps.diff.outputs.roundtrip }}
-      # The full suite: before a tag (the release workflow calls this one)
-      # and on the pull request that bumps the version. Otherwise the quick
-      # one: check, and Rust on Linux where Rust changed.
       full: ${{ steps.diff.outputs.full }}
     steps:
       - uses: actions/checkout@v7
@@ -81,23 +66,21 @@ jobs:
       - id: diff
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PUSH_BASE: ${{ github.event.before }}
-          FULL: ${{ inputs.full }}
+          FULL: ${{ inputs.full || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         run: |
           if [ "$FULL" = true ]; then
-            printf 'light=false\ndocs=false\nnative=true\nroundtrip=true\nfull=true\n' >> "$GITHUB_OUTPUT"
+            echo full=true >> "$GITHUB_OUTPUT"
           elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             node scripts/ci-changes.mjs --base "$PR_BASE" >> "$GITHUB_OUTPUT"
           else
-            node scripts/ci-changes.mjs --base "$PUSH_BASE" --push >> "$GITHUB_OUTPUT"
+            echo full=false >> "$GITHUB_OUTPUT"
           fi
 
   # A fork's pull request that changes CI or the test configuration fails
   # here, for a maintainer to read that part first: the base's copy of
   # scripts/guard-ci-config.mjs, run against the pull request's head, so
-  # the guard itself can't be changed to pass. A required check - taken out
-  # of the workflow, it never reports and the pull request can't merge.
-  # Skipped (and so passed) for branches of this repository.
+  # the guard itself can't be changed to pass. `ci` requires it. Skipped
+  # (and so passed) for branches of this repository.
   ci-config:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-22.04
@@ -117,9 +100,7 @@ jobs:
           git fetch --no-tags origin "pull/$NUMBER/head:refs/remotes/pr/head"
           node scripts/guard-ci-config.mjs --base "$BASE" --head refs/remotes/pr/head
 
-  # Everything but the unit tests, which run beside it in `unit`.
-  check-static:
-    needs: changes
+  static:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -129,51 +110,30 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # GitHub's settings, the license, root Markdown or docs/images alone: their format
-      # and the READMEs' structure, nothing that builds or tests.
-      - if: needs.changes.outputs.light == 'true'
-        run: npm run format:check && node scripts/check-readmes.mjs
-      # Documentation alone: its format, its links, and the unit tests that
-      # read docs/ (the plugin reference, the permissions, release notes).
-      - if: needs.changes.outputs.docs == 'true'
-        run: |
-          npm run format:check
-          node scripts/check-readmes.mjs
-          node scripts/check-links.mjs
-          npx vitest run $(git grep -l 'docs/' -- '*.test.ts' '*.test.tsx' '*.test.mjs')
-      - if: needs.changes.outputs.light != 'true' && needs.changes.outputs.docs != 'true'
-        run: |
+      - run: |
           npm run typecheck
           npm run lint
           npm run format:check
           npm run check:repo
       # The minifier only warns on a broken selector list - and a warning
       # dropped a whole design-system rule once, unnoticed for three releases.
-      # Both builds are `vite build` without the `tsc` that `npm run build`
-      # puts in front of it: the step above has just type-checked the same
-      # project. `set -o pipefail` because the step's shell otherwise takes
-      # the exit status of `tee`: a build that failed - over the startup
-      # budget, say (vite.startup-budget.ts) - passed here.
+      # `vite build` without the `tsc` of `npm run build`: the step above
+      # type-checked. `set -o pipefail`, or the step takes `tee`'s status and
+      # a failed build (over the startup budget, say) passes.
       - name: Build, failing on CSS syntax warnings
-        if: needs.changes.outputs.light != 'true' && needs.changes.outputs.docs != 'true'
         run: |
           set -o pipefail
           npx vite build 2>&1 | tee build.log
           ! grep -q 'css-syntax-error' build.log
-      # The browser playground (src/playground/) shares the editor: a change
-      # that breaks its build shows up here, before it is deployed.
+      # The browser playground (src/playground/) shares the editor.
       - name: Build the playground
-        if: needs.changes.outputs.light != 'true' && needs.changes.outputs.docs != 'true'
         run: |
           set -o pipefail
           npx vite build --config vite.playground.config.ts 2>&1 | tee build-playground.log
           ! grep -q 'css-syntax-error' build-playground.log
 
-  # The unit tests in two shards. The save round trip only where the
-  # change can reach saving.
   unit:
     needs: changes
-    if: needs.changes.outputs.light != 'true' && needs.changes.outputs.docs != 'true'
     name: unit (${{ matrix.shard }}/2)
     strategy:
       fail-fast: false
@@ -190,34 +150,25 @@ jobs:
       - run: npm ci
       - run: npx vitest run --shard=${{ matrix.shard }}/2
         env:
-          TEXTUS_SKIP_ROUNDTRIP: ${{ needs.changes.outputs.roundtrip != 'true' && '1' || '' }}
+          # The round trip over docs/ runs nightly and in the full suite.
+          TEXTUS_SKIP_DOCS_ROUNDTRIP: ${{ needs.changes.outputs.full != 'true' && '1' || '' }}
 
-  # The required check: the static half and every unit shard passed (the
-  # shards skipped together for a light or documentation change).
-  check:
-    needs: [changes, check-static, unit]
-    if: always()
-    runs-on: ubuntu-22.04
-    timeout-minutes: 5
-    steps:
-      - name: Require both halves
-        env:
-          STATIC: ${{ needs.check-static.result }}
-          UNIT: ${{ needs.unit.result }}
-        run: |
-          test "$STATIC" = success
-          test "$UNIT" = success || test "$UNIT" = skipped
-
-  # The flows split by test across two machines, each running two workers
-  # (playwright.config.ts): a few minutes each.
-  e2e-shard:
+  # The flows, split by test, two workers per machine (playwright.config.ts):
+  # Chromium in 2 shards, WebKit (the engine macOS, iOS and Linux users meet)
+  # in 3. Not on a push to main: the pull request ran them.
+  e2e:
     needs: changes
-    if: needs.changes.outputs.light != 'true' && needs.changes.outputs.docs != 'true' && (github.event_name != 'push' || github.ref != 'refs/heads/main' || inputs.full)
-    name: e2e (${{ matrix.shard }}/2)
+    if: github.event_name != 'push' || needs.changes.outputs.full == 'true'
+    name: e2e ${{ matrix.engine }} (${{ matrix.shard }}/${{ matrix.of }})
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        include:
+          - { engine: chromium, cache: playwright, shard: 1, of: 2 }
+          - { engine: chromium, cache: playwright, shard: 2, of: 2 }
+          - { engine: webkit, cache: playwright-webkit, shard: 1, of: 3 }
+          - { engine: webkit, cache: playwright-webkit, shard: 2, of: 3 }
+          - { engine: webkit, cache: playwright-webkit, shard: 3, of: 3 }
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -228,8 +179,7 @@ jobs:
           cache: npm
       - run: npm ci
       # The official plugins, which no longer ship with the app: the dev
-      # server serves them from this checkout (vite.dev-plugins.ts), and
-      # the plugin flows install them from it.
+      # server serves them from this checkout (vite.dev-plugins.ts).
       # Pinned: a plugin release moving to a new API broke the flows once.
       # Bump it on purpose, with the app change that needs it.
       - uses: actions/checkout@v7
@@ -238,25 +188,29 @@ jobs:
           ref: d0207b35756ddcdca63d1dd62a74df5ba5c4b710
           path: textus-plugins
       - run: npm ci --prefix textus-plugins
-      # Chromium comes from the cache when this Playwright version's is there;
-      # its system libraries are installed either way.
+      # The browser from main's cache when this Playwright version's is
+      # there; its system libraries are installed either way.
       - id: playwright
         run: echo "version=$(node -p 'require("./package-lock.json").packages["node_modules/@playwright/test"].version')" >> "$GITHUB_OUTPUT"
       - id: browser
         uses: actions/cache/restore@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          key: ${{ matrix.cache }}-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - if: steps.browser.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: npx playwright install-deps ${{ matrix.engine }}
       - if: steps.browser.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
+        run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npx playwright test --project=${{ matrix.engine }} --shard=${{ matrix.shard }}/${{ matrix.of }}
+        env:
+          E2E_WEBKIT: ${{ matrix.engine == 'webkit' && '1' || '' }}
+          # WebKit's width sweep and a11y scan: the full suite only.
+          E2E_FULL: ${{ needs.changes.outputs.full == 'true' && '1' || '' }}
       # Every failure's error context (the page as it was) and trace.
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-test-results-${{ matrix.shard }}
+          name: e2e-${{ matrix.engine }}-test-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
@@ -297,187 +251,15 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ steps.browser.outputs.cache-primary-key }}
 
-  # One required check for the shards and WebKit, like `native` below:
-  # passes only when all of them passed (or were skipped together, for a
-  # light or documentation change).
-  e2e:
-    needs: [changes, e2e-shard, e2e-webkit]
-    if: always()
-    runs-on: ubuntu-22.04
-    timeout-minutes: 5
-    steps:
-      - name: Require every shard
-        env:
-          CHANGES: ${{ needs.changes.result }}
-          RESULT: ${{ needs.e2e-shard.result }}
-          WEBKIT: ${{ needs.e2e-webkit.result }}
-        run: |
-          test "$CHANGES" = success
-          test "$RESULT" = success || test "$RESULT" = skipped
-          test "$WEBKIT" = success || test "$WEBKIT" = skipped
-
-  # The whole suite again in WebKit, the engine macOS, iOS and Linux users
-  # meet, on every pull request, in three shards: a failure here fails
-  # `e2e`. The width sweep and the accessibility scan, which Chromium runs
-  # on every pull request, run here only in the full suite.
-  e2e-webkit:
-    needs: changes
-    if: needs.changes.outputs.light != 'true' && needs.changes.outputs.docs != 'true' && (github.event_name != 'push' || github.ref != 'refs/heads/main' || inputs.full)
-    name: e2e webkit (${{ matrix.shard }}/3)
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    runs-on: ubuntu-22.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - uses: actions/checkout@v7
-        with:
-          repository: CatVinci-Studio/textus-plugins
-          ref: d0207b35756ddcdca63d1dd62a74df5ba5c4b710
-          path: textus-plugins
-      - run: npm ci --prefix textus-plugins
-      # As in e2e-shard: the browser from main's cache, its libraries
-      # installed either way.
-      - id: playwright
-        run: echo "version=$(node -p 'require("./package-lock.json").packages["node_modules/@playwright/test"].version')" >> "$GITHUB_OUTPUT"
-      - id: browser
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-webkit-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - if: steps.browser.outputs.cache-hit == 'true'
-        run: npx playwright install-deps webkit
-      - if: steps.browser.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps webkit
-      - run: npx playwright test --project=webkit --shard=${{ matrix.shard }}/3
-        env:
-          E2E_WEBKIT: "1"
-          E2E_FULL: ${{ needs.changes.outputs.full == 'true' && '1' || '' }}
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-webkit-test-results-${{ matrix.shard }}
-          path: test-results/
-          retention-days: 7
-          if-no-files-found: ignore
-
-  # Linux alone in the quick suite, where the change reaches Rust; macOS
-  # and Windows (with their unit tests: path and line-ending code) in the
-  # full one, which the release waits for on the tagged commit.
-  native-platform:
-    needs: changes
-    if: needs.changes.outputs.native == 'true' || needs.changes.outputs.full == 'true'
-    name: native (${{ matrix.name }})
-    strategy:
-      fail-fast: false
-      matrix:
-        # The Rust checks on each platform, and the unit tests on each one
-        # too: path handling, line endings and the like differ between them.
-        # Not again on Linux, where `check` runs them on the same image. On
-        # Windows, the slowest machine for both, in a job of their own beside
-        # the Rust one. macOS keeps them in one job: its runners are the
-        # scarce ones, and the ios job already takes a second.
-        #
-        # macos-26: what macos-latest points at today, pinned (as in the
-        # release workflows) so an image switch is a deliberate change.
-        #
-        # Linux alone, or all of them in the full suite (see above).
-        include: ${{ fromJSON(needs.changes.outputs.full == 'true' && '[{"name":"ubuntu-22.04","os":"ubuntu-22.04","rust":true},{"name":"macos-26","os":"macos-26","rust":true,"unit":true},{"name":"windows-2025","os":"windows-2025","rust":true},{"name":"windows-2025, unit tests","os":"windows-2025","unit":true}]' || '[{"name":"ubuntu-22.04","os":"ubuntu-22.04","rust":true}]') }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    env:
-      # Debug info is most of what the dev and test profiles write and link
-      # (on Windows a .pdb per binary), and CI never opens a debugger; a
-      # failing test still names its file and line.
-      CARGO_PROFILE_DEV_DEBUG: "0"
-    steps:
-      - uses: actions/checkout@v7
-        if: matrix.unit || needs.changes.outputs.native == 'true'
-      - name: Install Linux dependencies
-        if: runner.os == 'Linux' && needs.changes.outputs.native == 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
-      - uses: actions/setup-node@v7
-        if: matrix.unit || needs.changes.outputs.native == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-        if: matrix.unit || needs.changes.outputs.native == 'true'
-      # The rest of `check` doesn't differ between platforms, nor does the
-      # save round trip, which `check` runs once.
-      - if: matrix.unit
-        run: npm test
-        env:
-          TEXTUS_SKIP_ROUNDTRIP: "1"
-      # Installs the toolchain src-tauri/rust-toolchain.toml names.
-      - if: matrix.rust && needs.changes.outputs.native == 'true'
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - if: matrix.rust && needs.changes.outputs.native == 'true'
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: "./src-tauri -> target"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - if: matrix.rust && needs.changes.outputs.native == 'true'
-        run: npm run check:native
-      # The Android target, checked (not built) wherever the change reaches
-      # Rust: a dependency or module given to the desktop alone fails here,
-      # not in the full suite's mobile jobs, which don't block. iOS-only code
-      # (target_os = "ios") still waits for the ios job. A few crates build
-      # C, so the runner image's default NDK supplies the compiler (any
-      # recent one does for a check). Clippy rather than check: its
-      # -D warnings reaches only our crates, where RUSTFLAGS would build
-      # every dependency again; a warning here is desktop-only code the
-      # phone compiles too, to gate #[cfg(desktop)].
-      - name: Check the Android target
-        if: runner.os == 'Linux' && needs.changes.outputs.native == 'true'
-        working-directory: src-tauri
-        run: |
-          bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          if [ ! -x "$bin/aarch64-linux-android24-clang" ]; then
-            echo "::error::no Android NDK on this runner image (ANDROID_NDK_HOME)"
-            exit 1
-          fi
-          rustup target add aarch64-linux-android
-          export CC_aarch64_linux_android="$bin/aarch64-linux-android24-clang"
-          export AR_aarch64_linux_android="$bin/llvm-ar"
-          cargo clippy --target aarch64-linux-android --lib -- -D warnings
-
-  # One required check for the three platforms: passes only when all of
-  # them passed (or were skipped together, when the change can't reach the
-  # Rust build).
-  native:
-    needs: [changes, native-platform]
-    if: always()
-    runs-on: ubuntu-22.04
-    timeout-minutes: 5
-    steps:
-      - name: Require every platform
-        env:
-          CHANGES: ${{ needs.changes.result }}
-          RESULT: ${{ needs.native-platform.result }}
-        run: |
-          test "$CHANGES" = success
-          test "$RESULT" = success || test "$RESULT" = skipped
-
-  # The built app on Linux, driven like a user (scripts/drive-linux.mjs):
-  # it starts on a document, takes typing and saves it. Not required yet.
-  linux-app:
-    needs: changes
-    if: needs.changes.outputs.native == 'true' || needs.changes.outputs.full == 'true'
+  # Rust on Linux on every run: rustfmt, clippy with warnings as errors, the
+  # tests, the Android target's clippy, then the debug app built and driven
+  # like a user under xvfb (scripts/drive-linux.mjs).
+  rust-linux:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     env:
+      # Debug info is most of what the dev and test profiles write and link,
+      # and CI never opens a debugger.
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7
@@ -490,11 +272,31 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Installs the toolchain src-tauri/rust-toolchain.toml names.
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: "./src-tauri -> target"
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm run check:native
+      # The Android target, checked (not built): a dependency or module
+      # given to the desktop alone fails here. Clippy rather than check: its
+      # -D warnings reaches only our crates. A few crates build C, so the
+      # runner image's NDK supplies the compiler.
+      - name: Check the Android target
+        working-directory: src-tauri
+        run: |
+          bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          if [ ! -x "$bin/aarch64-linux-android24-clang" ]; then
+            echo "::error::no Android NDK on this runner image (ANDROID_NDK_HOME)"
+            exit 1
+          fi
+          rustup target add aarch64-linux-android
+          export CC_aarch64_linux_android="$bin/aarch64-linux-android24-clang"
+          export AR_aarch64_linux_android="$bin/llvm-ar"
+          cargo clippy --target aarch64-linux-android --lib -- -D warnings
       - run: cargo install tauri-driver --locked
       - name: Build the app
         run: npm run tauri build -- --debug --no-bundle
@@ -502,7 +304,51 @@ jobs:
         run: |
           export XDG_CONFIG_HOME="$RUNNER_TEMP/config" XDG_DATA_HOME="$RUNNER_TEMP/data" XDG_CACHE_HOME="$RUNNER_TEMP/cache"
           mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
-          xvfb-run -a bash -c 'tauri-driver & sleep 3; node scripts/drive-linux.mjs src-tauri/target/debug/textus'
+          xvfb-run -a bash -c 'tauri-driver & for i in $(seq 50); do (echo > /dev/tcp/127.0.0.1/4444) 2>/dev/null && break; sleep 0.2; done; node scripts/drive-linux.mjs src-tauri/target/debug/textus'
+
+  # The full suite's other desktops: Rust on macOS and Windows, and the unit
+  # tests on each (path handling and line endings differ). On Windows the
+  # unit tests get a job of their own beside the Rust one.
+  native:
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
+    name: native (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-26: what macos-latest points at today, pinned (as in the
+        # release workflows) so an image switch is a deliberate change.
+        include:
+          - { name: macos-26, os: macos-26, rust: true, unit: true }
+          - { name: windows-2025, os: windows-2025, rust: true }
+          - { name: "windows-2025, unit tests", os: windows-2025, unit: true }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The save round trip is platform-independent: the unit shards run it.
+      - if: matrix.unit
+        run: npm test
+        env:
+          TEXTUS_SKIP_ROUNDTRIP: "1"
+      - if: matrix.rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - if: matrix.rust
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - if: matrix.rust
+        run: npm run check:native
 
   # iOS: proves the shared code and the #[cfg(desktop)] gating compile for
   # the iOS simulator (docs/dev/ios-code-map.md). No secrets and no signing: the
@@ -515,7 +361,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     env:
-      # As in native-platform: no debug info for a build nothing debugs.
+      # As in `native`: no debug info for a build nothing debugs.
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7
@@ -626,3 +472,20 @@ jobs:
           name: textus-android-debug
           path: src-tauri/gen/android/app/build/outputs/apk/universal/debug/*.apk
           if-no-files-found: error
+
+  # The one required check: every job passed, or was skipped because this
+  # run isn't the full suite. A failure in a scheduled run mails the
+  # workflow's last editor (GitHub's own notice for scheduled runs).
+  ci:
+    needs:
+      [changes, ci-config, static, unit, e2e, rust-linux, native, ios, android]
+    if: always()
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every job
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -e 'to_entries | map(.value.result) | all(. == "success" or . == "skipped")'
+          echo "$RESULTS" | jq -e '.changes.result == "success" and .static.result == "success" and .unit.result == "success" and ."rust-linux".result == "success"'

@@ -6,7 +6,6 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { reachesSaving } from "./ci-changes.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -65,7 +64,9 @@ if (present.length > 0)
 // Files under src/ that aren't code (help guides, stylesheets) count too:
 // tests import them. The round trip reads its documents from disk, so no
 // import leads to it: it is named when the change can reach saving.
-const roundtrip = reachesSaving({ files: changed, push: false });
+const ROUNDTRIP =
+  /^(src\/editor\/|src\/document[^/]*\/|src\/utils\/markdown|src\/help\/|docs\/|package\.json$|package-lock\.json$)/;
+const roundtrip = changed.some((file) => ROUNDTRIP.test(file));
 const related = [
   ...new Set([
     ...scripts,
