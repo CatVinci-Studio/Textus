@@ -96,6 +96,8 @@ export function webviewDocument(
     floating?: boolean;
     /** A sidebar tab's page: the sidebar's own colour behind it. */
     sidebar?: boolean;
+    /** The zoom the page draws itself at, from its first paint. */
+    zoom?: number;
   },
 ): string {
   const locale = JSON.stringify({
@@ -143,9 +145,17 @@ export function webviewDocument(
   // The UI's language as the page's, for its hyphens, quotes and voice: a
   // `lang` the page left as "{{lang}}" (or none) takes it.
   const lang = ` lang="${escapeHtml(options.language)}"`;
+  const zoom =
+    options.zoom && options.zoom !== 1 ? `zoom: ${options.zoom};` : "";
   return page.replace(/<html(\s[^>]*)?>/i, (tag) => {
     const named = tag.replace(/\slang="\{\{lang\}\}"/i, "");
-    return named.replace(
+    // Ahead of a style of the page's own, which may set its zoom itself.
+    const styled = !zoom
+      ? named
+      : /\sstyle="/i.test(named)
+        ? named.replace(/\sstyle="/i, (at) => `${at}${zoom} `)
+        : named.replace(/>$/, ` style="${zoom}">`);
+    return styled.replace(
       />$/,
       `${/\slang=/i.test(named) ? "" : lang}${/data-theme=/i.test(named) ? "" : ` data-theme="${theme}"`}${platformAttrs}>`,
     );

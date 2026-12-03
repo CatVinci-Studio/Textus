@@ -149,8 +149,11 @@ test("an Obsidian Excalidraw note is drawn and edited, saved as it was kept", as
         "```",
         "%%",
       ].join("\n"),
+      // Another tab, so closing the drawing's leaves the window open.
+      "/work/notes/other.md": "# Other\n",
     },
   });
+  await openPath(page, "/work/notes/other.md");
   await openPath(page, path);
   const frame = tabFrame(page);
   const canvas = frame.locator("canvas.interactive");
@@ -169,6 +172,15 @@ test("an Obsidian Excalidraw note is drawn and edited, saved as it was kept", as
   expect(text).toMatch(/^---\nexcalidraw-plugin: parsed\n---\n/);
   expect(text).toContain("## Text Elements\nHello ^t1\n");
   expect(text).toContain("## Drawing\n```json\n");
+  // Another drawn and its tab closed at once, inside the wait before a
+  // save: kept all the same, as the page goes.
+  await frame.locator('label:has([data-testid="toolbar-ellipse"])').click();
+  await page.mouse.move(box.x + 500, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 600, box.y + 280, { steps: 5 });
+  await page.mouse.up();
+  await emit(page, "menu-close-tab");
+  await expect.poll(saved).toContain('"type": "ellipse"');
 });
 
 test("a text file no plugin opens shows read-only, not as Markdown to rewrite", async ({
@@ -465,6 +477,141 @@ test("a block whose plugin asks for no frame, a base, shows no edge when pointed
   await block.hover();
   await expect(block.locator(".plugin-code-edit")).toHaveCSS("opacity", "1");
   await expect(block).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+});
+
+test("a block's page keeps its size through a theme change, hears no other change of the window, and keeps the theme through a reload", async ({
+  page,
+}) => {
+  test.skip(!hasPlugin("catvinci.database"), "no plugins checkout");
+  await openWithPlugins(page, {
+    plugins: { "catvinci.database": permissions("catvinci.database") },
+    folder: {
+      "/work/notes/Plan.md":
+        "# Plan\n\n```base\nviews:\n  - type: table\n    name: Table\n```\n",
+      "/work/notes/One.md": "---\ndue: 2026-11-23\n---\n",
+    },
+  });
+  await openPath(page, "/work/notes/Plan.md");
+  const frame = page.locator(
+    '[data-active-tab="true"] .plugin-code-block .plugin-webview-frame',
+  );
+  await expect(frame).toBeVisible();
+  const inside = page
+    .frameLocator('[data-active-tab="true"] .plugin-code-block iframe')
+    .locator("html");
+  const scale = () =>
+    inside.evaluate((html) =>
+      getComputedStyle(html).getPropertyValue("--ui-text-scale").trim(),
+    );
+  // The interface's text scale, as the window has it.
+  const before = await page.evaluate(() =>
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--ui-text-scale")
+      .trim(),
+  );
+  expect(await scale()).toBe(before);
+  // Each rewrite of the page's theme from now on: charts redraw on one.
+  await inside.evaluate((html) => {
+    window.__rewrites = 0;
+    new MutationObserver(() => window.__rewrites++).observe(
+      html.ownerDocument.getElementById("textus-theme")!,
+      { childList: true, characterData: true, subtree: true },
+    );
+  });
+  const rewrites = () => inside.evaluate(() => window.__rewrites);
+  // A dialog opening marks the window's root, which is no new look.
+  await page.evaluate(() =>
+    document.documentElement.toggleAttribute("data-modal-open", true),
+  );
+  await page.evaluate(() =>
+    document.documentElement.toggleAttribute("data-modal-open", false),
+  );
+  await settled(page);
+  expect(await rewrites()).toBe(0);
+  // A block drawn at the interface's size stays at it, dark or light.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(inside).toHaveAttribute("data-theme", "dark");
+  expect(await scale()).toBe(before);
+  expect(await rewrites()).toBe(1);
+  // Loaded again (its frame put back in the page), it is still dark.
+  await frame.evaluate((f) => f.parentElement!.append(f));
+  // The page loaded anew: none of the old one's marks.
+  await expect
+    .poll(() => inside.evaluate(() => window.__rewrites ?? "new"))
+    .toBe("new");
+  await expect(inside).toHaveAttribute("data-theme", "dark");
+  expect(await scale()).toBe(before);
+});
+
+test("a block's page is at the document's zoom from its first paint, and a pinch draws it scaled whole", async ({
+  page,
+}) => {
+  test.skip(!hasPlugin("catvinci.function-plot"), "no plugins checkout");
+  await openWithPlugins(page, {
+    plugins: {
+      "catvinci.function-plot": permissions("catvinci.function-plot"),
+    },
+    folder: {
+      "/work/notes/plot.md":
+        "# Plot\n\n" +
+        "Words ".repeat(40) +
+        "\n\n```function-plot\ny = x^2\n```\n\n" +
+        "Words ".repeat(40) +
+        "\n",
+      "/work/notes/other.md": "# Other\n",
+    },
+  });
+  await openPath(page, "/work/notes/other.md");
+  await emit(page, "menu-zoom-in");
+  await emit(page, "menu-zoom-in");
+  // At rest, the window's zoom: the one a tab opened next starts at.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document.body.style.getPropertyValue("--content-zoom"),
+      ),
+    )
+    .not.toBe("");
+  await openPath(page, "/work/notes/plot.md");
+  const frame = page.locator(
+    '[data-active-tab="true"] .plugin-code-block .plugin-webview-frame',
+  );
+  await expect(frame).toBeVisible();
+  const zoom = await page
+    .locator('[data-active-tab="true"] .milkdown')
+    .evaluate((el) => getComputedStyle(el).getPropertyValue("--content-zoom"));
+  expect(Number(zoom)).toBeCloseTo(1.21, 2);
+  // Written into the page it loads, not told after its first paint.
+  expect(await frame.getAttribute("srcdoc")).toMatch(
+    /<html[^>]* style="zoom: 1\.21\d*;/,
+  );
+  await expect
+    .poll(() => frame.evaluate((f) => (f as HTMLElement).style.height))
+    .not.toBe("");
+  await settled(page);
+  // Mid-pinch, its width and height grow together, as a picture's.
+  const sizes = await frame.evaluate(async (f) => {
+    const box = () => f.getBoundingClientRect();
+    const at = { clientX: box().left + 40, clientY: box().top + 20 };
+    const pinch = (type: string, scale: number) =>
+      window.dispatchEvent(
+        Object.assign(new Event(type, { cancelable: true }), at, { scale }),
+      );
+    const was = box();
+    pinch("gesturestart", 1);
+    for (let step = 1; step <= 5; step++)
+      pinch("gesturechange", 1 + (step * 0.3) / 5);
+    await new Promise((r) => requestAnimationFrame(r));
+    await new Promise((r) => requestAnimationFrame(r));
+    const mid = box();
+    pinch("gestureend", 1.3);
+    return {
+      wide: mid.width / was.width,
+      tall: mid.height / was.height,
+    };
+  });
+  expect(sizes.wide).toBeGreaterThan(1.1);
+  expect(Math.abs(sizes.tall - sizes.wide)).toBeLessThan(0.02);
 });
 
 test("a database's column heads centre their icon on their name, a Chinese one too", async ({

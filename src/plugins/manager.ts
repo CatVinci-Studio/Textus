@@ -25,7 +25,7 @@ import {
   type ContributionDeps,
 } from "./contributions/plugin-contributions";
 import {
-  removeWebview,
+  releaseWebview,
   webview,
   webviewForKey,
   webviewState,
@@ -395,21 +395,26 @@ export function revealInPluginTab(tabId: string, target: unknown): void {
 }
 
 /** A webview's frame message, for its plugin's code. */
-export function webviewMessage(id: string, message: unknown): void {
+/** Passes a page's message to its plugin; settles once the plugin has
+ *  handled it. */
+export function webviewMessage(id: string, message: unknown): Promise<void> {
   const record = webview(id);
   const plugin = record && pluginRecord(record.plugin);
-  if (!record || !pluginMayRun(plugin)) return;
-  void host(plugin)
+  if (!record || !pluginMayRun(plugin)) return Promise.resolve();
+  return host(plugin)
     .then((running) =>
       running.request("$webviewMessage", { webview: id, message }),
     )
-    .catch(() => {});
+    .then(
+      () => {},
+      () => {},
+    );
 }
 
 export function disposeWebview(id: string): void {
-  const record = removeWebview(id);
-  if (!record) return;
-  hosts.get(record.plugin)?.notify("$webviewDisposed", { webview: id });
+  releaseWebview(id, (record) =>
+    hosts.get(record.plugin)?.notify("$webviewDisposed", { webview: id }),
+  );
 }
 
 // ---------------------------------------------------------------------------

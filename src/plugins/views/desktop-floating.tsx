@@ -12,8 +12,8 @@ import {
   unlistenAll,
 } from "../../platform/events";
 import { webviewMessage } from "../manager";
-import { watchTheme, webviewThemeCss } from "./theme-vars";
-import { windowIsDark } from "../../engine/tokens/appearance";
+import { watchTheme } from "./theme-vars";
+import { lookChanged, pageLook } from "./page-view";
 import { windowInfo } from "../store/plugin-records";
 import { webviewPage } from "./PluginWebview";
 import { useResolvedWebview } from "./plugin-webview-hosts";
@@ -94,10 +94,14 @@ export function DesktopFloating({ view }: { view: FloatingView }) {
   // The view as it is when the page goes: the folded state is sent on its
   // own, the page once per HTML (and again when the window asks).
   const pageAround = useEffectEvent(
-    (page: ReturnType<typeof webviewPage>, key: string): FloatingDown => ({
+    (
+      { srcdoc, title }: ReturnType<typeof webviewPage>,
+      key: string,
+    ): FloatingDown => ({
       view: view.view,
       kind: "page",
-      ...page,
+      srcdoc,
+      title,
       icon: view.icon,
       menu: floatingMenuItems(view).map((item) => item.label),
       size: floatingBase(view, chrome),
@@ -116,7 +120,12 @@ export function DesktopFloating({ view }: { view: FloatingView }) {
     const down = (payload: FloatingDown) =>
       void emitToWindow(label, FLOATING_DOWN, payload);
     const page = webviewPage(current, html);
-    const sendPage = () => down(pageAround(page, current.key));
+    // What the page's look is: its srcdoc's again whenever it is sent.
+    let look = page.has.look;
+    const sendPage = () => {
+      look = page.has.look;
+      down(pageAround(page, current.key));
+    };
     sendPage();
     const endpoint = {
       notify: (method: string, params?: unknown) =>
@@ -135,12 +144,12 @@ export function DesktopFloating({ view }: { view: FloatingView }) {
           setWebviewState(current.key, payload.state);
       }),
     );
-    const stopTheme = watchTheme(() =>
-      endpoint.notify("theme", {
-        css: webviewThemeCss(),
-        dark: windowIsDark(),
-      }),
-    );
+    const stopTheme = watchTheme(() => {
+      const now = pageLook({ kind: current.kind });
+      if (!lookChanged(look, now)) return;
+      look = now;
+      endpoint.notify("theme", now);
+    });
     return () => {
       stop();
       stopTheme();

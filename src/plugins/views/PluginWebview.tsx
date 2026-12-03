@@ -1,4 +1,4 @@
-import { contentZoom, watchContentZoom } from "../../engine/zoom/tab-zoom";
+import { watchContentZoom } from "../../engine/zoom/tab-zoom";
 import {
   useEffect,
   useLayoutEffect,
@@ -12,8 +12,15 @@ import { pluginName, pluginRecord } from "../store/plugin-records";
 import { grantedHosts } from "../store/permissions";
 import { windowInfo } from "../store/plugin-records";
 import { useSettingsIfAny } from "../../prefs/SettingsContext";
-import { watchTheme, webviewThemeCss } from "./theme-vars";
-import { windowIsDark } from "../../engine/tokens/appearance";
+import { watchTheme } from "./theme-vars";
+import {
+  lookChanged,
+  pageLook,
+  pageZoom,
+  type PageHas,
+  type PageSpec,
+} from "./page-view";
+import { closePage, hearing } from "./page-close";
 import { pageMenuEntries } from "./webview-menu";
 import { openPageLink } from "./page-links";
 import {
@@ -41,17 +48,21 @@ import {
 } from "./webviews";
 import { CLIPBOARD_PICK_MS } from "../../utils/timing";
 
-/** A webview's whole page, in the window's theme, and its frame's title. */
+/** A webview's whole page, drawn as `spec` says where `at` is, its
+ *  frame's title, and what the page is given in it. */
 export function webviewPage(
   record: WebviewRecord,
   html: string,
-  inDocument = record.kind === "codeBlock",
+  spec: PageSpec = { kind: record.kind },
+  at?: Element,
 ) {
   const plugin = pluginRecord(record.plugin);
+  const has: PageHas = { look: pageLook(spec), zoom: pageZoom(spec, at) };
   return {
     srcdoc: webviewDocument(html, {
-      themeCss: webviewThemeCss(inDocument),
-      dark: windowIsDark(),
+      themeCss: has.look.css,
+      dark: has.look.dark,
+      zoom: has.zoom,
       frameHosts: grantedHosts(plugin?.granted ?? []),
       language: windowInfo().language(),
       l10n: plugin?.manifest?.l10n ?? {},
@@ -59,13 +70,10 @@ export function webviewPage(
       sidebar: record.kind === "sidebar",
     }),
     title: plugin ? pluginName(plugin) : record.plugin,
+    has,
   };
 }
 
-/** The tallest a code block's frame grows: at most 70% of the window, so a
- *  long table or board scrolls inside and the note around it stays in
- *  view. */
-/** How long a page asked for too early waits to be asked again (ms). */
 /** The text items a page may put in its menu (api.textItems), its own
  *  prefix before them ("text:cut"). */
 const CLIPBOARD_ITEMS = ["cut", "copy", "paste"];
@@ -130,6 +138,10 @@ export function PluginWebview({
     if (box && height !== undefined && !box.firstChild)
       box.style.minHeight = `calc(${height}px / var(--content-zoom, 1))`;
   }, [heightKey, html]);
+  // The frame shown, closed in order (page-close.ts) when it is replaced
+  // or, before React takes the box out of the page, when this unmounts.
+  const closeFrame = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => () => closeFrame.current?.(), []);
   useEffect(() => {
     const box = boxRef.current;
     const current = webview(id);
@@ -138,8 +150,16 @@ export function PluginWebview({
     // zoom (unless it asks for the interface's); a settings page is only as
     // tall as its page, still interface.
     const inDocument = current.kind === "codeBlock";
-    const page = webviewPage(current, html, inDocument && !interfaceSize);
-    const docZoom = () => (interfaceSize ? 1 : contentZoom(frame));
+    const spec = (): PageSpec => ({
+      kind: current.kind,
+      interfaceSize,
+      fenceZoom: ownZoom.current,
+    });
+    const page = webviewPage(current, html, spec(), box);
+    // What the page has: its srcdoc's, again each time it loads from it.
+    let has = page.has;
+    // What the plugin has yet to hear of what the page said.
+    const heard = new Set<Promise<unknown>>();
     const frame = sandboxedFrame(page.srcdoc, page.title, { fullscreen: true });
     frame.className = "plugin-webview-frame";
     const lastHeight =
@@ -186,7 +206,7 @@ export function PluginWebview({
       frame,
       {
         message: ({ message }: { message: unknown }) =>
-          webviewMessage(id, message),
+          hearing(heard, () => webviewMessage(id, message)),
         state: ({ state }: { state: unknown }) =>
           setWebviewState(current.key, state),
         menu: ({ items, x, y }: { items: unknown; x: unknown; y: unknown }) =>
@@ -243,28 +263,28 @@ export function PluginWebview({
       (connected) => {
         endpoint = connected;
         webviewConnected(id, connected);
-        if (inDocument)
-          connected?.notify("zoom", {
-            zoom: docZoom() * ownZoom.current,
-          });
+        has = page.has;
+        tell();
       },
     );
-    // A page in the document draws at the document's zoom itself.
-    tellZoom.current = inDocument
-      ? () =>
-          endpoint?.notify("zoom", {
-            zoom: docZoom() * ownZoom.current,
-          })
-      : null;
-    const stopZoom = inDocument
-      ? watchContentZoom(() => tellZoom.current?.(), frame)
-      : () => {};
-    const stopTheme = watchTheme(() =>
-      endpoint?.notify("theme", {
-        css: webviewThemeCss(inDocument),
-        dark: windowIsDark(),
-      }),
-    );
+    // The page told what changed of its look and zoom since it was last
+    // told, nothing when nothing did.
+    const tell = () => {
+      if (!endpoint) return;
+      const look = pageLook(spec());
+      if (lookChanged(has.look, look)) {
+        endpoint.notify("theme", look);
+        has = { ...has, look };
+      }
+      const zoom = pageZoom(spec(), frame);
+      if (zoom !== has.zoom) {
+        endpoint.notify("zoom", { zoom });
+        has = { ...has, zoom };
+      }
+    };
+    tellZoom.current = tell;
+    const stopZoom = inDocument ? watchContentZoom(tell, frame) : () => {};
+    const stopTheme = watchTheme(tell);
     // Out of sight (its tab behind another, its panel closed) the page is
     // told, to keep what it would lose if let go.
     const sight = new IntersectionObserver(([entry]) =>
@@ -273,13 +293,17 @@ export function PluginWebview({
     sight.observe(box);
     box.replaceChildren(frame);
     box.style.minHeight = "";
-    return () => {
+    const close = () => {
+      closeFrame.current = null;
       sight.disconnect();
       stopTheme();
       stopZoom();
-      link.close();
-      webviewConnected(id, null);
-      frame.remove();
+      tellZoom.current = null;
+      closePage(id, frame, link, heard);
+    };
+    closeFrame.current = close;
+    return () => {
+      if (closeFrame.current === close) close();
     };
   }, [
     id,

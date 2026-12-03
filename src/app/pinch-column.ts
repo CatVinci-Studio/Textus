@@ -13,15 +13,16 @@
  * as the column zoomed whole.
  *
  * A block a zoom only makes bigger, never wraps anew (a formula on its
- * own lines, a diagram, a picture: HELD_BLOCKS), keeps the zoom the pinch
- * began at, its width held by the window's rule (live-pinch.ts) and its
- * layout contained, and is drawn scaled by one number, its box's height
- * and margins grown to match: a layout mid-pinch lays out the text and
+ * own lines, a diagram, a picture, a plugin's page: HELD_BLOCKS), keeps
+ * the zoom the pinch began at, its width held by the window's rule
+ * (live-pinch.ts) and its layout contained, and is drawn scaled by one
+ * number, its box's height and margins grown to match: a layout mid-pinch lays out the text and
  * the tables, not what is inside these.
  */
 
 /** The blocks held at their size through a pinch, once drawn in full. */
-const HELD_BLOCKS = ".math-block-rendered, .mermaid-preview, .image-paragraph";
+const HELD_BLOCKS =
+  ".math-block-rendered, .mermaid-preview, .image-paragraph, .plugin-code-block";
 /** What is still to be drawn or loaded in a block, which would change its
  *  size: a block with any is laid out as text. */
 const PENDING = "[data-draw-pending], .lazy-block";
