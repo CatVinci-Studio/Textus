@@ -1,5 +1,5 @@
 // Development and test builds only: what each cache and kept state holds,
-// as a table a benchmark reads (`window.__textusMemory()`, e2e/perf/
+// as a table a benchmark reads (`window.__textusMemory()`, bench/perf/
 // memory-probe.ts). Each holder says how many entries it has and roughly
 // how many characters of text they keep; the memory benchmarks put it
 // beside the process's memory, so a climb can be traced to its holder. In

@@ -27,13 +27,15 @@ export default defineConfig(async () => ({
   // which ours has unchanged.
   resolve: { dedupe: ["katex"] },
 
-  // Unit tests only; vitest must not run the Playwright files in e2e/.
+  // Unit tests only; vitest must not run the Playwright files in e2e/ and
+  // bench/.
   test: {
     setupFiles: ["src/test-setup.ts"],
     exclude: [
       "**/node_modules/**",
       "**/dist/**",
       "e2e/**",
+      "bench/**",
       "src-tauri/**",
       ".claude/**",
       ".cache/**",

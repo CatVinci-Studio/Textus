@@ -40,7 +40,7 @@ body {
    the frame clock's (below). The column is written out in each state, not
    through a custom property: one changed on the shell restyles everything
    in the window, a long document too, on the toggle's first frame
-   (restyle-scope.test.ts). */
+   (scripts/rules/restyle-scope.test.ts). */
 :root:not([data-window-chrome="mobile"]) .app-shell {
   display: grid;
   grid-template-columns: var(--rail-width, 0px) 0px minmax(0, 1fr);

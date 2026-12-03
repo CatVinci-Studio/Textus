@@ -101,8 +101,8 @@ for each are in [design-language.md](../design/design-language.md).
 | Patterns   | Settings rows, the sidebar, menus, the command palette                                             | Arrangements of components              |
 | Features   | `src/editor`, `src/ai`, `src/files`, `src/settings`, `src/plugins`…                                | Compose the layers above                |
 
-Held by tests: `src/engine/controls/theme-reach.test.ts`,
-`engine/motion/motion-tokens.test.ts`, `motion-properties.test.ts`,
+Held by tests: `scripts/rules/theme-reach.test.ts`,
+`scripts/rules/motion-tokens.test.ts`, `motion-properties.test.ts`,
 `style-invalidation.test.ts`, `e2e/a11y.spec.ts`, and the contrast tests in
 `src/engine/tokens/palette.test.ts`.
 
@@ -148,8 +148,11 @@ that is also the visual regression target.
 | `playground/`    | The browser playground: the editor alone in a web page.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `dev/`           | The browser shim that stands in for Tauri under `npm run dev` and in the e2e flows (`tauri-shim.ts`, with `plugin-shim-api.ts` for the plugin commands).                                                                                                                                                                                                                                                                                                                                                                                               |
 
-Tests sit next to the file they test (`x.ts` and `x.test.ts`). End-to-end
-flows are in `e2e/`.
+Tests sit next to the file they test (`x.ts` and `x.test.ts`); tests that
+only read the source's text for a rule are in `scripts/rules/`, beside the
+design rules (`scripts/check-design.mjs`). End-to-end
+flows are in `e2e/`; measurements (benchmarks, stopwatch flows, the
+real-WebKit runner) in `bench/`.
 
 ## The plugin system
 

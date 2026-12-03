@@ -1,7 +1,7 @@
 /**
  * The document's default colours (base.css's --doc-*), for code that draws
  * where no stylesheet reaches - an exported chart, a theme preview frame -
- * as the fallback of `var(--doc-…, value)`. doc-defaults.test.ts holds them
+ * as the fallback of `var(--doc-…, value)`. scripts/rules/doc-defaults.test.ts holds them
  * to base.css.
  */
 export const DOC_DEFAULTS = {
