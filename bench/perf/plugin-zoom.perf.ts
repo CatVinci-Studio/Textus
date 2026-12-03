@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type Page } from "@playwright/test";
-import { emit, settled } from "../helpers";
-import { hasPlugin, openPath, openWithPlugins } from "../plugin-helpers";
+import { emit, settled } from "../../e2e/helpers";
+import { hasPlugin, openPath, openWithPlugins } from "../../e2e/plugin-helpers";
 import { pluginsCheckout } from "../../vite.dev-plugins";
 
 // A plugin's block in a note through one zoom step and through a pinch:
