@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { setWindowZoom, zoomChange } from "../../engine/zoom/tab-zoom";
-import { FrameView, pageView, viewMessage } from "./page-view";
+import { documentWidth, FrameView, pageView, viewMessage } from "./page-view";
 
 const view = {
   css: ":root{}",
@@ -52,5 +52,26 @@ describe("a page's view", () => {
     ]);
     frameView.stop();
     setWindowZoom(1);
+  });
+
+  it("takes the width a block's page asks for into the document's px, at any zoom", () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const block = { kind: "codeBlock" as const };
+    for (const zoom of [1, 1.5]) {
+      setWindowZoom(zoom);
+      // Its root zoomed by the document: its px are the document's.
+      expect(documentWidth(block, frame, 800)).toBeCloseTo(800);
+      // Its fence's own size draws it smaller.
+      expect(
+        documentWidth({ ...block, fenceZoom: 0.8 }, frame, 800),
+      ).toBeCloseTo(640);
+      // At the screen's px, a text scale's page is out of the zoom.
+      expect(
+        documentWidth({ ...block, zoom: "scale" }, frame, 800),
+      ).toBeCloseTo(800 / zoom);
+    }
+    setWindowZoom(1);
+    frame.remove();
   });
 });

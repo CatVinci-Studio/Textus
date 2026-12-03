@@ -189,14 +189,44 @@
 }
 
 /* Anchors the add-row/column buttons, shown while the pointer is over it. */
-/* As wide as the table and its column strip's room, at most the column:
-   the row strip under it spans the table, not the page. */
+/* As wide as the table and its column strip's room: the row strip under
+   it spans the table, not the page. */
 .table-wrapper {
   --table-strip-room: 20px;
   position: relative;
   width: fit-content;
   max-width: 100%;
   margin: var(--doc-gap-box) 0;
+}
+
+/* The room from the text's left edge to the page's right one, less the
+   gutter the text keeps on its left: the column is centred in its pane
+   (--doc-pane-w, document-scroller.ts), so that is half the pane past the
+   middle of the text. Lengths here are in the document's zoom; the pane's
+   and the gutter are the screen's. Never less than the text's width; with
+   no pane told (a picture, print) just that. */
+.milkdown .ProseMirror {
+  --page-room: max(
+    100%,
+    calc(
+      (var(--doc-pane-w, 0px) / var(--content-zoom, 1) + 100%) / 2 -
+        var(--gutter, calc(1.75rem * var(--content-zoom, 1))) /
+        var(--content-zoom, 1)
+    )
+  );
+}
+
+/* A table in the document's own run (not one in a list or a quote, whose
+   column starts further in) is as wide as it needs, from the text's left
+   edge on to the page's right: wider than that, it scrolls inside. */
+.milkdown .ProseMirror > .table-wrapper {
+  width: max-content;
+  max-width: var(--page-room);
+}
+
+/* With review notes beside the text, the margin is theirs. */
+.review-notes-on .milkdown .ProseMirror > .table-wrapper {
+  max-width: 100%;
 }
 
 .table-wrapper table {

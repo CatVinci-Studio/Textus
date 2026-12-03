@@ -116,6 +116,20 @@ export function pageView(spec: PageSpec, at: Element | undefined): PageView {
   };
 }
 
+/** The width a page asked for its content (`setContentWidth`, in its own
+ *  px) in the px of the document round its frame: as wide as its root's
+ *  zoom draws it on screen, out of the document's zoom. */
+export function documentWidth(
+  spec: PageSpec,
+  at: Element | undefined,
+  width: number,
+): number {
+  const document = contentZoom(at) || 1;
+  const zoom = followsZoom(spec) ? document * (spec.fenceZoom ?? 1) : 1;
+  const root = zoomMode(spec) === "css" ? zoom : 1;
+  return (width * root) / document;
+}
+
 /** `css` with its text scale `scale`, last so it holds: every length
  *  of a plugin's page grows by it (scale-lengths.ts). */
 function withTextScale(css: string, scale: number): string {

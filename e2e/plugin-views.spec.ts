@@ -1252,3 +1252,99 @@ test("a file icon theme chosen before the window opens draws as soon as its plug
   await page.emulateMedia({ colorScheme: "light" });
   await expect(note).toHaveAttribute("src", light!);
 });
+
+test("a block's page that asks for more width is drawn that wide, up to the page; one that asks none keeps to the text", async ({
+  page,
+}) => {
+  const manifest = {
+    id: "example.wide",
+    name: "Wide",
+    version: "0.1.0",
+    publisher: "example",
+    main: "host.js",
+    engines: { textus: ">=1.4.11" },
+    contributes: {
+      codeBlocks: [{ language: "wide", frame: "none" }],
+    },
+  };
+  // The fence's source is the width its content asks for (0: none).
+  const host = `exports.activate = function () {
+    textus.views.registerCodeBlock("wide", {
+      render: function (block, webview) {
+        webview.html = '<div style="height:60px"></div><script>' +
+          'var api = acquireTextusApi();' +
+          'if (api.setContentWidth) api.setContentWidth(' + Number(block.source.trim()) + ');' +
+          '</scr' + 'ipt>';
+      },
+    });
+  };`;
+  await page.addInitScript(
+    ({ manifest, host }) => {
+      if (window.top !== window) return;
+      const w = window;
+      w.__devPlugins = [
+        {
+          id: manifest.id,
+          dir: `/plugins/${manifest.id}`,
+          manifest: JSON.stringify(manifest),
+          dev: false,
+          files: { "host.js": host },
+        },
+      ];
+      w.__devFs = {
+        "/work/a.md":
+          "Text above.\n\n```wide\n0\n```\n\n```wide\n860\n```\n\n```wide\n4000\n```\n\nBelow.\n",
+      };
+      w.__devPluginState = {
+        allOn: true,
+        plugins: { [manifest.id]: { enabled: true, granted: [] } },
+      };
+    },
+    { manifest, host },
+  );
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await openApp(page, { settings: { menuBarShown: false } });
+  await openPath(page, "/work/a.md");
+  const blocks = page.locator('[data-active-tab="true"] .plugin-code-block');
+  await expect(blocks).toHaveCount(3);
+  await expect(blocks.nth(2)).toHaveAttribute("data-want-width", "");
+  for (const zoom of ["1", "1.5"]) {
+    await page.evaluate(
+      (z) => document.documentElement.style.setProperty("--content-zoom", z),
+      zoom,
+    );
+    await settled(page);
+    const room = await page.evaluate(() => {
+      const tab = '[data-active-tab="true"]';
+      const text = document
+        .querySelector(`${tab} .ProseMirror`)!
+        .getBoundingClientRect();
+      const pane = document.querySelector<HTMLElement>(
+        `${tab} .editor-scroll`,
+      )!;
+      const column = pane.querySelector(".editor-content")!;
+      return {
+        text: { left: text.left, right: text.right, width: text.width },
+        right:
+          pane.getBoundingClientRect().left +
+          pane.clientWidth -
+          parseFloat(getComputedStyle(column).paddingLeft),
+        blocks: [...document.querySelectorAll(`${tab} .plugin-code-block`)].map(
+          (b) => b.getBoundingClientRect(),
+        ),
+      };
+    });
+    const [none, some, more] = room.blocks;
+    for (const block of room.blocks)
+      expect(Math.abs(block!.left - room.text.left)).toBeLessThan(2);
+    // Old pages, and pages that ask nothing: the text's width.
+    expect(Math.abs(none!.width - room.text.width)).toBeLessThan(2);
+    // 860 of its px: wider than the text, drawn whole at any zoom (its
+    // edge's 2px besides), as far as the page goes.
+    expect(some!.width).toBeGreaterThan(room.text.width);
+    const whole = Math.min(862 * Number(zoom), room.right - room.text.left);
+    expect(Math.abs(some!.width - whole)).toBeLessThan(3);
+    // More than the page has: up to its edge, its gutter kept.
+    expect(Math.abs(more!.right - room.right)).toBeLessThan(3);
+  }
+});

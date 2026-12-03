@@ -138,3 +138,20 @@
   --wide: calc(var(--wide-width, 100%) / var(--content-zoom, 1));
   width: max(100%, calc((100% + var(--wide)) / 2));
 }
+
+/* As wide as its page's content asks (`setContentWidth`, --frame-want in
+   the document's px, plugin-code-blocks.ts), from the text's left edge on
+   to the page's right one, as a Markdown table is (--page-room,
+   editor-lists-tables.css); never narrower than the text. A block in a
+   list or a quote keeps to its column. With review notes beside the text,
+   the margin is theirs. */
+.milkdown .ProseMirror > .plugin-code-block[data-want-width]:not([data-wide]) {
+  width: min(var(--page-room), max(100%, calc(var(--frame-want) + 2px)));
+}
+
+.review-notes-on
+  .milkdown
+  .ProseMirror
+  > .plugin-code-block[data-want-width]:not([data-wide]) {
+  width: auto;
+}

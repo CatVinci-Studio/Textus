@@ -272,16 +272,28 @@
 }
 
 /* A table row's or column's grip, a pill on the table's edge, in the
-   editor and on plugin pages: pressed, it picks; pulled, it moves. */
+   editor and on plugin pages: pressed, it picks; pulled, it moves. Its
+   edge and fill are the muted text over the page, not the table's own
+   line: on a dark page a hairline's grey all but vanished into the
+   border it sits on; this stays as quiet on a light one, in any theme. */
 .tx-table-grip {
   /* Placed by its centre, at the middle of its row's or column's edge. */
   position: absolute;
   translate: -50% -50%;
   padding: 0;
-  border: 1px solid var(--doc-border, var(--ui-border));
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--doc-muted, var(--ui-muted)) 60%,
+      var(--doc-bg, var(--ui-bg))
+    );
   border-radius: var(--shape-pill);
   corner-shape: round;
-  background: var(--doc-bg, var(--ui-bg));
+  background: color-mix(
+    in srgb,
+    var(--doc-muted, var(--ui-muted)) 20%,
+    var(--doc-bg, var(--ui-bg))
+  );
   cursor: grab;
   touch-action: none;
 }

@@ -32,6 +32,8 @@ var view = {
 // "page": the page's px are the screen's, the zoom its own to use (init).
 var zoomMode = "css";
 var viewers = new Set();
+// The width the page last asked for (setContentWidth), 0 for none.
+var contentWidth = 0;
 function applyView(next) {
   var root = document.documentElement;
   setTheme(next.css, next.dark);
@@ -174,6 +176,17 @@ var api = {
         viewers.delete(callback);
       },
     };
+  },
+  // The width its content needs, in the page's own px (1.13): a block in
+  // the document is drawn that wide, from the text's left edge up to the
+  // page's right one, wider than the text if it needs to be (a table with
+  // many columns). The content's own width, not the page's, which follows
+  // the block. null or 0: the text's width again.
+  setContentWidth: function (width) {
+    var next = typeof width === "number" && width > 0 ? Math.ceil(width) : 0;
+    if (next === contentWidth) return;
+    contentWidth = next;
+    send("contentWidth", { width: next || null });
   },
   // Called as the page goes away (1.13): what it sends there still
   // reaches its plugin.

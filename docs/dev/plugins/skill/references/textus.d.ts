@@ -2188,6 +2188,16 @@ declare global {
        *  page's height: draw again here (a chart at its new size), not on
        *  a timer after a resize, and the block changes size once. */
       onDidChangeView(fn: (view: PageView) => void): Disposable;
+      /** From 1.13, for a code block's page: the width its content needs,
+       *  in the page's own px (a table's full width with all its columns).
+       *  The block is drawn that wide, from the text's left edge on to the
+       *  page's right one, so a wide table needs no sideways scroll while
+       *  the page has room; past the page's edge it still scrolls inside.
+       *  Measure the content, not the page (which follows the block), and
+       *  call it again as that changes; `null` or 0 asks for the text's
+       *  width again. Check for it first (`if (api.setContentWidth)`):
+       *  older Textus keeps a block at the text's width. */
+      setContentWidth(width: number | null): void;
       /** From 1.13: called as the page goes away (its tab closed, its
        *  block scrolled far off): what it sends to its plugin here (a
        *  last save) still arrives. Keep it quick and synchronous. */

@@ -177,6 +177,13 @@ export function pluginCodeBlocks(docPath: { readonly current: string | null }) {
         }
         layout = next;
       };
+      // As wide as its page's content asks, from the text's left edge on
+      // to the page's right one (plugin-code-blocks.css).
+      const fitWidth = (width: number | null) => {
+        el.toggleAttribute("data-want-width", width !== null);
+        if (width === null) el.style.removeProperty("--frame-want");
+        else el.style.setProperty("--frame-want", `${width}px`);
+      };
       const initial = blockAt(ctx, view, getPos, language);
       if (initial) lay(layoutOf(initial.meta));
       setDrawnBlockActions(el, {
@@ -227,6 +234,7 @@ export function pluginCodeBlocks(docPath: { readonly current: string | null }) {
                 widget,
                 seen,
                 zoom: layout.zoom,
+                fitWidth,
                 setSource: (source: string) => setSource(view, getPos, source),
               }),
             );

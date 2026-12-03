@@ -13,6 +13,7 @@ import { grantedHosts } from "../store/permissions";
 import { windowInfo } from "../store/plugin-records";
 import { useSettingsIfAny } from "../../prefs/SettingsContext";
 import {
+  documentWidth,
   FrameView,
   pageView,
   zoomMode as zoomModeOf,
@@ -96,6 +97,7 @@ export function PluginWebview({
   id,
   className,
   fitHeight,
+  fitWidth,
   zoom = 1,
   interfaceSize = false,
   zoomMode,
@@ -112,6 +114,9 @@ export function PluginWebview({
   /** The frame as tall as its page, up to this many pixels (asked as it
    *  changes, when a function). */
   fitHeight?: number | (() => number);
+  /** Told the width the page's content asks for (`setContentWidth`), in
+   *  the px of the document round the frame; null when it asks for none. */
+  fitWidth?: (width: number | null) => void;
   /** A page in the document: its own size, times the document's zoom. */
   zoom?: number;
   /** How the page takes the document's zoom (page-view.ts). */
@@ -132,6 +137,9 @@ export function PluginWebview({
 
   // The size the page draws at: its own times the document's.
   const { ownZoom, tellZoom } = useZoomTeller(zoom);
+  // The latest, so a new one doesn't make the page again.
+  const widthTold = useRef(fitWidth);
+  widthTold.current = fitWidth;
   // The frame shown, closed in order (page-close.ts) when it is replaced
   // or, before React takes the box out of the page, when this unmounts.
   const closeFrame = useRef<(() => void) | null>(null);
@@ -236,6 +244,12 @@ export function PluginWebview({
             `(page) ${String(message ?? "")}`,
           ),
         openLink: openPageLink,
+        contentWidth: ({ width }: { width: unknown }) =>
+          widthTold.current?.(
+            typeof width === "number" && width > 0
+              ? documentWidth(spec(), frame, width)
+              : null,
+          ),
         height: ({ height, seq }: { height: unknown; seq?: unknown }) => {
           if (!fitHeight || typeof height !== "number") return;
           const fitted = Math.min(

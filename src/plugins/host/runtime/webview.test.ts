@@ -187,6 +187,18 @@ it("applies a view at once: its theme rewritten only when changed, its zoom, and
     dark: true,
   });
   expect(sent[1]).toEqual(["height", { height: 150, seq: 3 }]);
+  // The width its content needs, said once per change; null lets go.
+  sent.length = 0;
+  const widths = scope.textus as {
+    setContentWidth: (width: number | null) => void;
+  };
+  widths.setContentWidth(812.4);
+  widths.setContentWidth(813);
+  widths.setContentWidth(null);
+  expect(sent).toEqual([
+    ["contentWidth", { width: 813 }],
+    ["contentWidth", { width: null }],
+  ]);
   // Told as it goes, before its own pagehide.
   const closing: string[] = [];
   page.onWillClose(() => closing.push("will close"));

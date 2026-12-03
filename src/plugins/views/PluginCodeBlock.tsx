@@ -29,6 +29,7 @@ export function PluginCodeBlock({
   widget,
   seen,
   setSource,
+  fitWidth,
   zoom = 1,
 }: {
   plugin: string;
@@ -36,6 +37,8 @@ export function PluginCodeBlock({
   widget: string;
   seen: CodeBlockSeen;
   setSource: (source: string) => boolean;
+  /** Told the width its page's content asks for (PluginWebview). */
+  fitWidth?: (width: number | null) => void;
   /** The block's own size (its fence's `zoom=`), times the document's. */
   zoom?: number;
 }) {
@@ -78,6 +81,7 @@ export function PluginCodeBlock({
       id={record.id}
       className="plugin-code-block-frame"
       fitHeight={codeBlockMax}
+      fitWidth={fitWidth}
       heightKey={widget}
       zoom={zoom}
       interfaceSize={codeBlockAtInterfaceSize(seen.language)}
