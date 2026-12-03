@@ -1,5 +1,5 @@
 /**
- * The Textus plugin API, 1.12: the `textus` object a plugin's code is given
+ * The Textus plugin API, 1.13: the `textus` object a plugin's code is given
  * (src/plugins/host/host-runtime.ts), the context its `activate` receives, and
  * `acquireTextusApi()` in its webviews (webview-runtime.ts). The one source
  * of truth: docs/dev/plugins/guide.md explains it, the reference pages are
@@ -183,7 +183,7 @@ declare global {
       /** Textus's UI language ("en", "zh", "zh-Hant", ...). */
       readonly language: string;
       readonly appVersion: string;
-      /** This API's version: "1.12" from Textus 1.4.9 ("1.11": 1.4.8, "1.10": 1.4.7, "1.9": 1.4.6, "1.8": 1.4.4, "1.7": 1.4.3, "1.6": 1.4.2, "1.5": 1.3.13-rc.1,
+      /** This API's version: "1.13" from Textus 1.4.11 ("1.12": 1.4.9, "1.11": 1.4.8, "1.10": 1.4.7, "1.9": 1.4.6, "1.8": 1.4.4, "1.7": 1.4.3, "1.6": 1.4.2, "1.5": 1.3.13-rc.1,
        *  "1.4": 1.3.10, "1.3": 1.3.10-rc.1, "1.2": 1.3.9, "1.1": 1.3.0-beta.8). Prefer engines.textus; compare
        *  it as numbers, not as text ("1.10" > "1.9"). */
       readonly apiVersion: string;
@@ -2148,6 +2148,23 @@ declare global {
       items?: (MenuItem | "separator")[];
     }
 
+    /** How a page is drawn (1.13). */
+    interface PageView {
+      /** The document's zoom times the block's own (`zoom=`): what the page
+       *  is drawn at. A block's page by default is at its root's CSS zoom
+       *  already; one whose manifest says `zoom: "scale"` gets it as a
+       *  larger text scale instead, and a tab whose manifest says
+       *  `zoom: "page"` draws by it itself (Cmd +/- and a pinch over the
+       *  tab change it). */
+      readonly zoom: number;
+      /** The text's scale: `--ui-text-scale`, which every length of the
+       *  page's own stylesheets grows by. */
+      readonly scale: number;
+      /** Screen pixels per page pixel: back a canvas at this, not at
+       *  `devicePixelRatio`, which leaves out a CSS zoom. */
+      readonly ratio: number;
+    }
+
     interface WebviewApi {
       readonly language: string;
       t(key: string, ...args: unknown[]): string;
@@ -2162,6 +2179,19 @@ declare global {
        *  of sight it may be let go to save memory and is rebuilt when
        *  shown, from `getState()`: set what it should keep here. */
       onDidChangeVisibility(fn: (visible: boolean) => void): Disposable;
+      /** From 1.13: how the page is drawn now. Check for it before use
+       *  (`"view" in api`); without it, a block's page is at its root's CSS
+       *  zoom and a tab's isn't zoomed. */
+      readonly view: PageView;
+      /** From 1.13: told as the view changes - the document zoomed, the
+       *  text scale changed - synchronously, before Textus measures the
+       *  page's height: draw again here (a chart at its new size), not on
+       *  a timer after a resize, and the block changes size once. */
+      onDidChangeView(fn: (view: PageView) => void): Disposable;
+      /** From 1.13: called as the page goes away (its tab closed, its
+       *  block scrolled far off): what it sends to its plugin here (a
+       *  last save) still arrives. Keep it quick and synchronous. */
+      onWillClose(fn: () => void): Disposable;
       getState(): unknown;
       setState<T>(state: T): T;
       /** Textus's own menu over the page, for a right-click or a dropdown,

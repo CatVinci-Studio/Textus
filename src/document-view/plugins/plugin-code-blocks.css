@@ -64,13 +64,23 @@
   border: 0;
 }
 
+/* The page's last height (--frame-h, 120px until it says), measured with
+   the document at --frame-zoom (frame-heights.tsx): grown with the zoom in
+   the same style pass as the text round it, so a zoom moves what is below
+   once - the page's own answer at the new zoom is then the same height. */
 .plugin-code-block .plugin-webview-frame,
 .plugin-code-block .plugin-frame-room {
-  /* Until the page says how tall it is. */
-  height: 120px;
+  height: calc(
+    var(--frame-h, 120px) * var(--content-zoom, 1) / var(--frame-zoom, 1)
+  );
   /* Out of the document's zoom: the page is told it and draws at it, sharp
      and at the column's width (frame-input.ts). */
   zoom: calc(1 / var(--content-zoom, 1));
+}
+
+/* Its frame not in it yet: as tall, in the document's zoom. */
+.plugin-code-block .plugin-webview:empty {
+  height: calc(var(--frame-h, 120px) / var(--frame-zoom, 1));
 }
 
 .plugin-code-edit {
@@ -85,8 +95,8 @@
   color: var(--text-muted);
   font: 12px var(--font-mono);
   cursor: pointer;
-  /* Interface-sized, as the block's page is: the page keeps its
-     --block-source-room clear for it at any zoom. */
+  /* Out of the document's zoom: the page keeps its --block-source-room
+     clear for it, given in its own px at its zoom (page-view.ts). */
   zoom: calc(1 / var(--content-zoom, 1));
 }
 

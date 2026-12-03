@@ -307,6 +307,10 @@
               "type": {
                 "enum": ["webview", "list"],
                 "description": "list: drawn by Textus from views.registerList's items; webview (the default): a page of the plugin's"
+              },
+              "zoom": {
+                "enum": ["css", "scale", "page"],
+                "description": "\"page\" (API 1.13): the tab follows the document's zoom (View › Zoom, a pinch); the page is told it (api.view, api.onDidChangeView) and draws itself at it. Left out, the tab keeps the interface's size."
               }
             }
           }
@@ -343,6 +347,10 @@
               },
               "priority": {
                 "enum": ["default", "option"]
+              },
+              "zoom": {
+                "enum": ["css", "scale", "page"],
+                "description": "\"page\" (API 1.13): the tab follows the document's zoom (View › Zoom, a pinch); the page is told it (api.view, api.onDidChangeView) and draws itself at it. Left out, the tab keeps the interface's size."
               }
             }
           }
@@ -766,7 +774,11 @@
               },
               "size": {
                 "enum": ["interface"],
-                "description": "\"interface\": drawn at the interface's text size, not the document's and its zoom, for an overview (a table, a board) that shows more as the column widens."
+                "description": "\"interface\": drawn at the interface's text size, not the document's, for an overview (a table, a board) that shows more as the column widens. It still grows with the document's zoom."
+              },
+              "zoom": {
+                "enum": ["css", "scale", "page"],
+                "description": "How the page takes the document's zoom (API 1.13): \"css\" (the default) zooms its root; \"scale\" grows its text scale and leaves its px the screen's; \"page\" tells it (api.view) and leaves the drawing to it."
               }
             }
           }

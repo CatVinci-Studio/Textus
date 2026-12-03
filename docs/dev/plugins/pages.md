@@ -50,6 +50,14 @@ textus.views.registerWebview("jane.board.view", {
   goes out of sight, the moment to `setState` what it should come back to
   (a scroll, a zoom, a filter not yet applied). Writing to the plugin's
   storage belongs there too, not on a timer the page may not live to run.
+- A page told how it is drawn (1.13): `api.view` holds its `zoom`, its
+  text's `scale` and `ratio`, the screen pixels per page pixel to back a
+  canvas at; `api.onDidChangeView(view => …)` runs as they change, before
+  Textus measures the page's height - draw again there, at once, and the
+  block changes size once instead of after a debounced resize. Check for
+  it first (`if (api.onDidChangeView)`) and keep the old way beside it.
+  `api.onWillClose(() => …)` runs as the page goes away: what it sends
+  its plugin there (a save the page was waiting to make) still arrives.
 - From 1.3.13 a page may go full screen (`element.requestFullscreen()`);
   Esc leaves it.
 - The theme's colours and sizes are CSS variables that follow the theme

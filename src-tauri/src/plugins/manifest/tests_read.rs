@@ -318,6 +318,11 @@ fn leaves_out_kinds_a_later_textus_knows() {
         json!([{ "id": "catvinci.example.embed", "targets": ["note", "block"] }])
     );
     assert_eq!(sent(&m.contributes.hovers), json!(["document"]));
+    // How a page takes the zoom: a known way kept, a later one left out.
+    let view = |zoom| json!({ "id": "catvinci.example.v", "title": "V", "zoom": zoom });
+    let c = contributes(json!({ "views": [view("page"), view("later")] })).unwrap();
+    assert_eq!(sent(&c.views)[0]["zoom"], json!("page"));
+    assert_eq!(sent(&c.views)[1].get("zoom"), None);
     let unknown = read(json!({ "category": "a-later-one" })).unwrap();
     assert_eq!(unknown.category, None);
     assert_eq!(

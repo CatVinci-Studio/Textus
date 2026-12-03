@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { codeBlockChanged, type CodeBlockSeen } from "../manager";
 import {
   codeBlockAtInterfaceSize,
+  codeBlockZoom,
   trackCodeBlock,
   untrackCodeBlock,
 } from "../contributions/code-blocks";
@@ -80,6 +81,7 @@ export function PluginCodeBlock({
       heightKey={widget}
       zoom={zoom}
       interfaceSize={codeBlockAtInterfaceSize(seen.language)}
+      zoomMode={codeBlockZoom(seen.language)}
     />
   );
 }

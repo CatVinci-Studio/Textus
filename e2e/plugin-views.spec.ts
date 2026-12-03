@@ -27,6 +27,11 @@ const FILES: [plugin: string, file: string][] = [
   ["catvinci.database", "tasks.base"],
 ];
 
+/** The height a block's page last told its frame, "" before it has. */
+const toldHeight = (frame: Element) =>
+  getComputedStyle(frame).getPropertyValue("--frame-h") ||
+  (frame as HTMLElement).style.height;
+
 const permissions = (id: string): string[] =>
   JSON.parse(
     readFileSync(
@@ -149,8 +154,11 @@ test("an Obsidian Excalidraw note is drawn and edited, saved as it was kept", as
         "```",
         "%%",
       ].join("\n"),
+      // Another tab, so closing the drawing's leaves the window open.
+      "/work/notes/other.md": "# Other\n",
     },
   });
+  await openPath(page, "/work/notes/other.md");
   await openPath(page, path);
   const frame = tabFrame(page);
   const canvas = frame.locator("canvas.interactive");
@@ -169,6 +177,15 @@ test("an Obsidian Excalidraw note is drawn and edited, saved as it was kept", as
   expect(text).toMatch(/^---\nexcalidraw-plugin: parsed\n---\n/);
   expect(text).toContain("## Text Elements\nHello ^t1\n");
   expect(text).toContain("## Drawing\n```json\n");
+  // Another drawn and its tab closed at once, inside the wait before a
+  // save: kept all the same, as the page goes.
+  await frame.locator('label:has([data-testid="toolbar-ellipse"])').click();
+  await page.mouse.move(box.x + 500, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 600, box.y + 280, { steps: 5 });
+  await page.mouse.up();
+  await emit(page, "menu-close-tab");
+  await expect.poll(saved).toContain('"type": "ellipse"');
 });
 
 test("a text file no plugin opens shows read-only, not as Markdown to rewrite", async ({
@@ -412,9 +429,7 @@ test("a plugin's block opened again starts at its page's height, not growing to 
   );
   await expect(frame).toBeVisible();
   // The page has said how tall it is.
-  await expect
-    .poll(() => frame.evaluate((f) => (f as HTMLElement).style.height))
-    .not.toBe("");
+  await expect.poll(() => frame.evaluate(toldHeight)).not.toBe("");
   const height = await frame.evaluate((f) => f.getBoundingClientRect().height);
   await emit(page, "menu-close-tab");
   await expect(frame).toHaveCount(0);
@@ -465,6 +480,261 @@ test("a block whose plugin asks for no frame, a base, shows no edge when pointed
   await block.hover();
   await expect(block.locator(".plugin-code-edit")).toHaveCSS("opacity", "1");
   await expect(block).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+});
+
+test("a block's page keeps its size through a theme change, hears no other change of the window, and keeps the theme through a reload", async ({
+  page,
+}) => {
+  test.skip(!hasPlugin("catvinci.database"), "no plugins checkout");
+  await openWithPlugins(page, {
+    plugins: { "catvinci.database": permissions("catvinci.database") },
+    folder: {
+      "/work/notes/Plan.md":
+        "# Plan\n\n```base\nviews:\n  - type: table\n    name: Table\n```\n",
+      "/work/notes/One.md": "---\ndue: 2026-11-23\n---\n",
+    },
+  });
+  await openPath(page, "/work/notes/Plan.md");
+  const frame = page.locator(
+    '[data-active-tab="true"] .plugin-code-block .plugin-webview-frame',
+  );
+  await expect(frame).toBeVisible();
+  const inside = page
+    .frameLocator('[data-active-tab="true"] .plugin-code-block iframe')
+    .locator("html");
+  const scale = () =>
+    inside.evaluate((html) =>
+      getComputedStyle(html).getPropertyValue("--ui-text-scale").trim(),
+    );
+  // The interface's text scale, as the window has it.
+  const before = await page.evaluate(() =>
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--ui-text-scale")
+      .trim(),
+  );
+  expect(await scale()).toBe(before);
+  // Each rewrite of the page's theme from now on: charts redraw on one.
+  await inside.evaluate((html) => {
+    window.__rewrites = 0;
+    new MutationObserver(() => window.__rewrites++).observe(
+      html.ownerDocument.getElementById("textus-theme")!,
+      { childList: true, characterData: true, subtree: true },
+    );
+  });
+  const rewrites = () => inside.evaluate(() => window.__rewrites);
+  // A dialog opening marks the window's root, which is no new look.
+  await page.evaluate(() =>
+    document.documentElement.toggleAttribute("data-modal-open", true),
+  );
+  await page.evaluate(() =>
+    document.documentElement.toggleAttribute("data-modal-open", false),
+  );
+  await settled(page);
+  expect(await rewrites()).toBe(0);
+  // A block drawn at the interface's size stays at it, dark or light.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(inside).toHaveAttribute("data-theme", "dark");
+  expect(await scale()).toBe(before);
+  expect(await rewrites()).toBe(1);
+  // Loaded again (its frame put back in the page), it is still dark.
+  await frame.evaluate((f) => f.parentElement!.append(f));
+  // The page loaded anew: none of the old one's marks.
+  await expect
+    .poll(() => inside.evaluate(() => window.__rewrites ?? "new"))
+    .toBe("new");
+  await expect(inside).toHaveAttribute("data-theme", "dark");
+  expect(await scale()).toBe(before);
+  // Zoomed, it zooms with the text round it, at the interface's text
+  // size still, its source button's room the same on screen.
+  await emit(page, "menu-zoom-in");
+  await expect
+    .poll(() => inside.evaluate((html) => (html as HTMLElement).style.zoom))
+    .toBe("1.1");
+  expect(await scale()).toBe(before);
+  const room = await inside.evaluate((html) =>
+    parseFloat(getComputedStyle(html).getPropertyValue("--block-source-room")),
+  );
+  expect(room * 1.1).toBeCloseTo(44, 0);
+});
+
+test("a plugin's tab that asks to zoom is told the zoom by Cmd +/-, its page left to draw by it", async ({
+  page,
+}) => {
+  const manifest = {
+    id: "example.zoomer",
+    name: "Zoomer",
+    version: "0.1.0",
+    publisher: "example",
+    main: "host.js",
+    engines: { textus: ">=1.4.6" },
+    contributes: {
+      customEditors: [
+        {
+          viewType: "example.zoomer.page",
+          displayName: "Zoomer",
+          filenamePatterns: ["*.zz"],
+          zoom: "page",
+        },
+      ],
+    },
+  };
+  const host = `exports.activate = function () {
+    textus.views.registerFileEditor("example.zoomer.page", {
+      resolve: function (document, webview) {
+        webview.html = '<p id="zoom"></p><script>' +
+          'var api = acquireTextusApi();' +
+          'var show = function () { document.getElementById("zoom").textContent = String(api.view.zoom); };' +
+          'if (api.onDidChangeView) api.onDidChangeView(show); show();' +
+          '</scr' + 'ipt>';
+      },
+    });
+  };`;
+  await page.addInitScript(
+    ({ manifest, host }) => {
+      if (window.top !== window) return;
+      const w = window;
+      w.__devPlugins = [
+        {
+          id: manifest.id,
+          dir: `/plugins/${manifest.id}`,
+          manifest: JSON.stringify(manifest),
+          dev: false,
+          files: { "host.js": host },
+        },
+      ];
+      w.__devFs = { "/work/a.zz": "x" };
+      w.__devPluginState = {
+        allOn: true,
+        plugins: { [manifest.id]: { enabled: true, granted: [] } },
+      };
+    },
+    { manifest, host },
+  );
+  await openApp(page);
+  await openPath(page, "/work/a.zz");
+  const shown = tabFrame(page).locator("#zoom");
+  await expect(shown).toHaveText("1");
+  await emit(page, "menu-zoom-in");
+  await expect(shown).toHaveText("1.1");
+  // Its own to draw by: the page's root isn't zoomed for it.
+  expect(
+    await tabFrame(page)
+      .locator("html")
+      .evaluate((html) => (html as HTMLElement).style.zoom),
+  ).toBe("");
+});
+
+test("a block's page is at the document's zoom from its first paint, and a pinch draws it scaled whole", async ({
+  page,
+}) => {
+  test.skip(!hasPlugin("catvinci.function-plot"), "no plugins checkout");
+  await openWithPlugins(page, {
+    plugins: {
+      "catvinci.function-plot": permissions("catvinci.function-plot"),
+    },
+    folder: {
+      "/work/notes/plot.md":
+        "# Plot\n\n" +
+        "Words ".repeat(40) +
+        "\n\n```function-plot\ny = x^2\n```\n\n" +
+        "Words ".repeat(40) +
+        "\n",
+      "/work/notes/other.md": "# Other\n",
+    },
+  });
+  await openPath(page, "/work/notes/other.md");
+  await emit(page, "menu-zoom-in");
+  await emit(page, "menu-zoom-in");
+  // At rest, the window's zoom: the one a tab opened next starts at.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document.body.style.getPropertyValue("--content-zoom"),
+      ),
+    )
+    .not.toBe("");
+  await openPath(page, "/work/notes/plot.md");
+  const frame = page.locator(
+    '[data-active-tab="true"] .plugin-code-block .plugin-webview-frame',
+  );
+  await expect(frame).toBeVisible();
+  const zoom = await page
+    .locator('[data-active-tab="true"] .milkdown')
+    .evaluate((el) => getComputedStyle(el).getPropertyValue("--content-zoom"));
+  expect(Number(zoom)).toBeCloseTo(1.21, 2);
+  // Written into the page it loads, not told after its first paint.
+  expect(await frame.getAttribute("srcdoc")).toMatch(
+    /<html[^>]* style="zoom: 1\.21\d*;/,
+  );
+  await expect.poll(() => frame.evaluate(toldHeight)).not.toBe("");
+  await settled(page);
+  // Mid-pinch, its width and height grow together, as a picture's.
+  const sizes = await frame.evaluate(async (f) => {
+    const box = () => f.getBoundingClientRect();
+    const at = { clientX: box().left + 40, clientY: box().top + 20 };
+    const pinch = (type: string, scale: number) =>
+      window.dispatchEvent(
+        Object.assign(new Event(type, { cancelable: true }), at, { scale }),
+      );
+    const was = box();
+    pinch("gesturestart", 1);
+    for (let step = 1; step <= 5; step++)
+      pinch("gesturechange", 1 + (step * 0.3) / 5);
+    await new Promise((r) => requestAnimationFrame(r));
+    await new Promise((r) => requestAnimationFrame(r));
+    const mid = box();
+    pinch("gestureend", 1.3);
+    // Every height it has from the landing on, until it has held a while.
+    const landed: number[] = [];
+    for (let held = 0; held < 20 && landed.length < 300;) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const height = box().height;
+      held = height === landed[landed.length - 1] ? held + 1 : 0;
+      landed.push(height);
+    }
+    return {
+      wide: mid.width / was.width,
+      tall: mid.height / was.height,
+      mid: mid.height,
+      landed,
+    };
+  });
+  expect(sizes.wide).toBeGreaterThan(1.1);
+  expect(Math.abs(sizes.tall - sizes.wide)).toBeLessThan(0.02);
+  // Landed at the height it was drawn at, and kept there as its page
+  // draws itself at the new zoom: what is below moves no more.
+  expect(
+    sizes.landed.filter((height) => Math.abs(height - sizes.mid) > 2),
+  ).toEqual([]);
+  await settled(page);
+  // A zoom step: the block grows in the frame the text round it does,
+  // not a frame or more after, once its page has answered; the page's
+  // answer then moves it little, if at all (its width in the column may
+  // change its drawing).
+  const seen = await page.evaluate(async () => {
+    const frame = document.querySelector(
+      '[data-active-tab="true"] .plugin-code-block iframe',
+    )!;
+    const column = document.querySelector(
+      '[data-active-tab="true"] .milkdown',
+    )!;
+    const zoom = () =>
+      getComputedStyle(column).getPropertyValue("--content-zoom");
+    const was = zoom();
+    const before = frame.getBoundingClientRect().height;
+    window.__devEmitTauriEvent("menu-zoom-in", null);
+    const heights: number[] = [before];
+    while (zoom() === was) await new Promise((r) => requestAnimationFrame(r));
+    for (let i = 0; i < 40; i++) {
+      heights.push(frame.getBoundingClientRect().height);
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    return heights;
+  });
+  const [before, first] = seen;
+  const last = seen[seen.length - 1]!;
+  expect(first! - before!).toBeGreaterThan(before! * 0.05);
+  expect(Math.abs(last - first!)).toBeLessThan(first! * 0.03);
 });
 
 test("a database's column heads centre their icon on their name, a Chinese one too", async ({

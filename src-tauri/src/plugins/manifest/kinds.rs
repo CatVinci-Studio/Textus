@@ -93,6 +93,11 @@ kinds!(
     BlockSize { Interface = "interface" }
 );
 kinds!(
+    /// How a plugin's page takes the document's zoom (plugins/views/page-view.ts):
+    /// as its root's CSS zoom, as a larger text scale, or told and left to it.
+    PageZoom { Css = "css", Scale = "scale", Page = "page" }
+);
+kinds!(
     /// A Textus setting a plugin needs on to do all it does.
     RequiredSetting { RunInBackground = "runInBackground" }
 );

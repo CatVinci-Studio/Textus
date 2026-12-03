@@ -17,6 +17,7 @@ export type SettingContribution = Read.SettingContribution_Serialize;
 export type FloatingPlace = Read.FloatingPlace;
 export type FloatingViewContribution = Read.FloatingViewContribution;
 export type SuggestKind = Read.SuggestKind;
+export type PageZoom = Read.PageZoom;
 export type Contributes = Read.Contributes_Serialize;
 
 export interface PluginManifest extends Omit<
