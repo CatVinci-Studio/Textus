@@ -13,7 +13,7 @@ import {
 } from "../../platform/events";
 import { webviewMessage } from "../manager";
 import { watchTheme } from "./theme-vars";
-import { lookChanged, pageLook } from "./page-view";
+import { pageView, viewMessage } from "./page-view";
 import { windowInfo } from "../store/plugin-records";
 import { webviewPage } from "./PluginWebview";
 import { useResolvedWebview } from "./plugin-webview-hosts";
@@ -120,10 +120,11 @@ export function DesktopFloating({ view }: { view: FloatingView }) {
     const down = (payload: FloatingDown) =>
       void emitToWindow(label, FLOATING_DOWN, payload);
     const page = webviewPage(current, html);
-    // What the page's look is: its srcdoc's again whenever it is sent.
-    let look = page.has.look;
+    // What the page has: its srcdoc's again whenever it is sent.
+    let had = page.view;
+    let seq = 0;
     const sendPage = () => {
-      look = page.has.look;
+      had = page.view;
       down(pageAround(page, current.key));
     };
     sendPage();
@@ -145,10 +146,12 @@ export function DesktopFloating({ view }: { view: FloatingView }) {
       }),
     );
     const stopTheme = watchTheme(() => {
-      const now = pageLook({ kind: current.kind });
-      if (!lookChanged(look, now)) return;
-      look = now;
-      endpoint.notify("theme", now);
+      const now = pageView({ kind: current.kind }, undefined);
+      const message = viewMessage(had, now, seq + 1);
+      if (!message) return;
+      seq++;
+      had = now;
+      endpoint.notify("view", message);
     });
     return () => {
       stop();

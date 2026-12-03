@@ -3,7 +3,7 @@
 
 // The window's theme as CSS variables, kept current: a plugin's page
 // styled with var(--ui-text), var(--ui-bg) follows Textus's theme and dark
-// mode.
+// mode. Its text rewritten only when it changed: pages redraw on that.
 function setTheme(css, dark) {
   var style = document.getElementById("textus-theme");
   if (!style) {
@@ -11,8 +11,47 @@ function setTheme(css, dark) {
     style.id = "textus-theme";
     (document.head || document.documentElement).prepend(style);
   }
-  style.textContent = css;
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  if (typeof css === "string" && style.textContent !== css)
+    style.textContent = css;
+  if (typeof dark === "boolean")
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+}
+
+// How the page is drawn (page-view.ts): its zoom - its root's own, the
+// document's in the frame kept out of it - its text's scale and pixel
+// ratio, and its theme when that changed. Applied, then those who lay out
+// by it told, then the page measured and its height answered, all at once:
+// the window's frame changes once, to it.
+var view = {
+  seq: 0,
+  zoom: parseFloat(document.documentElement.style.zoom) || 1,
+  scale: 1,
+  ratio: window.devicePixelRatio || 1,
+};
+var viewers = new Set();
+function applyView(next) {
+  setTheme(next.css, next.dark);
+  // Only a change: a page in a tab may zoom its own root.
+  if (next.zoom !== view.zoom)
+    document.documentElement.style.zoom =
+      next.zoom === 1 ? "" : String(next.zoom);
+  view = {
+    seq: next.seq,
+    zoom: next.zoom,
+    scale: next.scale,
+    ratio: next.ratio,
+  };
+  viewers.forEach(function (viewer) {
+    try {
+      viewer(pageView());
+    } catch (error) {
+      logged("error", [error]);
+    }
+  });
+  tellHeight(true);
+}
+function pageView() {
+  return { zoom: view.zoom, scale: view.scale, ratio: view.ratio };
 }
 
 // localized(l10n, language, key, args): the frame is given it
@@ -124,6 +163,7 @@ window.addEventListener("message", function receive(event) {
   window.removeEventListener("message", receive);
   state = data.state === undefined ? null : data.state;
   api.language = data.language || "en";
+  if (data.view) applyView(data.view);
   app = createEndpoint(event.ports[0], {
     message: function (params) {
       // Before the page listens, kept for its first listener; a page
@@ -137,21 +177,13 @@ window.addEventListener("message", function receive(event) {
         new MessageEvent("message", { data: params.message }),
       );
     },
-    theme: function (params) {
-      setTheme(params.css, params.dark);
-    },
+    view: applyView,
     visible: function (params) {
       if (api.visible === !!params.visible) return;
       api.visible = !!params.visible;
       visibility.forEach(function (callback) {
         callback(api.visible);
       });
-    },
-    // A page drawn in the document takes the document's zoom itself:
-    // its frame is kept out of the window's, so it draws sharp.
-    zoom: function (params) {
-      document.documentElement.style.zoom =
-        params.zoom === 1 ? "" : String(params.zoom);
     },
     export: function (params) {
       return loaded.then(function () {
@@ -193,11 +225,13 @@ function contentHeight() {
     window.scrollY
   );
 }
-function tellHeight() {
+// Tagged with the view it was measured in; `asked` answers a view even
+// when the height is the same.
+function tellHeight(asked) {
   var height = Math.ceil(contentHeight());
-  if (height < 0 || height === told) return;
+  if (height < 0 || (height === told && !asked)) return;
   told = height;
-  send("height", { height: height });
+  send("height", { height: height, seq: view.seq });
 }
 // Once a frame: or after a moment, as a frame not yet on screen may hold
 // its animation frames back, and every later change would wait on it.
@@ -210,7 +244,7 @@ function soon() {
     if (done) return;
     done = true;
     pending = false;
-    tellHeight();
+    tellHeight(false);
     contain();
   };
   requestAnimationFrame(run);

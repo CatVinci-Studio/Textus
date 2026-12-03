@@ -1,12 +1,18 @@
-import { contentZoom } from "../../engine/zoom/tab-zoom";
+import {
+  contentZoom,
+  onZoomLayout,
+  watchContentZoom,
+} from "../../engine/zoom/tab-zoom";
 import { windowIsDark } from "../../engine/tokens/appearance";
-import { webviewThemeCss } from "./theme-vars";
+import type { Endpoint } from "../host/rpc";
+import { watchTheme, webviewThemeCss } from "./theme-vars";
 import type { WebviewKind } from "./webviews";
 
 /**
- * How a plugin's page is drawn - its theme and its zoom - decided in one
- * place for its first page, every change and every reconnect, so none of
- * them draws it another way.
+ * How a plugin's page is drawn - its theme, its zoom, its text's scale -
+ * decided in one place for its first page, every change and every
+ * reconnect, and sent to it as one `view` message holding only what
+ * changed (webview-api.js applies it).
  */
 
 /** Where a page is and what it asked for. */
@@ -18,20 +24,39 @@ export interface PageSpec {
   fenceZoom?: number;
 }
 
-export interface PageLook {
+interface PageLook {
   css: string;
   dark: boolean;
 }
+
+export interface PageView extends PageLook {
+  /** The zoom the page draws itself at. */
+  zoom: number;
+  /** Its text's scale: the interface's, or the document's for a page
+   *  that reads as the document. */
+  scale: number;
+  /** Screen pixels per page pixel: what a canvas is backed at. */
+  ratio: number;
+}
+
+/** What a page is sent: `css` and `dark` only when they changed. */
+export type ViewMessage = { seq: number } & Omit<PageView, keyof PageLook> &
+  Partial<PageLook>;
 
 /** Whether a page reads as the document does: its text at the body's. */
 function inDocument(spec: PageSpec): boolean {
   return spec.kind === "codeBlock" && !spec.interfaceSize;
 }
 
+/** Whether a page follows the document's zoom. */
+function followsZoom(spec: PageSpec): boolean {
+  return spec.kind === "codeBlock";
+}
+
 /** The look of each kind, read once for every frame changing together. */
 let looks: Map<boolean, PageLook> | null = null;
 
-export function pageLook(spec: PageSpec): PageLook {
+function pageLook(spec: PageSpec): PageLook {
   if (!looks) {
     looks = new Map();
     queueMicrotask(() => (looks = null));
@@ -45,19 +70,101 @@ export function pageLook(spec: PageSpec): PageLook {
   return look;
 }
 
-/** The zoom the page draws itself at, `at` being where it is shown. */
-export function pageZoom(spec: PageSpec, at: Element | undefined): number {
-  if (spec.kind !== "codeBlock") return 1;
-  return (spec.interfaceSize ? 1 : contentZoom(at)) * (spec.fenceZoom ?? 1);
+const TEXT_SCALE = /--ui-text-scale:\s*([\d.]+)/;
+
+/** The page's whole view, `at` being where it is shown. */
+export function pageView(spec: PageSpec, at: Element | undefined): PageView {
+  const look = pageLook(spec);
+  const zoom = followsZoom(spec)
+    ? (spec.interfaceSize ? 1 : contentZoom(at)) * (spec.fenceZoom ?? 1)
+    : 1;
+  const scale = Number(TEXT_SCALE.exec(look.css)?.[1] ?? 1);
+  return { ...look, zoom, scale, ratio: window.devicePixelRatio * zoom };
 }
 
-/** What a page has been given, so a frame is told only what changed:
- *  a theme's text redrawn by every chart, a zoom laid out again. */
-export interface PageHas {
-  look: PageLook;
-  zoom: number;
+/** What a page that has `had` is sent to have `now`; null when nothing
+ *  changed - a theme's text redrawn by every chart, a zoom laid out. */
+export function viewMessage(
+  had: PageView | null,
+  now: PageView,
+  seq: number,
+): ViewMessage | null {
+  const look = !had || had.css !== now.css || had.dark !== now.dark;
+  if (
+    !look &&
+    had.zoom === now.zoom &&
+    had.scale === now.scale &&
+    had.ratio === now.ratio
+  )
+    return null;
+  const { css, dark, ...rest } = now;
+  return { seq, ...rest, ...(look ? { css, dark } : {}) };
 }
 
-export function lookChanged(had: PageLook, now: PageLook): boolean {
-  return had.css !== now.css || had.dark !== now.dark;
+/**
+ * A frame's view, kept current: every change in one window task sent as
+ * one message, a zoom's in the task that zooms the column (onZoomLayout),
+ * before it is painted. A block held through a live pinch is told only
+ * where the pinch lands.
+ */
+export class FrameView {
+  /** What the page has; its srcdoc's until it is connected. */
+  private had: PageView;
+  private seq = 0;
+  private endpoint: Endpoint | null = null;
+  private queued = false;
+  private readonly stops: (() => void)[];
+
+  constructor(
+    private readonly frame: HTMLIFrameElement,
+    private readonly spec: () => PageSpec,
+    first: PageView,
+  ) {
+    this.had = first;
+    const zooms = followsZoom(spec());
+    this.stops = [
+      watchTheme(this.request),
+      zooms ? onZoomLayout(this.zoomed, frame) : () => {},
+      zooms ? watchContentZoom(this.request, frame) : () => {},
+    ];
+  }
+
+  /** The whole view for a page just loaded, which it applies before it is
+   *  connected (`init`). */
+  connecting(): ViewMessage {
+    const now = pageView(this.spec(), this.frame);
+    this.had = now;
+    return viewMessage(null, now, ++this.seq)!;
+  }
+
+  connected(endpoint: Endpoint | null): void {
+    this.endpoint = endpoint;
+  }
+
+  private readonly zoomed = () => {
+    if (!this.frame.closest("[data-live-pinch]")) this.request();
+  };
+
+  /** Asks for the view to be sent, once for every change in this task. */
+  readonly request = () => {
+    if (this.queued) return;
+    this.queued = true;
+    queueMicrotask(this.flush);
+  };
+
+  private readonly flush = () => {
+    this.queued = false;
+    if (!this.endpoint) return;
+    const now = pageView(this.spec(), this.frame);
+    const message = viewMessage(this.had, now, this.seq + 1);
+    if (!message) return;
+    this.seq++;
+    this.had = now;
+    this.endpoint.notify("view", message);
+  };
+
+  stop(): void {
+    for (const stop of this.stops) stop();
+    this.endpoint = null;
+  }
 }
