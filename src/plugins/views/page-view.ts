@@ -113,6 +113,9 @@ export class FrameView {
   private seq = 0;
   private endpoint: Endpoint | null = null;
   private queued = false;
+  /** The document's zoom each recent view was sent at, by its seq: what
+   *  a height the page measured in it is relative to. */
+  private readonly zooms = new Map<number, number>();
   private readonly stops: (() => void)[];
 
   constructor(
@@ -121,6 +124,7 @@ export class FrameView {
     first: PageView,
   ) {
     this.had = first;
+    this.zooms.set(0, contentZoom(frame));
     const zooms = followsZoom(spec());
     this.stops = [
       watchTheme(this.request),
@@ -134,7 +138,23 @@ export class FrameView {
   connecting(): ViewMessage {
     const now = pageView(this.spec(), this.frame);
     this.had = now;
-    return viewMessage(null, now, ++this.seq)!;
+    this.sent(++this.seq);
+    return viewMessage(null, now, this.seq)!;
+  }
+
+  /** The document's zoom view `seq` was sent at: the current one for a
+   *  view no longer known. */
+  zoomAt(seq: unknown): number {
+    return (
+      (typeof seq === "number" && this.zooms.get(seq)) ||
+      contentZoom(this.frame)
+    );
+  }
+
+  private sent(seq: number): void {
+    this.zooms.set(seq, contentZoom(this.frame));
+    for (const old of this.zooms.keys())
+      if (old < seq - 8) this.zooms.delete(old);
   }
 
   connected(endpoint: Endpoint | null): void {
@@ -158,7 +178,7 @@ export class FrameView {
     const now = pageView(this.spec(), this.frame);
     const message = viewMessage(this.had, now, this.seq + 1);
     if (!message) return;
-    this.seq++;
+    this.sent(++this.seq);
     this.had = now;
     this.endpoint.notify("view", message);
   };

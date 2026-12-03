@@ -27,6 +27,11 @@ const FILES: [plugin: string, file: string][] = [
   ["catvinci.database", "tasks.base"],
 ];
 
+/** The height a block's page last told its frame, "" before it has. */
+const toldHeight = (frame: Element) =>
+  getComputedStyle(frame).getPropertyValue("--frame-h") ||
+  (frame as HTMLElement).style.height;
+
 const permissions = (id: string): string[] =>
   JSON.parse(
     readFileSync(
@@ -424,9 +429,7 @@ test("a plugin's block opened again starts at its page's height, not growing to 
   );
   await expect(frame).toBeVisible();
   // The page has said how tall it is.
-  await expect
-    .poll(() => frame.evaluate((f) => (f as HTMLElement).style.height))
-    .not.toBe("");
+  await expect.poll(() => frame.evaluate(toldHeight)).not.toBe("");
   const height = await frame.evaluate((f) => f.getBoundingClientRect().height);
   await emit(page, "menu-close-tab");
   await expect(frame).toHaveCount(0);
@@ -585,9 +588,7 @@ test("a block's page is at the document's zoom from its first paint, and a pinch
   expect(await frame.getAttribute("srcdoc")).toMatch(
     /<html[^>]* style="zoom: 1\.21\d*;/,
   );
-  await expect
-    .poll(() => frame.evaluate((f) => (f as HTMLElement).style.height))
-    .not.toBe("");
+  await expect.poll(() => frame.evaluate(toldHeight)).not.toBe("");
   await settled(page);
   // Mid-pinch, its width and height grow together, as a picture's.
   const sizes = await frame.evaluate(async (f) => {
@@ -605,13 +606,57 @@ test("a block's page is at the document's zoom from its first paint, and a pinch
     await new Promise((r) => requestAnimationFrame(r));
     const mid = box();
     pinch("gestureend", 1.3);
+    // Every height it has from the landing on, until it has held a while.
+    const landed: number[] = [];
+    for (let held = 0; held < 20 && landed.length < 300;) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const height = box().height;
+      held = height === landed[landed.length - 1] ? held + 1 : 0;
+      landed.push(height);
+    }
     return {
       wide: mid.width / was.width,
       tall: mid.height / was.height,
+      mid: mid.height,
+      landed,
     };
   });
   expect(sizes.wide).toBeGreaterThan(1.1);
   expect(Math.abs(sizes.tall - sizes.wide)).toBeLessThan(0.02);
+  // Landed at the height it was drawn at, and kept there as its page
+  // draws itself at the new zoom: what is below moves no more.
+  expect(
+    sizes.landed.filter((height) => Math.abs(height - sizes.mid) > 2),
+  ).toEqual([]);
+  await settled(page);
+  // A zoom step: the block grows in the frame the text round it does,
+  // not a frame or more after, once its page has answered; the page's
+  // answer then moves it little, if at all (its width in the column may
+  // change its drawing).
+  const seen = await page.evaluate(async () => {
+    const frame = document.querySelector(
+      '[data-active-tab="true"] .plugin-code-block iframe',
+    )!;
+    const column = document.querySelector(
+      '[data-active-tab="true"] .milkdown',
+    )!;
+    const zoom = () =>
+      getComputedStyle(column).getPropertyValue("--content-zoom");
+    const was = zoom();
+    const before = frame.getBoundingClientRect().height;
+    window.__devEmitTauriEvent("menu-zoom-in", null);
+    const heights: number[] = [before];
+    while (zoom() === was) await new Promise((r) => requestAnimationFrame(r));
+    for (let i = 0; i < 40; i++) {
+      heights.push(frame.getBoundingClientRect().height);
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    return heights;
+  });
+  const [before, first] = seen;
+  const last = seen[seen.length - 1]!;
+  expect(first! - before!).toBeGreaterThan(before! * 0.05);
+  expect(Math.abs(last - first!)).toBeLessThan(first! * 0.03);
 });
 
 test("a database's column heads centre their icon on their name, a Chinese one too", async ({

@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -28,7 +29,12 @@ import {
   type ContextMenuEntry,
 } from "../../engine/controls/ContextMenu";
 import { Presence } from "../../engine/motion/usePresence";
-import { frameHeight, rememberFrameHeight } from "./frame-heights";
+import {
+  frameRoom,
+  rememberFrameRoom,
+  roomStyle,
+  type FrameRoom,
+} from "./frame-heights";
 import {
   setWebviewState,
   subscribeWebviews,
@@ -63,6 +69,15 @@ export function webviewPage(
     }),
     title: plugin ? pluginName(plugin) : record.plugin,
     view,
+  };
+}
+
+/** A block's room, by its page's last height: one at the interface's size
+ *  keeps it whatever the document's zoom. */
+function boxRoom(room: FrameRoom | undefined, interfaceSize: boolean) {
+  return {
+    ...roomStyle(room),
+    ...(interfaceSize ? { "--frame-zoom": "var(--content-zoom, 1)" } : {}),
   };
 }
 
@@ -121,15 +136,6 @@ export function PluginWebview({
 
   // The size the page draws at: its own times the document's.
   const { ownZoom, tellZoom } = useZoomTeller(zoom);
-  // The box keeps the page's last height until its frame is in it: painted
-  // empty first, a block in the document shrank to nothing for a frame.
-  // Divided by the document's zoom, which the frame is drawn outside of.
-  useLayoutEffect(() => {
-    const box = boxRef.current;
-    const height = heightKey === undefined ? undefined : frameHeight(heightKey);
-    if (box && height !== undefined && !box.firstChild)
-      box.style.minHeight = `calc(${height}px / var(--content-zoom, 1))`;
-  }, [heightKey, html]);
   // The frame shown, closed in order (page-close.ts) when it is replaced
   // or, before React takes the box out of the page, when this unmounts.
   const closeFrame = useRef<(() => void) | null>(null);
@@ -152,9 +158,6 @@ export function PluginWebview({
     const frame = sandboxedFrame(page.srcdoc, page.title, { fullscreen: true });
     const view = new FrameView(frame, spec, page.view);
     frame.className = "plugin-webview-frame";
-    const lastHeight =
-      heightKey === undefined ? undefined : frameHeight(heightKey);
-    if (lastHeight !== undefined) frame.style.height = `${lastHeight}px`;
     let endpoint: Parameters<typeof webviewConnected>[1] = null;
     // The clipboard is the page's only through a menu the window drew: a
     // Cut, Copy or Paste the user just picked there (the window's text menu,
@@ -236,14 +239,22 @@ export function PluginWebview({
             `(page) ${String(message ?? "")}`,
           ),
         openLink: openPageLink,
-        height: ({ height }: { height: unknown; seq?: unknown }) => {
+        height: ({ height, seq }: { height: unknown; seq?: unknown }) => {
           if (!fitHeight || typeof height !== "number") return;
           const fitted = Math.min(
             Math.max(height, 24),
             typeof fitHeight === "function" ? fitHeight() : fitHeight,
           );
-          frame.style.height = `${fitted}px`;
-          if (heightKey !== undefined) rememberFrameHeight(heightKey, fitted);
+          if (heightKey === undefined) {
+            frame.style.height = `${fitted}px`;
+            return;
+          }
+          const room = { height: fitted, zoom: view.zoomAt(seq) };
+          rememberFrameRoom(heightKey, room);
+          for (const [name, value] of Object.entries(
+            boxRoom(room, interfaceSize),
+          ))
+            box.style.setProperty(name, value);
         },
       },
       () => ({
@@ -265,7 +276,6 @@ export function PluginWebview({
     );
     sight.observe(box);
     box.replaceChildren(frame);
-    box.style.minHeight = "";
     const close = () => {
       closeFrame.current = null;
       sight.disconnect();
@@ -294,6 +304,11 @@ export function PluginWebview({
         ref={boxRef}
         className={`plugin-webview ${className ?? ""}`}
         data-webview-id={id}
+        style={
+          heightKey === undefined
+            ? undefined
+            : (boxRoom(frameRoom(heightKey), interfaceSize) as CSSProperties)
+        }
       />
       {/* On the body: a page in a document sits inside its zoom, which
           would scale the menu's window coordinates a second time. */}
