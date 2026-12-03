@@ -278,6 +278,48 @@ test("Zen shows the tab in use alone, and the split comes back after", async ({
   await expect(islands(page)).toHaveCount(2);
 });
 
+test("the outline keeps the document's headings while the AI's tab is in use", async ({
+  page,
+}) => {
+  await open(page);
+  await page.locator('[data-rail-id="outline"]').click();
+  const heading = page.locator(".outline-row", { hasText: "第三章" });
+  await expect(heading).toBeVisible();
+  await aiButton(page).click();
+  // A click in the conversation puts its tab in use; the outline still
+  // lists the document beside it.
+  await page.locator(".ai-tab textarea").first().click();
+  await expect(page.locator(".ai-tab textarea").first()).toBeFocused();
+  await expect(heading).toBeVisible();
+  // Its rows still go to the document's headings.
+  await heading.click();
+  await expect(page.locator(".ProseMirror:visible").first()).toBeFocused();
+});
+
+test("the sidebar put away, the document's island widens up to the AI's, which stays at the right", async ({
+  page,
+}) => {
+  await open(page);
+  await emit(page, "menu-toggle-sidebar");
+  await aiButton(page).click();
+  await expect(islands(page)).toHaveCount(2);
+  await settled(page);
+  const edges = () =>
+    islands(page).evaluateAll((all) =>
+      all.map((el) => {
+        const b = el.getBoundingClientRect();
+        return { left: b.left, right: b.right };
+      }),
+    );
+  const [, aiOpen] = await edges();
+  await emit(page, "menu-toggle-sidebar");
+  await expect(page.locator(".sidebar")).toHaveClass(/sidebar-collapsed/);
+  await settled(page);
+  const [doc, ai] = await edges();
+  expect(ai.right).toBeCloseTo(aiOpen.right, 0);
+  expect(doc.right).toBeLessThanOrEqual(ai.left);
+});
+
 test("the window's other tabs stay with the document when the AI opens", async ({
   page,
 }) => {

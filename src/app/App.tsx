@@ -88,7 +88,7 @@ function App() {
   const { agentPanel, toggleAgentPanel } = shell.panels;
   const { sidebarPresence, sidebarClosing, agentPresence } = shell.panels;
   const { panelMode, setPanelMode } = shell.panels;
-  const { activeTab, activeTitle, activeDirty } = docs;
+  const { activeTab, activeTitle, activeDirty, frontDoc } = docs;
   const { openFolder, openFile, openFileDialog, handleChange } = docs;
   const { searchFiles } = docs;
   const { searchFocusRequest, clearSearchFocusRequest } = docs;
@@ -210,10 +210,10 @@ function App() {
             }
             width={sidebarWidth}
             openFolder={openFolder}
-            activePath={activeTab.path}
-            activeContent={activeTab.content}
-            activeIsDocument={!activeTab.view && !activeTab.start}
-            activeTabId={activeTab.id}
+            activePath={frontDoc.path}
+            activeContent={frontDoc.content}
+            activeIsDocument={!frontDoc.view && !frontDoc.start}
+            activeTabId={frontDoc.id}
             onToggle={toggleSidebar}
             onClose={() => setPanelOpen(false)}
             onOpenFile={(path, how, at) => {

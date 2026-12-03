@@ -1,13 +1,13 @@
 //! Tabs in flight between windows: the floating tab drag, its pill window, and
-//! the native mouse tracking behind both drag flows.
+//! the native mouse tracking behind it and the file tree's drag out.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
-use tauri::{Manager, State};
+use tauri::State;
 // Everything that emits events or shows the pill is macOS-only; other platforms
 // compile only stub command bodies.
 #[cfg(any(target_os = "macos", windows))]
-use tauri::{Emitter, EventTarget};
+use tauri::{Emitter, EventTarget, Manager};
 
 #[cfg(any(target_os = "macos", windows))]
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -51,14 +51,6 @@ pub struct PendingDetachedTabs(pub Mutex<HashMap<String, DetachedTab>>);
 mod boot;
 pub use boot::boot_detached_tab;
 
-/// Windows with a live drag-tracking thread, so onMoved firing again doesn't
-/// spawn a second poller.
-#[derive(Default)]
-pub struct DragTrackers {
-    #[cfg(any(target_os = "macos", windows))]
-    active: Mutex<std::collections::HashSet<String>>,
-}
-
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn take_detached_tab(
@@ -83,53 +75,6 @@ pub async fn move_tab_to_new_window(
         pending.0.lock().unwrap().remove(&label);
         e.to_string()
     })
-}
-
-#[derive(serde::Serialize)]
-#[cfg_attr(test, derive(specta::Type))]
-pub struct WindowBounds {
-    label: String,
-    x: i32,
-    y: i32,
-    width: u32,
-    height: u32,
-    /// Physical-per-logical-pixel ratio for this window, which may sit on a
-    /// different-DPI display. Always finite, so specta types it `number`.
-    #[serde(rename = "scaleFactor")]
-    #[cfg_attr(test, specta(type = specta_typescript::Number))]
-    scale_factor: f64,
-}
-
-/// Physical-pixel screen bounds of every open window, so a single-tab window
-/// dragged by its title bar can spot entering another window's tab row.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub fn list_window_bounds(app: tauri::AppHandle) -> Vec<WindowBounds> {
-    // Latest in use first, so the first hit is the front window.
-    let mut bounds: Vec<WindowBounds> = app
-        .windows()
-        .iter()
-        .filter_map(|(label, window)| {
-            // Never a drop target: the pill being dragged, a detached chat (a dropped tab
-            // would vanish), or a hidden window.
-            if !crate::windows::is_editor_window(label) || !window.is_visible().unwrap_or(false) {
-                return None;
-            }
-            let pos = window.outer_position().ok()?;
-            let size = window.outer_size().ok()?;
-            let scale_factor = window.scale_factor().ok()?;
-            Some(WindowBounds {
-                label: label.clone(),
-                x: pos.x,
-                y: pos.y,
-                width: size.width,
-                height: size.height,
-                scale_factor,
-            })
-        })
-        .collect();
-    bounds.sort_by_key(|b| crate::editor_windows::focus_rank(&b.label));
-    bounds
 }
 
 mod pill;
@@ -177,7 +122,7 @@ fn window_hit(app: &tauri::AppHandle, x: f64, y: f64, row: f64) -> Option<(Strin
 static FLOATING_DRAG_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 /// The floating tab. Once a tab is in flight its document is handed to Rust and
-/// its source is gone (destroy is what macOS honors mid-drag). This thread polls
+/// its source tab is gone. This thread polls
 /// the cursor until release: over a tab row the tab lands there, over a
 /// window's documents it opens split there, else in a new window.
 #[tauri::command]
@@ -187,13 +132,12 @@ pub fn start_floating_tab_drag(
     tab: DetachedTab,
     title: String,
     dirty: bool,
-    destroy_source: bool,
     row_height: f64,
     look: String,
 ) -> Result<(), String> {
     #[cfg(not(any(target_os = "macos", windows)))]
     {
-        let _ = (window, tab, title, dirty, destroy_source, row_height, look);
+        let _ = (window, tab, title, dirty, row_height, look);
         Err("floating tab drags need global cursor tracking".to_string())
     }
     #[cfg(any(target_os = "macos", windows))]
@@ -202,9 +146,6 @@ pub fn start_floating_tab_drag(
             return Err("a floating tab drag is already active".to_string());
         }
         let app = window.app_handle().clone();
-        if destroy_source {
-            let _ = window.destroy();
-        }
         std::thread::spawn(move || {
             let mut pill_exists = false;
             let mut pill_parked = false;
@@ -330,14 +271,6 @@ pub fn start_floating_tab_drag(
     }
 }
 
-#[cfg(any(target_os = "macos", windows))]
-#[derive(Clone, serde::Serialize)]
-struct DragTick {
-    x: f64,
-    y: f64,
-    down: bool,
-}
-
 /// Global cursor position (logical points, top-left origin) and left-button
 /// state via CoreGraphics, which needs no Accessibility consent.
 #[cfg(target_os = "macos")]
@@ -402,58 +335,6 @@ pub(crate) mod mouse {
                 left_button_down(),
             )
         }
-    }
-}
-
-/// Tauri's onMoved has no "drag ended" event, so on the first onMoved the
-/// frontend starts this: a thread streams `window-drag-tick` {x, y, down} until the
-/// button is released. Returns false when there is nothing to track.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub fn start_window_drag_tracking(
-    window: tauri::WebviewWindow,
-    trackers: State<DragTrackers>,
-) -> bool {
-    #[cfg(any(target_os = "macos", windows))]
-    {
-        if !mouse::left_button_down() {
-            return false;
-        }
-        let label = window.label().to_string();
-        if !trackers.active.lock().unwrap().insert(label.clone()) {
-            return true; // already streaming to this window
-        }
-        let app = window.app_handle().clone();
-        std::thread::spawn(move || {
-            loop {
-                // The window dies mid-drag when it turns into a floating tab; that thread owns
-                // the drag from there.
-                if app.get_webview_window(&label).is_none() {
-                    break;
-                }
-                let (x, y, down) = mouse::state();
-                let _ = app.emit_to(
-                    EventTarget::webview_window(&label),
-                    "window-drag-tick",
-                    DragTick { x, y, down },
-                );
-                if !down {
-                    break;
-                }
-                std::thread::sleep(std::time::Duration::from_millis(40));
-            }
-            app.state::<DragTrackers>()
-                .active
-                .lock()
-                .unwrap()
-                .remove(&label);
-        });
-        true
-    }
-    #[cfg(not(any(target_os = "macos", windows)))]
-    {
-        let _ = (window, trackers);
-        false
     }
 }
 

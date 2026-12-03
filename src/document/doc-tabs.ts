@@ -213,13 +213,9 @@ export function adjacentTabId(
   return tabs[(index + step + tabs.length) % tabs.length].id;
 }
 
-// Shared by both drag flows, so they can't drift apart on which fields
-// travel with the document.
-export function floatingDragArgs(
-  tab: DocTab,
-  t: Strings,
-  destroySource: boolean,
-) {
+// Shared by the tab pulled out and Move to New Window, so they can't drift
+// apart on which fields travel with the document.
+export function floatingDragArgs(tab: DocTab, t: Strings) {
   return {
     tab: {
       path: tab.path,
@@ -231,6 +227,5 @@ export function floatingDragArgs(
     },
     title: tabTitle(tab, t),
     dirty: tabIsDirty(tab),
-    destroySource,
   };
 }

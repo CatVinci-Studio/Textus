@@ -47,7 +47,6 @@ export {
   windowBarIpc,
 } from "./ipc-app";
 export {
-  type WindowBounds,
   BACKGROUND_STATUS,
   type CliStatus,
   type DefaultEditorStatus,
