@@ -286,14 +286,18 @@ test.describe("a pinch on a phone, part way down", () => {
         Math.min(hit.startOffset, length - 1) + 1,
       );
       window.__held = char;
-      return char.getBoundingClientRect().top;
+      // The line's place in the character: held there as it grows.
+      const box = char.getBoundingClientRect();
+      const line = pane.top + pane.height / 2;
+      return { line, share: (line - box.top) / box.height };
     });
     await emit(page, "menu-zoom-in");
     await expect.poll(() => zoomOf(page, 0)).toBeGreaterThan(2);
-    const after = await page.evaluate(
-      () => window.__held!.getBoundingClientRect().top,
-    );
-    expect(Math.abs(after - before)).toBeLessThan(4);
+    const after = await page.evaluate((share) => {
+      const box = window.__held!.getBoundingClientRect();
+      return box.top + share * box.height;
+    }, before.share);
+    expect(Math.abs(after - before.line)).toBeLessThan(4);
   });
 });
 
@@ -571,12 +575,12 @@ test("a zoom from the menu mid pinch, or the window losing the pinch's end, land
   };
   await pinchTo(1.5);
   await emit(page, "menu-zoom-in");
-  await expect.poll(() => zoomOf(page, 0)).toBeCloseTo(1.65, 2);
+  await expect.poll(() => zoomOf(page, 0)).toBeCloseTo(1.75, 2);
   await landedWhole();
   // No gesture end: the window lost the fingers' pinch.
   await pinchTo(1.2);
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
-  await expect.poll(() => zoomOf(page, 0)).toBeCloseTo(1.98, 2);
+  await expect.poll(() => zoomOf(page, 0)).toBeCloseTo(2.1, 2);
   await landedWhole();
 });
 

@@ -661,10 +661,10 @@ test("a block's page is at the document's zoom from its first paint, and a pinch
   const zoom = await page
     .locator('[data-active-tab="true"] .milkdown')
     .evaluate((el) => getComputedStyle(el).getPropertyValue("--content-zoom"));
-  expect(Number(zoom)).toBeCloseTo(1.21, 2);
+  expect(Number(zoom)).toBeCloseTo(1.25, 2);
   // Written into the page it loads, not told after its first paint.
   expect(await frame.getAttribute("srcdoc")).toMatch(
-    /<html[^>]* style="zoom: 1\.21\d*;/,
+    /<html[^>]* style="zoom: 1\.25\d*;/,
   );
   await expect.poll(() => frame.evaluate(toldHeight)).not.toBe("");
   await settled(page);
@@ -733,7 +733,9 @@ test("a block's page is at the document's zoom from its first paint, and a pinch
   });
   const [before, first] = seen;
   const last = seen[seen.length - 1]!;
-  expect(first! - before!).toBeGreaterThan(before! * 0.05);
+  // A step from 162.5% is to 175%, and the block stops at its share of
+  // the window's height.
+  expect(first! - before!).toBeGreaterThan(before! * 0.03);
   expect(Math.abs(last - first!)).toBeLessThan(first! * 0.03);
 });
 

@@ -20,6 +20,7 @@ import {
   zoomChange,
   zoomLanded,
 } from "../engine/zoom/tab-zoom";
+import { zoomStep } from "../engine/zoom/zoom-steps";
 import { ZOOM_REST_MS } from "../utils/timing";
 import { windowTabs } from "../engine/layout/store";
 
@@ -30,8 +31,6 @@ import { windowTabs } from "../engine/layout/store";
 /// document (Settings, an AI conversation) isn't zoomed, nor a plugin's page
 /// unless it asked to be (its zoom then its own to draw by).
 
-/// Multiplicative step for the menu/keyboard Zoom In/Out items.
-const MENU_STEP = 1.1;
 /// Wheel events this close together are one gesture: a scroll's own carry
 /// on as a scroll, whatever key goes down meanwhile.
 const SCROLL_GESTURE_MS = 250;
@@ -370,8 +369,10 @@ export function useZoom(
     window.addEventListener("blur", landPinch);
 
     const unlistenMenu = unlistenAll(
-      listenToThisWindow("menu-zoom-in", () => setZoom((z) => z * MENU_STEP)),
-      listenToThisWindow("menu-zoom-out", () => setZoom((z) => z / MENU_STEP)),
+      listenToThisWindow("menu-zoom-in", () => setZoom((z) => zoomStep(z, 1))),
+      listenToThisWindow("menu-zoom-out", () =>
+        setZoom((z) => zoomStep(z, -1)),
+      ),
       listenToThisWindow("menu-zoom-reset", () => setZoom(() => 1)),
     );
 
