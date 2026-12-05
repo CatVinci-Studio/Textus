@@ -93,7 +93,8 @@
 /* "Show as a button" and its switch, as one control at the line's end. */
 .settings-skill-button {
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
   gap: 8px;
   font-size: var(--text-secondary);

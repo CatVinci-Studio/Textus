@@ -45,9 +45,12 @@ async function start(): Promise<void> {
   // The demo's folder is the window's, restored as an iPad restores its
   // last one: there is no picking another.
   setUiState("openFolder", DEMO_ROOT);
-  // A first visit starts with the files in view, beside the page: on a
-  // phone's width the page alone.
-  if (open && !isPhoneLayout()) setUiState("sidebarOpen", true);
+  // A first visit starts with the files and Textus AI's buttons in view,
+  // beside the page: on a phone's width the page alone.
+  if (open && !isPhoneLayout()) {
+    setUiState("sidebarOpen", true);
+    setUiState("agentPanelOpen", true);
+  }
   offerResetSamples(store);
   await import("../main");
 }

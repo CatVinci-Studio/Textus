@@ -24,7 +24,9 @@ export function ShowAsButton({
   const on = isAiButton(settings, name);
   return (
     <label className="settings-skill-button">
-      <span aria-hidden="true">{t.skillShowAsButton}</span>
+      <span className="tx-truncate" aria-hidden="true">
+        {t.skillShowAsButton}
+      </span>
       <input
         type="checkbox"
         className="tx-switch"
