@@ -25,11 +25,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - id: bot
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.CATVINCI_BOT_ID }}
           private-key: ${{ secrets.CATVINCI_BOT_KEY }}
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         with:
           github-token: ${{ steps.bot.outputs.token }}
           script: |
