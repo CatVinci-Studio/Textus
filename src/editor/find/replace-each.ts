@@ -2,7 +2,9 @@ import {
   Fragment,
   ReplaceError,
   Slice,
+  type Mark,
   type Node as ProseNode,
+  type ResolvedPos,
   type Schema,
 } from "@milkdown/kit/prose/model";
 import {
@@ -156,9 +158,59 @@ function replaceEach(doc: ProseNode, replacements: PackedReplacements) {
   return doc.copy(Fragment.fromArray(blocks));
 }
 
+/** `tr.insertText(text, from, to)`, its newlines as withLineBreaks puts
+ *  them. */
+export function insertReplacement(
+  tr: Transaction,
+  from: number,
+  to: number,
+  text: string,
+): Transaction {
+  const $from = tr.doc.resolve(from);
+  const marks =
+    (to === from ? $from.marks() : $from.marksAcross(tr.doc.resolve(to))) ?? [];
+  const put = withLineBreaks($from, text, marks);
+  if (typeof put === "string") return tr.insertText(put, from, to);
+  tr.replace(from, to, put);
+  if (!tr.selection.empty) tr.setSelection(Selection.near(tr.selection.$to));
+  return tr;
+}
+
+/** `text` as it goes in at `$from`: in a code block, newlines and all;
+ *  elsewhere each newline a line break as Shift+Enter makes, since one left
+ *  in a paragraph's text shows as a break but saves as a newline Markdown
+ *  reads back as a space. A heading has no line break: a space there. */
+function withLineBreaks(
+  $from: ResolvedPos,
+  text: string,
+  marks: readonly Mark[],
+): string | Slice {
+  if (!text.includes("\n")) return text;
+  let depth = $from.depth;
+  while (depth > 0 && !$from.node(depth).isTextblock) depth--;
+  const block = $from.node(depth);
+  if (block.type.spec.code) return text;
+  const { schema } = block.type;
+  const hardbreak = schema.nodes.hardbreak;
+  const index = $from.index();
+  if (
+    !hardbreak ||
+    block.type.name === "heading" ||
+    !$from.parent.canReplaceWith(index, index, hardbreak)
+  )
+    return text.replace(/\n/g, " ");
+  const nodes: ProseNode[] = [];
+  text.split("\n").forEach((line, i) => {
+    if (i) nodes.push(hardbreak.create());
+    if (line) nodes.push(schema.text(line, marks));
+  });
+  return new Slice(Fragment.from(nodes), 0, 0);
+}
+
 /**
  * `edits` made as `tr.insertText(text, from, to)` would make each, as one
- * ReplaceEachStep: the text takes the marks of what it replaces. Null when
+ * ReplaceEachStep: the text takes the marks of what it replaces, its
+ * newlines put as withLineBreaks says. Null when
  * one isn't a plain replacement inside a textblock (emptying a whole
  * textblock removes it); those go step by step.
  */
@@ -180,8 +232,10 @@ export function replaceEachTr(
     const $to = doc.resolve(to);
     if (!$from.parent.inlineContent || !$from.sameParent($to)) return null;
     if (!text && from === $from.start() && to === $to.end()) return null;
-    const marks = to === from ? $from.marks() : $from.marksAcross($to);
-    run.text(from, to, text, marks ?? []);
+    const marks = (to === from ? $from.marks() : $from.marksAcross($to)) ?? [];
+    const put = withLineBreaks($from, text, marks);
+    if (typeof put === "string") run.text(from, to, put, marks);
+    else run.slice(from, to, put);
     if (++inRun === MOST_RANGES) {
       runs.push(run.done());
       run = PackedReplacements.builder();

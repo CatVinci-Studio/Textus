@@ -9,14 +9,17 @@ export interface FindReplaceMatch {
 }
 
 /** A regex replacement for one match: $1, $<name>, $& and $$ written out
- *  from what was captured where it was found. */
+ *  from what was captured where it was found, and \n, \t and \\ as a
+ *  newline, a tab and one backslash (the field is one line, so a newline
+ *  can only be written so). Any other backslash stays as written. */
 export function expandReplacement(
   replacement: string,
   captured: RegExpExecArray | null,
 ): string {
   return replacement.replace(
-    /\$(\$|&|<([^>]+)>|\d{1,2})/g,
-    (all, token: string, name?: string) => {
+    /\\([nt\\])|\$(\$|&|<([^>]+)>|\d{1,2})/g,
+    (all, escaped?: string, token?: string, name?: string) => {
+      if (escaped) return ESCAPED[escaped];
       if (token === "$") return "$";
       if (token === "&") return captured?.[0] ?? "";
       if (name !== undefined) return captured?.groups?.[name] ?? "";
@@ -27,6 +30,8 @@ export function expandReplacement(
     },
   );
 }
+
+const ESCAPED: Record<string, string> = { n: "\n", t: "\t", "\\": "\\" };
 
 /** What `regex` captures where it matches at an index of a text (as the
  *  search found it there, with the text around it for lookarounds and

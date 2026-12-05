@@ -5,6 +5,12 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { history, undo } from "@codemirror/commands";
 import { cmFind, sourceFind } from "./cm-find";
+import { expandReplacement } from "./find-query";
+import {
+  detectFormat,
+  toEditorText,
+  toFileText,
+} from "../../document/file-format";
 
 function source(doc: string) {
   const view = new EditorView({
@@ -56,6 +62,29 @@ describe("find in the source", () => {
     expect(view.state.doc.toString()).toBe("a1 b2 c3");
     view.destroy();
   });
+
+  it.each([
+    ["\\n\\n", "a\r\n\r\nb\r\n\r\nc\r\n", "a\r\nb\r\nc\r\n"],
+    ["\\r?\\n\\r?\\n", "a\n\nb\n\nc\n", "a\nb\nc\n"],
+  ])(
+    "a regex Replace All of %s with \\n joins the lines",
+    (query, raw, want) => {
+      // As the file is opened and saved: CRLF read as "\n", written back.
+      const { view, find } = source(toEditorText(raw));
+      const found = find.apply(search(query, true));
+      const captured = find.captured(found.matches);
+      find.replace(
+        found.matches.map((m, i) => ({
+          ...m,
+          text: expandReplacement("\\n", captured[i]),
+        })),
+      );
+      expect(toFileText(view.state.doc.toString(), detectFormat(raw))).toBe(
+        want,
+      );
+      view.destroy();
+    },
+  );
 
   it("closing clears the highlights and selects the match", () => {
     const { view, find } = source("one two");
