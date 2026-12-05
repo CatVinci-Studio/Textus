@@ -4,7 +4,7 @@
  * itself, unchanged.
  */
 import { installTauriStandIn } from "../dev/tauri-shim";
-import { loadSettings } from "../prefs/settings-store";
+import { loadSettings, writeLocalSettings } from "../prefs/settings-store";
 import { setUiState } from "../storage/ui-state";
 import { isPhoneLayout } from "../platform/phone-layout";
 import { diskMirror } from "./disk-mirror";
@@ -47,6 +47,14 @@ async function start(): Promise<void> {
   setUiState("openFolder", DEMO_ROOT);
   // A first visit starts with the files and Textus AI's buttons in view,
   // beside the page: on a phone's width the page alone.
+  // The demo's AI is Claude: the composer names the kind that answers. The
+  // language found for this visitor is kept with it, since settings once
+  // written are no longer a first run's.
+  if (open)
+    writeLocalSettings({
+      aiProvider: "anthropic",
+      language: loadSettings().language,
+    });
   if (open && !isPhoneLayout()) {
     setUiState("sidebarOpen", true);
     setUiState("agentPanelOpen", true);
