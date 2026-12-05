@@ -177,11 +177,15 @@ describe("a live pinch", () => {
     const [, heading, formula] = Array.from(made.values());
     expect(heading!.keyframes[0]).toMatchObject({
       "--content-zoom": "1.5",
-      "--pinch-size": "1.25",
+      fontSize: "1.25em",
     });
     // The formula keeps the zoom the pinch began at, drawn 1.5 times its
     // box, laid out as tall: no layout inside it.
     expect(formula!.keyframes[0]!["--content-zoom"]).toBeUndefined();
+    // No variable at all: WebKit drops an animated bottom margin beside one.
+    expect(
+      Object.keys(formula!.keyframes[0]!).filter((k) => k.startsWith("--")),
+    ).toEqual([]);
     expect(formula!.keyframes[0]).toMatchObject({
       transform: "scale(1.5)",
       height: "150px",

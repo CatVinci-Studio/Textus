@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { expect, it, vi } from "vitest";
-import { passInput } from "./frame-input";
+import { expect, it, onTestFinished, vi } from "vitest";
+import { inWindow, passInput } from "./frame-input";
 import { FRAME_PRESS } from "./pressed-blocks";
+import { forgetZoomProbe } from "../../engine/zoom/zoomed-rects";
+import { setWindowZoom } from "../../engine/zoom/tab-zoom";
 
 function frameAt(left: number, top: number) {
   const frame = document.createElement("iframe");
@@ -51,4 +53,27 @@ it("passes a page's mod+wheel to the window as its own", () => {
     y: 2,
   });
   expect(wheel).toHaveBeenCalledWith([-3, true, 11, 22]);
+});
+
+it("places a page's point where its frame is drawn, on an engine that reports the document's boxes unzoomed", () => {
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+    setWindowZoom(1);
+    forgetZoomProbe();
+  });
+  // The engine's probe reads a box inside `zoom: 2` at its own width.
+  forgetZoomProbe();
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+    width: 10,
+  } as DOMRect);
+  const column = document.createElement("div");
+  column.className = "milkdown";
+  const frame = frameAt(100, 50);
+  column.append(frame);
+  document.body.append(column);
+  setWindowZoom(1.5);
+  expect(inWindow(frame, { x: 5, y: 7 })).toEqual({
+    clientX: 155,
+    clientY: 82,
+  });
 });

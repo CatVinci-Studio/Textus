@@ -185,7 +185,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: CatVinci-Studio/textus-plugins
-          ref: d0207b35756ddcdca63d1dd62a74df5ba5c4b710
+          ref: 839b4f615ee569d8756caf3be9703c938d3f9b02
           path: textus-plugins
       - run: npm ci --prefix textus-plugins
       # The browser from main's cache when this Playwright version's is
@@ -425,7 +425,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"

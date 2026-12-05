@@ -204,8 +204,9 @@
    (--doc-pane-w, document-scroller.ts), so that is half the pane past the
    middle of the text. Lengths here are in the document's zoom; the pane's
    and the gutter are the screen's. Never less than the text's width; with
-   no pane told (a picture, print) just that. */
-.milkdown .ProseMirror {
+   no pane told (a picture, print) just that. `.page-room` is a live
+   pinch's own box, as wide as it, read at each zoom (pinch-picture.ts). */
+.milkdown :is(.ProseMirror, .page-room) {
   --page-room: max(
     100%,
     calc(

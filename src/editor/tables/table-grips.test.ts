@@ -10,6 +10,10 @@ function setUp() {
   document.body.append(wrapper);
   const table = wrapper.querySelector("table")!;
   const tbody = wrapper.querySelector("tbody")!;
+  const scroller = document.createElement("div");
+  scroller.className = "table-scroll";
+  wrapper.prepend(scroller);
+  scroller.append(table);
   const grips = attachGrips({
     wrapper,
     table,
@@ -24,7 +28,7 @@ function setUp() {
     Object.defineProperty(e, "pointerType", { value: pointerType });
     cell.dispatchEvent(e);
   };
-  return { wrapper, grips, cells, rowGrip, move };
+  return { wrapper, grips, cells, rowGrip, move, scroller };
 }
 
 /** A layout box for `el` in jsdom, and a screen box twice that (a zoom). */
@@ -98,5 +102,32 @@ describe("table grips", () => {
     wrapper.dispatchEvent(new MouseEvent("pointerleave"));
     move(cells[2]!, "mouse");
     expect(rowGrip.hasAttribute("data-shown")).toBe(false);
+  });
+
+  it("are placed again as the table scrolls sideways, before any pointer move", () => {
+    const { wrapper, grips: again, cells, scroller } = setUp();
+    const table = wrapper.querySelector("table")!;
+    let left = 0;
+    Object.defineProperty(scroller, "scrollLeft", { get: () => left });
+    lay(table, 0, 20, 400, 80);
+    const row = cells[2]!.parentElement!;
+    lay(row, 0, 40, 400, 40);
+    lay(cells[3]!, 200, 0, 200, 40);
+    for (const el of [table, row, cells[3]!])
+      Object.defineProperty(el, "offsetParent", {
+        value: el === table ? wrapper : el === row ? table : row,
+      });
+    Object.defineProperty(wrapper, "clientWidth", { value: 1000 });
+    again.follow(cells[3]!);
+    const colGrip = wrapper.querySelector<HTMLElement>(".table-grip-col")!;
+    expect(colGrip.style.transform).toBe("translate(300px, 20px)");
+    left = 150;
+    scroller.dispatchEvent(new Event("scroll"));
+    expect(colGrip.style.transform).toBe("translate(150px, 20px)");
+    again.destroy();
+    left = 0;
+    scroller.dispatchEvent(new Event("scroll"));
+    expect(colGrip.style.transform).toBe("translate(150px, 20px)");
+    wrapper.remove();
   });
 });

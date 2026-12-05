@@ -5,7 +5,8 @@ import { BoundedCache } from "../../utils/bounded-cache";
 // reopened, scrolled back to) starts at that height instead of growing from
 // nothing, then 120px, to it - at the zoom it is drawn at now.
 
-/** A page's height in screen px, measured with the document at `zoom`. */
+/** A page's height in screen px with no limit on it, measured with the
+ *  document at `zoom`. */
 export interface FrameRoom {
   height: number;
   zoom: number;
@@ -27,6 +28,12 @@ export function rememberFrameRoom(key: string, room: FrameRoom): void {
 /** The room `key`'s page last reported, if it has. */
 export function frameRoom(key: string): FrameRoom | undefined {
   return rooms.get(key);
+}
+
+/** `room` as it is with the document at `zoom`: a frame made now is told
+ *  that zoom, and is drawn out of the zoom its room names. */
+export function roomAt(room: FrameRoom, zoom: number): FrameRoom {
+  return { height: (room.height * zoom) / (room.zoom || 1), zoom };
 }
 
 /** The variables a block's frame, and its room while it has none, are

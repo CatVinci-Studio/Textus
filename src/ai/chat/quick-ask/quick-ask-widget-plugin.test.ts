@@ -45,4 +45,15 @@ describe("the Quick Ask widget", () => {
     ).toBe(1);
     expect(anchors()).toBe(1);
   });
+
+  it("keeps the browser's spellcheck for the ask, the document's being off", async () => {
+    const editor = await createTestEditor("first\n");
+    editors.push(editor);
+    const anchor = editor.action((ctx) => {
+      const view = ctx.get(editorViewCtx);
+      view.dispatch(setQuickAskWidget(view.state.tr, 0));
+      return view.dom.querySelector(".quick-ask-anchor");
+    });
+    expect(anchor?.getAttribute("spellcheck")).toBe("true");
+  });
 });

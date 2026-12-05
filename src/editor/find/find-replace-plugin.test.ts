@@ -84,6 +84,15 @@ describe("regex replace", () => {
       "<20>",
     ]);
   });
+
+  it("writes \\n, \\t and \\\\ as a newline, a tab and a backslash", () => {
+    const [m] = capturedIn(
+      doc,
+      compileQuery("(b)old", false, true)!,
+      computeMatches(doc, "(b)old", false, true).matches,
+    );
+    expect(expandReplacement("\\n$1\\t\\\\n\\d\\$1", m)).toBe("\nb\t\\n\\d\\b");
+  });
 });
 
 describe("the search follows edits", () => {

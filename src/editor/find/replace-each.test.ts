@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { editorViewCtx, type Editor } from "@milkdown/kit/core";
+import { editorViewCtx, serializerCtx, type Editor } from "@milkdown/kit/core";
 import { Schema, type Node as ProseNode } from "@milkdown/kit/prose/model";
 import { history, redo, undo } from "@milkdown/kit/prose/history";
 import {
@@ -199,5 +199,34 @@ describe("Replace All in the editor", () => {
     expect(view.state.doc.textContent.split("ipsum")).toHaveLength(601);
     undo(view.state, view.dispatch);
     expect(view.state.doc.textContent.split("lorem")).toHaveLength(601);
+  });
+
+  it("writes a newline as a line break, a code block's as itself", async () => {
+    const markdown = "# a, b\n\none, two\n\n```\nx, y\n```\n\nthree, four\n";
+    editor = await createTestEditor(markdown);
+    const view = editor.ctx.get(editorViewCtx);
+    const run = ((fn: (ctx: Editor["ctx"]) => unknown) =>
+      editor!.action(fn)) as Parameters<typeof pmFind>[0];
+    const find = pmFind(run);
+    const found = find.apply({
+      type: "search",
+      query: ", ",
+      caseSensitive: false,
+      useRegex: false,
+    });
+    const [last, ...rest] = [...found.matches].reverse();
+    // One Replace (the last match), then Replace All of the rest.
+    find.replace([{ ...last, text: "\n" }]);
+    find.replace(rest.reverse().map((m) => ({ ...m, text: "\n" })));
+    expect(view.state.doc.toString()).toBe(
+      'doc(heading("a b"), paragraph("one", hardbreak, "two"), ' +
+        'code_block("x\\ny"), paragraph("three", hardbreak, "four"))',
+    );
+    expect(editor.ctx.get(serializerCtx)(view.state.doc)).toBe(
+      "# a b\n\none\\\ntwo\n\n```\nx\ny\n```\n\nthree\\\nfour\n",
+    );
+    undo(view.state, view.dispatch);
+    undo(view.state, view.dispatch);
+    expect(editor.ctx.get(serializerCtx)(view.state.doc)).toBe(markdown);
   });
 });

@@ -27,7 +27,7 @@ import {
   clipboardText,
   textFieldItems,
 } from "../../engine/controls/text-field-menu";
-import { passInput, type PageInput } from "./frame-input";
+import { inWindow, passInput, type PageInput } from "./frame-input";
 import { createPortal } from "react-dom";
 import { layerRoot } from "../../engine/tokens/layers";
 import { logPluginMessage } from "../store/plugin-log";
@@ -36,7 +36,13 @@ import {
   type ContextMenuEntry,
 } from "../../engine/controls/ContextMenu";
 import { Presence } from "../../engine/motion/usePresence";
-import { frameRoom, rememberFrameRoom, roomStyle } from "./frame-heights";
+import { contentZoom } from "../../engine/zoom/tab-zoom";
+import {
+  frameRoom,
+  rememberFrameRoom,
+  roomAt,
+  roomStyle,
+} from "./frame-heights";
 import {
   setWebviewState,
   subscribeWebviews,
@@ -64,6 +70,7 @@ export function webviewPage(
       dark: view.dark,
       zoom: zoomModeOf(spec) === "css" ? view.zoom : 1,
       sourceRoom: view.sourceRoom,
+      maxHeight: view.maxHeight,
       frameHosts: grantedHosts(plugin?.granted ?? []),
       language: windowInfo().language(),
       l10n: plugin?.manifest?.l10n ?? {},
@@ -151,11 +158,14 @@ export function PluginWebview({
     // A code block's page is drawn in the document, at its text size and
     // zoom (unless it asks for the interface's); a settings page is only as
     // tall as its page, still interface (page-view.ts).
+    const heightLimit = () =>
+      typeof fitHeight === "function" ? fitHeight() : (fitHeight ?? 0);
     const spec = (): PageSpec => ({
       kind: current.kind,
       interfaceSize,
       fenceZoom: ownZoom.current,
       zoom: zoomMode,
+      maxHeight: fitHeight === undefined ? undefined : heightLimit,
     });
     const page = webviewPage(current, html, spec(), box);
     // What the plugin has yet to hear of what the page said.
@@ -191,11 +201,11 @@ export function PluginWebview({
           setMenu(null);
           resolve(value);
         };
-        const box = frame.getBoundingClientRect();
+        const at = inWindow(frame, { x, y });
         closeMenuRef.current = () => finish(null);
         setMenu({
-          x: box.left + (typeof x === "number" ? x : 0),
-          y: box.top + (typeof y === "number" ? y : 0),
+          x: at.clientX,
+          y: at.clientY,
           items: pageMenuEntries(items, finish),
           close: () => finish(null),
         });
@@ -250,17 +260,26 @@ export function PluginWebview({
               ? documentWidth(spec(), frame, width)
               : null,
           ),
-        height: ({ height, seq }: { height: unknown; seq?: unknown }) => {
+        height: ({
+          height,
+          full,
+          seq,
+        }: {
+          height: unknown;
+          full?: unknown;
+          seq?: unknown;
+        }) => {
           if (!fitHeight || typeof height !== "number") return;
-          const fitted = Math.min(
-            Math.max(height, 24),
-            typeof fitHeight === "function" ? fitHeight() : fitHeight,
-          );
           if (heightKey === undefined) {
+            const fitted = Math.min(Math.max(height, 24), heightLimit());
             frame.style.height = `${fitted}px`;
             return;
           }
-          const room = { height: fitted, zoom: view.zoomAt(seq) };
+          // Its height with no limit on it, where the page says (1.13):
+          // the block's limit is the stylesheet's (plugin-code-blocks.css).
+          const whole =
+            typeof full === "number" && full > height ? full : height;
+          const room = { height: Math.max(whole, 24), zoom: view.zoomAt(seq) };
           rememberFrameRoom(heightKey, room);
           for (const [name, value] of Object.entries(roomStyle(room)))
             box.style.setProperty(name, value);
@@ -285,6 +304,14 @@ export function PluginWebview({
       endpoint?.notify("visible", { visible: entry.isIntersecting }),
     );
     sight.observe(box);
+    // The page is made at the document's zoom of now: its room, kept
+    // from an earlier one, is put in it.
+    const kept = heightKey === undefined ? undefined : frameRoom(heightKey);
+    if (kept)
+      for (const [name, value] of Object.entries(
+        roomStyle(roomAt(kept, contentZoom(box))),
+      ))
+        box.style.setProperty(name, value);
     box.replaceChildren(frame);
     const close = () => {
       closeFrame.current = null;

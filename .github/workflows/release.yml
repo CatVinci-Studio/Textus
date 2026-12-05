@@ -201,7 +201,7 @@ jobs:
       # Tauri downloads on every build otherwise; kept per architecture.
       - name: Linux bundler cache
         if: startsWith(matrix.platform, 'ubuntu')
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/tauri
           key: tauri-bundlers-${{ matrix.platform }}-${{ hashFiles('src-tauri/Cargo.lock') }}

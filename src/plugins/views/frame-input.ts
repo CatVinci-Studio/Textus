@@ -1,3 +1,4 @@
+import { asDrawn, zoomedRectScale } from "../../engine/zoom/zoomed-rects";
 import { FRAME_PRESS } from "./pressed-blocks";
 
 /**
@@ -15,9 +16,10 @@ interface Point {
   y?: unknown;
 }
 
-/** Where in the window a point of `frame`'s page is. */
-function inWindow(frame: HTMLElement, at: Point) {
-  const box = frame.getBoundingClientRect();
+/** Where in the window a point of `frame`'s page is: the frame's box as
+ *  drawn, which an engine may report unzoomed inside the document. */
+export function inWindow(frame: HTMLElement, at: Point) {
+  const box = asDrawn(frame.getBoundingClientRect(), zoomedRectScale(frame));
   return {
     clientX: box.left + (typeof at.x === "number" ? at.x : 0),
     clientY: box.top + (typeof at.y === "number" ? at.y : 0),

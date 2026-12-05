@@ -172,7 +172,7 @@ it("applies a view at once: its theme rewritten only when changed, its zoom, and
   // Measured and answered in the same task, tagged with its view.
   expect(sent).toEqual([
     ["told", 1.5],
-    ["height", { height: 150, seq: 2 }],
+    ["height", { height: 150, full: 150, seq: 2 }],
   ]);
   expect(page.view).toEqual({ zoom: 1.5, scale: 1, ratio: 1.5 });
   sent.length = 0;
@@ -186,7 +186,7 @@ it("applies a view at once: its theme rewritten only when changed, its zoom, and
     css: ":root{--a:1}",
     dark: true,
   });
-  expect(sent[1]).toEqual(["height", { height: 150, seq: 3 }]);
+  expect(sent[1]).toEqual(["height", { height: 150, full: 150, seq: 3 }]);
   // The width its content needs, said once per change; null lets go.
   sent.length = 0;
   const widths = scope.textus as {

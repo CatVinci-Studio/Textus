@@ -1,8 +1,7 @@
 /* A drawn diagram's or a picture's enlarge button, shown while the
    pointer is over it or the button has focus. */
-.mermaid-preview {
-  position: relative;
-}
+/* A diagram's button hangs on its block, which doesn't scroll sideways
+   (block-fold.css makes the block its positioned parent). */
 .mermaid-zoom {
   position: absolute;
   top: 0.4em;

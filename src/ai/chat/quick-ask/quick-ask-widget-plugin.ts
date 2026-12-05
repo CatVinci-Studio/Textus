@@ -51,6 +51,8 @@ export function createQuickAskWidgetPlugin(options: {
             anchor = document.createElement("div");
             anchor.className = "quick-ask-anchor";
             anchor.contentEditable = "false";
+            // The document's spellcheck is off and inherited: not its asks.
+            anchor.setAttribute("spellcheck", "true");
           }
           options.onMount(anchor);
           return anchor;

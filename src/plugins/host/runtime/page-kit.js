@@ -75,11 +75,20 @@
     var el = tipTarget(event);
     if (el && el.matches(":focus-visible")) showTip(el);
   });
-  ["pointerout", "pointerdown", "focusout", "scroll", "keydown"].forEach(
-    function (type) {
-      document.addEventListener(type, hideTip, true);
-    },
-  );
+  // Gone as anything under it moves: a scroll, a wheel or a pinch, a zoom.
+  [
+    "pointerout",
+    "pointerdown",
+    "focusout",
+    "scroll",
+    "keydown",
+    "wheel",
+    "gesturestart",
+  ].forEach(function (type) {
+    document.addEventListener(type, hideTip, true);
+  });
+  window.addEventListener("resize", hideTip);
+  if (api.onDidChangeView) api.onDidChangeView(hideTip);
 
   // ---- Arrow keys: a switch or tab row (.tx-segmented, role=tablist) is one
   // tab stop, ←/→ choosing; a list (role=listbox, role=menu) ↑/↓ moving.
@@ -143,7 +152,9 @@
 
   // ---- A bar that gives way: data-fit-steps="tight tighter …", looser to
   // tighter; data-fit is the first step at which nothing in it overflows
-  // or is cut (a label shown shorter than it is).
+  // or is cut (a label shown shorter than it is). Read again as its
+  // container resizes, never as it does itself: its width is its
+  // container's, or a step that narrows it would ask again.
   function cut(bar) {
     return Array.prototype.some.call(
       bar.querySelectorAll(".tx-segment-label, [data-fit-label]"),
@@ -166,10 +177,9 @@
     typeof ResizeObserver === "function"
       ? new ResizeObserver(function (entries) {
           entries.forEach(function (entry) {
-            var bar = entry.target.matches("[data-fit-steps]")
-              ? entry.target
-              : entry.target.querySelector(":scope > [data-fit-steps]");
-            if (bar) fit(bar);
+            entry.target
+              .querySelectorAll(":scope > [data-fit-steps]")
+              .forEach(fit);
           });
         })
       : null;
@@ -179,7 +189,6 @@
       fit(bar);
       if (fitting.has(bar) || !resized) return;
       fitting.add(bar);
-      resized.observe(bar);
       if (bar.parentElement) resized.observe(bar.parentElement);
     });
   }

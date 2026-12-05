@@ -163,7 +163,6 @@ window.addEventListener("gestureend", function (event) {
   if (pinch.owner === "window") gesture("gestureend", event, event.scale);
   pinch = null;
 });
-
 // Android's web view turns two fingers' pinch into neither gesture events
 // nor a ctrl+wheel: their spread is offered to the page as the same steps.
 // A page that doesn't zoom itself is left the touch. WebKit, with gesture

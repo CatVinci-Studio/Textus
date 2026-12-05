@@ -100,6 +100,8 @@ export function webviewDocument(
     zoom?: number;
     /** The room a block leaves its source button, in page px. */
     sourceRoom?: number;
+    /** The most its frame is drawn tall, in page px. */
+    maxHeight?: number;
   },
 ): string {
   const locale = JSON.stringify({
@@ -147,10 +149,12 @@ export function webviewDocument(
   // The UI's language as the page's, for its hyphens, quotes and voice: a
   // `lang` the page left as "{{lang}}" (or none) takes it.
   const lang = ` lang="${escapeHtml(options.language)}"`;
-  // Its zoom and its source button's room from its first paint.
+  // Its zoom, its source button's room and its height's limit from its
+  // first paint.
   const rootStyle = [
     options.zoom && options.zoom !== 1 ? `zoom: ${options.zoom};` : "",
     options.sourceRoom ? `--block-source-room: ${options.sourceRoom}px;` : "",
+    options.maxHeight ? `--block-max-height: ${options.maxHeight}px;` : "",
   ]
     .join(" ")
     .trim();

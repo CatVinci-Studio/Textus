@@ -41,6 +41,34 @@ function drawnBox(el: Element): { top: number; height: number } {
   return { top: top * scale, height: box.height * scale };
 }
 
+/** `el`'s own scale down the page and where it grows from (px from its
+ *  top), when it is drawn scaled: 1 and 0 otherwise. */
+function ownScale(el: Element): { scale: number; origin: number } {
+  const style = getComputedStyle(el);
+  const matrix = /^matrix\(([^)]+)\)$/.exec(style.transform);
+  const scale = matrix ? Number(matrix[1]!.split(",")[3]) : 1;
+  if (!(scale > 0) || scale === 1) return { scale: 1, origin: 0 };
+  return {
+    scale,
+    origin: parseFloat(style.transformOrigin.split(" ")[1] ?? "") || 0,
+  };
+}
+
+/** The box an anchor holds `el` by: the room it takes in the page. A
+ *  block drawn scaled in room grown to match (a drawing held through a
+ *  live pinch, pinch-column.ts) reads as its room scaled once more: the
+ *  scale is taken off, or the point held in it slides away as it grows. */
+function anchorBox(el: Element): { top: number; height: number } {
+  const box = drawnBox(el);
+  const { scale, origin } = ownScale(el);
+  if (scale === 1) return box;
+  const px = rectsPerCssPx(el) * zoomedRectScale(el);
+  return {
+    top: box.top - origin * (1 - scale) * px,
+    height: box.height / scale,
+  };
+}
+
 /** The first child of `children` whose bottom is below `y`, by binary
  *  search: their tops only grow down the document. One not shown (a
  *  diagram's hidden source) has no place, so the next shown one stands in. */
@@ -68,7 +96,7 @@ export function blockAnchor(
   at: number,
   top: number,
 ): Anchor {
-  const box = drawnBox(el);
+  const box = anchorBox(el);
   return {
     kind: "block",
     el,
@@ -149,7 +177,7 @@ export function anchorOffset(
   }
   const el = blockNow(held);
   if (!el) return undefined;
-  const box = drawnBox(el);
+  const box = anchorBox(el);
   const height = rewrap ? box.height : held.height;
   return box.top + held.share * height - top - held.line;
 }
