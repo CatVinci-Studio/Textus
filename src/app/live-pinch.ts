@@ -5,6 +5,7 @@ import { rectsPerCssPx } from "../engine/zoom/zoomed-rects";
 import { PINCH_LAYOUT_MS } from "../utils/timing";
 import {
   heldBlock,
+  heldPlace,
   heldRule,
   holdColumn,
   type HeldBox,
@@ -235,6 +236,14 @@ function measureBand(
   const held = new Map<Element, HeldBox>();
   // Both read as the engine reports a zoomed element's: their ratio is.
   const em = parseFloat(getComputedStyle(column).fontSize);
+  // Where the text starts across and how wide it is, the blocks' room.
+  const room = blocks.getBoundingClientRect();
+  const roomStyle = getComputedStyle(blocks);
+  const textLeft = room.left / scale + (parseFloat(roomStyle.paddingLeft) || 0);
+  const textWidth =
+    room.width / scale -
+    (parseFloat(roomStyle.paddingLeft) || 0) -
+    (parseFloat(roomStyle.paddingRight) || 0);
   for (let i = from; i <= to; i++) {
     const el = children[i]!;
     const rect = el.getBoundingClientRect();
@@ -249,6 +258,7 @@ function measureBand(
       height: rect.height / scale,
       marginTop: parseFloat(style.marginTop) || 0,
       marginBottom: parseFloat(style.marginBottom) || 0,
+      ...heldPlace(rect.left / scale - textLeft, rect.width / scale, textWidth),
     });
   }
   return {

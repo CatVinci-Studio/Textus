@@ -336,10 +336,17 @@ export function useZoom(
     };
     const landPinch = () => landLive(false);
 
+    // A trackpad's pinch whose end the window never hears lands as it is,
+    // rather than staying drawn over the old layout: the window lost the
+    // focus, or the pointer moves again (fingers lifted where the engine
+    // dropped the end: a plugin's page it began over left the point).
+    const pinchOver = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && pinchTab)
+        pinchEnd({ clientX: e.clientX, clientY: e.clientY, scale: 1 });
+    };
     window.addEventListener("wheel", onWheel, { passive: false });
-    // A pinch whose end the window never hears (it lost the focus) lands
-    // as it is, rather than staying drawn over the old layout.
     window.addEventListener("blur", landPinch);
+    window.addEventListener("pointermove", pinchOver, true);
 
     const unlistenMenu = unlistenAll(
       listenToThisWindow("menu-zoom-in", () => setZoom((z) => z * MENU_STEP)),
@@ -350,6 +357,7 @@ export function useZoom(
     return () => {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("blur", landPinch);
+      window.removeEventListener("pointermove", pinchOver, true);
       unlistenPinch();
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(pinchRest);

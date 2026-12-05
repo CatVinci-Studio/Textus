@@ -43,6 +43,24 @@ export interface HeldBox {
   height: number;
   marginTop: number;
   marginBottom: number;
+  /** Its left edge from the column's text's. */
+  left: number;
+  /** Where in it it grows from, across: where it sits in the room the
+   *  column leaves it (its left edge for one at the text's left, its
+   *  middle for one centred), as the landing lays it out. */
+  origin: number;
+}
+
+/** `HeldBox`'s place across, from its left edge and width and the
+ *  column's text width, all in the column's px. */
+export function heldPlace(
+  left: number,
+  width: number,
+  column: number,
+): { left: number; origin: number } {
+  const room = column - width;
+  const share = room > 1 ? Math.min(1, Math.max(0, left / room)) : 0;
+  return { left, origin: share * width };
 }
 
 /** What the column's zoom and width derive, held as the pinch began (the
@@ -56,16 +74,16 @@ const CARRIED = {
 
 /** The CSS a held block's width is held by, as a rule's body: set with
  *  the window, as it never changes in a frame. */
-export function heldRule({ width }: HeldBox): string {
+export function heldRule({ width, left, origin }: HeldBox): string {
   return [
     `width: ${width}px`,
     "box-sizing: border-box",
-    // Centred in the column at any width, wider than it or not.
-    `margin-left: calc(50% - ${width / 2}px)`,
+    // Where it was: the column is held at the width the pinch began at.
+    `margin-left: ${left}px`,
     "margin-right: 0",
     // Not paint: drawn scaled, it overflows its box.
     "contain: size layout style",
-    "transform-origin: 50% 0",
+    `transform-origin: ${origin}px 0`,
   ]
     .map((rule) => `${rule} !important;`)
     .join(" ");
