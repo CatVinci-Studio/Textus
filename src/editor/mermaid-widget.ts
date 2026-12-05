@@ -38,6 +38,7 @@ export function diagramWidget(
   addBlockFold(block, currentStrings().diagramViewerLabel, at.fold);
   // A drawing is hundreds of elements: kept only within a few
   // screens, its box's size held when let go.
+  let zoom: HTMLButtonElement | undefined;
   // The box emptied is the one held: its margins and padding stay.
   drawWhileNear(
     container,
@@ -46,11 +47,15 @@ export function diagramWidget(
     () => {
       container.innerHTML = svg;
       keepReadable(container, at.source);
-      container.append(zoomButton(container));
+      // On the block, not the box that scrolls: it stays at the corner
+      // while a wide drawing slides under it.
+      zoom = zoomButton(container);
+      block.append(zoom);
       at.near(true);
     },
     () => {
       container.replaceChildren();
+      zoom?.remove();
       at.near(false);
     },
     true,

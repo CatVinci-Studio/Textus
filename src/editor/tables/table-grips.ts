@@ -106,10 +106,15 @@ export function attachGrips(options: {
   // Placed again as the table changes size (zoom, the window, a row
   // growing as it is typed in), not only as the pointer moves.
   let last: HTMLElement | null = null;
-  const resized = new ResizeObserver(() => {
+  const replace = () => {
     if (last?.isConnected && !dragging) place(last);
-  });
+  };
+  const resized = new ResizeObserver(replace);
   resized.observe(table);
+  // The column's grip stands outside the scroller, placed from its scroll:
+  // placed again in the scroll's own frame, so it never trails its column.
+  const scroller = wrapper.querySelector(".table-scroll");
+  scroller?.addEventListener("scroll", replace, { passive: true });
 
   const cellAt = (target: EventTarget | null) => {
     const cell = (target as Element | null)?.closest?.("td, th");
@@ -398,6 +403,7 @@ export function attachGrips(options: {
       wrapper.removeEventListener("pointermove", onMove);
       wrapper.removeEventListener("pointerleave", onLeave);
       resized.disconnect();
+      scroller?.removeEventListener("scroll", replace);
     },
   };
 }
