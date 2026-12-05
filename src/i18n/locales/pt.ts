@@ -793,6 +793,7 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
     other: "{n} problemas",
   },
   wordCountDetail: "{words} palavras · {characters} caracteres (sem espaços)",
+  zoomBackTo100: "Voltar a 100%",
   alertNote: "Nota",
   alertTip: "Dica",
   alertImportant: "Importante",

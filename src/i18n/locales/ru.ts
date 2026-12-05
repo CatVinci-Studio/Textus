@@ -816,6 +816,7 @@ export default {
     other: "{n} проблемы",
   },
   wordCountDetail: "{words} сл. · {characters} знаков (без пробелов)",
+  zoomBackTo100: "Вернуть 100 %",
   alertNote: "Примечание",
   alertTip: "Совет",
   alertImportant: "Важно",

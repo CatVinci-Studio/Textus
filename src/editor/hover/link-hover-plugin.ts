@@ -11,6 +11,7 @@ import {
   showHoverCard,
 } from "./hover-card";
 import { hoverSpot } from "./hover-target";
+import { onPinchBegins } from "../../engine/zoom/tab-zoom";
 
 /** How long the pointer rests before a card is asked for. */
 const REST_MS = 450;
@@ -100,10 +101,12 @@ export function createLinkHoverPlugin(docPath: () => string | null) {
           },
           { capture: true },
         );
-        scope.add(() => {
+        const gone = () => {
           stopWaiting();
           hideHoverCard(true);
-        });
+        };
+        scope.add(onPinchBegins(gone));
+        scope.add(gone);
       }),
     });
   });

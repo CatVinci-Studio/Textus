@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import { useDocEnd } from "../../document-view/doc-end";
 import { usePhoneLayout } from "../../engine/controls/usePhoneLayout";
 import { SlipCount } from "./SlipCount";
+import { ZoomReadout } from "./ZoomReadout";
 import "./document-corner.css";
 
 /** Where writers count characters, not words: Japanese's 文字数. Chinese
@@ -27,7 +28,8 @@ function counted(tab: DocTab | undefined): tab is DocTab {
 /**
  * A document's readouts at its page's bottom right, each island its own -
  * with several open the window bar couldn't say whose they were: its
- * length as its language counts it (the breakdown on hover), and the large
+ * length as its language counts it (the breakdown on hover), its zoom
+ * while that isn't 100%, and the large
  * document note while some features rest. `style` is its island's sheet,
  * whose bottom right it keeps; it moves with that sheet (`frame`).
  */
@@ -66,6 +68,7 @@ function DocumentCorner({
       style={style}
     >
       <SlipCount tabId={tabId} t={t} />
+      <ZoomReadout tabId={tabId} t={t} />
       {large && (
         <Tooltip text={t.largeDocHint}>
           <span className="tx-badge large-doc-badge">{t.largeDocBadge}</span>

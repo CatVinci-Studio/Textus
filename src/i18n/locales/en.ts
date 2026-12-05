@@ -751,6 +751,7 @@ type /name in a conversation to use one.
   wordCount: { one: "{n} word", other: "{n} words" },
   slipCount: { one: "{n} problem", other: "{n} problems" },
   wordCountDetail: "{words} words · {characters} characters (no spaces)",
+  zoomBackTo100: "Back to 100%",
   alertNote: "Note",
   alertTip: "Tip",
   alertImportant: "Important",

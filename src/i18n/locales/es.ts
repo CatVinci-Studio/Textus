@@ -808,6 +808,7 @@ para usar una.
     other: "{n} problemas",
   },
   wordCountDetail: "{words} palabras · {characters} caracteres (sin espacios)",
+  zoomBackTo100: "Volver al 100 %",
   alertNote: "Nota",
   alertTip: "Consejo",
   alertImportant: "Importante",

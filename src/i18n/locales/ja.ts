@@ -724,6 +724,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   wordCount: { other: "{n} 文字" },
   slipCount: { other: "{n} 件の問題" },
   wordCountDetail: "{characters} 文字（空白を除く） · {words} 語",
+  zoomBackTo100: "100% に戻す",
   alertNote: "メモ",
   alertTip: "ヒント",
   alertImportant: "重要",

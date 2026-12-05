@@ -772,6 +772,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   wordCount: { one: "{n} Wort", other: "{n} Wörter" },
   slipCount: { one: "{n} Problem", other: "{n} Probleme" },
   wordCountDetail: "{words} Wörter · {characters} Zeichen (ohne Leerzeichen)",
+  zoomBackTo100: "Zurück auf 100 %",
   alertNote: "Hinweis",
   alertTip: "Tipp",
   alertImportant: "Wichtig",

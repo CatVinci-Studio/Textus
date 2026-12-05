@@ -854,3 +854,45 @@ test("zoomed together, the other documents, beside or kept behind, stay at the p
   await expect(pane("B")).toBeVisible();
   expect(await atTop("B")).toBe(b);
 });
+
+test("the document's corner tells a zoom that isn't 100%, and pressed undoes it", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { menuBarShown: false } });
+  const readout = page.locator(".zoom-readout");
+  await expect(readout).toHaveCount(0);
+  await emit(page, "menu-zoom-in");
+  await expect(readout).toHaveText("110%");
+  await readout.click();
+  await expect.poll(() => zoomOf(page, 0)).toBe(1);
+  await expect(readout).toHaveCount(0);
+});
+
+test("a pinch closes the menu open over the text as it begins", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { menuBarShown: false } });
+  const editor = page.locator(".ProseMirror:visible");
+  await editor.click();
+  await page.keyboard.type("Some words to open a menu over.");
+  await editor.locator("p").first().click({ button: "right" });
+  const menu = page.locator(".context-menu");
+  await expect(menu).toBeVisible();
+  await editor.evaluate((pm) => {
+    const box = pm.getBoundingClientRect();
+    const at = { clientX: box.left + 40, clientY: box.top + 40 };
+    for (const [type, scale] of [
+      ["gesturestart", 1],
+      ["gesturechange", 1.3],
+    ] as const)
+      window.dispatchEvent(
+        Object.assign(new Event(type, { cancelable: true }), at, { scale }),
+      );
+  });
+  // Still mid pinch: nothing has landed, so no scroll closed it.
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator(".editor-content:visible").first()).not.toHaveCSS(
+    "transform",
+    "none",
+  );
+});

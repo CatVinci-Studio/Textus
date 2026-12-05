@@ -671,6 +671,7 @@ export default {
   wordCount: { other: "{n} 字" },
   slipCount: { other: "{n} 個問題" },
   wordCountDetail: "{words} 字 · {characters} 個字元（不含空格）",
+  zoomBackTo100: "回到 100%",
   alertNote: "備註",
   alertTip: "提示",
   alertImportant: "重要",

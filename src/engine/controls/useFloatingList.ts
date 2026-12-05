@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useLatest } from "../../utils/hooks/useLatest";
 import { EDGE, clampLeft, opensBelow } from "./placement";
+import { onPinchBegins } from "../zoom/tab-zoom";
 
 /** The list's gap from its trigger, in interface pixels. */
 const LIST_GAP = 4;
@@ -68,7 +69,9 @@ export function useFloatingList(
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", onMove);
     window.addEventListener("blur", onMove);
+    const unhearPinch = onPinchBegins(dismiss);
     return () => {
+      unhearPinch();
       document.removeEventListener("mousedown", onPointer, true);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onMove);

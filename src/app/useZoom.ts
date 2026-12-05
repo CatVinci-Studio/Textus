@@ -14,7 +14,9 @@ import { caretAgain, zoomPane, zoomTab } from "./zoom-target";
 import { contentZoom, MAX_ZOOM, MIN_ZOOM } from "../engine/zoom/tab-zoom";
 import {
   clearTabZooms,
+  hearZoomAsked,
   keepWindowZoomIn,
+  pinchBegins,
   setTabZoom,
   setWindowZoom,
   zoomChange,
@@ -23,6 +25,7 @@ import {
 import { zoomStep } from "../engine/zoom/zoom-steps";
 import { ZOOM_REST_MS } from "../utils/timing";
 import { windowTabs } from "../engine/layout/store";
+import { tabElement } from "../engine/layout/tab-element";
 
 /// Document zoom, each tab its own (or, with zoomTogether, all documents
 /// one), scoped to the editor content; the window chrome stays at 100%. Published as `--content-zoom` on the tab's own
@@ -204,6 +207,7 @@ export function useZoom(
       y: number,
     ) => {
       live = startLivePinch(tab, base, x, y);
+      if (live) pinchBegins();
       return live;
     };
     // Lands a live pinch, snapped, the fingers' character held: at the
@@ -368,6 +372,10 @@ export function useZoom(
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("blur", landPinch);
 
+    const unhearAsked = hearZoomAsked((id, zoom) => {
+      const tab = tabElement(id);
+      if (tab) setZoom(() => zoom, true, null, tab);
+    });
     const unlistenMenu = unlistenAll(
       listenToThisWindow("menu-zoom-in", () => setZoom((z) => zoomStep(z, 1))),
       listenToThisWindow("menu-zoom-out", () =>
@@ -388,6 +396,7 @@ export function useZoom(
       clearTimeout(persistTimer);
       unregisterFlush();
       unlistenMenu();
+      unhearAsked();
     };
     // Mount-only: everything reactive comes in through the refs above.
   }, []);

@@ -809,6 +809,7 @@ utiliser une.
     other: "{n} problèmes",
   },
   wordCountDetail: "{words} mots · {characters} caractères (sans espaces)",
+  zoomBackTo100: "Revenir à 100 %",
   alertNote: "Remarque",
   alertTip: "Astuce",
   alertImportant: "Important",
