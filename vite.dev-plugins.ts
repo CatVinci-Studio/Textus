@@ -21,7 +21,7 @@ export function pluginsCheckout(): string | null {
   }
 }
 
-function catalog(root: string) {
+export function catalog(root: string) {
   const plugins = join(root, "plugins");
   return {
     schema: 1,
@@ -76,6 +76,24 @@ const TYPES: Record<string, string> = {
   svg: "image/svg+xml",
 };
 
+/** Where `rel` (`<id>/<path>` as the catalog serves it) is in the
+ *  checkout: a library's file (libs.json), or the plugin's own. */
+export function pluginFile(root: string, rel: string): string {
+  const libs = JSON.parse(readFileSync(join(root, "libs.json"), "utf8"));
+  // A library file, or one in a library folder (its name ends in "/").
+  const folder = Object.keys(libs).find(
+    (target) => target.endsWith("/") && rel.startsWith(target),
+  );
+  // "./shared/x.js" is the checkout's own; any other, a package's.
+  const source = (lib: string) =>
+    lib.startsWith("./") ? join(root, lib) : join(root, "node_modules", lib);
+  return libs[rel]
+    ? source(libs[rel])
+    : folder
+      ? normalize(join(source(libs[folder]), rel.slice(folder.length)))
+      : normalize(join(root, "plugins", rel));
+}
+
 export function devPlugins(): Plugin {
   return {
     name: "textus-dev-plugins",
@@ -94,21 +112,7 @@ export function devPlugins(): Plugin {
         const rel = path.slice("/dev-plugins/".length);
         if (rel === "index.json")
           return send(200, JSON.stringify(catalog(root)), TYPES.json);
-        const libs = JSON.parse(readFileSync(join(root, "libs.json"), "utf8"));
-        // A library file, or one in a library folder (its name ends in "/").
-        const folder = Object.keys(libs).find(
-          (target) => target.endsWith("/") && rel.startsWith(target),
-        );
-        // "./shared/x.js" is the checkout's own; any other, a package's.
-        const source = (lib: string) =>
-          lib.startsWith("./")
-            ? join(root, lib)
-            : join(root, "node_modules", lib);
-        const file = libs[rel]
-          ? source(libs[rel])
-          : folder
-            ? normalize(join(source(libs[folder]), rel.slice(folder.length)))
-            : normalize(join(root, "plugins", rel));
+        const file = pluginFile(root, rel);
         if (!file.startsWith(join(root, "")) || !existsSync(file))
           return send(404, `${rel}: no such file`, "text/plain");
         if (statSync(file).isDirectory())

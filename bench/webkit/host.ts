@@ -125,6 +125,28 @@ export class WebKitHost {
     return this.send("eval", { body }, timeout) as Promise<Awaited<R>>;
   }
 
+  /** The page's frames (not the page itself), by id, oldest first. */
+  frames() {
+    return this.send("frames") as Promise<string[]>;
+  }
+
+  /** `evaluate` in frame `frame`'s DOM (an id from `frames`), in a world
+   *  of the runner's own: the frame's DOM, not its scripts' globals. */
+  evaluateIn<A, R>(
+    frame: string,
+    fn: (arg: A) => R | Promise<R>,
+    arg?: A,
+    timeout?: number,
+  ) {
+    const body = `return (${fn.toString()})(${JSON.stringify(arg ?? null)});`;
+    return this.send("eval", { body, frame }, timeout) as Promise<Awaited<R>>;
+  }
+
+  /** The view as drawn now, as a PNG at `path`. */
+  snapshot(path: string) {
+    return this.send("snapshot", { path });
+  }
+
   /** One trackpad scroll event at a point in the page. */
   wheel(step: WheelStep) {
     return this.send("wheel", step);

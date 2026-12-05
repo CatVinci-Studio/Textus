@@ -76,6 +76,28 @@ let consoleScript = """
   })();
   """
 
+/// The page's frames, each as it loads: a sandboxed plugin frame's DOM is
+/// out of the page's reach, so a command can name one to run in.
+let runnerWorld = WKContentWorld.world(name: "runner")
+let frameScript = """
+  if (window.top !== window) {
+    window.__runnerFrame = Math.random().toString(36).slice(2);
+    window.webkit.messageHandlers.runnerFrame.postMessage(window.__runnerFrame);
+  }
+  """
+
+final class Frames: NSObject, WKScriptMessageHandler {
+  var byId: [String: WKFrameInfo] = [:]
+  var order: [String] = []
+  func userContentController(
+    _ controller: WKUserContentController, didReceive message: WKScriptMessage
+  ) {
+    guard let id = message.body as? String else { return }
+    byId[id] = message.frameInfo
+    order.append(id)
+  }
+}
+
 final class Loaded: NSObject, WKNavigationDelegate {
   var done: ((String?) -> Void)?
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -103,6 +125,7 @@ final class Host {
   var webView: WKWebView?
   let loaded = Loaded()
   let console = Console()
+  let frames = Frames()
 
   func reply(_ id: Any, _ result: Result<Any, Error>) {
     var out: [String: Any] = ["id": id]
@@ -134,6 +157,8 @@ final class Host {
       case "key": done(.success(try key(command)))
       case "resize": done(.success(try resize(command)))
       case "memory": done(.success(try memory()))
+      case "frames": done(.success(frames.order))
+      case "snapshot": try snapshot(command, done)
       case "quit":
         done(.success(true))
         exit(0)
@@ -160,6 +185,11 @@ final class Host {
     config.websiteDataStore = .nonPersistent()
     let content = config.userContentController
     content.add(console, name: "runnerConsole")
+    content.add(frames, contentWorld: runnerWorld, name: "runnerFrame")
+    content.addUserScript(
+      WKUserScript(
+        source: frameScript, injectionTime: .atDocumentEnd, forMainFrameOnly: false,
+        in: runnerWorld))
     for source in [consoleScript] + (c["scripts"] as? [String] ?? []) {
       content.addUserScript(
         WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -188,14 +218,23 @@ final class Host {
     webView.load(URLRequest(url: URL(string: "textus-runner://app/")!))
   }
 
-  // {body}: a function body; what it returns (awaited) comes back as JSON.
+  // {body, frame?}: a function body; what it returns (awaited) comes back
+  // as JSON. With `frame` (an id from "frames"), run in that frame's DOM,
+  // in the runner's own world.
   func evaluate(_ c: [String: Any], _ done: @escaping (Result<Any, Error>) -> Void) throws {
     let body = c["body"] as? String ?? ""
+    var frame: WKFrameInfo? = nil
+    if let id = c["frame"] as? String {
+      guard let info = frames.byId[id] else { throw Failure(message: "no frame \(id)") }
+      frame = info
+    }
     let wrapped = """
       const value = await (async () => { \(body) })();
       return JSON.stringify(value === undefined ? null : value);
       """
-    try view().callAsyncJavaScript(wrapped, arguments: [:], in: nil, in: .page) { result in
+    try view().callAsyncJavaScript(
+      wrapped, arguments: [:], in: frame, in: frame == nil ? .page : runnerWorld
+    ) { result in
       switch result {
       case .success(let json):
         let text = json as? String ?? "null"
@@ -293,6 +332,25 @@ final class Host {
       if type == .keyDown { webView.keyDown(with: event) } else { webView.keyUp(with: event) }
     }
     return true
+  }
+
+  // {path}: the view as drawn now, a PNG at `path`.
+  func snapshot(_ c: [String: Any], _ done: @escaping (Result<Any, Error>) -> Void) throws {
+    guard let path = c["path"] as? String else { throw Failure(message: "snapshot: no path") }
+    try view().takeSnapshot(with: nil) { image, error in
+      guard let image, let tiff = image.tiffRepresentation,
+        let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+      else {
+        done(.failure(Failure(message: error?.localizedDescription ?? "no snapshot")))
+        return
+      }
+      do {
+        try png.write(to: URL(fileURLWithPath: path))
+        done(.success(path))
+      } catch {
+        done(.failure(error))
+      }
+    }
   }
 
   func resize(_ c: [String: Any]) throws -> Any {
