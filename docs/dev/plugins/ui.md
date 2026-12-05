@@ -59,12 +59,12 @@ and its colours from the theme, so it follows light, dark and every theme.
 
 ### Bars and navigation
 
-| Control | Markup                                                                                                                                                                                                      | Notes                                                                  |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Bar     | `<div class="tx-bar">…<span class="tx-spacer"></span>…</div>`                                                                                                                                               | navigation first, actions last                                         |
-| Zoom    | `<div class="tx-zoom"><button class="tx-icon-button" aria-label="Zoom out">…minus…</button><button class="tx-value">100%</button><button class="tx-icon-button" aria-label="Zoom in">…plus…</button></div>` | the value resets the zoom when clicked                                 |
-| Pager   | `<div class="tx-pager"><button class="tx-icon-button" aria-label="Previous">…left…</button><span class="tx-value">3 / 12</span><button class="tx-icon-button" aria-label="Next">…right…</button></div>`     | pages, slides, months                                                  |
-| Find    | `<div class="tx-find"><input class="tx-input" type="search"><span class="tx-value">2 / 9</span>…arrows…</div>`                                                                                              | matches in the page take `tx-hit`, the current one `tx-hit is-current` |
+| Control | Markup                                                                                                                                                                                                      | Notes                                                                                                                                                                                                                    |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bar     | `<div class="tx-bar">…<span class="tx-spacer"></span>…</div>`                                                                                                                                               | navigation first, actions last; `data-fit-steps="tight …"` lets it give way a step at a time as its container narrows (`data-fit` names the step for your CSS), so its width is its container's, never its own content's |
+| Zoom    | `<div class="tx-zoom"><button class="tx-icon-button" aria-label="Zoom out">…minus…</button><button class="tx-value">100%</button><button class="tx-icon-button" aria-label="Zoom in">…plus…</button></div>` | the value resets the zoom when clicked                                                                                                                                                                                   |
+| Pager   | `<div class="tx-pager"><button class="tx-icon-button" aria-label="Previous">…left…</button><span class="tx-value">3 / 12</span><button class="tx-icon-button" aria-label="Next">…right…</button></div>`     | pages, slides, months                                                                                                                                                                                                    |
+| Find    | `<div class="tx-find"><input class="tx-input" type="search"><span class="tx-value">2 / 9</span>…arrows…</div>`                                                                                              | matches in the page take `tx-hit`, the current one `tx-hit is-current`                                                                                                                                                   |
 
 ### Lists, groups and folding
 
@@ -106,7 +106,7 @@ stays under the point it was taken by, in a zoomed document too.
   with `%`, `vw`, `clamp()` or the layout tokens (`--board-lane-width`,
   `--find-field-width`, `--slider-width`, `--progress-ring-size`,
   `--progress-ring-line`,
-  `--bubble-width`, `--block-source-room`). Textus scales a page's own
+  `--bubble-width`, `--block-source-room`, `--block-max-height`). Textus scales a page's own
   stylesheets as they load (design-language.md §5.6), but that is a safety
   net, not a way to write sizes.
 - **In script, read sizes from layout** (`getBoundingClientRect`), never

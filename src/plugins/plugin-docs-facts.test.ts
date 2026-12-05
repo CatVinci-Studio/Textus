@@ -53,6 +53,11 @@ it("names only style variables a plugin page is given", () => {
   ])
     for (const m of readCss(css).matchAll(/(--[a-z][\w-]*)\s*:/g))
       given.add(m[1]);
+  // And what the page's runtime sets on its root from the view it is told.
+  for (const m of read("src/plugins/host/runtime/webview-api.js").matchAll(
+    /setProperty\("(--[a-z][\w-]*)"/g,
+  ))
+    given.add(m[1]);
   for (const doc of DOCS)
     for (const m of read(doc).matchAll(/`(--[a-z][\w-]*)`/g))
       expect(given.has(m[1]), `${doc}: ${m[1]}`).toBe(true);

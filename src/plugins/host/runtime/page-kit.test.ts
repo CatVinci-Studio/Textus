@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { TEXT_RUNTIME as textRuntime } from "../text-runtime";
 import pageKit from "./page-kit.js?raw";
 import pageTools from "./page-tools.js?raw";
@@ -46,7 +46,26 @@ type PageApi = {
 const page = () => standIn<{ textus: PageApi }>(window).textus;
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
+/** What the runtime's ResizeObservers watch, and a way to resize one. */
+const watched: Element[] = [];
+let resize: (target: Element) => void = () => {};
+
 beforeAll(() => {
+  standIn<{ ResizeObserver: unknown }>(window).ResizeObserver = class {
+    constructor(
+      private readonly run: (entries: { target: Element }[]) => void,
+    ) {
+      const was = resize;
+      resize = (target) => {
+        was(target);
+        if (watched.includes(target)) this.run([{ target }]);
+      };
+    }
+    observe(target: Element) {
+      watched.push(target);
+    }
+    disconnect() {}
+  };
   standIn<{ textus: Partial<PageApi> }>(window).textus = {
     language: "en",
     t: (key: string) => `«${key}»`,
@@ -63,6 +82,49 @@ beforeAll(() => {
 });
 
 describe("what every plugin page gets", () => {
+  it("fits a bar as its container resizes, never as the bar itself does", async () => {
+    document.body.innerHTML = `<div id="holder"><div class="tx-bar" data-fit-steps="tight"></div></div>`;
+    await settle();
+    const holder = document.getElementById("holder")!;
+    const bar = holder.firstElementChild as HTMLElement;
+    expect(watched).toContain(holder);
+    expect(watched).not.toContain(bar);
+    // Narrower than its contents: the next step.
+    Object.defineProperty(bar, "scrollWidth", {
+      value: 300,
+      configurable: true,
+    });
+    Object.defineProperty(bar, "clientWidth", {
+      value: 200,
+      configurable: true,
+    });
+    bar.setAttribute("data-fit", "");
+    resize(holder);
+    expect(bar.getAttribute("data-fit")).toBe("tight");
+  });
+
+  it("takes a tooltip away as a wheel, a pinch or a resize moves what is under it", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    document.body.innerHTML = `<button title="Due">x</button>`;
+    const button = document.querySelector("button")!;
+    for (const end of [
+      () => document.dispatchEvent(new Event("wheel")),
+      () => document.dispatchEvent(new Event("gesturestart")),
+      () => window.dispatchEvent(new Event("resize")),
+    ]) {
+      button.dispatchEvent(
+        Object.assign(new Event("pointerover", { bubbles: true }), {
+          pointerType: "mouse",
+        }),
+      );
+      vi.runAllTimers();
+      expect(document.querySelector(".tooltip")).not.toBeNull();
+      end();
+      expect(document.querySelector(".tooltip")).toBeNull();
+    }
+  });
+
   it("fills [data-t] and names [data-t-label], also for what comes later", async () => {
     document.body.innerHTML = `<button data-t-label="close">×</button>`;
     await settle();

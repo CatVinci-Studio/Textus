@@ -10,6 +10,7 @@ const view = {
   scale: 1,
   ratio: 1,
   sourceRoom: 0,
+  maxHeight: 0,
 };
 
 describe("a page's view", () => {
@@ -21,6 +22,7 @@ describe("a page's view", () => {
       scale: 1,
       ratio: 1.5,
       sourceRoom: 0,
+      maxHeight: 0,
     });
     expect(viewMessage(view, { ...view, dark: true }, 3)).toMatchObject({
       css: ":root{}",
@@ -47,11 +49,45 @@ describe("a page's view", () => {
       [
         "view",
         // The source button's room in the page's px, shrunk by its zoom.
-        { seq: 2, zoom: 1.4, scale: 1, ratio: 1.4, sourceRoom: 44 / 1.4 },
+        {
+          seq: 2,
+          zoom: 1.4,
+          scale: 1,
+          ratio: 1.4,
+          sourceRoom: 44 / 1.4,
+          maxHeight: 0,
+        },
       ],
     ]);
     frameView.stop();
     setWindowZoom(1);
+  });
+
+  it("tells a block's page its height limit in its own px, again as the window resizes", async () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    let limit = 600;
+    const spec = () => ({
+      kind: "codeBlock" as const,
+      maxHeight: () => limit,
+    });
+    setWindowZoom(1.5);
+    expect(pageView(spec(), frame).maxHeight).toBeCloseTo(400);
+    const frameView = new FrameView(frame, spec, pageView(spec(), frame));
+    const sent: { maxHeight: number }[] = [];
+    frameView.connecting();
+    frameView.connected({
+      notify: (_method, params) => sent.push(params as { maxHeight: number }),
+      call: async () => undefined as never,
+      close: () => {},
+    });
+    limit = 900;
+    window.dispatchEvent(new Event("resize"));
+    await Promise.resolve();
+    expect(sent.map((m) => m.maxHeight)).toEqual([600]);
+    frameView.stop();
+    setWindowZoom(1);
+    frame.remove();
   });
 
   it("takes the width a block's page asks for into the document's px, at any zoom", () => {

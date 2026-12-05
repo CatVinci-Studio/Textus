@@ -28,6 +28,9 @@ export interface PageSpec {
    *  ("css", a block's default), its text's scale ("scale"), or told and
    *  left to it ("page", a tab that asked to zoom). */
   zoom?: PageZoom;
+  /** The most the frame is drawn tall, in the window's px (a block's
+   *  share of the window): told to the page, which scrolls inside past it. */
+  maxHeight?: () => number;
 }
 
 interface PageLook {
@@ -45,6 +48,8 @@ export interface PageView extends PageLook {
   ratio: number;
   /** The room a block leaves its source button, in page px (0: none). */
   sourceRoom: number;
+  /** The most its frame is drawn tall, in page px (0: no limit). */
+  maxHeight: number;
 }
 
 /** What a page is sent: `css` and `dark` only when they changed. */
@@ -113,6 +118,7 @@ export function pageView(spec: PageSpec, at: Element | undefined): PageView {
     scale,
     ratio: window.devicePixelRatio * root,
     sourceRoom: spec.kind === "codeBlock" ? scaledPx(SOURCE_ROOM_PX) / root : 0,
+    maxHeight: spec.maxHeight ? spec.maxHeight() / root : 0,
   };
 }
 
@@ -128,6 +134,13 @@ export function documentWidth(
   const zoom = followsZoom(spec) ? document * (spec.fenceZoom ?? 1) : 1;
   const root = zoomMode(spec) === "css" ? zoom : 1;
   return (width * root) / document;
+}
+
+/** `then` on each resize of the window: a frame's height limit is its
+ *  share of the window's. */
+function onWindowResize(then: () => void): () => void {
+  window.addEventListener("resize", then);
+  return () => window.removeEventListener("resize", then);
 }
 
 /** `css` with its text scale `scale`, last so it holds: every length
@@ -149,7 +162,8 @@ export function viewMessage(
     had.zoom === now.zoom &&
     had.scale === now.scale &&
     had.ratio === now.ratio &&
-    had.sourceRoom === now.sourceRoom
+    had.sourceRoom === now.sourceRoom &&
+    had.maxHeight === now.maxHeight
   )
     return null;
   const { css, dark, ...rest } = now;
@@ -185,6 +199,7 @@ export class FrameView {
       watchTheme(this.request),
       zooms ? onZoomLayout(this.zoomed, frame) : () => {},
       zooms ? watchContentZoom(this.request, frame) : () => {},
+      spec().maxHeight ? onWindowResize(this.request) : () => {},
     ];
   }
 
@@ -230,7 +245,12 @@ export class FrameView {
   private readonly flush = () => {
     this.queued = false;
     if (!this.endpoint) return;
-    const now = pageView(this.spec(), this.frame);
+    const view = pageView(this.spec(), this.frame);
+    // Held through a live pinch, drawn scaled: a theme may change, the
+    // zoom and what follows from it only where the pinch lands.
+    const now = this.frame.closest("[data-live-pinch]")
+      ? { ...this.had, css: view.css, dark: view.dark }
+      : view;
     const message = viewMessage(this.had, now, this.seq + 1);
     if (!message) return;
     this.sent(++this.seq);

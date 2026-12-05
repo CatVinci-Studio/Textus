@@ -63,7 +63,18 @@ textus.views.registerWebview("jane.board.view", {
   measured on the content: the block is then that wide from the text's
   left edge - narrower than the text, or on to the page's right edge, as
   a Markdown table is - and scrolls inside only past that. `null` asks for the text's width
-  again; older Textus ignores it, so check for it first.
+  again; older Textus ignores it, so check for it first. Two rules keep
+  it still: the width comes from the content alone (a table's columns),
+  never from the frame's width, the page's zoom or how a bar fitted
+  itself - the frame follows the width, so a width that follows the
+  frame changes again with every answer; and the block is never wider
+  than the page's room, so a page with a bar over its content scrolls an
+  element of its own under the bar, never the page itself sideways.
+- A code block's page is told the most its frame is drawn tall, in its
+  own px, as `--block-max-height` on its root (1.13): a page
+  whose content runs longer (a long table) caps itself there with CSS and
+  scrolls inside, so its bar and a table's head stay in sight. Without
+  it the page itself scrolls in its frame.
 - From 1.3.13 a page may go full screen (`element.requestFullscreen()`);
   Esc leaves it.
 - The theme's colours and sizes are CSS variables that follow the theme

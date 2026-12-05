@@ -42,6 +42,8 @@ function applyView(next) {
     root.style.zoom = next.zoom === 1 ? "" : String(next.zoom);
   if (next.sourceRoom > 0)
     root.style.setProperty("--block-source-room", next.sourceRoom + "px");
+  if (next.maxHeight > 0)
+    root.style.setProperty("--block-max-height", next.maxHeight + "px");
   view = {
     seq: next.seq,
     zoom: next.zoom,
