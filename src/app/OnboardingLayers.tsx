@@ -6,6 +6,7 @@ import type { Settings } from "../prefs/SettingsContext";
 import { Presence } from "../engine/motion/usePresence";
 import { usePhoneLayout } from "../engine/controls/usePhoneLayout";
 import type { Strings } from "../i18n/strings";
+import { hasFirstRunWelcome } from "../platform/capabilities";
 
 // The tour runs once, on first launch, so it loads only when it starts.
 const TutorialExperience = lazyComponent(
@@ -35,10 +36,12 @@ export function OnboardingLayers({
   t: Strings;
 }) {
   const phone = usePhoneLayout();
+  // Without the welcome, the language is the one detected until changed.
+  const languageSettled = settings.languageChosen || !hasFirstRunWelcome;
   return (
     <>
-      <Presence show={tutorial.active && settings.languageChosen}>
-        {tutorial.active && settings.languageChosen && (
+      <Presence show={tutorial.active && languageSettled}>
+        {tutorial.active && languageSettled && (
           <Suspense fallback={null}>
             <TutorialExperience
               tutorial={tutorial}
@@ -49,8 +52,8 @@ export function OnboardingLayers({
           </Suspense>
         )}
       </Presence>
-      <Presence show={!settings.languageChosen}>
-        {!settings.languageChosen && (
+      <Presence show={!languageSettled}>
+        {!languageSettled && (
           <LanguageWelcome
             language={settings.language}
             onLanguage={(language) => setSettings({ language })}

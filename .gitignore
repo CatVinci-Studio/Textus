@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 dist-playground
+dist-demo
 # Live-eval runs (scripts/live-eval.mjs).
 /tmp/
 *.local

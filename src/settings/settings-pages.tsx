@@ -3,6 +3,7 @@ import type { Strings } from "../i18n/strings";
 import {
   canExportPdf,
   canExportWithPandoc,
+  canRunExternalAgents,
   hasTextusAi,
   isMobileApp,
 } from "../platform/capabilities";
@@ -115,7 +116,7 @@ const BUILT_IN: SettingsPageDef[] = [
   {
     id: "mcp",
     group: "ai",
-    available: () => hasTextusAi && !isMobileApp,
+    available: () => hasTextusAi && !isMobileApp && canRunExternalAgents,
     label: (t) => t.navExternalTools,
   },
   // A phone's: there plugins, themes and skills are managed in Settings;

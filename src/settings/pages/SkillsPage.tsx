@@ -14,6 +14,7 @@ import {
 } from "../../plugins/store/catalog";
 import { explainError } from "../../utils/error-explain";
 import { AiButtonsGroup } from "../sections/ai-button-switch";
+import { canInstallFromMarket } from "../../platform/capabilities";
 
 /**
  * Settings › Textus AI › Skills: the AI panel's buttons, each mode's
@@ -66,7 +67,9 @@ export function SkillsPage({
         )}
         <OwnSkillsList t={t} onFilesDeleted={onFilesDeleted} />
       </SettingsGroup>
-      <AvailableSkills t={t} catalog={catalog} query="" />
+      {canInstallFromMarket && (
+        <AvailableSkills t={t} catalog={catalog} query="" />
+      )}
     </>
   );
 }

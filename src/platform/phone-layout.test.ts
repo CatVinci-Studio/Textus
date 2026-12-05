@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("./capabilities", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   isMobileApp: true,
+  layoutFollowsWidth: true,
 }));
 const { isPhoneLayout, layoutClass, onLayoutClass, resetLayoutClass } =
   await import("./phone-layout");

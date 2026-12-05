@@ -15,6 +15,7 @@ import { useTextusAi } from "../../ai/TextusAiSwitch";
 import { Connect } from "../sections/connect";
 import { ProvidersGroup } from "./ProvidersGroup";
 import { orderProviders } from "../../ai/provider-order";
+import { canGenerateImages } from "../../platform/capabilities";
 
 /**
  * Settings › Textus AI › Models: the master switch, then the model each use
@@ -62,7 +63,7 @@ function ModelChoices({ t }: { t: Strings }) {
         lead={<ProviderChoice t={t} use="writing" />}
         trail={<Connect t={t} provider={writing} />}
       />
-      <ImageModelSection t={t} />
+      {canGenerateImages && <ImageModelSection t={t} />}
     </SettingsGroup>
   );
 }

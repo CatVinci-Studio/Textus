@@ -2196,4 +2196,25 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   gitTrustAllow: "Diesem Repository vertrauen",
   gitTrustRefused:
     "Git wird hier nicht verwendet: Dem Repository wird nicht vertraut.",
+  webDemoInApp: "In der App verfügbar",
+  webDemoDownload: "Textus herunterladen",
+  webDemoInAppNotice: "Das geht in der Textus-App, nicht in der Online-Demo.",
+  webDemoResetSamples: "Beispiele zurücksetzen…",
+  webDemoResetConfirm:
+    "Die Beispieldateien wiederherstellen? Ihre Änderungen und hinzugefügten Dateien gehen verloren.",
+  webDemoResetOk: "Zurücksetzen",
+  webDemoChatReply:
+    "Die Online-Demo führt nur die Ein-Klick-Aktionen aus: Text auswählen, rechts klicken und Überarbeiten, Korrekturlesen, Kürzen, Erweitern, Zusammenfassen oder Übersetzen wählen. Um frei mit der KI zu sprechen, [laden Sie Textus herunter](https://textus.md).",
+  webDemoSkillReply:
+    "Die Online-Demo kann /{name} nicht ausführen. In der App geht es: [Textus herunterladen](https://textus.md).",
+  webDemoErrorLimit:
+    "Die KI-Versuche für heute sind in der Demo aufgebraucht. Kommen Sie morgen wieder oder laden Sie Textus herunter, um Ihre eigene KI zu nutzen.",
+  webDemoErrorBudget:
+    "Die KI der Demo ruht für heute. Laden Sie Textus herunter, um Ihre eigene KI zu nutzen.",
+  webDemoErrorTooLong:
+    "Das ist zu viel Text für die Demo. Wählen Sie einen kürzeren Abschnitt und versuchen Sie es erneut.",
+  webDemoErrorBlocked:
+    "Die KI der Demo ist von dieser Seite aus nicht erreichbar.",
+  webDemoErrorUpstream:
+    "Die KI hat nicht geantwortet. Versuchen Sie es gleich noch einmal.",
 } satisfies Translation;

@@ -210,3 +210,12 @@ export const MEMORY_IDLE_MS = 10 * 60_000;
 /** How often the lit part is looked up again; cheap enough to keep the
  *  tour from watching the whole page for changes. */
 export const TOUR_RECHECK_MS = 250;
+
+// The online demo (src/web/).
+
+/** The demo's AI reply comes in a few characters this often, as a model's
+ *  stream does, so it reads as written rather than pasted. */
+export const DEMO_REVEAL_STEP_MS = 16;
+/** The dev-only stand-in for the demo's AI answers after this long, so the
+ *  waiting state can be seen. */
+export const DEMO_MOCK_DELAY_MS = 900;

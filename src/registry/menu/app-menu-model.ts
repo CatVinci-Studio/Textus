@@ -29,6 +29,7 @@ import {
   hasTextusAi,
   isDesktopApp,
   isMobileApp,
+  isWebDemo,
 } from "../../platform/capabilities";
 /**
  * The app-drawn menu, as data, for windows with no native menu bar. Entries
@@ -213,6 +214,8 @@ const LEFT_OUT: Record<string, boolean> = {
   "check-updates": !canAutoUpdate,
   "export-pdf": !canExportPdf,
   fullscreen: !canToggleFullscreen,
+  // The demo's one folder is always open: closing it left nothing to open.
+  "close-folder": isWebDemo,
 };
 
 /** Whether the item `id` is left out of this platform's menu. */

@@ -2073,4 +2073,24 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   gitTrustAllow: "이 저장소 신뢰",
   gitTrustRefused:
     "여기서는 Git을 사용하지 않습니다: 신뢰하지 않는 저장소입니다.",
+  webDemoInApp: "앱에서 사용 가능",
+  webDemoDownload: "Textus 다운로드",
+  webDemoInAppNotice:
+    "온라인 데모에서는 사용할 수 없습니다. Textus 앱에서 사용할 수 있습니다.",
+  webDemoResetSamples: "샘플 초기화…",
+  webDemoResetConfirm:
+    "샘플 파일을 처음 상태로 되돌릴까요? 변경한 내용과 추가한 파일이 사라집니다.",
+  webDemoResetOk: "초기화",
+  webDemoChatReply:
+    "온라인 데모는 원클릭 작업만 실행합니다. 텍스트를 선택하고 마우스 오른쪽 버튼을 눌러 다듬기, 교정, 줄이기, 늘리기, 요약, 번역 중에서 고르세요. AI와 자유롭게 대화하려면 [Textus를 다운로드](https://textus.md)하세요.",
+  webDemoSkillReply:
+    "온라인 데모에서는 /{name}을(를) 실행할 수 없습니다. 앱에서 사용할 수 있습니다: [Textus 다운로드](https://textus.md).",
+  webDemoErrorLimit:
+    "오늘 데모에서 쓸 수 있는 AI 횟수를 모두 썼습니다. 내일 다시 오시거나 Textus를 다운로드해 직접 AI를 연결하세요.",
+  webDemoErrorBudget:
+    "데모의 AI는 오늘 쉬는 중입니다. Textus를 다운로드해 직접 AI를 연결하세요.",
+  webDemoErrorTooLong:
+    "데모에서 처리하기에는 텍스트가 너무 깁니다. 더 짧은 부분을 선택해 다시 시도하세요.",
+  webDemoErrorBlocked: "이 페이지에서는 데모의 AI에 연결할 수 없습니다.",
+  webDemoErrorUpstream: "AI가 응답하지 않았습니다. 잠시 후 다시 시도하세요.",
 } satisfies Translation;

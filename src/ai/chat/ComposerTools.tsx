@@ -1,4 +1,5 @@
 import { fill } from "../../i18n/fill";
+import { canSearchWeb } from "../../platform/capabilities";
 import {
   CloseIcon,
   LightbulbIcon,
@@ -25,32 +26,34 @@ export function ComposerToggles({
   const { deepThinking, setDeepThinking, canThinkDeeper } = options;
   return (
     <>
-      <Tooltip
-        side="above"
-        description={
-          webSearch && searchUnavailable ? labels.webSearchNeedsService : null
-        }
-        text={
-          webSearch && searchUnavailable
-            ? labels.webSearchNeedsService
-            : webSearch
-              ? fill(labels.toggleOnHint, { label: labels.webSearch })
-              : labels.webSearch
-        }
-      >
-        <button
-          type="button"
-          className={`tx-icon-button framed inline-chat-toggle inline-chat-web-search${webSearch ? " is-active" : ""}${
-            webSearch && searchUnavailable ? " needs-setup" : ""
-          }`}
-          aria-label={labels.webSearch}
-          aria-pressed={webSearch}
-          {...holdFocus}
-          onClick={() => setWebSearch(!webSearch)}
+      {canSearchWeb && (
+        <Tooltip
+          side="above"
+          description={
+            webSearch && searchUnavailable ? labels.webSearchNeedsService : null
+          }
+          text={
+            webSearch && searchUnavailable
+              ? labels.webSearchNeedsService
+              : webSearch
+                ? fill(labels.toggleOnHint, { label: labels.webSearch })
+                : labels.webSearch
+          }
         >
-          <SearchIcon />
-        </button>
-      </Tooltip>
+          <button
+            type="button"
+            className={`tx-icon-button framed inline-chat-toggle inline-chat-web-search${webSearch ? " is-active" : ""}${
+              webSearch && searchUnavailable ? " needs-setup" : ""
+            }`}
+            aria-label={labels.webSearch}
+            aria-pressed={webSearch}
+            {...holdFocus}
+            onClick={() => setWebSearch(!webSearch)}
+          >
+            <SearchIcon />
+          </button>
+        </Tooltip>
+      )}
       {canThinkDeeper && (
         <Tooltip
           side="above"

@@ -2244,4 +2244,25 @@ para usar una.
     "El repositorio Git de esta carpeta está configurado para ejecutar programas en tu ordenador ({what}). Es habitual en un repositorio que has preparado tú. Si la carpeta viene de otra persona, permítelo solo si confías en ella.",
   gitTrustAllow: "Confiar en este repositorio",
   gitTrustRefused: "Aquí no se usa Git: el repositorio no es de confianza.",
+  webDemoInApp: "Disponible en la app",
+  webDemoDownload: "Descargar Textus",
+  webDemoInAppNotice:
+    "Esto funciona en la app de Textus, no en la demo en línea.",
+  webDemoResetSamples: "Restablecer los ejemplos…",
+  webDemoResetConfirm:
+    "¿Dejar los archivos de ejemplo como estaban? Se perderán tus cambios y los archivos que hayas añadido.",
+  webDemoResetOk: "Restablecer",
+  webDemoChatReply:
+    "La demo en línea solo ejecuta las acciones de un clic: selecciona un texto, haz clic derecho y elige Pulir, Corregir, Acortar, Ampliar, Resumir o Traducir. Para conversar libremente con la IA, [descarga Textus](https://textus.md).",
+  webDemoSkillReply:
+    "La demo en línea no puede ejecutar /{name}. Funciona en la app: [descarga Textus](https://textus.md).",
+  webDemoErrorLimit:
+    "Ya usaste los intentos de IA de hoy en la demo. Vuelve mañana o descarga Textus para usar tu propia IA.",
+  webDemoErrorBudget:
+    "La IA de la demo descansa por hoy. Descarga Textus para usar tu propia IA.",
+  webDemoErrorTooLong:
+    "Es demasiado texto para la demo. Selecciona un fragmento más corto y vuelve a intentarlo.",
+  webDemoErrorBlocked:
+    "No se puede llegar a la IA de la demo desde esta página.",
+  webDemoErrorUpstream: "La IA no respondió. Inténtalo de nuevo en un momento.",
 } satisfies Translation;

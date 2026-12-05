@@ -2145,6 +2145,25 @@ type /name in a conversation to use one.
     "This folder's Git repository is set up to run programs on your computer ({what}). That is usual in a repository you set up yourself. For a folder that came from someone else, allow it only if you trust them.",
   gitTrustAllow: "Trust This Repository",
   gitTrustRefused: "Git isn't used here: the repository isn't trusted.",
+  webDemoInApp: "Available in the app",
+  webDemoDownload: "Download Textus",
+  webDemoInAppNotice: "This works in the Textus app, not in the online demo.",
+  webDemoResetSamples: "Reset the Samples…",
+  webDemoResetConfirm:
+    "Put the sample files back as they were? Your changes and any files you added are lost.",
+  webDemoResetOk: "Reset",
+  webDemoChatReply:
+    "The online demo runs only the one-click actions: select some text, right-click, and pick Polish, Proofread, Shorten, Expand, Summarize or Translate. To chat with the AI freely, [download Textus](https://textus.md).",
+  webDemoSkillReply:
+    "The online demo can't run /{name}. It works in the app: [download Textus](https://textus.md).",
+  webDemoErrorLimit:
+    "You've used today's AI tries in the demo. Come back tomorrow, or download Textus to use your own AI.",
+  webDemoErrorBudget:
+    "The demo's AI is resting for today. Download Textus to use your own AI.",
+  webDemoErrorTooLong:
+    "That's too much text for the demo. Select a shorter passage and try again.",
+  webDemoErrorBlocked: "The demo's AI can't be reached from this page.",
+  webDemoErrorUpstream: "The AI didn't answer. Try again in a moment.",
 } satisfies Record<string, string | Plural>;
 
 export default en;

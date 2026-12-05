@@ -2265,4 +2265,24 @@ utiliser une.
     "Le dépôt Git de ce dossier est configuré pour exécuter des programmes sur votre ordinateur ({what}). C'est courant dans un dépôt que vous avez préparé vous-même. Si le dossier vient de quelqu'un d'autre, ne l'autorisez que si vous lui faites confiance.",
   gitTrustAllow: "Faire confiance à ce dépôt",
   gitTrustRefused: "Git n'est pas utilisé ici : le dépôt n'est pas approuvé.",
+  webDemoInApp: "Disponible dans l’app",
+  webDemoDownload: "Télécharger Textus",
+  webDemoInAppNotice:
+    "Cela fonctionne dans l’app Textus, pas dans la démo en ligne.",
+  webDemoResetSamples: "Réinitialiser les exemples…",
+  webDemoResetConfirm:
+    "Remettre les fichiers d’exemple dans leur état d’origine ? Vos modifications et les fichiers ajoutés seront perdus.",
+  webDemoResetOk: "Réinitialiser",
+  webDemoChatReply:
+    "La démo en ligne n’exécute que les actions en un clic : sélectionnez du texte, faites un clic droit et choisissez Peaufiner, Corriger, Raccourcir, Développer, Résumer ou Traduire. Pour discuter librement avec l’IA, [téléchargez Textus](https://textus.md).",
+  webDemoSkillReply:
+    "La démo en ligne ne peut pas exécuter /{name}. Cela fonctionne dans l’app : [téléchargez Textus](https://textus.md).",
+  webDemoErrorLimit:
+    "Vous avez utilisé les essais d’IA du jour dans la démo. Revenez demain, ou téléchargez Textus pour utiliser votre propre IA.",
+  webDemoErrorBudget:
+    "L’IA de la démo se repose pour aujourd’hui. Téléchargez Textus pour utiliser votre propre IA.",
+  webDemoErrorTooLong:
+    "C’est trop de texte pour la démo. Sélectionnez un passage plus court et réessayez.",
+  webDemoErrorBlocked: "L’IA de la démo n’est pas joignable depuis cette page.",
+  webDemoErrorUpstream: "L’IA n’a pas répondu. Réessayez dans un instant.",
 } satisfies Translation;

@@ -22,8 +22,9 @@ export interface AiPreset {
 }
 
 /** The Textus AI actions every writer starts with, in order. `id` is the
- *  skill it sends, so that skill's own switch is this button's. */
-const PRESETS = [
+ *  skill it sends, so that skill's own switch is this button's. The web
+ *  demo's AI keys its actions on them too (src/web/demo-ai/). */
+export const AI_PRESETS = [
   {
     id: "polish",
     label: "aiPresetPolish",
@@ -83,7 +84,7 @@ const PRESETS = [
   pickLanguage?: true;
 }[];
 
-const PRESET_IDS = new Set<string>(PRESETS.map((p) => p.id));
+const PRESET_IDS = new Set<string>(AI_PRESETS.map((p) => p.id));
 
 /** At most this many buttons show: the grid's four rows of two. */
 const MAX_AI_BUTTONS = 8;
@@ -123,7 +124,7 @@ export function aiButtons(
   skills: readonly SkillListItem[],
 ): AiButton[] {
   const target = translateTarget(settings);
-  const presets: AiButton[] = PRESETS.filter(
+  const presets: AiButton[] = AI_PRESETS.filter(
     (p) => !settings.aiButtonsHidden.includes(p.id),
   ).map((p) => {
     const picks = "pickLanguage" in p;
@@ -163,14 +164,14 @@ export function aiButtons(
 
 /** The presets by id and name, for the switches that show them. */
 export function presetChoices(t: Strings): { id: string; label: string }[] {
-  return PRESETS.map((p) => ({ id: p.id, label: t[p.label] }));
+  return AI_PRESETS.map((p) => ({ id: p.id, label: t[p.label] }));
 }
 
 /** Whether another button may be switched on: fewer than the most shown. */
 export function roomForAiButton(
   settings: Pick<Settings, "aiButtonsHidden" | "aiButtonsAdded">,
 ): boolean {
-  const presets = PRESETS.filter(
+  const presets = AI_PRESETS.filter(
     (p) => !settings.aiButtonsHidden.includes(p.id),
   ).length;
   const added = settings.aiButtonsAdded.filter((id) => !PRESET_IDS.has(id));

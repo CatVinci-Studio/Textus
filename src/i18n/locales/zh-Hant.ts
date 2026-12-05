@@ -1983,4 +1983,20 @@ export default {
     "這個資料夾的 Git 儲存庫設定了會在你的電腦上執行程式的選項（{what}）。自己建立的儲存庫有這些很正常。如果資料夾來自別人，只有在信任對方時才允許。",
   gitTrustAllow: "信任這個儲存庫",
   gitTrustRefused: "這裡不使用 Git：這個儲存庫未受信任。",
+  webDemoInApp: "下載後可用",
+  webDemoDownload: "下載 Textus",
+  webDemoInAppNotice: "線上體驗裡無法使用這個功能，下載 Textus 後即可使用。",
+  webDemoResetSamples: "重設範例檔案…",
+  webDemoResetConfirm: "要把範例檔案恢復原狀嗎？你的修改和新增的檔案都會遺失。",
+  webDemoResetOk: "重設",
+  webDemoChatReply:
+    "線上體驗只執行一鍵操作：選取一段文字，按右鍵，選擇潤飾、校對、精簡、擴寫、摘要或翻譯。想和 AI 自由對話，請[下載 Textus](https://textus.md)。",
+  webDemoSkillReply:
+    "線上體驗無法執行 /{name}，下載後可用：[下載 Textus](https://textus.md)。",
+  webDemoErrorLimit:
+    "今天線上體驗的 AI 次數已用完。明天再來，或下載 Textus 使用你自己的 AI。",
+  webDemoErrorBudget: "線上體驗的 AI 今天休息了。下載 Textus 使用你自己的 AI。",
+  webDemoErrorTooLong: "文字太長，線上體驗無法處理。請選取短一點的段落再試。",
+  webDemoErrorBlocked: "這個頁面連不上線上體驗的 AI。",
+  webDemoErrorUpstream: "AI 沒有回應，請稍後再試。",
 } satisfies Translation;

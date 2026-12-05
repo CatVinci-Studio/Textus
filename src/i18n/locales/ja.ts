@@ -2094,4 +2094,25 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   gitTrustAllow: "このリポジトリを信頼",
   gitTrustRefused:
     "ここでは Git を使いません：このリポジトリは信頼されていません。",
+  webDemoInApp: "アプリで利用できます",
+  webDemoDownload: "Textus をダウンロード",
+  webDemoInAppNotice:
+    "この機能はオンラインデモでは使えません。Textus アプリで利用できます。",
+  webDemoResetSamples: "サンプルをリセット…",
+  webDemoResetConfirm:
+    "サンプルファイルを元に戻しますか？変更と追加したファイルは失われます。",
+  webDemoResetOk: "リセット",
+  webDemoChatReply:
+    "オンラインデモではワンクリック操作だけを実行します。テキストを選択して右クリックし、推敲・校正・簡潔に・膨らませる・要約・翻訳から選んでください。AI と自由に話すには [Textus をダウンロード](https://textus.md)してください。",
+  webDemoSkillReply:
+    "オンラインデモでは /{name} を実行できません。アプリで利用できます：[Textus をダウンロード](https://textus.md)。",
+  webDemoErrorLimit:
+    "今日のデモの AI 利用回数を使い切りました。明日またお試しいただくか、Textus をダウンロードしてご自分の AI をお使いください。",
+  webDemoErrorBudget:
+    "デモの AI は今日はお休みです。Textus をダウンロードしてご自分の AI をお使いください。",
+  webDemoErrorTooLong:
+    "デモで扱うにはテキストが長すぎます。短めの部分を選んでもう一度お試しください。",
+  webDemoErrorBlocked: "このページからはデモの AI に接続できません。",
+  webDemoErrorUpstream:
+    "AI から応答がありませんでした。少し待ってからもう一度お試しください。",
 } satisfies Translation;
