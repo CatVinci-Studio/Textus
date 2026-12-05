@@ -13,10 +13,12 @@ import {
   subscribeCatalog,
 } from "../../plugins/store/catalog";
 import { explainError } from "../../utils/error-explain";
+import { AiButtonsGroup } from "../sections/ai-button-switch";
 
 /**
- * Settings › Textus AI › Skills: each mode's built-in skills, then one's
- * own (import at that group's end), then the catalog's to install.
+ * Settings › Textus AI › Skills: the AI panel's buttons, each mode's
+ * built-in skills, then one's own (import at that group's end), then the
+ * catalog's to install.
  */
 export function SkillsPage({
   t,
@@ -32,6 +34,7 @@ export function SkillsPage({
   }, [indexing]);
   return (
     <>
+      <AiButtonsGroup t={t} />
       <BuiltinSkillsSection
         t={t}
         title={t.skillsBuiltinGroup}

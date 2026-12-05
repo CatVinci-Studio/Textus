@@ -3,6 +3,7 @@ import type { ChatAttachment, ThinkingLevel } from "../types";
 import { resolveStrings } from "../../i18n/strings";
 import { pickerLabels, type PickerLabels } from "./ComposerPicker";
 import type { AgentMode, PanelMode } from "../../prefs/SettingsContext";
+import type { AiPreset } from "./quick-ask/ai-presets";
 
 // What ChatComposer is given, apart from the component so the hooks and
 // windows that only pass these along needn't import it.
@@ -13,6 +14,8 @@ export interface ChatComposerHandle {
   restore: (text: string) => void;
   /** Whether the box is on screen: its tab in front. */
   shown: () => boolean;
+  /** Sends a one-click action as if it were typed. */
+  sendPreset: (preset: AiPreset) => void;
 }
 
 export interface ChatComposerLabels {

@@ -3,6 +3,7 @@ import type { Genre } from "../../../platform/bindings/ai-paper";
 import type { PendingStatus } from "../../revision/usePendingEdits";
 import type { ChatBodyProps } from "../chat-body-types";
 import { createSubscribers } from "../../../utils/store";
+import type { DocumentFacts } from "../quick-ask/button-scope";
 
 /**
  * The document in front, as the window's conversations reach it: one at a
@@ -50,6 +51,8 @@ export interface DocumentPanel {
   >;
   /** The document's text, for what the folder's memory says of it. */
   documentText: () => string;
+  /** Its size and the caret's section, for what a button acts on. */
+  facts: () => DocumentFacts | null;
   /** A new conversation, asked of the document: undecided edits first. */
   onNewConversation: () => void;
   onPopOut: () => void;

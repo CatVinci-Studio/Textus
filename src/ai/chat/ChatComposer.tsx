@@ -131,7 +131,15 @@ export function ChatComposer({
     // Research has no skills: the message is a paper's topic.
     mode: mode === "research" ? null : mode,
     agentAnswers: !compact && mode !== "create",
-    presets: { on: compact, input: inputRef, mode, setMode, submit },
+    presets: {
+      on: compact,
+      input: inputRef,
+      asked: typing.askedPreset,
+      setAsked: typing.setAskedPreset,
+      mode,
+      setMode,
+      submit,
+    },
   });
 
   const mentionPicker = useMentionPicker({

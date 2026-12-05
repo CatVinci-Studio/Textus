@@ -86,6 +86,12 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
+  Expand,
+  Languages,
+  ListCollapse,
+  Shrink,
+  SpellCheck,
+  Zap,
 } from "lucide-react";
 
 /** An icon's drawn size: its design size (the svg's own width and height)
@@ -295,6 +301,22 @@ export const WriteModeIcon = lucide(PenLine, 13);
 export const CreateModeIcon = lucide(WandSparkles, 13);
 export const ReviewModeIcon = lucide(MessageSquareText, 13);
 export const ResearchModeIcon = lucide(Telescope, 13);
+
+/** The AI's one-click buttons, by what each does; a skill's by its
+ *  category. */
+export const AI_BUTTON_ICONS = {
+  polish: lucide(Sparkles, 16),
+  shorten: lucide(Shrink, 16),
+  expand: lucide(Expand, 16),
+  proofread: lucide(SpellCheck, 16),
+  summarize: lucide(ListCollapse, 16),
+  translate: lucide(Languages, 16),
+  write: lucide(PenLine, 16),
+  format: lucide(AlignLeft, 16),
+  create: lucide(WandSparkles, 16),
+  skill: lucide(Zap, 16),
+};
+export type AiButtonIconName = keyof typeof AI_BUTTON_ICONS;
 
 type IconNode = [string, Record<string, string | number>][];
 

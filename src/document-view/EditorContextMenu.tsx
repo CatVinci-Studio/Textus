@@ -19,6 +19,7 @@ import type { MenuLink } from "../editor/editor-menu-links";
 import type { DrawnBlockActions } from "../editor/drawn-block-actions";
 import { blockMenuItems, type BlockMenu } from "../editor/blocks/block-menu";
 import { aiPresetItems, type AiPreset } from "../ai/chat/quick-ask/ai-presets";
+import { useAiButtons } from "../ai/chat/quick-ask/useAiButtons";
 
 /** Where the editor's menu is open, and on what. */
 export type EditorMenuState = {
@@ -82,6 +83,7 @@ export function EditorContextMenu({
   const ai = aiFeatures(settings);
   const chat = aiFeatures(settings, inTour).chat;
   const imageService = useImageService(settings);
+  const aiButtons = useAiButtons(null, null);
   const lateItems = useLateContextItems(
     "editor/context",
     menu && !menu.block && !menu.phone
@@ -140,7 +142,13 @@ export function EditorContextMenu({
                       // sent from Quick Ask as if typed there.
                       ...(chat && !menu.phone && selectedText(run)
                         ? [
-                            ...aiPresetItems(t, runAiPreset),
+                            ...aiPresetItems(
+                              aiButtons,
+                              t,
+                              settings.language,
+                              settings.aiTranslateTo,
+                              runAiPreset,
+                            ),
                             "separator" as const,
                           ]
                         : []),
