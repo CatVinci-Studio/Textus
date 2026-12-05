@@ -51,6 +51,9 @@ export function configureEditorRoot(
         role: "textbox",
         "aria-multiline": "true",
         "aria-label": label(),
+        // The browser's idle spellcheck underlines code and names with no
+        // suggestions to offer (the menu is Textus's); source mode is off too.
+        spellcheck: "false",
       }),
     }),
   );
