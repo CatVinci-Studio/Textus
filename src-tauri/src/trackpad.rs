@@ -22,7 +22,11 @@ pub(crate) fn watch_trackpad(app: &tauri::AppHandle) {
         let e = unsafe { event.as_ref() };
         let phase = e.phase();
         let pinch = e.r#type() == NSEventType::Magnify;
-        let name = if pinch { "trackpad-pinch" } else { "trackpad-touch" };
+        let name = if pinch {
+            "trackpad-pinch"
+        } else {
+            "trackpad-touch"
+        };
         let down = if phase.contains(NSEventPhase::Began) {
             Some(true)
         } else if phase.intersects(NSEventPhase::Ended.union(NSEventPhase::Cancelled)) {
