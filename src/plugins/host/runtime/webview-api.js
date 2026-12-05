@@ -282,13 +282,31 @@ function contentHeight() {
     window.scrollY
   );
 }
+// How tall the page would be with no limit on it: a page that stops at
+// its block's limit (--block-max-height) and scrolls an element of its
+// own past it marks that element `data-block-scroll`, and what it holds
+// out of sight is added. The window sizes the frame by this at any zoom,
+// with no wait for the page to measure itself again.
+function fullHeight(height) {
+  var scroller = document.querySelector("[data-block-scroll]");
+  if (!scroller || !scroller.offsetHeight) return height;
+  var more = scroller.scrollHeight - scroller.clientHeight;
+  if (!(more > 0)) return height;
+  // In the px the height is in, whichever the engine reports a box in.
+  var per = scroller.getBoundingClientRect().height / scroller.offsetHeight;
+  return height + more * per;
+}
 // Tagged with the view it was measured in; `asked` answers a view even
 // when the height is the same.
+var toldFull = -1;
 function tellHeight(asked) {
   var height = Math.ceil(contentHeight());
-  if (height < 0 || (height === told && !asked)) return;
+  if (height < 0) return;
+  var full = Math.ceil(fullHeight(height));
+  if (height === told && full === toldFull && !asked) return;
   told = height;
-  send("height", { height: height, seq: view.seq });
+  toldFull = full;
+  send("height", { height: height, full: full, seq: view.seq });
 }
 // Once a frame: or after a moment, as a frame not yet on screen may hold
 // its animation frames back, and every later change would wait on it.

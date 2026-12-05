@@ -74,7 +74,10 @@ textus.views.registerWebview("jane.board.view", {
   own px, as `--block-max-height` on its root (1.13): a page
   whose content runs longer (a long table) caps itself there with CSS and
   scrolls inside, so its bar and a table's head stay in sight. Without
-  it the page itself scrolls in its frame.
+  it the page itself scrolls in its frame. Mark the element that scrolls
+  `data-block-scroll`: Textus then knows how tall the page would be with
+  no limit, and sizes the block at once when the document is zoomed,
+  rather than a frame later, after the page has measured itself again.
 - From 1.3.13 a page may go full screen (`element.requestFullscreen()`);
   Esc leaves it.
 - The theme's colours and sizes are CSS variables that follow the theme

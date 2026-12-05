@@ -105,7 +105,7 @@ export function startLivePinch(
   const picture = pinchPicture(frame, y);
   const start = picture.at(base);
   let laid: Look = start;
-  const held = holdColumn(column, base);
+  const held = holdColumn(column, base, start.room / base);
   let screens = 1;
   const keep = (wide: number) => {
     screens = wide;

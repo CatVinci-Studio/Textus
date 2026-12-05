@@ -8,7 +8,7 @@ import { changeAll } from "../engine/scroll/owner-changes";
 import { holdSource, zoomAnchor } from "./zoom-hold";
 import { startLivePinch, type LivePinch } from "./live-pinch";
 import { listenToThisWindow, unlistenAll } from "../platform/events";
-import { onTrackpadPinch } from "../platform/trackpad";
+import { onTrackpadMagnify, onTrackpadPinch } from "../platform/trackpad";
 import { allZoomPanes, zoomHeld, zoomPanesOf } from "../engine/zoom/zoom-panes";
 import { caretAgain, zoomPane, zoomTab } from "./zoom-target";
 import { contentZoom, MAX_ZOOM, MIN_ZOOM } from "../engine/zoom/tab-zoom";
@@ -249,20 +249,29 @@ export function useZoom(
     let pinchTab: HTMLElement | null = null;
     // Where the pinch was last heard.
     let pinchPoint = { clientX: 0, clientY: 0 };
+    // The pinch's scale by the Mac's own steps, and whether this pinch
+    // goes by them.
+    let macScale = 1;
+    let byMac = false;
     const pinchStart = ({ clientX, clientY }: PinchAt) => {
       pinchPoint = { clientX, clientY };
+      byMac = false;
       pinchTab = zoomTab(clientX, clientY);
       pinchBase = pinchTab ? contentZoom(pinchTab) : 1;
       landLive();
       if (pinchTab) startLive(pinchTab, pinchBase, clientX, clientY);
       return pinchTab !== null;
     };
-    const pinchChange = (at: PinchAt) => {
-      const { scale } = at;
-      pinchPoint = { clientX: at.clientX, clientY: at.clientY };
+    // The pinch at `scale` of where it began, about where it was last heard.
+    const pinchTo = (scale: number) => {
       if (scale > 0 && live) liveTo(pinchBase * scale);
       else if (scale > 0 && pinchTab)
-        setZoom(() => pinchBase * scale, false, at, pinchTab);
+        setZoom(() => pinchBase * scale, false, pinchPoint, pinchTab);
+    };
+    const pinchChange = (at: PinchAt) => {
+      pinchPoint = { clientX: at.clientX, clientY: at.clientY };
+      // Once the Mac itself tells the steps, they are the pinch's.
+      if (!byMac) pinchTo(at.scale);
     };
     const pinchEnd = (at: PinchAt) => {
       // Landed in the page's next frame (the scroll owner's), the last
@@ -341,12 +350,24 @@ export function useZoom(
     };
     const landPinch = () => landLive(false);
 
-    // The fingers lifted, as the Mac itself says (trackpad.rs): WebKit
-    // drops the rest of a pinch, its end too, once what it began over has
-    // slid out from under the fingers (a plugin's page, the document
-    // shrinking), and the page stayed drawn as the pinch left it.
-    const stopTrackpad = onTrackpadPinch((down) => {
-      if (!down && pinchTab) pinchEnd({ ...pinchPoint, scale: 1 });
+    // The pinch as the Mac itself tells it (trackpad.rs): WebKit drops the
+    // rest of one, its end too, once what it began over has slid out from
+    // under the fingers (a plugin's page, the document shrinking) - the
+    // zoom stopped following them, and the page stayed drawn as the pinch
+    // left it. Its steps multiply up to the scale WebKit's events give,
+    // so from the first one heard they are the pinch's, and WebKit's own
+    // only say where it is.
+    const stopMacPinch = onTrackpadPinch((down) => {
+      if (down) {
+        macScale = 1;
+        byMac = false;
+      } else if (pinchTab) pinchEnd({ ...pinchPoint, scale: 1 });
+    });
+    const stopMacSteps = onTrackpadMagnify((step) => {
+      macScale *= 1 + step;
+      if (!pinchTab) return;
+      byMac = true;
+      pinchTo(macScale);
     });
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("blur", landPinch);
@@ -360,7 +381,8 @@ export function useZoom(
     return () => {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("blur", landPinch);
-      stopTrackpad();
+      stopMacPinch();
+      stopMacSteps();
       unlistenPinch();
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(pinchRest);

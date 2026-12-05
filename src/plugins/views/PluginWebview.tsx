@@ -36,7 +36,13 @@ import {
   type ContextMenuEntry,
 } from "../../engine/controls/ContextMenu";
 import { Presence } from "../../engine/motion/usePresence";
-import { frameRoom, rememberFrameRoom, roomStyle } from "./frame-heights";
+import { contentZoom } from "../../engine/zoom/tab-zoom";
+import {
+  frameRoom,
+  rememberFrameRoom,
+  roomAt,
+  roomStyle,
+} from "./frame-heights";
 import {
   setWebviewState,
   subscribeWebviews,
@@ -254,18 +260,26 @@ export function PluginWebview({
               ? documentWidth(spec(), frame, width)
               : null,
           ),
-        height: ({ height, seq }: { height: unknown; seq?: unknown }) => {
+        height: ({
+          height,
+          full,
+          seq,
+        }: {
+          height: unknown;
+          full?: unknown;
+          seq?: unknown;
+        }) => {
           if (!fitHeight || typeof height !== "number") return;
-          const fitted = Math.min(Math.max(height, 24), heightLimit());
           if (heightKey === undefined) {
+            const fitted = Math.min(Math.max(height, 24), heightLimit());
             frame.style.height = `${fitted}px`;
             return;
           }
-          const room = {
-            height: fitted,
-            zoom: view.zoomAt(seq),
-            full: height >= heightLimit(),
-          };
+          // Its height with no limit on it, where the page says (1.13):
+          // the block's limit is the stylesheet's (plugin-code-blocks.css).
+          const whole =
+            typeof full === "number" && full > height ? full : height;
+          const room = { height: Math.max(whole, 24), zoom: view.zoomAt(seq) };
           rememberFrameRoom(heightKey, room);
           for (const [name, value] of Object.entries(roomStyle(room)))
             box.style.setProperty(name, value);
@@ -290,6 +304,14 @@ export function PluginWebview({
       endpoint?.notify("visible", { visible: entry.isIntersecting }),
     );
     sight.observe(box);
+    // The page is made at the document's zoom of now: its room, kept
+    // from an earlier one, is put in it.
+    const kept = heightKey === undefined ? undefined : frameRoom(heightKey);
+    if (kept)
+      for (const [name, value] of Object.entries(
+        roomStyle(roomAt(kept, contentZoom(box))),
+      ))
+        box.style.setProperty(name, value);
     box.replaceChildren(frame);
     const close = () => {
       closeFrame.current = null;

@@ -9,8 +9,8 @@ import { record } from "./report";
 // The Database plugin's table in a note, in the macOS app's own WebKit,
 // scrolled sideways and pinched with the trackpad's own events: its bar
 // never moves, is never cut and never scrolls the page; what the block
-// asks of the window doesn't follow the window; and a pinch changes
-// nothing in the block until it lands, which lays it out once. Needs the
+// asks of the window doesn't follow the window; and a pinch tells the
+// block no zoom until it lands, which lays it out once. Needs the
 // plugins checkout (TEXTUS_PLUGINS_DIR). DB_SHOTS=<dir> also saves
 // pictures of each state.
 //   npx playwright test -c playwright.bench.config.ts --project=webkit-host database-table
@@ -292,10 +292,15 @@ function watchBar() {
   read();
 }
 
-/** How many runs of the same bar items `bars` (watchBar's) went through. */
+/** The runs of the same bar items `bars` (watchBar's) went through. */
+function itemRuns(bars: string[]): string[] {
+  const items = bars.map((b) => b.split("|")[0]!);
+  return items.filter((x, i) => i === 0 || x !== items[i - 1]);
+}
+
+/** How many of them. */
 function itemSets(bars: string[]): number {
-  const items = bars.map((b) => b.split("|")[0]);
-  return items.filter((x, i) => i === 0 || x !== items[i - 1]).length;
+  return itemRuns(bars).length;
 }
 
 /** What a block asked for after a zoom: nothing new, or its table's
@@ -355,7 +360,7 @@ const PINCHES: [where: string, dx: number, dy: number, to: number][] = [
 ];
 
 for (const [where, dx, dy, to] of PINCHES)
-  test(`a pinch over the ${where} (to ${to}) changes nothing in the block until it lands, then lays it out once`, async () => {
+  test(`a pinch over the ${where} (to ${to}) tells the block no zoom until it lands, then lays it out once`, async () => {
     const { host, frame } = await openBase({ columns: 4, width: 1200 });
     try {
       await shot(host, `pinch-${where}-before`);
@@ -405,17 +410,25 @@ for (const [where, dx, dy, to] of PINCHES)
         after,
       });
       expect(landed, "the pinch never landed").toBe(true);
-      // Mid-pinch the block is drawn scaled: its page and frame untouched.
-      expect(during.bars, "the bar changed mid-pinch").toHaveLength(1);
+      // Mid-pinch the block is drawn scaled, its page not told the zoom:
+      // only its width follows the page's room, and what it asks stays.
+      const zooms = new Set(
+        during.bars.map((b) => b.split("|")[2]!.split("@")[0]),
+      );
+      expect([...zooms], "the page was told a zoom mid-pinch").toHaveLength(1);
       expect(during.block.wants, "asked another width mid-pinch").toEqual([]);
-      // Landed: what it asks for is its table's, at any zoom; and its bar
-      // went from as it was to as it lands, no state between.
+      // Landed: what it asks for is its table's, at any zoom.
       expect(steady(after.block.wants), after.block.wants.join(", ")).toBe(
         true,
       );
-      expect(itemSets(after.bars), after.bars.join("\n")).toBeLessThanOrEqual(
-        2,
-      );
+      // The bar gives way a step at a time as the block narrows with the
+      // pinch, and never comes back to a step it left. The landing may
+      // move it one more: the block's border is a whole pixel laid out
+      // and not while it is drawn grown, so the page lands a pixel or
+      // two wider than its last frame.
+      const runs = itemRuns(after.bars);
+      const pinched = runs.slice(0, -1);
+      expect(new Set(pinched).size, runs.join(" > ")).toBe(pinched.length);
     } finally {
       await host.close();
     }
@@ -431,19 +444,19 @@ function watchPlaces() {
   const tick = () => {
     const frame = block.querySelector("iframe")!.getBoundingClientRect();
     const after = block.nextElementSibling!.getBoundingClientRect();
-    w.__places.push([frame.top, after.top, frame.height]);
+    w.__places.push([frame.top, after.top, frame.width, frame.height]);
     requestAnimationFrame(tick);
   };
   tick();
 }
 
-/** The most the block's top and what is below it (`places`,
+/** The most the block's top, what is below it and its width (`places`,
  *  watchPlaces') moved from one frame to the next, over frames `from` to
  *  `to`. Not its frame's height: mid-pinch that is its picture's, cut. */
 function moved(places: number[][], from: number, to: number): number[] {
-  const most = [0, 0];
+  const most = [0, 0, 0];
   for (let i = Math.max(1, from); i < Math.min(to, places.length); i++)
-    for (let c = 0; c < 2; c++)
+    for (let c = 0; c < 3; c++)
       most[c] = Math.max(
         most[c]!,
         Math.abs(places[i]![c]! - places[i - 1]![c]!),
@@ -501,13 +514,15 @@ for (const [where, dy] of [
       const last = all[all.length - 1]!;
       record("database table pinch places", { where, start, landing, last });
       // The page ran to the block's limit: or nothing here was tested.
-      expect(last[2], "the block isn't at its height limit").toBe(
+      expect(last[3], "the block isn't at its height limit").toBe(
         Math.round(860 * 0.7),
       );
       expect(Math.max(...start), `as it began: ${start}`).toBeLessThan(1);
       // The bar may wrap anew in the landed frame: a line of it, no more.
       expect(landing[0], "the block moved as it landed").toBeLessThan(2);
       expect(landing[1], "what is below moved as it landed").toBeLessThan(4);
+      // As wide as the page's room all along, its table laid out in it.
+      expect(landing[2], "the block's width as it landed").toBeLessThan(2);
     } finally {
       await host.close();
     }
@@ -530,9 +545,80 @@ test("a zoom step on a block at its height limit never draws it another height",
     const all = await host.evaluate(
       () => (window as unknown as { __places: number[][] }).__places,
     );
-    const heights = [...new Set(all.map((p) => Math.round(p[2]!)))];
+    const heights = [...new Set(all.map((p) => Math.round(p[3]!)))];
     record("database table capped zoom steps", { heights });
     expect(heights, heights.join(", ")).toEqual([Math.round(860 * 0.7)]);
+    // Out again, to where its rows no longer fill the limit: the page
+    // says how tall it is with no limit, so each step draws the block
+    // one height, the one it keeps - none for a frame between.
+    const from = all.length;
+    const steps = 5;
+    for (let i = 0; i < steps; i++) {
+      await host.evaluate(() => window.__devEmitTauriEvent("menu-zoom-out"));
+      await pause(600);
+    }
+    const out = (
+      await host.evaluate(
+        () => (window as unknown as { __places: number[][] }).__places,
+      )
+    )
+      .slice(from)
+      .map((p) => Math.round(p[3]!));
+    const seen = out.filter((h, i) => i === 0 || h !== out[i - 1]);
+    record("database table zoom out of the limit", { seen });
+    expect(seen[seen.length - 1], "never left the limit").toBeLessThan(
+      Math.round(860 * 0.7),
+    );
+    expect(seen.length, seen.join(", ")).toBeLessThanOrEqual(steps + 1);
+  } finally {
+    await host.close();
+  }
+});
+
+// WebKit stops telling the page of a pinch once the block it began over
+// has slid from under the fingers: the Mac's own steps and end (trackpad.rs,
+// given here as the app gives them) carry it on and land it.
+test("a pinch goes on and lands by the Mac's own steps when WebKit's stop", async () => {
+  const { host } = await openBase({ columns: 4, width: 1200 });
+  try {
+    const box = (await host.evaluate(blockState)).frame;
+    const at = { x: box.left + 60, y: box.top - 40 };
+    const zoom = () =>
+      host.evaluate(() =>
+        parseFloat(
+          getComputedStyle(
+            document.querySelector('[data-active-tab="true"]')!,
+          ).getPropertyValue("--content-zoom") || "1",
+        ),
+      );
+    await host.evaluate(() =>
+      window.__devEmitTauriEvent("trackpad-pinch", true),
+    );
+    await host.pinch({ ...at, magnification: 0, phase: "began" });
+    await host.pinch({ ...at, magnification: 0.02, phase: "changed" });
+    await pause(50);
+    for (let i = 0; i < 10; i++) {
+      await host.evaluate(() =>
+        window.__devEmitTauriEvent("trackpad-magnify", 0.03),
+      );
+      await pause(16);
+    }
+    await pause(100);
+    const pinched = await zoom();
+    await host.evaluate(() =>
+      window.__devEmitTauriEvent("trackpad-pinch", false),
+    );
+    await pause(600);
+    await settled(host);
+    const live = await host.evaluate(
+      () => !!document.querySelector("[data-live-pinch]"),
+    );
+    record("database table pinch by the Mac", {
+      pinched,
+      landed: await zoom(),
+    });
+    expect(pinched).toBeCloseTo(Math.pow(1.03, 10), 2);
+    expect(live, "never landed").toBe(false);
   } finally {
     await host.close();
   }

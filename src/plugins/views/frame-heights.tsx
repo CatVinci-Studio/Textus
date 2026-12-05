@@ -5,13 +5,11 @@ import { BoundedCache } from "../../utils/bounded-cache";
 // reopened, scrolled back to) starts at that height instead of growing from
 // nothing, then 120px, to it - at the zoom it is drawn at now.
 
-/** A page's height in screen px, measured with the document at `zoom`. */
+/** A page's height in screen px with no limit on it, measured with the
+ *  document at `zoom`. */
 export interface FrameRoom {
   height: number;
   zoom: number;
-  /** The page ran to its frame's height limit: it scrolls inside, and at
-   *  a smaller zoom may still fill the limit. */
-  full?: boolean;
 }
 
 const rooms = new BoundedCache<string, FrameRoom>({
@@ -32,17 +30,19 @@ export function frameRoom(key: string): FrameRoom | undefined {
   return rooms.get(key);
 }
 
+/** `room` as it is with the document at `zoom`: a frame made now is told
+ *  that zoom, and is drawn out of the zoom its room names. */
+export function roomAt(room: FrameRoom, zoom: number): FrameRoom {
+  return { height: (room.height * zoom) / (room.zoom || 1), zoom };
+}
+
 /** The variables a block's frame, and its room while it has none, are
  *  sized by (plugin-code-blocks.css): its height grows with the document's
  *  zoom from the one it was measured at, in the same style pass as the
  *  text around it, until the page measures itself again. */
 export function roomStyle(room: FrameRoom | undefined): Record<string, string> {
   return room
-    ? {
-        "--frame-h": `${room.height}px`,
-        "--frame-zoom": String(room.zoom),
-        "--frame-full": room.full ? "1" : "0",
-      }
+    ? { "--frame-h": `${room.height}px`, "--frame-zoom": String(room.zoom) }
     : {};
 }
 
