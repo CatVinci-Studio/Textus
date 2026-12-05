@@ -379,21 +379,13 @@ for (const [where, dx, dy, to] of PINCHES)
       const live = () =>
         host.evaluate(() => !!document.querySelector("[data-live-pinch]"));
       // Fingers that slid off the page as it shrank: the engine drops the
-      // pinch's end, and the pointer moving again lands it. (The runner's
-      // window is never key, so WebKit takes no mouse move from it: the
-      // move is the page's own event, where the fingers are.)
+      // pinch's end, and the Mac's own word of the fingers lifting lands
+      // it (trackpad.rs; the runner's events never pass AppKit's monitor,
+      // so the word is given here).
       const lost = await live();
       if (lost) {
-        await host.evaluate(
-          ({ x, y }) =>
-            window.dispatchEvent(
-              new PointerEvent("pointermove", {
-                pointerType: "mouse",
-                clientX: x,
-                clientY: y,
-              }),
-            ),
-          at,
+        await host.evaluate(() =>
+          window.__devEmitTauriEvent("trackpad-pinch", false),
         );
         await pause(800);
         await settled(host);
@@ -428,6 +420,123 @@ for (const [where, dx, dy, to] of PINCHES)
       await host.close();
     }
   });
+
+/** In the window: where the block's frame and the paragraph after it
+ *  are drawn, each frame from now. */
+function watchPlaces() {
+  const w = window as unknown as { __places: number[][] };
+  w.__places = [];
+  const tab = document.querySelector('[data-active-tab="true"]')!;
+  const block = tab.querySelector(".plugin-code-block")!;
+  const tick = () => {
+    const frame = block.querySelector("iframe")!.getBoundingClientRect();
+    const after = block.nextElementSibling!.getBoundingClientRect();
+    w.__places.push([frame.top, after.top, frame.height]);
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+/** The most the block's top and what is below it (`places`,
+ *  watchPlaces') moved from one frame to the next, over frames `from` to
+ *  `to`. Not its frame's height: mid-pinch that is its picture's, cut. */
+function moved(places: number[][], from: number, to: number): number[] {
+  const most = [0, 0];
+  for (let i = Math.max(1, from); i < Math.min(to, places.length); i++)
+    for (let c = 0; c < 2; c++)
+      most[c] = Math.max(
+        most[c]!,
+        Math.abs(places[i]![c]! - places[i - 1]![c]!),
+      );
+  return most;
+}
+
+// A pinch drew a block as a picture of it, grown: one whose page stops
+// at the block's height limit, or at the page's right edge, landed in a
+// smaller box than its picture, and all below it jumped back. And the
+// point held under the fingers was read off the picture's box, scaled
+// twice: the block slid from under them as it grew, and back as it
+// landed. A heading's margin came out the text's as the pinch began and
+// its own again as it landed, moving the page both times.
+for (const [where, dy] of [
+  ["block", 0.3],
+  ["text above", -0.1],
+] as const)
+  test(`a pinch over the ${where} moves nothing as it begins or lands`, async () => {
+    const { host } = await openBase({ columns: 6, rows: 30, width: 1200 });
+    try {
+      const box = (await host.evaluate(blockState)).frame;
+      const at = {
+        x: box.left + box.width * 0.4,
+        y: box.top + box.height * dy,
+      };
+      await host.evaluate(watchPlaces);
+      await pause(100);
+      const places = () =>
+        host.evaluate(
+          () => (window as unknown as { __places: number[][] }).__places,
+        );
+      const before = (await places()).length;
+      await host.pinch({ ...at, magnification: 0, phase: "began" });
+      await pause(200);
+      const begun = (await places()).length;
+      const step = Math.pow(1.6, 1 / 30);
+      for (let scale = 1, i = 0; i < 30; i++, scale *= step) {
+        await host.pinch({
+          ...at,
+          magnification: scale * step - scale,
+          phase: "changed",
+        });
+        await pause(16);
+      }
+      // Its last step drawn before the fingers lift.
+      await pause(200);
+      const ended = (await places()).length;
+      await host.pinch({ ...at, magnification: 0, phase: "ended" });
+      await pause(800);
+      await settled(host);
+      const all = await places();
+      const start = moved(all, before, begun);
+      const landing = moved(all, ended - 1, all.length);
+      const last = all[all.length - 1]!;
+      record("database table pinch places", { where, start, landing, last });
+      // The page ran to the block's limit: or nothing here was tested.
+      expect(last[2], "the block isn't at its height limit").toBe(
+        Math.round(860 * 0.7),
+      );
+      expect(Math.max(...start), `as it began: ${start}`).toBeLessThan(1);
+      // The bar may wrap anew in the landed frame: a line of it, no more.
+      expect(landing[0], "the block moved as it landed").toBeLessThan(2);
+      expect(landing[1], "what is below moved as it landed").toBeLessThan(4);
+    } finally {
+      await host.close();
+    }
+  });
+
+test("a zoom step on a block at its height limit never draws it another height", async () => {
+  const { host } = await openBase({ columns: 6, rows: 30, width: 1200 });
+  try {
+    // Far enough in that its rows run past the limit at every step.
+    for (let i = 0; i < 3; i++) {
+      await host.evaluate(() => window.__devEmitTauriEvent("menu-zoom-in"));
+      await pause(700);
+    }
+    await settled(host);
+    await host.evaluate(watchPlaces);
+    for (const step of ["menu-zoom-in", "menu-zoom-in", "menu-zoom-out"]) {
+      await host.evaluate((s) => window.__devEmitTauriEvent(s), step);
+      await pause(600);
+    }
+    const all = await host.evaluate(
+      () => (window as unknown as { __places: number[][] }).__places,
+    );
+    const heights = [...new Set(all.map((p) => Math.round(p[2]!)))];
+    record("database table capped zoom steps", { heights });
+    expect(heights, heights.join(", ")).toEqual([Math.round(860 * 0.7)]);
+  } finally {
+    await host.close();
+  }
+});
 
 test("a zoom step lays the block out once", async () => {
   const { host, frame } = await openBase({ columns: 4, width: 1200 });

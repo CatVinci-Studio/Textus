@@ -22,6 +22,9 @@ export interface Look {
   zoom: number;
   left: number;
   drawn: number;
+  /** The room from the text's left edge to the page's right one, on
+   *  screen: as far as a block wider than the text runs. */
+  room: number;
 }
 
 export interface PinchPicture {
@@ -57,6 +60,15 @@ export function pinchPicture(column: HTMLElement, line: number): PinchPicture {
   });
   const type = stand.appendChild(document.createElement("div"));
   type.className = "milkdown";
+  // As wide as the page's room (editor-lists-tables.css), which the pane's
+  // width gives: the real column's, told to it alone.
+  const room = type.appendChild(document.createElement("div"));
+  room.className = "page-room";
+  room.style.width = "var(--page-room)";
+  stand.style.setProperty(
+    "--doc-pane-w",
+    getComputedStyle(column).getPropertyValue("--doc-pane-w"),
+  );
   column.after(stand);
   // A transform held from start to end, the picture or none (scale 1): put
   // on or taken off, it lays the column out again, at every switch.
@@ -78,7 +90,12 @@ export function pinchPicture(column: HTMLElement, line: number): PinchPicture {
       // as the column's observer hands it on (column-type.ts).
       stand.style.setProperty("--doc-col-w", `${text.width}px`);
       const size = parseFloat(getComputedStyle(type).fontSize) || 1;
-      return { zoom, left: text.left, drawn: size * zoom };
+      return {
+        zoom,
+        left: text.left,
+        drawn: size * zoom,
+        room: (parseFloat(getComputedStyle(room).width) || 0) * zoom,
+      };
     },
     draw(laid, now) {
       if (!from) {

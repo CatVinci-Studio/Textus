@@ -9,6 +9,9 @@ import { BoundedCache } from "../../utils/bounded-cache";
 export interface FrameRoom {
   height: number;
   zoom: number;
+  /** The page ran to its frame's height limit: it scrolls inside, and at
+   *  a smaller zoom may still fill the limit. */
+  full?: boolean;
 }
 
 const rooms = new BoundedCache<string, FrameRoom>({
@@ -35,7 +38,11 @@ export function frameRoom(key: string): FrameRoom | undefined {
  *  text around it, until the page measures itself again. */
 export function roomStyle(room: FrameRoom | undefined): Record<string, string> {
   return room
-    ? { "--frame-h": `${room.height}px`, "--frame-zoom": String(room.zoom) }
+    ? {
+        "--frame-h": `${room.height}px`,
+        "--frame-zoom": String(room.zoom),
+        "--frame-full": room.full ? "1" : "0",
+      }
     : {};
 }
 

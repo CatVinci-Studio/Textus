@@ -67,12 +67,26 @@
 /* The page's last height (--frame-h, 120px until it says), measured with
    the document at --frame-zoom (frame-heights.tsx): grown with the zoom in
    the same style pass as the text round it, so a zoom moves what is below
-   once - the page's own answer at the new zoom is then the same height. */
-.plugin-code-block .plugin-webview-frame,
-.plugin-code-block .plugin-frame-room {
-  height: calc(
+   once - the page's own answer at the new zoom is then the same height.
+   Never past the block's limit (--code-block-max, the screen's px,
+   block-height-limit.ts), and a page that ran to it (--frame-full: 1)
+   stays at it: the page caps itself there at any zoom, so its answer is
+   that height again - a frame grown or shrunk with the zoom first would
+   move all below it twice. */
+.plugin-code-block :is(.plugin-webview, .plugin-frame-room) {
+  --frame-grown: calc(
     var(--frame-h, 120px) * var(--content-zoom, 1) / var(--frame-zoom, 1)
   );
+  --frame-max: var(--code-block-max, 100000px);
+  --frame-tall: min(
+    max(var(--frame-grown), calc(var(--frame-full, 0) * var(--frame-max))),
+    var(--frame-max)
+  );
+}
+
+.plugin-code-block .plugin-webview-frame,
+.plugin-code-block .plugin-frame-room {
+  height: var(--frame-tall);
   /* Out of the document's zoom: the page is told it and draws at it, sharp
      and at the column's width (frame-input.ts). */
   zoom: calc(1 / var(--content-zoom, 1));
@@ -80,7 +94,7 @@
 
 /* Its frame not in it yet: as tall, in the document's zoom. */
 .plugin-code-block .plugin-webview:empty {
-  height: calc(var(--frame-h, 120px) / var(--frame-zoom, 1));
+  height: calc(var(--frame-tall) / var(--content-zoom, 1));
 }
 
 .plugin-code-edit {

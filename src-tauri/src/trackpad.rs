@@ -1,14 +1,17 @@
 //! A finger on a Mac's trackpad, put down and lifted: what a page's wheel
 //! events never say. The document's own give at its ends (the page's
 //! elastic-overscroll.ts) springs back the moment the finger lifts, as a
-//! Mac page does, rather than guessing from a pause.
+//! Mac page does, rather than guessing from a pause. A pinch's fingers
+//! too: WebKit stops telling the page of a pinch, its end included, once
+//! what it began over has moved out from under them (useZoom.ts).
 
 /// Tells a window's page `trackpad-touch` (true: the finger is down for a
-/// scroll; false: it lifted) from the scroll events AppKit hands the app.
+/// scroll; false: it lifted) from the scroll events AppKit hands the app,
+/// and `trackpad-pinch` the same way from its magnify events.
 /// Main thread only, once.
 #[cfg(target_os = "macos")]
 pub(crate) fn watch_trackpad(app: &tauri::AppHandle) {
-    use objc2_app_kit::{NSEvent, NSEventMask, NSEventPhase};
+    use objc2_app_kit::{NSEvent, NSEventMask, NSEventPhase, NSEventType};
     use std::ptr::NonNull;
     use tauri::Emitter;
     let app = app.clone();
@@ -16,6 +19,11 @@ pub(crate) fn watch_trackpad(app: &tauri::AppHandle) {
         // SAFETY: AppKit hands the block a live event and takes it back.
         let e = unsafe { event.as_ref() };
         let phase = e.phase();
+        let name = if e.r#type() == NSEventType::Magnify {
+            "trackpad-pinch"
+        } else {
+            "trackpad-touch"
+        };
         let down = if phase.contains(NSEventPhase::Began) {
             Some(true)
         } else if phase.intersects(NSEventPhase::Ended.union(NSEventPhase::Cancelled)) {
@@ -30,7 +38,7 @@ pub(crate) fn watch_trackpad(app: &tauri::AppHandle) {
             let window = objc2::rc::Retained::as_ptr(&window) as *mut std::ffi::c_void;
             for (label, webview) in tauri::Manager::webview_windows(&app) {
                 if webview.ns_window().ok() == Some(window) {
-                    let _ = app.emit_to(label.as_str(), "trackpad-touch", down);
+                    let _ = app.emit_to(label.as_str(), name, down);
                 }
             }
         }
@@ -38,7 +46,10 @@ pub(crate) fn watch_trackpad(app: &tauri::AppHandle) {
     });
     // SAFETY: a local monitor on the main thread; the event goes on as it came.
     let monitor = unsafe {
-        NSEvent::addLocalMonitorForEventsMatchingMask_handler(NSEventMask::ScrollWheel, &block)
+        NSEvent::addLocalMonitorForEventsMatchingMask_handler(
+            NSEventMask::ScrollWheel.union(NSEventMask::Magnify),
+            &block,
+        )
     };
     std::mem::forget(monitor);
 }

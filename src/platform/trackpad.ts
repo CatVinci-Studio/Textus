@@ -2,9 +2,11 @@ import { createSubscribers } from "../utils/store";
 import { thisWindow } from "./this-window";
 
 /**
- * A Mac trackpad's finger, put down for a scroll and lifted, as the native
- * side tells it (trackpad.rs): what wheel events never say. Heard while
- * something listens; null until the native side has said anything.
+ * A Mac trackpad's fingers, put down for a scroll or a pinch and lifted,
+ * as the native side tells it (trackpad.rs): what wheel events never say,
+ * and what WebKit's gesture events stop saying once the page has moved
+ * out from under a pinch. Heard while something listens; a scroll's
+ * finger null until the native side has said anything.
  */
 let down: boolean | null = null;
 
@@ -24,3 +26,13 @@ export const onTrackpadTouch = subscribe;
 export function fingerDown(): boolean | null {
   return down;
 }
+
+const pinch = createSubscribers<[boolean]>(() => {
+  const off = thisWindow()
+    .listen<boolean>("trackpad-pinch", (event) => pinch.publish(event.payload))
+    .catch(() => () => {});
+  return () => void off.then((stop) => stop());
+});
+
+/** A pinch's fingers put down (true) and lifted (false). */
+export const onTrackpadPinch = pinch.subscribe;

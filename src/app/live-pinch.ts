@@ -5,6 +5,7 @@ import { rectsPerCssPx } from "../engine/zoom/zoomed-rects";
 import { PINCH_LAYOUT_MS } from "../utils/timing";
 import {
   heldBlock,
+  heldLimits,
   heldPlace,
   heldRule,
   holdColumn,
@@ -13,6 +14,7 @@ import {
 } from "./pinch-column";
 import { pinchPicture, type Look } from "./pinch-picture";
 import { zoomAnchor } from "./zoom-hold";
+import { codeBlockMaxTold } from "../plugins/views/block-height-limit";
 
 /**
  * A pinch laid out live: the real zoom, the text reflowed at it, the
@@ -143,6 +145,7 @@ export function startLivePinch(
       zoom,
       laid.drawn / zoom / (start.drawn / base),
       laid.drawn / start.drawn,
+      laid.room / base,
     );
     setZoom(zoom);
     owner.holdNow(anchor);
@@ -234,6 +237,7 @@ function measureBand(
   const bottoms: number[] = [];
   const sizes = new Map<Element, number>();
   const held = new Map<Element, HeldBox>();
+  const maxDrawing = codeBlockMaxTold();
   // Both read as the engine reports a zoomed element's: their ratio is.
   const em = parseFloat(getComputedStyle(column).fontSize);
   // Where the text starts across and how wide it is, the blocks' room.
@@ -254,6 +258,7 @@ function measureBand(
     sizes.set(el, parseFloat(style.fontSize) / em || 1);
     if (!heldBlock(el)) continue;
     held.set(el, {
+      ...heldLimits(el, rect.height / scale, base, maxDrawing),
       width: rect.width / scale,
       height: rect.height / scale,
       marginTop: parseFloat(style.marginTop) || 0,

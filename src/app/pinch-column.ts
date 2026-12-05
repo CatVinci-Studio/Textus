@@ -7,17 +7,23 @@
  * styles: 29 ms a frame at 1.8M characters).
  *
  * A kept block of text is zoomed by a paused animation of its own
- * `--content-zoom` and `--pinch-size` (an animation, not a style
- * attribute, which ProseMirror would read as an edit; not a stylesheet,
- * whose change restyles the whole page): laid out the same to the pixel
- * as the column zoomed whole.
+ * `--content-zoom` and font size (an animation, not a style attribute,
+ * which ProseMirror would read as an edit; not a stylesheet, whose
+ * change restyles the whole page): laid out the same to the pixel as the
+ * column zoomed whole. The size is animated itself, not a variable a
+ * rule reads it from: WebKit takes a heading's margins, in its own em,
+ * from the size it has without the animation, and they came out the
+ * text's - the page moved as a pinch began and again as it landed.
  *
  * A block a zoom only makes bigger, never wraps anew (a formula on its
  * own lines, a diagram, a picture, a plugin's page: HELD_BLOCKS), keeps
  * the zoom the pinch began at, its width held by the window's rule
  * (live-pinch.ts) and its layout contained, and is drawn scaled by one
- * number, its box's height and margins grown to match: a layout mid-pinch lays out the text and
- * the tables, not what is inside these.
+ * number, its box's height and margins grown to match: a layout
+ * mid-pinch lays out the text and the tables, not what is inside these.
+ * One that lands within a limit of the screen's (a plugin's block: its
+ * share of the window's height, the page's room across) is drawn within
+ * it all along.
  */
 
 /** The blocks held at their size through a pinch, once drawn in full. */
@@ -43,12 +49,68 @@ export interface HeldBox {
   height: number;
   marginTop: number;
   marginBottom: number;
+  /** A drawing in it that is never drawn taller than a length on screen,
+   *  whatever the zoom (a plugin's page, capped at its share of the
+   *  window): the block lands that tall, so it is drawn so. */
+  cap?: HeldCap;
+  /** Never wider than the page's room, on screen (a block as wide as its
+   *  content asks, up to the page's right edge). */
+  inRoom?: boolean;
   /** Its left edge from the column's text's. */
   left: number;
   /** Where in it it grows from, across: where it sits in the room the
    *  column leaves it (its left edge for one at the text's left, its
    *  middle for one centred), as the landing lays it out. */
   origin: number;
+}
+
+/** A held block's height limit, in the column's px as the pinch began. */
+interface HeldCap {
+  /** The most its drawing is tall: a length on screen, so not grown. */
+  height: number;
+  /** What of the block's height isn't the drawing (its border), grown
+   *  with the zoom as the rest of the page. */
+  around: number;
+  /** The drawing is that tall already: it stays, at a smaller zoom too
+   *  (the page in it runs longer than it shows). */
+  full: boolean;
+}
+
+/** The blocks that land no bigger than a limit of the screen's, and where
+ *  each limit is read: a plugin's block is as tall as its frame, which
+ *  stops at the window's share for it (plugin-code-blocks.css), and one
+ *  as wide as its content asks stops at the page's right edge. */
+const CAPPED = {
+  block: ".plugin-code-block",
+  drawing: ".plugin-webview-frame",
+  inRoom: "[data-want-width]:not([data-wide])",
+  roomless: ".review-notes-on",
+} as const;
+
+/** The limits `block` lands within: `height` its own, in the column's px
+ *  as the pinch began at zoom `base`; `max` the most its drawing is tall
+ *  on screen. */
+export function heldLimits(
+  block: Element,
+  height: number,
+  base: number,
+  max: number,
+): Pick<HeldBox, "cap" | "inRoom"> {
+  if (!block.matches(CAPPED.block)) return {};
+  const drawing = block.querySelector(CAPPED.drawing);
+  // The frame is out of the document's zoom: its height is the screen's.
+  const drawn = drawing ? parseFloat(getComputedStyle(drawing).height) : NaN;
+  const cap =
+    drawn > 0 && Number.isFinite(max)
+      ? {
+          height: max / base,
+          around: Math.max(0, height - drawn / base),
+          full: drawn >= max - 0.5,
+        }
+      : undefined;
+  const inRoom =
+    block.matches(CAPPED.inRoom) && !block.closest(CAPPED.roomless);
+  return { cap, inRoom };
 }
 
 /** `HeldBox`'s place across, from its left edge and width and the
@@ -90,14 +152,30 @@ export function heldRule({ width, left, origin }: HeldBox): string {
 }
 
 /** A held block drawn `scale` times its size, its box and margins as
- *  much: laid out, what is around it is where it would be. */
-function heldFrame(box: HeldBox, scale: number, size: number): Keyframe {
+ *  much: laid out, what is around it is where it would be. Within its
+ *  limits (`room`: the page's across, in the column's px as the pinch
+ *  began): the box it lands in, the drawing past it cut off as the
+ *  landing's own scroller cuts it - or the landing would shrink the box
+ *  back, and move all below it. */
+function heldFrame(box: HeldBox, scale: number, room: number): Keyframe {
+  const grown = box.height * scale;
+  const limit = box.cap ? box.cap.height + box.cap.around * scale : Infinity;
+  const tall = box.cap?.full ? limit : Math.min(grown, limit);
+  const wide = box.inRoom
+    ? Math.min(box.width * scale, room)
+    : box.width * scale;
+  // Cut in the block's own px, before its scale.
+  const right = Math.max(0, box.width - wide / scale);
+  const bottom = tall < grown - 0.5 ? tall - tall / scale : 0;
+  // No variable among them: WebKit drops an animated bottom margin from
+  // an element that has one animated too.
   return {
-    "--pinch-size": String(size),
     transform: `scale(${scale})`,
-    height: `${box.height * scale}px`,
+    height: `${tall}px`,
     marginTop: `${box.marginTop * scale}px`,
     marginBottom: `${box.marginBottom * scale}px`,
+    clipPath:
+      right > 0.5 || bottom > 0 ? `inset(0 ${right}px ${bottom}px 0)` : "none",
   };
 }
 
@@ -129,12 +207,15 @@ export function holdColumn(column: HTMLElement, base: number) {
   let zoom = base;
   let type = 1;
   let scale = 1;
+  let room = Infinity;
   const frameOf = (entry: Omit<Kept, "animation">): Keyframe =>
     entry.held
-      ? heldFrame(entry.held, scale, entry.size)
+      ? heldFrame(entry.held, scale, room)
       : {
           "--content-zoom": String(zoom),
-          "--pinch-size": String(entry.size * type),
+          // Its own size as the pinch began (a heading's too) times the
+          // type's growth, in the column's em.
+          fontSize: `${entry.size * type}em`,
         };
   const stop = () => {
     for (const { animation } of kept) animation.cancel();
@@ -163,11 +244,13 @@ export function holdColumn(column: HTMLElement, base: number) {
     },
     /** The text laid out at `zoomed`, its type `grown` times the size it
      *  had (the column's width gives it), the held blocks drawn
-     *  `heldScale` times theirs. */
-    zoom(zoomed: number, grown: number, heldScale: number) {
+     *  `heldScale` times theirs, within `pageRoom` across (the column's
+     *  px as the pinch began). */
+    zoom(zoomed: number, grown: number, heldScale: number, pageRoom: number) {
       zoom = zoomed;
       type = grown;
       scale = heldScale;
+      room = pageRoom;
       for (const entry of kept) {
         const keyframe = frameOf(entry);
         (entry.animation.effect as KeyframeEffect).setKeyframes([

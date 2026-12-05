@@ -8,6 +8,7 @@ import { changeAll } from "../engine/scroll/owner-changes";
 import { holdSource, zoomAnchor } from "./zoom-hold";
 import { startLivePinch, type LivePinch } from "./live-pinch";
 import { listenToThisWindow, unlistenAll } from "../platform/events";
+import { onTrackpadPinch } from "../platform/trackpad";
 import { allZoomPanes, zoomHeld, zoomPanesOf } from "../engine/zoom/zoom-panes";
 import { caretAgain, zoomPane, zoomTab } from "./zoom-target";
 import { contentZoom, MAX_ZOOM, MIN_ZOOM } from "../engine/zoom/tab-zoom";
@@ -246,7 +247,10 @@ export function useZoom(
     // or, where a web view has none, two fingers' touches.
     let pinchBase = 1;
     let pinchTab: HTMLElement | null = null;
+    // Where the pinch was last heard.
+    let pinchPoint = { clientX: 0, clientY: 0 };
     const pinchStart = ({ clientX, clientY }: PinchAt) => {
+      pinchPoint = { clientX, clientY };
       pinchTab = zoomTab(clientX, clientY);
       pinchBase = pinchTab ? contentZoom(pinchTab) : 1;
       landLive();
@@ -255,6 +259,7 @@ export function useZoom(
     };
     const pinchChange = (at: PinchAt) => {
       const { scale } = at;
+      pinchPoint = { clientX: at.clientX, clientY: at.clientY };
       if (scale > 0 && live) liveTo(pinchBase * scale);
       else if (scale > 0 && pinchTab)
         setZoom(() => pinchBase * scale, false, at, pinchTab);
@@ -336,17 +341,15 @@ export function useZoom(
     };
     const landPinch = () => landLive(false);
 
-    // A trackpad's pinch whose end the window never hears lands as it is,
-    // rather than staying drawn over the old layout: the window lost the
-    // focus, or the pointer moves again (fingers lifted where the engine
-    // dropped the end: a plugin's page it began over left the point).
-    const pinchOver = (e: PointerEvent) => {
-      if (e.pointerType === "mouse" && pinchTab)
-        pinchEnd({ clientX: e.clientX, clientY: e.clientY, scale: 1 });
-    };
+    // The fingers lifted, as the Mac itself says (trackpad.rs): WebKit
+    // drops the rest of a pinch, its end too, once what it began over has
+    // slid out from under the fingers (a plugin's page, the document
+    // shrinking), and the page stayed drawn as the pinch left it.
+    const stopTrackpad = onTrackpadPinch((down) => {
+      if (!down && pinchTab) pinchEnd({ ...pinchPoint, scale: 1 });
+    });
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("blur", landPinch);
-    window.addEventListener("pointermove", pinchOver, true);
 
     const unlistenMenu = unlistenAll(
       listenToThisWindow("menu-zoom-in", () => setZoom((z) => z * MENU_STEP)),
@@ -357,7 +360,7 @@ export function useZoom(
     return () => {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("blur", landPinch);
-      window.removeEventListener("pointermove", pinchOver, true);
+      stopTrackpad();
       unlistenPinch();
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(pinchRest);

@@ -261,7 +261,11 @@ export function PluginWebview({
             frame.style.height = `${fitted}px`;
             return;
           }
-          const room = { height: fitted, zoom: view.zoomAt(seq) };
+          const room = {
+            height: fitted,
+            zoom: view.zoomAt(seq),
+            full: height >= heightLimit(),
+          };
           rememberFrameRoom(heightKey, room);
           for (const [name, value] of Object.entries(roomStyle(room)))
             box.style.setProperty(name, value);

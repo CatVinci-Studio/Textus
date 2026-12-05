@@ -163,19 +163,6 @@ window.addEventListener("gestureend", function (event) {
   if (pinch.owner === "window") gesture("gestureend", event, event.scale);
   pinch = null;
 });
-// A pinch whose end never came: the engine drops the rest of a pinch once
-// the page has moved out from under the fingers. The pointer moving again
-// ends it, so the window lands its zoom.
-window.addEventListener(
-  "pointermove",
-  function (event) {
-    if (!pinch || event.pointerType !== "mouse") return;
-    if (pinch.owner === "window") gesture("gestureend", event, pinch.last);
-    pinch = null;
-  },
-  true,
-);
-
 // Android's web view turns two fingers' pinch into neither gesture events
 // nor a ctrl+wheel: their spread is offered to the page as the same steps.
 // A page that doesn't zoom itself is left the touch. WebKit, with gesture

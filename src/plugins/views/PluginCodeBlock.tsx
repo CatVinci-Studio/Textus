@@ -9,16 +9,9 @@ import {
 import { PluginProblem } from "./PluginProblem";
 import { PluginWebview } from "./PluginWebview";
 import { FramePlaceholder } from "./frame-heights";
+import { codeBlockMax, watchCodeBlockMax } from "./block-height-limit";
 import { subscribeWebviews, webviewHtml } from "./webviews";
 import { useResolvedWebview } from "./plugin-webview-hosts";
-
-const MAX_CODE_BLOCK_HEIGHT = 1200;
-const CODE_BLOCK_SHARE = 0.7;
-const codeBlockMax = () =>
-  Math.min(
-    MAX_CODE_BLOCK_HEIGHT,
-    Math.round(window.innerHeight * CODE_BLOCK_SHARE),
-  );
 
 /**
  * A code block a plugin draws in the document: made once in sight, told when
@@ -49,6 +42,8 @@ export function PluginCodeBlock({
   const html = useSyncExternalStore(subscribeWebviews, () =>
     record ? webviewHtml(record.id) : null,
   );
+  // Before the first frame is sized by it.
+  watchCodeBlockMax();
   const latest = useRef(setSource);
   latest.current = setSource;
   useEffect(() => {
