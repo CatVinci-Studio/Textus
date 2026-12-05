@@ -144,16 +144,16 @@ export function useZoom(
     };
 
     let pinchRest: ReturnType<typeof setTimeout> | undefined;
-    // A pinch laid out live (live-pinch.ts): the rendered pane, each frame.
+    // A pinch drawn, not laid out, until it lands (live-pinch.ts): the
+    // rendered pane's.
     let live: LivePinch | null = null;
     let liveFrame = 0;
 
     // Saves a pending zoom, from the timer or when the window closes: the
     // zoom new tabs start at. Tabs on the old default keep it.
     const persistNow = () => {
-      // Mid-pinch the zoom is a half-way one, laid out on the kept blocks
-      // alone: set on the window, it would be laid out under the pinch's
-      // rule. The pinch's landing asks for the save again.
+      // Mid-pinch the zoom is a half-way one, only drawn: the pinch's
+      // landing asks for the save again.
       if (persistTimer === undefined || live) return;
       clearTimeout(persistTimer);
       persistTimer = undefined;
@@ -176,7 +176,7 @@ export function useZoom(
       tab = zoomTab(point?.clientX ?? null, point?.clientY ?? null),
     ): boolean => {
       // A pinch still on lands first: any other zoom would be laid out
-      // under its rule and take over the zoom it was to land at.
+      // under its picture and take over the zoom it was to land at.
       landLive();
       // Not a document (the start page, Settings, a conversation): no zoom.
       if (!tab) return false;
@@ -193,21 +193,18 @@ export function useZoom(
       return true;
     };
 
-    // The zoom a live pinch lays `tab` out at, frame by frame.
+    // Sets the zoom a pinch lands `tab` at.
     const zoomOfTab = (tab: HTMLElement) => (zoom: number) =>
       togetherRef.current
         ? setWindowZoom(zoom)
         : setTabZoom(tab.dataset.tabId!, zoom);
-    // Its first frame holds the page under the window's rule, with the
-    // first step if one comes before it.
     const startLive = (
       tab: HTMLElement,
       base: number,
       x: number,
       y: number,
     ) => {
-      live = startLivePinch(tab, base, x, y, zoomOfTab(tab));
-      if (live) liveTo(base);
+      live = startLivePinch(tab, base, x, y);
       return live;
     };
     // Lands a live pinch, snapped, the fingers' character held: at the
@@ -221,18 +218,18 @@ export function useZoom(
       liveFrame = 0;
       clearTimeout(pinchRest);
       const zoom = (zoomRef.current = snap(zoomRef.current));
-      pinch.end(() => zoomOfTab(pinch.tab)(zoom), now);
-      if (caretStaysWhereTextWas) caretAgain(pinch.tab);
+      pinch.end(
+        () => zoomOfTab(pinch.tab)(zoom),
+        now,
+        caretStaysWhereTextWas ? () => caretAgain(pinch.tab) : undefined,
+      );
       clearTimeout(persistTimer);
       persistTimer = setTimeout(persistNow, ZOOM_REST_MS);
     };
-    // A frame at the latest zoom asked: laid out, or drawn as a picture of
-    // the last layout while that one's overrun is paid back - then another
-    // frame, which lays it out, fingers moving or not.
+    // A frame drawn at the latest zoom asked.
     const liveStep = () => {
       liveFrame = 0;
-      if (live && !live.to(zoomRef.current))
-        liveFrame = requestAnimationFrame(liveStep);
+      live?.to(zoomRef.current);
     };
     const liveTo = (zoom: number) => {
       zoomRef.current = clamp(zoom);
@@ -323,7 +320,7 @@ export function useZoom(
       if (pinch) settleWhenStill(e, target);
     };
 
-    // A pinch not laid out live (Source, split view) zooms whole, unsnapped:
+    // A pinch with no picture (Source, split view) zooms whole, unsnapped:
     // once it rests, it lands snapped, as a gesture's end has it.
     const settleWhenStill = (at: WheelEvent, tab: HTMLElement | null) => {
       const point = { clientX: at.clientX, clientY: at.clientY };
@@ -334,7 +331,7 @@ export function useZoom(
       );
     };
 
-    // Chromium's pinch, laid out live until it rests.
+    // Chromium's pinch, drawn until it rests.
     const pinchLive = (e: WheelEvent): boolean => {
       if (!live) {
         const tab = zoomTab(e.clientX, e.clientY);

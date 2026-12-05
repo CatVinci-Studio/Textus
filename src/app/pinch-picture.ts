@@ -1,6 +1,8 @@
 /**
- * The empty column a live pinch reads the page's look at a zoom off
- * (live-pinch.ts), and the picture it draws between layouts.
+ * A pinch's picture (live-pinch.ts): the document's column as it is laid
+ * out, drawn scaled on the compositor (a transform, no layout) as a map
+ * follows the fingers, and the empty column its look at a zoom is read
+ * off.
  *
  * The stand: an `.editor-content` beside the real one, empty, with the
  * same rules (width, centring, a gutter that grows with the zoom, the
@@ -9,16 +11,16 @@
  * at every frame, and the same formulas as the landing's, the
  * stylesheets' alone.
  *
- * The picture: a frame whose layout wouldn't fit draws the column as
- * last laid out, scaled on the compositor (a transform, no layout) as a
- * map follows the fingers between its tiles: grown about the fingers'
- * line from where its text starts, by how much the type grows, moved
- * across to where the next layout puts the text.
+ * The picture: grown about the fingers' line from where its text starts,
+ * by how much the type grows, moved across to where the landing puts the
+ * text, and no further up or down than the landing can scroll (the
+ * page's first line never below where it starts, its last never above
+ * where it ends).
  */
 
 /** The column's text at some zoom: where it starts across on screen, and
  *  its size drawn (the type in the document's own px times the zoom). */
-export interface Look {
+interface Look {
   zoom: number;
   left: number;
   drawn: number;
@@ -46,8 +48,29 @@ function textBox(column: HTMLElement): { left: number; width: number } {
   return { left: box.left + left, width: box.width - left - right };
 }
 
-/** For `column` (`.editor-content`), held still at viewport `line`. */
-export function pinchPicture(column: HTMLElement, line: number): PinchPicture {
+/** How far down the picture moves (up, negative) so the text, drawn from
+ *  `top` to `bottom` on screen, is no further than a scroll can leave
+ *  it: its top no lower than `topMost`, else its bottom no higher than
+ *  `bottomLeast`. A text shorter than the screen keeps to its top. */
+export function keptInReach(
+  top: number,
+  bottom: number,
+  topMost: number,
+  bottomLeast: number,
+): number {
+  if (top > topMost) return topMost - top;
+  if (bottom < bottomLeast)
+    return Math.min(bottomLeast - bottom, topMost - top);
+  return 0;
+}
+
+/** For `column` (`.editor-content`) in `scroller`, held still at viewport
+ *  `line`. */
+export function pinchPicture(
+  column: HTMLElement,
+  line: number,
+  scroller: HTMLElement,
+): PinchPicture {
   const stand = document.createElement("div");
   stand.className = "editor-content";
   stand.setAttribute("aria-hidden", "true");
@@ -72,11 +95,21 @@ export function pinchPicture(column: HTMLElement, line: number): PinchPicture {
   column.after(stand);
   // A transform held from start to end, the picture or none (scale 1): put
   // on or taken off, it lays the column out again, at every switch.
-  const still = "translateX(0px) scale(1)";
+  const still = "translate(0px, 0px) scale(1)";
   column.style.transform = still;
   // Where the column is and its text starts as laid out, read once a
   // picture begins (nothing has moved them since the layout).
-  let from: { left: number; top: number; textLeft: number } | null = null;
+  let from: {
+    left: number;
+    top: number;
+    textLeft: number;
+    /** The text's top and bottom on screen, and the least and most a
+     *  scroll leaves them at. */
+    textTop: number;
+    textBottom: number;
+    topMost: number;
+    bottomLeast: number;
+  } | null = null;
   const clear = () => {
     if (!from) return;
     from = null;
@@ -100,13 +133,32 @@ export function pinchPicture(column: HTMLElement, line: number): PinchPicture {
     draw(laid, now) {
       if (!from) {
         const box = column.getBoundingClientRect();
-        from = { left: box.left, top: box.top, textLeft: textBox(column).left };
+        const text = (
+          column.querySelector(".milkdown") ?? column
+        ).getBoundingClientRect();
+        const below =
+          scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+        from = {
+          left: box.left,
+          top: box.top,
+          textLeft: textBox(column).left,
+          textTop: text.top,
+          textBottom: text.bottom,
+          topMost: text.top + scroller.scrollTop,
+          bottomLeast: text.bottom - Math.max(0, below),
+        };
         // No will-change: kept as one picture, the text blurred as it
         // grew. Drawn again at each step instead, sharp.
         column.style.transformOrigin = `${from.textLeft - from.left}px ${line - from.top}px`;
       }
       const scale = now.drawn / laid.drawn;
-      column.style.transform = `translateX(${now.left - laid.left}px) scale(${scale})`;
+      const down = keptInReach(
+        line - (line - from.textTop) * scale,
+        line + (from.textBottom - line) * scale,
+        from.topMost,
+        from.bottomLeast,
+      );
+      column.style.transform = `translate(${now.left - laid.left}px, ${down}px) scale(${scale})`;
     },
     clear,
     remove() {

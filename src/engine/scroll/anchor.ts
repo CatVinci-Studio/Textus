@@ -55,8 +55,7 @@ function ownScale(el: Element): { scale: number; origin: number } {
 }
 
 /** The box an anchor holds `el` by: the room it takes in the page. A
- *  block drawn scaled in room grown to match (a drawing held through a
- *  live pinch, pinch-column.ts) reads as its room scaled once more: the
+ *  block drawn scaled in room grown to match reads as its room scaled once more: the
  *  scale is taken off, or the point held in it slides away as it grows. */
 function anchorBox(el: Element): { top: number; height: number } {
   const box = drawnBox(el);
