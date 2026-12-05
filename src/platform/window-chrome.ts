@@ -5,13 +5,12 @@ import {
   isMacPlatform,
   isWindowsPlatform,
 } from "./os";
+import { hasAppMenu, isMobileApp, isWebDemo } from "./capabilities";
 import {
-  hasAppMenu,
-  isMobileApp,
-  isWebDemo,
+  isPhoneLayout,
   layoutFollowsWidth,
-} from "./capabilities";
-import { isPhoneLayout, onLayoutClass } from "./phone-layout";
+  onLayoutClass,
+} from "./phone-layout";
 import { readBoot } from "../storage/boot";
 /**
  * How much of the window frame this app draws itself. macOS keeps its native
@@ -84,7 +83,7 @@ export function publishWindowChrome(): void {
         : "native";
   };
   publish();
-  if (layoutFollowsWidth) onLayoutClass(publish);
+  if (layoutFollowsWidth()) onLayoutClass(publish);
   root.dataset.platform = platformName();
   // A finger's sizes (44pt targets, a taller bar) hang on this one mark.
   root.toggleAttribute(

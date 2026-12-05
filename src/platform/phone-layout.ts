@@ -1,4 +1,4 @@
-import { isMobileApp, layoutFollowsWidth } from "./capabilities";
+import { isMobileApp, isWebDemo } from "./capabilities";
 import { createSubscribers } from "../utils/store";
 import {
   UI_LARGE,
@@ -33,8 +33,12 @@ function unit(): number {
   return scale > UI_LARGE ? scale : 1;
 }
 
+/** The layout follows the width, the phone's when narrow: the apps on a
+ *  phone or tablet, and the demo, which a page may show at a phone's width. */
+export const layoutFollowsWidth = () => isMobileApp || isWebDemo;
+
 function measure(): LayoutClass {
-  if (!layoutFollowsWidth) return "desktop";
+  if (!layoutFollowsWidth()) return "desktop";
   const { width, height } = screen;
   const short = Math.min(width, height);
   const phone =
@@ -51,7 +55,7 @@ let stopWatching = () => {};
 /** Measured again on what can change it: a resize (rotation, split screen,
  *  a foldable opened) or an Interface Size step. */
 function watch(): void {
-  if (!layoutFollowsWidth) return;
+  if (!layoutFollowsWidth()) return;
   const check = () => {
     const now = measure();
     if (now === current) return;

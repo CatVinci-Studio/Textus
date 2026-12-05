@@ -109,8 +109,12 @@ export const namesCode = (file) =>
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const listed = (...args) =>
-    execFileSync("git", ["ls-files", ...args], { cwd: root, encoding: "utf8" })
-      .split("\n")
+    // -z: a name outside ASCII comes whole, not quoted and escaped.
+    execFileSync("git", ["ls-files", "-z", ...args], {
+      cwd: root,
+      encoding: "utf8",
+    })
+      .split("\0")
       .filter(Boolean);
   const files = listed("*.md").filter(
     (file) => !/^(src|e2e|src-tauri)\//.test(file),

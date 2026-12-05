@@ -30,10 +30,6 @@ const isAndroidApp = isAndroidPlatform() && inApp;
  *  on a tablet and the phone's on a narrow screen (usePhoneLayout). */
 export const isMobileApp = isIOSApp || isAndroidApp;
 
-/** The layout follows the width: the phone's when narrow. The apps on a
- *  phone or tablet, and the demo, which a page may show at a phone's width. */
-export const layoutFollowsWidth = isMobileApp || isWebDemo;
-
 /** Two fingers' pinch comes only as touches: Android's web view sends no
  *  gesture events and no ctrl+wheel for it (engine/controls/pinch-input.ts). */
 export const pinchFromTouches = isAndroidApp;
