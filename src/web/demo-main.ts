@@ -17,6 +17,9 @@ import { installDemoBackend } from "./demo-backend";
 import { offerResetSamples } from "./reset-samples";
 import { DEMO_ROOT, seedFiles } from "./samples";
 
+/** The provider the demo's examples answer as. */
+const EXAMPLE_PROVIDER = "anthropic";
+
 /** The visitor's files; on a first visit (or after a reset) the samples,
  *  and the document to open on them. */
 async function visitorFiles(
@@ -47,12 +50,14 @@ async function start(): Promise<void> {
   setUiState("openFolder", DEMO_ROOT);
   // A first visit starts with the files and Textus AI's buttons in view,
   // beside the page: on a phone's width the page alone.
-  // The demo's AI is Claude: the composer names the kind that answers. The
-  // language found for this visitor is kept with it, since settings once
-  // written are no longer a first run's.
+  // The demo's AI is examples written ahead (demo-ai/demo-examples.ts):
+  // the composer names its model so, under a provider that needs no
+  // sign-in shown. The language found for this visitor is kept with it,
+  // since settings once written are no longer a first run's.
   if (open)
     writeLocalSettings({
-      aiProvider: "anthropic",
+      aiProvider: EXAMPLE_PROVIDER,
+      agentModels: { [EXAMPLE_PROVIDER]: "example" },
       language: loadSettings().language,
     });
   if (open && !isPhoneLayout()) {

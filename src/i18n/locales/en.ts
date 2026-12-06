@@ -2153,17 +2153,13 @@ type /name in a conversation to use one.
     "Put the sample files back as they were? Your changes and any files you added are lost.",
   webDemoResetOk: "Reset",
   webDemoChatReply:
-    "The online demo runs only the one-click actions: select some text, right-click, and pick Polish, Proofread, Shorten, Expand, Summarize or Translate. To chat with the AI freely, [download Textus](https://textus.md).",
+    "The AI here is a set of examples written ahead, so it can't chat. Open “{name}” and press Polish, Proofread, Shorten, Expand, Summarize or Translate to see how changes are marked in the document. For a real AI, [download Textus](https://textus.md).",
   webDemoSkillReply:
     "The online demo can't run /{name}. It works in the app: [download Textus](https://textus.md).",
-  webDemoErrorLimit:
-    "You've used today's AI tries in the demo. Come back tomorrow, or download Textus to use your own AI.",
-  webDemoErrorBudget:
-    "The demo's AI is resting for today. Download Textus to use your own AI.",
-  webDemoErrorTooLong:
-    "That's too much text for the demo. Select a shorter passage and try again.",
-  webDemoErrorBlocked: "The demo's AI can't be reached from this page.",
-  webDemoErrorUpstream: "The AI didn't answer. Try again in a moment.",
+  webDemoExampleNote:
+    "This is an example answer written ahead, not a real AI. [Download Textus](https://textus.md) and connect your own AI to do this with any text.",
+  webDemoExampleOnly:
+    "The AI here is a set of examples written ahead, and it only knows “{name}” as it was written. Try it on that document, or reset the samples from the menu. To work on your own text, [download Textus](https://textus.md).",
 } satisfies Record<string, string | Plural>;
 
 export default en;

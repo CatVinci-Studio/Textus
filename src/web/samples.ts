@@ -9,6 +9,11 @@ const ENGLISH_ONLY = ["Welcome.md", "AI draft.md"];
 
 const isChinese = (lang: Lang) => lang === "zh" || lang === "zh-Hant";
 
+/** The sample the AI's example answers are written for, as a visitor in
+ *  `lang` has it: its name, without the extension. */
+export const aiSampleName = (lang: Lang) =>
+  isChinese(lang) ? "AI 写的草稿" : "AI draft";
+
 /** Which samples a visitor in `lang` gets, by their path under
  *  samples/, and the one opened first. */
 export function sampleChoice(

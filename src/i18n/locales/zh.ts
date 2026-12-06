@@ -1985,13 +1985,11 @@ export default {
   webDemoResetConfirm: "把示例文件恢复原样吗？你的修改和新建的文件都会丢失。",
   webDemoResetOk: "重置",
   webDemoChatReply:
-    "在线体验只运行一键操作：选中一段文字，右键，选择润色、校对、精简、扩写、总结或翻译。想和 AI 自由对话，请[下载 Textus](https://textus.md)。",
+    "在线体验里的 AI 是预先写好的示例，不能自由对话。打开《{name}》，点润色、校对、精简、扩写、总结或翻译，看改动怎样标在文档里。想用真的 AI，请[下载 Textus](https://textus.md)。",
   webDemoSkillReply:
     "在线体验不能运行 /{name}，下载后可用：[下载 Textus](https://textus.md)。",
-  webDemoErrorLimit:
-    "今天在线体验的 AI 次数已用完。明天再来，或者下载 Textus 用你自己的 AI。",
-  webDemoErrorBudget: "在线体验的 AI 今天休息了。下载 Textus 用你自己的 AI。",
-  webDemoErrorTooLong: "文字太长，在线体验处理不了。选一段短一些的再试。",
-  webDemoErrorBlocked: "这个页面连不上在线体验的 AI。",
-  webDemoErrorUpstream: "AI 没有回应，请稍后再试。",
+  webDemoExampleNote:
+    "这是预先写好的示例回答，不是真的 AI。[下载 Textus](https://textus.md)，接上你自己的 AI，任何文字都能这样改。",
+  webDemoExampleOnly:
+    "在线体验里的 AI 是预先写好的示例，只认《{name}》的原文。在那篇文档上试，或者从菜单里重置示例文件；想改自己的文字，请[下载 Textus](https://textus.md)。",
 } satisfies Translation;

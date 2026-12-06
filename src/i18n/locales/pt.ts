@@ -2232,16 +2232,11 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
     "Deixar os arquivos de exemplo como eram? Suas alterações e os arquivos que você adicionou serão perdidos.",
   webDemoResetOk: "Restaurar",
   webDemoChatReply:
-    "A demonstração on-line só executa as ações de um clique: selecione um texto, clique com o botão direito e escolha Aprimorar, Revisar, Encurtar, Expandir, Resumir ou Traduzir. Para conversar livremente com a IA, [baixe o Textus](https://textus.md).",
+    "A IA aqui é um conjunto de exemplos escritos de antemão e não conversa. Abra “{name}” e escolha Aprimorar, Revisar, Encurtar, Expandir, Resumir ou Traduzir para ver como as alterações são marcadas no documento. Para uma IA de verdade, [baixe o Textus](https://textus.md).",
   webDemoSkillReply:
     "A demonstração on-line não executa /{name}. Funciona no app: [baixe o Textus](https://textus.md).",
-  webDemoErrorLimit:
-    "Você já usou as tentativas de IA de hoje na demonstração. Volte amanhã ou baixe o Textus para usar sua própria IA.",
-  webDemoErrorBudget:
-    "A IA da demonstração está descansando hoje. Baixe o Textus para usar sua própria IA.",
-  webDemoErrorTooLong:
-    "É texto demais para a demonstração. Selecione um trecho menor e tente de novo.",
-  webDemoErrorBlocked:
-    "Não é possível acessar a IA da demonstração a partir desta página.",
-  webDemoErrorUpstream: "A IA não respondeu. Tente de novo daqui a pouco.",
+  webDemoExampleNote:
+    "Esta é uma resposta de exemplo escrita de antemão, não uma IA de verdade. [Baixe o Textus](https://textus.md) e conecte sua própria IA para fazer isso com qualquer texto.",
+  webDemoExampleOnly:
+    "A IA aqui é um conjunto de exemplos escritos de antemão e só conhece “{name}” como estava escrito. Experimente nesse documento ou redefina os exemplos pelo menu. Para trabalhar no seu próprio texto, [baixe o Textus](https://textus.md).",
 } satisfies Translation;

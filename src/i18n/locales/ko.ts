@@ -2082,15 +2082,11 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
     "샘플 파일을 처음 상태로 되돌릴까요? 변경한 내용과 추가한 파일이 사라집니다.",
   webDemoResetOk: "초기화",
   webDemoChatReply:
-    "온라인 데모는 원클릭 작업만 실행합니다. 텍스트를 선택하고 마우스 오른쪽 버튼을 눌러 다듬기, 교정, 줄이기, 늘리기, 요약, 번역 중에서 고르세요. AI와 자유롭게 대화하려면 [Textus를 다운로드](https://textus.md)하세요.",
+    "여기의 AI는 미리 써 둔 예시라서 자유롭게 대화할 수 없습니다. “{name}”을(를) 열고 다듬기, 교정, 줄이기, 늘리기, 요약, 번역을 눌러 변경 내용이 문서에 어떻게 표시되는지 보세요. 실제 AI를 쓰려면 [Textus를 다운로드](https://textus.md)하세요.",
   webDemoSkillReply:
     "온라인 데모에서는 /{name}을(를) 실행할 수 없습니다. 앱에서 사용할 수 있습니다: [Textus 다운로드](https://textus.md).",
-  webDemoErrorLimit:
-    "오늘 데모에서 쓸 수 있는 AI 횟수를 모두 썼습니다. 내일 다시 오시거나 Textus를 다운로드해 직접 AI를 연결하세요.",
-  webDemoErrorBudget:
-    "데모의 AI는 오늘 쉬는 중입니다. Textus를 다운로드해 직접 AI를 연결하세요.",
-  webDemoErrorTooLong:
-    "데모에서 처리하기에는 텍스트가 너무 깁니다. 더 짧은 부분을 선택해 다시 시도하세요.",
-  webDemoErrorBlocked: "이 페이지에서는 데모의 AI에 연결할 수 없습니다.",
-  webDemoErrorUpstream: "AI가 응답하지 않았습니다. 잠시 후 다시 시도하세요.",
+  webDemoExampleNote:
+    "미리 써 둔 예시 답변이며 실제 AI가 아닙니다. [Textus를 다운로드](https://textus.md)해 직접 AI를 연결하면 어떤 글이든 이렇게 고칠 수 있습니다.",
+  webDemoExampleOnly:
+    "여기의 AI는 미리 써 둔 예시라서 “{name}”의 원래 글만 알고 있습니다. 그 문서에서 해 보거나 메뉴에서 예시 파일을 초기화하세요. 내 글에 쓰려면 [Textus를 다운로드](https://textus.md)하세요.",
 } satisfies Translation;

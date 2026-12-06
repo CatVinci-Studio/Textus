@@ -1,7 +1,7 @@
 import { fill } from "../../i18n/fill";
 import { DEMO_REVEAL_STEP_MS } from "../../utils/timing";
 import type { Strings } from "../../i18n/strings";
-import { isLang } from "../../i18n/langs";
+import { isLang, type Lang } from "../../i18n/langs";
 import { AI_CANCELLED } from "../../platform/ipc-ai-types";
 import type {
   AgentTurn_Serialize as AgentTurn,
@@ -9,7 +9,8 @@ import type {
   StreamEvent_Serialize as StreamEvent,
 } from "../../platform/bindings/ai-agent";
 import { demoAsk } from "./demo-ask";
-import { askDemoAi, DemoAiError } from "./demo-endpoint";
+import { exampleAnswer } from "./demo-examples";
+import { aiSampleName } from "../samples";
 import { answerTurns, blocksFor, replyTurns } from "./demo-turns";
 
 /** `ai_agent_message`'s arguments, as far as the demo reads them. */
@@ -60,22 +61,28 @@ function reveal(
 }
 
 /**
- * The demo's `ai_agent_message`: a one-click action goes to the demo's
- * endpoint and comes back as the edits and comments the panel shows; any
- * other message is answered here, saying what the demo runs. Rejects with
- * the line to show, or AI_CANCELLED once stopped.
+ * The demo's `ai_agent_message`: a one-click action is answered with the
+ * example written for the sample it is asked on, as the edits and comments
+ * the panel shows; anything else (free chat, a skill, text no example was
+ * written for) is answered with what the demo's AI is. Rejects with
+ * AI_CANCELLED once stopped.
  */
 export async function demoAgentMessage(
   args: AgentMessageArgs,
   t: Strings,
-  ask = askDemoAi,
+  answerOf = exampleAnswer,
 ): Promise<AgentTurn[]> {
   const { message = "", blocks = [], requestId = "" } = args.request ?? {};
   const send = (event: StreamEvent) => args.onEvent?.onmessage?.(event);
-  const ui = args.request?.uiLanguage;
-  const asked = demoAsk(message, t, isLang(ui) ? ui : "en");
+  const said = args.request?.uiLanguage;
+  const ui: Lang = isLang(said) ? said : "en";
+  const name = aiSampleName(ui);
+  const asked = demoAsk(message, t, ui);
   if (asked.kind === "chat")
-    return reveal(send, replyTurns(message, t.webDemoChatReply));
+    return reveal(
+      send,
+      replyTurns(message, fill(t.webDemoChatReply, { name })),
+    );
   if (asked.kind === "skill")
     return reveal(
       send,
@@ -85,23 +92,31 @@ export async function demoAgentMessage(
   running.set(requestId, controller);
   send({ type: "thinking", text: "" });
   try {
-    const answer = await ask(
+    const answer = await answerOf(
       {
         action: asked.action,
-        lang: ui || "en",
+        lang: ui,
         ...(asked.to ? { to: asked.to } : {}),
         blocks: blocksFor(asked.selection, blocks),
       },
       controller.signal,
     );
-    return await reveal(
-      send,
-      answerTurns(message, answer, blocks),
-      controller.signal,
-    );
+    const turns = answer
+      ? answerTurns(
+          message,
+          {
+            ...answer,
+            reply: [answer.reply, t.webDemoExampleNote]
+              .filter(Boolean)
+              .join("\n\n"),
+          },
+          blocks,
+        )
+      : replyTurns(message, fill(t.webDemoExampleOnly, { name }));
+    return await reveal(send, turns, controller.signal);
   } catch (err) {
     if (controller.signal.aborted) throw AI_CANCELLED;
-    throw t[err instanceof DemoAiError ? err.text : "webDemoErrorUpstream"];
+    throw err;
   } finally {
     running.delete(requestId);
   }

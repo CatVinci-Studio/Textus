@@ -216,6 +216,6 @@ export const TOUR_RECHECK_MS = 250;
 /** The demo's AI reply comes in a few characters this often, as a model's
  *  stream does, so it reads as written rather than pasted. */
 export const DEMO_REVEAL_STEP_MS = 16;
-/** The dev-only stand-in for the demo's AI answers after this long, so the
- *  waiting state can be seen. */
-export const DEMO_MOCK_DELAY_MS = 900;
+/** The demo's example answers come after this long, as a model's would:
+ *  the waiting state is part of what a visitor sees. */
+export const DEMO_EXAMPLE_DELAY_MS = 900;

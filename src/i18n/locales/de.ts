@@ -2204,17 +2204,11 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
     "Die Beispieldateien wiederherstellen? Ihre Änderungen und hinzugefügten Dateien gehen verloren.",
   webDemoResetOk: "Zurücksetzen",
   webDemoChatReply:
-    "Die Online-Demo führt nur die Ein-Klick-Aktionen aus: Text auswählen, rechts klicken und Überarbeiten, Korrekturlesen, Kürzen, Erweitern, Zusammenfassen oder Übersetzen wählen. Um frei mit der KI zu sprechen, [laden Sie Textus herunter](https://textus.md).",
+    "Die KI hier besteht aus vorab geschriebenen Beispielen und kann nicht frei antworten. Öffnen Sie „{name}“ und wählen Sie Überarbeiten, Korrekturlesen, Kürzen, Erweitern, Zusammenfassen oder Übersetzen, um zu sehen, wie Änderungen im Dokument markiert werden. Für eine echte KI [laden Sie Textus herunter](https://textus.md).",
   webDemoSkillReply:
     "Die Online-Demo kann /{name} nicht ausführen. In der App geht es: [Textus herunterladen](https://textus.md).",
-  webDemoErrorLimit:
-    "Die KI-Versuche für heute sind in der Demo aufgebraucht. Kommen Sie morgen wieder oder laden Sie Textus herunter, um Ihre eigene KI zu nutzen.",
-  webDemoErrorBudget:
-    "Die KI der Demo ruht für heute. Laden Sie Textus herunter, um Ihre eigene KI zu nutzen.",
-  webDemoErrorTooLong:
-    "Das ist zu viel Text für die Demo. Wählen Sie einen kürzeren Abschnitt und versuchen Sie es erneut.",
-  webDemoErrorBlocked:
-    "Die KI der Demo ist von dieser Seite aus nicht erreichbar.",
-  webDemoErrorUpstream:
-    "Die KI hat nicht geantwortet. Versuchen Sie es gleich noch einmal.",
+  webDemoExampleNote:
+    "Dies ist eine vorab geschriebene Beispielantwort, keine echte KI. [Laden Sie Textus herunter](https://textus.md) und verbinden Sie Ihre eigene KI, um das mit jedem Text zu tun.",
+  webDemoExampleOnly:
+    "Die KI hier besteht aus vorab geschriebenen Beispielen und kennt nur „{name}“ im ursprünglichen Wortlaut. Probieren Sie es an diesem Dokument oder setzen Sie die Beispiele über das Menü zurück. Für Ihren eigenen Text [laden Sie Textus herunter](https://textus.md).",
 } satisfies Translation;

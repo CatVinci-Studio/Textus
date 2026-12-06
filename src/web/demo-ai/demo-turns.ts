@@ -4,8 +4,8 @@ import type {
 } from "../../platform/bindings/ai-agent";
 import type { DemoAction } from "./demo-ask";
 
-/** What the demo's endpoint (the website's functions/demo/ai.js) answers
- *  with; its README has the contract. */
+/** What the demo's AI answers with (demo-examples.ts): the edits and
+ *  comments a model's tool calls would carry, and its reply. */
 export interface DemoAnswer {
   reply: string;
   edits: {
@@ -23,7 +23,7 @@ export interface DemoAnswer {
   }[];
 }
 
-/** What the endpoint is sent: the action and the blocks it works on. */
+/** What an answer is asked for: the action and the blocks it works on. */
 export interface DemoRequest {
   action: DemoAction;
   lang: string;

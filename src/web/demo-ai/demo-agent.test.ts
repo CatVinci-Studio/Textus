@@ -2,13 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveStrings } from "../../i18n/strings";
 import { AI_CANCELLED } from "../../platform/ipc-ai-types";
 import { cancelDemoMessage, demoAgentMessage } from "./demo-agent";
-import { askDemoAi, DemoAiError, errorText } from "./demo-endpoint";
+import type { exampleAnswer } from "./demo-examples";
+import { fill } from "../../i18n/fill";
 import type { DemoRequest } from "./demo-turns";
 
 const en = resolveStrings("en");
 const blocks = [{ id: "p1", markdown: "A wordy line.", kind: "paragraph" }];
 
-function run(message: string, ask: typeof askDemoAi, requestId = "r1") {
+function run(message: string, ask: typeof exampleAnswer, requestId = "r1") {
   const events: unknown[] = [];
   const done = demoAgentMessage(
     {
@@ -56,14 +57,18 @@ describe("demoAgentMessage", () => {
           : [],
       )
       .join("");
-    expect(said).toBe("Done.");
+    // The reply, then the line saying it is an example.
+    expect(said).toBe(`Done.\n\n${en.webDemoExampleNote}`);
   });
 
   it("answers free chat itself, saying what the demo runs", async () => {
     const ask = vi.fn();
     const turns = await run("Tell me a joke", ask).done;
     expect(ask).not.toHaveBeenCalled();
-    expect(turns[1]).toEqual({ kind: "Assistant", text: en.webDemoChatReply });
+    expect(turns[1]).toEqual({
+      kind: "Assistant",
+      text: fill(en.webDemoChatReply, { name: "AI draft" }),
+    });
     expect(en.webDemoChatReply).toContain("https://textus.md");
   });
 
@@ -72,11 +77,15 @@ describe("demoAgentMessage", () => {
     expect(turns[1]).toMatchObject({ text: expect.stringContaining("/theme") });
   });
 
-  it("turns the endpoint's refusal into its plain line", async () => {
-    const { done } = run(en.aiPresetPolishAsk, async () => {
-      throw new DemoAiError("webDemoErrorLimit");
-    });
-    await expect(done).rejects.toBe(en.webDemoErrorLimit);
+  it("says so when no example was written for the text", async () => {
+    const turns = await run(en.aiPresetPolishAsk, async () => null).done;
+    expect(turns).toEqual([
+      expect.objectContaining({ kind: "User" }),
+      {
+        kind: "Assistant",
+        text: fill(en.webDemoExampleOnly, { name: "AI draft" }),
+      },
+    ]);
   });
 
   it("stops when cancelled", async () => {
@@ -91,63 +100,5 @@ describe("demoAgentMessage", () => {
     expect(cancelDemoMessage("r2")).toBe(true);
     await expect(done).rejects.toBe(AI_CANCELLED);
     expect(cancelDemoMessage("r2")).toBe(false);
-  });
-});
-
-describe("the demo endpoint", () => {
-  const request: DemoRequest = { action: "proofread", lang: "en", blocks: [] };
-  const answering = (status: number, body: unknown) =>
-    vi.fn<typeof fetch>(
-      async () => new Response(JSON.stringify(body), { status }),
-    );
-
-  it("posts the request as JSON and reads the answer", async () => {
-    const send = answering(200, {
-      ok: true,
-      reply: "One typo.",
-      comments: [{ block: "p1", comment: "typo" }],
-      remaining: 4,
-    });
-    const answer = await askDemoAi(request, undefined, "/demo/ai", send);
-    expect(answer).toEqual({
-      reply: "One typo.",
-      edits: [],
-      comments: [{ block: "p1", comment: "typo" }],
-    });
-    const [url, init] = send.mock.calls[0];
-    expect(url).toBe("/demo/ai");
-    expect(init?.method).toBe("POST");
-    expect(JSON.parse(String(init?.body))).toEqual(request);
-  });
-
-  it("names each error code's line, the unknown as no answer", async () => {
-    for (const [code, key] of [
-      ["limit", "webDemoErrorLimit"],
-      ["budget", "webDemoErrorBudget"],
-      ["too_long", "webDemoErrorTooLong"],
-      ["blocked", "webDemoErrorBlocked"],
-      ["upstream", "webDemoErrorUpstream"],
-      ["bad_request", "webDemoErrorUpstream"],
-    ])
-      await expect(
-        askDemoAi(
-          request,
-          undefined,
-          "/demo/ai",
-          answering(429, { ok: false, error: code }),
-        ),
-      ).rejects.toMatchObject({ text: key });
-    expect(errorText(undefined)).toBe("webDemoErrorUpstream");
-  });
-
-  it("reads a network failure as no answer", async () => {
-    const send = vi.fn<typeof fetch>(async () => {
-      throw new TypeError("Failed to fetch");
-    });
-    await expect(
-      askDemoAi(request, undefined, "/demo/ai", send),
-    ).rejects.toMatchObject({
-      text: "webDemoErrorUpstream",
-    });
   });
 });

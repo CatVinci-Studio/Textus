@@ -2253,16 +2253,11 @@ para usar una.
     "¿Dejar los archivos de ejemplo como estaban? Se perderán tus cambios y los archivos que hayas añadido.",
   webDemoResetOk: "Restablecer",
   webDemoChatReply:
-    "La demo en línea solo ejecuta las acciones de un clic: selecciona un texto, haz clic derecho y elige Pulir, Corregir, Acortar, Ampliar, Resumir o Traducir. Para conversar libremente con la IA, [descarga Textus](https://textus.md).",
+    "La IA de aquí son ejemplos escritos de antemano y no puede conversar. Abre «{name}» y pulsa Pulir, Corregir, Acortar, Ampliar, Resumir o Traducir para ver cómo se marcan los cambios en el documento. Para una IA de verdad, [descarga Textus](https://textus.md).",
   webDemoSkillReply:
     "La demo en línea no puede ejecutar /{name}. Funciona en la app: [descarga Textus](https://textus.md).",
-  webDemoErrorLimit:
-    "Ya usaste los intentos de IA de hoy en la demo. Vuelve mañana o descarga Textus para usar tu propia IA.",
-  webDemoErrorBudget:
-    "La IA de la demo descansa por hoy. Descarga Textus para usar tu propia IA.",
-  webDemoErrorTooLong:
-    "Es demasiado texto para la demo. Selecciona un fragmento más corto y vuelve a intentarlo.",
-  webDemoErrorBlocked:
-    "No se puede llegar a la IA de la demo desde esta página.",
-  webDemoErrorUpstream: "La IA no respondió. Inténtalo de nuevo en un momento.",
+  webDemoExampleNote:
+    "Esta es una respuesta de ejemplo escrita de antemano, no una IA de verdad. [Descarga Textus](https://textus.md) y conecta tu propia IA para hacer esto con cualquier texto.",
+  webDemoExampleOnly:
+    "La IA de aquí son ejemplos escritos de antemano y solo conoce «{name}» tal como estaba escrito. Pruébala en ese documento o restablece los ejemplos desde el menú. Para trabajar con tu propio texto, [descarga Textus](https://textus.md).",
 } satisfies Translation;

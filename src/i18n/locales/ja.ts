@@ -2103,16 +2103,11 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
     "サンプルファイルを元に戻しますか？変更と追加したファイルは失われます。",
   webDemoResetOk: "リセット",
   webDemoChatReply:
-    "オンラインデモではワンクリック操作だけを実行します。テキストを選択して右クリックし、推敲・校正・簡潔に・膨らませる・要約・翻訳から選んでください。AI と自由に話すには [Textus をダウンロード](https://textus.md)してください。",
+    "ここの AI はあらかじめ書かれたサンプルで、自由に会話することはできません。「{name}」を開き、推敲・校正・簡潔に・膨らませる・要約・翻訳を押すと、変更が文書にどう示されるかを確認できます。本物の AI を使うには [Textus をダウンロード](https://textus.md)してください。",
   webDemoSkillReply:
     "オンラインデモでは /{name} を実行できません。アプリで利用できます：[Textus をダウンロード](https://textus.md)。",
-  webDemoErrorLimit:
-    "今日のデモの AI 利用回数を使い切りました。明日またお試しいただくか、Textus をダウンロードしてご自分の AI をお使いください。",
-  webDemoErrorBudget:
-    "デモの AI は今日はお休みです。Textus をダウンロードしてご自分の AI をお使いください。",
-  webDemoErrorTooLong:
-    "デモで扱うにはテキストが長すぎます。短めの部分を選んでもう一度お試しください。",
-  webDemoErrorBlocked: "このページからはデモの AI に接続できません。",
-  webDemoErrorUpstream:
-    "AI から応答がありませんでした。少し待ってからもう一度お試しください。",
+  webDemoExampleNote:
+    "これはあらかじめ書かれたサンプルの回答で、本物の AI ではありません。[Textus をダウンロード](https://textus.md)してご自分の AI をつなぐと、どんな文章でも同じように直せます。",
+  webDemoExampleOnly:
+    "ここの AI はあらかじめ書かれたサンプルで、「{name}」の元の文章にしか答えられません。その文書でお試しいただくか、メニューからサンプルをリセットしてください。ご自分の文章で使うには [Textus をダウンロード](https://textus.md)してください。",
 } satisfies Translation;
