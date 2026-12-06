@@ -80,8 +80,10 @@ export function snapshotAdjacentEnclosures(
   const { name } = $pos.parent.type;
   if (isEnclosureName(name) && name !== "md_span") return [];
   const anchors: CompositionAnchor[] = [];
+  // An empty one is a shell just opened, waiting for this very text
+  // (shellAtCaret): what lands in it stays.
   const before = $pos.nodeBefore;
-  if (before && isEnclosure(before) && !before.isBlock) {
+  if (before && isEnclosure(before) && !before.isBlock && before.content.size) {
     anchors.push({
       side: "after",
       nodeStart: sel.from - before.nodeSize,
@@ -89,7 +91,7 @@ export function snapshotAdjacentEnclosures(
     });
   }
   const after = $pos.nodeAfter;
-  if (after && isEnclosure(after) && !after.isBlock) {
+  if (after && isEnclosure(after) && !after.isBlock && after.content.size) {
     anchors.push({
       side: "before",
       nodeStart: sel.from,
@@ -173,4 +175,77 @@ export function relocateComposedText(
     }
     return;
   }
+}
+
+/** An empty shell the caret is in or right beside: one just opened (a typed
+ *  "**"), which the text about to be composed is for. */
+export interface OpenShell {
+  start: number;
+  node: ProseNode;
+}
+
+const emptyShell = (node: ProseNode | null | undefined): node is ProseNode =>
+  !!node && isEnclosure(node) && !node.isBlock && node.content.size === 0;
+
+export function shellAtCaret(state: EditorState): OpenShell | null {
+  const sel = state.selection;
+  if (!sel.empty) return null;
+  const $pos = sel.$from;
+  if (emptyShell($pos.parent))
+    return { start: $pos.before($pos.depth), node: $pos.parent };
+  if (emptyShell($pos.nodeBefore))
+    return {
+      start: sel.from - $pos.nodeBefore.nodeSize,
+      node: $pos.nodeBefore,
+    };
+  if (emptyShell($pos.nodeAfter))
+    return { start: sel.from, node: $pos.nodeAfter };
+  return null;
+}
+
+/**
+ * The text composed at an open shell, put in it. An empty inline element
+ * holds no text node for the engine to compose in, so WebKitGTK (and
+ * WKWebView at times) composes beside it: the commit is read as plain text
+ * next to the shell, or in its place once the shell, still empty, is gone
+ * (#928: "**" then pinyin left the words with no bold). Anything but that
+ * exact text beside where the shell was is left alone.
+ */
+export function composedIntoShell(
+  view: EditorView,
+  shell: OpenShell,
+  committed: string,
+): void {
+  const { state } = view;
+  const { doc } = state;
+  const size = committed.length;
+  if (!size || shell.start > doc.content.size) return;
+  const shellAt = (pos: number) => {
+    const node = pos <= doc.content.size ? doc.nodeAt(pos) : null;
+    return node && node.type === shell.node.type && node.sameMarkup(shell.node)
+      ? node
+      : null;
+  };
+  const textAt = (from: number) =>
+    from + size <= doc.content.size &&
+    doc.textBetween(from, from + size, "\n", "\uFFFC") === committed;
+  const caretAfter = (from: number) => state.selection.from === from + size;
+  const { start } = shell;
+  const here = shellAt(start);
+  if (here?.content.size) return; // it landed inside
+  // The words after the shell, before it (which moved it on), or where it
+  // was: each with the caret right after them.
+  const after = here && textAt(start + here.nodeSize) ? here.nodeSize : null;
+  const moved = !here && textAt(start) ? shellAt(start + size) : null;
+  if (moved?.content.size) return;
+  const textFrom = after !== null ? start + after : start;
+  if (!(after !== null || textAt(start)) || !caretAfter(textFrom)) return;
+  const shellSize = after ?? moved?.nodeSize ?? 0;
+  const filled = shell.node.type.create(
+    shell.node.attrs,
+    state.schema.text(committed),
+  );
+  const tr = state.tr.replaceWith(start, start + size + shellSize, filled);
+  tr.setSelection(TextSelection.create(tr.doc, start + 1 + size));
+  view.dispatch(tr);
 }
