@@ -8,24 +8,22 @@ this file and they ever disagree, they win - and please tell us.
 
 ## Where things are
 
-Textus is an Integrated Writing Environment (IWE) for Markdown on macOS,
-Windows, Linux, iPhone and iPad,
-built with Tauri 2: a React + TypeScript frontend in `src/` (the editor is
-Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
-`src-tauri/`.
+Textus is a Markdown editor for macOS, Windows, Linux, iPhone, iPad and
+Android, built with Tauri 2: a React + TypeScript frontend in `src/` and a
+Rust backend in `src-tauri/`.
 
-| Need                                                   | Read                                                             |
-| ------------------------------------------------------ | ---------------------------------------------------------------- |
-| Setup, the checks to run, code style, writing          | [CONTRIBUTING.md](CONTRIBUTING.md)                               |
-| Folders, layers and what ESLint enforces; the backend  | [docs/dev/architecture.md](docs/dev/architecture.md)             |
-| How to add a setting, menu item, command, string, test | [docs/dev/recipes.md](docs/dev/recipes.md)                       |
-| The one place for each common need: reuse it           | [docs/dev/reuse.md](docs/dev/reuse.md)                           |
-| Tabs, opening, saving, drafts, closing                 | [docs/dev/documents.md](docs/dev/documents.md)                   |
-| Which test layer, the e2e helpers, CI                  | [docs/dev/testing.md](docs/dev/testing.md)                       |
-| Branches, pull requests, commits, releases             | [docs/dev/releasing.md](docs/dev/releasing.md)                   |
-| Desktop and iOS: what is shared, what is gated         | [docs/dev/ios-code-map.md](docs/dev/ios-code-map.md)             |
-| The interface's design standard                        | [docs/design/design-language.md](docs/design/design-language.md) |
-| Every other document                                   | [docs/README.md](docs/README.md)                                 |
+**This branch (`next/1.5`) rebuilds the app from an empty tree.** The
+1.4.11 code, tests, scripts and workflows are in `old/`: not built, not
+linted, kept to read and move from. Read
+[docs/dev/architecture.md](docs/dev/architecture.md) (layers, interfaces,
+checks) and [docs/dev/moves.md](docs/dev/moves.md) (what has come back and
+why) before anything else. The rules below that name files under `src/`,
+`scripts/` or `docs/dev/` describe 1.4.11 and return as their subjects do.
+
+Before bringing anything back from `old/`: who uses it, is there a simpler
+way, where is its test. Read how the old code did it and why (comments,
+`git log`, the issue). Add a line to `moves.md`. No user-visible feature
+is dropped; ask before leaving one out.
 
 ## Rules
 

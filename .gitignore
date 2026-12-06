@@ -53,3 +53,7 @@ playwright-report/
 # The official plugins checked out beside the app, for the dev server
 # and the plugin flows (vite.dev-plugins.ts); a repository of its own.
 textus-plugins/
+
+# Rust build output and Tauri's generated schemas
+src-tauri/target/
+src-tauri/gen/
