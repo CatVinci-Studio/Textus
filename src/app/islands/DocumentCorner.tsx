@@ -1,7 +1,13 @@
 import { counted as inWords } from "../../i18n/current";
 import { fill } from "../../i18n/fill";
 import { cornerKey } from "../../engine/frame/island-parts";
-import { useDeferredValue, useMemo, type CSSProperties } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  type CSSProperties,
+} from "react";
+import { frameClock } from "../../engine/frame/clock";
 import { countWords } from "../../utils/word-count";
 import { PAUSE_FEATURES_THRESHOLD } from "../../editor/large-doc";
 import { showsStartPage, type DocTab } from "../../document/doc-tabs";
@@ -55,6 +61,16 @@ function DocumentCorner({
   const large = content.length > PAUSE_FEATURES_THRESHOLD;
   const shown = BY_CHARACTERS.has(lang) ? count.characters : count.words;
   const end = useDocEnd(tabId);
+  // Handed to the window's clock as it is drawn: a document begun on a
+  // start page has its corner drawn then, by a render that moves no
+  // island, and `style` is the sheet as it was when the islands were last
+  // drawn - the clock knows where it is now.
+  const placed = useCallback(
+    (el: HTMLElement | null) => {
+      if (el) frameClock.attach(frame, el);
+    },
+    [frame],
+  );
   const phone = usePhoneLayout();
   const detail = fill(t.wordCountDetail, {
     words: String(count.words),
@@ -62,6 +78,7 @@ function DocumentCorner({
   });
   return (
     <div
+      ref={placed}
       className="document-corner"
       data-corner-of={tabId}
       data-frame={frame}

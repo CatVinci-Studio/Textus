@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openApp } from "./helpers";
+import { openApp, settled } from "./helpers";
 
 test("with the + chosen to show the start page, New File there makes it the document", async ({
   page,
@@ -58,4 +58,33 @@ test("empty panels say what is so in the list's own text, with Open Folder where
     return { note: getComputedStyle(el).fontSize, list };
   });
   expect(sizes.note).toBe(sizes.list);
+});
+
+test("a document begun on a start page the window was resized under has its count at its page's corner", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { addTabShowsStartPage: true } });
+  await page.locator(".tab-bar-add").first().click();
+  const start = page.locator(".start-page");
+  await expect(start).toBeVisible();
+  // The window grown while no document was in front: nothing redraws the
+  // islands for that, the clock moves them.
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await settled(page);
+  await start.getByRole("button", { name: /新建文件/ }).click();
+  await page.locator('[data-active-tab="true"] .ProseMirror').click();
+  await page.keyboard.type("hi");
+  const count = page.locator(".document-corner .word-count");
+  await expect(count).toBeVisible();
+  const fromCorner = () =>
+    page.evaluate(() => {
+      const count = document
+        .querySelector(".document-corner .word-count")!
+        .getBoundingClientRect();
+      const sheet = document
+        .querySelector('[data-frame^="sheet:"]')!
+        .getBoundingClientRect();
+      return Math.max(sheet.right - count.right, sheet.bottom - count.bottom);
+    });
+  await expect.poll(fromCorner).toBeLessThan(40);
 });
