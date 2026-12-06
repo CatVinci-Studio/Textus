@@ -11,12 +11,19 @@ import { $prose } from "@milkdown/kit/utils";
 import { changedRanges } from "../changed-ranges";
 import { linkNodeAt, typedImage, typedLink } from "./link-input-rule";
 import { trimUrl } from "./link-syntax";
+import {
+  TYPED_FOOTNOTE,
+  typedDefinition,
+  typedFootnote,
+} from "./source-input-rules";
 
 /**
  * A bare URL typed out becomes a link once the caret has gone past it, as
  * GFM would read it on reopening; so does a link or image filled in out of
  * order (`[]()` first), once the caret leaves it, since neither the input
- * rule nor the autopair sees that. Only text typed in this editor counts,
+ * rule nor the autopair sees that; and a footnote: `[^1]` whose bracket
+ * was closed for the writer, and `[^1]:` opening a paragraph, which is its
+ * definition (#927: both were saved escaped). Only text typed in this editor counts,
  * so a deliberately escaped `\[a](b)` stays; undo, redo and compositions
  * are left alone.
  */
@@ -30,6 +37,11 @@ const LINK = new RegExp(TYPED_LINK.source.replace(/\$$/, ""), "g");
 const BARE_URL = /(?<=^|[\s*_~(])(?:https?:\/\/|www\.)[^\s<>\ufffc]+/gi;
 
 const IMAGE = new RegExp(TYPED_IMAGE.source.replace(/\$$/, ""), "g");
+/** A footnote reference written out, not a link's `[^x](url)`. */
+const FOOTNOTE = new RegExp(
+  `${TYPED_FOOTNOTE.source.replace(/\$$/, "")}(?!\\()`,
+  "g",
+);
 
 /** Typing, as far as the steps tell: each puts in a few characters at most
  *  or takes some out. A paste puts in more. */
@@ -69,6 +81,7 @@ function settle(state: EditorState, ranges: [number, number][]) {
     for (const [pattern, make] of [
       [IMAGE, typedImage],
       [LINK, typedLink],
+      [FOOTNOTE, typedFootnote],
     ] as const) {
       for (const match of text.matchAll(pattern)) {
         const at = start + match.index!;
@@ -78,6 +91,17 @@ function settle(state: EditorState, ranges: [number, number][]) {
         const tr = make(state, match, at, end);
         if (tr) return tr;
       }
+    }
+    // A reference and a colon opening a paragraph: its definition, once
+    // something follows the colon (the space after it, or the note's
+    // first letter), so that space is the mark's, not the note's.
+    if (
+      /^\ufffc[:：]./.test(text) &&
+      selection.from > start + 2 &&
+      edited(start, start + 3)
+    ) {
+      const tr = typedDefinition(state, start);
+      if (tr) return tr;
     }
     // A bare URL once the caret has gone past it, not while it may still be
     // typed: "https://a." is one the writer is still in.
