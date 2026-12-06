@@ -1,11 +1,8 @@
-import { inBrowser } from "./runtime";
-
 type NativeMenuEntry = { label: string; run: () => void } | "separator";
 
 /** A menu of the system's own at the pointer: for a window too small to
- *  draw one in. Nothing in the browser build. */
+ *  draw one in. */
 export async function popUpNativeMenu(entries: NativeMenuEntry[]) {
-  if (inBrowser) return;
   const { Menu, MenuItem, PredefinedMenuItem } =
     await import("@tauri-apps/api/menu");
   const items = await Promise.all(

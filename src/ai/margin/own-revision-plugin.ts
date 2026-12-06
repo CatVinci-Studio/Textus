@@ -69,6 +69,9 @@ function ownChanges(
   }));
 }
 
+const TRACKING: Record<string, string> = { "data-tracking": "" };
+const NOT_TRACKING: Record<string, string> = {};
+
 function build(
   base: ProseNode,
   shown: readonly ChangeSpan[],
@@ -228,6 +231,10 @@ export const ownRevisionPlugin = $prose(
       },
       props: {
         decorations: (state) => ownRevisionKey.getState(state)?.decoration,
+        // Tracking marked on the document itself: there once what is typed
+        // will be tracked, for a theme and for whoever waits on it.
+        attributes: (state) =>
+          ownRevisionKey.getState(state)?.base ? TRACKING : NOT_TRACKING,
       },
       view() {
         let last: ChangeSet | null | undefined;

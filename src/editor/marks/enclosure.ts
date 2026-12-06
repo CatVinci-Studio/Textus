@@ -27,6 +27,9 @@ import {
   pinDomCaretForComposition,
   relocateComposedText,
   snapshotAdjacentEnclosures,
+  shellAtCaret,
+  composedIntoShell,
+  type OpenShell,
 } from "./enclosure-caret";
 import { caretAt, setCaret, stateWithLiveSelection } from "../live-selection";
 import { afterComposition, isImeKey } from "../../utils/ime";
@@ -203,6 +206,7 @@ function wordInEnclosureAt(
 
 export const enclosurePlugin = $prose(() => {
   let compositionAnchors: CompositionAnchor[] = [];
+  let openShell: OpenShell | null = null;
   // Where the first press of a possible double click landed, read before it
   // revealed a span's delimiters.
   let firstPress: number | null = null;
@@ -266,16 +270,22 @@ export const enclosurePlugin = $prose(() => {
         },
         compositionstart(view) {
           compositionAnchors = snapshotAdjacentEnclosures(view.state);
+          openShell = shellAtCaret(view.state);
           if (compositionAnchors.length > 0)
             pinDomCaretForComposition(view, compositionAnchors);
           return false;
         },
-        compositionend(view) {
+        compositionend(view, event) {
           const anchors = compositionAnchors;
+          const shell = openShell;
           compositionAnchors = [];
-          if (anchors.length === 0) return false;
+          openShell = null;
+          if (anchors.length === 0 && !shell) return false;
+          const committed = event.data ?? "";
           afterComposition(() => {
-            if (!view.isDestroyed) relocateComposedText(view, anchors);
+            if (view.isDestroyed) return;
+            if (shell) composedIntoShell(view, shell, committed);
+            if (anchors.length) relocateComposedText(view, anchors);
           }, "repair");
           return false;
         },

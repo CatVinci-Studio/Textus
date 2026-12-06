@@ -28,7 +28,15 @@ async function openDraft(page: Page, kept?: string) {
   await expect(page.locator(editor)).toBeFocused();
 }
 
-const toggleTracking = (page: Page) => emit(page, "menu-track-changes");
+/** Track My Changes switched, the document saying so by then: turning it
+ *  on reads the kept original first, and what is typed before that is done
+ *  isn't tracked. */
+async function toggleTracking(page: Page) {
+  const tracking = page.locator(`${editor}[data-tracking]`);
+  const was = await tracking.count();
+  await emit(page, "menu-track-changes");
+  await expect(tracking).toHaveCount(was ? 0 : 1);
+}
 
 /** Replaces `word` in the first paragraph by typing over it. */
 async function retype(page: Page, word: string, by: string) {
@@ -197,6 +205,10 @@ test("closed with changes still to decide, it says they are kept", async ({
   // A second tab, so closing the draft leaves the window open.
   await emit(page, "menu-new-file");
   await page.locator(".tab-bar .tab-pill-title", { hasText: "draft" }).click();
+  // Back in the document, its caret placed again, before a word is picked:
+  // the tab coming to the front puts the caret where it was left.
+  await page.locator(`${editor} p`).first().click();
+  await expect(page.locator(editor)).toBeFocused();
   await toggleTracking(page);
   await retype(page, "quiet", "still");
   await save(page);

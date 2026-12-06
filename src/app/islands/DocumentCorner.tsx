@@ -1,7 +1,13 @@
 import { counted as inWords } from "../../i18n/current";
 import { fill } from "../../i18n/fill";
 import { cornerKey } from "../../engine/frame/island-parts";
-import { useDeferredValue, useMemo, type CSSProperties } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  type CSSProperties,
+} from "react";
+import { frameClock } from "../../engine/frame/clock";
 import { countWords } from "../../utils/word-count";
 import { PAUSE_FEATURES_THRESHOLD } from "../../editor/large-doc";
 import { showsStartPage, type DocTab } from "../../document/doc-tabs";
@@ -12,6 +18,7 @@ import { createPortal } from "react-dom";
 import { useDocEnd } from "../../document-view/doc-end";
 import { usePhoneLayout } from "../../engine/controls/usePhoneLayout";
 import { SlipCount } from "./SlipCount";
+import { ZoomReadout } from "./ZoomReadout";
 import "./document-corner.css";
 
 /** Where writers count characters, not words: Japanese's 文字数. Chinese
@@ -27,7 +34,8 @@ function counted(tab: DocTab | undefined): tab is DocTab {
 /**
  * A document's readouts at its page's bottom right, each island its own -
  * with several open the window bar couldn't say whose they were: its
- * length as its language counts it (the breakdown on hover), and the large
+ * length as its language counts it (the breakdown on hover), its zoom
+ * while that isn't 100%, and the large
  * document note while some features rest. `style` is its island's sheet,
  * whose bottom right it keeps; it moves with that sheet (`frame`).
  */
@@ -53,6 +61,16 @@ function DocumentCorner({
   const large = content.length > PAUSE_FEATURES_THRESHOLD;
   const shown = BY_CHARACTERS.has(lang) ? count.characters : count.words;
   const end = useDocEnd(tabId);
+  // Handed to the window's clock as it is drawn: a document begun on a
+  // start page has its corner drawn then, by a render that moves no
+  // island, and `style` is the sheet as it was when the islands were last
+  // drawn - the clock knows where it is now.
+  const placed = useCallback(
+    (el: HTMLElement | null) => {
+      if (el) frameClock.attach(frame, el);
+    },
+    [frame],
+  );
   const phone = usePhoneLayout();
   const detail = fill(t.wordCountDetail, {
     words: String(count.words),
@@ -60,12 +78,14 @@ function DocumentCorner({
   });
   return (
     <div
+      ref={placed}
       className="document-corner"
       data-corner-of={tabId}
       data-frame={frame}
       style={style}
     >
       <SlipCount tabId={tabId} t={t} />
+      <ZoomReadout tabId={tabId} t={t} />
       {large && (
         <Tooltip text={t.largeDocHint}>
           <span className="tx-badge large-doc-badge">{t.largeDocBadge}</span>

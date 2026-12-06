@@ -4,7 +4,10 @@ import { useMenuOpen } from "../../engine/controls/useMenuOpen";
 import { AppMenu } from "../menu/app-menu-lazy";
 import type { MenuChecks } from "../../registry/menu/app-menu-model";
 import { HamburgerIcon } from "../../engine/controls/icons";
-import { appDrawsWindowFrame } from "../../platform/window-chrome";
+import {
+  appDrawsWindowFrame,
+  appMenuIsButtonOnly,
+} from "../../platform/window-chrome";
 import { usePressOpen } from "../../engine/controls/press-open";
 import { Presence } from "../../engine/motion/usePresence";
 import { isMobileApp } from "../../platform/capabilities";
@@ -41,7 +44,7 @@ export function AppMenuButton({ checks }: { checks?: MenuChecks } = {}) {
   const press = usePressOpen(toggle, '[data-floating-menu] [role^="menuitem"]');
 
   // Where the menu bar went with the OS frame, and the iPhone.
-  if (!appDrawsWindowFrame && !isMobileApp) return null;
+  if (!appDrawsWindowFrame && !appMenuIsButtonOnly) return null;
 
   return (
     <div ref={ref} className="window-menu-anchor">

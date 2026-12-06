@@ -713,6 +713,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   wordCount: { other: "{n} 단어" },
   slipCount: { other: "문제 {n}개" },
   wordCountDetail: "{words}단어 · 공백 제외 {characters}자",
+  zoomBackTo100: "100%로 되돌리기",
   alertNote: "참고",
   alertTip: "팁",
   alertImportant: "중요",
@@ -1162,22 +1163,35 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   askAi: "AI에게 묻기…",
   aiPresetPolish: "다듬기",
   aiPresetPolishAsk:
-    "선택한 글을 다듬어 주세요. 의미와 어조는 그대로 두고 더 명확하고 매끄럽게.",
+    "{scope}을 다듬어 주세요. 의미와 어조는 그대로 두고 더 명확하고 매끄럽게.",
   aiPresetShorten: "줄이기",
   aiPresetShortenAsk:
-    "선택한 글을 줄여 주세요. 요점은 모두 남기고 필요 없는 부분을 덜어 내세요.",
+    "{scope}을 줄여 주세요. 요점은 모두 남기고 필요 없는 부분을 덜어 내세요.",
   aiPresetExpand: "늘리기",
   aiPresetExpandAsk:
-    "선택한 글에 세부 내용과 예를 더해 늘려 주세요. 어조는 그대로 유지하세요.",
+    "{scope}에 세부 내용과 예를 더해 늘려 주세요. 어조는 그대로 유지하세요.",
   aiPresetProofread: "교정",
   aiPresetProofreadAsk:
-    "선택한 글을 교정해 주세요. 오타, 문법, 문장 부호를 고쳐 주세요.",
+    "{scope}을 교정해 주세요. 오타, 문법, 문장 부호를 고쳐 주세요.",
   aiPresetSummarize: "요약",
   aiPresetSummarizeAsk:
-    "선택한 글을 몇 문장으로 요약해 주세요. 여기에서 답하고 문서는 바꾸지 마세요.",
+    "{scope}을 몇 문장으로 요약해 주세요. 여기에서 답하고 문서는 바꾸지 마세요.",
   aiPresetTranslate: "번역",
   aiPresetTranslateAsk:
-    "선택한 글을 서식을 유지한 채 한국어로 번역해 주세요. 이미 한국어라면 어떤 언어로 번역할지 물어봐 주세요.",
+    "{scope}을 서식을 유지한 채 {lang}로 번역해 주세요. 이미 그 언어라면 어떤 언어로 번역할지 물어봐 주세요.",
+  aiPresetTranslateTo: "{lang}로 번역",
+  aiButtonSkillAsk: "{scope}에 적용해 주세요.",
+  aiScopeSelection: "선택한 글",
+  aiScopeDocument: "문서 전체 내용",
+  aiScopeSection: "‘{heading}’ 섹션",
+  aiScopeOpening: "첫 제목 앞 도입 부분",
+  aiButtonsOnSelection: { other: "선택한 {n}자에" },
+  aiButtonsOnDocument: "문서 전체에",
+  aiButtonsOnSection: "현재 섹션에",
+  aiButtonsLabel: "빠른 작업",
+  aiButtonsLanguage: "번역할 언어",
+  aiButtonsGroup: "AI 패널 버튼",
+  skillShowAsButton: "버튼으로 표시",
   agentProposalTitle: "수정 제안",
   chatClose: "대화 닫기",
   dialogOk: "확인",
@@ -1664,20 +1678,6 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   menuWindow: "윈도우",
   menuZoomWindow: "확대/축소",
   menuBringAllToFront: "모두 앞으로 가져오기",
-  // The browser playground.
-  playgroundName: "플레이그라운드",
-  playgroundSource: "소스",
-  playgroundDocuments: "문서",
-  playgroundNewDocument: "새 문서",
-  playgroundDeleteDocument: "이 문서 삭제",
-  playgroundOpen: "열기…",
-  playgroundSave: "저장",
-  playgroundSavedTo: "{name}에 저장했습니다.",
-  playgroundDownload: `${APP_NAME} 다운로드`,
-  playgroundLocalNote: "문서는 이 브라우저에만 저장됩니다.",
-  playgroundImageNotice: `이미지를 넣으려면 ${APP_NAME} 데스크톱 앱이 필요합니다.`,
-  playgroundImportUnsupported:
-    ".md, .markdown, .txt 파일만 가져올 수 있습니다.",
   backgroundToggle: "백그라운드에서 계속 실행",
   backgroundTrayUnavailable: `이 데스크톱에서는 트레이를 쓸 수 없습니다(libayatana-appindicator가 설치되지 않음). ${APP_NAME}는 백그라운드에서 계속 실행되니 런처에서 다시 여세요.`,
   trayOpenTextus: `${APP_NAME} 열기`,
@@ -2059,4 +2059,20 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   gitTrustAllow: "이 저장소 신뢰",
   gitTrustRefused:
     "여기서는 Git을 사용하지 않습니다: 신뢰하지 않는 저장소입니다.",
+  playgroundInApp: "앱에서 사용 가능",
+  playgroundDownload: "Textus 다운로드",
+  playgroundInAppNotice:
+    "온라인 데모에서는 사용할 수 없습니다. Textus 앱에서 사용할 수 있습니다.",
+  playgroundResetSamples: "샘플 초기화…",
+  playgroundResetConfirm:
+    "샘플 파일을 처음 상태로 되돌릴까요? 변경한 내용과 추가한 파일이 사라집니다.",
+  playgroundResetOk: "초기화",
+  playgroundChatReply:
+    "여기의 AI는 미리 써 둔 예시라서 자유롭게 대화할 수 없습니다. “{name}”을(를) 열고 다듬기, 교정, 줄이기, 늘리기, 요약, 번역을 눌러 변경 내용이 문서에 어떻게 표시되는지 보세요. 실제 AI를 쓰려면 [Textus를 다운로드](https://textus.md)하세요.",
+  playgroundSkillReply:
+    "온라인 데모에서는 /{name}을(를) 실행할 수 없습니다. 앱에서 사용할 수 있습니다: [Textus 다운로드](https://textus.md).",
+  playgroundExampleNote:
+    "미리 써 둔 예시 답변이며 실제 AI가 아닙니다. [Textus를 다운로드](https://textus.md)해 직접 AI를 연결하면 어떤 글이든 이렇게 고칠 수 있습니다.",
+  playgroundExampleOnly:
+    "여기의 AI는 미리 써 둔 예시라서 “{name}”의 원래 글만 알고 있습니다. 그 문서에서 해 보거나 메뉴에서 예시 파일을 초기화하세요. 내 글에 쓰려면 [Textus를 다운로드](https://textus.md)하세요.",
 } satisfies Translation;

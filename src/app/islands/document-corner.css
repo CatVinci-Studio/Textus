@@ -27,6 +27,25 @@
   cursor: default;
 }
 
+/* The zoom, pressed to undo it: the count's capsule, as a button. */
+.document-corner .zoom-readout {
+  padding: 2px 8px;
+  border: none;
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+  background: color-mix(in srgb, var(--doc-bg) 88%, transparent);
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+@media (any-hover: hover) {
+  .document-corner .zoom-readout:hover {
+    background: var(--ui-hover);
+  }
+}
+
 /* Slips plugins found: a quiet capsule in the warning's colour, its list
    a menu. */
 .document-corner .slip-count {

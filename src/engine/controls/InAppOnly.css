@@ -1,0 +1,18 @@
+/* The playground's "available in the app" line: quiet, one line where it fits,
+   the link wrapping under the note on a phone. */
+.in-app-only {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-secondary);
+  color: var(--ui-muted);
+}
+
+.in-app-only-label {
+  color: var(--ui-text);
+}
+
+.in-app-only-link {
+  color: var(--ui-accent-text);
+}

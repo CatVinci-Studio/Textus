@@ -169,17 +169,21 @@ test("View › Format Bar puts the bar on a side of the sheet, the text beside i
   for (const side of ["left", "right"] as const) {
     await emit(page, `menu-format-bar-${side}`);
     await expect(bar(page)).toHaveAttribute("aria-orientation", "vertical");
+    // Already upright from the side before: on this side once it is laid
+    // out there.
+    const fromEdge = async () => {
+      const b = await box(".format-bar");
+      const pane = await box(".split-pane:has(> .format-bar)");
+      return side === "left"
+        ? Math.abs(b.x - pane.x)
+        : Math.abs(b.x + b.width - (pane.x + pane.width));
+    };
+    await expect.poll(fromEdge).toBeLessThan(2);
     const b = await box(".format-bar");
-    const pane = await box(".split-pane:has(> .format-bar)");
     const text = await box(".ProseMirror:visible");
     expect(b.height).toBeGreaterThan(b.width * 4);
-    if (side === "left") {
-      expect(Math.abs(b.x - pane.x)).toBeLessThan(2);
-      expect(text.x).toBeGreaterThanOrEqual(b.x + b.width);
-    } else {
-      expect(Math.abs(b.x + b.width - (pane.x + pane.width))).toBeLessThan(2);
-      expect(text.x + text.width).toBeLessThanOrEqual(b.x);
-    }
+    if (side === "left") expect(text.x).toBeGreaterThanOrEqual(b.x + b.width);
+    else expect(text.x + text.width).toBeLessThanOrEqual(b.x);
     // Every button still reachable: shown, or folded behind "⋯".
     await expect(bar(page).getByRole("button", { name: "加粗" })).toBeVisible();
   }

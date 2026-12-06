@@ -21,6 +21,8 @@ import { useProviderAsk } from "../provider-target";
 import { ChevronIcon } from "../../engine/controls/icons";
 import { PlusIcon } from "../../engine/controls/icons";
 import { isCustomEntry, useCustomEndpoints } from "../../ai/custom-endpoints";
+import { canSignInToProviders } from "../../platform/capabilities";
+import { InAppProviders } from "../sections/in-app-providers";
 
 /** What the list has picked to add a custom endpoint, in place of an id. */
 const NEW_ENDPOINT = "";
@@ -62,6 +64,12 @@ export function ProvidersGroup({
       ?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
     consume();
   }, [ask, consume]);
+  if (!canSignInToProviders)
+    return (
+      <SettingsGroup title={t.providersGroup}>
+        <InAppProviders t={t} catalog={catalog} />
+      </SettingsGroup>
+    );
   const adding = picked === NEW_ENDPOINT;
   const entry =
     adding || picked === null

@@ -1,3 +1,4 @@
+import { watchContentZoom } from "../../engine/zoom/tab-zoom";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
@@ -92,6 +93,8 @@ class BlockHandles {
   private touch = false;
   private readonly area: HTMLElement;
 
+  private readonly stopZoom: () => void;
+
   constructor(
     private readonly view: EditorView,
     private readonly withGrip: boolean,
@@ -112,7 +115,17 @@ class BlockHandles {
     this.grip.addEventListener("click", this.onClick);
     this.grip.addEventListener("pointerdown", this.onGrip);
     this.fold.addEventListener("click", this.onFold);
+    this.stopZoom = watchContentZoom(this.zoomed, this.root);
   }
+
+  // A zoom that rewraps the text (a column as wide as its pane) moves the
+  // blocks: the handle is left beside none until placed again - by the
+  // pointer's next move, or under a finger at once.
+  private readonly zoomed = () => {
+    if (this.dragging) return;
+    if (this.touch) this.update();
+    else this.hide();
+  };
 
   private readonly onFold = (e: MouseEvent) => {
     e.preventDefault();
@@ -338,6 +351,7 @@ class BlockHandles {
     this.view.dom.removeEventListener("keydown", this.leave);
     this.view.dom.removeEventListener("focus", this.onFocus);
     clearTimeout(this.dwell);
+    this.stopZoom();
     this.handle.remove();
     openEditors.delete(this.view);
   }

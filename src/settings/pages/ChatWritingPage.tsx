@@ -24,6 +24,7 @@ import {
   TEXTUS_SOURCE,
   useInlineSources,
 } from "../../ai/writing/inline-sources";
+import { canSearchWeb } from "../../platform/capabilities";
 
 /**
  * Settings › Textus AI › Chat & writing, from what is used most to what is
@@ -109,7 +110,9 @@ export function ChatWritingPage({
             checked={settings.researchCheckClaims}
             onChange={(v) => setSettings({ researchCheckClaims: v })}
           />
-          {searchStatus && <SearchServiceSection t={t} status={searchStatus} />}
+          {canSearchWeb && searchStatus && (
+            <SearchServiceSection t={t} status={searchStatus} />
+          )}
         </SettingsGroup>
       )}
 

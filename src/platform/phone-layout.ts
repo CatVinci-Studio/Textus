@@ -1,4 +1,4 @@
-import { isMobileApp } from "./capabilities";
+import { isMobileApp, isPlayground } from "./capabilities";
 import { createSubscribers } from "../utils/store";
 import {
   UI_LARGE,
@@ -33,14 +33,19 @@ function unit(): number {
   return scale > UI_LARGE ? scale : 1;
 }
 
+/** The layout follows the width, the phone's when narrow: the apps on a
+ *  phone or tablet, and the playground, which a page may show at a phone's width. */
+export const layoutFollowsWidth = () => isMobileApp || isPlayground;
+
 function measure(): LayoutClass {
-  if (!isMobileApp) return "desktop";
+  if (!layoutFollowsWidth()) return "desktop";
   const { width, height } = screen;
   const short = Math.min(width, height);
   const phone =
     (short > 0 && short < PHONE_SHORT_SIDE) ||
     window.innerWidth <= PHONE_WIDTH * unit();
-  return phone ? "phone" : "tablet";
+  // The playground is the desktop app however wide: no tablet's own frame.
+  return phone ? "phone" : isMobileApp ? "tablet" : "desktop";
 }
 
 let current: LayoutClass | null = null;
@@ -50,7 +55,7 @@ let stopWatching = () => {};
 /** Measured again on what can change it: a resize (rotation, split screen,
  *  a foldable opened) or an Interface Size step. */
 function watch(): void {
-  if (!isMobileApp) return;
+  if (!layoutFollowsWidth()) return;
   const check = () => {
     const now = measure();
     if (now === current) return;

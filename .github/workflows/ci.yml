@@ -125,7 +125,7 @@ jobs:
           set -o pipefail
           npx vite build 2>&1 | tee build.log
           ! grep -q 'css-syntax-error' build.log
-      # The browser playground (src/playground/) shares the editor.
+      # The browser playground (src/playground/) is the app in a web page.
       - name: Build the playground
         run: |
           set -o pipefail

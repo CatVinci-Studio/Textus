@@ -27,6 +27,7 @@ import { blobToBase64 } from "../../utils/blob-base64";
 import { clipboardFiles } from "../../editor/images/pasted-files";
 import { basename } from "../../utils/path";
 import { growComposer } from "./composer-grow";
+import type { AiPreset } from "./quick-ask/ai-presets";
 
 /** The composer's state, one hook per concern. */
 
@@ -39,9 +40,12 @@ export function useComposerInput(handle?: Ref<ChatComposerHandle | null>) {
   // Escape closes a picker for the input as it stands; typing reopens it.
   const [dismissedInput, setDismissedInput] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // A one-click action handed in, sent once the skills are known.
+  const [askedPreset, setAskedPreset] = useState<AiPreset | null>(null);
   useImperativeHandle(
     handle,
     () => ({
+      sendPreset: setAskedPreset,
       restore: (text: string) => {
         setInput((now) => (now.trim() ? `${text}\n\n${now}` : text));
         inputRef.current?.focus();
@@ -65,6 +69,8 @@ export function useComposerInput(handle?: Ref<ChatComposerHandle | null>) {
   }, [input]);
 
   return {
+    askedPreset,
+    setAskedPreset,
     input,
     setInput,
     pickerIndex,

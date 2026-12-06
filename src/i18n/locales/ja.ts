@@ -724,6 +724,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   wordCount: { other: "{n} 文字" },
   slipCount: { other: "{n} 件の問題" },
   wordCountDetail: "{characters} 文字（空白を除く） · {words} 語",
+  zoomBackTo100: "100% に戻す",
   alertNote: "メモ",
   alertTip: "ヒント",
   alertImportant: "重要",
@@ -1176,22 +1177,35 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   askAi: "AIに聞く…",
   aiPresetPolish: "推敲",
   aiPresetPolishAsk:
-    "選択したテキストを推敲してください。意味と語調はそのままに、より明確で読みやすく。",
+    "{scope}を推敲してください。意味と語調はそのままに、より明確で読みやすく。",
   aiPresetShorten: "簡潔にする",
   aiPresetShortenAsk:
-    "選択したテキストを簡潔にしてください。要点はすべて残し、不要な部分を削ってください。",
+    "{scope}を簡潔にしてください。要点はすべて残し、不要な部分を削ってください。",
   aiPresetExpand: "膨らませる",
   aiPresetExpandAsk:
-    "選択したテキストに詳細や例を加えて膨らませてください。語調は同じままで。",
+    "{scope}に詳細や例を加えて膨らませてください。語調は同じままで。",
   aiPresetProofread: "校正",
   aiPresetProofreadAsk:
-    "選択したテキストを校正してください。誤字、文法、句読点を直してください。",
+    "{scope}を校正してください。誤字、文法、句読点を直してください。",
   aiPresetSummarize: "要約",
   aiPresetSummarizeAsk:
-    "選択したテキストを数文で要約してください。ここで答え、文書は変更しないでください。",
+    "{scope}を数文で要約してください。ここで答え、文書は変更しないでください。",
   aiPresetTranslate: "翻訳",
   aiPresetTranslateAsk:
-    "選択したテキストを書式を保ったまま日本語に翻訳してください。すでに日本語なら、何語に翻訳するか聞いてください。",
+    "{scope}を書式を保ったまま{lang}に翻訳してください。すでにその言語なら、何語に翻訳するか聞いてください。",
+  aiPresetTranslateTo: "{lang}に翻訳",
+  aiButtonSkillAsk: "{scope}に使ってください。",
+  aiScopeSelection: "選択したテキスト",
+  aiScopeDocument: "文書全体",
+  aiScopeSection: "「{heading}」の節",
+  aiScopeOpening: "最初の見出しより前の冒頭部分",
+  aiButtonsOnSelection: { other: "選択した {n} 文字に" },
+  aiButtonsOnDocument: "文書全体に",
+  aiButtonsOnSection: "現在の節に",
+  aiButtonsLabel: "クイック操作",
+  aiButtonsLanguage: "翻訳先の言語",
+  aiButtonsGroup: "AI パネルのボタン",
+  skillShowAsButton: "ボタンとして表示",
   agentProposalTitle: "修正の提案",
   chatClose: "チャットを閉じる",
   dialogOk: "OK",
@@ -1681,20 +1695,6 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   menuWindow: "ウインドウ",
   menuZoomWindow: "拡大/縮小",
   menuBringAllToFront: "すべてを手前に移動",
-  // The browser playground.
-  playgroundName: "プレイグラウンド",
-  playgroundSource: "ソース",
-  playgroundDocuments: "書類",
-  playgroundNewDocument: "新規書類",
-  playgroundDeleteDocument: "この書類を削除",
-  playgroundOpen: "開く…",
-  playgroundSave: "保存",
-  playgroundSavedTo: "{name} に保存しました。",
-  playgroundDownload: `${APP_NAME} をダウンロード`,
-  playgroundLocalNote: "文書はこのブラウザにだけ保存されます。",
-  playgroundImageNotice: `画像を入れるには ${APP_NAME} デスクトップ版が必要です。`,
-  playgroundImportUnsupported:
-    "読み込めるのは .md、.markdown、.txt ファイルだけです。",
   backgroundToggle: "バックグラウンドで実行し続ける",
   backgroundTrayUnavailable: `このデスクトップではトレイを使えません（libayatana-appindicator がインストールされていません）。${APP_NAME} はバックグラウンドで実行を続けます。ランチャーからもう一度開いてください。`,
   trayOpenTextus: `${APP_NAME} を開く`,
@@ -2080,4 +2080,20 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   gitTrustAllow: "このリポジトリを信頼",
   gitTrustRefused:
     "ここでは Git を使いません：このリポジトリは信頼されていません。",
+  playgroundInApp: "アプリで利用できます",
+  playgroundDownload: "Textus をダウンロード",
+  playgroundInAppNotice:
+    "この機能はオンラインデモでは使えません。Textus アプリで利用できます。",
+  playgroundResetSamples: "サンプルをリセット…",
+  playgroundResetConfirm:
+    "サンプルファイルを元に戻しますか？変更と追加したファイルは失われます。",
+  playgroundResetOk: "リセット",
+  playgroundChatReply:
+    "ここの AI はあらかじめ書かれたサンプルで、自由に会話することはできません。「{name}」を開き、推敲・校正・簡潔に・膨らませる・要約・翻訳を押すと、変更が文書にどう示されるかを確認できます。本物の AI を使うには [Textus をダウンロード](https://textus.md)してください。",
+  playgroundSkillReply:
+    "オンラインデモでは /{name} を実行できません。アプリで利用できます：[Textus をダウンロード](https://textus.md)。",
+  playgroundExampleNote:
+    "これはあらかじめ書かれたサンプルの回答で、本物の AI ではありません。[Textus をダウンロード](https://textus.md)してご自分の AI をつなぐと、どんな文章でも同じように直せます。",
+  playgroundExampleOnly:
+    "ここの AI はあらかじめ書かれたサンプルで、「{name}」の元の文章にしか答えられません。その文書でお試しいただくか、メニューからサンプルをリセットしてください。ご自分の文章で使うには [Textus をダウンロード](https://textus.md)してください。",
 } satisfies Translation;

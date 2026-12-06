@@ -88,6 +88,8 @@ export interface ChatBodyProps {
   prepareMessage?: (message: string) => string;
   /** Lets the caller fill in the box. */
   composerRef?: React.RefObject<ChatComposerHandle | null>;
+  /** Rendered just over the composer: the panel's one-click buttons. */
+  beforeComposer?: React.ReactNode;
   /** Rendered above the composer - the popup's close-confirmation bar. */
   footer?: React.ReactNode;
   /** Jumps the editor to a pending edit. Absent in the detached window,

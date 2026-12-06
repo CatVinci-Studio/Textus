@@ -63,8 +63,16 @@ const DEV_BUILTIN_SKILLS: [string, string, string, string, string][] = [
 
 export function installDevTauriShim(): void {
   if (!import.meta.env.DEV) return;
+  installTauriStandIn();
+}
+
+/** The stand-in itself, ungated: the playground (src/playground/) installs it in a
+ *  production build of its own, on its disk of files (path → text); the
+ *  desktop build never reaches it. */
+export function installTauriStandIn(disk?: Record<string, string>): void {
   const w = window;
   if ("__TAURI_INTERNALS__" in w) return; // real Tauri runtime present
+  if (disk) w.__devFs = disk;
 
   /** The running dev-shim replies' inboxes, by request id (ai_steer). */
   const steerInboxes = new Map<string, string[]>();

@@ -30,6 +30,10 @@ import { START_MODE, initialMode } from "../last-mode";
 import { useAiSignedIn } from "../chat-models";
 import { openSettingsPage } from "../../../settings/settings-nav";
 import { useAiRoot } from "../../../ai/workspace/ai-root";
+import { AiButtons } from "./AiButtons";
+import { useAiButtons } from "../quick-ask/useAiButtons";
+import type { AiPreset } from "../quick-ask/ai-presets";
+import { buttonScope } from "../quick-ask/button-scope";
 
 /** The panel always asks for the document as it is now; this stands until
  *  it answers, and where there is none. */
@@ -62,6 +66,21 @@ function useComposerMode() {
   return { mode, setMode, paperGenre, setPaperGenre };
 }
 
+/** The panel's composer, where what is asked into the AI from elsewhere
+ *  lands. */
+function usePanelComposer() {
+  const composer = useRef<ChatComposerHandle>(null);
+  useEffect(
+    () =>
+      takeComposerAsks(
+        (text) => composer.current?.restore(text),
+        () => composer.current?.shown() ?? false,
+      ),
+    [],
+  );
+  return composer;
+}
+
 export function ConversationPanel({
   model,
   document,
@@ -78,16 +97,7 @@ export function ConversationPanel({
   const conversation = useConversation(model);
   const signedIn = useAiSignedIn(conversation.agent);
   const { mode, setMode, paperGenre, setPaperGenre } = useComposerMode();
-  // What is asked into the AI from elsewhere lands in this composer.
-  const composer = useRef<ChatComposerHandle>(null);
-  useEffect(
-    () =>
-      takeComposerAsks(
-        (text) => composer.current?.restore(text),
-        () => composer.current?.shown() ?? false,
-      ),
-    [],
-  );
+  const composer = usePanelComposer();
   const port = document?.port ?? null;
   // A reply still arriving is about the document it was asked of: brought
   // in front meanwhile, another takes none of its proposals.
@@ -96,6 +106,16 @@ export function ConversationPanel({
   const chat = doc?.chat ?? NO_DOCUMENT_CHAT;
   const docPath = port?.docPath ?? null;
   const labels = chatLabels(t, settings.language);
+  // The one-click buttons act on a document: none without one.
+  const buttons = useAiButtons(docPath, workspaceRoot);
+  const showButtons = !!doc && buttons.length > 0;
+  const empty = conversation.history.length === 0 && !conversation.busy;
+  const buttonProps = {
+    buttons,
+    scope: () =>
+      buttonScope(chat.selectedText, showButtons ? doc.facts() : null),
+    onRun: (preset: AiPreset) => composer.current?.sendPreset(preset),
+  };
   // The document's own, which waits on its undecided edits.
   const startNew = doc?.onNewConversation ?? (() => conversation.reset());
   if (newSlot) newSlot.current = startNew;
@@ -145,10 +165,23 @@ export function ConversationPanel({
             >
               {t.chatSignIn}
             </button>
+            {/* Shown as they will be; a click asks for the sign-in first. */}
+            {showButtons && (
+              <AiButtons
+                variant="grid"
+                {...buttonProps}
+                onRun={() => openSettingsPage("providers")}
+              />
+            )}
           </div>
         ) : (
           <>
-            {conversation.history.length === 0 && !conversation.busy && (
+            {empty && showButtons && (
+              <div className="agent-panel-empty">
+                <AiButtons variant="grid" {...buttonProps} />
+              </div>
+            )}
+            {empty && !showButtons && (
               <div className="agent-panel-empty">
                 <span className="agent-panel-empty-mark" aria-hidden="true">
                   <ModeIcon key={mode} mode={mode} />
@@ -170,6 +203,10 @@ export function ConversationPanel({
               labels={labels}
               fillHeight
               pendingBar={false}
+              beforeComposer={
+                !empty &&
+                showButtons && <AiButtons variant="chips" {...buttonProps} />
+              }
               onModeChange={setMode}
               // The files attached are already in the conversation's scratch
               // folder, which the paper copies.

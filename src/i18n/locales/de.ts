@@ -772,6 +772,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   wordCount: { one: "{n} Wort", other: "{n} Wörter" },
   slipCount: { one: "{n} Problem", other: "{n} Probleme" },
   wordCountDetail: "{words} Wörter · {characters} Zeichen (ohne Leerzeichen)",
+  zoomBackTo100: "Zurück auf 100 %",
   alertNote: "Hinweis",
   alertTip: "Tipp",
   alertImportant: "Wichtig",
@@ -1249,22 +1250,38 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   askAi: "KI fragen…",
   aiPresetPolish: "Überarbeiten",
   aiPresetPolishAsk:
-    "Überarbeite den markierten Text: klarer und flüssiger, mit gleicher Bedeutung und gleichem Ton.",
+    "Überarbeite {scope}: klarer und flüssiger, mit gleicher Bedeutung und gleichem Ton.",
   aiPresetShorten: "Kürzen",
   aiPresetShortenAsk:
-    "Kürze den markierten Text: streiche, was er nicht braucht, und behalte jeden Punkt.",
+    "Kürze {scope}: streiche, was nicht gebraucht wird, und behalte jeden Punkt.",
   aiPresetExpand: "Ausbauen",
   aiPresetExpandAsk:
-    "Baue den markierten Text mit mehr Details und Beispielen aus, im gleichen Ton.",
+    "Baue {scope} mit mehr Details und Beispielen aus, im gleichen Ton.",
   aiPresetProofread: "Korrektur lesen",
   aiPresetProofreadAsk:
-    "Lies den markierten Text Korrektur: Tippfehler, Grammatik und Zeichensetzung.",
+    "Lies {scope} Korrektur: Tippfehler, Grammatik und Zeichensetzung.",
   aiPresetSummarize: "Zusammenfassen",
   aiPresetSummarizeAsk:
-    "Fasse den markierten Text in wenigen Sätzen zusammen. Antworte hier und ändere das Dokument nicht.",
+    "Fasse {scope} in wenigen Sätzen zusammen. Antworte hier und ändere das Dokument nicht.",
   aiPresetTranslate: "Übersetzen",
   aiPresetTranslateAsk:
-    "Übersetze den markierten Text ins Deutsche und behalte die Formatierung. Ist er schon deutsch, frag mich, in welche Sprache.",
+    "Übersetze {scope} in diese Sprache: {lang}. Behalte die Formatierung. Ist der Text schon in dieser Sprache, frag mich, in welche.",
+  aiPresetTranslateTo: "Auf {lang} übersetzen",
+  aiButtonSkillAsk: "Wende es auf {scope} an.",
+  aiScopeSelection: "den markierten Text",
+  aiScopeDocument: "das ganze Dokument",
+  aiScopeSection: "den Abschnitt „{heading}“",
+  aiScopeOpening: "den Anfang vor der ersten Überschrift",
+  aiButtonsOnSelection: {
+    one: "Auf {n} markiertes Zeichen",
+    other: "Auf {n} markierte Zeichen",
+  },
+  aiButtonsOnDocument: "Auf das ganze Dokument",
+  aiButtonsOnSection: "Auf den aktuellen Abschnitt",
+  aiButtonsLabel: "Schnellaktionen",
+  aiButtonsLanguage: "Übersetzen in",
+  aiButtonsGroup: "Schaltflächen im KI-Bereich",
+  skillShowAsButton: "Als Schaltfläche zeigen",
   agentProposalTitle: "Vorgeschlagene Überarbeitung",
   chatClose: "Chat schließen",
   dialogOk: "OK",
@@ -1770,20 +1787,6 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   menuWindow: "Fenster",
   menuZoomWindow: "Zoomen",
   menuBringAllToFront: "Alle nach vorne bringen",
-  // The browser playground.
-  playgroundName: "Spielwiese",
-  playgroundSource: "Quelltext",
-  playgroundDocuments: "Dokumente",
-  playgroundNewDocument: "Neues Dokument",
-  playgroundDeleteDocument: "Dieses Dokument löschen",
-  playgroundOpen: "Öffnen …",
-  playgroundSave: "Speichern",
-  playgroundSavedTo: "In {name} gespeichert.",
-  playgroundDownload: `${APP_NAME} herunterladen`,
-  playgroundLocalNote: "Dein Dokument bleibt nur in diesem Browser.",
-  playgroundImageNotice: `Bilder brauchen die Desktop-App von ${APP_NAME}.`,
-  playgroundImportUnsupported:
-    "Nur .md-, .markdown- und .txt-Dateien lassen sich importieren.",
   backgroundToggle: "Im Hintergrund weiterlaufen",
   backgroundTrayUnavailable: `Diese Arbeitsumgebung hat keinen Tray: libayatana-appindicator ist nicht installiert. ${APP_NAME} läuft trotzdem im Hintergrund weiter; öffne es erneut über den Starter.`,
   trayOpenTextus: `${APP_NAME} öffnen`,
@@ -2179,4 +2182,20 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   gitTrustAllow: "Diesem Repository vertrauen",
   gitTrustRefused:
     "Git wird hier nicht verwendet: Dem Repository wird nicht vertraut.",
+  playgroundInApp: "In der App verfügbar",
+  playgroundDownload: "Textus herunterladen",
+  playgroundInAppNotice:
+    "Das geht in der Textus-App, nicht in der Online-Demo.",
+  playgroundResetSamples: "Beispiele zurücksetzen…",
+  playgroundResetConfirm:
+    "Die Beispieldateien wiederherstellen? Ihre Änderungen und hinzugefügten Dateien gehen verloren.",
+  playgroundResetOk: "Zurücksetzen",
+  playgroundChatReply:
+    "Die KI hier besteht aus vorab geschriebenen Beispielen und kann nicht frei antworten. Öffnen Sie „{name}“ und wählen Sie Überarbeiten, Korrekturlesen, Kürzen, Erweitern, Zusammenfassen oder Übersetzen, um zu sehen, wie Änderungen im Dokument markiert werden. Für eine echte KI [laden Sie Textus herunter](https://textus.md).",
+  playgroundSkillReply:
+    "Die Online-Demo kann /{name} nicht ausführen. In der App geht es: [Textus herunterladen](https://textus.md).",
+  playgroundExampleNote:
+    "Dies ist eine vorab geschriebene Beispielantwort, keine echte KI. [Laden Sie Textus herunter](https://textus.md) und verbinden Sie Ihre eigene KI, um das mit jedem Text zu tun.",
+  playgroundExampleOnly:
+    "Die KI hier besteht aus vorab geschriebenen Beispielen und kennt nur „{name}“ im ursprünglichen Wortlaut. Probieren Sie es an diesem Dokument oder setzen Sie die Beispiele über das Menü zurück. Für Ihren eigenen Text [laden Sie Textus herunter](https://textus.md).",
 } satisfies Translation;

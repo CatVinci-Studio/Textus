@@ -3,6 +3,7 @@ import { ai } from "../platform/ipc";
 import { useSignedIn } from "./provider-connection";
 import type { Settings } from "../prefs/SettingsContext";
 import type { ImageProviderEntry_Serialize } from "../platform/bindings/ai-agent";
+import { canGenerateImages } from "../platform/capabilities";
 
 /** A service Settings offers as the image model, from the backend's list. */
 export type ImageProviderEntry = ImageProviderEntry_Serialize;
@@ -47,6 +48,7 @@ export function useImageService(
   const signedIn = useChatGptSignedIn();
   const entries = useImageProviders();
   const chosen = settings.imageModelProvider;
+  if (!canGenerateImages) return null;
   if (chosen === FOLLOW_CHAT)
     return followingChat(entries, settings.aiProvider, signedIn);
   return chosen || null;

@@ -816,6 +816,7 @@ export default {
     other: "{n} проблемы",
   },
   wordCountDetail: "{words} сл. · {characters} знаков (без пробелов)",
+  zoomBackTo100: "Вернуть 100 %",
   alertNote: "Примечание",
   alertTip: "Совет",
   alertImportant: "Важно",
@@ -1303,22 +1304,39 @@ export default {
   askAi: "Спросить ИИ…",
   aiPresetPolish: "Улучшить",
   aiPresetPolishAsk:
-    "Улучши выделенный текст: сделай его яснее и глаже, сохранив смысл и тон.",
+    "Улучши {scope}: сделай яснее и глаже, сохранив смысл и тон.",
   aiPresetShorten: "Сократить",
-  aiPresetShortenAsk:
-    "Сократи выделенный текст: убери лишнее, сохранив каждую мысль.",
+  aiPresetShortenAsk: "Сократи {scope}: убери лишнее, сохранив каждую мысль.",
   aiPresetExpand: "Расширить",
   aiPresetExpandAsk:
-    "Расширь выделенный текст: добавь подробности и примеры в том же тоне.",
+    "Расширь {scope}: добавь подробности и примеры в том же тоне.",
   aiPresetProofread: "Вычитать",
   aiPresetProofreadAsk:
-    "Вычитай выделенный текст: исправь опечатки, грамматику и пунктуацию.",
+    "Вычитай {scope}: исправь опечатки, грамматику и пунктуацию.",
   aiPresetSummarize: "Кратко изложить",
   aiPresetSummarizeAsk:
-    "Кратко изложи выделенный текст в нескольких предложениях. Ответь здесь, не меняя документ.",
+    "Кратко изложи {scope} в нескольких предложениях. Ответь здесь, не меняя документ.",
   aiPresetTranslate: "Перевести",
   aiPresetTranslateAsk:
-    "Переведи выделенный текст на русский, сохранив форматирование. Если он уже на русском, спроси, на какой язык перевести.",
+    "Переведи {scope} на {lang}, сохранив форматирование. Если текст уже на этом языке, спроси, на какой перевести.",
+  aiPresetTranslateTo: "Перевести на {lang}",
+  aiButtonSkillAsk: "Обработай им {scope}.",
+  aiScopeSelection: "выделенный текст",
+  aiScopeDocument: "весь документ",
+  aiScopeSection: "раздел «{heading}»",
+  aiScopeOpening: "начало до первого заголовка",
+  aiButtonsOnSelection: {
+    one: "Для {n} выделенного символа",
+    few: "Для {n} выделенных символов",
+    many: "Для {n} выделенных символов",
+    other: "Для {n} выделенного символа",
+  },
+  aiButtonsOnDocument: "Для всего документа",
+  aiButtonsOnSection: "Для текущего раздела",
+  aiButtonsLabel: "Быстрые действия",
+  aiButtonsLanguage: "Перевести на",
+  aiButtonsGroup: "Кнопки в панели ИИ",
+  skillShowAsButton: "Показывать как кнопку",
   agentProposalTitle: "Предлагаемая правка",
   chatClose: "Закрыть чат",
   dialogOk: "ОК",
@@ -1817,20 +1835,6 @@ export default {
   menuWindow: "Окно",
   menuZoomWindow: "Изменить масштаб",
   menuBringAllToFront: "Все окна — на передний план",
-  // The browser playground.
-  playgroundName: "Песочница",
-  playgroundSource: "Исходник",
-  playgroundDocuments: "Документы",
-  playgroundNewDocument: "Новый документ",
-  playgroundDeleteDocument: "Удалить этот документ",
-  playgroundOpen: "Открыть…",
-  playgroundSave: "Сохранить",
-  playgroundSavedTo: "Сохранено в {name}.",
-  playgroundDownload: `Скачать ${APP_NAME}`,
-  playgroundLocalNote: "Документ хранится только в этом браузере.",
-  playgroundImageNotice: `Для изображений нужно настольное приложение ${APP_NAME}.`,
-  playgroundImportUnsupported:
-    "Импортировать можно только файлы .md, .markdown и .txt.",
   backgroundToggle: "Продолжать работать в фоне",
   backgroundTrayUnavailable: `На этом рабочем столе нет системного лотка: не установлена libayatana-appindicator. ${APP_NAME} всё равно работает в фоне; снова откройте его из меню приложений.`,
   trayOpenTextus: `Открыть ${APP_NAME}`,
@@ -2234,4 +2238,20 @@ export default {
     "Репозиторий Git в этой папке настроен так, что запускает программы на вашем компьютере ({what}). Для репозитория, который вы настроили сами, это обычно. Если папка получена от другого человека, разрешайте только если доверяете ему.",
   gitTrustAllow: "Доверять этому репозиторию",
   gitTrustRefused: "Git здесь не используется: репозиторию не доверяют.",
+  playgroundInApp: "Доступно в приложении",
+  playgroundDownload: "Скачать Textus",
+  playgroundInAppNotice:
+    "Это работает в приложении Textus, а не в онлайн-демо.",
+  playgroundResetSamples: "Сбросить примеры…",
+  playgroundResetConfirm:
+    "Вернуть файлы примеров в исходный вид? Ваши правки и добавленные файлы пропадут.",
+  playgroundResetOk: "Сбросить",
+  playgroundChatReply:
+    "ИИ здесь — это заранее написанные примеры, свободно общаться с ним нельзя. Откройте «{name}» и нажмите «Улучшить», «Вычитать», «Сократить», «Расширить», «Кратко изложить» или «Перевести», чтобы увидеть, как правки отмечаются в документе. Чтобы работать с настоящим ИИ, [скачайте Textus](https://textus.md).",
+  playgroundSkillReply:
+    "Онлайн-демо не может выполнить /{name}. Это работает в приложении: [скачать Textus](https://textus.md).",
+  playgroundExampleNote:
+    "Это заранее написанный пример ответа, а не настоящий ИИ. [Скачайте Textus](https://textus.md) и подключите свой ИИ, чтобы так же править любой текст.",
+  playgroundExampleOnly:
+    "ИИ здесь — это заранее написанные примеры, и он знает только «{name}» в исходном виде. Попробуйте на этом документе или сбросьте примеры через меню. Чтобы работать со своим текстом, [скачайте Textus](https://textus.md).",
 } satisfies Translation;

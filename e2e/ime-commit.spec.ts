@@ -106,3 +106,36 @@ for (const late of [false, true]) {
     expect(await sourceOf(page)).toBe('""""');
   });
 }
+
+/** The caret put just outside the empty shell, in the page alone: where
+ *  WebKitGTK composes, an empty inline element holding no text node. */
+function caretBesideShell(page: Page) {
+  return page.evaluate(async (selector) => {
+    const p = document.querySelector(`${selector} p`)!;
+    const shell = p.querySelector(".md-span")!;
+    // Before its opening marks: the first place in the paragraph.
+    getSelection()!.collapse(p, 0);
+    if (!shell) throw new Error("no shell");
+    await new Promise((done) => requestAnimationFrame(done));
+  }, editor);
+}
+
+for (const late of [false, true]) {
+  const when = late ? "after" : "before";
+  for (const [typed, source] of [
+    ["*", "*你好*"],
+    ["**", "**你好**"],
+  ])
+    test(`text composed beside the shell ${typed} opens, committed ${when} compositionend, goes in it (#928)`, async ({
+      page,
+    }) => {
+      await emptyDoc(page);
+      await page.keyboard.type(typed);
+      await caretBesideShell(page);
+      await webkitCommit(page, "你好", late);
+      // In it, the caret after the words: what is typed next joins them.
+      await expect(page.locator(`${editor} .md-span`)).toHaveText("你好");
+      await page.keyboard.type("x");
+      await expect.poll(() => sourceOf(page)).toBe(source.replace("好", "好x"));
+    });
+}

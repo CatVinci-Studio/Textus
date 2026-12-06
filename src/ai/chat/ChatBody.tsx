@@ -53,6 +53,7 @@ export function ChatBody({
   autoTools,
   prepareMessage,
   composerRef,
+  beforeComposer,
   footer,
   fillHeight,
   variant = "full",
@@ -298,6 +299,7 @@ export function ChatBody({
         onInsert={insertQueued}
         onContinue={goOn}
       />
+      {beforeComposer}
       <ChatComposer
         handle={composer}
         suggestions={conversation.suggestions}

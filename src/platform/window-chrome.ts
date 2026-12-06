@@ -5,8 +5,12 @@ import {
   isMacPlatform,
   isWindowsPlatform,
 } from "./os";
-import { hasAppMenu, isMobileApp } from "./capabilities";
-import { isPhoneLayout, onLayoutClass } from "./phone-layout";
+import { hasAppMenu, isMobileApp, isPlayground } from "./capabilities";
+import {
+  isPhoneLayout,
+  layoutFollowsWidth,
+  onLayoutClass,
+} from "./phone-layout";
 import { readBoot } from "../storage/boot";
 /**
  * How much of the window frame this app draws itself. macOS keeps its native
@@ -19,7 +23,13 @@ import { readBoot } from "../storage/boot";
  * cannot change for a window.
  */
 export const appDrawsWindowFrame =
-  hasAppMenu && (isWindowsPlatform() || isLinuxPlatform());
+  hasAppMenu && !isPlayground && (isWindowsPlatform() || isLinuxPlatform());
+
+/**
+ * Whether the app menu is a button in the bar with no OS frame around it:
+ * a phone's or tablet's, and the web page's, which has no window to draw.
+ */
+export const appMenuIsButtonOnly = isMobileApp || isPlayground;
 
 /**
  * Whether the app draws inner resize edges. Linux only: GTK's frame resizes
@@ -64,7 +74,7 @@ export function publishWindowChrome(): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   const publish = () => {
-    root.dataset.windowChrome = isMobileApp
+    root.dataset.windowChrome = appMenuIsButtonOnly
       ? isPhoneLayout()
         ? "mobile"
         : "app"
@@ -73,8 +83,11 @@ export function publishWindowChrome(): void {
         : "native";
   };
   publish();
-  if (isMobileApp) onLayoutClass(publish);
+  if (layoutFollowsWidth()) onLayoutClass(publish);
   root.dataset.platform = platformName();
   // A finger's sizes (44pt targets, a taller bar) hang on this one mark.
-  root.toggleAttribute("data-touch", isMobileApp);
+  root.toggleAttribute(
+    "data-touch",
+    isMobileApp || (isPlayground && matchMedia("(pointer: coarse)").matches),
+  );
 }

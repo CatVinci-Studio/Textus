@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { onPinchBegins } from "../engine/zoom/tab-zoom";
 
 /** Fixed-position popups close when the page moves under them, since they
  *  would point at the wrong text. A phone's, not on the text, are exempt. */
@@ -37,7 +38,9 @@ export function usePopupDismiss({
     );
     window.addEventListener("resize", close);
     window.addEventListener("blur", close);
+    const unhearPinch = onPinchBegins(close);
     return () => {
+      unhearPinch();
       cancelAnimationFrame(armed);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", close);

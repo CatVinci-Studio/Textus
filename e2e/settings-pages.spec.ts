@@ -661,8 +661,9 @@ test("Memory & projects and Skills are two pages; a moved switch is searched and
   await expect(titles).toHaveText(["记忆", "项目"]);
   await nav.getByRole("button", { name: "技能", exact: true }).click();
   await expect(tabs(page).nth(1)).toHaveText("设置：技能");
-  await expect(titles.first()).toHaveText("内置");
-  await expect(titles.nth(1)).toHaveText("我的技能");
+  await expect(titles.first()).toHaveText("AI 面板按钮");
+  await expect(titles.nth(1)).toHaveText("内置");
+  await expect(titles.nth(2)).toHaveText("我的技能");
   // The draft switch left Privacy & Data for General, Files.
   const box = page.locator(".settings-nav-panel input").first();
   await box.fill("崩溃后恢复");

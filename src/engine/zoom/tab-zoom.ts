@@ -79,6 +79,24 @@ export const onZoomLanded = landings.subscribe;
 /** Changes once per landing: a store's snapshot of it. */
 export const landedVersion = () => landed;
 
+/** A pinch begins: the page is about to be drawn scaled under whatever
+ *  floats over it at a fixed place (a menu, a card), which closes. */
+const pinches = createSubscribers();
+export const pinchBegins = pinches.publish;
+export const onPinchBegins = pinches.subscribe;
+
+/** A zoom asked for from the page (the corner's readout): heard by the one
+ *  that zooms (useZoom), so it lands as a menu's does. */
+type ZoomAsk = (id: string, zoom: number) => void;
+let asked: ZoomAsk | null = null;
+export function hearZoomAsked(ask: ZoomAsk): () => void {
+  asked = ask;
+  return () => {
+    if (asked === ask) asked = null;
+  };
+}
+export const askZoom: ZoomAsk = (id, zoom) => asked?.(id, zoom);
+
 /** The zoom new tabs start at, and every tab without its own. */
 export function setWindowZoom(zoom: number): void {
   windowZoom = zoom;

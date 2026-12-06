@@ -2,10 +2,15 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { katexWoff2Only } from "./vite.katex-fonts";
 import { colorMixFallback } from "./vite.color-mix-fallback";
+import { chromeScale } from "./vite.chrome-scale";
+import { thirdPartyNotices } from "./vite.third-party-notices";
 
 /**
- * The browser playground: the editor alone, served at /playground/. Its own
- * build, so the app's build and dist/ stay as they are.
+ * The playground, served at /playground/: the whole app in a plain web
+ * page, its backend a stand-in that keeps the visitor's files in their
+ * browser (src/playground/). Its own build and mode, so the app's build,
+ * dist/ and the e2e server stay as they are;
+ * `import.meta.env.MODE === "playground"` is what turns it on.
  */
 
 const ENTRY = "playground.html";
@@ -33,22 +38,21 @@ function servedAsIndex(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), katexWoff2Only(), servedAsIndex()],
-  css: { postcss: { plugins: [colorMixFallback()] } },
+  mode: "playground",
+  plugins: [react(), katexWoff2Only(), servedAsIndex(), thirdPartyNotices()],
+  css: { postcss: { plugins: [chromeScale(), colorMixFallback()] } },
   base: "/playground/",
-  // The platform modules' browser stand-ins.
-  define: { "import.meta.env.TEXTUS_BROWSER": "true" },
-  // public/ holds the app's files.
-  publicDir: false,
-  clearScreen: false,
-  server: { port: 1450 },
-  // Not the app's: the e2e run serves both at once, and two dev servers
-  // optimizing into one cache reloaded each other's pages mid-test.
-  cacheDir: "node_modules/.vite-playground",
   build: {
+    target: ["chrome105", "safari16"],
     // dist-playground/ is the site root the Worker serves.
     outDir: "dist-playground/playground",
     emptyOutDir: true,
     rollupOptions: { input: ENTRY },
   },
+  resolve: { dedupe: ["katex"] },
+  clearScreen: false,
+  // Not the app's port or cache: the e2e server may be running beside it.
+  server: { port: 1450, strictPort: true },
+  cacheDir: "node_modules/.vite-playground",
+  optimizeDeps: { entries: [ENTRY] },
 });

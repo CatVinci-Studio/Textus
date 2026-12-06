@@ -751,6 +751,7 @@ type /name in a conversation to use one.
   wordCount: { one: "{n} word", other: "{n} words" },
   slipCount: { one: "{n} problem", other: "{n} problems" },
   wordCountDetail: "{words} words · {characters} characters (no spaces)",
+  zoomBackTo100: "Back to 100%",
   alertNote: "Note",
   alertTip: "Tip",
   alertImportant: "Important",
@@ -1213,22 +1214,38 @@ type /name in a conversation to use one.
   askAi: "Ask AI…",
   aiPresetPolish: "Polish",
   aiPresetPolishAsk:
-    "Polish the selected text: make it clearer and smoother, keeping its meaning and voice.",
+    "Polish {scope}: make it clearer and smoother, keeping its meaning and voice.",
   aiPresetShorten: "Shorten",
   aiPresetShortenAsk:
-    "Shorten the selected text: cut what it doesn't need, keeping every point.",
+    "Shorten {scope}: cut what it doesn't need, keeping every point.",
   aiPresetExpand: "Expand",
   aiPresetExpandAsk:
-    "Expand the selected text with more detail and examples, in the same voice.",
+    "Expand {scope} with more detail and examples, in the same voice.",
   aiPresetProofread: "Proofread",
   aiPresetProofreadAsk:
-    "Proofread the selected text: fix typos, grammar and punctuation.",
+    "Proofread {scope}: fix typos, grammar and punctuation.",
   aiPresetSummarize: "Summarize",
   aiPresetSummarizeAsk:
-    "Summarize the selected text in a few sentences. Answer here; don't change the document.",
+    "Summarize {scope} in a few sentences. Answer here; don't change the document.",
   aiPresetTranslate: "Translate",
   aiPresetTranslateAsk:
-    "Translate the selected text into English, keeping its formatting. If it is already English, ask me which language to translate it into.",
+    "Translate {scope} into {lang}, keeping its formatting. If it is already in that language, ask me which language to translate it into.",
+  aiPresetTranslateTo: "Translate to {lang}",
+  aiButtonSkillAsk: "Use it on {scope}.",
+  aiScopeSelection: "the selected text",
+  aiScopeDocument: "the whole document",
+  aiScopeSection: "the section “{heading}”",
+  aiScopeOpening: "the opening, before the first heading",
+  aiButtonsOnSelection: {
+    one: "On the {n} selected character",
+    other: "On the {n} selected characters",
+  },
+  aiButtonsOnDocument: "On the whole document",
+  aiButtonsOnSection: "On the current section",
+  aiButtonsLabel: "Quick actions",
+  aiButtonsLanguage: "Translate into",
+  aiButtonsGroup: "Buttons in the AI Panel",
+  skillShowAsButton: "Show as a button",
   agentProposalTitle: "Proposed revision",
   chatClose: "Close chat",
   dialogOk: "OK",
@@ -1726,20 +1743,6 @@ type /name in a conversation to use one.
   menuWindow: "Window",
   menuZoomWindow: "Zoom",
   menuBringAllToFront: "Bring All to Front",
-  // The browser playground.
-  playgroundName: "Playground",
-  playgroundSource: "Source",
-  playgroundDocuments: "Documents",
-  playgroundNewDocument: "New Document",
-  playgroundDeleteDocument: "Delete This Document",
-  playgroundOpen: "Open…",
-  playgroundSave: "Save",
-  playgroundSavedTo: "Saved to {name}.",
-  playgroundDownload: `Download ${APP_NAME}`,
-  playgroundLocalNote: "Your documents are kept in this browser only.",
-  playgroundImageNotice: `Images need the ${APP_NAME} desktop app.`,
-  playgroundImportUnsupported:
-    "Only .md, .markdown and .txt files can be imported.",
   backgroundToggle: "Keep running in the background",
   backgroundTrayUnavailable: `This desktop has no tray: libayatana-appindicator isn’t installed. ${APP_NAME} still keeps running; open it again from your launcher.`,
   trayOpenTextus: `Open ${APP_NAME}`,
@@ -2128,6 +2131,21 @@ type /name in a conversation to use one.
     "This folder's Git repository is set up to run programs on your computer ({what}). That is usual in a repository you set up yourself. For a folder that came from someone else, allow it only if you trust them.",
   gitTrustAllow: "Trust This Repository",
   gitTrustRefused: "Git isn't used here: the repository isn't trusted.",
+  playgroundInApp: "Available in the app",
+  playgroundDownload: "Download Textus",
+  playgroundInAppNotice: "This works in the Textus app, not in the playground.",
+  playgroundResetSamples: "Reset the Samples…",
+  playgroundResetConfirm:
+    "Put the sample files back as they were? Your changes and any files you added are lost.",
+  playgroundResetOk: "Reset",
+  playgroundChatReply:
+    "The AI here is a set of examples written ahead, so it can't chat. Open “{name}” and press Polish, Proofread, Shorten, Expand, Summarize or Translate to see how changes are marked in the document. For a real AI, [download Textus](https://textus.md).",
+  playgroundSkillReply:
+    "The playground can't run /{name}. It works in the app: [download Textus](https://textus.md).",
+  playgroundExampleNote:
+    "This is an example answer written ahead, not a real AI. [Download Textus](https://textus.md) and connect your own AI to do this with any text.",
+  playgroundExampleOnly:
+    "The AI here is a set of examples written ahead, and it only knows “{name}” as it was written. Try it on that document, or reset the samples from the menu. To work on your own text, [download Textus](https://textus.md).",
 } satisfies Record<string, string | Plural>;
 
 export default en;

@@ -72,6 +72,17 @@ test("the tour walks the window, moving on as each thing is done", async ({
   // Not signed in: the AI's own panel asks; skipping goes to the end.
   await page.getByRole("button", { name: "Textus AI" }).first().click();
   await expect(title).toHaveText("登录 AI");
+  // The card moves beside the panel as that opens: pressed once it rests.
+  const card = page.locator(".tour-card");
+  let seen = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await card.boundingBox());
+      const rested = now === seen;
+      seen = now;
+      return rested;
+    })
+    .toBe(true);
   await page.getByRole("button", { name: "暂时跳过" }).click();
   await expect(title).toHaveText("准备好了");
   await primary.click();

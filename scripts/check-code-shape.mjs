@@ -239,7 +239,6 @@ for (const path of walk("e2e").filter((p) => /\.ts$/.test(p))) {
 // at most this many: the editor's and the zoom's move with their rebuilds
 // (the counts only shrink); the rest are costs and rates, not timings.
 const TIMINGS_ELSEWHERE = {
-  "src/app/live-pinch.ts": 1, // a frame's cost budget
   "src/app/useZoom.ts": 2,
   "src/editor/click-below-end.ts": 1, // iOS's caret put back (quirk T11)
   "src/editor/code/code-grammar.ts": 2, // highlighting's cost budgets

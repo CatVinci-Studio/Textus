@@ -7,6 +7,7 @@ import type { EditorReview } from "./useEditorReview";
 import { InlineChat } from "../ai/chat/quick-ask/InlineChat";
 import { useAttachDocument } from "../ai/chat/conversation/useAttachDocument";
 import { chatLabels } from "../ai/chat/chat-labels";
+import { documentFacts } from "./document-facts";
 import type { AgentMode, Settings } from "../prefs/SettingsContext";
 import type { Strings } from "../i18n/strings";
 
@@ -71,6 +72,8 @@ export function EditorChatPortals({
     },
     documentText: () =>
       run((ctx) => ctx.get(editorViewCtx).state.doc.textContent) ?? "",
+    facts: () =>
+      run((ctx) => documentFacts(ctx.get(editorViewCtx).state)) ?? null,
     onNewConversation: chat.startPanelConversation,
     onPopOut: chat.popOutPanel,
     guard: chat.panelGuard.asking,

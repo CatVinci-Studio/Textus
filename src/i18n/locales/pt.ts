@@ -793,6 +793,7 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
     other: "{n} problemas",
   },
   wordCountDetail: "{words} palavras · {characters} caracteres (sem espaços)",
+  zoomBackTo100: "Voltar a 100%",
   alertNote: "Nota",
   alertTip: "Dica",
   alertImportant: "Importante",
@@ -1273,22 +1274,39 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   askAi: "Perguntar à IA…",
   aiPresetPolish: "Aprimorar",
   aiPresetPolishAsk:
-    "Aprimore o texto selecionado: mais claro e fluido, mantendo o sentido e o tom.",
+    "Aprimore {scope}: mais claro e fluido, mantendo o sentido e o tom.",
   aiPresetShorten: "Encurtar",
   aiPresetShortenAsk:
-    "Encurte o texto selecionado: tire o que sobra e mantenha cada ideia.",
+    "Encurte {scope}: tire o que sobra e mantenha cada ideia.",
   aiPresetExpand: "Expandir",
   aiPresetExpandAsk:
-    "Expanda o texto selecionado com mais detalhes e exemplos, no mesmo tom.",
+    "Expanda {scope} com mais detalhes e exemplos, no mesmo tom.",
   aiPresetProofread: "Revisar",
   aiPresetProofreadAsk:
-    "Revise o texto selecionado: corrija erros de digitação, gramática e pontuação.",
+    "Revise {scope}: corrija erros de digitação, gramática e pontuação.",
   aiPresetSummarize: "Resumir",
   aiPresetSummarizeAsk:
-    "Resuma o texto selecionado em poucas frases. Responda aqui; não altere o documento.",
+    "Resuma {scope} em poucas frases. Responda aqui; não altere o documento.",
   aiPresetTranslate: "Traduzir",
   aiPresetTranslateAsk:
-    "Traduza o texto selecionado para o português, mantendo a formatação. Se já estiver em português, pergunte para qual idioma traduzir.",
+    "Traduza {scope} para o {lang}, mantendo a formatação. Se já estiver nesse idioma, pergunte para qual idioma traduzir.",
+  aiPresetTranslateTo: "Traduzir para o {lang}",
+  aiButtonSkillAsk: "Aplique-o sobre {scope}.",
+  aiScopeSelection: "o texto selecionado",
+  aiScopeDocument: "todo o documento",
+  aiScopeSection: "a seção “{heading}”",
+  aiScopeOpening: "o início, antes do primeiro título",
+  aiButtonsOnSelection: {
+    one: "Sobre {n} caractere selecionado",
+    many: "Sobre {n} de caracteres selecionados",
+    other: "Sobre {n} caracteres selecionados",
+  },
+  aiButtonsOnDocument: "Sobre todo o documento",
+  aiButtonsOnSection: "Sobre a seção atual",
+  aiButtonsLabel: "Ações rápidas",
+  aiButtonsLanguage: "Traduzir para",
+  aiButtonsGroup: "Botões no painel de IA",
+  skillShowAsButton: "Mostrar como botão",
   agentProposalTitle: "Revisão proposta",
   chatClose: "Fechar conversa",
   dialogOk: "OK",
@@ -1791,20 +1809,6 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   menuWindow: "Janela",
   menuZoomWindow: "Zoom",
   menuBringAllToFront: "Trazer Todas para a Frente",
-  // The browser playground.
-  playgroundName: "Playground",
-  playgroundSource: "Código",
-  playgroundDocuments: "Documentos",
-  playgroundNewDocument: "Novo documento",
-  playgroundDeleteDocument: "Excluir este documento",
-  playgroundOpen: "Abrir…",
-  playgroundSave: "Salvar",
-  playgroundSavedTo: "Salvo em {name}.",
-  playgroundDownload: `Baixar ${APP_NAME}`,
-  playgroundLocalNote: "Seu documento fica guardado só neste navegador.",
-  playgroundImageNotice: `Imagens precisam do app de desktop do ${APP_NAME}.`,
-  playgroundImportUnsupported:
-    "Só é possível importar arquivos .md, .markdown e .txt.",
   backgroundToggle: "Continuar em segundo plano",
   backgroundTrayUnavailable: `Este ambiente não tem bandeja: o libayatana-appindicator não está instalado. O ${APP_NAME} continua em segundo plano; abra-o de novo pelo lançador.`,
   trayOpenTextus: `Abrir o ${APP_NAME}`,
@@ -2205,4 +2209,20 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
     "O repositório Git desta pasta está configurado para executar programas no seu computador ({what}). É comum num repositório que você mesmo preparou. Se a pasta veio de outra pessoa, permita apenas se confiar nela.",
   gitTrustAllow: "Confiar neste repositório",
   gitTrustRefused: "O Git não é usado aqui: o repositório não é confiável.",
+  playgroundInApp: "Disponível no app",
+  playgroundDownload: "Baixar o Textus",
+  playgroundInAppNotice:
+    "Isso funciona no app Textus, não na demonstração on-line.",
+  playgroundResetSamples: "Restaurar os exemplos…",
+  playgroundResetConfirm:
+    "Deixar os arquivos de exemplo como eram? Suas alterações e os arquivos que você adicionou serão perdidos.",
+  playgroundResetOk: "Restaurar",
+  playgroundChatReply:
+    "A IA aqui é um conjunto de exemplos escritos de antemão e não conversa. Abra “{name}” e escolha Aprimorar, Revisar, Encurtar, Expandir, Resumir ou Traduzir para ver como as alterações são marcadas no documento. Para uma IA de verdade, [baixe o Textus](https://textus.md).",
+  playgroundSkillReply:
+    "A demonstração on-line não executa /{name}. Funciona no app: [baixe o Textus](https://textus.md).",
+  playgroundExampleNote:
+    "Esta é uma resposta de exemplo escrita de antemão, não uma IA de verdade. [Baixe o Textus](https://textus.md) e conecte sua própria IA para fazer isso com qualquer texto.",
+  playgroundExampleOnly:
+    "A IA aqui é um conjunto de exemplos escritos de antemão e só conhece “{name}” como estava escrito. Experimente nesse documento ou redefina os exemplos pelo menu. Para trabalhar no seu próprio texto, [baixe o Textus](https://textus.md).",
 } satisfies Translation;

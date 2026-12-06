@@ -412,6 +412,8 @@ test("a tracked document keeps its original while another tab is in front, throu
   await editor.locator("p").click();
   await expect(editor).toBeFocused();
   await emit(page, "menu-track-changes");
+  // Tracking once the kept original is read: typed before, it isn't tracked.
+  await expect(editor).toHaveAttribute("data-tracking", "");
   await page.keyboard.press("End");
   await page.keyboard.type(" Added words.");
   await expect(editor.locator(".own-insert")).toContainText("Added words.");

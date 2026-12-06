@@ -5,6 +5,7 @@ import { drafts, windowIpc } from "../platform/ipc";
 import {
   canUseWindows,
   hasAppMenu,
+  hasFirstRunWelcome,
   isMobileApp,
 } from "../platform/capabilities";
 import { lastIOSDocument } from "./ios-recents";
@@ -427,7 +428,8 @@ export function useStartupRestore(options: StartupRestoreOptions): void {
       // flag stays false until here, so a busy first launch defers the guide
       // instead of losing it. Not on a phone: it teaches shortcuts.
       if (!opts.onboardingShown) {
-        if (!isMobileApp) opts.startTutorial(opts.activeTabId);
+        if (!isMobileApp && hasFirstRunWelcome)
+          opts.startTutorial(opts.activeTabId);
         opts.markOnboardingShown();
       } else if (opts.launchStartPage && canUseWindows) {
         opts.setTabs((prev) =>

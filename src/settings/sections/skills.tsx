@@ -28,6 +28,7 @@ import { WRITING_CONVENTIONS_AUTOMATIC } from "../../platform/ipc-ai-types";
 import { matchesWords } from "../../utils/match-words";
 import { explainError } from "../../utils/error-explain";
 import { createSubscribers } from "../../utils/store";
+import { ShowAsButton } from "./ai-button-switch";
 
 // Settings > Textus AI: skills and the Writing conventions row. Skills are
 // files, so these rows mirror and open them rather than embedding an editor.
@@ -209,6 +210,13 @@ export function OwnSkillsList({
                 onChange={(next) => void setModes(skill, next)}
               />
             </span>
+            {!skill.off && (
+              <ShowAsButton
+                t={t}
+                name={skill.name}
+                label={words?.label ?? skill.name}
+              />
+            )}
             {skill.source === "global" && (
               <IconButton
                 label={t.skillDelete}
@@ -397,6 +405,7 @@ export function BuiltinSkillsSection({
                         </button>
                       )}
                     </span>
+                    <ShowAsButton t={t} name={name} label={text.label} />
                   </div>
                 </div>
               );

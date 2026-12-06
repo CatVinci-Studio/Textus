@@ -127,6 +127,13 @@ export interface Settings {
   /// straight in - the open document and the folder's other files alike.
   /// Other agents (Claude Code, Codex) go their own way.
   aiChangeMode: AiChangeMode;
+  /** The AI's one-click buttons: the presets hidden (by id), and the
+   *  skills added after them, in the order they were added. */
+  aiButtonsHidden: string[];
+  aiButtonsAdded: string[];
+  /** The Translate button's language (a UI language's code); "" until
+   *  one is picked. */
+  aiTranslateTo: string;
   /// The image service: "chat" (the default) follows the chat provider's own,
   /// "" is none, else a service's id. Its model ("" for its default) and, for
   /// an OpenAI-compatible endpoint, its address.
@@ -382,6 +389,9 @@ export const DEFAULT_SETTINGS: Settings = {
   completionSource: "textus",
   writingConventions: "automatic",
   aiChangeMode: "revision",
+  aiButtonsHidden: [],
+  aiButtonsAdded: [],
+  aiTranslateTo: "",
   imageModelProvider: "chat",
   imageModel: "",
   imagesPerRequest: 2,

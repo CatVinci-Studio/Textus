@@ -197,7 +197,7 @@ export class FrameView {
     const zooms = followsZoom(spec());
     this.stops = [
       watchTheme(this.request),
-      zooms ? onZoomLayout(this.zoomed, frame) : () => {},
+      zooms ? onZoomLayout(this.request, frame) : () => {},
       zooms ? watchContentZoom(this.request, frame) : () => {},
       spec().maxHeight ? onWindowResize(this.request) : () => {},
     ];
@@ -231,10 +231,6 @@ export class FrameView {
     this.endpoint = endpoint;
   }
 
-  private readonly zoomed = () => {
-    if (!this.frame.closest("[data-live-pinch]")) this.request();
-  };
-
   /** Asks for the view to be sent, once for every change in this task. */
   readonly request = () => {
     if (this.queued) return;
@@ -246,15 +242,10 @@ export class FrameView {
     this.queued = false;
     if (!this.endpoint) return;
     const view = pageView(this.spec(), this.frame);
-    // Held through a live pinch, drawn scaled: a theme may change, the
-    // zoom and what follows from it only where the pinch lands.
-    const now = this.frame.closest("[data-live-pinch]")
-      ? { ...this.had, css: view.css, dark: view.dark }
-      : view;
-    const message = viewMessage(this.had, now, this.seq + 1);
+    const message = viewMessage(this.had, view, this.seq + 1);
     if (!message) return;
     this.sent(++this.seq);
-    this.had = now;
+    this.had = view;
     this.endpoint.notify("view", message);
   };
 

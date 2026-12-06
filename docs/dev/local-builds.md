@@ -90,10 +90,14 @@ tests when `src-tauri/` changed. It prints one line per step and ends with
 
 ## The browser playground
 
-`src/playground/` is a web edition of the editor alone (no AI, sidebar or
-settings), served at <https://textus.md/playground/>. It reuses the editor
-core (`editor/editor-extensions.ts`) without image storage, and keeps its
-one document in the browser's localStorage.
+`src/playground/` is the whole app in a web page, served at
+<https://textus.md/playground/>. The app runs unchanged over a stand-in
+backend (`dev/tauri-shim.ts`, with `playground/backend.ts` in front of it)
+that keeps the visitor's files in their browser's IndexedDB, seeded with
+sample documents. Its AI is a set of answers written ahead for the sample
+draft (`playground/ai/examples/`): no model runs behind the page, and each
+reply says so. What needs the desktop app (a folder picker, sign-ins,
+installing plugins) answers "Available in the app".
 
 ```sh
 npm run dev:playground     # http://localhost:1450/playground/
@@ -101,7 +105,9 @@ npm run build:playground   # dist-playground/playground/, built for /playground/
 ```
 
 Its entry is `playground.html` and its Vite config
-`vite.playground.config.ts`, so `npm run build` and `dist/` are unaffected.
+`vite.playground.config.ts` (mode `playground`, which
+`platform/capabilities.ts` reads as `isPlayground`), so `npm run build` and
+`dist/` are unaffected.
 CI builds it in the `check` job. It is deployed after each newest stable
 release, not from `main` (`deploy-playground.yml`, called by `release.yml`;
 [infrastructure.md](infrastructure.md#playground)).

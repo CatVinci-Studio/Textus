@@ -79,6 +79,12 @@ function stringMap(value: unknown): Record<string, string> {
   );
 }
 
+/** A stored list of names: its strings, each once, in order. */
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((v): v is string => typeof v === "string"))];
+}
+
 /** Stored Pandoc arguments: lists of strings, for the formats known. */
 function pandocArgs(value: unknown): Settings["pandocArgs"] {
   if (!isRecord(value)) return {};
@@ -191,6 +197,9 @@ function readSettings(parsed: Raw | null): Settings {
       )
         ? (parsed.aiChangeMode as AiChangeMode)
         : DEFAULT_SETTINGS.aiChangeMode,
+      aiButtonsHidden: stringList(parsed.aiButtonsHidden),
+      aiButtonsAdded: stringList(parsed.aiButtonsAdded),
+      aiTranslateTo: isLang(parsed.aiTranslateTo) ? parsed.aiTranslateTo : "",
       shortcuts: storedShortcuts(parsed.shortcuts),
       commandShortcuts: stringMap(parsed.commandShortcuts),
       mcpServers: normaliseMcpServers(parsed.mcpServers),

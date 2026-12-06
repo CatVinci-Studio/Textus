@@ -809,6 +809,7 @@ utiliser une.
     other: "{n} problèmes",
   },
   wordCountDetail: "{words} mots · {characters} caractères (sans espaces)",
+  zoomBackTo100: "Revenir à 100 %",
   alertNote: "Remarque",
   alertTip: "Astuce",
   alertImportant: "Important",
@@ -1301,22 +1302,39 @@ utiliser une.
   askAi: "Demander à l'IA…",
   aiPresetPolish: "Peaufiner",
   aiPresetPolishAsk:
-    "Peaufine le texte sélectionné : plus clair et plus fluide, en gardant son sens et son ton.",
+    "Peaufine {scope} : plus clair et plus fluide, en gardant son sens et son ton.",
   aiPresetShorten: "Raccourcir",
   aiPresetShortenAsk:
-    "Raccourcis le texte sélectionné : retire le superflu en gardant chaque idée.",
+    "Raccourcis {scope} : retire le superflu en gardant chaque idée.",
   aiPresetExpand: "Développer",
   aiPresetExpandAsk:
-    "Développe le texte sélectionné avec plus de détails et d'exemples, sur le même ton.",
+    "Développe {scope} avec plus de détails et d'exemples, sur le même ton.",
   aiPresetProofread: "Relire",
   aiPresetProofreadAsk:
-    "Relis le texte sélectionné : corrige les coquilles, la grammaire et la ponctuation.",
+    "Relis {scope} : corrige les coquilles, la grammaire et la ponctuation.",
   aiPresetSummarize: "Résumer",
   aiPresetSummarizeAsk:
-    "Résume le texte sélectionné en quelques phrases. Réponds ici, sans modifier le document.",
+    "Résume {scope} en quelques phrases. Réponds ici, sans modifier le document.",
   aiPresetTranslate: "Traduire",
   aiPresetTranslateAsk:
-    "Traduis le texte sélectionné en français, en gardant sa mise en forme. S'il est déjà en français, demande-moi dans quelle langue le traduire.",
+    "Traduis {scope} en {lang}, en gardant sa mise en forme. S'il est déjà dans cette langue, demande-moi dans quelle langue le traduire.",
+  aiPresetTranslateTo: "Traduire en {lang}",
+  aiButtonSkillAsk: "Utilise-le sur {scope}.",
+  aiScopeSelection: "le texte sélectionné",
+  aiScopeDocument: "tout le document",
+  aiScopeSection: "la section « {heading} »",
+  aiScopeOpening: "le début, avant le premier titre",
+  aiButtonsOnSelection: {
+    one: "Sur {n} caractère sélectionné",
+    many: "Sur {n} de caractères sélectionnés",
+    other: "Sur {n} caractères sélectionnés",
+  },
+  aiButtonsOnDocument: "Sur tout le document",
+  aiButtonsOnSection: "Sur la section en cours",
+  aiButtonsLabel: "Actions rapides",
+  aiButtonsLanguage: "Traduire en",
+  aiButtonsGroup: "Boutons du panneau IA",
+  skillShowAsButton: "Afficher comme bouton",
   agentProposalTitle: "Révision proposée",
   chatClose: "Fermer la conversation",
   dialogOk: "OK",
@@ -1827,21 +1845,6 @@ utiliser une.
   menuWindow: "Fenêtre",
   menuZoomWindow: "Réduire/agrandir",
   menuBringAllToFront: "Tout ramener au premier plan",
-  // The browser playground.
-  playgroundName: "Bac à sable",
-  playgroundSource: "Source",
-  playgroundDocuments: "Documents",
-  playgroundNewDocument: "Nouveau document",
-  playgroundDeleteDocument: "Supprimer ce document",
-  playgroundOpen: "Ouvrir…",
-  playgroundSave: "Enregistrer",
-  playgroundSavedTo: "Enregistré dans {name}.",
-  playgroundDownload: `Télécharger ${APP_NAME}`,
-  playgroundLocalNote:
-    "Votre document est conservé dans ce navigateur uniquement.",
-  playgroundImageNotice: `Les images nécessitent l’app de bureau ${APP_NAME}.`,
-  playgroundImportUnsupported:
-    "Seuls les fichiers .md, .markdown et .txt peuvent être importés.",
   backgroundToggle: "Rester ouvert en arrière-plan",
   backgroundTrayUnavailable: `Ce bureau n’a pas de zone de notification : libayatana-appindicator n’est pas installé. ${APP_NAME} reste ouvert en arrière-plan ; rouvrez-le depuis votre lanceur.`,
   trayOpenTextus: `Ouvrir ${APP_NAME}`,
@@ -2247,4 +2250,20 @@ utiliser une.
     "Le dépôt Git de ce dossier est configuré pour exécuter des programmes sur votre ordinateur ({what}). C'est courant dans un dépôt que vous avez préparé vous-même. Si le dossier vient de quelqu'un d'autre, ne l'autorisez que si vous lui faites confiance.",
   gitTrustAllow: "Faire confiance à ce dépôt",
   gitTrustRefused: "Git n'est pas utilisé ici : le dépôt n'est pas approuvé.",
+  playgroundInApp: "Disponible dans l’app",
+  playgroundDownload: "Télécharger Textus",
+  playgroundInAppNotice:
+    "Cela fonctionne dans l’app Textus, pas dans la démo en ligne.",
+  playgroundResetSamples: "Réinitialiser les exemples…",
+  playgroundResetConfirm:
+    "Remettre les fichiers d’exemple dans leur état d’origine ? Vos modifications et les fichiers ajoutés seront perdus.",
+  playgroundResetOk: "Réinitialiser",
+  playgroundChatReply:
+    "L’IA ici est un ensemble d’exemples écrits à l’avance et ne peut pas discuter. Ouvrez « {name} » et choisissez Peaufiner, Corriger, Raccourcir, Développer, Résumer ou Traduire pour voir comment les modifications sont marquées dans le document. Pour une vraie IA, [téléchargez Textus](https://textus.md).",
+  playgroundSkillReply:
+    "La démo en ligne ne peut pas exécuter /{name}. Cela fonctionne dans l’app : [téléchargez Textus](https://textus.md).",
+  playgroundExampleNote:
+    "Ceci est une réponse d’exemple écrite à l’avance, pas une vraie IA. [Téléchargez Textus](https://textus.md) et connectez votre propre IA pour faire de même avec n’importe quel texte.",
+  playgroundExampleOnly:
+    "L’IA ici est un ensemble d’exemples écrits à l’avance et ne connaît que « {name} » tel qu’il était écrit. Essayez sur ce document, ou réinitialisez les exemples depuis le menu. Pour travailler sur votre propre texte, [téléchargez Textus](https://textus.md).",
 } satisfies Translation;

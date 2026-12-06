@@ -1,0 +1,76 @@
+/* The empty panel's one-click buttons: what a click acts on, then two
+   columns of capsules wide enough to hit at a glance. */
+.ai-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.ai-buttons-scope {
+  margin: 0;
+  font-size: var(--text-footnote);
+  color: var(--ui-muted);
+  text-align: center;
+}
+
+.ai-buttons-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ai-button {
+  min-width: 0;
+  color: var(--ui-text);
+}
+
+.ai-buttons-grid .ai-button {
+  width: 100%;
+  min-height: 48px;
+  justify-content: flex-start;
+}
+
+.ai-button-icon {
+  flex-shrink: 0;
+  color: var(--ui-accent);
+}
+
+/* Translate with its language kept: the button, and the caret that asks
+   for another. */
+.ai-button-split {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ai-button-split > .ai-button {
+  flex: 1 1 auto;
+}
+
+.ai-button-more {
+  flex-shrink: 0;
+}
+
+/* After the first message: one row of chips over the composer, sliding
+   sideways when the panel is too narrow for all of them. */
+.ai-buttons-chips {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  padding: 8px 8px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ai-buttons-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.ai-buttons-chips .ai-button,
+.ai-buttons-chips .ai-button-split {
+  flex: 0 0 auto;
+}

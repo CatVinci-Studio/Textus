@@ -808,6 +808,7 @@ para usar una.
     other: "{n} problemas",
   },
   wordCountDetail: "{words} palabras · {characters} caracteres (sin espacios)",
+  zoomBackTo100: "Volver al 100 %",
   alertNote: "Nota",
   alertTip: "Consejo",
   alertImportant: "Importante",
@@ -1290,22 +1291,38 @@ para usar una.
   askAi: "Preguntar a la IA…",
   aiPresetPolish: "Pulir",
   aiPresetPolishAsk:
-    "Pule el texto seleccionado: hazlo más claro y fluido, manteniendo su sentido y su tono.",
+    "Pule {scope}: hazlo más claro y fluido, manteniendo su sentido y su tono.",
   aiPresetShorten: "Acortar",
   aiPresetShortenAsk:
-    "Acorta el texto seleccionado: quita lo que sobra y conserva cada idea.",
+    "Acorta {scope}: quita lo que sobra y conserva cada idea.",
   aiPresetExpand: "Ampliar",
   aiPresetExpandAsk:
-    "Amplía el texto seleccionado con más detalles y ejemplos, con el mismo tono.",
+    "Amplía {scope} con más detalles y ejemplos, con el mismo tono.",
   aiPresetProofread: "Corregir",
-  aiPresetProofreadAsk:
-    "Corrige el texto seleccionado: erratas, gramática y puntuación.",
+  aiPresetProofreadAsk: "Corrige {scope}: erratas, gramática y puntuación.",
   aiPresetSummarize: "Resumir",
   aiPresetSummarizeAsk:
-    "Resume el texto seleccionado en unas pocas frases. Responde aquí; no cambies el documento.",
+    "Resume {scope} en unas pocas frases. Responde aquí; no cambies el documento.",
   aiPresetTranslate: "Traducir",
   aiPresetTranslateAsk:
-    "Traduce el texto seleccionado al español, manteniendo su formato. Si ya está en español, pregúntame a qué idioma traducirlo.",
+    "Traduce {scope} al {lang}, manteniendo su formato. Si ya está en ese idioma, pregúntame a qué idioma traducirlo.",
+  aiPresetTranslateTo: "Traducir al {lang}",
+  aiButtonSkillAsk: "Úsalo sobre {scope}.",
+  aiScopeSelection: "el texto seleccionado",
+  aiScopeDocument: "todo el documento",
+  aiScopeSection: "la sección «{heading}»",
+  aiScopeOpening: "el comienzo, antes del primer encabezado",
+  aiButtonsOnSelection: {
+    one: "Sobre {n} carácter seleccionado",
+    many: "Sobre {n} de caracteres seleccionados",
+    other: "Sobre {n} caracteres seleccionados",
+  },
+  aiButtonsOnDocument: "Sobre todo el documento",
+  aiButtonsOnSection: "Sobre la sección actual",
+  aiButtonsLabel: "Acciones rápidas",
+  aiButtonsLanguage: "Traducir al",
+  aiButtonsGroup: "Botones en el panel de IA",
+  skillShowAsButton: "Mostrar como botón",
   agentProposalTitle: "Revisión propuesta",
   chatClose: "Cerrar el chat",
   dialogOk: "Aceptar",
@@ -1811,20 +1828,6 @@ para usar una.
   menuWindow: "Ventana",
   menuZoomWindow: "Zoom",
   menuBringAllToFront: "Traer todo al frente",
-  // The browser playground.
-  playgroundName: "Zona de pruebas",
-  playgroundSource: "Código",
-  playgroundDocuments: "Documentos",
-  playgroundNewDocument: "Documento nuevo",
-  playgroundDeleteDocument: "Eliminar este documento",
-  playgroundOpen: "Abrir…",
-  playgroundSave: "Guardar",
-  playgroundSavedTo: "Guardado en {name}.",
-  playgroundDownload: `Descargar ${APP_NAME}`,
-  playgroundLocalNote: "Tu documento se guarda solo en este navegador.",
-  playgroundImageNotice: `Las imágenes necesitan la app de escritorio de ${APP_NAME}.`,
-  playgroundImportUnsupported:
-    "Solo se pueden importar archivos .md, .markdown y .txt.",
   backgroundToggle: "Seguir abierto en segundo plano",
   backgroundTrayUnavailable: `Este escritorio no tiene bandeja: falta libayatana-appindicator. ${APP_NAME} sigue abierto en segundo plano; vuelve a abrirlo desde el lanzador.`,
   trayOpenTextus: `Abrir ${APP_NAME}`,
@@ -2227,4 +2230,20 @@ para usar una.
     "El repositorio Git de esta carpeta está configurado para ejecutar programas en tu ordenador ({what}). Es habitual en un repositorio que has preparado tú. Si la carpeta viene de otra persona, permítelo solo si confías en ella.",
   gitTrustAllow: "Confiar en este repositorio",
   gitTrustRefused: "Aquí no se usa Git: el repositorio no es de confianza.",
+  playgroundInApp: "Disponible en la app",
+  playgroundDownload: "Descargar Textus",
+  playgroundInAppNotice:
+    "Esto funciona en la app de Textus, no en la demo en línea.",
+  playgroundResetSamples: "Restablecer los ejemplos…",
+  playgroundResetConfirm:
+    "¿Dejar los archivos de ejemplo como estaban? Se perderán tus cambios y los archivos que hayas añadido.",
+  playgroundResetOk: "Restablecer",
+  playgroundChatReply:
+    "La IA de aquí son ejemplos escritos de antemano y no puede conversar. Abre «{name}» y pulsa Pulir, Corregir, Acortar, Ampliar, Resumir o Traducir para ver cómo se marcan los cambios en el documento. Para una IA de verdad, [descarga Textus](https://textus.md).",
+  playgroundSkillReply:
+    "La demo en línea no puede ejecutar /{name}. Funciona en la app: [descarga Textus](https://textus.md).",
+  playgroundExampleNote:
+    "Esta es una respuesta de ejemplo escrita de antemano, no una IA de verdad. [Descarga Textus](https://textus.md) y conecta tu propia IA para hacer esto con cualquier texto.",
+  playgroundExampleOnly:
+    "La IA de aquí son ejemplos escritos de antemano y solo conoce «{name}» tal como estaba escrito. Pruébala en ese documento o restablece los ejemplos desde el menú. Para trabajar con tu propio texto, [descarga Textus](https://textus.md).",
 } satisfies Translation;
