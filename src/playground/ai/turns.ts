@@ -2,11 +2,11 @@ import type {
   AgentTurn_Serialize as AgentTurn,
   SentBlock_Serialize as SentBlock,
 } from "../../platform/bindings/ai-agent";
-import type { DemoAction } from "./demo-ask";
+import type { PlaygroundAction } from "./ask";
 
-/** What the demo's AI answers with (demo-examples.ts): the edits and
+/** What the playground's AI answers with (playground-examples.ts): the edits and
  *  comments a model's tool calls would carry, and its reply. */
-export interface DemoAnswer {
+export interface PlaygroundAnswer {
   reply: string;
   edits: {
     action: "replace" | "insert_before" | "insert_after" | "delete";
@@ -24,8 +24,8 @@ export interface DemoAnswer {
 }
 
 /** What an answer is asked for: the action and the blocks it works on. */
-export interface DemoRequest {
-  action: DemoAction;
+export interface PlaygroundRequest {
+  action: PlaygroundAction;
   lang: string;
   /** The language a translation goes into, when it isn't `lang`. */
   to?: string;
@@ -78,7 +78,7 @@ function runText(
  */
 export function answerTurns(
   message: string,
-  answer: DemoAnswer,
+  answer: PlaygroundAnswer,
   blocks: readonly SentBlock[],
 ): AgentTurn[] {
   const turns: AgentTurn[] = [{ kind: "User", text: message, images: [] }];
@@ -92,7 +92,7 @@ export function answerTurns(
     const anchor = runText(blocks, edit.block, edit.last_block);
     if (anchor === null) return;
     call(
-      `demo-edit#${n}`,
+      `playground-edit#${n}`,
       "propose_edit",
       { ...edit, anchor },
       "Edit proposed",
@@ -104,7 +104,7 @@ export function answerTurns(
     const anchor =
       comment.anchor && block.includes(comment.anchor) ? comment.anchor : block;
     call(
-      `demo-comment#${n}`,
+      `playground-comment#${n}`,
       "add_comment",
       { ...comment, anchor },
       "Comment added",
@@ -114,7 +114,7 @@ export function answerTurns(
   return turns;
 }
 
-/** A reply with no calls: the demo's own answers (a free chat, a skill it
+/** A reply with no calls: the playground's own answers (a free chat, a skill it
  *  can't run). */
 export function replyTurns(message: string, reply: string): AgentTurn[] {
   return [

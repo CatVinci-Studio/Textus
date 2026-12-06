@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { exampleAnswer, type Example } from "./demo-examples";
+import { exampleAnswer, type Example } from "./examples";
 import { enExample } from "./examples/en";
 import { zhExample } from "./examples/zh";
-import type { DemoAction } from "./demo-ask";
+import type { PlaygroundAction } from "./ask";
 
 const sample = (name: string) =>
   readFileSync(new URL(`../samples/${name}`, import.meta.url), "utf8");
@@ -20,7 +20,10 @@ const BOTH: [string, Example][] = [
   ["AI draft.md", enExample],
 ];
 
-const ask = (action: DemoAction, blocks: { id: string; markdown: string }[]) =>
+const ask = (
+  action: PlaygroundAction,
+  blocks: { id: string; markdown: string }[],
+) =>
   exampleAnswer({ action, lang: "en", blocks }, undefined, async () => [
     zhExample,
     enExample,

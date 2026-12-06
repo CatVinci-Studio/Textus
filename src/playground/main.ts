@@ -1,9 +1,10 @@
 /**
- * The online demo's entry (demo.html, `npm run build:demo`): the stand-in
- * backend on the visitor's own files, kept in their browser, then the app
- * itself, unchanged.
+ * The playground's entry (playground.html, `npm run build:playground`):
+ * the stand-in backend on the visitor's own files, kept in their browser,
+ * then the app itself, unchanged.
  */
 import { installTauriStandIn } from "../dev/tauri-shim";
+import { detectLang, type Lang } from "../i18n/langs";
 import { loadSettings, writeLocalSettings } from "../prefs/settings-store";
 import { setUiState } from "../storage/ui-state";
 import { isPhoneLayout } from "../platform/phone-layout";
@@ -13,12 +14,19 @@ import {
   memoryFileStore,
   type FileStore,
 } from "./file-store";
-import { installDemoBackend } from "./demo-backend";
+import { installPlaygroundBackend } from "./backend";
 import { offerResetSamples } from "./reset-samples";
-import { DEMO_ROOT, seedFiles } from "./samples";
+import { PLAYGROUND_ROOT, seedFiles } from "./samples";
 
-/** The provider the demo's examples answer as. */
+/** The provider the playground's examples answer as. */
 const EXAMPLE_PROVIDER = "anthropic";
+
+/** A first visit's language: the one the link names (`?lang=`, as the
+ *  site's pages link here), else the one found for the browser. */
+function firstLanguage(): Lang {
+  const asked = new URLSearchParams(window.location.search).get("lang");
+  return asked ? detectLang(asked) : loadSettings().language;
+}
 
 /** The visitor's files; on a first visit (or after a reset) the samples,
  *  and the document to open on them. */
@@ -27,7 +35,7 @@ async function visitorFiles(
 ): Promise<{ files: Record<string, string>; open: string | null }> {
   const kept = await store.all().catch(() => ({}));
   if (Object.keys(kept).length) return { files: kept, open: null };
-  const seed = await seedFiles(loadSettings().language);
+  const seed = await seedFiles(firstLanguage());
   await store.apply(seed.files, []).catch(() => {});
   return seed;
 }
@@ -41,16 +49,16 @@ async function start(): Promise<void> {
   const disk = { ...files };
   installTauriStandIn(disk);
   const mirror = diskMirror(store, disk);
-  installDemoBackend(disk, {
+  installPlaygroundBackend(disk, {
     changed: () => void mirror.flush(),
     opening: open,
   });
-  // The demo's folder is the window's, restored as an iPad restores its
+  // The playground's folder is the window's, restored as an iPad restores its
   // last one: there is no picking another.
-  setUiState("openFolder", DEMO_ROOT);
+  setUiState("openFolder", PLAYGROUND_ROOT);
   // A first visit starts with the files and Textus AI's buttons in view,
   // beside the page: on a phone's width the page alone.
-  // The demo's AI is examples written ahead (demo-ai/demo-examples.ts):
+  // The playground's AI is examples written ahead (playground-ai/playground-examples.ts):
   // the composer names its model so, under a provider that needs no
   // sign-in shown. The language found for this visitor is kept with it,
   // since settings once written are no longer a first run's.
@@ -58,7 +66,7 @@ async function start(): Promise<void> {
     writeLocalSettings({
       aiProvider: EXAMPLE_PROVIDER,
       agentModels: { [EXAMPLE_PROVIDER]: "example" },
-      language: loadSettings().language,
+      language: firstLanguage(),
     });
   if (open && !isPhoneLayout()) {
     setUiState("sidebarOpen", true);

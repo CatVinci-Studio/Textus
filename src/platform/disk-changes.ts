@@ -2,7 +2,6 @@ import { listen } from "@tauri-apps/api/event";
 import type { DiskChanged } from "./bindings/files";
 import { isFarUrl } from "./far-files";
 import { command } from "./ipc-call";
-import { inBrowser } from "./runtime";
 import { createSubscribers } from "../utils/store";
 import { isWithin } from "../utils/path";
 
@@ -117,7 +116,6 @@ export function follow(first: Followed = { dirs: [], files: [] }) {
 /** Every change the backend tells of (to every window), heard while
  *  anything in this window listens. */
 const listeners = createSubscribers<[DiskChanged]>(() => {
-  if (inBrowser) return () => {};
   // No backend to hear (a unit test): heard from the far folders alone.
   const heard = listen<DiskChanged>("disk-changed", ({ payload }) =>
     listeners.publish(payload),

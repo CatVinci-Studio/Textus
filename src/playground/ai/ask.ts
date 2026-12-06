@@ -3,15 +3,15 @@ import { LANGS, type Lang } from "../../i18n/langs";
 import { parseUserMessage } from "../../ai/chat/user-message";
 import type { Strings } from "../../i18n/strings";
 
-/** What the demo's AI answers: the one-click actions, nothing else. */
-export type DemoAction =
+/** What the playground's AI answers: the one-click actions, nothing else. */
+export type PlaygroundAction =
   "polish" | "proofread" | "shorten" | "expand" | "summarize" | "translate";
 
 type PresetLabel = (typeof AI_PRESETS)[number]["label"];
 
 /** Each preset's action: a preset added to the shared list fails to
- *  compile here until the demo knows what to send for it. */
-const PRESET_ACTIONS: Record<PresetLabel, DemoAction> = {
+ *  compile here until the playground knows what to send for it. */
+const PRESET_ACTIONS: Record<PresetLabel, PlaygroundAction> = {
   aiPresetPolish: "polish",
   aiPresetShorten: "shorten",
   aiPresetExpand: "expand",
@@ -20,12 +20,12 @@ const PRESET_ACTIONS: Record<PresetLabel, DemoAction> = {
   aiPresetTranslate: "translate",
 };
 
-/** What a message sent in the demo asks for: an action on the selection
- *  (null: the whole document), a skill the demo can't run, or free chat. */
-export type DemoAsk =
+/** What a message sent in the playground asks for: an action on the selection
+ *  (null: the whole document), a skill the playground can't run, or free chat. */
+export type PlaygroundAsk =
   | {
       kind: "action";
-      action: DemoAction;
+      action: PlaygroundAction;
       selection: string | null;
       /** The language a translation was asked into, when the words name
        *  one. */
@@ -38,7 +38,7 @@ const SKILL = /^\/([^\s/]+)(?:\s|$)/;
 
 /** The preset's action for a `/skill` name: a preset's skill, or polish's
  *  own name, which has no skill of its own. */
-function actionOfSkill(name: string): DemoAction | null {
+function actionOfSkill(name: string): PlaygroundAction | null {
   const preset = AI_PRESETS.find((p) => p.skill === name);
   if (preset) return PRESET_ACTIONS[preset.label];
   return name === "polish" ? "polish" : null;
@@ -67,13 +67,17 @@ function languageSaid(said: string, ui: Lang): Lang | null {
   return found?.code ?? null;
 }
 
-/** The message as the demo reads it: a preset's words (as its button
+/** The message as the playground reads it: a preset's words (as its button
  *  sends them, in the UI language `ui`, whose strings are `t`) or its
  *  skill's `/name` make an action. */
-export function demoAsk(message: string, t: Strings, ui: Lang): DemoAsk {
+export function playgroundAsk(
+  message: string,
+  t: Strings,
+  ui: Lang,
+): PlaygroundAsk {
   const { body, selection } = parseUserMessage(message);
   const said = body.trim();
-  const act = (action: DemoAction): DemoAsk => ({
+  const act = (action: PlaygroundAction): PlaygroundAsk => ({
     kind: "action",
     action,
     selection,

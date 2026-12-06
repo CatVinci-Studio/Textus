@@ -23,7 +23,7 @@ export interface AiPreset {
 
 /** The Textus AI actions every writer starts with, in order. `id` is the
  *  skill it sends, so that skill's own switch is this button's. The web
- *  demo's AI keys its actions on them too (src/web/demo-ai/). */
+ *  playground's AI keys its actions on them too (src/playground/ai/). */
 export const AI_PRESETS = [
   {
     id: "polish",

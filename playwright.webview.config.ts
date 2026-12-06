@@ -20,7 +20,7 @@ export default defineConfig({
   projects: [
     {
       name: "old-chromium",
-      testIgnore: ["shots/**", "playground.spec.ts"],
+      testIgnore: ["shots/**"],
       use: {
         ...base.use,
         baseURL: `http://localhost:${port}`,

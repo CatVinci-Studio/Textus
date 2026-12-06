@@ -1743,20 +1743,6 @@ type /name in a conversation to use one.
   menuWindow: "Window",
   menuZoomWindow: "Zoom",
   menuBringAllToFront: "Bring All to Front",
-  // The browser playground.
-  playgroundName: "Playground",
-  playgroundSource: "Source",
-  playgroundDocuments: "Documents",
-  playgroundNewDocument: "New Document",
-  playgroundDeleteDocument: "Delete This Document",
-  playgroundOpen: "Open…",
-  playgroundSave: "Save",
-  playgroundSavedTo: "Saved to {name}.",
-  playgroundDownload: `Download ${APP_NAME}`,
-  playgroundLocalNote: "Your documents are kept in this browser only.",
-  playgroundImageNotice: `Images need the ${APP_NAME} desktop app.`,
-  playgroundImportUnsupported:
-    "Only .md, .markdown and .txt files can be imported.",
   backgroundToggle: "Keep running in the background",
   backgroundTrayUnavailable: `This desktop has no tray: libayatana-appindicator isn’t installed. ${APP_NAME} still keeps running; open it again from your launcher.`,
   trayOpenTextus: `Open ${APP_NAME}`,
@@ -2145,20 +2131,20 @@ type /name in a conversation to use one.
     "This folder's Git repository is set up to run programs on your computer ({what}). That is usual in a repository you set up yourself. For a folder that came from someone else, allow it only if you trust them.",
   gitTrustAllow: "Trust This Repository",
   gitTrustRefused: "Git isn't used here: the repository isn't trusted.",
-  webDemoInApp: "Available in the app",
-  webDemoDownload: "Download Textus",
-  webDemoInAppNotice: "This works in the Textus app, not in the online demo.",
-  webDemoResetSamples: "Reset the Samples…",
-  webDemoResetConfirm:
+  playgroundInApp: "Available in the app",
+  playgroundDownload: "Download Textus",
+  playgroundInAppNotice: "This works in the Textus app, not in the playground.",
+  playgroundResetSamples: "Reset the Samples…",
+  playgroundResetConfirm:
     "Put the sample files back as they were? Your changes and any files you added are lost.",
-  webDemoResetOk: "Reset",
-  webDemoChatReply:
+  playgroundResetOk: "Reset",
+  playgroundChatReply:
     "The AI here is a set of examples written ahead, so it can't chat. Open “{name}” and press Polish, Proofread, Shorten, Expand, Summarize or Translate to see how changes are marked in the document. For a real AI, [download Textus](https://textus.md).",
-  webDemoSkillReply:
-    "The online demo can't run /{name}. It works in the app: [download Textus](https://textus.md).",
-  webDemoExampleNote:
+  playgroundSkillReply:
+    "The playground can't run /{name}. It works in the app: [download Textus](https://textus.md).",
+  playgroundExampleNote:
     "This is an example answer written ahead, not a real AI. [Download Textus](https://textus.md) and connect your own AI to do this with any text.",
-  webDemoExampleOnly:
+  playgroundExampleOnly:
     "The AI here is a set of examples written ahead, and it only knows “{name}” as it was written. Try it on that document, or reset the samples from the menu. To work on your own text, [download Textus](https://textus.md).",
 } satisfies Record<string, string | Plural>;
 

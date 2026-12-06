@@ -1695,20 +1695,6 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   menuWindow: "ウインドウ",
   menuZoomWindow: "拡大/縮小",
   menuBringAllToFront: "すべてを手前に移動",
-  // The browser playground.
-  playgroundName: "プレイグラウンド",
-  playgroundSource: "ソース",
-  playgroundDocuments: "書類",
-  playgroundNewDocument: "新規書類",
-  playgroundDeleteDocument: "この書類を削除",
-  playgroundOpen: "開く…",
-  playgroundSave: "保存",
-  playgroundSavedTo: "{name} に保存しました。",
-  playgroundDownload: `${APP_NAME} をダウンロード`,
-  playgroundLocalNote: "文書はこのブラウザにだけ保存されます。",
-  playgroundImageNotice: `画像を入れるには ${APP_NAME} デスクトップ版が必要です。`,
-  playgroundImportUnsupported:
-    "読み込めるのは .md、.markdown、.txt ファイルだけです。",
   backgroundToggle: "バックグラウンドで実行し続ける",
   backgroundTrayUnavailable: `このデスクトップではトレイを使えません（libayatana-appindicator がインストールされていません）。${APP_NAME} はバックグラウンドで実行を続けます。ランチャーからもう一度開いてください。`,
   trayOpenTextus: `${APP_NAME} を開く`,
@@ -2094,20 +2080,20 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   gitTrustAllow: "このリポジトリを信頼",
   gitTrustRefused:
     "ここでは Git を使いません：このリポジトリは信頼されていません。",
-  webDemoInApp: "アプリで利用できます",
-  webDemoDownload: "Textus をダウンロード",
-  webDemoInAppNotice:
+  playgroundInApp: "アプリで利用できます",
+  playgroundDownload: "Textus をダウンロード",
+  playgroundInAppNotice:
     "この機能はオンラインデモでは使えません。Textus アプリで利用できます。",
-  webDemoResetSamples: "サンプルをリセット…",
-  webDemoResetConfirm:
+  playgroundResetSamples: "サンプルをリセット…",
+  playgroundResetConfirm:
     "サンプルファイルを元に戻しますか？変更と追加したファイルは失われます。",
-  webDemoResetOk: "リセット",
-  webDemoChatReply:
+  playgroundResetOk: "リセット",
+  playgroundChatReply:
     "ここの AI はあらかじめ書かれたサンプルで、自由に会話することはできません。「{name}」を開き、推敲・校正・簡潔に・膨らませる・要約・翻訳を押すと、変更が文書にどう示されるかを確認できます。本物の AI を使うには [Textus をダウンロード](https://textus.md)してください。",
-  webDemoSkillReply:
+  playgroundSkillReply:
     "オンラインデモでは /{name} を実行できません。アプリで利用できます：[Textus をダウンロード](https://textus.md)。",
-  webDemoExampleNote:
+  playgroundExampleNote:
     "これはあらかじめ書かれたサンプルの回答で、本物の AI ではありません。[Textus をダウンロード](https://textus.md)してご自分の AI をつなぐと、どんな文章でも同じように直せます。",
-  webDemoExampleOnly:
+  playgroundExampleOnly:
     "ここの AI はあらかじめ書かれたサンプルで、「{name}」の元の文章にしか答えられません。その文書でお試しいただくか、メニューからサンプルをリセットしてください。ご自分の文章で使うには [Textus をダウンロード](https://textus.md)してください。",
 } satisfies Translation;

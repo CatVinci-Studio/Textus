@@ -5,7 +5,7 @@ import {
   isMacPlatform,
   isWindowsPlatform,
 } from "./os";
-import { hasAppMenu, isMobileApp, isWebDemo } from "./capabilities";
+import { hasAppMenu, isMobileApp, isPlayground } from "./capabilities";
 import {
   isPhoneLayout,
   layoutFollowsWidth,
@@ -23,13 +23,13 @@ import { readBoot } from "../storage/boot";
  * cannot change for a window.
  */
 export const appDrawsWindowFrame =
-  hasAppMenu && !isWebDemo && (isWindowsPlatform() || isLinuxPlatform());
+  hasAppMenu && !isPlayground && (isWindowsPlatform() || isLinuxPlatform());
 
 /**
  * Whether the app menu is a button in the bar with no OS frame around it:
  * a phone's or tablet's, and the web page's, which has no window to draw.
  */
-export const appMenuIsButtonOnly = isMobileApp || isWebDemo;
+export const appMenuIsButtonOnly = isMobileApp || isPlayground;
 
 /**
  * Whether the app draws inner resize edges. Linux only: GTK's frame resizes
@@ -88,6 +88,6 @@ export function publishWindowChrome(): void {
   // A finger's sizes (44pt targets, a taller bar) hang on this one mark.
   root.toggleAttribute(
     "data-touch",
-    isMobileApp || (isWebDemo && matchMedia("(pointer: coarse)").matches),
+    isMobileApp || (isPlayground && matchMedia("(pointer: coarse)").matches),
   );
 }

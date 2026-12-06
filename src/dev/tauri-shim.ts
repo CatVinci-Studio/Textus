@@ -66,7 +66,7 @@ export function installDevTauriShim(): void {
   installTauriStandIn();
 }
 
-/** The stand-in itself, ungated: the web demo (src/web/) installs it in a
+/** The stand-in itself, ungated: the playground (src/playground/) installs it in a
  *  production build of its own, on its disk of files (path → text); the
  *  desktop build never reaches it. */
 export function installTauriStandIn(disk?: Record<string, string>): void {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseProposal } from "../../ai/chat/proposal";
 import { parseComment } from "../../ai/chat/comment-args";
-import { answerTurns, blocksFor, replyTurns } from "./demo-turns";
+import { answerTurns, blocksFor, replyTurns } from "./turns";
 
 const blocks = [
   { id: "h1", markdown: "# Title", kind: "heading" },
@@ -106,8 +106,8 @@ describe("answerTurns", () => {
         : [],
     );
     expect(ids.slice(0, 2)).toEqual([
-      ["ToolCall", "demo-edit#0"],
-      ["ToolResult", "demo-edit#0"],
+      ["ToolCall", "playground-edit#0"],
+      ["ToolResult", "playground-edit#0"],
     ]);
   });
 

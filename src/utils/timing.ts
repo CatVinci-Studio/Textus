@@ -211,11 +211,11 @@ export const MEMORY_IDLE_MS = 10 * 60_000;
  *  tour from watching the whole page for changes. */
 export const TOUR_RECHECK_MS = 250;
 
-// The online demo (src/web/).
+// The playground (src/playground/).
 
-/** The demo's AI reply comes in a few characters this often, as a model's
+/** The playground's AI reply comes in a few characters this often, as a model's
  *  stream does, so it reads as written rather than pasted. */
-export const DEMO_REVEAL_STEP_MS = 16;
-/** The demo's example answers come after this long, as a model's would:
+export const PLAYGROUND_REVEAL_STEP_MS = 16;
+/** The playground's example answers come after this long, as a model's would:
  *  the waiting state is part of what a visitor sees. */
-export const DEMO_EXAMPLE_DELAY_MS = 900;
+export const PLAYGROUND_EXAMPLE_DELAY_MS = 900;

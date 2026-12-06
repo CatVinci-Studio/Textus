@@ -2,29 +2,39 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Textus Playground</title>
     <meta
-      name="description"
-      content="Try the Textus editor in your browser. The document stays in this browser."
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <link rel="icon" type="image/png" href="/src-tauri/icons/32x32.png" />
-    <!-- The system's colours before the stylesheet loads (base.css's --bg),
-         as index.html does for the app. -->
+    <title>Textus</title>
+    <meta name="robots" content="noindex" />
+    <!-- Painted before any script or stylesheet loads, so a new window opens
+         in the system's colours instead of flashing white (base.css's
+         --doc-bg). An appearance pinned in Settings wins: Rust's boot script
+         (src-tauri/src/boot.js) has set data-theme before this is parsed,
+         and --boot-bg to the theme's own page colour where it is known
+         (window_background in src-tauri/src/settings/window_background.rs, whose test
+         checks these colours against base.css). -->
     <style>
       html {
-        background: #fbf9f4;
+        background: var(--boot-bg, #ffffff);
       }
       @media (prefers-color-scheme: dark) {
         html {
-          background: #1f1e1c;
+          background: var(--boot-bg, #1c1c1e);
         }
+      }
+      html[data-theme="light"] {
+        background: var(--boot-bg, #ffffff);
+      }
+      html[data-theme="dark"] {
+        background: var(--boot-bg, #1c1c1e);
       }
     </style>
   </head>
 
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/playground/main.tsx"></script>
+    <script type="module" src="/src/playground/main.ts"></script>
   </body>
 </html>

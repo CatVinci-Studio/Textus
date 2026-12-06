@@ -10,8 +10,8 @@ import type { FileStore } from "./file-store";
  *  next load seeds the samples afresh. */
 async function resetSamples(store: FileStore): Promise<void> {
   const t = currentStrings();
-  const ok = await showConfirm(t.webDemoResetConfirm, {
-    okLabel: t.webDemoResetOk,
+  const ok = await showConfirm(t.playgroundResetConfirm, {
+    okLabel: t.playgroundResetOk,
     cancelLabel: t.cancel,
     danger: true,
   });
@@ -32,14 +32,14 @@ async function resetSamples(store: FileStore): Promise<void> {
 export function offerResetSamples(store: FileStore): void {
   const run = () => void resetSamples(store);
   registerCommand({
-    id: "demo.reset-samples",
-    title: (t) => t.webDemoResetSamples,
+    id: "playground.reset-samples",
+    title: (t) => t.playgroundResetSamples,
     run,
   });
   registerContextItems("file/context", () => [
     {
-      label: currentStrings().webDemoResetSamples,
-      plugin: "demo",
+      label: currentStrings().playgroundResetSamples,
+      plugin: "playground",
       onSelect: run,
     },
   ]);

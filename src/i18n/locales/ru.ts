@@ -1835,20 +1835,6 @@ export default {
   menuWindow: "Окно",
   menuZoomWindow: "Изменить масштаб",
   menuBringAllToFront: "Все окна — на передний план",
-  // The browser playground.
-  playgroundName: "Песочница",
-  playgroundSource: "Исходник",
-  playgroundDocuments: "Документы",
-  playgroundNewDocument: "Новый документ",
-  playgroundDeleteDocument: "Удалить этот документ",
-  playgroundOpen: "Открыть…",
-  playgroundSave: "Сохранить",
-  playgroundSavedTo: "Сохранено в {name}.",
-  playgroundDownload: `Скачать ${APP_NAME}`,
-  playgroundLocalNote: "Документ хранится только в этом браузере.",
-  playgroundImageNotice: `Для изображений нужно настольное приложение ${APP_NAME}.`,
-  playgroundImportUnsupported:
-    "Импортировать можно только файлы .md, .markdown и .txt.",
   backgroundToggle: "Продолжать работать в фоне",
   backgroundTrayUnavailable: `На этом рабочем столе нет системного лотка: не установлена libayatana-appindicator. ${APP_NAME} всё равно работает в фоне; снова откройте его из меню приложений.`,
   trayOpenTextus: `Открыть ${APP_NAME}`,
@@ -2252,19 +2238,20 @@ export default {
     "Репозиторий Git в этой папке настроен так, что запускает программы на вашем компьютере ({what}). Для репозитория, который вы настроили сами, это обычно. Если папка получена от другого человека, разрешайте только если доверяете ему.",
   gitTrustAllow: "Доверять этому репозиторию",
   gitTrustRefused: "Git здесь не используется: репозиторию не доверяют.",
-  webDemoInApp: "Доступно в приложении",
-  webDemoDownload: "Скачать Textus",
-  webDemoInAppNotice: "Это работает в приложении Textus, а не в онлайн-демо.",
-  webDemoResetSamples: "Сбросить примеры…",
-  webDemoResetConfirm:
+  playgroundInApp: "Доступно в приложении",
+  playgroundDownload: "Скачать Textus",
+  playgroundInAppNotice:
+    "Это работает в приложении Textus, а не в онлайн-демо.",
+  playgroundResetSamples: "Сбросить примеры…",
+  playgroundResetConfirm:
     "Вернуть файлы примеров в исходный вид? Ваши правки и добавленные файлы пропадут.",
-  webDemoResetOk: "Сбросить",
-  webDemoChatReply:
+  playgroundResetOk: "Сбросить",
+  playgroundChatReply:
     "ИИ здесь — это заранее написанные примеры, свободно общаться с ним нельзя. Откройте «{name}» и нажмите «Улучшить», «Вычитать», «Сократить», «Расширить», «Кратко изложить» или «Перевести», чтобы увидеть, как правки отмечаются в документе. Чтобы работать с настоящим ИИ, [скачайте Textus](https://textus.md).",
-  webDemoSkillReply:
+  playgroundSkillReply:
     "Онлайн-демо не может выполнить /{name}. Это работает в приложении: [скачать Textus](https://textus.md).",
-  webDemoExampleNote:
+  playgroundExampleNote:
     "Это заранее написанный пример ответа, а не настоящий ИИ. [Скачайте Textus](https://textus.md) и подключите свой ИИ, чтобы так же править любой текст.",
-  webDemoExampleOnly:
+  playgroundExampleOnly:
     "ИИ здесь — это заранее написанные примеры, и он знает только «{name}» в исходном виде. Попробуйте на этом документе или сбросьте примеры через меню. Чтобы работать со своим текстом, [скачайте Textus](https://textus.md).",
 } satisfies Translation;

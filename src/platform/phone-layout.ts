@@ -1,4 +1,4 @@
-import { isMobileApp, isWebDemo } from "./capabilities";
+import { isMobileApp, isPlayground } from "./capabilities";
 import { createSubscribers } from "../utils/store";
 import {
   UI_LARGE,
@@ -34,8 +34,8 @@ function unit(): number {
 }
 
 /** The layout follows the width, the phone's when narrow: the apps on a
- *  phone or tablet, and the demo, which a page may show at a phone's width. */
-export const layoutFollowsWidth = () => isMobileApp || isWebDemo;
+ *  phone or tablet, and the playground, which a page may show at a phone's width. */
+export const layoutFollowsWidth = () => isMobileApp || isPlayground;
 
 function measure(): LayoutClass {
   if (!layoutFollowsWidth()) return "desktop";
@@ -44,7 +44,7 @@ function measure(): LayoutClass {
   const phone =
     (short > 0 && short < PHONE_SHORT_SIDE) ||
     window.innerWidth <= PHONE_WIDTH * unit();
-  // The demo is the desktop app however wide: no tablet's own frame.
+  // The playground is the desktop app however wide: no tablet's own frame.
   return phone ? "phone" : isMobileApp ? "tablet" : "desktop";
 }
 

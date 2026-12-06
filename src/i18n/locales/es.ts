@@ -1828,20 +1828,6 @@ para usar una.
   menuWindow: "Ventana",
   menuZoomWindow: "Zoom",
   menuBringAllToFront: "Traer todo al frente",
-  // The browser playground.
-  playgroundName: "Zona de pruebas",
-  playgroundSource: "Código",
-  playgroundDocuments: "Documentos",
-  playgroundNewDocument: "Documento nuevo",
-  playgroundDeleteDocument: "Eliminar este documento",
-  playgroundOpen: "Abrir…",
-  playgroundSave: "Guardar",
-  playgroundSavedTo: "Guardado en {name}.",
-  playgroundDownload: `Descargar ${APP_NAME}`,
-  playgroundLocalNote: "Tu documento se guarda solo en este navegador.",
-  playgroundImageNotice: `Las imágenes necesitan la app de escritorio de ${APP_NAME}.`,
-  playgroundImportUnsupported:
-    "Solo se pueden importar archivos .md, .markdown y .txt.",
   backgroundToggle: "Seguir abierto en segundo plano",
   backgroundTrayUnavailable: `Este escritorio no tiene bandeja: falta libayatana-appindicator. ${APP_NAME} sigue abierto en segundo plano; vuelve a abrirlo desde el lanzador.`,
   trayOpenTextus: `Abrir ${APP_NAME}`,
@@ -2244,20 +2230,20 @@ para usar una.
     "El repositorio Git de esta carpeta está configurado para ejecutar programas en tu ordenador ({what}). Es habitual en un repositorio que has preparado tú. Si la carpeta viene de otra persona, permítelo solo si confías en ella.",
   gitTrustAllow: "Confiar en este repositorio",
   gitTrustRefused: "Aquí no se usa Git: el repositorio no es de confianza.",
-  webDemoInApp: "Disponible en la app",
-  webDemoDownload: "Descargar Textus",
-  webDemoInAppNotice:
+  playgroundInApp: "Disponible en la app",
+  playgroundDownload: "Descargar Textus",
+  playgroundInAppNotice:
     "Esto funciona en la app de Textus, no en la demo en línea.",
-  webDemoResetSamples: "Restablecer los ejemplos…",
-  webDemoResetConfirm:
+  playgroundResetSamples: "Restablecer los ejemplos…",
+  playgroundResetConfirm:
     "¿Dejar los archivos de ejemplo como estaban? Se perderán tus cambios y los archivos que hayas añadido.",
-  webDemoResetOk: "Restablecer",
-  webDemoChatReply:
+  playgroundResetOk: "Restablecer",
+  playgroundChatReply:
     "La IA de aquí son ejemplos escritos de antemano y no puede conversar. Abre «{name}» y pulsa Pulir, Corregir, Acortar, Ampliar, Resumir o Traducir para ver cómo se marcan los cambios en el documento. Para una IA de verdad, [descarga Textus](https://textus.md).",
-  webDemoSkillReply:
+  playgroundSkillReply:
     "La demo en línea no puede ejecutar /{name}. Funciona en la app: [descarga Textus](https://textus.md).",
-  webDemoExampleNote:
+  playgroundExampleNote:
     "Esta es una respuesta de ejemplo escrita de antemano, no una IA de verdad. [Descarga Textus](https://textus.md) y conecta tu propia IA para hacer esto con cualquier texto.",
-  webDemoExampleOnly:
+  playgroundExampleOnly:
     "La IA de aquí son ejemplos escritos de antemano y solo conoce «{name}» tal como estaba escrito. Pruébala en ese documento o restablece los ejemplos desde el menú. Para trabajar con tu propio texto, [descarga Textus](https://textus.md).",
 } satisfies Translation;

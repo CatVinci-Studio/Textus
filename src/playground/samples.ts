@@ -1,7 +1,7 @@
 import type { Lang } from "../i18n/langs";
 
-/** The folder the demo's files live in. */
-export const DEMO_ROOT = "/Textus";
+/** The folder the playground's files live in. */
+export const PLAYGROUND_ROOT = "/Textus";
 
 /** The English samples: seeded beside the Chinese ones for every other UI
  *  language. The novel stays Chinese everywhere. */
@@ -51,6 +51,6 @@ export async function seedFiles(
   const { names, open } = sampleChoice(lang, [...byName.keys()]);
   const texts = await Promise.all(names.map((name) => byName.get(name)!()));
   const files: Record<string, string> = {};
-  names.forEach((name, i) => (files[`${DEMO_ROOT}/${name}`] = texts[i]));
-  return { files, open: `${DEMO_ROOT}/${open}` };
+  names.forEach((name, i) => (files[`${PLAYGROUND_ROOT}/${name}`] = texts[i]));
+  return { files, open: `${PLAYGROUND_ROOT}/${open}` };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_ROOT, sampleChoice, seedFiles } from "./samples";
+import { PLAYGROUND_ROOT, sampleChoice, seedFiles } from "./samples";
 
 const NAMES = [
   "红楼梦/第001回 甄士隐梦幻识通灵 贾雨村风尘怀闺秀.md",
@@ -27,13 +27,13 @@ describe("the samples a first visit gets", () => {
     expect(open).toBe("Welcome.md");
   });
 
-  it("are read into the demo's folder", async () => {
+  it("are read into the playground's folder", async () => {
     const loaders = Object.fromEntries(
       NAMES.map((name) => [`./samples/${name}`, async () => `text of ${name}`]),
     );
     const { files, open } = await seedFiles("en", loaders);
-    expect(open).toBe(`${DEMO_ROOT}/Welcome.md`);
-    expect(files[`${DEMO_ROOT}/AI draft.md`]).toBe("text of AI draft.md");
+    expect(open).toBe(`${PLAYGROUND_ROOT}/Welcome.md`);
+    expect(files[`${PLAYGROUND_ROOT}/AI draft.md`]).toBe("text of AI draft.md");
     expect(Object.keys(files)).toHaveLength(NAMES.length);
   });
 
@@ -41,12 +41,16 @@ describe("the samples a first visit gets", () => {
     const { files } = await seedFiles("en");
     const paths = Object.keys(files);
     expect(
-      paths.filter((p) => p.startsWith(`${DEMO_ROOT}/红楼梦/`)),
+      paths.filter((p) => p.startsWith(`${PLAYGROUND_ROOT}/红楼梦/`)),
     ).toHaveLength(5);
-    expect(files[`${DEMO_ROOT}/images/textus.svg`]).toMatch(/^<svg/);
-    expect(files[`${DEMO_ROOT}/功能示范.md`]).toContain("images/textus.svg");
-    expect(files[`${DEMO_ROOT}/Welcome.md`]).toContain("images/textus.svg");
-    const draft = files[`${DEMO_ROOT}/AI 写的草稿.md`];
+    expect(files[`${PLAYGROUND_ROOT}/images/textus.svg`]).toMatch(/^<svg/);
+    expect(files[`${PLAYGROUND_ROOT}/功能示范.md`]).toContain(
+      "images/textus.svg",
+    );
+    expect(files[`${PLAYGROUND_ROOT}/Welcome.md`]).toContain(
+      "images/textus.svg",
+    );
+    const draft = files[`${PLAYGROUND_ROOT}/AI 写的草稿.md`];
     expect(draft.length).toBeGreaterThan(500);
     expect(draft.length).toBeLessThan(4000);
   });

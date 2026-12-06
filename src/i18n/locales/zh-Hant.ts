@@ -1603,19 +1603,6 @@ export default {
   menuWindow: "視窗",
   menuZoomWindow: "縮放",
   menuBringAllToFront: "將全部移至最前",
-  // The browser playground.
-  playgroundName: "線上體驗",
-  playgroundSource: "原始碼",
-  playgroundDocuments: "文件",
-  playgroundNewDocument: "新增文件",
-  playgroundDeleteDocument: "刪除此文件",
-  playgroundOpen: "開啟…",
-  playgroundSave: "儲存",
-  playgroundSavedTo: "已儲存到 {name}。",
-  playgroundDownload: `下載 ${APP_NAME}`,
-  playgroundLocalNote: "文件只儲存在這個瀏覽器中。",
-  playgroundImageNotice: `插入圖片需要 ${APP_NAME} 桌面版。`,
-  playgroundImportUnsupported: "只能匯入 .md、.markdown 和 .txt 檔案。",
   backgroundToggle: "在背景持續執行",
   backgroundTrayUnavailable: `這個桌面沒有可用的系統匣：未安裝 libayatana-appindicator。${APP_NAME} 仍會在背景執行，可以從啟動器再次打開。`,
   trayOpenTextus: `打開 ${APP_NAME}`,
@@ -1983,18 +1970,19 @@ export default {
     "這個資料夾的 Git 儲存庫設定了會在你的電腦上執行程式的選項（{what}）。自己建立的儲存庫有這些很正常。如果資料夾來自別人，只有在信任對方時才允許。",
   gitTrustAllow: "信任這個儲存庫",
   gitTrustRefused: "這裡不使用 Git：這個儲存庫未受信任。",
-  webDemoInApp: "下載後可用",
-  webDemoDownload: "下載 Textus",
-  webDemoInAppNotice: "線上體驗裡無法使用這個功能，下載 Textus 後即可使用。",
-  webDemoResetSamples: "重設範例檔案…",
-  webDemoResetConfirm: "要把範例檔案恢復原狀嗎？你的修改和新增的檔案都會遺失。",
-  webDemoResetOk: "重設",
-  webDemoChatReply:
+  playgroundInApp: "下載後可用",
+  playgroundDownload: "下載 Textus",
+  playgroundInAppNotice: "線上體驗裡無法使用這個功能，下載 Textus 後即可使用。",
+  playgroundResetSamples: "重設範例檔案…",
+  playgroundResetConfirm:
+    "要把範例檔案恢復原狀嗎？你的修改和新增的檔案都會遺失。",
+  playgroundResetOk: "重設",
+  playgroundChatReply:
     "線上體驗裡的 AI 是預先寫好的範例，不能自由對話。打開《{name}》，點潤飾、校對、精簡、擴寫、摘要或翻譯，看修改怎樣標在文件裡。想用真的 AI，請[下載 Textus](https://textus.md)。",
-  webDemoSkillReply:
+  playgroundSkillReply:
     "線上體驗無法執行 /{name}，下載後可用：[下載 Textus](https://textus.md)。",
-  webDemoExampleNote:
+  playgroundExampleNote:
     "這是預先寫好的範例回答，不是真的 AI。[下載 Textus](https://textus.md)，接上你自己的 AI，任何文字都能這樣改。",
-  webDemoExampleOnly:
+  playgroundExampleOnly:
     "線上體驗裡的 AI 是預先寫好的範例，只認《{name}》的原文。在那份文件上試，或從選單重設範例檔案；想改自己的文字，請[下載 Textus](https://textus.md)。",
 } satisfies Translation;

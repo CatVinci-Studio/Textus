@@ -1,5 +1,5 @@
 /**
- * The demo visitor's files, kept in their own browser and never sent
+ * The playground visitor's files, kept in their own browser and never sent
  * anywhere: path → text. IndexedDB in the page, a memory map in tests.
  */
 export interface FileStore {
@@ -11,7 +11,7 @@ export interface FileStore {
   clear(): Promise<void>;
 }
 
-const DB_NAME = "textus-demo";
+const DB_NAME = "textus-playground";
 const FILES = "files";
 
 function done<T>(request: IDBRequest<T>): Promise<T> {

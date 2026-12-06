@@ -1,6 +1,6 @@
-import { DEMO_EXAMPLE_DELAY_MS } from "../../utils/timing";
-import type { DemoAction } from "./demo-ask";
-import type { DemoAnswer, DemoRequest } from "./demo-turns";
+import { PLAYGROUND_EXAMPLE_DELAY_MS } from "../../utils/timing";
+import type { PlaygroundAction } from "./ask";
+import type { PlaygroundAnswer, PlaygroundRequest } from "./turns";
 
 /** A block of a sample as it is written there, and what each rewriting
  *  action makes of it (an action left out leaves the block alone). */
@@ -32,7 +32,7 @@ export interface Example {
 
 type Rewrite = "polish" | "shorten" | "translate";
 
-const REWRITES: Partial<Record<DemoAction, Rewrite>> = {
+const REWRITES: Partial<Record<PlaygroundAction, Rewrite>> = {
   polish: "polish",
   shorten: "shorten",
   translate: "translate",
@@ -49,7 +49,10 @@ async function examples(): Promise<Example[]> {
 
 /** Each of the example's blocks the request holds as written, by its
  *  index there, as the request's id for it. */
-function held(example: Example, request: DemoRequest): Map<number, string> {
+function held(
+  example: Example,
+  request: PlaygroundRequest,
+): Map<number, string> {
   const ids = new Map<number, string>();
   example.blocks.forEach(({ was }, i) => {
     const block = request.blocks.find((b) => b.markdown.trim() === was);
@@ -61,10 +64,10 @@ function held(example: Example, request: DemoRequest): Map<number, string> {
 /** What `example` answers `request` with on the blocks `ids` holds. */
 function answerFrom(
   example: Example,
-  action: DemoAction,
+  action: PlaygroundAction,
   ids: Map<number, string>,
-): DemoAnswer {
-  const answer: DemoAnswer = { reply: "", edits: [], comments: [] };
+): PlaygroundAnswer {
+  const answer: PlaygroundAnswer = { reply: "", edits: [], comments: [] };
   const rewrite = REWRITES[action];
   if (rewrite)
     for (const [i, block] of ids) {
@@ -87,7 +90,7 @@ function answerFrom(
   return answer;
 }
 
-const empty = (a: DemoAnswer) =>
+const empty = (a: PlaygroundAnswer) =>
   !a.reply && !a.edits.length && !a.comments.length;
 
 /**
@@ -96,12 +99,14 @@ const empty = (a: DemoAnswer) =>
  * text, a sample already changed), which no example was written for.
  */
 export async function exampleAnswer(
-  request: DemoRequest,
+  request: PlaygroundRequest,
   signal?: AbortSignal,
   from: () => Promise<Example[]> = examples,
-): Promise<DemoAnswer | null> {
+): Promise<PlaygroundAnswer | null> {
   const all = await from();
-  await new Promise((resolve) => setTimeout(resolve, DEMO_EXAMPLE_DELAY_MS));
+  await new Promise((resolve) =>
+    setTimeout(resolve, PLAYGROUND_EXAMPLE_DELAY_MS),
+  );
   signal?.throwIfAborted();
   for (const example of all) {
     const ids = held(example, request);

@@ -1,5 +1,5 @@
 import { fill } from "../../i18n/fill";
-import { DEMO_REVEAL_STEP_MS } from "../../utils/timing";
+import { PLAYGROUND_REVEAL_STEP_MS } from "../../utils/timing";
 import type { Strings } from "../../i18n/strings";
 import { isLang, type Lang } from "../../i18n/langs";
 import { AI_CANCELLED } from "../../platform/ipc-ai-types";
@@ -8,12 +8,12 @@ import type {
   SentBlock_Serialize as SentBlock,
   StreamEvent_Serialize as StreamEvent,
 } from "../../platform/bindings/ai-agent";
-import { demoAsk } from "./demo-ask";
-import { exampleAnswer } from "./demo-examples";
+import { playgroundAsk } from "./ask";
+import { exampleAnswer } from "./examples";
 import { aiSampleName } from "../samples";
-import { answerTurns, blocksFor, replyTurns } from "./demo-turns";
+import { answerTurns, blocksFor, replyTurns } from "./turns";
 
-/** `ai_agent_message`'s arguments, as far as the demo reads them. */
+/** `ai_agent_message`'s arguments, as far as the playground reads them. */
 export interface AgentMessageArgs {
   request?: {
     message?: string;
@@ -32,7 +32,7 @@ const REVEAL_CHARS = 4;
 const running = new Map<string, AbortController>();
 
 /** Stops a running request; false when none runs by that id. */
-export function cancelDemoMessage(requestId: string): boolean {
+export function cancelPlaygroundMessage(requestId: string): boolean {
   const controller = running.get(requestId);
   controller?.abort();
   return !!controller;
@@ -54,20 +54,20 @@ function reveal(
       const next = Math.min(sent + REVEAL_CHARS, text.length);
       send({ type: "delta", text: text.slice(sent, next) });
       sent = next;
-      setTimeout(step, DEMO_REVEAL_STEP_MS);
+      setTimeout(step, PLAYGROUND_REVEAL_STEP_MS);
     };
     step();
   });
 }
 
 /**
- * The demo's `ai_agent_message`: a one-click action is answered with the
+ * The playground's `ai_agent_message`: a one-click action is answered with the
  * example written for the sample it is asked on, as the edits and comments
  * the panel shows; anything else (free chat, a skill, text no example was
- * written for) is answered with what the demo's AI is. Rejects with
+ * written for) is answered with what the playground's AI is. Rejects with
  * AI_CANCELLED once stopped.
  */
-export async function demoAgentMessage(
+export async function playgroundAgentMessage(
   args: AgentMessageArgs,
   t: Strings,
   answerOf = exampleAnswer,
@@ -77,16 +77,16 @@ export async function demoAgentMessage(
   const said = args.request?.uiLanguage;
   const ui: Lang = isLang(said) ? said : "en";
   const name = aiSampleName(ui);
-  const asked = demoAsk(message, t, ui);
+  const asked = playgroundAsk(message, t, ui);
   if (asked.kind === "chat")
     return reveal(
       send,
-      replyTurns(message, fill(t.webDemoChatReply, { name })),
+      replyTurns(message, fill(t.playgroundChatReply, { name })),
     );
   if (asked.kind === "skill")
     return reveal(
       send,
-      replyTurns(message, fill(t.webDemoSkillReply, { name: asked.name })),
+      replyTurns(message, fill(t.playgroundSkillReply, { name: asked.name })),
     );
   const controller = new AbortController();
   running.set(requestId, controller);
@@ -106,13 +106,13 @@ export async function demoAgentMessage(
           message,
           {
             ...answer,
-            reply: [answer.reply, t.webDemoExampleNote]
+            reply: [answer.reply, t.playgroundExampleNote]
               .filter(Boolean)
               .join("\n\n"),
           },
           blocks,
         )
-      : replyTurns(message, fill(t.webDemoExampleOnly, { name }));
+      : replyTurns(message, fill(t.playgroundExampleOnly, { name }));
     return await reveal(send, turns, controller.signal);
   } catch (err) {
     if (controller.signal.aborted) throw AI_CANCELLED;

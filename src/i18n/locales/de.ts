@@ -1787,20 +1787,6 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   menuWindow: "Fenster",
   menuZoomWindow: "Zoomen",
   menuBringAllToFront: "Alle nach vorne bringen",
-  // The browser playground.
-  playgroundName: "Spielwiese",
-  playgroundSource: "Quelltext",
-  playgroundDocuments: "Dokumente",
-  playgroundNewDocument: "Neues Dokument",
-  playgroundDeleteDocument: "Dieses Dokument löschen",
-  playgroundOpen: "Öffnen …",
-  playgroundSave: "Speichern",
-  playgroundSavedTo: "In {name} gespeichert.",
-  playgroundDownload: `${APP_NAME} herunterladen`,
-  playgroundLocalNote: "Dein Dokument bleibt nur in diesem Browser.",
-  playgroundImageNotice: `Bilder brauchen die Desktop-App von ${APP_NAME}.`,
-  playgroundImportUnsupported:
-    "Nur .md-, .markdown- und .txt-Dateien lassen sich importieren.",
   backgroundToggle: "Im Hintergrund weiterlaufen",
   backgroundTrayUnavailable: `Diese Arbeitsumgebung hat keinen Tray: libayatana-appindicator ist nicht installiert. ${APP_NAME} läuft trotzdem im Hintergrund weiter; öffne es erneut über den Starter.`,
   trayOpenTextus: `${APP_NAME} öffnen`,
@@ -2196,19 +2182,20 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   gitTrustAllow: "Diesem Repository vertrauen",
   gitTrustRefused:
     "Git wird hier nicht verwendet: Dem Repository wird nicht vertraut.",
-  webDemoInApp: "In der App verfügbar",
-  webDemoDownload: "Textus herunterladen",
-  webDemoInAppNotice: "Das geht in der Textus-App, nicht in der Online-Demo.",
-  webDemoResetSamples: "Beispiele zurücksetzen…",
-  webDemoResetConfirm:
+  playgroundInApp: "In der App verfügbar",
+  playgroundDownload: "Textus herunterladen",
+  playgroundInAppNotice:
+    "Das geht in der Textus-App, nicht in der Online-Demo.",
+  playgroundResetSamples: "Beispiele zurücksetzen…",
+  playgroundResetConfirm:
     "Die Beispieldateien wiederherstellen? Ihre Änderungen und hinzugefügten Dateien gehen verloren.",
-  webDemoResetOk: "Zurücksetzen",
-  webDemoChatReply:
+  playgroundResetOk: "Zurücksetzen",
+  playgroundChatReply:
     "Die KI hier besteht aus vorab geschriebenen Beispielen und kann nicht frei antworten. Öffnen Sie „{name}“ und wählen Sie Überarbeiten, Korrekturlesen, Kürzen, Erweitern, Zusammenfassen oder Übersetzen, um zu sehen, wie Änderungen im Dokument markiert werden. Für eine echte KI [laden Sie Textus herunter](https://textus.md).",
-  webDemoSkillReply:
+  playgroundSkillReply:
     "Die Online-Demo kann /{name} nicht ausführen. In der App geht es: [Textus herunterladen](https://textus.md).",
-  webDemoExampleNote:
+  playgroundExampleNote:
     "Dies ist eine vorab geschriebene Beispielantwort, keine echte KI. [Laden Sie Textus herunter](https://textus.md) und verbinden Sie Ihre eigene KI, um das mit jedem Text zu tun.",
-  webDemoExampleOnly:
+  playgroundExampleOnly:
     "Die KI hier besteht aus vorab geschriebenen Beispielen und kennt nur „{name}“ im ursprünglichen Wortlaut. Probieren Sie es an diesem Dokument oder setzen Sie die Beispiele über das Menü zurück. Für Ihren eigenen Text [laden Sie Textus herunter](https://textus.md).",
 } satisfies Translation;

@@ -11,8 +11,6 @@
     "build": "tsc && vite build",
     "dev:playground": "vite --config vite.playground.config.ts",
     "build:playground": "tsc && vite build --config vite.playground.config.ts",
-    "dev:demo": "vite --config vite.demo.config.ts",
-    "build:demo": "tsc && vite build --config vite.demo.config.ts",
     "preview": "vite preview",
     "tauri": "tauri",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit",

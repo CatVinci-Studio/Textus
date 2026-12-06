@@ -10,7 +10,7 @@ const byAccount = (e: ProviderCatalogEntry) =>
   e.auth.includes("oauth") ? 0 : 1;
 
 /**
- * The online demo's Providers: every hosted provider, and an endpoint of
+ * The playground's Providers: every hosted provider, and an endpoint of
  * one's own, as a row saying signing in is the app's. A sign-in comes back
  * to a local port and a key is kept by the system; a web page has neither.
  */

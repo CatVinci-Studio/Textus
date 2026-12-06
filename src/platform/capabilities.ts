@@ -12,18 +12,18 @@ import {
  * the frontend. Flags false on iOS stand for Rust APIs behind `#[cfg(desktop)]`.
  */
 
-/** The online demo (`npm run build:demo`): the app in a plain web page, a
- *  stand-in backend whose files live in the browser (src/web/). The desktop
+/** The playground (`npm run build:playground`): the app in a plain web page, a
+ *  stand-in backend whose files live in the browser (src/playground/). The desktop
  *  app on every device, less what a web page can't do; narrow, it takes the
  *  phone's layout (platform/phone-layout.ts). */
-export const isWebDemo = import.meta.env.MODE === "demo";
-/** On in the app, off in the demo: features the demo shows only as
+export const isPlayground = import.meta.env.MODE === "playground";
+/** On in the app, off in the playground: features the playground shows only as
  *  "available in the app". */
-const inApp = !isWebDemo;
+const inApp = !isPlayground;
 
 /** macOS, Windows or Linux - Rust's `cfg(desktop)`. */
-export const isDesktopApp = isDesktop() || isWebDemo;
-/** The iPhone and iPad app; a phone's browser running the demo is none. */
+export const isDesktopApp = isDesktop() || isPlayground;
+/** The iPhone and iPad app; a phone's browser running the playground is none. */
 export const isIOSApp = isIOSPlatform() && inApp;
 const isAndroidApp = isAndroidPlatform() && inApp;
 /** iOS or Android: one webview, touch first; its layout is the desktop's
@@ -167,12 +167,12 @@ export const canSignInToProviders = inApp;
 export const canInstallFromMarket = inApp;
 
 /** Web search, pictures made by AI, and the external agents (Claude Code,
- *  Codex): the demo's AI runs only its one-click actions. */
+ *  Codex): the playground's AI runs only its one-click actions. */
 export const canSearchWeb = inApp;
 export const canGenerateImages = inApp;
 export const canRunExternalAgents = inApp;
 
-/** The first launch's language welcome and guided tour: the demo opens
+/** The first launch's language welcome and guided tour: the playground opens
  *  straight on its sample, in the browser's language, inside a page that
  *  already says what Textus is. */
 export const hasFirstRunWelcome = inApp;

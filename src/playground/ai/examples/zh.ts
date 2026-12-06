@@ -1,4 +1,4 @@
-import type { Example } from "../demo-examples";
+import type { Example } from "../examples";
 
 /** The answers kept for samples/AI 写的草稿.md, block by block as it is
  *  written there (samples.test.ts holds the two together). */

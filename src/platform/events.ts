@@ -5,7 +5,6 @@ import {
   type UnlistenFn,
 } from "@tauri-apps/api/event";
 import { thisWindow } from "./this-window";
-import { inBrowser } from "./runtime";
 
 /** `listen` for this window, its target read per call: the dev shim
  *  installs the label at startup. */
@@ -16,7 +15,6 @@ function listenHere<T>(
     label: string,
   ) => NonNullable<Parameters<typeof listen>[2]>["target"],
 ): Promise<UnlistenFn> {
-  if (inBrowser) return Promise.resolve(() => {});
   return listen<T>(event, handler, { target: target(thisWindow().label) });
 }
 
@@ -48,7 +46,7 @@ export function emitToWindow(
   event: string,
   payload?: unknown,
 ): Promise<void> {
-  return inBrowser ? Promise.resolve() : emitTo(target, event, payload);
+  return emitTo(target, event, payload);
 }
 
 /** Teardown for a batch of subscriptions, each of which resolves its

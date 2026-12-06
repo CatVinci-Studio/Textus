@@ -1598,19 +1598,6 @@ export default {
   menuWindow: "窗口",
   menuZoomWindow: "缩放",
   menuBringAllToFront: "前置全部窗口",
-  // The browser playground.
-  playgroundName: "在线体验",
-  playgroundSource: "源码",
-  playgroundDocuments: "文档",
-  playgroundNewDocument: "新建文档",
-  playgroundDeleteDocument: "删除此文档",
-  playgroundOpen: "打开…",
-  playgroundSave: "保存",
-  playgroundSavedTo: "已保存到 {name}。",
-  playgroundDownload: `下载 ${APP_NAME}`,
-  playgroundLocalNote: "文档只保存在这个浏览器里。",
-  playgroundImageNotice: `插入图片需要 ${APP_NAME} 桌面版。`,
-  playgroundImportUnsupported: "只能导入 .md、.markdown 和 .txt 文件。",
   backgroundToggle: "在后台保持运行",
   backgroundTrayUnavailable: `当前桌面没有可用的托盘：未安装 libayatana-appindicator。${APP_NAME} 仍会在后台运行，可以从启动器再次打开。`,
   trayOpenTextus: `打开 ${APP_NAME}`,
@@ -1978,18 +1965,19 @@ export default {
     "这个文件夹的 Git 仓库设置了会在你电脑上运行程序的选项（{what}）。自己建的仓库有这些很正常。如果文件夹来自别人，只有在信任对方时才允许。",
   gitTrustAllow: "信任这个仓库",
   gitTrustRefused: "这里不使用 Git：这个仓库未被信任。",
-  webDemoInApp: "下载后可用",
-  webDemoDownload: "下载 Textus",
-  webDemoInAppNotice: "在线体验里用不了这个，下载 Textus 后可用。",
-  webDemoResetSamples: "重置示例文件…",
-  webDemoResetConfirm: "把示例文件恢复原样吗？你的修改和新建的文件都会丢失。",
-  webDemoResetOk: "重置",
-  webDemoChatReply:
+  playgroundInApp: "下载后可用",
+  playgroundDownload: "下载 Textus",
+  playgroundInAppNotice: "在线体验里用不了这个，下载 Textus 后可用。",
+  playgroundResetSamples: "重置示例文件…",
+  playgroundResetConfirm:
+    "把示例文件恢复原样吗？你的修改和新建的文件都会丢失。",
+  playgroundResetOk: "重置",
+  playgroundChatReply:
     "在线体验里的 AI 是预先写好的示例，不能自由对话。打开《{name}》，点润色、校对、精简、扩写、总结或翻译，看改动怎样标在文档里。想用真的 AI，请[下载 Textus](https://textus.md)。",
-  webDemoSkillReply:
+  playgroundSkillReply:
     "在线体验不能运行 /{name}，下载后可用：[下载 Textus](https://textus.md)。",
-  webDemoExampleNote:
+  playgroundExampleNote:
     "这是预先写好的示例回答，不是真的 AI。[下载 Textus](https://textus.md)，接上你自己的 AI，任何文字都能这样改。",
-  webDemoExampleOnly:
+  playgroundExampleOnly:
     "在线体验里的 AI 是预先写好的示例，只认《{name}》的原文。在那篇文档上试，或者从菜单里重置示例文件；想改自己的文字，请[下载 Textus](https://textus.md)。",
 } satisfies Translation;

@@ -1,7 +1,7 @@
 import { currentStrings } from "../i18n/current";
 import { showNotice } from "../engine/controls/notices";
-import { cancelDemoMessage, demoAgentMessage } from "./demo-ai/demo-agent";
-import type { AgentMessageArgs } from "./demo-ai/demo-agent";
+import { cancelPlaygroundMessage, playgroundAgentMessage } from "./ai/agent";
+import type { AgentMessageArgs } from "./ai/agent";
 import { DOWNLOAD_URL } from "../engine/controls/InAppOnly";
 
 type Invoke = (cmd: string, args?: object, options?: unknown) => unknown;
@@ -10,8 +10,11 @@ type Args = Record<string, unknown>;
 /** Says that a desktop feature is the app's, with the way to get it. */
 function tellInApp(): void {
   const t = currentStrings();
-  showNotice(t.webDemoInAppNotice, {
-    action: { label: t.webDemoDownload, run: () => openWebPage(DOWNLOAD_URL) },
+  showNotice(t.playgroundInAppNotice, {
+    action: {
+      label: t.playgroundDownload,
+      run: () => openWebPage(DOWNLOAD_URL),
+    },
   });
 }
 
@@ -19,7 +22,7 @@ function openWebPage(url: string): void {
   window.open(url, "_blank", "noopener");
 }
 
-/** What a feature the demo leaves to the app answers: the note, and an
+/** What a feature the playground leaves to the app answers: the note, and an
  *  empty answer so the caller goes on as after a cancel. */
 const inApp = (empty: unknown) => () => {
   tellInApp();
@@ -27,21 +30,21 @@ const inApp = (empty: unknown) => () => {
 };
 
 /** Refused, for what is never offered but could still be asked for. */
-const refused = () => Promise.reject(currentStrings().webDemoInAppNotice);
+const refused = () => Promise.reject(currentStrings().playgroundInAppNotice);
 
 /**
- * The commands the demo answers itself, ahead of the stand-in: the AI, the
+ * The commands the playground answers itself, ahead of the stand-in: the AI, the
  * pickers and dialogs a web page has no way to show, the sign-ins it has no
  * way to keep, and the canned answers meant for tests.
  */
 const OWN: Record<string, (args: Args) => unknown> = {
   ai_agent_message: (args) =>
-    demoAgentMessage(args as AgentMessageArgs, currentStrings()),
-  ai_cancel: (args) => (cancelDemoMessage(String(args.requestId)), null),
+    playgroundAgentMessage(args as AgentMessageArgs, currentStrings()),
+  ai_cancel: (args) => (cancelPlaygroundMessage(String(args.requestId)), null),
   // Ghost text and the grammar check run on the app's own AI.
   ai_complete: () => "",
   ai_grammar_check: () => [],
-  // The demo's AI stands in for every provider, signed in as it were.
+  // The playground's AI stands in for every provider, signed in as it were.
   codex_auth_status: () => ({ configured: true }),
   claude_auth_status: () => ({ configured: true }),
   provider_api_key_status: () => false,
@@ -61,12 +64,12 @@ const OWN: Record<string, (args: Args) => unknown> = {
 };
 
 /**
- * Puts the demo's own commands in front of the stand-in's `invoke`, and
+ * Puts the playground's own commands in front of the stand-in's `invoke`, and
  * calls `changed` once each command has run, so what it did to the files
  * can be kept. `opening` is handed to the window as a file opened at
  * launch is: in its first tab. An SVG on the disk is shown from its text.
  */
-export function installDemoBackend(
+export function installPlaygroundBackend(
   disk: Readonly<Record<string, string>>,
   { changed, opening }: { changed: () => void; opening: string | null },
 ): void {

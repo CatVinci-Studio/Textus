@@ -7,7 +7,7 @@ import { barLayout, type BarLayout } from "./bar-layout";
 import { useFullscreenMark } from "./useFullscreenMark";
 import { usePhoneLayout } from "../controls/usePhoneLayout";
 import { createSubscribers } from "../../utils/store";
-import { isWebDemo } from "../../platform/capabilities";
+import { isPlayground } from "../../platform/capabilities";
 
 // Whether the sidebar's column reaches the window's top, for the sidebar:
 // where it doesn't, the bar covers its header's line.
@@ -45,7 +45,7 @@ export function useBarLayout({
   const phone = usePhoneLayout();
   const layout = barLayout({
     // A web page has no traffic lights: its bar leads with the menu button.
-    platform: isWebDemo ? "linux" : platformName(),
+    platform: isPlayground ? "linux" : platformName(),
     menuBar: appDrawsWindowFrame && menuBarShown,
     titleRow: titleRowShown,
     rail,

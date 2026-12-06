@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveStrings } from "../../i18n/strings";
 import { AI_CANCELLED } from "../../platform/ipc-ai-types";
-import { cancelDemoMessage, demoAgentMessage } from "./demo-agent";
-import type { exampleAnswer } from "./demo-examples";
+import { cancelPlaygroundMessage, playgroundAgentMessage } from "./agent";
+import type { exampleAnswer } from "./examples";
 import { fill } from "../../i18n/fill";
-import type { DemoRequest } from "./demo-turns";
+import type { PlaygroundRequest } from "./turns";
 
 const en = resolveStrings("en");
 const blocks = [{ id: "p1", markdown: "A wordy line.", kind: "paragraph" }];
 
 function run(message: string, ask: typeof exampleAnswer, requestId = "r1") {
   const events: unknown[] = [];
-  const done = demoAgentMessage(
+  const done = playgroundAgentMessage(
     {
       request: { message, blocks, requestId, uiLanguage: "de" },
       onEvent: { onmessage: (e) => events.push(e) },
@@ -24,9 +24,9 @@ function run(message: string, ask: typeof exampleAnswer, requestId = "r1") {
 
 afterEach(() => vi.useRealTimers());
 
-describe("demoAgentMessage", () => {
+describe("playgroundAgentMessage", () => {
   it("sends a preset's action with the blocks and the UI language", async () => {
-    const asked: DemoRequest[] = [];
+    const asked: PlaygroundRequest[] = [];
     const { done, events } = run(en.aiPresetPolishAsk, async (request) => {
       asked.push(request);
       return {
@@ -58,18 +58,18 @@ describe("demoAgentMessage", () => {
       )
       .join("");
     // The reply, then the line saying it is an example.
-    expect(said).toBe(`Done.\n\n${en.webDemoExampleNote}`);
+    expect(said).toBe(`Done.\n\n${en.playgroundExampleNote}`);
   });
 
-  it("answers free chat itself, saying what the demo runs", async () => {
+  it("answers free chat itself, saying what the playground runs", async () => {
     const ask = vi.fn();
     const turns = await run("Tell me a joke", ask).done;
     expect(ask).not.toHaveBeenCalled();
     expect(turns[1]).toEqual({
       kind: "Assistant",
-      text: fill(en.webDemoChatReply, { name: "AI draft" }),
+      text: fill(en.playgroundChatReply, { name: "AI draft" }),
     });
-    expect(en.webDemoChatReply).toContain("https://textus.md");
+    expect(en.playgroundChatReply).toContain("https://textus.md");
   });
 
   it("answers a skill it can't run with its name", async () => {
@@ -83,7 +83,7 @@ describe("demoAgentMessage", () => {
       expect.objectContaining({ kind: "User" }),
       {
         kind: "Assistant",
-        text: fill(en.webDemoExampleOnly, { name: "AI draft" }),
+        text: fill(en.playgroundExampleOnly, { name: "AI draft" }),
       },
     ]);
   });
@@ -97,8 +97,8 @@ describe("demoAgentMessage", () => {
         ),
       "r2",
     );
-    expect(cancelDemoMessage("r2")).toBe(true);
+    expect(cancelPlaygroundMessage("r2")).toBe(true);
     await expect(done).rejects.toBe(AI_CANCELLED);
-    expect(cancelDemoMessage("r2")).toBe(false);
+    expect(cancelPlaygroundMessage("r2")).toBe(false);
   });
 });

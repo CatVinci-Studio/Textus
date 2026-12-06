@@ -1845,21 +1845,6 @@ utiliser une.
   menuWindow: "Fenêtre",
   menuZoomWindow: "Réduire/agrandir",
   menuBringAllToFront: "Tout ramener au premier plan",
-  // The browser playground.
-  playgroundName: "Bac à sable",
-  playgroundSource: "Source",
-  playgroundDocuments: "Documents",
-  playgroundNewDocument: "Nouveau document",
-  playgroundDeleteDocument: "Supprimer ce document",
-  playgroundOpen: "Ouvrir…",
-  playgroundSave: "Enregistrer",
-  playgroundSavedTo: "Enregistré dans {name}.",
-  playgroundDownload: `Télécharger ${APP_NAME}`,
-  playgroundLocalNote:
-    "Votre document est conservé dans ce navigateur uniquement.",
-  playgroundImageNotice: `Les images nécessitent l’app de bureau ${APP_NAME}.`,
-  playgroundImportUnsupported:
-    "Seuls les fichiers .md, .markdown et .txt peuvent être importés.",
   backgroundToggle: "Rester ouvert en arrière-plan",
   backgroundTrayUnavailable: `Ce bureau n’a pas de zone de notification : libayatana-appindicator n’est pas installé. ${APP_NAME} reste ouvert en arrière-plan ; rouvrez-le depuis votre lanceur.`,
   trayOpenTextus: `Ouvrir ${APP_NAME}`,
@@ -2265,20 +2250,20 @@ utiliser une.
     "Le dépôt Git de ce dossier est configuré pour exécuter des programmes sur votre ordinateur ({what}). C'est courant dans un dépôt que vous avez préparé vous-même. Si le dossier vient de quelqu'un d'autre, ne l'autorisez que si vous lui faites confiance.",
   gitTrustAllow: "Faire confiance à ce dépôt",
   gitTrustRefused: "Git n'est pas utilisé ici : le dépôt n'est pas approuvé.",
-  webDemoInApp: "Disponible dans l’app",
-  webDemoDownload: "Télécharger Textus",
-  webDemoInAppNotice:
+  playgroundInApp: "Disponible dans l’app",
+  playgroundDownload: "Télécharger Textus",
+  playgroundInAppNotice:
     "Cela fonctionne dans l’app Textus, pas dans la démo en ligne.",
-  webDemoResetSamples: "Réinitialiser les exemples…",
-  webDemoResetConfirm:
+  playgroundResetSamples: "Réinitialiser les exemples…",
+  playgroundResetConfirm:
     "Remettre les fichiers d’exemple dans leur état d’origine ? Vos modifications et les fichiers ajoutés seront perdus.",
-  webDemoResetOk: "Réinitialiser",
-  webDemoChatReply:
+  playgroundResetOk: "Réinitialiser",
+  playgroundChatReply:
     "L’IA ici est un ensemble d’exemples écrits à l’avance et ne peut pas discuter. Ouvrez « {name} » et choisissez Peaufiner, Corriger, Raccourcir, Développer, Résumer ou Traduire pour voir comment les modifications sont marquées dans le document. Pour une vraie IA, [téléchargez Textus](https://textus.md).",
-  webDemoSkillReply:
+  playgroundSkillReply:
     "La démo en ligne ne peut pas exécuter /{name}. Cela fonctionne dans l’app : [téléchargez Textus](https://textus.md).",
-  webDemoExampleNote:
+  playgroundExampleNote:
     "Ceci est une réponse d’exemple écrite à l’avance, pas une vraie IA. [Téléchargez Textus](https://textus.md) et connectez votre propre IA pour faire de même avec n’importe quel texte.",
-  webDemoExampleOnly:
+  playgroundExampleOnly:
     "L’IA ici est un ensemble d’exemples écrits à l’avance et ne connaît que « {name} » tel qu’il était écrit. Essayez sur ce document, ou réinitialisez les exemples depuis le menu. Pour travailler sur votre propre texte, [téléchargez Textus](https://textus.md).",
 } satisfies Translation;
