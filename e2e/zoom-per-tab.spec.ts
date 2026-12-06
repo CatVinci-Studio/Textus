@@ -756,7 +756,13 @@ test.describe("a pinch on an iPhone, whose gesture events carry no point", () =>
       };
       pinch("gesturestart", 1);
       pinch("gesturechange", 1.5);
+      // The picture is drawn in a frame of its own, the second on a
+      // machine that is busy: read once it has stopped moving.
       await frame();
+      for (let i = 0, last = NaN; i < 20 && mid() !== last; i++) {
+        last = mid();
+        await frame();
+      }
       const before = mid();
       pinch("gestureend", 1.5);
       await frame();

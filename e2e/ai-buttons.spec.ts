@@ -49,12 +49,18 @@ test("with a selection the line counts it, and a button acts on it", async ({
   page,
 }) => {
   await openPanel(page);
-  await page.getByRole("textbox", { name: "Document" }).locator("p").click();
-  await page.keyboard.press("End");
-  await page.keyboard.press("Shift+Home");
-  await expect(panel(page).locator(".ai-buttons-scope")).toHaveText(
-    "On the 24 selected characters",
-  );
+  // The panel takes the keys as it opens: on a slow machine that can come
+  // after the click into the document, so the selection is made again
+  // until it is the document's.
+  await expect(async () => {
+    await page.getByRole("textbox", { name: "Document" }).locator("p").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Shift+Home");
+    await expect(panel(page).locator(".ai-buttons-scope")).toHaveText(
+      "On the 24 selected characters",
+      { timeout: 1000 },
+    );
+  }).toPass();
   await grid(page).nth(1).click();
   await expect(panel(page).locator(".inline-chat-messages")).toContainText(
     "Shorten the selected text",
