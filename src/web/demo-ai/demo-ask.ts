@@ -3,7 +3,7 @@ import { LANGS, type Lang } from "../../i18n/langs";
 import { parseUserMessage } from "../../ai/chat/user-message";
 import type { Strings } from "../../i18n/strings";
 
-/** What the demo's AI endpoint runs: the one-click actions, nothing else. */
+/** What the demo's AI answers: the one-click actions, nothing else. */
 export type DemoAction =
   "polish" | "proofread" | "shorten" | "expand" | "summarize" | "translate";
 
