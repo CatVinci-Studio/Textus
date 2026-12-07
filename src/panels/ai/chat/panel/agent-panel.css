@@ -1,27 +1,5 @@
-/* The docked Agent panel on the right of the editor window: the message
-   list flexes, the composer sits on the bottom edge. */
-
-.agent-panel {
-  position: relative;
-  flex-shrink: 0;
-  display: flex;
-  min-width: 0;
-  /* The window bar is a fixed strip over the top of the layout. */
-  padding-top: var(--window-bar-height);
-  background: var(--ui-surface);
-  border-left: 1px solid var(--ui-border);
-  color: var(--ui-text);
-  /* Full width at once, sliding in from beside it: a width animation
-     reflowed the document every frame. .app-shell is overflow: clip, so
-     focusing the composer can't scroll the window mid-slide. */
-  animation: motion-nudge-in-end var(--dur-slow) var(--ease-out);
-}
-
-/* It leaves the way it came; the editor takes the room back once it has
-   gone. */
-.agent-panel[data-state="closing"] {
-  animation: motion-nudge-out-end var(--dur-base) var(--ease-in) forwards;
-}
+/* Textus AI's conversation, in its tab: the message list flexes, the
+   composer sits on the bottom edge. */
 
 .agent-panel-mount {
   flex: 1;
@@ -199,31 +177,6 @@
 
 @container agent-empty (height < 28px) {
   .agent-panel-empty-text {
-    display: none;
-  }
-}
-
-/* Narrow windows: the panel lies over the page instead of squeezing the
-   text column to nothing. */
-@media (max-width: 760px) {
-  .agent-panel {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: var(--z-dock);
-    max-width: 92vw;
-    box-shadow: var(--shadow-edge-end);
-    animation: motion-edge-in-end var(--dur-slow) var(--ease-spring);
-  }
-
-  .agent-panel[data-state="closing"] {
-    animation: motion-edge-out-end var(--dur-base) var(--ease-in) forwards;
-  }
-}
-
-@media print {
-  .agent-panel {
     display: none;
   }
 }

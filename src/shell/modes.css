@@ -10,7 +10,6 @@
    of the chrome fades; visibility, switched after the fade, takes it out
    of clicks. */
 .tab-bar,
-.agent-panel,
 .window-bar-status,
 .window-bar-title {
   transition:
@@ -18,7 +17,6 @@
     visibility 0s;
 }
 
-.zen .agent-panel,
 .zen .tab-bar,
 .zen .window-bar-status,
 .zen .window-bar-title {
@@ -28,15 +26,6 @@
   transition:
     opacity var(--dur-slow) var(--ease-in-out),
     visibility 0s linear var(--dur-slow);
-}
-
-/* A docked panel (the narrow and phone layouts already lie over the
-   page). */
-.zen .agent-panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
 }
 
 /* Both ways: leaving zen fades the bar back in as entering faded it out. */
