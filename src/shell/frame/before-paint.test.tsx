@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { render } from "@testing-library/react";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { usePushedSidebar } from "../mobile/usePushedSidebar";
 import { useNarrowSidebar } from "./useNarrowSidebar";
@@ -51,5 +51,30 @@ describe("the sidebar across a layout change, before paint", () => {
     const { rerender } = render(tree(1000));
     rerender(tree(200));
     expect(log).toEqual([0, 1]);
+  });
+
+  // The room and the sidebar's own width are others open than shut (its
+  // strip beside it, its width held to the window): shut, it looked to
+  // fit, and open it did not, over and over until React gave up and the
+  // whole window was built again.
+  it("brought back into room that proves too small, is put away once and waits for more", () => {
+    const seen: boolean[] = [];
+    const Host = ({ wide }: { wide: number }) => {
+      const [open, setOpen] = useState(true);
+      seen.push(open);
+      useNarrowSidebar(
+        open,
+        setOpen,
+        open ? wide - 50 : wide,
+        open ? 260 : wide - 50,
+      );
+      return null;
+    };
+    const { rerender } = render(<Host wide={1000} />);
+    rerender(<Host wide={300} />);
+    expect(seen.at(-1)).toBe(false);
+    expect(seen.length).toBeLessThan(10);
+    rerender(<Host wide={1000} />);
+    expect(seen.at(-1)).toBe(true);
   });
 });
