@@ -8,7 +8,7 @@ use std::path::Path;
 /// How much of a settings file is read.
 const MAX_BYTES: u64 = 256 * 1024;
 
-pub(crate) fn read(path: &Path) -> Option<String> {
+pub fn read(path: &Path) -> Option<String> {
     let meta = std::fs::metadata(path).ok()?;
     if !meta.is_file() || meta.len() > MAX_BYTES {
         return None;
@@ -18,7 +18,7 @@ pub(crate) fn read(path: &Path) -> Option<String> {
 }
 
 /// JSON, or VS Code's JSON with comments and trailing commas.
-pub(crate) fn json(path: &Path) -> Option<serde_json::Value> {
+pub fn json(path: &Path) -> Option<serde_json::Value> {
     let text = read(path)?;
     serde_json::from_str(&text)
         .ok()
@@ -84,7 +84,7 @@ fn strip_jsonc(text: &str) -> String {
 }
 
 /// The string at `key` in a JSON object, path parts split by ".".
-pub(crate) fn json_str(value: &serde_json::Value, key: &str) -> Option<String> {
+pub fn json_str(value: &serde_json::Value, key: &str) -> Option<String> {
     value
         .get(key)
         .or_else(|| key.split('.').try_fold(value, |v, part| v.get(part)))
@@ -92,14 +92,14 @@ pub(crate) fn json_str(value: &serde_json::Value, key: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-pub(crate) fn json_bool(value: &serde_json::Value, key: &str) -> Option<bool> {
+pub fn json_bool(value: &serde_json::Value, key: &str) -> Option<bool> {
     value.get(key).and_then(|v| v.as_bool())
 }
 
 /// The value of a top-level `key` written on one line - YAML `key: value`,
 /// TOML `key = "value"`, EDN `:key "value"` - quotes dropped; comments
 /// (`#`, `;`) skipped.
-pub(crate) fn flat_key(text: &str, key: &str) -> Option<String> {
+pub fn flat_key(text: &str, key: &str) -> Option<String> {
     text.lines().find_map(|line| {
         // An EDN map may open on the key's line.
         let line = line.trim().trim_start_matches('{').trim_start();
@@ -124,7 +124,7 @@ pub(crate) fn flat_key(text: &str, key: &str) -> Option<String> {
 
 /// A date format in another app's tokens, as moment.js writes it (what
 /// Obsidian uses and the plugins' shared dates read).
-pub(crate) fn moment_format(format: &str, syntax: DateSyntax) -> String {
+pub fn moment_format(format: &str, syntax: DateSyntax) -> String {
     let table: &[(&str, &str)] = match syntax {
         // date-fns (Logseq) and Luxon (Dendron) share these.
         DateSyntax::Unicode => &[
@@ -175,7 +175,7 @@ pub(crate) fn moment_format(format: &str, syntax: DateSyntax) -> String {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) enum DateSyntax {
+pub enum DateSyntax {
     Unicode,
     DateFormat,
 }

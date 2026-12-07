@@ -8,7 +8,7 @@ use std::path::Path;
 
 /// The readers in the order one folder's apps are asked: Textus's own
 /// settings first, then the note apps, the site generators, VS Code, git.
-pub(super) const READERS: &[fn(&Path) -> Option<Conventions>] = &[
+pub const READERS: &[fn(&Path) -> Option<Conventions>] = &[
     textus,
     obsidian,
     logseq,

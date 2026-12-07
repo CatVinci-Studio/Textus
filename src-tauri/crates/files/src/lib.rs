@@ -6,20 +6,28 @@
 //! starts the hub (`disk::hub::start`).
 
 pub mod atomic;
+pub mod conventions;
 pub mod disk;
 pub mod document_types;
 pub mod errors;
 pub mod excerpt;
 pub mod extract;
 pub mod frontmatter;
+pub mod fs;
 pub mod ids;
 pub mod json_file;
+pub mod link_root;
 pub mod locks;
 pub mod media;
 pub mod network_fs;
 pub mod own;
+pub mod picture_size;
 pub mod runtime;
 pub mod slow_reads;
 pub mod spawn;
 pub mod trash_place;
+pub mod tree_create;
+pub mod tree_ops;
+pub mod undo_files;
+pub mod vault;
 pub mod walk;

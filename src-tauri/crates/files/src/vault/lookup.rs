@@ -8,7 +8,7 @@ use std::ops::Deref;
 use std::sync::OnceLock;
 
 /// The vault's files, relative to its root with `/`, in the walk's order.
-pub(crate) struct VaultIndex {
+pub struct VaultIndex {
     files: Vec<String>,
     /// Built on the first lookup, for as long as the index is kept.
     lookup: OnceLock<Lookup>,
@@ -60,14 +60,14 @@ impl VaultIndex {
     }
 
     /// The first file whose path, lowercased, is `lower`.
-    pub(super) fn at_path(&self, lower: &str) -> Option<&str> {
+    pub fn at_path(&self, lower: &str) -> Option<&str> {
         let i = *self.lookup().by_path.get(lower)?;
         Some(&self.files[i])
     }
 
     /// The files whose path, lowercased, is `lower` or ends with `/lower`:
     /// among those named as its last part is, in order.
-    pub(super) fn ending_with(&self, lower: &str) -> Vec<&str> {
+    pub fn ending_with(&self, lower: &str) -> Vec<&str> {
         let tail = format!("/{lower}");
         let Some(named) = self.lookup().by_name.get(name_of(lower)) else {
             return Vec::new();

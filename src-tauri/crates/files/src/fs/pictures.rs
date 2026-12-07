@@ -6,17 +6,17 @@ use super::*;
 /// Where a saved document's images go (Settings > Images > Folder), worked out
 /// for one document. Keep in step with image-folder.ts, which previews the rules.
 #[derive(Debug, PartialEq)]
-pub(crate) struct ImageFolder {
-    pub(crate) dir: PathBuf,
+pub struct ImageFolder {
+    pub dir: PathBuf,
     /// The folder as the markdown names it: relative to the document, with
     /// forward slashes on every platform; "" for the document's own folder.
-    pub(crate) src_prefix: String,
+    pub src_prefix: String,
 }
 
 impl ImageFolder {
     /// The setting is "./" or a subfolder of it; never "..", nothing absolute, so
     /// links travel with the document. An empty segment ("img//x") is refused.
-    pub(crate) fn resolve(doc_path: &Path, setting: &str) -> Result<Self, String> {
+    pub fn resolve(doc_path: &Path, setting: &str) -> Result<Self, String> {
         let invalid = || format!("invalid image folder: {setting:?}");
         let doc_dir = doc_path.parent().ok_or_else(invalid)?;
         let setting = setting.trim();
@@ -49,7 +49,7 @@ impl ImageFolder {
     }
 
     /// The src the markdown gets for the file `name` in this folder.
-    pub(crate) fn src(&self, name: &str) -> String {
+    pub fn src(&self, name: &str) -> String {
         markdown_path(&if self.src_prefix.is_empty() {
             name.to_string()
         } else {
@@ -62,7 +62,7 @@ impl ImageFolder {
 /// end the link or be read as an escape or a fragment (`(`, `)`, `%`, `#`)
 /// escaped too, so it needs no angle brackets and reads back as written.
 /// The frontend's linkPath writes the same.
-pub(crate) fn markdown_path(path: &str) -> String {
+pub fn markdown_path(path: &str) -> String {
     let mut out = String::with_capacity(path.len());
     for c in path.chars() {
         match c {
@@ -78,36 +78,36 @@ pub(crate) fn markdown_path(path: &str) -> String {
 }
 
 #[derive(Serialize)]
-#[cfg_attr(test, derive(specta::Type))]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct SavedImage {
     /// What goes into the markdown: a path relative to the document, or an
     /// absolute path for a draft that has no folder yet.
-    pub(crate) src: String,
+    pub src: String,
     /// In an Obsidian vault that writes wiki links: the `![[…]]` to insert
     /// instead of a Markdown image.
-    pub(crate) embed: Option<String>,
+    pub embed: Option<String>,
     /// The file written, where it is the user's (in the document's folder),
     /// for plugins to hear of; none for a draft's, kept by the app.
-    pub(crate) path: Option<String>,
+    pub path: Option<String>,
 }
 
 /// Where the images of a document with no file yet are kept. They move into
 /// its image folder when it is first saved.
-pub(crate) fn draft_assets_dir() -> Result<PathBuf, String> {
-    files::own::data()
+pub fn draft_assets_dir() -> Result<PathBuf, String> {
+    crate::own::data()
         .map(|dir| dir.join("assets"))
         .map_err(|e| e.to_string())
 }
 
 /// `name` with "-n" before its extension: "a.png", "a-1.png", "a-2.png"...
-pub(crate) fn numbered_name(name: &str, n: usize) -> String {
+pub fn numbered_name(name: &str, n: usize) -> String {
     crate::ids::numbered(name, n, crate::ids::Numbered::Dash)
 }
 
 /// Writes `bytes` into `dir` as `name`, or the first free `numbered_name`, and
 /// returns the name used. The name is claimed with create_new first, so two
 /// simultaneous saves can't take the same name. With `reuse`, an identical file is taken.
-pub(crate) async fn write_new_file(
+pub async fn write_new_file(
     dir: &Path,
     name: &str,
     bytes: &[u8],
@@ -120,7 +120,7 @@ pub(crate) async fn write_new_file(
 }
 
 /// `write_new_file` for a caller already off the async runtime.
-pub(crate) fn write_new_file_sync(
+pub fn write_new_file_sync(
     dir: &Path,
     name: &str,
     bytes: &[u8],
@@ -138,7 +138,7 @@ pub(crate) fn write_new_file_sync(
 
 /// `write_new_file_sync` of the file `from`, copied on disk: a picture
 /// dropped or picked from a file manager.
-pub(crate) fn copy_new_file_sync(dir: &Path, name: &str, from: &Path) -> std::io::Result<String> {
+pub fn copy_new_file_sync(dir: &Path, name: &str, from: &Path) -> std::io::Result<String> {
     claim_and_fill(
         dir,
         name,
@@ -190,17 +190,17 @@ fn claim_and_fill(
 }
 
 #[derive(Serialize)]
-#[cfg_attr(test, derive(specta::Type))]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct ImageMigration {
-    pub(crate) old: String,
+    pub old: String,
     /// New src (relative to the document) on success; None if this image failed
     /// to move or copy (it stays at its old path).
-    pub(crate) new: Option<String>,
+    pub new: Option<String>,
 }
 
 /// Copies `from` into `dest_dir` under its own name (numbered when another
 /// picture has it) and returns the name used.
-pub(crate) async fn copy_image(from: &Path, dest_dir: &Path) -> Option<String> {
+pub async fn copy_image(from: &Path, dest_dir: &Path) -> Option<String> {
     let name = from.file_name()?.to_string_lossy().to_string();
     let bytes = fs::read(from).await.ok()?;
     fs::create_dir_all(dest_dir).await.ok()?;
@@ -210,7 +210,7 @@ pub(crate) async fn copy_image(from: &Path, dest_dir: &Path) -> Option<String> {
 /// Whether `path`, a picture an accepted AI picture replaced, may go to the
 /// Trash: a picture file in or under the document's folder, or among the drafts' images.
 #[cfg(desktop)]
-pub(crate) fn may_trash_picture(
+pub fn may_trash_picture(
     app_assets: Option<&Path>,
     doc_path: Option<&Path>,
     path: &Path,

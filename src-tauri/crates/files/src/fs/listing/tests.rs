@@ -42,22 +42,17 @@ async fn several_folders_are_listed_in_one_call_each_answer_on_its_own() {
     }
     let got = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let sink = got.clone();
-    let channel = Channel::new(move |body| {
-        if let tauri::ipc::InvokeResponseBody::Json(json) = body {
-            sink.lock().unwrap().push(json);
-        }
+    let send = move |listing: DirListing| {
+        sink.lock()
+            .unwrap()
+            .push(serde_json::to_value(listing).unwrap());
         Ok(())
-    });
+    };
     let path = |d: &str| dir.path().join(d).to_string_lossy().to_string();
-    list_dirs(vec![path("a"), path("b"), path("gone")], false, channel)
+    list_dirs(vec![path("a"), path("b"), path("gone")], false, send)
         .await
         .unwrap();
-    let mut got: Vec<serde_json::Value> = got
-        .lock()
-        .unwrap()
-        .iter()
-        .map(|j| serde_json::from_str(j).unwrap())
-        .collect();
+    let mut got: Vec<serde_json::Value> = got.lock().unwrap().clone();
     got.sort_by_key(|v| v["path"].as_str().unwrap().to_string());
     assert_eq!(got.len(), 3);
     assert_eq!(got[0]["entries"][0]["name"], "a.md");

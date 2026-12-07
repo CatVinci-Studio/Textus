@@ -4,7 +4,7 @@
 //! to it, the hub is told how the windows are reached, and the app's
 //! caches listen to what it says changed.
 
-pub(crate) use files::disk::{documents, hub, version, volumes};
+pub(crate) use files::disk::{documents, hub, version};
 
 use documents::{DocumentRead, Written};
 use std::path::{Path, PathBuf};
@@ -12,26 +12,19 @@ use std::sync::Once;
 use tauri::{Emitter, Manager};
 use version::{DiskState, Version};
 
-/// The app's caches of what is on disk, told by the hub what to let go:
-/// the folders' conventions, a search's files, the vault's file index and
-/// the plugins' index of the documents. Each calls this before it first
-/// keeps anything.
+/// The app's caches of what is on disk, told by the hub what to let go: a
+/// search's files and the plugins' index of the documents. Each calls
+/// this before it first keeps anything.
 pub(crate) fn tell_caches() {
     static TOLD: Once = Once::new();
     TOLD.call_once(|| {
         files::disk::caches::listen(files::disk::caches::Listener {
             changed: |path, entries| {
-                crate::conventions::forget_at(path);
                 crate::commands::folder::forget_searches_under(path);
                 crate::plugins::metadata::changed(path, entries);
-                if entries {
-                    crate::commands::vault::forget_index_under(path);
-                }
             },
             outside: |reported| {
-                crate::conventions::forget();
                 crate::commands::folder::forget_searches_outside(reported);
-                crate::commands::vault::forget_indexes_outside(reported);
                 crate::plugins::metadata::forget_outside(reported);
             },
         });

@@ -138,12 +138,19 @@ mod tests {
         system.load_system_fonts();
         let source = system
             .faces()
-            .find_map(|face| Some((file(face)?, face.families.first()?.0.clone())))
+            // One the list shows: a hidden family (".SF NS") is left out of it.
+            .find_map(|face| {
+                let name = face.families.first()?.0.clone();
+                (!name.trim().is_empty() && !name.starts_with('.')).then_some((file(face)?, name))
+            })
             .expect("a single-face system font");
         let dir = tempfile::tempdir().unwrap();
         let path = std::path::Path::new(&source.0.path);
         let copy = dir.path().join(path.file_name().unwrap());
-        std::fs::copy(path, &copy).unwrap();
+        // Its bytes written anew: a copy of a system font keeps the system's
+        // compression flag, and reading it was seen to fail (ENOATTR) while
+        // other tests run.
+        std::fs::write(&copy, std::fs::read(path).unwrap()).unwrap();
         let mut db = fontdb::Database::new();
         db.load_fonts_dir(dir.path());
         let family = families(&db)

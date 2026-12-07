@@ -141,7 +141,9 @@ fn reads_the_project_settings_file_with_comments_and_flags_a_broken_one() {
     let read = |files: &[(&str, &str)]| {
         let dir = folder_with(files);
         let root = dir.path().to_string_lossy().to_string();
-        tauri::async_runtime::block_on(project_settings_read(root))
+        tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(project_settings_read(root))
     };
     assert_eq!(read(&[]), serde_json::json!({}));
     assert_eq!(

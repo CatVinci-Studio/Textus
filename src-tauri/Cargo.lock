@@ -1399,12 +1399,14 @@ dependencies = [
 name = "files"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "calamine",
  "chrono",
  "codepage",
  "dom_query 0.28.0",
  "encoding_rs",
  "ignore",
+ "image",
  "libc",
  "notify",
  "objc2",

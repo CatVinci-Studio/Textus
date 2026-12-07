@@ -7,11 +7,11 @@ use super::{index_vault_within, VaultIndex, VAULT_LIMITS};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-pub(super) struct CachedIndex {
-    pub(super) root: PathBuf,
-    pub(super) files: Arc<VaultIndex>,
+pub struct CachedIndex {
+    pub root: PathBuf,
+    pub files: Arc<VaultIndex>,
     /// The walk stopped at a limit: a file not in `files` may still exist.
-    pub(super) cut: bool,
+    pub cut: bool,
 }
 
 /// The vaults indexed lately, most recently used first.
@@ -37,7 +37,7 @@ fn walking(root: &Path) -> Arc<Mutex<()>> {
 
 /// Moves `root`'s index to the front of `cache` (or puts `fresh` there) and
 /// drops what falls past MAX_CACHED_VAULTS.
-pub(super) fn touch_cached(cache: &mut Vec<CachedIndex>, root: &Path, fresh: Option<CachedIndex>) {
+pub fn touch_cached(cache: &mut Vec<CachedIndex>, root: &Path, fresh: Option<CachedIndex>) {
     let found = cache.iter().position(|c| c.root == root);
     let entry = match (fresh, found) {
         (Some(entry), found) => {
@@ -55,7 +55,7 @@ pub(super) fn touch_cached(cache: &mut Vec<CachedIndex>, root: &Path, fresh: Opt
 
 /// An entry came or went at `path`: the index of each vault holding it is
 /// built again when next asked, unless the walk never goes there.
-pub(crate) fn forget_under(path: &Path) {
+pub fn forget_under(path: &Path) {
     if let Ok(mut cache) = INDEXES.lock() {
         cache.retain(|c| {
             path.strip_prefix(&c.root)
@@ -66,22 +66,21 @@ pub(crate) fn forget_under(path: &Path) {
 
 /// The index of each vault not inside one of `reported` (folders whose
 /// changes the system reports whole) built again when next asked.
-pub(crate) fn forget_outside(reported: &[PathBuf]) {
+pub fn forget_outside(reported: &[PathBuf]) {
     if let Ok(mut cache) = INDEXES.lock() {
         cache.retain(|c| reported.iter().any(|r| c.root.starts_with(r)));
     }
 }
 
 /// Every vault's index built again when next asked.
-pub(crate) fn forget_all() {
+pub fn forget_all() {
     if let Ok(mut cache) = INDEXES.lock() {
         cache.clear();
     }
 }
 
 /// The vault's index, as kept since it was last walked.
-pub(crate) fn cached_index(root: &Path) -> Arc<VaultIndex> {
-    crate::disk::tell_caches();
+pub fn cached_index(root: &Path) -> Arc<VaultIndex> {
     let hit = || {
         let mut cache = INDEXES.lock().ok()?;
         let files = cache
@@ -114,7 +113,7 @@ pub(crate) fn cached_index(root: &Path) -> Arc<VaultIndex> {
 }
 
 /// Whether `root`'s index, as last built, stopped before the vault's end.
-pub(super) fn index_cut(root: &Path) -> bool {
+pub fn index_cut(root: &Path) -> bool {
     INDEXES
         .lock()
         .is_ok_and(|cache| cache.iter().any(|c| c.root == root && c.cut))

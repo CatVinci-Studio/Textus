@@ -3,8 +3,7 @@
 
 mod ai;
 pub(crate) use files::{
-    atomic, errors, excerpt, extract, frontmatter, ids, json_file, locks, media, slow_reads, spawn,
-    walk,
+    atomic, errors, excerpt, extract, frontmatter, ids, json_file, locks, media, spawn, walk,
 };
 mod app_identity;
 mod auth;
