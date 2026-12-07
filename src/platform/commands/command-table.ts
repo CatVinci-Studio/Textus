@@ -53,6 +53,15 @@ export interface TableItem {
   labelArgs?: Record<string, string>;
   /** Acts on the document: its key does nothing in a field typed in. */
   document?: boolean;
+  /** Keys the page answers on every platform, a Mac's too: no native bar
+   *  carries them (New File's second key, F6). */
+  pageKeys?: string[];
+  pageKeysOff?: string[];
+  /** The backend's to do (windows, quitting): run through it. */
+  backend?: boolean;
+  /** False: left out of the command palette (a key's own, or a second
+   *  way to something listed). */
+  palette?: false;
   check?: boolean;
   orOpen?: boolean;
   drawn?: DrawnOverride;
@@ -123,17 +132,66 @@ export const MENU_ITEMS: readonly TableItem[] = MENU_TABLE.bar.flatMap((menu) =>
   barItems(menu.items),
 );
 
-/** Every command: the bar's (those with an id; the OS's own Cut, Hide,
- *  Minimize are not the app's), then the ones no menu shows. */
+/** The OS's own items the page can run itself, where the menu is drawn:
+ *  commands by the name they are predefined under. Hide, Minimize and the
+ *  like are the native bar's alone. */
+const PAGE_RUNS = [
+  "undo",
+  "redo",
+  "cut",
+  "copy",
+  "paste",
+  "select-all",
+  "fullscreen",
+];
+
+/** Every command: the bar's (the OS's own only where the page can run
+ *  them), then the ones no menu shows. */
 export const COMMANDS: readonly Command[] = [
-  ...MENU_ITEMS.filter((item): item is TableItem & { id: string } => !!item.id),
+  ...MENU_ITEMS.flatMap((item): Command[] => {
+    const id =
+      item.id ??
+      (PAGE_RUNS.includes(item.predefined ?? "") ? item.predefined : undefined);
+    return id ? [{ ...item, id }] : [];
+  }),
   ...MENU_TABLE.commands,
 ];
+
+/** The command with this id, if the table has it. */
+export function commandOf(id: string): Command | undefined {
+  return COMMANDS.find((command) => command.id === id);
+}
+
+/** The family a command id is of ("insert-block:" of "insert-block:h1"),
+ *  or none. */
+export function familyOf(id: string): string | undefined {
+  const at = id.indexOf(":");
+  return at < 0 ? undefined : id.slice(0, at + 1);
+}
+
+/** Whether the command `id` acts on the document: marked so in the table,
+ *  or of a family whose commands are. */
+export function actsOnDocument(id: string): boolean {
+  const family = familyOf(id) ?? id;
+  return COMMANDS.some(
+    (command) =>
+      command.document && (familyOf(command.id) ?? command.id) === family,
+  );
+}
 
 /** A command's name, as its menu item or its row in Settings shows it. */
 export function commandLabel(t: Strings, command: Command): string {
   const text = menuText(t, command.label);
   return command.labelArgs ? fill(text, command.labelArgs) : text;
+}
+
+/** The name of the command `id`, for a right-click menu's item that does
+ *  to one thing (this tab, this field) what the command does to the one in
+ *  front: one name for both. */
+export function commandName(t: Strings, id: string): string {
+  const command = commandOf(id);
+  if (!command) throw new Error(`No command "${id}" in the table.`);
+  return commandLabel(t, command);
 }
 
 export type MenuPlatform = "mac" | "windows" | "linux";

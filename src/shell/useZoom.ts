@@ -6,7 +6,7 @@ import type { Anchor } from "../ui/scroll/anchor";
 import { ownerOf, type ScrollOwner } from "../ui/scroll/scroll-owner";
 import { changeAll } from "../ui/scroll/owner-changes";
 import { holdSource, zoomAnchor } from "./zoom-hold";
-import { listenToThisWindow, unlistenAll } from "../platform/events";
+import { ZOOM_EVENT } from "../platform/utils/events";
 import { onTrackpadMagnify, onTrackpadPinch } from "../platform/trackpad";
 import { allZoomPanes, zoomHeld, zoomPanesOf } from "../ui/zoom/zoom-panes";
 import { caretAgain, zoomPane, zoomTab } from "./zoom-target";
@@ -305,13 +305,13 @@ export function useZoom(
       const tab = tabElement(id);
       if (tab) setZoom(() => zoom, true, null, tab);
     });
-    const unlistenMenu = unlistenAll(
-      listenToThisWindow("menu-zoom-in", () => setZoom((z) => zoomStep(z, 1))),
-      listenToThisWindow("menu-zoom-out", () =>
-        setZoom((z) => zoomStep(z, -1)),
-      ),
-      listenToThisWindow("menu-zoom-reset", () => setZoom(() => 1)),
-    );
+    // View › Zoom In, Zoom Out, Actual Size (commands/runners.ts).
+    const onZoomAsked = (e: Event) => {
+      const how = (e as CustomEvent<string>).detail;
+      if (how === "reset") setZoom(() => 1);
+      else setZoom((z) => zoomStep(z, how === "in" ? 1 : -1));
+    };
+    window.addEventListener(ZOOM_EVENT, onZoomAsked);
 
     return () => {
       window.removeEventListener("wheel", onWheel);
@@ -322,7 +322,7 @@ export function useZoom(
       clearTimeout(pinchRest);
       clearTimeout(persistTimer);
       unregisterFlush();
-      unlistenMenu();
+      window.removeEventListener(ZOOM_EVENT, onZoomAsked);
       unhearAsked();
     };
     // Mount-only: everything reactive comes in through the refs above.

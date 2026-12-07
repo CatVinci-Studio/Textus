@@ -18,12 +18,9 @@ import type {
 } from "../ui/controls/ContextMenu";
 import { fill } from "../platform/i18n/fill";
 import { HideKeyboardIcon, MoreIcon } from "../ui/controls/icons";
-import {
-  EDITOR_MORE_EVENT,
-  INSERT_BLOCK_EVENT,
-  sendAppEvent,
-} from "../platform/utils/events";
+import { EDITOR_MORE_EVENT, sendAppEvent } from "../platform/utils/events";
 import { GROUPS, type Button } from "./format-buttons";
+import { runAppCommand } from "../ui/registry/commands";
 import { phoneGroups } from "./format-bar-phone";
 import type { FormatBarSide } from "../platform/prefs/settings-values";
 import "./format-bar.css";
@@ -45,10 +42,12 @@ function folded(row: HTMLElement | null): Button[] {
   ].map((el) => ALL[Number(el.dataset.fitItem)]);
 }
 
-/** A button's press: its document first, then the menu's event. */
+/** A button's press: its document first, then its command, or its own
+ *  event. */
 function press(tabId: string, b: Button) {
   focusDocument(tabId);
-  sendAppEvent(b.event, b.detail);
+  if (b.command !== undefined) runAppCommand(b.command);
+  else sendAppEvent(b.event, b.detail);
 }
 
 /** The heading picker: body text or a level, as Format's items set them,
@@ -60,7 +59,7 @@ function headingItems(
 ): ("separator" | ContextMenuItem)[] {
   const pick = (detail: string) => () => {
     focusDocument(tabId);
-    sendAppEvent(INSERT_BLOCK_EVENT, detail);
+    runAppCommand(`insert-block:${detail}`);
   };
   return [
     {

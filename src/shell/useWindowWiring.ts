@@ -4,12 +4,12 @@ import { useFrontWindowMenu } from "./menu/front-window-menu";
 import { useEffect } from "react";
 import { links } from "../platform/ipc";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
-import type { AppActionHandlers } from "./menu/app-actions";
 import { useIslandNumbers } from "./islands/useIslandNumbers";
 import { useNavHistory } from "./useNavHistory";
 import { useExternalChangeReload } from "./useExternalChangeReload";
 import { tabReadOnly } from "../editor/document/read-only";
 import { useMenuBridge, useNativeMenuAccelerators } from "./menu/menu-bridge";
+import { useAppCommands } from "./commands/useAppCommands";
 import { useStartupRestore } from "./startup-restore";
 import { launchesStartPage } from "../editor/document/first-tab";
 import { useOpenPathsPush } from "./window-file-events";
@@ -45,33 +45,11 @@ type WiringInput = {
   t: Strings;
 };
 
-/** Settings commands, and the keys that run the actions a menu item runs
- *  too; those actions. */
+/** Settings commands, and the window's keys. */
 function useKeysAndCommands(input: WiringInput) {
-  const { shell, docs, settings, setSettings } = input;
-  const { tabState, textusAi, panels } = shell;
-  const { tabsRef, activeTabId, setActiveTabId } = tabState;
+  const { settings, setSettings } = input;
   useSettingsCommands(settings, setSettings);
-  // What the actions a key and a menu item both run work with.
-  const appActions: AppActionHandlers = {
-    onToggleSidebar: panels.toggleSidebar,
-    onToggleAgentPanel: panels.toggleAgentPanel,
-    onToggleSplitView: docs.toggleSplitView,
-    onToggleZenMode: docs.toggleZenMode,
-    onToggleTextusAi: textusAi.toggle,
-    onToggleTypewriter: () =>
-      setSettings({ typewriterMode: !settings.typewriterMode }),
-    toggleSourceMode: docs.toggleSourceMode,
-  };
-  useGlobalShortcuts({
-    tabsRef,
-    activeTabId,
-    setActiveTabId,
-    actions: appActions,
-    searchFiles: docs.searchFiles,
-    showSidebarTab: panels.showSidebarTab,
-  });
-  return appActions;
+  useGlobalShortcuts();
 }
 
 /** Island numbers and back/forward among tabs; the tour's practice tab
@@ -200,22 +178,32 @@ function useNativeMenu(input: WiringInput) {
   return menuChecks;
 }
 
-/** The menu's items, wired to what they do. */
-function useMenuBridgeFor(
+/** The window's commands, given what they work with, and the menu's items
+ *  that run them. */
+function useCommandsFor(
   input: WiringInput,
-  appActions: AppActionHandlers,
   actions: ReturnType<typeof useDocumentActions>,
 ) {
   const { shell, docs, settings, setSettings, t } = input;
-  const { tabState, panels } = shell;
+  const { tabState, panels, textusAi } = shell;
   const { activeTabId, liveTabs } = tabState;
   const { openFolder, openPathInTab } = docs;
-  useMenuBridge({
-    ...appActions,
+  useAppCommands({
     activeTabId,
-    shortcuts: settings.shortcuts,
+    setActiveTabId: tabState.setActiveTabId,
+    tabs: () => tabState.tabsRef.current,
     liveTabs,
     t,
+    onToggleSidebar: panels.toggleSidebar,
+    onToggleAgentPanel: panels.toggleAgentPanel,
+    onToggleSplitView: docs.toggleSplitView,
+    onToggleZenMode: docs.toggleZenMode,
+    onToggleTextusAi: textusAi.toggle,
+    onToggleTypewriter: () =>
+      setSettings({ typewriterMode: !settings.typewriterMode }),
+    toggleSourceMode: docs.toggleSourceMode,
+    toggleSidebarTab: panels.showSidebarTab,
+    searchFiles: docs.searchFiles,
     pdfPageNumbers: settings.pdfPageNumbers,
     pdfLightColors: settings.pdfLightColors,
     pdfLayout: {
@@ -232,13 +220,6 @@ function useMenuBridgeFor(
       setSettings(
         side ? { formatBar: true, formatBarSide: side } : { formatBar: false },
       ),
-    showSidebarTab: (id: string) => {
-      panels.setPanelMode(id);
-      panels.setPanelOpen(true);
-    },
-    onOpenAgentPanel: () => {
-      if (!panels.agentPanel.open) panels.toggleAgentPanel();
-    },
     onToggleReadOnly: () => docs.chooseViewMode("read-only"),
     onViewModeDefault: () => docs.chooseViewMode("default"),
     addBlankTab: tabState.addBlankTab,
@@ -263,17 +244,29 @@ function useMenuBridgeFor(
     onOpenDocuments: () => actions.setDocumentsOpen(true),
     shareActiveTab: actions.shareActiveTab,
   });
+  useMenuBridge({
+    shortcuts: settings.shortcuts,
+    t,
+    showSidebarTab: (id: string) => {
+      panels.setPanelMode(id);
+      panels.setPanelOpen(true);
+    },
+    onOpenAgentPanel: () => {
+      if (!panels.agentPanel.open) panels.toggleAgentPanel();
+    },
+    openRecentFile: docs.openRecentFile,
+  });
 }
 
 /** Everything that reaches a window from outside its own controls. */
 export function useWindowWiring(input: WiringInput) {
-  const appActions = useKeysAndCommands(input);
+  useKeysAndCommands(input);
   useTabsAndTour(input);
   useWhatOpens(input);
   useWindowGuards(input);
   const actions = useFollowingActions(input);
   const menuChecks = useNativeMenu(input);
-  useMenuBridgeFor(input, appActions, actions);
+  useCommandsFor(input, actions);
   const close = useClosePrompt({
     pendingClose: input.shell.pendingClose,
     setPendingClose: input.shell.setPendingClose,

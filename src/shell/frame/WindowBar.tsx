@@ -9,7 +9,7 @@ import { barRowsHaveRoom } from "../../ui/layout/row-insets";
 import { useFitSteps } from "../../ui/controls/fit-steps";
 import { useSettings } from "../../platform/prefs/SettingsContext";
 import { WindowCaptionButtons } from "../../ui/controls/WindowCaptionButtons";
-import type { MenuChecks } from "../../ui/registry/menu/app-menu-model";
+import type { MenuChecks } from "../../ui/registry/menu/command-state";
 import { AppMenuButton } from "./WindowControls";
 import { MenuBar } from "../menu/MenuBar";
 import { Tooltip } from "../../ui/controls/Tooltip";

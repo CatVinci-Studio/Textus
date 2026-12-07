@@ -1,3 +1,5 @@
+import { commandName } from "../../platform/commands/command-table";
+import { runAppCommand } from "../registry/commands";
 import { frameLayout } from "../frame/frame-store";
 import { GRIP_KEY_STEP, gripKey, useGrip } from "../frame/useGrip";
 import "../controls/resize-handle.css";
@@ -7,7 +9,7 @@ import type { Strings } from "../../platform/i18n/strings";
 import { Presence } from "../motion/usePresence";
 import { chromeScale } from "../tokens/chrome-scale";
 import { panelWidth, setPanelWidth } from "../frame/panel-width";
-import { arrangeBranch, closeSplit } from "./store";
+import { arrangeBranch } from "./store";
 import { heldShare, holdShare } from "./held-share";
 import { type SplitLayout } from "./ops";
 import { nodeAt, type Divider } from "./tree";
@@ -156,7 +158,12 @@ export function SplitDivider({
             x={menu.x}
             y={menu.y}
             // Turning, swapping and sizing are drags: only this is not.
-            items={[{ label: t.menuCloseSplit, onSelect: closeSplit }]}
+            items={[
+              {
+                label: commandName(t, "close-split"),
+                onSelect: () => runAppCommand("close-split"),
+              },
+            ]}
             onClose={() => setMenu(null)}
           />
         )}

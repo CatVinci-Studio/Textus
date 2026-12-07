@@ -25,7 +25,7 @@ import {
 } from "../../../platform/capabilities";
 import { plugins as pluginsIpc } from "../../../platform/ipc";
 import { installPluginFiles } from "./PluginsPage";
-import { emitToThisWindow } from "../../../platform/menu-events";
+import { runAppCommand } from "../../../ui/registry/commands";
 import {
   pluginName,
   pluginText,
@@ -51,7 +51,7 @@ import "./plugins-panel.css";
 /** Opens a plugin's page (its README, settings, data) in the Plugins
  *  tab. */
 const openPage = (id: string) =>
-  emitToThisWindow("menu-plugin-command", `plugin-settings:${id}`);
+  runAppCommand(`plugin-command:plugin-settings:${id}`);
 
 /**
  * The sidebar's Plugins page: one box over what is installed and what the

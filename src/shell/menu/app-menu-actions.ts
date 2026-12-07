@@ -1,17 +1,14 @@
-import { thisWindow } from "../../platform/this-window";
-import { editInFocus } from "../../ui/controls/edit-in-focus";
-import { EDIT_ACTION_EVENT, sendAppEvent } from "../../platform/utils/events";
-import type {
-  LocalMenuAction,
-  MenuAction,
-} from "../../ui/registry/menu/app-menu-model";
-import { canToggleFullscreen, hasAppMenu } from "../../platform/capabilities";
+import type { MenuAction } from "../../ui/registry/menu/app-menu-model";
+import { runAppCommand } from "../../ui/registry/commands";
+import { hasAppMenu } from "../../platform/capabilities";
 import { emitMenuEvent, runMenuItemHere } from "../../platform/menu-events";
 
 /** Runs a menu entry's action as a click on it would: a native id through
  *  the backend, a local one here. */
 export function runMenuAction(action: MenuAction): void {
-  if ("local" in action) runLocalMenuAction(action.local);
+  // The OS's own (Undo, Copy, Full Screen), run on this side: their native
+  // twins are predefined items with no id to fire.
+  if ("local" in action) runAppCommand(action.local);
   else if (!hasAppMenu) emitMenuEvent(action.native);
   else
     void runMenuItemHere(action.native).catch(() => {
@@ -25,22 +22,4 @@ export function opensField(action: MenuAction): boolean {
     "native" in action &&
     (action.native === "find-replace" || action.native === "replace")
   );
-}
-
-/** Items with no native id to fire (predefined items in the native menu),
- *  run on this side instead. */
-export function runLocalMenuAction(action: LocalMenuAction): void {
-  if (action === "select-all" || action === "undo" || action === "redo") {
-    editInFocus(action);
-    return;
-  }
-  if (action === "fullscreen") {
-    if (!canToggleFullscreen) return;
-    void (async () => {
-      const win = thisWindow();
-      await win.setFullscreen(!(await win.isFullscreen()));
-    })();
-    return;
-  }
-  sendAppEvent(EDIT_ACTION_EVENT, action);
 }

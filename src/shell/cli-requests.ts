@@ -18,11 +18,8 @@ import {
   installFromCatalog,
   loadCatalog,
 } from "../panels/plugins/store/catalog";
-import { emitToWindow } from "../platform/events";
-import { thisWindow } from "../platform/this-window";
-import { runCommand } from "../ui/registry/commands";
-import { runMenuAction } from "./menu/app-menu-actions";
-import { paletteNow, type PaletteEntry } from "./command-palette";
+import { runAppCommand } from "../ui/registry/commands";
+import { paletteNow, runEntry, type PaletteEntry } from "./command-palette";
 import { absoluteIn } from "../platform/utils/path";
 import { CLI_EDITOR_WAIT_MS } from "../platform/utils/timing";
 
@@ -84,6 +81,7 @@ export function rows(
 
 /** A palette entry's id: its command's, or its menu item's. */
 export function entryId({ run }: PaletteEntry): string {
+  if ("app" in run) return run.app;
   if ("command" in run) return run.command;
   if ("local" in run.menu) return run.menu.local;
   return run.menu.native.replace(/^plugin-command:/, "");
@@ -104,8 +102,7 @@ const commands: Handler = async (request) => {
     return fail("Usage: textus commands [list | run <id>]", 2);
   const entry = entries.find((e) => entryId(e) === id);
   if (!entry) return fail(`No command '${id}' can run now.`);
-  if ("command" in entry.run) runCommand(entry.run.command);
-  else runMenuAction(entry.run.menu);
+  runEntry(entry);
   return ok("");
 };
 
@@ -195,12 +192,11 @@ const exportDocument: Handler = async (request, window) => {
   clearTimeout(timer);
   // Built as source text, there is no page to export from.
   if (!built || !tabElement(tabId)?.querySelector(".milkdown")) return failed;
-  const [event, payload] =
+  runAppCommand(
     format === "pdf" || format === "html"
-      ? [`menu-export-${format}`, undefined]
-      : ["menu-export-pandoc", format];
-  const { label } = thisWindow();
-  await emitToWindow({ kind: "WebviewWindow", label }, event, payload);
+      ? `export-${format}`
+      : `export-pandoc:${format}`,
+  );
   return ok("");
 };
 

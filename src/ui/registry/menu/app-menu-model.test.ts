@@ -16,11 +16,10 @@ import {
   buildMobileMenu,
   menuBarSections,
   NO_RECENTS,
-  nativeMenuChecks,
-  type MenuChecks,
   type MenuEntry,
   type MenuNode,
 } from "./app-menu-model";
+import { nativeMenuChecks, type MenuChecks } from "./command-state";
 import {
   nativeMenuAccelerators,
   nativeMenuLabels,

@@ -40,50 +40,59 @@ Example: `autosave` (**Settings › Files › General › Save automatically**).
    catches it ([testing.md](testing.md)); `openApp(page, { settings: { … } })`
    seeds it in an e2e flow.
 
-## Add a menu item and a shortcut
+## Add a command: a menu item, a shortcut, a button
 
-Example: **View › Mode › Default** (`view-mode-default`). One id names an
-item everywhere; the macOS bar is native, Windows, Linux and the iPad draw
-the same menu in HTML, and the phone has its own.
+Example: **View › Mode › Default** (`view-mode-default`). A command is
+written once in each of three tables, by its name; the macOS bar is native,
+Windows, Linux and the iPad draw the same menu in HTML, and the phone has
+its own.
 
-1. **The id and what it sends**: in `src-tauri/src/menu.rs`, a constant
-   (`const VIEW_MODE_DEFAULT_ID: &str = "view-mode-default";`) and a branch
-   in `dispatch` that emits `menu-<id>` to the focused window. The
-   app-drawn menu reaches the same `dispatch` through `trigger_menu_item`.
-2. **The item**: add it to `src/platform/commands/commands.json`, which the
-   native bar (`src-tauri/src/menu/build.rs`) and the page both read, with
-   an English label; a fixed, OS-convention key is its `keys`. Only a
-   Mac's bar builds the key; on Windows, Linux and an iPad's keyboard the
-   key router runs the item (`src/ui/registry/menu/menu-keys.ts`). A key the
-   document's editor answers itself (Bold) is marked `editor`.
-3. **The menu model**: in `src/ui/registry/menu/app-menu-model.ts`, add the id to
-   `NativeMenuId` and an entry `{ label: t.…, action: { native: "…" } }`
-   (with `checked` or `accel` as needed) to `buildAppMenu`, and to
-   `buildMobileMenu` if the phone has it. The macOS bar's labels are read
-   from this model (`native-menu-text.ts`), so the label is written once.
-   An on/off item's state is sent to Rust with the other checks
-   (`set_menu_checks`).
-4. **What it does**: a handler in the `MenuHandlers` of
-   `src/shell/menu/menu-bridge.ts`, listening for `menu-<id>`, and its
-   implementation where the window wires them (`src/shell/useWindowWiring.ts`).
-   On iOS the phone menu turns the id into the same event
-   (`emitMenuEvent`, `src/platform/menu-events.ts`).
-5. **A key the user can change**: add the action to `ShortcutAction` and
-   its defaults per platform in `src/platform/prefs/shortcut-defaults.ts`, bind
-   it in `windowBindings` (`src/shell/useGlobalShortcuts.ts`, the key
-   router's table: its order is the precedence), show it on the item (`accel`),
-   and give it a row in **Settings › Editing › Shortcuts**
-   (`src/panels/settings/sections/shortcuts-page.tsx`).
+1. **Its name, title and keys**: a line in
+   `src/platform/commands/commands.json`. An item of the menu bar goes in
+   `bar`, where the native bar (`src-tauri/src/menu/build.rs`) and the page
+   both read it, with an English label; a command no menu shows goes in
+   `commands`. A fixed, OS-convention key is its `keys` (only a Mac's bar
+   builds it; elsewhere the key router runs the item,
+   `src/ui/registry/menu/menu-keys.ts`). A key the document's editor answers
+   itself (Bold) is marked `editor`; a key the user can change is `setting`
+   (a `ShortcutAction`, `src/platform/prefs/shortcut-defaults.ts`) with its
+   `defaultKeys`, and has its row in **Settings › Shortcuts** from that; a
+   key no native bar carries (F6) is `pageKeys`. `document` marks one that
+   acts on the document, so its key does nothing in a field typed in.
+2. **What it does**: a line in `RUNNERS`
+   (`src/shell/commands/runners.ts`), given the window's handlers
+   (`CommandHandlers`, filled in `src/shell/useWindowWiring.ts`). A name
+   ending in `:` is a family's, run with the rest of the id
+   (`insert-block:h1`). `runners.test.ts` fails for a command with no
+   runner.
+3. **When it is there**: a line in `COMMAND_STATE`
+   (`src/ui/registry/menu/command-state.ts`) if a platform leaves it out,
+   it can be off, or it shows a check mark. The check marks are sent to
+   Rust with the others (`set_menu_checks`).
+4. **The typed id**: add it to `NativeMenuId`
+   (`src/ui/registry/menu/app-menu-model.ts`) if a drawn menu has it, and
+   to `buildMobileMenu` if the phone has it. The backend sends a menu item
+   to the window in front as `menu-<id>` (`dispatch` in
+   `src-tauri/src/menu.rs`); only one that needs more (a window opened for
+   it) gets a branch there.
+5. **Nothing else**: the menu bridge listens for every command of the table
+   (`src/shell/menu/menu-bridge.ts`), the keys are bound from it
+   (`src/shell/useGlobalShortcuts.ts`), the command palette lists it, and a
+   button runs it by name: `runAppCommand("view-mode-default")`
+   (`src/ui/registry/commands.ts`). A right-click item that does the same
+   to one thing takes its name from the table (`commandName`).
+   `scripts/rules/command-table.test.ts` fails for an action written in the
+   menu's or the keys' code instead.
 6. **The key table**: `src/shell/key-table.test.ts` lists every shortcut with
    who answers it on each platform (the native menu on macOS; the page's
    key router elsewhere). Add a row; the test fails when two features claim
    one key, or a key the macOS menu takes reaches nothing. Check `Cmd` keys
    in the built app on a Mac.
-7. **The command palette** lists every menu item from the model, so it
-   needs nothing. A command with no menu item is `registerCommand`
-   (`src/ui/registry/commands.ts`).
-8. **Strings** for the label in all ten locales, and `e2e/` coverage via
+7. **Strings** for the label in all ten locales, and `e2e/` coverage via
    `emit(page, "menu-<id>")`.
+
+A plugin's command is `registerCommand` in the same registry; the app's own
+are kept apart there (`app`), so a plugin lists and runs only plugins'.
 
 ## Add a backend command
 

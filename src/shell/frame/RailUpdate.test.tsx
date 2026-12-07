@@ -13,12 +13,12 @@ const update = vi.hoisted(() => ({
   },
   install: vi.fn(async () => {}),
 }));
-const emit = vi.hoisted(() => vi.fn());
+const runAppCommand = vi.hoisted(() => vi.fn());
 vi.mock("../app-update", () => ({
   useAppUpdate: () => update.state,
   installUpdate: update.install,
 }));
-vi.mock("../../platform/menu-events", () => ({ emitToThisWindow: emit }));
+vi.mock("../../ui/registry/commands", () => ({ runAppCommand }));
 
 const { RailUpdate } = await import("./RailUpdate");
 const t = resolveStrings("en");
@@ -41,7 +41,7 @@ describe("the rail's update mark", () => {
     update.state = { ...update.state, status: "available", selfUpdate: false };
     render(<RailUpdate t={t} />);
     fireEvent.click(screen.getByRole("button"));
-    expect(emit).toHaveBeenCalledWith("menu-check-updates");
+    expect(runAppCommand).toHaveBeenCalledWith("check-updates");
   });
 
   it("waits while it downloads, and says why it failed", () => {

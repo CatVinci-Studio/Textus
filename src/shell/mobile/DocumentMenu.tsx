@@ -4,12 +4,8 @@ import { useMenuButton } from "../../ui/controls/useMenuButton";
 import { Presence } from "../../ui/motion/usePresence";
 import { MoreIcon } from "../../ui/controls/icons";
 import { Tooltip } from "../../ui/controls/Tooltip";
-import { emitMenuEvent } from "../../platform/menu-events";
-import {
-  sendAppEvent,
-  SHOW_OUTLINE_EVENT,
-  TOGGLE_FIND_REPLACE_EVENT,
-} from "../../platform/utils/events";
+import { runAppCommand } from "../../ui/registry/commands";
+import { SHOW_OUTLINE_EVENT } from "../../platform/utils/events";
 import { useWindowEvent } from "../../platform/utils/hooks/useWindowEvent";
 import { OutlineMenu } from "./OutlineMenu";
 
@@ -49,13 +45,13 @@ export function DocumentMenu({
       { label: t.outlineTab, onSelect: showOutline },
       {
         label: t.menuFindReplace,
-        onSelect: () => sendAppEvent(TOGGLE_FIND_REPLACE_EVENT),
+        onSelect: () => runAppCommand("find-replace"),
       },
       {
         label: t.menuToggleSourceMode,
-        onSelect: () => emitMenuEvent("toggle-source-mode"),
+        onSelect: () => runAppCommand("toggle-source-mode"),
       },
-      { label: t.menuShare, onSelect: () => emitMenuEvent("share") },
+      { label: t.menuShare, onSelect: () => runAppCommand("share") },
     ],
     { title, alignEnd: true },
   );

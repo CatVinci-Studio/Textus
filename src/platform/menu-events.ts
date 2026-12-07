@@ -3,18 +3,23 @@ import { thisWindow } from "./this-window";
 import type { NativeMenuId } from "../ui/registry/menu/app-menu-model";
 import { menuIpc } from "./ipc";
 
+/** The families of menu ids the backend sends under one event, the rest
+ *  of the id as its payload (src-tauri/src/menu.rs, dispatch). */
+export const FAMILY_EVENTS: readonly [prefix: string, event: string][] = [
+  ["help-doc:", "menu-open-help"],
+  ["insert-block:", "menu-insert-block"],
+  ["toggle-mark:", "menu-toggle-mark"],
+  ["plugin-command:", "menu-plugin-command"],
+  ["export-pandoc:", "menu-export-pandoc"],
+  ["plugin-export:", "menu-export-plugin"],
+  ["recent-folder:", "menu-open-recent-folder"],
+  ["recent:", "menu-open-recent"],
+];
+
 /** The window event and payload a menu id is sent as, as the backend's
- *  dispatch sends it (src-tauri/src/menu.rs) to the window in front. */
+ *  dispatch sends it to the window in front. */
 export function menuEventOf(id: string): [string, string | undefined] {
-  const prefixed: [string, string][] = [
-    ["help-doc:", "menu-open-help"],
-    ["insert-block:", "menu-insert-block"],
-    ["toggle-mark:", "menu-toggle-mark"],
-    ["plugin-command:", "menu-plugin-command"],
-    ["export-pandoc:", "menu-export-pandoc"],
-    ["plugin-export:", "menu-export-plugin"],
-  ];
-  const hit = prefixed.find(([prefix]) => id.startsWith(prefix));
+  const hit = FAMILY_EVENTS.find(([prefix]) => id.startsWith(prefix));
   return hit ? [hit[1], id.slice(hit[0].length)] : [`menu-${id}`, undefined];
 }
 

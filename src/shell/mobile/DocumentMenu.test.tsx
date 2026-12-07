@@ -24,7 +24,7 @@ vi.mock("../../platform/prefs/SettingsContext", () => ({
     },
   }),
 }));
-vi.mock("../../platform/menu-events", () => ({ emitMenuEvent: vi.fn() }));
+vi.mock("../../ui/registry/commands", () => ({ runAppCommand: vi.fn() }));
 vi.mock("../../platform/utils/events", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   sendAppEvent: vi.fn(),
@@ -42,9 +42,7 @@ beforeAll(() => {
 afterEach(cleanup);
 
 const { DocumentMenu } = await import("./DocumentMenu");
-const { emitMenuEvent } = await import("../../platform/menu-events");
-const { sendAppEvent, TOGGLE_FIND_REPLACE_EVENT } =
-  await import("../../platform/utils/events");
+const { runAppCommand } = await import("../../ui/registry/commands");
 const { setTabJump } = await import("../../editor/tab-jump");
 
 function open() {
@@ -88,17 +86,17 @@ describe("a document's menu on a phone", () => {
   it("runs the same commands the menus do", () => {
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Find…" }));
-    expect(sendAppEvent).toHaveBeenCalledWith(TOGGLE_FIND_REPLACE_EVENT);
+    expect(runAppCommand).toHaveBeenCalledWith("find-replace");
     cleanup();
 
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Source Mode" }));
-    expect(emitMenuEvent).toHaveBeenCalledWith("toggle-source-mode");
+    expect(runAppCommand).toHaveBeenCalledWith("toggle-source-mode");
     cleanup();
 
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Share…" }));
-    expect(emitMenuEvent).toHaveBeenCalledWith("share");
+    expect(runAppCommand).toHaveBeenCalledWith("share");
   });
 
   it("is the desktop's menu, and Android's Back closes it", async () => {

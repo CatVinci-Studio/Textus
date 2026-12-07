@@ -1,6 +1,6 @@
 import { DownloadIcon } from "../../ui/controls/icons";
 import { Tooltip } from "../../ui/controls/Tooltip";
-import { emitToThisWindow } from "../../platform/menu-events";
+import { runAppCommand } from "../../ui/registry/commands";
 import type { Strings } from "../../platform/i18n/strings";
 import { installUpdate, useAppUpdate } from "../app-update";
 import { updateElsewhere } from "../../platform/distribution";
@@ -22,9 +22,7 @@ export function RailUpdate({ t }: { t: Strings }) {
     error: `${t.updateFailed} ${update.error ?? ""}`,
   }[update.status];
   const act = () =>
-    update.selfUpdate
-      ? void installUpdate()
-      : emitToThisWindow("menu-check-updates");
+    update.selfUpdate ? void installUpdate() : runAppCommand("check-updates");
   return (
     <Tooltip text={tip} side="right">
       <button

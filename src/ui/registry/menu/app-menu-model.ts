@@ -1,6 +1,5 @@
 import type { Strings } from "../../../platform/i18n/strings";
 import type { Shortcuts } from "../../../platform/prefs/SettingsContext";
-import type { FormatBarSide } from "../../../platform/prefs/settings-values";
 import { type PluginMenuEntry } from "./plugin-menu";
 
 import {
@@ -20,17 +19,13 @@ import {
   type TableNode,
   type TableSection,
 } from "../../../platform/commands/command-table";
+import { hasDocumentsList, isMobileApp } from "../../../platform/capabilities";
 import {
-  canAutoUpdate,
-  canExportPdf,
-  canToggleFullscreen,
-  canUseWindows,
-  hasDocumentsList,
-  hasTextusAi,
-  isDesktopApp,
-  isMobileApp,
-  isPlayground,
-} from "../../../platform/capabilities";
+  disabledNow,
+  leftOutOfMenu,
+  nativeMenuChecks,
+  type MenuChecks,
+} from "./command-state";
 /**
  * The app-drawn menu, as data, for windows with no native menu bar. Entries
  * that reach the backend use the same ids as the native menu.
@@ -102,7 +97,7 @@ export type NativeMenuId =
  * Items with no native id: their native twins are predefined items with
  * generated ids, so the frontend runs them directly.
  */
-export type LocalMenuAction =
+type LocalMenuAction =
   "undo" | "redo" | "cut" | "copy" | "paste" | "select-all" | "fullscreen";
 
 export type MenuAction = { native: NativeMenuId } | { local: LocalMenuAction };
@@ -122,74 +117,7 @@ export interface MenuEntry {
   checked?: boolean;
 }
 
-/** Which view modes are on, for the check marks beside them. */
-export interface MenuChecks {
-  sidebar?: boolean;
-  agentPanel?: boolean;
-  formatBar?: boolean;
-  /** Which edge the format bar is on, when shown. */
-  formatBarSide?: FormatBarSide;
-  /** Textus AI's master switch; unset counts as on. */
-  textusAi?: boolean;
-  sourceMode?: boolean;
-  splitView?: boolean;
-  typewriter?: boolean;
-  zen?: boolean;
-  /** The document on screen can't be changed. */
-  readOnly?: boolean;
-  /** The document on screen tracks the writer's changes (Edit). */
-  trackChanges?: boolean;
-  fullscreen?: boolean;
-  /** Not a check mark: a folder is open, so Close Folder has something to
-   *  close. */
-  folderOpen?: boolean;
-  /** Not a check mark: the tab in front is a page (AI, Settings), with no
-   *  document to save, share or search. */
-  noDocument?: boolean;
-}
-
 export type MenuNode = MenuEntry | "separator";
-
-/**
- * The same states keyed by native menu id, for the macOS check items. Full
- * Screen is left out: AppKit marks its own.
- */
-export function nativeMenuChecks(checks: MenuChecks): Record<string, boolean> {
-  const mode = viewModeChecks(checks);
-  return {
-    "toggle-sidebar": !!checks.sidebar,
-    "toggle-agent-panel": !!checks.agentPanel,
-    ...formatBarChecks(checks),
-    "view-mode-default": mode.default,
-    "toggle-source-mode": mode.source,
-    "toggle-split-view": mode.split,
-    "toggle-typewriter-mode": !!checks.typewriter,
-    "toggle-zen-mode": !!checks.zen,
-    "toggle-read-only": mode.readOnly,
-    "track-changes": !!checks.trackChanges,
-  };
-}
-
-/** View › Format Bar's one check: hidden, or the edge it is on. */
-function formatBarChecks({ formatBar, formatBarSide = "top" }: MenuChecks) {
-  return {
-    "format-bar-top": !!formatBar && formatBarSide === "top",
-    "format-bar-left": !!formatBar && formatBarSide === "left",
-    "format-bar-right": !!formatBar && formatBarSide === "right",
-    "format-bar-hidden": !formatBar,
-  };
-}
-
-/** View › Mode's one check: read-only first, it is the document's. */
-function viewModeChecks(checks: MenuChecks) {
-  const readOnly = !!checks.readOnly;
-  return {
-    default: !readOnly && !checks.sourceMode && !checks.splitView,
-    source: !readOnly && !!checks.sourceMode,
-    split: !readOnly && !!checks.splitView,
-    readOnly,
-  };
-}
 
 /** What File > Open Recent lists, most recent first. */
 export interface RecentLists {
@@ -199,33 +127,6 @@ export interface RecentLists {
 }
 
 export const NO_RECENTS: RecentLists = { files: [], folders: [] };
-
-/** Entries this platform leaves out: on an iPad what it can't do
- *  (windows, quitting, updating itself, Textus AI) and what About leaves
- *  to the desktop (the welcome, a problem report). */
-const LEFT_OUT: Record<string, boolean> = {
-  "toggle-agent-panel": !hasTextusAi,
-  "help-doc:agent": !hasTextusAi,
-  "help-doc:welcome": !isDesktopApp,
-  "help-report": !isDesktopApp,
-  "new-window": !canUseWindows,
-  "close-window": !canUseWindows,
-  quit: !canUseWindows,
-  "check-updates": !canAutoUpdate,
-  "export-pdf": !canExportPdf,
-  fullscreen: !canToggleFullscreen,
-  // The playground's one folder is always open: closing it left nothing to open.
-  "close-folder": isPlayground,
-};
-
-/** Whether the item `id` is left out of this platform's menu. */
-export const leftOutOfMenu = (id: string): boolean => !!LEFT_OUT[id];
-
-/** Entries that stay off unless something is open or on. */
-const DISABLED: Record<string, (checks: MenuChecks) => boolean> = {
-  "close-folder": (checks) => !checks.folderOpen,
-  "toggle-agent-panel": (checks) => checks.textusAi === false,
-};
 
 /** The app-drawn menu (Windows, Linux), from the same table as the macOS
  *  bar: menus the drawn bar lacks give up their items to File or the end. */
@@ -264,7 +165,7 @@ export function buildAppMenu(
         ? { local: item.predefined as LocalMenuAction }
         : { native: id as NativeMenuId },
       ...(checked === undefined ? {} : { checked }),
-      ...(DISABLED[id] ? { disabled: DISABLED[id](checks) } : {}),
+      ...disabledNow(id, checks),
     };
   };
   const nodes = (items: TableNode[], shown: boolean): MenuNode[] =>
@@ -283,7 +184,7 @@ export function buildAppMenu(
             },
           ];
         const item = node as TableItem;
-        if (LEFT_OUT[item.id ?? item.predefined ?? ""]) return [];
+        if (leftOutOfMenu(item.id ?? item.predefined ?? "")) return [];
         if (item.drawn?.in) {
           moved[item.drawn.in].push(entry(item));
           return [];
@@ -311,7 +212,7 @@ export function buildAppMenu(
     file.submenu.splice(at + 1, 0, {
       label: t.menuShare,
       action: { native: "share" },
-      disabled: checks.noDocument,
+      ...disabledNow("share", checks),
     });
   }
   return [...menus, "separator", ...moved.end];

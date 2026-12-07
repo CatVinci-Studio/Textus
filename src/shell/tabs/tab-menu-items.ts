@@ -1,3 +1,4 @@
+import { commandName } from "../../platform/commands/command-table";
 import type { DocTab } from "../../editor/document/doc-tabs";
 import { tabIsDirty } from "../../editor/document/doc-tabs";
 import { tabReadOnly } from "../../editor/document/read-only";
@@ -151,7 +152,7 @@ export function documentTabMenu(
     ...pinItem(id),
     "separator",
     {
-      label: t.menuCloseTab,
+      label: commandName(t, "close-tab"),
       // A pinned tab is unpinned first.
       disabled: tabPinned(byId.get(id)),
       onSelect: () => onClose(id),

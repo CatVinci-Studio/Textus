@@ -106,6 +106,9 @@ export const ENTRY_TRASHED_EVENT = "textus:entry-trashed";
 /** A tab took its file's new text from disk (detail: its path). */
 export const FILE_RELOADED_EVENT = "textus:file-reloaded";
 
+/// detail: "in" | "out" | "reset": View › Zoom In, Zoom Out, Actual Size.
+export const ZOOM_EVENT = "textus:zoom";
+
 /** Asks an editor window to open Textus AI's panel (a floating view's
  *  menu, from its own window). */
 export const OPEN_AGENT_PANEL_EVENT = "open-agent-panel";
@@ -154,6 +157,7 @@ interface AppEvents {
   [ENTRY_TRASHED_EVENT]: string;
   [FILE_RELOADED_EVENT]: string;
   [BLOCK_MENU_EVENT]: BlockMenuRequest;
+  [ZOOM_EVENT]: string;
 }
 
 export type AppEventName = keyof AppEvents;

@@ -63,7 +63,8 @@
             "label": "menuExit",
             "keys": "alt+f4",
             "in": "end"
-          }
+          },
+          "backend": true
         }
       ]
     },
@@ -76,13 +77,15 @@
           "id": "new-file",
           "label": "menuNewFile",
           "en": "New File",
-          "keys": "mod+n"
+          "keys": "mod+n",
+          "pageKeys": ["mod+t"]
         },
         {
           "id": "new-window",
           "label": "menuNewWindow",
           "en": "New Window",
-          "keys": "mod+shift+n"
+          "keys": "mod+shift+n",
+          "backend": true
         },
         {
           "id": "open-file",
@@ -265,47 +268,54 @@
           "label": "toolbarBold",
           "en": "Bold",
           "keys": "mod+b",
-          "editor": true
+          "editor": true,
+          "document": true
         },
         {
           "id": "toggle-mark:italic",
           "label": "toolbarItalic",
           "en": "Italic",
           "keys": "mod+i",
-          "editor": true
+          "editor": true,
+          "document": true
         },
         {
           "id": "toggle-mark:highlight",
           "label": "toolbarHighlight",
           "en": "Highlight",
           "keys": "mod+shift+h",
-          "editor": true
+          "editor": true,
+          "document": true
         },
         {
           "id": "toggle-mark:strikethrough",
           "label": "menuStrikethrough",
           "en": "Strikethrough",
           "keys": "ctrl+shift+`",
-          "editor": true
+          "editor": true,
+          "document": true
         },
         {
           "id": "toggle-mark:code",
           "label": "menuInlineCode",
           "en": "Inline Code",
           "keys": "ctrl+`",
-          "editor": true
+          "editor": true,
+          "document": true
         },
         {
           "id": "insert-link",
           "label": "menuInsertLink",
           "en": "Link",
           "keys": "mod+k",
-          "editor": true
+          "editor": true,
+          "document": true
         },
         {
           "id": "toggle-mark:clear",
           "label": "menuClearFormatting",
-          "en": "Clear Formatting"
+          "en": "Clear Formatting",
+          "document": true
         },
         "-",
         {
@@ -315,37 +325,44 @@
         {
           "id": "insert-block:bullet-list",
           "label": "menuBulletList",
-          "en": "Bullet List"
+          "en": "Bullet List",
+          "document": true
         },
         {
           "id": "insert-block:ordered-list",
           "label": "menuOrderedList",
-          "en": "Numbered List"
+          "en": "Numbered List",
+          "document": true
         },
         {
           "id": "insert-block:blockquote",
           "label": "menuBlockquote",
-          "en": "Blockquote"
+          "en": "Blockquote",
+          "document": true
         },
         {
           "id": "insert-block:code-block",
           "label": "menuCodeBlock",
-          "en": "Code Block"
+          "en": "Code Block",
+          "document": true
         },
         {
           "id": "insert-block:table",
           "label": "menuTable",
-          "en": "Table"
+          "en": "Table",
+          "document": true
         },
         {
           "id": "insert-block:image",
           "label": "menuImage",
-          "en": "Image…"
+          "en": "Image…",
+          "document": true
         },
         {
           "id": "insert-block:footnote",
           "label": "menuFootnote",
-          "en": "Footnote"
+          "en": "Footnote",
+          "document": true
         }
       ]
     },
@@ -465,7 +482,8 @@
           "label": "menuCommandPalette",
           "en": "Command Palette…",
           "setting": "commandPalette",
-          "defaultKeys": "mod+shift+p"
+          "defaultKeys": "mod+shift+p",
+          "palette": false
         },
         "-",
         {
@@ -517,7 +535,9 @@
           "drawn": {
             "keys": "f11",
             "check": true
-          }
+          },
+          "pageKeys": ["f11"],
+          "pageKeysOff": ["mac"]
         }
       ]
     },
@@ -555,7 +575,8 @@
           "keys": "mod+shift+w",
           "drawn": {
             "in": "file"
-          }
+          },
+          "backend": true
         },
         {
           "sep": true,
@@ -753,6 +774,60 @@
       "id": "toggle-textus-ai",
       "label": "shortcutToggleTextusAi",
       "setting": "toggleTextusAi"
+    },
+    {
+      "id": "next-region",
+      "label": "shortcutCycleRegions",
+      "pageKeys": ["f6"],
+      "palette": false
+    },
+    {
+      "id": "previous-region",
+      "label": "shortcutCycleRegions",
+      "pageKeys": ["shift+f6"],
+      "palette": false
+    },
+    {
+      "id": "toggle-block:heading",
+      "label": "toolbarHeading",
+      "palette": false,
+      "document": true
+    },
+    {
+      "id": "toggle-block:bullet-list",
+      "label": "menuBulletList",
+      "palette": false,
+      "document": true
+    },
+    {
+      "id": "toggle-block:ordered-list",
+      "label": "menuOrderedList",
+      "palette": false,
+      "document": true
+    },
+    {
+      "id": "toggle-block:blockquote",
+      "label": "menuBlockquote",
+      "palette": false,
+      "document": true
+    },
+    {
+      "id": "manage-plugins",
+      "label": "menuManagePlugins"
+    },
+    {
+      "id": "recent-clear",
+      "label": "menuRecentClear",
+      "backend": true,
+      "palette": false
+    },
+    {
+      "id": "share",
+      "label": "menuShare"
+    },
+    {
+      "id": "documents",
+      "label": "menuDocuments"
     }
   ]
 }

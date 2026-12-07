@@ -1,9 +1,11 @@
 import {
+  COMMANDS,
   MENU_ITEMS,
   pageCombo,
   type MenuPlatform,
 } from "../../../platform/commands/command-table";
-import { leftOutOfMenu, type NativeMenuId } from "./app-menu-model";
+import type { NativeMenuId } from "./app-menu-model";
+import { leftOutOfMenu } from "./command-state";
 
 /**
  * The menu bar's fixed keys (commands.json), as the page answers them where no
@@ -39,6 +41,24 @@ export function menuKeys(platform: MenuPlatform): MenuKey[] {
       id: item.id as NativeMenuId,
       editor: !!item.editor,
       always: !!item.always,
+    })),
+  );
+}
+
+/** The keys the page answers itself on `platform`, a Mac too: no native
+ *  bar carries them (New File's second key, F6, a PC's F11). */
+export function pageKeys(
+  platform: MenuPlatform,
+): { combo: string; id: string }[] {
+  return COMMANDS.filter(
+    (command) =>
+      command.pageKeys &&
+      !command.pageKeysOff?.includes(platform) &&
+      !leftOutOfMenu(command.id),
+  ).flatMap((command) =>
+    command.pageKeys!.map((keys) => ({
+      combo: pageCombo(keys, platform),
+      id: command.id,
     })),
   );
 }

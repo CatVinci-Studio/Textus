@@ -1,3 +1,4 @@
+import { commandName } from "../platform/commands/command-table";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { NodeSelection } from "@milkdown/kit/prose/state";
 import {
@@ -181,12 +182,12 @@ export function buildContextMenuItems(
     run((ctx) => ctx.get(editorViewCtx).state.selection.empty) ?? true;
   const clipboard: ContextMenuEntry[] = [
     {
-      label: t.cut,
+      label: commandName(t, "cut"),
       disabled: nothingSelected,
       onSelect: () => options.copyOrCut(true),
     },
     {
-      label: t.copy,
+      label: commandName(t, "copy"),
       disabled: nothingSelected && !options.picture,
       // Opened on a picture: that picture, whatever text is selected.
       onSelect: () =>
@@ -215,9 +216,14 @@ export function buildContextMenuItems(
           },
         ]
       : []),
-    { label: t.paste, onSelect: options.paste },
+    { label: commandName(t, "paste"), onSelect: options.paste },
     ...(options.pasteAsPlainText
-      ? [{ label: t.pasteAsPlainText, onSelect: options.pasteAsPlainText }]
+      ? [
+          {
+            label: commandName(t, "paste-as-plain-text"),
+            onSelect: options.pasteAsPlainText,
+          },
+        ]
       : []),
     ...(options.addNote && !nothingSelected
       ? [{ label: t.ownNoteAdd, onSelect: options.addNote }]
@@ -311,9 +317,23 @@ export function buildPhoneMoreItems(
   const plain = options.copyAsPlainText;
   const html = options.copyAsHtml;
   const clipboard: ContextMenuEntry[] = [
-    { label: t.cut, disabled, onSelect: () => options.copyOrCut(true) },
-    ...(plain ? [{ label: t.copyAsPlainText, disabled, onSelect: plain }] : []),
-    ...(html ? [{ label: t.copyAsHtml, disabled, onSelect: html }] : []),
+    {
+      label: commandName(t, "cut"),
+      disabled,
+      onSelect: () => options.copyOrCut(true),
+    },
+    ...(plain
+      ? [
+          {
+            label: commandName(t, "copy-as-plain-text"),
+            disabled,
+            onSelect: plain,
+          },
+        ]
+      : []),
+    ...(html
+      ? [{ label: commandName(t, "copy-as-html"), disabled, onSelect: html }]
+      : []),
   ];
   if (inTable(run)) {
     return [
@@ -361,7 +381,7 @@ export function selectedText(run: EditorRunner): string {
 function generalItems(options: ContextMenuOptions): ContextMenuEntry[] {
   const { t, aiItems } = options;
   return [
-    { label: t.selectAll, onSelect: options.selectAll },
+    { label: commandName(t, "select-all"), onSelect: options.selectAll },
     ...(aiItems.length > 0
       ? (["separator", ...aiItems] as ContextMenuEntry[])
       : []),
@@ -387,23 +407,29 @@ function formatGroups(
   const format: ContextMenuEntry = {
     label: t.menuFormat,
     items: [
-      { label: t.toolbarBold, onSelect: onView((v) => toggleFormat(v, BOLD)) },
       {
-        label: t.toolbarItalic,
+        label: commandName(t, "toggle-mark:bold"),
+        onSelect: onView((v) => toggleFormat(v, BOLD)),
+      },
+      {
+        label: commandName(t, "toggle-mark:italic"),
         onSelect: onView((v) => toggleFormat(v, ITALIC)),
       },
       {
-        label: t.menuStrikethrough,
+        label: commandName(t, "toggle-mark:strikethrough"),
         onSelect: onView((v) => toggleFormat(v, STRIKETHROUGH)),
       },
       {
-        label: t.toolbarHighlight,
+        label: commandName(t, "toggle-mark:highlight"),
         onSelect: onView((v) => toggleFormat(v, HIGHLIGHT)),
       },
-      { label: t.menuInlineCode, onSelect: onView(toggleCodeSpan) },
+      {
+        label: commandName(t, "toggle-mark:code"),
+        onSelect: onView(toggleCodeSpan),
+      },
       "separator",
       {
-        label: t.menuClearFormatting,
+        label: commandName(t, "toggle-mark:clear"),
         disabled: nothingSelected,
         onSelect: onView(clearSpans),
       },

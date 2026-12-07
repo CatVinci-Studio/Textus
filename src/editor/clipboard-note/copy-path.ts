@@ -1,3 +1,4 @@
+import { commandName } from "../../platform/commands/command-table";
 import { isFarUrl } from "../../platform/far-files";
 import type { Strings } from "../../platform/i18n/strings";
 import type { ContextMenuItem } from "../../ui/controls/ContextMenu";
@@ -12,7 +13,7 @@ export function copyPath(path: string): void {
 }
 
 function copyPathItem(t: Strings, path: string): ContextMenuItem {
-  return { label: t.menuCopyPath, onSelect: () => copyPath(path) };
+  return { label: commandName(t, "copy-path"), onSelect: () => copyPath(path) };
 }
 
 /** Where a file is, for a tab's and the file tree's menus: its path, its

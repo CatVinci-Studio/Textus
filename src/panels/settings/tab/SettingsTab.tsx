@@ -4,7 +4,7 @@ import { ChevronIcon } from "../../../ui/controls/icons";
 import { pageComponent } from "../builtin-pages";
 import { useSettings } from "../../../platform/prefs/SettingsContext";
 import { useMarginAvailable } from "../../ai/margin/margin-room";
-import { emitMenuEvent } from "../../../platform/menu-events";
+import { runAppCommand } from "../../../ui/registry/commands";
 import { settingsPage, settingsPages } from "../settings-pages";
 import { useReveal } from "../SettingsSearch";
 import type { SearchEntry } from "../settings-search";
@@ -66,7 +66,7 @@ export function SettingsTab({
     setSettings,
     marginAvailable,
     openPage: (to) => openSettingsPage(to),
-    openHelp: (doc) => emitMenuEvent(`help-doc:${doc}`),
+    openHelp: (doc) => runAppCommand(`help-doc:${doc}`),
     onOpenFile,
     onFilesDeleted,
     docPath,

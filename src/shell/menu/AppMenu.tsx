@@ -11,10 +11,10 @@ import {
   menuBarSections,
   NO_RECENTS,
   type RecentLists,
-  type MenuChecks,
   type MenuEntry,
   type MenuNode,
 } from "../../ui/registry/menu/app-menu-model";
+import { type MenuChecks } from "../../ui/registry/menu/command-state";
 import { thisWindow } from "../../platform/this-window";
 import { windowIpc } from "../../platform/ipc";
 import { canToggleFullscreen, hasAppMenu } from "../../platform/capabilities";

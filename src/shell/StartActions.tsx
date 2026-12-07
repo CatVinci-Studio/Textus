@@ -1,4 +1,4 @@
-import { emitToThisWindow } from "../platform/menu-events";
+import { runAppCommand } from "../ui/registry/commands";
 import { formatCombo } from "../platform/utils/shortcuts";
 import {
   FolderOpenIcon,
@@ -22,7 +22,7 @@ export function StartActions({
   primary = true,
 }: {
   t: Strings;
-  /** These of the three alone, by their events. */
+  /** These of the three alone, by their commands. */
   only?: readonly string[];
   /** The first in the accent, as the start page's call to begin. */
   primary?: boolean;
@@ -30,13 +30,13 @@ export function StartActions({
   const all = [
     {
       label: t.menuNewFile,
-      event: "menu-new-file",
+      command: "new-file",
       combo: "mod+n",
       icon: <NewDocumentIcon />,
     },
     {
       label: t.startOpenFile,
-      event: "menu-open-file",
+      command: "open-file",
       combo: "mod+o",
       icon: <GenericFileIcon />,
     },
@@ -44,30 +44,30 @@ export function StartActions({
       ? [
           {
             label: t.startOpenFolder,
-            event: "menu-open-folder",
+            command: "open-folder",
             combo: undefined,
             icon: <FolderOpenIcon />,
           },
         ]
       : []),
   ];
-  const actions = only ? all.filter((a) => only.includes(a.event)) : all;
+  const actions = only ? all.filter((a) => only.includes(a.command)) : all;
   return (
     <div className="start-page-buttons">
       {actions.map((a, i) => {
         const button = (
           <button
-            key={a.event}
+            key={a.command}
             type="button"
             className={primary && i === 0 ? "tx-button primary" : "tx-button"}
-            onClick={() => emitToThisWindow(a.event)}
+            onClick={() => runAppCommand(a.command)}
           >
             {a.icon}
             {a.label}
           </button>
         );
         return a.combo ? (
-          <Tooltip key={a.event} text={formatCombo(a.combo)}>
+          <Tooltip key={a.command} text={formatCombo(a.combo)}>
             {button}
           </Tooltip>
         ) : (

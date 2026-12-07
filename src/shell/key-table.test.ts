@@ -12,14 +12,13 @@
 // router runs the same items; an item the editor answers itself runs only
 // for a key nothing on the page took.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeViews, openView } from "../editor/editor-view-kit";
 import { defaultShortcuts } from "../platform/prefs/shortcut-defaults";
 import { DEFAULT_SETTINGS } from "../platform/prefs/settings-table";
 import {
   MENU_TABLE,
+  commandOf,
   isMenu,
   pageCombo,
   type MenuPlatform,
@@ -28,6 +27,8 @@ import {
 import { menuKeys } from "../ui/registry/menu/menu-keys";
 import { menuEventOf } from "../platform/menu-events";
 import { windowBindings, type WindowKeyContext } from "./useGlobalShortcuts";
+import { menuEvents } from "./menu/menu-bridge";
+import { runnerOf } from "./commands/runners";
 
 type Platform = "macos" | "windows" | "linux";
 const TABLE_PLATFORM: Record<Platform, MenuPlatform> = {
@@ -136,12 +137,6 @@ const KEYS: Record<string, Key> = {
 
 const context = (): WindowKeyContext => ({
   settings: DEFAULT_SETTINGS,
-  tabs: [],
-  activeTabId: "",
-  setActiveTabId: () => {},
-  actions: {} as WindowKeyContext["actions"],
-  searchFiles: () => {},
-  showSidebarTab: () => {},
 });
 
 /** What the window's bindings run for `combo` on `platform`: a menu item,
@@ -184,24 +179,6 @@ function configurable(mac: boolean): Record<string, string> {
       .filter(([, combo]) => combo)
       .map(([action, combo]) => [combo, action]),
   );
-}
-
-/** Every window event the frontend's code names ("menu-…"). */
-function frontendEvents(): Set<string> {
-  const names = new Set<string>();
-  const walk = (dir: string) => {
-    for (const name of readdirSync(dir)) {
-      const path = join(dir, name);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
-        for (const m of readFileSync(path, "utf8").matchAll(
-          /"(menu-[a-z-]+)"/g,
-        ))
-          names.add(m[1]);
-    }
-  };
-  walk("src");
-  return names;
 }
 
 // ---- The editor, asked key by key.
@@ -303,14 +280,15 @@ describe("the key table", () => {
     },
   );
 
-  it("sends every menu key to something that listens for it", () => {
-    const events = frontendEvents();
+  it("sends every menu key to an event the bridge runs a command for", () => {
+    const events = new Set(menuEvents().map(([event]) => event));
     for (const platform of PLATFORMS)
       for (const key of menuKeys(TABLE_PLATFORM[platform])) {
         // The backend acts itself: quit, close and open windows.
-        if (["quit", "close-window", "new-window"].includes(key.id)) continue;
+        if (commandOf(key.id)?.backend) continue;
         const [event] = menuEventOf(key.id);
         expect(events.has(event), `${key.combo}: ${event}`).toBe(true);
+        expect(runnerOf(key.id), key.id).toBeDefined();
       }
   });
 

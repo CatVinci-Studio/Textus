@@ -1,4 +1,4 @@
-import { emitToThisWindow } from "../../../platform/menu-events";
+import { runAppCommand } from "../../../ui/registry/commands";
 import { FolderOpenIcon } from "../../../ui/controls/icons";
 import { canOpenFolder } from "../../../platform/capabilities";
 import {
@@ -47,7 +47,7 @@ export function PluginProblem({
         <button
           type="button"
           className="tx-button"
-          onClick={() => emitToThisWindow("menu-open-folder")}
+          onClick={() => runAppCommand("open-folder")}
         >
           <FolderOpenIcon />
           {t.menuOpenFolder}

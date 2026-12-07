@@ -95,4 +95,20 @@ describe("the command table", () => {
       ).map((command) => command.id),
     ).toEqual([]);
   });
+
+  it("gives a key of its own to Heading 1-6 and Paragraph among the blocks", () => {
+    expect(
+      COMMANDS.filter(
+        (command) => command.setting && command.id.startsWith("insert-block:"),
+      ).map((command) => command.setting),
+    ).toEqual([
+      "setHeading1",
+      "setHeading2",
+      "setHeading3",
+      "setHeading4",
+      "setHeading5",
+      "setHeading6",
+      "setParagraph",
+    ]);
+  });
 });

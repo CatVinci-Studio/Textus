@@ -1,7 +1,7 @@
 import { grants } from "../grants";
 import type { PluginTabInfo } from "../app-bridge";
 import { mayOpen } from "../may-open";
-import { emitToThisWindow } from "../../../platform/menu-events";
+import { runAppCommand } from "../../../ui/registry/commands";
 import {
   SHOW_SIDEBAR_TAB_EVENT,
   sendAppEvent,
@@ -109,7 +109,7 @@ export function layoutHandlers(p: PluginScope) {
     // The plugin's own page - its settings, version, permissions - in its
     // tab: where a form that has no place in a sidebar goes.
     "layout.openSettings": () => {
-      emitToThisWindow("menu-plugin-command", `plugin-settings:${p.id}`);
+      runAppCommand(`plugin-command:plugin-settings:${p.id}`);
     },
     // A sidebar tab - any plugin's, or Files and Outline - shown.
     "layout.showSidebarTab": withParams({ id: "string" }, ({ id }) => {

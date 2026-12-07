@@ -22,7 +22,7 @@ import { pageProps } from "./pages/types";
 import type { ShortcutCommand, HelpGuide } from "./pages/types";
 import { useModalDialog } from "../../ui/controls/useModalDialog";
 import { usePresenceProps } from "../../ui/motion/usePresence";
-import { emitMenuEvent } from "../../platform/menu-events";
+import { runAppCommand } from "../../ui/registry/commands";
 import { listMove } from "../../ui/controls/list-keys";
 
 // The settings dialog shell: navigation and search, for every
@@ -87,7 +87,7 @@ export function SettingsPanel({
   // The guides open as documents, behind this panel - so it gives way.
   const openHelp = (doc: HelpGuide) => {
     onClose();
-    emitMenuEvent(`help-doc:${doc}`);
+    runAppCommand(`help-doc:${doc}`);
   };
 
   // A page's name with its group's ("Appearance › Basics"): the list's on

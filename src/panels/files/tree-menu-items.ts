@@ -1,3 +1,4 @@
+import { commandName } from "../../platform/commands/command-table";
 import type { ContextMenuItem } from "../../ui/controls/ContextMenu";
 import type { Strings } from "../../platform/i18n/strings";
 import { copyPath } from "../../editor/clipboard-note/copy-path";
@@ -63,7 +64,7 @@ export function groupMenuItems(input: {
   if (clipboard.length) items.push(...clipboard, "separator");
   items.push(
     {
-      label: t.menuCopyPath,
+      label: commandName(t, "copy-path"),
       onSelect: () => copyPath(rows.map((row) => row.path).join("\n")),
     },
     "separator",

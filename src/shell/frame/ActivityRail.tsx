@@ -9,7 +9,7 @@ import { Presence } from "../../ui/motion/usePresence";
 import { RAIL_DIVIDER, railDrag } from "./rail-drag";
 import { useSettings } from "../../platform/prefs/SettingsContext";
 import { RailUpdate } from "./RailUpdate";
-import { emitToThisWindow } from "../../platform/menu-events";
+import { runAppCommand } from "../../ui/registry/commands";
 import type { Strings } from "../../platform/i18n/strings";
 import { isOwnTab, railOrder, type SidebarTabDef } from "./sidebar-tabs";
 
@@ -144,7 +144,7 @@ export function ActivityRail({
             // Like every rail icon: opens the sidebar on Settings' pages, or
             // closes it (the Settings tab comes to the front as it opens).
             onClick={() =>
-              footOn ? onCloseSidebar() : emitToThisWindow("menu-settings")
+              footOn ? onCloseSidebar() : runAppCommand("settings")
             }
           >
             <foot.Icon />

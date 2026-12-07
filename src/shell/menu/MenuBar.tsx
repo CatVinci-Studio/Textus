@@ -10,8 +10,8 @@ import {
   buildAppMenu,
   menuBarSections,
   NO_RECENTS,
-  type MenuChecks,
 } from "../../ui/registry/menu/app-menu-model";
+import { type MenuChecks } from "../../ui/registry/menu/command-state";
 
 /**
  * The app menu's top level laid out along the window bar, where the app

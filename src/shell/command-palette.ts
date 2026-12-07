@@ -5,7 +5,14 @@ import {
   showQuickPick,
   type QuickPickItem,
 } from "../ui/controls/quick-pick-queue";
-import { commands, commandShortcut, runCommand } from "../ui/registry/commands";
+import {
+  appCommands,
+  commands,
+  commandShortcut,
+  runAppCommand,
+  runCommand,
+} from "../ui/registry/commands";
+import { commandOf } from "../platform/commands/command-table";
 import { runMenuAction } from "./menu/app-menu-actions";
 import {
   buildAppMenu,
@@ -15,27 +22,49 @@ import {
 } from "../ui/registry/menu/app-menu-model";
 
 /**
- * The command palette: every menu item and plugin command, found by typing.
- * Read from the menu model and command registry, so nothing is listed twice.
+ * The command palette: every command of the registry, found by typing. A
+ * menu's item is listed with its path, read from the menu model; the rest
+ * (the app's with no menu item, a plugin's) follow, so nothing is listed
+ * twice.
  */
 export interface PaletteEntry {
   label: string;
   /** Where else it is: "File", "Format › Heading". */
   where?: string;
   keys?: string;
-  run: { menu: MenuAction } | { command: string };
+  /** A menu item's action, one of the app's commands no menu shows, or a
+   *  command added from outside (a plugin's). */
+  run: { menu: MenuAction } | { app: string } | { command: string };
+}
+
+/** A command of the registry, as the palette lists one. */
+interface Listed {
+  id: string;
+  title: string;
+  shortcut?: string;
+  /** One of the app's own. */
+  app?: true;
 }
 
 /** The menu's items that do something now, each with its path, then the
  *  commands no menu item runs. Recent files and the palette are left out. */
 export function paletteEntries(
   menu: MenuNode[],
-  registered: readonly { id: string; title: string; shortcut?: string }[],
+  registered: readonly Listed[],
 ): PaletteEntry[] {
   const out: PaletteEntry[] = [];
+  // What the menu has an item for, off or not: never listed again.
+  const inMenu = new Set<string>();
   const walk = (nodes: MenuNode[], path: string[]) => {
     for (const node of nodes) {
-      if (node === "separator" || node.disabled) continue;
+      if (node === "separator") continue;
+      if (node.action)
+        inMenu.add(
+          "local" in node.action
+            ? node.action.local
+            : node.action.native.replace(/^plugin-command:/, ""),
+        );
+      if (node.disabled) continue;
       if (node.submenu) walk(node.submenu, [...path, node.label]);
       else if (node.action && !skipped(node.action))
         out.push({
@@ -47,16 +76,13 @@ export function paletteEntries(
     }
   };
   walk(menu, []);
-  const inMenu = new Set(
-    out.flatMap(({ run }) =>
-      "menu" in run && "native" in run.menu
-        ? [run.menu.native.replace(/^plugin-command:/, "")]
-        : [],
-    ),
-  );
   for (const c of registered)
     if (!inMenu.has(c.id))
-      out.push({ label: c.title, keys: c.shortcut, run: { command: c.id } });
+      out.push({
+        label: c.title,
+        keys: c.shortcut,
+        run: c.app ? { app: c.id } : { command: c.id },
+      });
   return out;
 }
 
@@ -72,16 +98,28 @@ function skipped(action: MenuAction): boolean {
 /** The palette's entries as the app is now (also `textus commands`). */
 export function paletteNow(t: Strings = currentStrings()): PaletteEntry[] {
   const { shortcuts, commandShortcuts } = loadSettings();
-  return paletteEntries(
-    buildAppMenu(t, shortcuts, NO_RECENTS),
-    commands()
-      .filter((c) => c.palette !== false && c.enabled?.() !== false)
+  const listed = (c: { palette?: false; enabled?: () => boolean }) =>
+    c.palette !== false && c.enabled?.() !== false;
+  return paletteEntries(buildAppMenu(t, shortcuts, NO_RECENTS), [
+    ...appCommands()
+      .filter(listed)
+      .map((c): Listed => {
+        const { setting, keys } = commandOf(c.id) ?? {};
+        return {
+          id: c.id,
+          title: c.title(t),
+          shortcut: (setting ? shortcuts[setting] : keys) || undefined,
+          app: true,
+        };
+      }),
+    ...commands()
+      .filter(listed)
       .map((c) => ({
         id: c.id,
         title: c.title(t),
         shortcut: commandShortcut(c, commandShortcuts) || undefined,
       })),
-  );
+  ]);
 }
 
 /** Opens the palette; the entry picked runs. */
@@ -120,8 +158,13 @@ export async function pickWithCommands(
   if ("typed" in picked) return picked;
   if ("own" in picked)
     return picked.own.value === undefined ? picked.own.label : picked.own.value;
-  const { run } = entries[picked.entry];
-  if ("command" in run) runCommand(run.command);
-  else runMenuAction(run.menu);
+  runEntry(entries[picked.entry]);
   return null;
+}
+
+/** Runs a palette entry: its command, or its menu item as a click on it. */
+export function runEntry({ run }: PaletteEntry): void {
+  if ("app" in run) runAppCommand(run.app);
+  else if ("command" in run) runCommand(run.command);
+  else runMenuAction(run.menu);
 }

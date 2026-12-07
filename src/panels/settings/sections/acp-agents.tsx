@@ -2,7 +2,7 @@ import type { Strings } from "../../../platform/i18n/strings";
 import { useExternalAgents } from "../../plugins/contributions/agents";
 import { pluginRecord } from "../../plugins/store/plugin-records";
 import { PluginTabIcon } from "../../plugins/views/plugin-tab-icon";
-import { emitToThisWindow } from "../../../platform/menu-events";
+import { runAppCommand } from "../../../ui/registry/commands";
 import {
   SHOW_SIDEBAR_TAB_EVENT,
   sendAppEvent,
@@ -58,9 +58,8 @@ export function AcpAgentsSection({ t }: { t: Strings }) {
                 type="button"
                 className="tx-button text-button settings-inline-button"
                 onClick={() =>
-                  emitToThisWindow(
-                    "menu-plugin-command",
-                    `plugin-settings:${agent.plugin}`,
+                  runAppCommand(
+                    `plugin-command:plugin-settings:${agent.plugin}`,
                   )
                 }
               >

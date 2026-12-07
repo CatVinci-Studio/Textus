@@ -11,10 +11,11 @@ import {
   subscribeTracking,
   trackingShown,
 } from "../../panels/ai/margin/track-changes-state";
+import {} from "../../ui/registry/menu/app-menu-model";
 import {
   nativeMenuChecks,
   type MenuChecks,
-} from "../../ui/registry/menu/app-menu-model";
+} from "../../ui/registry/menu/command-state";
 
 /**
  * What a Mac's menu bar shows of the window in front - its check marks

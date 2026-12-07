@@ -5,7 +5,7 @@ import { LinkRow } from "./controls";
 import { UpdateButton } from "./general";
 import { appVersion } from "../../../platform/app-info";
 import { isDesktopApp } from "../../../platform/capabilities";
-import { emitMenuEvent } from "../../../platform/menu-events";
+import { runAppCommand } from "../../../ui/registry/commands";
 import { links } from "../../../platform/ipc";
 import appIcon from "../../../../src-tauri/icons/128x128@2x.png";
 import { useShareTextus } from "./about";
@@ -71,7 +71,7 @@ export function HelpLinks({
           label={t.menuHelpReport}
           onOpen={() => {
             onClose();
-            emitMenuEvent("help-report");
+            runAppCommand("help-report");
           }}
         />
       )}

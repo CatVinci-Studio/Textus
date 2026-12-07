@@ -3,6 +3,7 @@ import { fill } from "../platform/i18n/fill";
 import { PathText } from "../ui/controls/PathText";
 import { useEffect, useState, type ReactNode } from "react";
 import { emitToThisWindow } from "../platform/menu-events";
+import { runAppCommand } from "../ui/registry/commands";
 import {
   NO_RECENTS,
   type RecentLists,
@@ -59,7 +60,7 @@ export function shortPlace(path: string): string {
 function RecentList({
   title,
   paths,
-  event,
+  family,
   icon,
   then,
   onRemove,
@@ -67,8 +68,8 @@ function RecentList({
 }: {
   title: string;
   paths: string[];
-  /** The menu event that opens one, here. */
-  event: string;
+  /** The family of commands that opens one, here ("recent:"). */
+  family: string;
   icon: ReactNode;
   /** What else opening one does. */
   then?: (path: string) => void;
@@ -87,7 +88,7 @@ function RecentList({
                 type="button"
                 className="start-page-open"
                 onClick={() => {
-                  emitToThisWindow(event, path);
+                  runAppCommand(family + path);
                   then?.(path);
                 }}
               >
@@ -210,7 +211,7 @@ export function StartPage({ t }: { t: Strings }) {
               // A folder shows a document of its own too: the sidebar
               // alone changing left the start page looking untouched.
               onOpen={(folder) => {
-                emitToThisWindow("menu-open-recent-folder", folder);
+                runAppCommand(`recent-folder:${folder}`);
                 void openingDocuments(folder, recents.files).then((docs) =>
                   docs.length
                     ? emitToThisWindow("open-project-documents", docs)
@@ -221,7 +222,7 @@ export function StartPage({ t }: { t: Strings }) {
             <RecentList
               title={t.startPageRecentFiles}
               paths={recents.files}
-              event="menu-open-recent"
+              family="recent:"
               icon={<MarkdownFileIcon />}
               onRemove={removeRecent}
               removeLabel={t.startPageRemoveRecent}

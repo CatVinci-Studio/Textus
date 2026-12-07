@@ -7,7 +7,7 @@ import {
   startWindowTabs,
 } from "../ui/layout/store";
 import { registerTabEditor } from "../editor/tab-editor";
-import { emitToWindow } from "../platform/events";
+import { runAppCommand } from "../ui/registry/commands";
 import { DEFAULT_SETTINGS } from "../platform/prefs/settings-table";
 import {
   answerCliRequest,
@@ -18,6 +18,10 @@ import {
 } from "./cli-requests";
 
 vi.mock("../platform/events", () => ({ emitToWindow: vi.fn() }));
+vi.mock("../ui/registry/commands", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  runAppCommand: vi.fn(),
+}));
 vi.mock("../platform/this-window", () => ({
   thisWindow: () => ({ label: "main" }),
 }));
@@ -126,14 +130,10 @@ describe("textus requests in a window", () => {
         window,
       );
       await vi.advanceTimersByTimeAsync(0);
-      expect(emitToWindow).not.toHaveBeenCalled();
+      expect(runAppCommand).not.toHaveBeenCalled();
       registerTabEditor("t1", "focus", () => {});
       expect((await answer).exit).toBe(0);
-      expect(emitToWindow).toHaveBeenCalledWith(
-        { kind: "WebviewWindow", label: "main" },
-        "menu-export-pdf",
-        undefined,
-      );
+      expect(runAppCommand).toHaveBeenCalledWith("export-pdf");
     });
 
     it("fails at once when the document opens as source text", async () => {

@@ -92,9 +92,7 @@ function OpenFolderNote({ text, t }: { text: string; t: Strings }) {
   return (
     <div className="tx-pane-empty">
       <span>{text}</span>
-      {!phone && (
-        <StartActions t={t} only={["menu-open-folder"]} primary={false} />
-      )}
+      {!phone && <StartActions t={t} only={["open-folder"]} primary={false} />}
     </div>
   );
 }

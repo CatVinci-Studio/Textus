@@ -1,3 +1,4 @@
+import { commandName } from "../../platform/commands/command-table";
 import { layerRoot } from "../tokens/layers";
 import { createRoot, type Root } from "react-dom/client";
 import { heldByFinger } from "../../platform/utils/gesture";
@@ -25,14 +26,14 @@ export function textFieldItems(
   { label: string; value: TextFieldAction; disabled?: boolean } | "separator"
 )[] {
   return [
-    { label: t.menuUndo, value: "undo" },
-    { label: t.menuRedo, value: "redo" },
+    { label: commandName(t, "undo"), value: "undo" },
+    { label: commandName(t, "redo"), value: "redo" },
     "separator",
-    { label: t.cut, value: "cut", disabled: !selected },
-    { label: t.copy, value: "copy", disabled: !selected },
-    { label: t.paste, value: "paste" },
+    { label: commandName(t, "cut"), value: "cut", disabled: !selected },
+    { label: commandName(t, "copy"), value: "copy", disabled: !selected },
+    { label: commandName(t, "paste"), value: "paste" },
     "separator",
-    { label: t.selectAll, value: "selectAll" },
+    { label: commandName(t, "select-all"), value: "selectAll" },
   ];
 }
 
