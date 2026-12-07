@@ -27,10 +27,17 @@ associations, the updater key and endpoint, the dev docs
 
 ## The whole app, by folder
 
-Everything else in `old/src` moved at once, each folder to its layer
-(`scripts/from-old.mjs` holds the table): the old code was already
-layered, with about 190 imports pointing the wrong way out of some 2,500
-files, and almost none of it dead.
+Everything else in 1.4.11's `src` moved at once, each folder to its
+layer: the old code was already layered, with about 190 imports pointing
+the wrong way out of some 2,500 files, and almost none of it dead.
+
+- to `platform/`: `platform`, and `utils`, `i18n`, `storage`, `prefs`,
+  `lazy` as folders in it
+- to `ui/`: `engine` (as `ui` itself), `theme`
+- to `editor/`: `editor`, `document`, `clipboard` (as `clipboard-note`)
+- to `shell/`: `app` (as `shell` itself), `document-view`, `onboarding`,
+  `mobile`, `help`, `playground`, `dev`; `registry` went to `ui/registry`
+- to `panels/`: `ai`, `files`, `settings`, `plugins`, `export`
 
 | What                                                                | From                                                | Why it was so                                                              | Left behind                                                                |
 | ------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- |

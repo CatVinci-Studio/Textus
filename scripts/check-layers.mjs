@@ -1,8 +1,7 @@
 // Who may import whom in src/. A layer imports from itself and from the
 // layers under it, never from one above; the panels have the same kind of
-// order among themselves; only platform/ imports Tauri; nothing imports
-// old/. `import type` may point upward: it leaves nothing behind at run
-// time.
+// order among themselves; only platform/ imports Tauri. `import type` may
+// point upward: it leaves nothing behind at run time.
 //
 //   node scripts/check-layers.mjs
 import { readdirSync, readFileSync } from "node:fs";

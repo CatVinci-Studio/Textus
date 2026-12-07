@@ -36,7 +36,6 @@ export default defineConfig(async () => ({
       "**/node_modules/**",
       "**/dist/**",
       "e2e/**",
-      "old/**",
       "bench/**",
       "src-tauri/**",
       ".claude/**",
