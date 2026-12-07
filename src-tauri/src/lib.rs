@@ -5,7 +5,7 @@ mod ai;
 #[cfg_attr(mobile, allow(unused_imports))]
 pub(crate) use ::ai::app_identity;
 #[cfg_attr(mobile, allow(unused_imports))]
-pub(crate) use files::{atomic, errors, extract, ids, json_file, locks, media, walk};
+pub(crate) use files::{atomic, errors, extract, json_file, locks, walk};
 mod auth;
 #[cfg(desktop)]
 mod background;

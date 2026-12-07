@@ -6,6 +6,7 @@
 
 #[cfg(desktop)]
 pub mod formats;
+pub mod image_host;
 #[cfg(desktop)]
 pub mod odt_tables;
 pub mod pandoc;

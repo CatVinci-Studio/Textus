@@ -19,6 +19,8 @@ dom_query = { version = "0.28", default-features = false }
 encoding_rs = "0.8"
 codepage = "0.1"
 ignore = "0.4"
+# Settings › Editor › Text font: the families installed on this machine.
+fontdb = { version = "0.24", default-features = false, features = ["fs", "memmap"] }
 # The app's generated TypeScript bindings (its src/bindings.rs) carry the
 # types the window reads. The app turns this on from its dev-dependencies
 # only, so shipped builds never compile specta.

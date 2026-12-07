@@ -25,6 +25,8 @@ pub mod scripts;
 pub mod ssh;
 pub mod state;
 pub mod store;
+pub mod theme_gallery;
+pub mod themes;
 pub mod uri;
 pub mod workspace;
 

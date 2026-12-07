@@ -6,6 +6,10 @@ description = "Textus's export without the app: finding and running pandoc, what
 
 [dependencies]
 files = { path = "../files" }
+# Requests through the app's proxy, and the picture hosts' keys beside the providers'.
+ai = { path = "../ai" }
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "http2", "socks", "system-proxy"] }
+base64 = "0.22"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt", "macros"] }
@@ -16,7 +20,7 @@ lopdf = { version = "0.42", default-features = false }
 specta = { version = "=2.0.0-rc.26", features = ["derive", "serde_json"], optional = true }
 
 [features]
-specta = ["dep:specta", "files/specta"]
+specta = ["dep:specta", "files/specta", "ai/specta"]
 test-kit = ["files/test-kit"]
 
 [dev-dependencies]

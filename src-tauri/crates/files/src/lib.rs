@@ -14,6 +14,7 @@ pub mod errors;
 pub mod excerpt;
 pub mod extract;
 pub mod folder;
+pub mod fonts;
 pub mod frontmatter;
 pub mod fs;
 pub mod host;
