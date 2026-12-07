@@ -40,7 +40,7 @@ export type WriteResult =
  * Writes `content` at `path` in `format`'s line endings and BOM (a file
  * the tab never read: "\n" and none), only over `expect`, the version the
  * tab holds; null writes whatever is there (a new file, Overwrite).
- * Rust side: `write_document` (src-tauri/src/disk/mod.rs).
+ * Rust side: `write_document` (src-tauri/src/disk.rs).
  */
 export async function writeDocument(
   path: string,

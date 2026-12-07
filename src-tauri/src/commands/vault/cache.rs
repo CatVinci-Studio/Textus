@@ -81,6 +81,7 @@ pub(crate) fn forget_all() {
 
 /// The vault's index, as kept since it was last walked.
 pub(crate) fn cached_index(root: &Path) -> Arc<VaultIndex> {
+    crate::disk::tell_caches();
     let hit = || {
         let mut cache = INDEXES.lock().ok()?;
         let files = cache

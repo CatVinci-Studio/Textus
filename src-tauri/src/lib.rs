@@ -2,8 +2,11 @@
 //! desktop and iOS apps; everything about OS windows is `#[cfg(desktop)]`.
 
 mod ai;
+pub(crate) use files::{
+    atomic, errors, excerpt, extract, frontmatter, ids, json_file, locks, media, slow_reads, spawn,
+    walk,
+};
 mod app_identity;
-mod atomic;
 mod auth;
 #[cfg(desktop)]
 mod background;
@@ -11,8 +14,6 @@ mod background;
 pub mod cli;
 mod dialogs;
 mod disk;
-mod errors;
-mod excerpt;
 // Checks src/platform/bindings/; desktop builds hold every command it lists.
 #[cfg(desktop)]
 mod agents;
@@ -27,29 +28,20 @@ mod drag_modifiers;
 #[cfg(desktop)]
 mod export_formats;
 mod ext_stats;
-mod extract;
-mod frontmatter;
-mod ids;
-mod json_file;
 pub mod linux_renderer;
 #[cfg(desktop)]
 mod mcp;
-mod media;
 mod memory_level;
 #[cfg(desktop)]
 mod menu;
 mod net;
-mod network_fs;
 mod plugins;
 mod schedule;
 mod settings;
-mod slow_reads;
-mod spawn;
 #[cfg(desktop)]
 mod tab_drag;
 #[cfg(target_os = "macos")]
 mod trackpad;
-mod walk;
 #[cfg(any(windows, test))]
 mod webview_memory;
 #[cfg(desktop)]
@@ -81,7 +73,6 @@ use tab_drag::PendingDetachedTabs;
 use tauri::{EventTarget, WebviewUrl, WebviewWindowBuilder};
 
 mod launch;
-mod locks;
 #[cfg(desktop)]
 mod open_route;
 pub(crate) use launch::*;
@@ -165,7 +156,7 @@ const WINDOW_GONE: &[fn(&tauri::AppHandle, &str)] = &[
     commands::floating_window::close_owned_by,
     agents::stop_for_window,
     cli::app::window_gone,
-    disk::hub::window_gone,
+    |_, label| disk::hub::window_gone(label),
     |_, label| launch::window_gone(label),
 ];
 
@@ -277,7 +268,6 @@ pub fn run() {
         )
         .manage(plugins::uri::PendingUris::default())
         .manage(plugins::ai_tools::PluginAiTools::default())
-        .manage(disk::hub::Hub::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingOpenPaths(Mutex::new(Vec::new())));
@@ -290,7 +280,7 @@ pub fn run() {
         .setup(|app| {
             // Before any window: every window's boot script is made from it.
             settings::init(app.handle());
-            disk::hub::start(app.handle());
+            disk::start(app.handle());
             // Where the AI's file changes and revisions are kept, known at once.
             crate::ai::kept_proposals::know_app_data(app.handle());
             if let Some(data) = crate::ai::kept_proposals::app_data_dir() {

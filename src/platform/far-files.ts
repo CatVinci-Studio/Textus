@@ -94,7 +94,7 @@ async function farState(path: string): Promise<DiskState> {
     : { kind: "present", version: `far:${ms}` };
 }
 
-/** The backend's document reads and guarded writes (src-tauri/src/disk),
+/** The backend's document reads and guarded writes (src-tauri/crates/files/src/disk),
  *  for a far file. The look and the write are two calls to the provider:
  *  another device's write between them is not seen. */
 export const farDocuments = {

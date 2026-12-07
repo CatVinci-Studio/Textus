@@ -54,11 +54,11 @@ there, and the project's own settings live in its `.textus/` folder.**
   text files and the text of its PDF, Word, PowerPoint, spreadsheet, EPUB
   and RTF files (`find_files`, which lists them all without a name,
   `read_file`, `search_files`;
-  `src-tauri/src/extract/` turns them into Markdown - headings, lists,
+  `src-tauri/crates/files/src/extract/` turns them into Markdown - headings, lists,
   tables, slides and their notes, footnotes - as for chat attachments),
   and look at its images with `read_file` when the provider takes images;
   `@` in the composer attaches a text file. They walk it as the sidebar's
-  file search does (`src-tauri/src/walk.rs`): hidden entries, what
+  file search does (`src-tauri/crates/files/src/walk.rs`): hidden entries, what
   `.gitignore` and `.ignore` leave out, and build and dependency folders
   are skipped, and nothing outside it can be read. `read_file` reads a
   long file (up to 16 MB) in parts, by line range; an `@` attachment is

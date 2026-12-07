@@ -1,34 +1,8 @@
 //! The file types plugins that are on open as documents
 //! (`contributes.documentTypes`): Markdown in another dress, so search, the
-//! AI's file list and the folder's metadata read them as Markdown too.
-
-use std::sync::RwLock;
-
-static EXTENSIONS: RwLock<Vec<String>> = RwLock::new(Vec::new());
-
-/// Whether `ext` (lowercase, no dot) is a plugin's document type now.
-pub(crate) fn is_plugin_document(ext: &str) -> bool {
-    !ext.is_empty()
-        && EXTENSIONS
-            .read()
-            .is_ok_and(|list| list.iter().any(|e| e == ext))
-}
-
-/// The plugins' document types now, in name order.
-pub(crate) fn plugin_document_extensions() -> Vec<String> {
-    EXTENSIONS
-        .read()
-        .map(|list| list.clone())
-        .unwrap_or_default()
-}
-
-/// Sets the list for a test. Tests run at once and share it, so each sets
-/// the same list (`["qmd"]`, as `commands/vault/link-cases.json` has it) and none
-/// clears it.
-#[cfg(test)]
-pub(crate) fn set_for_tests(list: &[String]) {
-    *EXTENSIONS.write().unwrap() = list.to_vec();
-}
+//! AI's file list and the folder's metadata read them as Markdown too. The
+//! list itself is kept below everything that reads files
+//! (`files::document_types`).
 
 /// The extensions a manifest's `contributes.documentTypes` names, as
 /// `extension_of` spells them.
@@ -60,9 +34,7 @@ pub(crate) fn refresh(app: &tauri::AppHandle) {
         .collect();
     found.sort();
     found.dedup();
-    if let Ok(mut list) = EXTENSIONS.write() {
-        *list = found;
-    }
+    files::document_types::set(found);
 }
 
 #[cfg(test)]
@@ -76,13 +48,5 @@ mod tests {
         assert_eq!(extensions_in(manifest), ["qmd", "rmd"]);
         assert!(extensions_in("{}").is_empty());
         assert!(extensions_in("not json").is_empty());
-    }
-
-    #[test]
-    fn a_listed_extension_is_a_document() {
-        set_for_tests(&["qmd".into()]);
-        assert!(is_plugin_document("qmd"));
-        assert!(!is_plugin_document("md"));
-        assert!(!is_plugin_document(""));
     }
 }

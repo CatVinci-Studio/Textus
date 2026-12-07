@@ -30,7 +30,7 @@ e2e/fixtures/generated/
 # Written by scripts/sync-models.mjs; its layout is the script's.
 src-tauri/crates/aicompat/data/model-capabilities.json
 # Golden output of the Word import (extract/docx.rs tests); its bytes are the test.
-src-tauri/src/extract/testdata/*.md
+src-tauri/crates/files/src/extract/testdata/*.md
 textus-plugins/
 docs/dev/plugin-permissions.json
 # Plugins that come with the app, as their repository has them.

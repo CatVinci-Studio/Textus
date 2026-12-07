@@ -126,6 +126,7 @@ pub(crate) fn forget_outside(reported: &[PathBuf]) {
 /// the next generation. Answers a caller at `after` under the same lock,
 /// so another folder can't push this one out in between.
 fn refresh(index: &MetadataIndex, root: &Path, after: Option<u64>) -> MetadataAll {
+    crate::disk::tell_caches();
     refresh_within(index, root, after, &crate::walk::LIMITS)
 }
 

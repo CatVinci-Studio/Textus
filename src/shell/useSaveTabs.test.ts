@@ -36,7 +36,7 @@ vi.mock("../ui/controls/app-dialog", () => ({
 }));
 
 /**
- * The backend's disk (src-tauri/src/disk) in memory: each file has a
+ * The backend's disk (src-tauri/crates/files/src/disk) in memory: each file has a
  * version that each write moves on, a write expecting a version is
  * refused when the file is at another or gone, and a file the app moved
  * (`movedByApp`) is followed, as `write_document` does.

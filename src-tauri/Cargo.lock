@@ -1396,6 +1396,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "files"
+version = "0.1.0"
+dependencies = [
+ "calamine",
+ "chrono",
+ "codepage",
+ "dom_query 0.28.0",
+ "encoding_rs",
+ "ignore",
+ "libc",
+ "notify",
+ "objc2",
+ "objc2-foundation",
+ "pdf-extract",
+ "percent-encoding",
+ "pulldown-cmark",
+ "quick-xml 0.41.0",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "tempfile",
+ "tokio",
+ "trash",
+ "windows 0.62.2",
+ "zip",
+]
+
+[[package]]
 name = "filetime"
 version = "0.2.29"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5532,6 +5561,7 @@ dependencies = [
  "dom_query 0.28.0",
  "drag",
  "encoding_rs",
+ "files",
  "fontdb",
  "futures-util",
  "gtk",

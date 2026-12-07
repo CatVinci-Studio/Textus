@@ -379,7 +379,7 @@ frames are kept in the page's process, as in WebKit. Results land in
 
 A slow drive (SMB, a NAS) on any disk: in a debug build each disk call the
 folder walks and the plugins' index make waits `TEXTUS_DEV_DISK_LATENCY_MS`
-first (`src-tauri/src/walk/io.rs`), for `npm run tauri dev` by hand, and
+first (`src-tauri/crates/files/src/walk/io.rs`), for `npm run tauri dev` by hand, and
 `cargo test --lib slow_drive_timings -- --ignored --nocapture` times the
 index at 49 and 500 notes. A release build has no such wait.
 

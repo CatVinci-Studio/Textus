@@ -7,7 +7,7 @@ import { isWithin } from "./utils/path";
 
 /**
  * What changed on disk, from the backend's one owner of it
- * (src-tauri/src/disk/hub.rs): the window says what it follows - the
+ * (src-tauri/crates/files/src/disk/hub.rs): the window says what it follows - the
  * tree's open folders, its tabs' files - and hears what changed there, by
  * another app or by the app itself anywhere (a save, a plugin's write, a
  * move, the Trash), each file with its new version and the window whose

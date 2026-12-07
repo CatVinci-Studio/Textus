@@ -193,7 +193,7 @@ fn folder_distance(from: &[&str], to: &[&str]) -> usize {
 fn file_names(link: &str, kind: LinkKind) -> Vec<String> {
     match kind {
         LinkKind::Note if !is_note(Path::new(link)) => {
-            let plugins = crate::plugins::document_types::plugin_document_extensions();
+            let plugins = files::document_types::added();
             crate::extract::MARKDOWN_EXTENSIONS
                 .iter()
                 .map(|ext| ext.to_string())

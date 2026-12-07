@@ -59,23 +59,13 @@ export const commands = {
 	/**  Where `path` stands now: its version, gone, or not to be looked at. */
 	disk_state: (path: string) => __TAURI_INVOKE<DiskState>("disk_state", { path }),
 	/**
-	 *  Follows `dirs` (the tree's open folders), `files` (the tabs' files, of
-	 *  them `shown` those whose tabs are in front) and `trees` (the window's
-	 *  open folder, whole: what indexes it) for this window, in place of what
-	 *  it followed before; none stops. `visible`: the window is on screen.
-	 *  The window sends one call at a time (`src/platform/disk-changes.ts`),
-	 *  so the last one is the set it wants. Where something can't be watched
-	 *  it is polled here while in sight: the window keeps no timer. Off the
-	 *  async runtime: finding where a path really is can wait on a slow share.
+	 *  What this window follows from now on, in place of what it followed
+	 *  before (`files::disk::hub::follow`).
 	 */
 	disk_follow: (dirs: string[], files: string[], trees: string[], shown: string[], visible: boolean) => __TAURI_INVOKE<null>("disk_follow", { dirs, files, trees, shown, visible }),
 	/**
-	 *  The window came back to the front, from another app whose changes no
-	 *  watcher reported where nothing watches: above the folders followed (an
-	 *  ignore file there), under an open folder the system doesn't report
-	 *  whole. What the caches keep of those is let go, the window hears of its
-	 *  trees, and what it polls is looked at now. What the system reports
-	 *  stays as it is.
+	 *  The window came back to the front from another app
+	 *  (`files::disk::hub::window_back`).
 	 */
 	disk_window_back: () => __TAURI_INVOKE<null>("disk_window_back"),
 	/**

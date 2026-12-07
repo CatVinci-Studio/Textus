@@ -201,6 +201,7 @@ pub(crate) fn of_folder(dir: &Path) -> Conventions {
     if cfg!(test) {
         return read_folder(dir);
     }
+    crate::disk::tell_caches();
     if let Some(hit) = CACHE
         .lock()
         .ok()

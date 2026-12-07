@@ -103,7 +103,7 @@ struct Case {
 #[test]
 fn links_resolve_as_the_shared_case_table_says() {
     let table: CaseTable = serde_json::from_str(include_str!("link-cases.json")).unwrap();
-    crate::plugins::document_types::set_for_tests(&table.plugin_documents);
+    files::document_types::set(table.plugin_documents.clone());
     let dir = tempdir("links_resolve_as_the_shared_case_table_says");
     fs::create_dir_all(dir.path().join(".obsidian")).unwrap();
     for file in &table.files {

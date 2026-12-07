@@ -186,7 +186,7 @@ fn a_walk_cut_short_reports_no_file_it_missed_as_gone() {
 
 #[test]
 fn front_matter_is_read_as_the_app_does() {
-    for (name, text, yaml, _) in crate::ai::workspace::tests::frontmatter_cases() {
+    for (name, text, yaml, _) in files::frontmatter::cases() {
         assert_eq!(front_matter(&text).0, yaml, "{name}");
     }
 }

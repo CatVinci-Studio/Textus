@@ -1,5 +1,5 @@
 /**
- * The backend's document commands (src-tauri/src/disk/mod.rs) in the
+ * The backend's document commands (src-tauri/src/disk.rs) in the
  * browser, made from the shim's own file commands - `read_text_file`,
  * `write_text_file`, `file_mtime_ms`, which tests seed and can answer -
  * so the browser keeps one model of a file, as the backend does: its

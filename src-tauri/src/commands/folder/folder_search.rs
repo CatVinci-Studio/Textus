@@ -32,6 +32,7 @@ static WINDOWS: LazyLock<Mutex<HashMap<String, Arc<Searches>>>> = LazyLock::new(
 
 /// The searches of the window labelled `label`.
 pub(super) fn of_window(label: &str) -> Arc<Searches> {
+    crate::disk::tell_caches();
     let mut all = WINDOWS.lock().unwrap_or_else(|e| e.into_inner());
     all.entry(label.to_string()).or_default().clone()
 }

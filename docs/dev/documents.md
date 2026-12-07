@@ -84,7 +84,7 @@ when the document reached disk.
   As. Saves of one tab run one at a time, so a second never mistakes the
   first's write for an outside change.
 - **The write is guarded by the tab's version** (`write_document`,
-  `src-tauri/src/disk/`): the backend writes the new text beside the file,
+  `src-tauri/crates/files/src/disk/`): the backend writes the new text beside the file,
   then, right before renaming it into place, compares the file's version
   with the tab's. Changed by another app or gone, nothing is written and
   the user is asked whether to overwrite (or recreate) it; a no leaves the
@@ -144,7 +144,7 @@ launch.
 
 ## Changes made outside Textus
 
-The backend's disk hub (`src-tauri/src/disk/hub.rs`) owns what the app
+The backend's disk hub (`src-tauri/crates/files/src/disk/hub.rs`) owns what the app
 follows on disk: each window says, in one call holding the whole set, which
 folders its tree shows open and which files its tabs hold
 (`src/platform/disk-changes.ts`), and every window hears `disk-changed`:

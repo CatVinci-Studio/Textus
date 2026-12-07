@@ -40,8 +40,7 @@ pub(crate) fn is_hidden(name: &str) -> bool {
 
 pub(crate) fn is_text_file(path: &Path) -> bool {
     let ext = crate::extract::extension_of(path);
-    TEXT_EXTENSIONS.contains(&ext.as_str())
-        || crate::plugins::document_types::is_plugin_document(&ext)
+    TEXT_EXTENSIONS.contains(&ext.as_str()) || ::files::document_types::is_added(&ext)
 }
 
 /// What the project tools make of a file, by its extension.
@@ -57,9 +56,7 @@ pub enum FileKind {
 
 pub fn file_kind(path: &Path) -> Option<FileKind> {
     let ext = crate::extract::extension_of(path);
-    if TEXT_EXTENSIONS.contains(&ext.as_str())
-        || crate::plugins::document_types::is_plugin_document(&ext)
-    {
+    if TEXT_EXTENSIONS.contains(&ext.as_str()) || ::files::document_types::is_added(&ext) {
         Some(FileKind::Text)
     } else if crate::extract::DOCUMENT_EXTENSIONS.contains(&ext.as_str()) {
         Some(FileKind::Document)
