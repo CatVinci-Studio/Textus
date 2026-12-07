@@ -83,14 +83,19 @@ test("Translate asks for a language once, then names it and runs in one click", 
 }) => {
   await openPanel(page);
   await grid(page).last().click();
-  await page.getByRole("menuitemradio", { name: "Simplified Chinese" }).click();
+  // The language as the system names it: "Simplified Chinese", or with a
+  // later CLDR (macOS's WebKit) "Chinese, Simplified".
+  const chinese = await page.evaluate(() =>
+    new Intl.DisplayNames(["en"], { type: "language", style: "short" }).of(
+      "zh-Hans",
+    )!,
+  );
+  await page.getByRole("menuitemradio", { name: chinese }).click();
   const turns = panel(page).locator(".inline-chat-messages");
   await expect(turns).toContainText(
-    "Translate the whole document into Simplified Chinese",
+    `Translate the whole document into ${chinese}`,
   );
-  await expect(chips(page).last()).toHaveText(
-    "Translate to Simplified Chinese",
-  );
+  await expect(chips(page).last()).toHaveText(`Translate to ${chinese}`);
 });
 
 test("no buttons once every one is switched off", async ({ page }) => {
