@@ -237,6 +237,7 @@ export type MemoryFile = {
 	text: string,
 };
 
+/**  A store's value and the revision it stands at, as a window takes it. */
 export type Snapshot = {
 	value: Value,
 	rev: number,

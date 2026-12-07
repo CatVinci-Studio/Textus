@@ -134,5 +134,138 @@ pub fn move_conversations(stores: &Stores, pairs: &[(String, String)]) {
     }
 }
 
+/// A store's value and the revision it stands at, as a window takes it.
+#[derive(Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Snapshot {
+    value: Value,
+    rev: u64,
+}
+
+/// The live settings, for a window to correct its boot snapshot with.
+pub fn settings_snapshot() -> Snapshot {
+    let (value, rev) = live().settings.snapshot();
+    Snapshot { value, rev }
+}
+
+/// A window's change to the settings, told to every window
+/// ("settings-changed"); the stores and the new revision.
+pub fn patch_from_window(patch: Map<String, Value>, from: &str) -> (&'static Stores, u64) {
+    let stores = live();
+    let rev = stores.patch_settings(&patch);
+    crate::host::emit_windows(
+        "settings-changed",
+        SettingsChanged {
+            rev,
+            patch,
+            from: from.to_string(),
+        },
+    );
+    (stores, rev)
+}
+
+/// Writes out the frontend's defaults for missing settings fields, never over a
+/// set one, and answers with the live settings for the window `from` to adopt.
+pub fn fill_defaults(defaults: &Map<String, Value>, from: &str) -> Snapshot {
+    if let Some((patch, rev)) = live().fill_missing_settings(defaults) {
+        crate::host::emit_windows(
+            "settings-changed",
+            SettingsChanged {
+                rev,
+                patch,
+                from: from.to_string(),
+            },
+        );
+    }
+    settings_snapshot()
+}
+
+/// What the windows remember between launches (sizes, open panels).
+pub fn ui_state() -> Value {
+    live().ui_state.snapshot().0
+}
+
+/// The clipboard entries, or the chat history's index: each conversation's
+/// summary without its turns (`chat_get` has those).
+pub fn history_list(kind: HistoryKind) -> Value {
+    let stores = live();
+    match kind {
+        HistoryKind::Chat => stores.chat.list(),
+        HistoryKind::Clipboard => stores.clipboard.snapshot().0,
+    }
+}
+
+fn history_changed(kind: HistoryKind, op: HistoryOp, from: &str) {
+    crate::host::emit_windows(
+        "history-changed",
+        HistoryChanged {
+            kind,
+            op,
+            from: from.to_string(),
+        },
+    );
+}
+
+/// Adds an entry, or replaces the one with the same key, and moves it to the
+/// front. One entry per call, so two windows saving at once both land.
+pub fn history_upsert(kind: HistoryKind, entry: Value, from: &str) -> Result<(), String> {
+    let stores = live();
+    if !kind.valid(&entry) {
+        return Err(format!("invalid {kind:?} history entry"));
+    }
+    let entry = match kind {
+        HistoryKind::Chat => stores.chat.save(entry),
+        HistoryKind::Clipboard => {
+            stores.clipboard.upsert(kind, entry.clone());
+            entry
+        }
+    };
+    history_changed(kind, HistoryOp::Upsert { entry }, from);
+    Ok(())
+}
+
+pub fn history_remove(kind: HistoryKind, key: String, from: &str) {
+    let stores = live();
+    match kind {
+        HistoryKind::Chat => stores.chat.remove(&key),
+        HistoryKind::Clipboard => {
+            stores.clipboard.remove(kind, &key);
+        }
+    }
+    history_changed(kind, HistoryOp::Remove { key }, from);
+}
+
+pub fn history_clear(kind: HistoryKind, from: &str) {
+    let stores = live();
+    match kind {
+        HistoryKind::Chat => stores.chat.clear(),
+        HistoryKind::Clipboard => {
+            stores.clipboard.clear();
+        }
+    }
+    history_changed(kind, HistoryOp::Clear, from);
+}
+
+/// One saved conversation whole, turns included. `None` when its file is gone.
+pub fn chat_get(id: &str) -> Option<Value> {
+    live().chat.get(id)
+}
+
+/// The saved conversations with every word of `query` in a message or a
+/// reply, newest first (the history list's search).
+pub fn chat_search(query: &str) -> Vec<Value> {
+    live().chat.search(query, 50)
+}
+
+/// How many older conversations sit in the chat history's trash.
+pub fn chat_archived() -> usize {
+    live().chat.archived()
+}
+
+/// A document saved under a new path: its conversations follow it.
+pub fn chat_move_document(from: String, to: String) {
+    move_conversations(live(), &[(from, to)]);
+}
+
 #[cfg(test)]
 mod tests;

@@ -17,7 +17,8 @@ pub(crate) fn get() -> Option<&'static AppHandle> {
 /// in `setup`.
 pub(crate) fn set(app: &AppHandle) {
     let _ = APP.set(app.clone());
-    let (all, windows, one, url, path) = (
+    let (all, windows, one, url, path, shown) = (
+        app.clone(),
         app.clone(),
         app.clone(),
         app.clone(),
@@ -48,6 +49,12 @@ pub(crate) fn set(app: &AppHandle) {
         open_path: Box::new(move |place| {
             path.opener()
                 .open_path(place, None::<&str>)
+                .map_err(|e| e.to_string())
+        }),
+        reveal: Box::new(move |place| {
+            shown
+                .opener()
+                .reveal_item_in_dir(place)
                 .map_err(|e| e.to_string())
         }),
     });

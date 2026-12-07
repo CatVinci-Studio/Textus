@@ -5,6 +5,8 @@ edition = "2021"
 description = "Textus's files without the app: safe writes, the model of what is on disk and what changed there, walking a folder, and reading other formats as Markdown"
 
 [dependencies]
+# A document's link checked to be the web's or mail's before the system opens it.
+url = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["fs", "sync", "macros", "rt", "rt-multi-thread", "time", "io-util"] }

@@ -54,35 +54,6 @@ pub async fn export_via_pandoc(
     .await
 }
 
-/// Where `textus export` saves, and whether the export has taken it.
-static CLI_EXPORT_TARGET: std::sync::Mutex<Option<(String, bool)>> = std::sync::Mutex::new(None);
-
-#[cfg(desktop)]
-pub(crate) fn set_cli_export_target(target: Option<String>) {
-    *CLI_EXPORT_TARGET.lock().unwrap_or_else(|e| e.into_inner()) = target.map(|t| (t, false));
-}
-
-#[cfg(desktop)]
-pub(crate) fn cli_export_taken() -> bool {
-    CLI_EXPORT_TARGET
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .is_some_and(|(_, taken)| *taken)
-}
-
-/// The target of a `textus export` waiting for its save dialog, taken once.
-fn take_cli_export_target() -> Option<String> {
-    let mut target = CLI_EXPORT_TARGET.lock().unwrap_or_else(|e| e.into_inner());
-    match target.as_mut() {
-        Some((path, taken)) if !*taken => {
-            *taken = true;
-            Some(path.clone())
-        }
-        _ => None,
-    }
-}
-
 /// Save dialog for exports, with the target format's name and extension.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
@@ -92,40 +63,25 @@ pub async fn export_save_dialog(
     filter_name: String,
     ext: String,
 ) -> Option<String> {
-    if let Some(target) = take_cli_export_target() {
-        return Some(target);
+    match export::cli_target::take() {
+        Some(target) => Some(target),
+        None => crate::dialogs::save_file(window, default_name, None, (filter_name, ext)).await,
     }
-    crate::dialogs::save_file(window, default_name, None, (filter_name, ext)).await
 }
 
 #[cfg(desktop)]
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn open_pandoc_install_page(app: tauri::AppHandle) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
-    app.opener()
-        .open_url("https://pandoc.org/installing.html", None::<&str>)
-        .map_err(|e| e.to_string())
+pub async fn open_pandoc_install_page() -> Result<(), String> {
+    files::host::open_url("https://pandoc.org/installing.html")
 }
 
 /// Shows the exported file in Finder, as visible feedback for the export.
 #[cfg(desktop)]
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn reveal_in_dir(app: tauri::AppHandle, path: String) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
-    // `textus export` prints where it saved; no file manager window.
-    let from_terminal = CLI_EXPORT_TARGET
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .is_some_and(|(target, _)| *target == path);
-    if from_terminal {
-        return Ok(());
-    }
-    app.opener()
-        .reveal_item_in_dir(&path)
-        .map_err(|e| e.to_string())
+pub async fn reveal_in_dir(path: String) -> Result<(), String> {
+    export::cli_target::reveal(&path)
 }
 
 /// The sheet a PDF is printed on, in points: the paper, and the band left

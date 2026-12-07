@@ -277,7 +277,7 @@ pub(crate) fn dispatch(app_handle: &tauri::AppHandle, id: &str, origin: Origin) 
     } else if id == MANAGE_PLUGINS_ID {
         emit_or_open_window(app_handle, origin, MANAGE_PLUGINS_ID);
     } else if id == RECENT_CLEAR_ID {
-        commands::recents::clear_recent_files(app_handle);
+        files::recents::clear();
     } else if let Some(path) = id.strip_prefix(RECENT_FOLDER_PREFIX) {
         open_folder_in_sidebar(app_handle, origin, path);
     } else if let Some(path) = id.strip_prefix(RECENT_PREFIX) {
@@ -308,9 +308,9 @@ pub(crate) fn dispatch(app_handle: &tauri::AppHandle, id: &str, origin: Origin) 
         if target_editor_window(app_handle, origin).is_some() {
             emit_to_target(app_handle, origin, &format!("menu-{id}"));
         } else if id == "help-community" {
-            let _ = commands::links::open_community(app_handle, None);
+            let _ = commands::links::open_community(None);
         } else {
-            let _ = commands::links::open_tutorials(app_handle, None, None);
+            let _ = commands::links::open_tutorials(None, None);
         }
     } else if let Some(doc) = id.strip_prefix(HELP_DOC_PREFIX) {
         // A help doc opens as a tab in the focused window; with none, a fresh

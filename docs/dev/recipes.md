@@ -195,17 +195,37 @@ from them comes in through `extension-points.ts`, `block-types/` or a layer.
 Example: the draft commands (`src-tauri/src/commands/drafts.rs`,
 `drafts` in `src/platform/ipc-files.ts`).
 
-1. **The Rust function**, in the `src-tauri/src/commands/` file of its area
-   (or the module that owns the state):
+1. **The work**, in the library of its area under `src-tauri/crates/`
+   (`files`, `ai`, `plugins`, `export`): a plain function with no Tauri
+   type in it, tested there (`cargo test -p files`).
+
+   ```rust
+   // crates/files/src/drafts.rs
+   pub async fn save_draft_snapshot(tab_id: String, …) -> Result<(), String>
+   ```
+
+   What the window sends in place of a Tauri type: its label (a
+   `String`) for a window, an `ai::sink::Sink<T>` for a channel, bytes
+   for a raw body. An event for the windows goes out through
+   `files::host::emit_windows`; the app's own folders are `files::own`;
+   background work runs on `files::runtime`. Types it takes or returns
+   carry `#[cfg_attr(feature = "specta", derive(specta::Type))]` and a
+   comment naming their TypeScript side.
+
+   **The command**, in the app's file of the same area
+   (`src-tauri/src/commands/`, `src/ai/`, `src/plugins/`), hands over
+   what it was given and gives back the answer, nothing more:
 
    ```rust
    #[tauri::command]
    #[cfg_attr(test, specta::specta)]
-   pub async fn save_draft_snapshot(app: AppHandle, tab_id: String, …) -> Result<(), String>
+   pub async fn save_draft_snapshot(tab_id: String, …) -> Result<(), String> {
+       files::drafts::save_draft_snapshot(tab_id, …).await
+   }
    ```
 
-   Types it takes or returns carry `#[cfg_attr(test, derive(specta::Type))]`
-   and a comment naming their TypeScript side.
+   A command about a window itself (its frame, a menu, a dialog) has no
+   library under it: its work stays in the app's module for that.
 
 2. **Register it** in the `invoke_handler` list in
    `src-tauri/src/invoke_handler.rs`: in the shared half if iOS has it, else in the

@@ -67,7 +67,6 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "specta",
- "tauri-plugin-oauth",
  "tempfile",
  "tokio",
  "unicode-normalization",
@@ -1494,6 +1493,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "trash",
+ "url",
  "windows 0.62.2",
  "zip",
 ]

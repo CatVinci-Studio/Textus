@@ -75,6 +75,8 @@ pub fn itself(path: &str) -> Result<PathBuf, String> {
     Ok(me)
 }
 
+pub mod told;
+
 /// What a window did to the folder, for the other windows: their trees
 /// read the folders again and their tabs follow a move.
 /// Its TypeScript side is `EntriesChanged` in src/shell/useEntriesFromOtherWindows.ts.

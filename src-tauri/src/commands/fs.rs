@@ -184,7 +184,11 @@ pub async fn save_file_dialog(
 /// its TypeScript side is `fs.savePastedImage`.
 #[tauri::command]
 pub async fn save_pasted_image(request: tauri::ipc::Request<'_>) -> Result<SavedImage, String> {
-    let bytes = body_bytes(request.body())?;
+    files::fs::save_pasted_image(pasted(&request)?).await
+}
+
+/// The picture a paste sent: its bytes, and where it goes from the headers.
+fn pasted(request: &tauri::ipc::Request<'_>) -> Result<PastedImage, String> {
     let header = |name: &str| -> Option<String> {
         let value = request.headers().get(name)?.to_str().ok()?;
         percent_encoding::percent_decode_str(value)
@@ -192,14 +196,13 @@ pub async fn save_pasted_image(request: tauri::ipc::Request<'_>) -> Result<Saved
             .ok()
             .map(|v| v.into_owned())
     };
-    let doc_path = header("doc-path").filter(|p| !p.is_empty());
-    let ext = header("ext").unwrap_or_default();
-    let folder = header("folder").unwrap_or_default();
-    let stem = header("stem").filter(|s| !s.is_empty());
-    save_new_image(doc_path, &ext, &folder, stem, move |dir, name| {
-        write_new_file_sync(dir, name, &bytes, false)
+    Ok(PastedImage {
+        bytes: body_bytes(request.body())?,
+        doc_path: header("doc-path").filter(|p| !p.is_empty()),
+        ext: header("ext").unwrap_or_default(),
+        folder: header("folder").unwrap_or_default(),
+        stem: header("stem").filter(|s| !s.is_empty()),
     })
-    .await
 }
 
 #[cfg(test)]

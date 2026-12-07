@@ -4,6 +4,7 @@
 //! on a finished PDF (`pdf_page_numbers`). Printing the PDF itself needs a
 //! web view, which is the app's.
 
+pub mod cli_target;
 #[cfg(desktop)]
 pub mod formats;
 pub mod image_host;

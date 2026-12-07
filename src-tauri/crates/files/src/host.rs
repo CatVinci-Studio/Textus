@@ -22,6 +22,8 @@ pub struct Host {
     pub open_url: Open,
     /// A file or a folder, in the program the system opens it with.
     pub open_path: Open,
+    /// A file shown, selected, in the system's file manager.
+    pub reveal: Open,
 }
 
 static HOST: OnceLock<Host> = OnceLock::new();
@@ -62,5 +64,12 @@ pub fn open_path(path: &str) -> Result<(), String> {
     match HOST.get() {
         Some(host) => (host.open_path)(path),
         None => Err("nothing here opens a folder".to_string()),
+    }
+}
+
+pub fn reveal(path: &str) -> Result<(), String> {
+    match HOST.get() {
+        Some(host) => (host.reveal)(path),
+        None => Err("nothing here shows a file".to_string()),
     }
 }

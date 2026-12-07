@@ -3,8 +3,26 @@
 //! the code. Each provider exchanges the code for tokens itself.
 
 use std::collections::HashMap;
-use std::sync::mpsc;
+use std::sync::{mpsc, OnceLock};
 use std::time::Duration;
+
+/// Told the URL a redirect was called with.
+pub type Redirected = Box<dyn Fn(String) + Send + 'static>;
+
+/// The localhost server a sign-in's redirect lands on, which the app
+/// brings: `start` serves `response` on `port` and tells of each call;
+/// `cancel` lets the port go.
+pub struct Redirects {
+    pub start: fn(port: u16, response: String, got: Redirected) -> Result<(), String>,
+    pub cancel: fn(port: u16),
+}
+
+static REDIRECTS: OnceLock<Redirects> = OnceLock::new();
+
+/// Said once, at launch.
+pub fn set_redirects(redirects: Redirects) {
+    let _ = REDIRECTS.set(redirects);
+}
 
 /// Told a URL (see `PkceLoginRequest::on_authorize_url`).
 pub type UrlListener = Box<dyn Fn(&str) + Send + Sync>;
@@ -55,31 +73,28 @@ async fn wait_for_callback(
     response_html: String,
     timeout_secs: u64,
 ) -> Result<String, String> {
+    let redirects = REDIRECTS
+        .get()
+        .ok_or("nothing here takes a sign-in's redirect")?;
     let (tx, rx) = mpsc::channel::<String>();
     // A sign-in left unfinished still holds the port until it times out:
     // a new one takes over (the old one ends as cancelled).
-    let _ = tauri_plugin_oauth::cancel(port);
+    (redirects.cancel)(port);
 
     // The old listener lets the port go a moment after it is cancelled.
     let mut tries = 0;
     loop {
         let tx = tx.clone();
-        match tauri_plugin_oauth::start_with_config(
-            tauri_plugin_oauth::OauthConfig {
-                ports: Some(vec![port]),
-                response: Some(response_html.clone().into()),
-                ..Default::default()
-            },
-            move |url| {
-                let _ = tx.send(url);
-            },
-        ) {
-            Ok(_) => break,
+        let got: Redirected = Box::new(move |url| {
+            let _ = tx.send(url);
+        });
+        match (redirects.start)(port, response_html.clone(), got) {
+            Ok(()) => break,
             Err(_) if tries < 10 => {
                 tries += 1;
                 tokio::time::sleep(Duration::from_millis(200)).await;
             }
-            Err(e) => return Err(e.to_string()),
+            Err(e) => return Err(e),
         }
     }
     drop(tx);
@@ -91,7 +106,7 @@ async fn wait_for_callback(
     .map_err(|e| e.to_string())?;
     // Not answered: the port is let go, or the next sign-in can't take it.
     if got.is_err() {
-        let _ = tauri_plugin_oauth::cancel(port);
+        (redirects.cancel)(port);
     }
     got.map_err(|_| "login timed out or was cancelled".to_string())
 }

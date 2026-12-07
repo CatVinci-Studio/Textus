@@ -2,7 +2,6 @@
 //! hand-repairable, and patched per field so windows can't undo each other.
 //! Held in memory, broadcast, written back debounced; webviews get a boot snapshot.
 
-use serde::Serialize;
 use serde_json::{json, Map, Value};
 #[cfg_attr(mobile, allow(unused_imports))]
 use std::path::Path;
@@ -22,20 +21,11 @@ mod window_background;
 use ::ai::records as ai_records;
 pub(crate) use window_background::*;
 
-#[derive(Serialize)]
-#[cfg_attr(test, derive(specta::Type))]
-pub struct Snapshot {
-    value: Value,
-    rev: u64,
-}
-
 /// The live settings, for a window to correct its boot snapshot with.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn settings_get() -> Snapshot {
-    let stores = live();
-    let (value, rev) = stores.settings.snapshot();
-    Snapshot { value, rev }
+    settings_snapshot()
 }
 
 /// Changes the given top-level settings fields and tells every window
@@ -45,24 +35,25 @@ pub fn settings_get() -> Snapshot {
 pub fn settings_patch(
     app: AppHandle,
     window: tauri::WebviewWindow,
-    #[cfg_attr(mobile, allow(unused_mut))] mut patch: Map<String, Value>,
+    patch: Map<String, Value>,
 ) -> u64 {
-    let stores = live();
-    // MCP servers' secrets go to the key store before any window hears them.
+    patched(&app, patch, window.label())
+}
+
+/// A window's patch taken: MCP servers' secrets go to the key store before
+/// any window hears them, then what follows outside the windows.
+fn patched(
+    app: &AppHandle,
+    #[cfg_attr(mobile, allow(unused_mut))] mut patch: Map<String, Value>,
+    from: &str,
+) -> u64 {
     #[cfg(desktop)]
     if let Some(servers) = patch.get_mut(crate::mcp::SERVERS_KEY) {
         crate::mcp::secrets::seal(servers);
     }
-    let rev = stores.patch_settings(&patch);
-    settings_took(&app, stores, &patch);
-    ::files::host::emit_windows(
-        "settings-changed",
-        SettingsChanged {
-            rev,
-            patch,
-            from: window.label().to_string(),
-        },
-    );
+    let keys = patch.clone();
+    let (stores, rev) = patch_from_window(patch, from);
+    settings_took(app, stores, &keys);
     rev
 }
 
@@ -92,26 +83,13 @@ pub fn settings_fill_defaults(
     window: tauri::WebviewWindow,
     defaults: Map<String, Value>,
 ) -> Snapshot {
-    let stores = live();
-    if let Some((patch, rev)) = stores.fill_missing_settings(&defaults) {
-        ::files::host::emit_windows(
-            "settings-changed",
-            SettingsChanged {
-                rev,
-                patch,
-                from: window.label().to_string(),
-            },
-        );
-    }
-    let (value, rev) = stores.settings.snapshot();
-    Snapshot { value, rev }
+    fill_defaults(&defaults, window.label())
 }
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn ui_state_get() -> Value {
-    let stores = live();
-    stores.ui_state.snapshot().0
+    ui_state()
 }
 
 /// Same top-level merge as settings. Not broadcast: remembered for the next
@@ -120,8 +98,7 @@ pub fn ui_state_get() -> Value {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn ui_state_patch(app: AppHandle, patch: Map<String, Value>) {
-    let stores = live();
-    stores.ui_state.patch(&patch);
+    live().ui_state.patch(&patch);
     if patch.contains_key("themeChrome") {
         theme_changed(&app);
     }
@@ -132,11 +109,7 @@ pub fn ui_state_patch(app: AppHandle, patch: Map<String, Value>) {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn history_list(kind: HistoryKind) -> Value {
-    let stores = live();
-    match kind {
-        HistoryKind::Chat => stores.chat.list(),
-        HistoryKind::Clipboard => stores.clipboard.snapshot().0,
-    }
+    files::settings::history_list(kind)
 }
 
 /// Adds an entry, or replaces the one with the same key, and moves it to the
@@ -148,26 +121,7 @@ pub fn history_upsert(
     kind: HistoryKind,
     entry: Value,
 ) -> Result<(), String> {
-    let stores = live();
-    if !kind.valid(&entry) {
-        return Err(format!("invalid {kind:?} history entry"));
-    }
-    let entry = match kind {
-        HistoryKind::Chat => stores.chat.save(entry),
-        HistoryKind::Clipboard => {
-            stores.clipboard.upsert(kind, entry.clone());
-            entry
-        }
-    };
-    ::files::host::emit_windows(
-        "history-changed",
-        HistoryChanged {
-            kind,
-            op: HistoryOp::Upsert { entry },
-            from: window.label().to_string(),
-        },
-    );
-    Ok(())
+    files::settings::history_upsert(kind, entry, window.label())
 }
 
 /// Every conversation and memory, for a settings file.
@@ -188,49 +142,20 @@ pub fn ai_records_import(records: ai_records::AiRecords) -> Result<ai_records::I
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn history_remove(window: tauri::WebviewWindow, kind: HistoryKind, key: String) {
-    let stores = live();
-    match kind {
-        HistoryKind::Chat => stores.chat.remove(&key),
-        HistoryKind::Clipboard => {
-            stores.clipboard.remove(kind, &key);
-        }
-    }
-    ::files::host::emit_windows(
-        "history-changed",
-        HistoryChanged {
-            kind,
-            op: HistoryOp::Remove { key },
-            from: window.label().to_string(),
-        },
-    );
+    files::settings::history_remove(kind, key, window.label())
 }
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn history_clear(window: tauri::WebviewWindow, kind: HistoryKind) {
-    let stores = live();
-    match kind {
-        HistoryKind::Chat => stores.chat.clear(),
-        HistoryKind::Clipboard => {
-            stores.clipboard.clear();
-        }
-    }
-    ::files::host::emit_windows(
-        "history-changed",
-        HistoryChanged {
-            kind,
-            op: HistoryOp::Clear,
-            from: window.label().to_string(),
-        },
-    );
+    files::settings::history_clear(kind, window.label())
 }
 
 /// One saved conversation whole, turns included. `None` when its file is gone.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn chat_history_get(id: String) -> Option<Value> {
-    let stores = live();
-    stores.chat.get(&id)
+    chat_get(&id)
 }
 
 /// The saved conversations with every word of `query` in a message or a
@@ -238,24 +163,21 @@ pub fn chat_history_get(id: String) -> Option<Value> {
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn chat_history_search(query: String) -> Vec<Value> {
-    let stores = live();
-    stores.chat.search(&query, 50)
+    chat_search(&query)
 }
 
 /// How many older conversations sit in the chat history's trash.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn chat_history_archived() -> usize {
-    let stores = live();
-    stores.chat.archived()
+    files::settings::chat_archived()
 }
 
 /// A document saved under a new path: its conversations follow it.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn chat_history_move_document(from: String, to: String) {
-    let stores = live();
-    move_conversations(stores, &[(from, to)]);
+    chat_move_document(from, to)
 }
 
 #[cfg(test)]

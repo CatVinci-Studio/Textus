@@ -34,7 +34,6 @@ mod mcp;
 mod memory_level;
 #[cfg(desktop)]
 mod menu;
-pub(crate) use ::ai::net;
 #[cfg(desktop)]
 mod plugin_links;
 mod plugins;
@@ -94,7 +93,6 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         .manage(OpenChatWindows(Mutex::new(Vec::new())))
         .manage(background::BackgroundStatus::default())
         .manage(background::tray::TrayPlugins::default())
-        .manage(agents::Agents::default())
         .manage(cli::app::CliBridge::default())
         .plugin(tauri_plugin_deep_link::init())
         .on_window_event(|window, event| {
@@ -155,7 +153,7 @@ const WINDOW_GONE: &[fn(&tauri::AppHandle, &str)] = &[
     // The window's own menu key scope.
     menu::window_gone,
     commands::floating_window::close_owned_by,
-    agents::stop_for_window,
+    |_, label| agents::stop_for_window(label),
     cli::app::window_gone,
     |_, label| disk::hub::window_gone(label),
     |_, label| launch::window_gone(label),
@@ -282,6 +280,13 @@ pub fn run() {
             app_dirs::tell(app.handle());
             settings::init(app.handle());
             disk::start(app.handle());
+            // File > Open Recent follows the lists.
+            #[cfg(desktop)]
+            files::recents::listen(|| {
+                if let Some(app) = app_handle::get() {
+                    menu::rebuild_recent_menu(app);
+                }
+            });
             // Where the AI's file changes and revisions are kept, known at once.
             crate::ai::kept_proposals::know_app_data();
             if let Some(data) = crate::ai::kept_proposals::app_data_dir() {
@@ -322,7 +327,7 @@ pub fn run() {
                     }
                     settings::flush_all();
                     #[cfg(desktop)]
-                    agents::stop_all(app_handle);
+                    agents::stop_all();
                 }
                 // Closing the last window leaves the app running on macOS, and elsewhere in
                 // background mode. Tauri's codeless request after the last window is turned

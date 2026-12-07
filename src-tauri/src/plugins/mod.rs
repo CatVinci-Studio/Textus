@@ -117,6 +117,24 @@ macro_rules! with_plugin_commands {
 /// Hands the AI the tools plugins give a request, and the plugins what
 /// they ask of the app. Once, at launch.
 pub(crate) fn tell_ai() {
+    // The localhost server a provider's sign-in redirects to.
+    ::ai::auth::pkce_login::set_redirects(::ai::auth::pkce_login::Redirects {
+        start: |port, response, got| {
+            tauri_plugin_oauth::start_with_config(
+                tauri_plugin_oauth::OauthConfig {
+                    ports: Some(vec![port]),
+                    response: Some(response.into()),
+                    ..Default::default()
+                },
+                got,
+            )
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+        },
+        cancel: |port| {
+            let _ = tauri_plugin_oauth::cancel(port);
+        },
+    });
     crate::ai::host::set(crate::ai::host::Host {
         plugin_tools: |window| ai_tools::tools_for_request(window),
         folder_tools: |window, root| app_tools::folder_tools(window, root),

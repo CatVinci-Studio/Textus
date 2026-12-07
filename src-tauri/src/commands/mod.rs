@@ -39,7 +39,6 @@ pub mod system_info;
 pub mod theme_gallery;
 pub mod themes;
 pub mod traffic_lights;
-pub(crate) use files::trash_place;
 pub mod tree_create;
 pub mod tree_ops;
 pub mod undo_files;

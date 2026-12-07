@@ -144,6 +144,44 @@ fn write_with(
     })
 }
 
+/// A document's text and the version it was read at, for a window. Off
+/// the async runtime: a read can wait on a slow share.
+pub async fn read(path: String) -> Result<DocumentRead, String> {
+    crate::fs::require_non_empty(&path)?;
+    crate::own::not_a_secret(&path)?;
+    blocking(move || read_now(Path::new(&path)).map_err(|e| e.to_string())).await
+}
+
+/// Where `path` stands now: its version, gone, or not to be looked at.
+pub async fn state(path: String) -> Result<DiskState, String> {
+    crate::fs::require_non_empty(&path)?;
+    blocking(move || Ok(DiskState::of(Path::new(&path)))).await
+}
+
+/// `text` written at `path` if the file there is still at `expected`;
+/// None writes whatever is there (a new file, the user's Overwrite).
+pub async fn write(
+    path: String,
+    text: String,
+    expected: Option<Version>,
+) -> Result<Written, String> {
+    crate::fs::require_non_empty(&path)?;
+    crate::own::not_a_secret(&path)?;
+    let path = PathBuf::from(path);
+    blocking(move || {
+        write_now(&path, text.as_bytes(), expected.as_ref()).map_err(|e| e.to_string())
+    })
+    .await
+}
+
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    crate::runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 #[cfg(test)]
 #[path = "documents_tests.rs"]
 mod tests;

@@ -3,17 +3,6 @@
 
 pub(crate) use files::tree_ops::*;
 
-fn tell_windows(window: &tauri::WebviewWindow, change: EntriesChanged) {
-    files::host::emit_windows(
-        "entries-changed",
-        EntriesChanged {
-            from: window.label().to_string(),
-            ..change
-        },
-    );
-}
-use std::path::PathBuf;
-
 /// Moves a file or folder into the folder `into`, under its own name or
 /// `name` exactly as given (an undo putting it back as it was). With
 /// `keep_both`, a name taken there is numbered (`plan 2.md`), as a file
@@ -27,15 +16,7 @@ pub async fn tree_move_entry(
     name: Option<String>,
     keep_both: bool,
 ) -> Result<String, String> {
-    let to = move_entry(path.clone(), into, name, keep_both).await?;
-    tell_windows(
-        &window,
-        EntriesChanged {
-            moved: Some((path, to.clone())),
-            ..Default::default()
-        },
-    );
-    Ok(to)
+    told::move_told(window.label(), path, into, name, keep_both).await
 }
 /// Gives a file or folder a new name in its folder. A document renamed without
 /// an extension gets `.md`; a folder takes the name as typed. Returns its new path.
@@ -46,17 +27,7 @@ pub async fn tree_rename_entry(
     path: String,
     name: String,
 ) -> Result<String, String> {
-    let to = rename_entry(path.clone(), name).await?;
-    if to != path {
-        tell_windows(
-            &window,
-            EntriesChanged {
-                moved: Some((path, to.clone())),
-                ..Default::default()
-            },
-        );
-    }
-    Ok(to)
+    told::rename_told(window.label(), path, name).await
 }
 /// Moves files and folders to the system's Trash (Recycle Bin) in turn, up
 /// to one that can't go, never deleting them, and refuses the folder the
@@ -72,21 +43,7 @@ pub async fn tree_trash_entries(
     root: String,
     for_good: bool,
 ) -> Result<Trashing, String> {
-    let targets = paths.iter().map(|p| itself(p)).collect::<Vec<_>>();
-    let trashing =
-        tauri::async_runtime::spawn_blocking(move || trash_entries(targets, &root, for_good))
-            .await
-            .map_err(|e| e.to_string())?;
-    for path in &paths[..trashing.places.len()] {
-        tell_windows(
-            &window,
-            EntriesChanged {
-                trashed: Some(path.clone()),
-                ..Default::default()
-            },
-        );
-    }
-    Ok(trashing)
+    told::trash_told(window.label(), paths, root, for_good).await
 }
 /// What `tree_trash_entries` sent to the Trash (kept at `place`) put back at
 /// `path`, never over anything there.
@@ -97,16 +54,5 @@ pub async fn tree_put_back(
     place: String,
     path: String,
 ) -> Result<(), String> {
-    let to = PathBuf::from(&path);
-    tauri::async_runtime::spawn_blocking(move || super::trash_place::put_back(&place, &to))
-        .await
-        .map_err(|e| e.to_string())??;
-    tell_windows(
-        &window,
-        EntriesChanged {
-            made: Some(path),
-            ..Default::default()
-        },
-    );
-    Ok(())
+    told::put_back_told(window.label(), place, path).await
 }

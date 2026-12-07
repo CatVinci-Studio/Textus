@@ -363,7 +363,7 @@ async fn export(app: &AppHandle, request: Request) -> Answer {
     static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _turn = ONE_AT_A_TIME.lock().await;
     let target = job.out.to_string_lossy().into_owned();
-    crate::commands::export::set_cli_export_target(Some(target.clone()));
+    export::cli_target::set(Some(target.clone()));
     let opened = in_window(
         app,
         Request {
@@ -383,7 +383,7 @@ async fn export(app: &AppHandle, request: Request) -> Answer {
             1,
         )
     };
-    crate::commands::export::set_cli_export_target(None);
+    export::cli_target::set(None);
     answer
 }
 
@@ -430,8 +430,7 @@ async fn written(out: &Path) -> bool {
     let started = Instant::now();
     let mut last = None;
     while started.elapsed() < WINDOW_ANSWERS_WITHIN {
-        if started.elapsed() > EXPORT_STARTS_WITHIN && !crate::commands::export::cli_export_taken()
-        {
+        if started.elapsed() > EXPORT_STARTS_WITHIN && !export::cli_target::taken() {
             return false;
         }
         tokio::time::sleep(Duration::from_millis(250)).await;

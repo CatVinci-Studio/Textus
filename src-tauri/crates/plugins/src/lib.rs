@@ -3,6 +3,8 @@
 //! made again here, so a window bug can't grant more than the user did.
 
 pub mod access;
+#[cfg(desktop)]
+pub mod agents;
 pub mod ai;
 pub mod ai_tools;
 pub mod app_tools;

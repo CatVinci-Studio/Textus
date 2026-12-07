@@ -110,9 +110,34 @@ fn new_image_name(stem: Option<&str>, stamp: u128, ext: &str) -> String {
     }
 }
 
+/// A picture pasted into a document (none for a draft): its bytes, its
+/// extension, the folder setting, and the name asked for, if one is.
+pub struct PastedImage {
+    pub bytes: Vec<u8>,
+    pub doc_path: Option<String>,
+    pub ext: String,
+    pub folder: String,
+    pub stem: Option<String>,
+}
+
+/// Writes a pasted picture where its document keeps pictures.
+pub async fn save_pasted_image(pasted: PastedImage) -> Result<SavedImage, String> {
+    let PastedImage {
+        bytes,
+        doc_path,
+        ext,
+        folder,
+        stem,
+    } = pasted;
+    save_new_image(doc_path, &ext, &folder, stem, move |dir, name| {
+        write_new_file_sync(dir, name, &bytes, false)
+    })
+    .await
+}
+
 /// Where a new picture of `doc_path` goes, written there by `write` (on the
 /// blocking pool) under `stem` or a fresh `image-<time>.<ext>` (numbered when
-/// the name is taken), and the src to linkpub  it by.
+/// the name is taken), and the src to link it by.
 pub async fn save_new_image(
     doc_path: Option<String>,
     ext: &str,

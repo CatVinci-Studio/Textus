@@ -7,7 +7,6 @@
 pub(crate) use files::disk::{documents, hub, version};
 
 use documents::{DocumentRead, Written};
-use std::path::{Path, PathBuf};
 use std::sync::Once;
 use tauri::{Emitter, Manager};
 use version::{DiskState, Version};
@@ -51,22 +50,18 @@ pub(crate) fn start(app: &tauri::AppHandle) {
     });
 }
 
-/// A document's text and the version it was read at. Off the async
-/// runtime: a read can wait on a slow share.
+/// A document's text and the version it was read at.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn read_document(path: String) -> Result<DocumentRead, String> {
-    crate::commands::fs::require_non_empty(&path)?;
-    files::own::not_a_secret(&path)?;
-    blocking(move || documents::read_now(Path::new(&path)).map_err(|e| e.to_string())).await
+    documents::read(path).await
 }
 
 /// Where `path` stands now: its version, gone, or not to be looked at.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn disk_state(path: String) -> Result<DiskState, String> {
-    crate::commands::fs::require_non_empty(&path)?;
-    blocking(move || Ok(DiskState::of(Path::new(&path)))).await
+    documents::state(path).await
 }
 
 /// `text` written at `path` if the file there is still at `expected`;
@@ -78,13 +73,7 @@ pub async fn write_document(
     text: String,
     expected: Option<Version>,
 ) -> Result<Written, String> {
-    crate::commands::fs::require_non_empty(&path)?;
-    files::own::not_a_secret(&path)?;
-    let path = PathBuf::from(path);
-    blocking(move || {
-        documents::write_now(&path, text.as_bytes(), expected.as_ref()).map_err(|e| e.to_string())
-    })
-    .await
+    documents::write(path, text, expected).await
 }
 
 /// What this window follows from now on, in place of what it followed
@@ -117,12 +106,4 @@ pub async fn disk_follow(
 pub async fn disk_window_back(window: tauri::WebviewWindow) -> Result<(), String> {
     hub::window_back(window.label());
     Ok(())
-}
-
-async fn blocking<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
-    tokio::task::spawn_blocking(work)
-        .await
-        .map_err(|e| e.to_string())?
 }

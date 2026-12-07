@@ -22,6 +22,7 @@ pub mod net;
 pub mod next_message;
 pub mod own_notes;
 pub mod paper;
+pub mod problem_report;
 pub mod project;
 pub mod project_data;
 pub mod records;

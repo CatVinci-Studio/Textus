@@ -46,10 +46,7 @@ export const commands = {
 	 *  compares it to detect external modifications.
 	 */
 	file_mtime_ms: (path: string) => __TAURI_INVOKE<number | null>("file_mtime_ms", { path }),
-	/**
-	 *  A document's text and the version it was read at. Off the async
-	 *  runtime: a read can wait on a slow share.
-	 */
+	/**  A document's text and the version it was read at. */
 	read_document: (path: string) => __TAURI_INVOKE<DocumentRead>("read_document", { path }),
 	/**
 	 *  `text` written at `path` if the file there is still at `expected`;
