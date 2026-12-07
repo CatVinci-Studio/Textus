@@ -260,12 +260,12 @@ pub(super) async fn ai_agent_message_inner(
             }
             // What the folder's index knows: tasks, backlinks, tags.
             if let Some(root) = workspace.root.as_deref() {
-                for tool in crate::plugins::app_tools::folder_tools(&window, root) {
+                for tool in crate::ai::host::folder_tools(&window, root) {
                     tools.add(tool);
                 }
             }
             // Create mode reads the plugins installed, to change one.
-            if let Some(tool) = crate::plugins::read_tool::read_plugin_tool() {
+            if let Some(tool) = crate::ai::host::read_plugin_tool() {
                 tools.add(tool);
             }
             // Pictures written into the text, begun as their lines stream in.

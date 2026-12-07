@@ -67,5 +67,30 @@ pub fn live() -> &'static Stores {
     stores().expect("the settings are loaded before any window")
 }
 
+/// A change to the settings, as every window hears it ("settings-changed").
+#[derive(Serialize, Clone)]
+pub struct SettingsChanged {
+    pub rev: u64,
+    pub patch: Map<String, Value>,
+    /// The window that made it; empty when none did, so every one applies it.
+    pub from: String,
+}
+
+/// Changes settings fields on Rust's own initiative and tells every window,
+/// as a window's own patch does.
+pub fn patch_from_backend(patch: Map<String, Value>) -> Option<u64> {
+    let stores = stores()?;
+    let rev = stores.patch_settings(&patch);
+    crate::host::emit_windows(
+        "settings-changed",
+        SettingsChanged {
+            rev,
+            patch,
+            from: String::new(),
+        },
+    );
+    Some(rev)
+}
+
 #[cfg(test)]
 mod tests;

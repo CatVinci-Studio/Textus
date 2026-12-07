@@ -425,7 +425,6 @@ fn every_flag_rust_reads_has_its_shared_default() {
     assert!(flag_default(REMEMBER_SETTING));
     assert!(flag_default(crate::ai::TEXTUS_AI_SETTING));
     assert!(flag_default("restoreSessionOnStartup"));
-    assert!(!flag_default(crate::background::ENABLED_SETTING));
 }
 
 #[test]

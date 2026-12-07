@@ -171,3 +171,12 @@ mod tests {
         }
     }
 }
+
+/// Hands the AI the tools plugins give a request. Once, at launch.
+pub(crate) fn tell_ai() {
+    crate::ai::host::set(crate::ai::host::Host {
+        plugin_tools: |window| ai_tools::tools_for_request(window),
+        folder_tools: |window, root| app_tools::folder_tools(window, root),
+        read_plugin_tool: read_tool::read_plugin_tool,
+    });
+}

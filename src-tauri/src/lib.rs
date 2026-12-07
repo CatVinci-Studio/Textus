@@ -2,10 +2,10 @@
 //! desktop and iOS apps; everything about OS windows is `#[cfg(desktop)]`.
 
 mod ai;
+pub(crate) use ai::app_identity;
 pub(crate) use files::{
     atomic, errors, extract, frontmatter, ids, json_file, locks, media, spawn, walk,
 };
-mod app_identity;
 mod auth;
 #[cfg(desktop)]
 mod background;
@@ -288,6 +288,7 @@ pub fn run() {
                 });
             }
             // Before any window lists the plugins.
+            plugins::tell_ai();
             plugins::builtin::seed();
             plugins::document_types::refresh();
             memory_level::watch();

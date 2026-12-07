@@ -18,7 +18,7 @@ pub(crate) async fn installed_tools<'a>(window: &str) -> Vec<tools::Tool<'a>> {
     let mut installed = Vec::new();
     #[cfg(desktop)]
     installed.extend(crate::mcp::tools_for_request().await);
-    installed.extend(crate::plugins::ai_tools::tools_for_request(window));
+    installed.extend(crate::ai::host::plugin_tools(window));
     installed
 }
 

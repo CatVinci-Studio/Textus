@@ -27,13 +27,6 @@ pub struct Snapshot {
     rev: u64,
 }
 
-#[derive(Serialize, Clone)]
-struct SettingsChanged {
-    rev: u64,
-    patch: Map<String, Value>,
-    from: String,
-}
-
 /// The live settings, for a window to correct its boot snapshot with.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]

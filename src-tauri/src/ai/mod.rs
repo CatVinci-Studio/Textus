@@ -1,4 +1,5 @@
 pub mod agent;
+pub mod app_identity;
 pub mod builtin;
 pub mod cancel;
 pub mod catalog;
@@ -7,6 +8,7 @@ pub mod conventions;
 pub mod doc_blocks;
 pub mod doc_title;
 pub mod file_changes;
+pub mod host;
 pub mod images;
 pub(crate) mod json_stream;
 pub mod kept_proposals;

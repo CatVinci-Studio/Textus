@@ -226,3 +226,9 @@ fn a_name_or_password_change_reapplies_the_proxy() {
     assert!(proxy_keys_changed(&obj(json!({ "proxyType": "http" }))));
     assert!(!proxy_keys_changed(&obj(json!({ "theme": "dark" }))));
 }
+
+#[cfg(desktop)]
+#[test]
+fn background_mode_is_off_until_asked_for() {
+    assert!(!flag_default(crate::background::ENABLED_SETTING));
+}

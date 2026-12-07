@@ -151,23 +151,6 @@ pub fn flush_all() {
     }
 }
 
-/// Changes settings fields on Rust's own initiative and tells every window,
-/// as settings_patch does (`from` names no window, so every one applies it).
-#[cfg(desktop)]
-pub fn patch_from_backend(patch: Map<String, Value>) -> Option<u64> {
-    let stores = files::settings::stores()?;
-    let rev = stores.patch_settings(&patch);
-    ::files::host::emit_windows(
-        "settings-changed",
-        SettingsChanged {
-            rev,
-            patch,
-            from: String::new(),
-        },
-    );
-    Some(rev)
-}
-
 /// The script every app webview runs first, and the window's background it
 /// paints with. The script publishes `window.__BOOT__` (what the frontend reads
 /// of it is `Boot` in src/platform/storage/boot.ts; boot.js reads the rest) and applies
