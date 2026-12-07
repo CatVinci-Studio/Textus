@@ -116,6 +116,29 @@ how it moves are the window's, the same for every panel of a place
    each out and puts it away. `scripts/rules/panel-names.test.ts` fails
    for a branch on a panel's name in `src/shell`.
 
+## Add a typing rule
+
+What a typed key makes of the text (a mark closing, a bracket's partner, Enter
+in a list) is one row of the typing table, `src/editor/typing/typing-rules.ts`.
+
+1. Find the group: `mark-rules.ts`, `bracket-rules.ts`, `math-rules.ts`,
+   `task-rules.ts` for the text itself, `block-rules.ts` for Enter and
+   Backspace in a block.
+2. Add the rule where its precedence is: rules are asked top to bottom.
+   `name`, `on` (`"text"`, `"Enter"`, `"Backspace"`, `"compose"`, `"commit"`,
+   `"replacement"`), `when`, `becomes`, and `run`. `run` answers `true` (the
+   key is taken), `false` (not this rule's situation) or `LEAVE` (the key is
+   none of this group's). A key rule names what is `held` with it.
+3. Add its case to `typing/cases/each-rule.ts`: Markdown in, keys, Markdown
+   out (`typing-case.ts` says how the keys read). `typing-rules.test.ts` fails
+   while a rule has no case it decides.
+4. A case with `{ime:…}` in it runs in each engine's order of handing a
+   commit over. A rule for a commit waits for the text with
+   `afterComposition`: in WebKit it isn't in the document at compositionend.
+
+No new plugin, no new handler: the runner (`typing-plugin.ts`) is the only
+one that reads these keys.
+
 ## Add a backend command
 
 Example: the draft commands (`src-tauri/src/commands/drafts.rs`,

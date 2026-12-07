@@ -1,5 +1,4 @@
 import {
-  Plugin,
   Selection,
   TextSelection,
   type Command,
@@ -15,19 +14,15 @@ import {
 } from "@milkdown/kit/prose/tables";
 import { splitBlock } from "@milkdown/kit/prose/commands";
 import { splitListItem } from "@milkdown/kit/prose/schema-list";
-import { $prose } from "@milkdown/kit/utils";
-import { stateWithLiveSelection } from "../live-selection";
-import { isImeKey } from "../../platform/utils/ime";
-import { modIsMeta } from "../../platform/os";
 import { paragraphToRule } from "../marks/md-span-blocks";
 import { leadingWhitespaceOfLastLine } from "../code/code-indent";
 import { LINK } from "../markdown/link-source";
 
 /**
- * Enter, Shift+Enter and Mod+Enter across Textus's container blocks, decided
- * in one place so they follow one rule: Enter on an empty line leaves the
- * block, Mod+Enter leaves it from anywhere. Registered ahead of the preset
- * keymaps, so these win over gfm's table keys and the base keymap.
+ * What Enter, Shift+Enter and Mod+Enter do across Textus's container blocks:
+ * the commands behind the block rules of the typing table (block-rules.ts),
+ * which says when each is asked. They follow one rule: Enter on an empty
+ * line leaves the block, Mod+Enter leaves it from anywhere.
  */
 
 const LEAVABLE_TEXT_BLOCKS = new Set(["code_block", "math_block"]);
@@ -224,7 +219,7 @@ export const pipeRowToTable: Command = (state, dispatch) => {
 /** Shift+Enter in a paragraph that already ends in a line break. Milkdown's
  *  rule checks the paragraph's last child instead of the node before the
  *  cursor, which mid-line deletes a character; here it's applied as meant. */
-const shiftEnterWithTrailingBreak: Command = (state, dispatch) => {
+export const shiftEnterWithTrailingBreak: Command = (state, dispatch) => {
   const { selection } = state;
   if (!(selection instanceof TextSelection) || !selection.empty) return false;
   const hardbreak = state.schema.nodes.hardbreak;
@@ -270,7 +265,7 @@ export const splitInlineCode: Command = (state, dispatch) => {
 
 /** Shift+Enter in a table cell: a line break saved as `<br>`, since a GFM
  *  row can't hold a line end and Milkdown's command is filtered out there. */
-const lineBreakInTableCell: Command = (state, dispatch) => {
+export const lineBreakInTableCell: Command = (state, dispatch) => {
   const { selection } = state;
   const hardbreak = state.schema.nodes.hardbreak;
   if (!hardbreak || !(selection instanceof TextSelection) || !isInTable(state))
@@ -321,7 +316,7 @@ export function spacesAfterCaret(state: EditorState): Transaction | null {
  * from was ticked or not. An empty task nested in a task list moves up a
  * level and stays a task; splitListItem alone made it a plain bullet.
  */
-const splitTask: Command = (state, dispatch) => {
+export const splitTask: Command = (state, dispatch) => {
   const { $from } = state.selection;
   const item = state.schema.nodes.list_item;
   const own = $from.depth >= 2 ? $from.node(-1) : null;
@@ -373,84 +368,3 @@ export const ruleFromDashes: Command = (state, dispatch) => {
   dispatch?.(tr.scrollIntoView());
   return true;
 };
-
-const enterCommands = (codeLeaves: () => boolean): Command[] => [
-  frontMatterFromFirstLine,
-  ruleFromDashes,
-  splitInlineCode,
-  enterInTable,
-  pipeRowToTable,
-  (state, dispatch) =>
-    state.selection.$from.parent.type.name === "code_block" && !codeLeaves()
-      ? false
-      : leaveTextBlockOnEmptyLastLine(state, dispatch),
-  splitTask,
-  newlineInCode,
-];
-const onModEnter: Command[] = [leaveBlock];
-const onShiftEnter: Command[] = [
-  shiftEnterWithoutBreak,
-  lineBreakInTableCell,
-  shiftEnterWithTrailingBreak,
-];
-
-/** How soon before Enter a Shift press still counts as the same stroke:
- *  macOS Pinyin toggles 中/英 with a Shift tap that can overlap the Enter. */
-const SHIFT_OVERLAP_MS = 100;
-
-export const blockKeysPlugin = (options: {
-  /** Settings › Editor: Enter twice leaves a code block. */
-  codeEnterTwiceLeaves: () => boolean;
-}) =>
-  $prose(() => {
-    const onEnter = enterCommands(options.codeEnterTwiceLeaves);
-    let shiftDownAt = -Infinity;
-    return new Plugin({
-      props: {
-        handleKeyDown(view, event) {
-          if (event.key === "Shift") {
-            if (!event.repeat) shiftDownAt = event.timeStamp;
-            return false;
-          }
-          if (event.key !== "Enter" || isImeKey(event, view)) return false;
-          if (
-            event.shiftKey &&
-            !event.metaKey &&
-            !event.ctrlKey &&
-            !event.altKey &&
-            event.timeStamp - shiftDownAt < SHIFT_OVERLAP_MS
-          ) {
-            // Shift and Enter went down together: an Enter, as meant.
-            const plain = new KeyboardEvent("keydown", {
-              key: "Enter",
-              code: event.code,
-              keyCode: 13,
-            });
-            const handled = view.someProp("handleKeyDown", (f) =>
-              f(view, plain),
-            );
-            if (handled) return true;
-          }
-          if (event.altKey) return false;
-          const mac = modIsMeta();
-          const mod = mac ? event.metaKey : event.ctrlKey;
-          const other = mac ? event.ctrlKey : event.metaKey;
-          if (other || (event.shiftKey && mod)) return false;
-          const commands = event.shiftKey
-            ? onShiftEnter
-            : mod
-              ? onModEnter
-              : onEnter;
-          const state = stateWithLiveSelection(view);
-          if (commands.some((command) => command(state, view.dispatch, view)))
-            return true;
-          if (commands === onEnter) {
-            const trimmed = spacesAfterCaret(state);
-            // Enter itself is still the keymaps' (lists, quotes, headings).
-            if (trimmed) view.dispatch(trimmed);
-          }
-          return false;
-        },
-      },
-    });
-  });

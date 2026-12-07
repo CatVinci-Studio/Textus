@@ -1,3 +1,4 @@
+import { createTypingPlugin } from "./typing/typing-plugin";
 import { $remark } from "@milkdown/kit/utils";
 import { remarkGFMPlugin } from "@milkdown/kit/preset/gfm";
 import { remarkStringifyOptionsCtx, type Editor } from "@milkdown/kit/core";
@@ -45,10 +46,8 @@ import {
   mdCodeSpanSchema,
   mdSpanClipboardPlugin,
 } from "./marks/md-span-schema";
-import { createMdSpanAutopairPlugin } from "./marks/md-span-autopair-plugin";
 import { createColorSwatchPlugin } from "./marks/color-swatch-plugin";
 import { emojiShortcodePlugin } from "./emoji/emoji-shortcode-plugin";
-import { createBracketAutopairPlugin } from "./keys/bracket-autopair-plugin";
 import { formatShortcutPlugin } from "./keys/format-shortcut-plugin";
 import { selectAllKeyPlugin } from "./keys/select-all";
 import { enclosurePlugin } from "./marks/enclosure";
@@ -67,13 +66,11 @@ import {
   mathBlockSchema,
   mathInlineInputRule,
 } from "./math/math-schema";
-import { mathAutopairPlugin } from "./math/math-autopair-plugin";
 import { createMathPreviewPlugin } from "./math/math-preview-plugin";
 import { headingMarkerPlugin } from "./marks/heading-marker-plugin";
 import { textLangPlugin } from "./text-lang";
 import { cjkMarksPlugin } from "./cjk-marks-plugin";
 import {
-  cjkTaskInputPlugin,
   remarkEmptyTaskItems,
   taskListClickPlugin,
 } from "./markdown/task-list-plugin";
@@ -235,19 +232,9 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
       .use(mdSpanSchema)
       .use(mdCodeSpanSchema)
       .use(mdSpanClipboardPlugin)
-      .use(
-        createMdSpanAutopairPlugin({
-          autoClose: () => settings.current.autoCloseMarks,
-          singleTilde: () => singleTilde,
-        }),
-      )
-      .use(
-        editing(
-          createBracketAutopairPlugin({
-            enabled: () => settings.current.autoCloseBrackets,
-          }),
-        ),
-      )
+      // What a typed key makes of the text: marks, brackets, formulas and
+      // task boxes, one table (typing/typing-rules.ts).
+      .use(createTypingPlugin("inline", env.typing))
       .use(editing(formatShortcutPlugin))
       .use(editing(selectAllKeyPlugin))
       .use(editing(enclosurePlugin))
@@ -263,7 +250,6 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
       .use(mathInlineSchema)
       .use(mathBlockSchema)
       .use(editing(mathInlineInputRule))
-      .use(editing(mathAutopairPlugin))
       .use(
         createMathPreviewPlugin({ enabled: () => settings.current.enableMath }),
       )
@@ -274,7 +260,6 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
       .use(remarkEmptyTaskItems)
       .use(taskListClickPlugin)
       .use(listTallLinePlugin)
-      .use(editing(cjkTaskInputPlugin))
       .use(syntaxHighlightPlugin)
       .use(
         createCodeBlockView(() => {

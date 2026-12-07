@@ -366,7 +366,7 @@
 }
 
 /* "```" typed on a line of its own: the fence, not inline code
-   (md-span-autopair-plugin.ts). */
+   (typing/mark-rules.ts). */
 #write code.is-fence {
   background: none;
   padding: 0;

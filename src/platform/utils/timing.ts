@@ -211,6 +211,10 @@ export const MEMORY_IDLE_MS = 10 * 60_000;
  *  tour from watching the whole page for changes. */
 export const TOUR_RECHECK_MS = 250;
 
+/** How soon before Enter a Shift press still counts as the same stroke:
+ *  macOS Pinyin toggles 中/英 with a Shift tap that can overlap the Enter. */
+export const SHIFT_WITH_ENTER_MS = 100;
+
 // The playground (src/shell/playground/).
 
 /** The playground's AI reply comes in a few characters this often, as a model's

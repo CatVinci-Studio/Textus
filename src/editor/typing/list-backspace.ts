@@ -1,18 +1,12 @@
 import { Fragment, type Node as ProseNode } from "@milkdown/kit/prose/model";
-import {
-  Plugin,
-  TextSelection,
-  type EditorState,
-} from "@milkdown/kit/prose/state";
-import { $prose } from "@milkdown/kit/utils";
-import { isImeKey } from "../../platform/utils/ime";
+import { TextSelection, type EditorState } from "@milkdown/kit/prose/state";
 
 /**
  * Backspace at the start of a task or a numbered item: it becomes body text
  * between two lists, numbered items after it from 1 again, as in Typora and
  * Notion. Null where it isn't such a start.
  */
-function unnumberItem(state: EditorState) {
+export function unnumberItem(state: EditorState) {
   const { $from, empty } = state.selection;
   const d = $from.depth;
   if (!empty || $from.parentOffset !== 0 || d < 3) return null;
@@ -44,20 +38,3 @@ function unnumberItem(state: EditorState) {
     .setSelection(TextSelection.create(tr.doc, textAt + 1))
     .scrollIntoView();
 }
-
-export const listBackspacePlugin = $prose(
-  () =>
-    new Plugin({
-      props: {
-        handleKeyDown(view, event) {
-          if (event.key !== "Backspace" || isImeKey(event, view)) return false;
-          if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
-            return false;
-          const tr = unnumberItem(view.state);
-          if (!tr) return false;
-          view.dispatch(tr);
-          return true;
-        },
-      },
-    }),
-);

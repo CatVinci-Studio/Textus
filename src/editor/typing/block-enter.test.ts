@@ -18,7 +18,7 @@ import {
   shiftEnterWithoutBreak,
   spacesAfterCaret,
   splitInlineCode,
-} from "./block-keys-plugin";
+} from "./block-enter";
 
 // The node names gfm/commonmark register, with just enough spec to run
 // the commands against.

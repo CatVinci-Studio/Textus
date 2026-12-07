@@ -247,7 +247,6 @@ const TIMINGS_ELSEWHERE = {
   "src/editor/editor-listener.ts": 1,
   "src/editor/hover/hover-card.ts": 1,
   "src/editor/hover/link-hover-plugin.ts": 1,
-  "src/editor/keys/block-keys-plugin.ts": 1,
   "src/editor/keys/ios-enter-before-block-plugin.ts": 1, // prosemirror-view's own (V1)
   "src/editor/markdown/heading-id-plugin.ts": 1,
   "src/editor/markdown/missing-links.ts": 1,
