@@ -204,11 +204,10 @@ export function play(
   });
   for (const { el, dx, dy } of own) {
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-    const k = 1;
     // Drawn off its place by its own slide and its boxes' together.
     const off = shift.get(el)!;
-    const fill = fixedFill(el, off.dx, off.dy, k);
-    const run = slide(el, dx / k, dy / k, {
+    const fill = fixedFill(el, off.dx, off.dy);
+    const run = slide(el, dx, dy, {
       duration,
       easing,
       onTranslate,
@@ -233,12 +232,11 @@ function fixedFill(
   el: Element,
   dx: number,
   dy: number,
-  k: number,
 ): [Keyframe, Keyframe] | null {
   if (!getComputedStyle(el).backgroundAttachment.includes("fixed")) return null;
   const at = el.getBoundingClientRect();
   const corner = (x: number, y: number) => ({
-    backgroundPosition: `${-x / k}px ${-y / k}px`,
+    backgroundPosition: `${-x}px ${-y}px`,
   });
   return [corner(at.left + dx, at.top + dy), corner(at.left, at.top)];
 }

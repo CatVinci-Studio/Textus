@@ -185,3 +185,8 @@ export function watchContentZoom(
     changed(now);
   });
 }
+
+/** The zoom `el` is drawn at, as its styles have it: what the document's
+ *  sheets multiply their lengths by there. */
+export const zoomAt = (el: Element): number =>
+  parseFloat(getComputedStyle(el).getPropertyValue("--content-zoom")) || 1;

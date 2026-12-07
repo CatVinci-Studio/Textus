@@ -325,9 +325,7 @@ function createImageView(
     // A centred image grows from both sides, so the edge under the pointer
     // moves half as far as the width changes.
     const factor = getComputedStyle(paragraph).textAlign === "center" ? 2 : 1;
-    // Rendered px -> layout px: the editor content is zoomed with CSS zoom.
-    const scale = startWidth / Math.max(1, dom.offsetWidth);
-    let percent = (startWidth / scale / available) * 100;
+    let percent = (startWidth / available) * 100;
     const was = dom.style.width;
     dom.classList.add("image-view-resizing");
     // Esc puts it back as it was.
@@ -336,10 +334,7 @@ function createImageView(
       {
         move: (x) => {
           const width = startWidth + (x - startX) * factor;
-          percent = Math.min(
-            100,
-            Math.max(5, (width / scale / available) * 100),
-          );
+          percent = Math.min(100, Math.max(5, (width / available) * 100));
           dom.style.width = `${percent}%`;
         },
         end: (_x, _y, dropped) => {

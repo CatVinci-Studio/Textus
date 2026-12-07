@@ -7,6 +7,7 @@ import {
   updateColumnsOnResize,
 } from "@milkdown/kit/prose/tables";
 import { widthsFollowZoom } from "./widths-follow-zoom";
+import { zoomAt } from "../../ui/zoom/tab-zoom";
 import { trackDrag } from "../../ui/drag/pointer-drag";
 import { DRAG_START_PX } from "../../platform/utils/gesture";
 
@@ -61,8 +62,7 @@ export function dragColumnEdge(
   const table = dom as HTMLTableElement | null;
   const colgroup = table?.querySelector("colgroup");
   if (!table || !colgroup) return;
-  const zoom =
-    parseFloat(getComputedStyle(table).getPropertyValue("--content-zoom")) || 1;
+  const zoom = zoomAt(table);
   const widths = cell.attrs.colwidth as number[] | null;
   const cellDom = view.nodeDOM(cellPos) as HTMLElement | null;
   // Widths are kept as px at 100%: what the page shows is that times the

@@ -159,14 +159,18 @@
 }
 
 /* As wide as its page's content asks (`setContentWidth`, --frame-want in
-   the document's px, plugin-code-blocks.ts), from the text's left edge,
+   the page's own px, drawn at the zoom, plugin-code-blocks.ts), from the
+   text's left edge,
    narrower than the text or on to the page's right edge, as a Markdown
    table is (--page-room, editor-lists-tables.css): what sits at the
    block's right end (its source button) is at its content's. A block in a
    list or a quote keeps to its column. With review notes beside the text,
    the margin is theirs. */
 .milkdown .ProseMirror > .plugin-code-block[data-want-width]:not([data-wide]) {
-  width: min(var(--page-room), calc(var(--frame-want) + 2px));
+  width: min(
+    var(--page-room),
+    calc(var(--frame-want) * var(--content-zoom, 1) + 2px)
+  );
 }
 
 .review-notes-on

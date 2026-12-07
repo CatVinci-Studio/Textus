@@ -4,10 +4,9 @@ import { FRAME_PRESS } from "./pressed-blocks";
  * A plugin page's input the window acts on: the page's events stay in its
  * frame, so its runtime tells the window each as one `input` message, its
  * `kind` naming the entry of INPUT that acts on it. A pinch or mod+wheel
- * over a page zooms as anywhere else; a page drawn in the document is kept
- * out of the CSS zoom (plugin-code-blocks.css), where WebKit lays a frame out
- * at the wrong width and draws it blurred, and is told the zoom to draw at
- * instead (contentZoom, in tab-zoom.ts).
+ * over a page zooms as anywhere else. The document's zoom is its type's
+ * size, which a frame's page doesn't inherit: a page drawn in the document
+ * is told the zoom to draw at (contentZoom, in tab-zoom.ts).
  */
 
 interface Point {

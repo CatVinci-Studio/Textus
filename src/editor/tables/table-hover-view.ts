@@ -55,6 +55,7 @@ function syncColumns(
 }
 import { Plugin, TextSelection } from "@milkdown/kit/prose/state";
 import { widthsFollowZoom } from "./widths-follow-zoom";
+import { zoomAt } from "../../ui/zoom/tab-zoom";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { PLUS_ICON_HTML } from "../../ui/controls/icons";
@@ -321,9 +322,7 @@ function frozenColumns(view: EditorView, pos: number): HeldCell[] {
   const map = TableMap.get(table);
   const widths: number[] = [];
   // As drawn: the zoom the stylesheet multiplies by.
-  const zoom =
-    parseFloat(getComputedStyle(view.dom).getPropertyValue("--content-zoom")) ||
-    1;
+  const zoom = zoomAt(view.dom);
   for (let col = 0; col < map.width; col++) {
     const at = map.map[col];
     const cell = table.nodeAt(at);

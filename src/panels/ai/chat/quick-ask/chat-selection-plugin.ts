@@ -135,15 +135,6 @@ export function highlightBoxes(boxes: Box[]): Box[] {
   return out;
 }
 
-/** Product of the CSS `zoom` on `el` and its ancestors: client rects come
- *  back zoomed while the layer's own coordinates don't. */
-function effectiveZoom(el: Element | null): number {
-  let zoom = 1;
-  for (let at = el; at; at = at.parentElement)
-    zoom *= parseFloat(getComputedStyle(at).zoom) || 1;
-  return zoom;
-}
-
 /**
  * Draws the highlight as a layer beside the editor's DOM, a box per line. Not
  * decorations: they striped the passage, and changing them redraws the
@@ -204,16 +195,15 @@ class HighlightLayer {
       return;
     }
     const origin = this.layer.getBoundingClientRect();
-    const zoom = effectiveZoom(this.layer);
     const lines = highlightBoxes(rangeBoxes(this.view, range.from, range.to));
     this.layer.replaceChildren(
       ...lines.map((line) => {
         const box = document.createElement("div");
         box.className = "chat-selection";
-        box.style.top = `${(line.top - origin.top) / zoom}px`;
-        box.style.left = `${(line.left - origin.left) / zoom}px`;
-        box.style.width = `${(line.right - line.left) / zoom}px`;
-        box.style.height = `${(line.bottom - line.top) / zoom}px`;
+        box.style.top = `${line.top - origin.top}px`;
+        box.style.left = `${line.left - origin.left}px`;
+        box.style.width = `${line.right - line.left}px`;
+        box.style.height = `${line.bottom - line.top}px`;
         return box;
       }),
     );

@@ -133,18 +133,6 @@ class DrawnCaret {
     return end;
   }
 
-  /** pictureBeside, as drawn. */
-  private drawnPicture(scale: number): DOMRect | null {
-    const box = this.pictureBeside();
-    if (!box || scale === 1) return box;
-    return new DOMRect(
-      box.x * scale,
-      box.y * scale,
-      box.width * scale,
-      box.height * scale,
-    );
-  }
-
   private readonly place = () => {
     this.frame = 0;
     const { view } = this;
@@ -175,10 +163,7 @@ class DrawnCaret {
     const own = view.coordsAtPos($head.pos, atEnd ? -1 : 1);
     const at =
       view.composing && live ? live : (this.wrappedAbove(live, own) ?? own);
-    // In the editor's own units: the document's zoom taken off. Its width
-    // unrounded: offsetWidth's whole pixels put the caret off its pixel.
     const r = this.root.getBoundingClientRect();
-    const zoom = r.width / parseFloat(getComputedStyle(this.root).width) || 1;
     // One height through a block, from its text size: bold, code, an
     // equation or a fallback font beside the caret doesn't change it.
     let depth = $head.depth;
@@ -194,9 +179,8 @@ class DrawnCaret {
     // Beside a picture it stands as tall as the picture, as in Word.
     const { x, y, height, width } = caretBox({
       at,
-      picture: this.drawnPicture(1),
+      picture: this.pictureBeside(),
       fontSize,
-      zoom,
       dpr: window.devicePixelRatio || 1,
       root: r,
     });

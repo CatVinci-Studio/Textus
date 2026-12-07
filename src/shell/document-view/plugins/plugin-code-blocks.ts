@@ -38,6 +38,7 @@ import type { CodeBlockSeen } from "../../../panels/plugins/manager";
 import { PluginCodeBlock } from "../../../panels/plugins/views/plugin-views";
 import { framePlaceholder } from "../../../panels/plugins/views/frame-heights";
 import { watchSize } from "../../../ui/scroll/scroll-owner";
+import { zoomAt } from "../../../ui/zoom/tab-zoom";
 import { setDrawnBlocks } from "../../../panels/export/drawn-blocks";
 import "./plugin-code-blocks.css";
 import { markChangeSource } from "../../../editor/change-source";
@@ -75,7 +76,8 @@ const HIDDEN_SOURCE_CLASS = "plugin-code-source-hidden";
 /** The block whose source shows: its drawing waits, hidden, as a diagram's
  *  does - one of the two at a time. */
 const OPEN_SOURCE_CLASS = "plugin-code-source-open";
-/** Narrower than this, a plugin's block (a database's table) is crowded. */
+/** Narrower than this in its page's own px (the page draws at the
+ *  document's zoom), a plugin's block (a database's table) is crowded. */
 const NARROW_COLUMN = 480;
 
 /** A drawn block's widget, while it is in the document. */
@@ -211,7 +213,8 @@ export function pluginCodeBlocks(docPath: { readonly current: string | null }) {
         el,
         blockName(plugin),
         widget,
-        view.dom.clientWidth > 0 && view.dom.clientWidth < NARROW_COLUMN,
+        view.dom.clientWidth > 0 &&
+          view.dom.clientWidth / zoomAt(view.dom) < NARROW_COLUMN,
       );
       // A plugin's frame is heavy: drawn near the screen, let go far from
       // it (its state kept through setWebviewState).
