@@ -19,6 +19,8 @@
     "vite.color-mix-fallback.ts",
     "vite.color-mix-fallback.test.ts",
     "vite.chrome-scale.ts",
+    "vite.doc-zoom.ts",
+    "vite.doc-zoom.test.ts",
     "vite.chrome-scale.test.ts",
     "vite.dev-plugins.ts",
     "vite.startup-budget.ts",

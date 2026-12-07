@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { katexWoff2Only } from "./vite.katex-fonts";
 import { colorMixFallback } from "./vite.color-mix-fallback";
 import { chromeScale } from "./vite.chrome-scale";
+import { docZoom } from "./vite.doc-zoom";
 import { devPlugins } from "./vite.dev-plugins";
 import { startupBudget } from "./vite.startup-budget";
 import { devServerCsp } from "./vite.csp";
@@ -19,7 +20,7 @@ export default defineConfig(async () => ({
     startupBudget(),
     thirdPartyNotices(),
   ],
-  css: { postcss: { plugins: [chromeScale(), colorMixFallback()] } },
+  css: { postcss: { plugins: [chromeScale(), docZoom(), colorMixFallback()] } },
   // The oldest engines Textus runs in. Newer syntax is lowered; APIs and
   // CSS aren't.
   build: { target: ["chrome105", "safari16"] },

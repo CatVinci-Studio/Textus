@@ -108,8 +108,10 @@ function embedWidget(
     el.className = "image-view obsidian-embed-rendered";
     const img = document.createElement("img");
     img.alt = embed.alt;
-    if (embed.width) img.style.width = `${embed.width}px`;
-    if (embed.height) img.style.height = `${embed.height}px`;
+    if (embed.width)
+      img.style.width = `calc(${embed.width}px * var(--content-zoom, 1))`;
+    if (embed.height)
+      img.style.height = `calc(${embed.height}px * var(--content-zoom, 1))`;
     // As any picture: enlarged from its corner or a double click, and a
     // click leaves it on show; the source comes up as the caret reaches it.
     const loaded = () => (img.naturalWidth > 0 ? img : null);

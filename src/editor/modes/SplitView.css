@@ -33,8 +33,7 @@
 }
 
 .split-preview .milkdown {
-  zoom: var(--content-zoom, 1);
-  max-width: var(--content-width);
+  max-width: calc(var(--content-width) * var(--content-zoom, 1));
   margin: 0 auto;
   padding: 2.5rem 1.75rem 42vh;
 }

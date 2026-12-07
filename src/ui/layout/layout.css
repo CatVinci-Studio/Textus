@@ -97,10 +97,7 @@
   .milkdown
   .ProseMirror:not(.editor-preview .ProseMirror) {
   min-height: calc(
-    (
-        100vh - var(--window-bar-height) - var(--island-inset) - 7.5rem -
-          var(--format-bar-top, 0px)
-      ) /
-      var(--content-zoom, 1)
+    100vh - var(--window-bar-height) - var(--island-inset) - 7.5rem -
+      var(--format-bar-top, 0px)
   );
 }

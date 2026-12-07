@@ -132,8 +132,12 @@ export function showDocImage(
 }
 
 /** The width as CSS: a bare number is pixels, as in HTML. */
+/** A width in px is the picture's at 100%: it grows with the document's
+ *  zoom, as the text beside it does. */
 function cssWidth(width: string): string {
-  return /^\d+$/.test(width) ? `${width}px` : width;
+  return /^\d+$/.test(width)
+    ? `calc(${width}px * var(--content-zoom, 1))`
+    : width;
 }
 
 /** A link whose label is one image, `[![alt](src)](url)`: a badge. */
@@ -261,6 +265,13 @@ function createImageView(
   };
   img.addEventListener("load", clearMissing);
   img.addEventListener("load", () => rememberSize(shown(), img));
+  // Its own width, for the stylesheet to grow with the document's zoom
+  // (editor-media.css).
+  img.addEventListener("load", () => {
+    if (img.naturalWidth > 0)
+      img.style.setProperty("--natural-w", `${img.naturalWidth}px`);
+    else img.style.removeProperty("--natural-w");
+  });
   // A picture resized by hand moves the page as the hand does.
   const stopHold = watchSize(dom, {
     byHand: () => dom.matches(".image-view-resizing"),

@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { katexWoff2Only } from "./vite.katex-fonts";
 import { colorMixFallback } from "./vite.color-mix-fallback";
 import { chromeScale } from "./vite.chrome-scale";
+import { docZoom } from "./vite.doc-zoom";
 import { thirdPartyNotices } from "./vite.third-party-notices";
 
 /**
@@ -40,7 +41,7 @@ function servedAsIndex(): Plugin {
 export default defineConfig({
   mode: "playground",
   plugins: [react(), katexWoff2Only(), servedAsIndex(), thirdPartyNotices()],
-  css: { postcss: { plugins: [chromeScale(), colorMixFallback()] } },
+  css: { postcss: { plugins: [chromeScale(), docZoom(), colorMixFallback()] } },
   base: "/playground/",
   build: {
     target: ["chrome105", "safari16"],

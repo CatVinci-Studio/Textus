@@ -195,7 +195,8 @@ export function useZoom(
     // or, where a web view has none, two fingers' touches.
     let pinchBase = 1;
     let pinchTab: HTMLElement | null = null;
-    // Where the pinch was last heard.
+    // Where the pinch began: the text there stays there, though the
+    // fingers drift (a zoom about each step's own point would pan it).
     let pinchPoint = { clientX: 0, clientY: 0 };
     // The pinch's scale by the Mac's own steps, and whether this pinch
     // goes by them.
@@ -210,19 +211,18 @@ export function useZoom(
       if (pinchTab) pinchBegins();
       return pinchTab !== null;
     };
-    // The pinch at `scale` of where it began, about where it was last heard.
+    // The pinch at `scale` of where it began, about where it began.
     const pinchTo = (scale: number) => {
       // Every step is laid out: the text is drawn at the size it has.
       if (scale > 0 && pinchTab)
         setZoom(() => pinchBase * scale, false, pinchPoint, pinchTab);
     };
     const pinchChange = (at: PinchAt) => {
-      pinchPoint = { clientX: at.clientX, clientY: at.clientY };
       // Once the Mac itself tells the steps, they are the pinch's.
       if (!byMac) pinchTo(at.scale);
     };
-    const pinchEnd = (at: PinchAt) => {
-      if (pinchTab) setZoom(() => zoomRef.current, true, at, pinchTab);
+    const pinchEnd = () => {
+      if (pinchTab) setZoom(() => zoomRef.current, true, pinchPoint, pinchTab);
       pinchTab = null;
     };
     // Where a pinch that says nothing of it is: the middle of the pane.
@@ -291,7 +291,7 @@ export function useZoom(
       if (down) {
         macScale = 1;
         byMac = false;
-      } else if (pinchTab) pinchEnd({ ...pinchPoint, scale: 1 });
+      } else if (pinchTab) pinchEnd();
     });
     const stopMacSteps = onTrackpadMagnify((step) => {
       macScale *= 1 + step;

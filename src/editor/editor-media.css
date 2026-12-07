@@ -20,6 +20,14 @@
   box-shadow: var(--shadow-image);
 }
 
+/* With no width set, its own (--natural-w, told once it has loaded) times
+   the document's zoom, so a picture grows with the text beside it; never
+   past the column. Before it loads the declaration is void and the width
+   is the picture's own. */
+.milkdown .image-view:not(.image-view-sized) img {
+  width: calc(var(--natural-w) * var(--content-zoom, 1));
+}
+
 /* A set width is a share of the paragraph, on the wrapper. */
 .milkdown .image-view-sized img {
   width: 100%;

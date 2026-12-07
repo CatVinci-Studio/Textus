@@ -3,9 +3,10 @@
   scroll-margin-top: 44px;
 }
 
-/* --content-zoom scales only the document text: the column's max-width
-   grows by the factor, so it scales like page zoom. CSS `zoom`, not
-   transform, so the text truly reflows. */
+/* --content-zoom is the document's font size and column width: the text
+   and what is sized by it grow (content-base.css, vite.doc-zoom.ts), the
+   column's max-width grows by the same factor. Never CSS `zoom`: every box
+   is laid out at the size it is drawn. */
 /* The column's unzoomed width. "auto" keeps a 680px floor (room for the
    margin views) and takes 62% of a wide pane, up to 960px; "Standard" is
    760px. An imported theme that sizes #write itself takes over "auto". */
@@ -67,10 +68,6 @@
 
 :root[data-content-width="full"] .editor-content {
   padding-inline: max(var(--gutter), 4%);
-}
-
-.editor-content .milkdown {
-  zoom: var(--content-zoom, 1);
 }
 
 .editor-content.typewriter-active {

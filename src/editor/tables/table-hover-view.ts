@@ -41,6 +41,7 @@ function syncColumns(
   table: HTMLTableElement,
 ): void {
   updateColumnsOnResize(node, colgroup, table, DEFAULT_CELL_MIN_WIDTH);
+  widthsFollowZoom(colgroup, table);
   let sized = false;
   node.firstChild?.forEach((cell) => {
     if ((cell.attrs.colwidth as number[] | null)?.some(Boolean)) sized = true;
@@ -53,6 +54,7 @@ function syncColumns(
   }
 }
 import { Plugin, TextSelection } from "@milkdown/kit/prose/state";
+import { widthsFollowZoom } from "./widths-follow-zoom";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { PLUS_ICON_HTML } from "../../ui/controls/icons";
@@ -318,12 +320,17 @@ function frozenColumns(view: EditorView, pos: number): HeldCell[] {
   const start = $cell.start(-1);
   const map = TableMap.get(table);
   const widths: number[] = [];
+  // As drawn: the zoom the stylesheet multiplies by.
+  const zoom =
+    parseFloat(getComputedStyle(view.dom).getPropertyValue("--content-zoom")) ||
+    1;
   for (let col = 0; col < map.width; col++) {
     const at = map.map[col];
     const cell = table.nodeAt(at);
     const dom = view.nodeDOM(start + at) as HTMLElement | null;
     const span = (cell?.attrs.colspan as number) || 1;
-    widths[col] = dom ? Math.round(dom.offsetWidth / span) : 0;
+    // Kept as px at 100% (widths-follow-zoom.ts).
+    widths[col] = dom ? Math.round(dom.offsetWidth / zoom / span) : 0;
   }
   if (widths.some((w) => !w)) return [];
   const held: HeldCell[] = [];

@@ -3,6 +3,7 @@ import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorState, PluginView } from "@milkdown/kit/prose/state";
 import { DecorationSet, type EditorView } from "@milkdown/kit/prose/view";
 import { ownerOf, watchSize } from "../../ui/scroll/scroll-owner";
+import { watchContentZoom } from "../../ui/zoom/tab-zoom";
 import { FrameLoop } from "../../ui/scroll/frame-loop";
 import { firstBelow } from "../../ui/scroll/anchor";
 import { flushDomSelection } from "../modes/mode-switch";
@@ -267,6 +268,7 @@ export class LazyBlocksDrawer implements PluginView {
   private readonly unheard: () => void;
   private readonly scroller: Element | null;
   private readonly unwatch: () => void;
+  private readonly unzoom: () => void;
   private width = 0;
   /** The last read found nothing to draw or let go. */
   private idle = false;
@@ -296,6 +298,12 @@ export class LazyBlocksDrawer implements PluginView {
       const at = "event" in input ? input.event.target : null;
       if (at instanceof Node && this.scroller?.contains(at)) this.letGo();
     });
+    // A zoom in a column that keeps its width (the pane's) still changes
+    // every height.
+    this.unzoom = watchContentZoom(() => {
+      forgetHeights(this.view);
+      this.ask();
+    }, view.dom);
     drawers.set(view.dom, this);
     this.unprologue = this.scroller
       ? (ownerOf(this.scroller)?.beforeEachFrame(this.readCaret) ?? (() => {}))
@@ -333,6 +341,7 @@ export class LazyBlocksDrawer implements PluginView {
     this.scroller?.removeEventListener("scroll", this.onScroll);
     this.unheard();
     this.unwatch();
+    this.unzoom();
     drawers.delete(this.view.dom);
   }
 

@@ -78,12 +78,11 @@
   );
 }
 
-/* Out of the document's zoom: the page is told it and draws at it, sharp
-   and at the column's width (frame-input.ts). */
+/* The page is told the document's zoom and draws at it, sharp and at the
+   column's width (frame-input.ts). */
 .plugin-code-block .plugin-webview-frame,
 .plugin-code-block .plugin-frame-room {
   height: var(--frame-tall);
-  zoom: calc(1 / var(--content-zoom, 1));
 }
 
 /* A page is told a new zoom by a message, and draws at it a frame or two
@@ -98,7 +97,7 @@
   --frame-lag: calc(
     var(--content-zoom, 1) / var(--frame-zoom, var(--content-zoom, 1))
   );
-  height: calc(var(--frame-tall) / var(--content-zoom, 1));
+  height: var(--frame-tall);
 }
 
 .plugin-code-block .plugin-webview-frame {
@@ -120,9 +119,6 @@
   color: var(--text-muted);
   font: 12px var(--font-mono);
   cursor: pointer;
-  /* Out of the document's zoom: the page keeps its --block-source-room
-     clear for it, given in its own px at its zoom (page-view.ts). */
-  zoom: calc(1 / var(--content-zoom, 1));
 }
 
 /* A finger has no hover: over a drawing the button would cover it for
@@ -157,11 +153,9 @@
 
 /* Wide (the fence's `wide`): its leading edge kept on the text's, it runs
    on to the pane's far edge less the gutter (block-layout.ts) - the column
-   is centred in the pane, so that is half the difference past it. Lengths
-   here are in the document's zoom, so the pane's width is unzoomed. */
+   is centred in the pane, so that is half the difference past it. */
 .plugin-code-block[data-wide] {
-  --wide: calc(var(--wide-width, 100%) / var(--content-zoom, 1));
-  width: max(100%, calc((100% + var(--wide)) / 2));
+  width: max(100%, calc((100% + var(--wide-width, 100%)) / 2));
 }
 
 /* As wide as its page's content asks (`setContentWidth`, --frame-want in

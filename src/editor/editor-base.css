@@ -46,7 +46,7 @@
   outline: none;
 }
 .milkdown .ProseMirror:not(.editor-preview .ProseMirror) {
-  min-height: calc((100vh - 9rem) / var(--content-zoom, 1));
+  min-height: calc(100vh - 9rem);
 }
 
 /* A long document's block out of sight (editor/lazy): only its

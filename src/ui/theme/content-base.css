@@ -22,7 +22,7 @@
             1.125rem
           )
         ) *
-        var(--doc-step, 1)
+        var(--doc-step, 1) * var(--content-zoom, 1)
     );
     line-height: var(--doc-line-height, 1.8);
     color: var(--doc-text);
@@ -56,7 +56,7 @@
               1.125rem
             )
           ) *
-          var(--doc-step, 1)
+          var(--doc-step, 1) * var(--content-zoom, 1)
       );
     }
   }
@@ -64,13 +64,16 @@
   /* No column container to measure on an engine whose containers trap
      position: fixed, so the standard measure's size instead. */
   :root[data-early-containers] .milkdown {
-    font-size: calc(var(--doc-font-size, 1.03125rem) * var(--doc-step, 1));
+    font-size: calc(
+      var(--doc-font-size, 1.03125rem) * var(--doc-step, 1) *
+        var(--content-zoom, 1)
+    );
   }
 
   /* An imported Typora theme sets the type on body or html; let it reach
      the document instead of Textus's own. */
   :root[data-user-theme] .milkdown {
-    font-size: inherit;
+    font-size: calc(1em * var(--content-zoom, 1));
     line-height: inherit;
     color: inherit;
   }
