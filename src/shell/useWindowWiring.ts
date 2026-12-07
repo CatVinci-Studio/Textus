@@ -202,8 +202,8 @@ function useCommandsFor(
     onToggleTypewriter: () =>
       setSettings({ typewriterMode: !settings.typewriterMode }),
     toggleSourceMode: docs.toggleSourceMode,
-    toggleSidebarTab: panels.showSidebarTab,
-    searchFiles: docs.searchFiles,
+    togglePanel: panels.showSidebarTab,
+    showPanel: docs.showPanel,
     pdfPageNumbers: settings.pdfPageNumbers,
     pdfLightColors: settings.pdfLightColors,
     pdfLayout: {

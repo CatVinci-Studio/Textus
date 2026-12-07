@@ -47,8 +47,8 @@ export function Sidebar({
   onClose,
   onOpenFile,
   onEntryMoved,
-  searchFocusRequest,
-  onSearchFocusHandled,
+  focusRequest,
+  onFocusHandled,
   t,
 }: {
   open: boolean;
@@ -69,9 +69,9 @@ export function Sidebar({
   onOpenFile: (path: string, how?: FileOpenHow, at?: SearchHitPlace) => void;
   /** A file or folder was dragged into another folder in the tree. */
   onEntryMoved: (from: string, to: string) => void;
-  /** The search shortcut asked for the Files tab's search box. */
-  searchFocusRequest: boolean;
-  onSearchFocusHandled: () => void;
+  /** The panel asked to take the keyboard as it was called out, by id. */
+  focusRequest: SidebarTabId | null;
+  onFocusHandled: () => void;
   t: Strings;
 }) {
   // The tab chosen, or Files for one no longer there.
@@ -162,8 +162,8 @@ export function Sidebar({
                 onOpenFile={onOpenFile}
                 onClose={onClose}
                 onEntryMoved={onEntryMoved}
-                searchFocusRequest={searchFocusRequest}
-                onSearchFocusHandled={onSearchFocusHandled}
+                focusRequest={focusRequest === shown.id}
+                onFocusHandled={onFocusHandled}
               />
             </div>
             {/* A phone's sidebar keeps the width the layout gives it. */}

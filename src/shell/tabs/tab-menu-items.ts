@@ -1,3 +1,4 @@
+import { FOLDER_PANEL } from "../frame/sidebar-tabs";
 import { commandName } from "../../platform/commands/command-table";
 import type { DocTab } from "../../editor/document/doc-tabs";
 import { tabIsDirty } from "../../editor/document/doc-tabs";
@@ -70,7 +71,7 @@ export function tabMenuItems({
   const revealInTree = (id: string) => {
     const path = byId.get(id)?.path;
     onActivate(id);
-    sendAppEvent(SHOW_SIDEBAR_TAB_EVENT, "tree");
+    sendAppEvent(SHOW_SIDEBAR_TAB_EVENT, FOLDER_PANEL);
     if (path) revealInFileTree(path);
   };
   const readOnlyItem = (id: string) => {

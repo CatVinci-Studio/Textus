@@ -26,6 +26,11 @@ export function pageOf(tab: DocTab | undefined): AppPage | null {
   return tab?.view?.kind === "page" ? (tab.view.view as AppPage) : null;
 }
 
+/** The tab showing `page` in this window, if it is open. */
+export function pageTab(tabs: TabState, page: AppPage): DocTab | undefined {
+  return tabs.tabsRef.current.find((tab) => pageOf(tab) === page);
+}
+
 /** Brings `page`'s tab to the front, opening it where tabs open if there
  *  is none (its id then, else null); `to` is where in it to go, `title`
  *  what the tab is called there (a plugin's name). */
@@ -37,7 +42,7 @@ export function showPage(
   jump?: unknown,
 ): string | null {
   const state: PageRequest = { to, at: Date.now(), jump };
-  const open = tabs.tabsRef.current.find((tab) => pageOf(tab) === page);
+  const open = pageTab(tabs, page);
   if (open) {
     if (to) tabs.updateTab(open.id, { view: { ...open.view!, state, title } });
     tabs.setActiveTabId(open.id);

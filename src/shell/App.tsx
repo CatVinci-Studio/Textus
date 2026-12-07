@@ -2,19 +2,14 @@ import { provideAiFileMarks } from "../panels/ai/revision/file-marks";
 import { useTabsInBar } from "./islands/tabs-in-bar";
 import { showsStartPage, tabTitle } from "../editor/document/doc-tabs";
 import { useWindowAi } from "./islands/useWindowAi";
-import { conversationIn } from "./islands/ai-tabs";
 import { ConventionsCard } from "./ConventionsCard";
 import { CornerStacks } from "../ui/controls/CornerToast";
 import { Suspense } from "react";
 import { AppDialogHost } from "../ui/controls/app-dialog";
 import { WindowBar } from "./frame/WindowBar";
 import { hasDocumentsList } from "../platform/capabilities";
-import {
-  CreateTabPage,
-  PluginTabPage,
-  SettingsLayer,
-  SettingsTabPage,
-} from "./SettingsLayer";
+import { SettingsLayer } from "./SettingsLayer";
+import { pagePanel } from "./tabs/page-panels";
 import {
   PageTabProvider,
   type AppPage,
@@ -51,12 +46,8 @@ import { usePanelsReport } from "../panels/plugins/panels-state";
 provideAiFileMarks();
 
 // The phone's own parts load on the phone, not with every desktop window.
-// An AI tab and the plugin suggestion card: drawn later than the window's
-// first frame, loaded while it is idle.
-const AiTab = lazyComponent(
-  lazyModule("ai-tab", () => import("./islands/AiTab"), { warm: true }),
-  (m) => m.AiTab,
-);
+// The plugin suggestion card: drawn later than the window's first frame,
+// loaded while it is idle.
 const SuggestCard = lazyComponent(
   lazyModule("suggest-card", () => import("./SuggestCard"), { warm: true }),
   (m) => m.SuggestCard,
@@ -87,11 +78,10 @@ function App() {
   const { panelOpen, setPanelOpen, toggleSidebar, sidebarWidth } = shell.panels;
   const { agentPanel, toggleAgentPanel } = shell.panels;
   const { sidebarPresence, sidebarClosing, agentPresence } = shell.panels;
-  const { panelMode, setPanelMode } = shell.panels;
+  const { panelMode } = shell.panels;
   const { activeTab, activeTitle, activeDirty, frontDoc } = docs;
   const { openFolder, openFile, openFileDialog, handleChange } = docs;
-  const { searchFiles } = docs;
-  const { searchFocusRequest, clearSearchFocusRequest } = docs;
+  const { showPanel, panelFocusRequest, clearPanelFocusRequest } = docs;
   const { showTabBar, requestCloseTab, handleTabDetach, dragHoverPreview } =
     docs;
   const { moveTabToNewWindow, toggleReadOnly } = docs;
@@ -134,16 +124,9 @@ function App() {
       .filter((c) => !c.id.startsWith("textus."))
       .map((c) => ({ id: c.id, title: c.title(t), shortcut: c.shortcut })),
   };
+  // Each page tab draws its panel's page (tabs/page-panels.tsx).
   const renderPage = (page: AppPage, request: PageRequest | null) =>
-    page === "ai" ? (
-      <AiTab conversation={conversationIn(request)} />
-    ) : page === "settings" ? (
-      <SettingsTabPage request={request} {...settingsProps} />
-    ) : page === "create" ? (
-      <CreateTabPage t={t} />
-    ) : (
-      <PluginTabPage request={request} t={t} />
-    );
+    pagePanel(page)?.Page({ request, t, settings: settingsProps }) ?? null;
 
   return (
     <PageTabProvider render={renderPage}>
@@ -204,10 +187,9 @@ function App() {
             presence={sidebarPresence}
             closing={sidebarClosing}
             mode={panelMode}
-            // Search shown by its icon takes the keyboard, as by its key.
-            onModeChange={(id) =>
-              id === "search" ? searchFiles() : setPanelMode(id)
-            }
+            // A panel shown by its icon takes the keyboard as by its key,
+            // if it does (Search).
+            onModeChange={showPanel}
             width={sidebarWidth}
             openFolder={openFolder}
             activePath={frontDoc.path}
@@ -227,8 +209,8 @@ function App() {
               });
             }}
             onEntryMoved={entryMoved}
-            searchFocusRequest={searchFocusRequest}
-            onSearchFocusHandled={clearSearchFocusRequest}
+            focusRequest={panelFocusRequest}
+            onFocusHandled={clearPanelFocusRequest}
             t={t}
           />
 

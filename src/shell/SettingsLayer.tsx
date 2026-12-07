@@ -1,5 +1,4 @@
 import { fill } from "../platform/i18n/fill";
-import { CreateStudio } from "../panels/settings/pages/create-chat-lazy";
 import { Suspense, useEffect, useState } from "react";
 import { onCreateAsked } from "../panels/ai/chat/create-request";
 import { lazyModule } from "../platform/lazy/lazy-module";
@@ -9,7 +8,6 @@ import {
   openPluginPage,
 } from "../panels/settings/pages/extensions-tab";
 import type { SettingsPanelProps } from "../panels/settings/SettingsPanel";
-import type { SettingsTabProps } from "../panels/settings/tab/SettingsTab";
 import { Presence } from "../ui/motion/usePresence";
 import { isPhoneLayout } from "../platform/phone-layout";
 import { SHOW_SIDEBAR_TAB_EVENT, sendAppEvent } from "../platform/utils/events";
@@ -23,7 +21,8 @@ import {
   pluginName,
   pluginRecord,
 } from "../panels/plugins/store/plugin-records";
-import { pageOf, showPage, type PageRequest } from "./tabs/page-tabs";
+import { pageOf, pageTab, showPage, type PageRequest } from "./tabs/page-tabs";
+import { pagePanel } from "./tabs/page-panels";
 import { placeOnArrival, tabInUse } from "../ui/layout/store";
 import { moveTab } from "../ui/layout/ops";
 import { panesOf } from "../ui/layout/tree";
@@ -37,13 +36,14 @@ namePageTabs("settings", (state, t) => {
   return page ? fill(t.settingsPageTab, { page: page.label(t) }) : null;
 });
 import type { TabState } from "./tabs/useTabState";
-import type { Strings } from "../platform/i18n/strings";
 
 /** Settings asked for from the AI's column: its new tab goes to an island
  *  of documents, not the AI's narrow one. */
 function showSettings(tabs: TabState, to?: string, jump?: unknown): void {
+  // A narrow column's page (the AI's).
   const isAi = (id: string) =>
-    pageOf(tabs.tabsRef.current.find((tab) => tab.id === id)) === "ai";
+    !!pagePanel(pageOf(tabs.tabsRef.current.find((tab) => tab.id === id)))
+      ?.narrow;
   const fromAi = isAi(tabInUse());
   const made = showPage(tabs, "settings", to, undefined, jump);
   if (made && fromAi)
@@ -56,35 +56,6 @@ function showSettings(tabs: TabState, to?: string, jump?: unknown): void {
 /** Settings and Plugins as tabs: everywhere but a phone's layout, where
  *  they come up as a sheet over the window. Read as each opens. */
 const inTabs = () => !isPhoneLayout();
-
-// Settings' tab loads with Settings, warmed once the window is idle.
-const SettingsTab = lazyComponent(
-  lazyModule(
-    "settings-tab",
-    () => import("../panels/settings/tab/SettingsTab"),
-    {
-      warm: true,
-    },
-  ),
-  (m) => m.SettingsTab,
-);
-
-/** The Create tab's page: its conversation, filling the tab. */
-export function CreateTabPage({ t }: { t: Strings }) {
-  return (
-    <Suspense fallback={null}>
-      <div className="create-tab tx-scroll-reveal">
-        <CreateStudio t={t} />
-      </div>
-    </Suspense>
-  );
-}
-
-// A plugin's tab loads on first open.
-const PluginTab = lazyComponent(
-  lazyModule("plugin-tab", () => import("../panels/settings/pages/PluginTab")),
-  (m) => m.PluginTab,
-);
 
 /** A plugin's name, for its tab. */
 const pluginTitle = (id: string) => {
@@ -148,9 +119,7 @@ export function useSettingsOpening(tabs: TabState) {
       if (!inTabs()) return request("common");
       showSettingsList();
       // Not open: at General. Open: brought forward where it was.
-      const open = tabs.tabsRef.current.some(
-        (tab) => pageOf(tab) === "settings",
-      );
+      const open = !!pageTab(tabs, "settings");
       showSettings(tabs, open ? undefined : "common");
     },
     openUpdates: () => {
@@ -194,38 +163,5 @@ export function SettingsLayer({
         </Suspense>
       )}
     </Presence>
-  );
-}
-
-/** The Settings tab's page, at the page last asked for (each request
- *  remounts it there). */
-export function SettingsTabPage({
-  request,
-  ...props
-}: SettingsTabProps & { request: PageRequest | null }) {
-  return (
-    <Suspense fallback={null}>
-      <SettingsTab
-        key={request?.at ?? 0}
-        {...props}
-        page={request?.to}
-        jump={request?.jump as SettingsTabProps["jump"]}
-      />
-    </Suspense>
-  );
-}
-
-/** A plugin's tab: the page of the plugin last asked for. */
-export function PluginTabPage({
-  request,
-  t,
-}: {
-  request: PageRequest | null;
-  t: Strings;
-}) {
-  return (
-    <Suspense fallback={null}>
-      <PluginTab t={t} id={request?.to ?? null} />
-    </Suspense>
   );
 }

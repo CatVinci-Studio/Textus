@@ -1,3 +1,4 @@
+import { FOLDER_PANEL, sidebarTab } from "./frame/sidebar-tabs";
 import { canUseWindows } from "../platform/capabilities";
 import { writingProviderOf } from "../platform/prefs/settings-types";
 import { openingDocuments, useProjectTabs } from "./start-project";
@@ -39,7 +40,7 @@ function useFolderAndSearch(input: Input, active: Active) {
   const { activeTab, documentsFolder, activeTitle } = active;
   const showFiles = useCallback(() => {
     setPanelOpen(true);
-    setPanelMode("tree");
+    setPanelMode(FOLDER_PANEL);
   }, [setPanelOpen, setPanelMode]);
   // Set by useFolderClosing, once the tabs can be closed.
   const replaceRef = useRef<(old: string | null, next: string) => void>(
@@ -55,7 +56,7 @@ function useFolderAndSearch(input: Input, active: Active) {
     ),
     folderTooBroad: t.folderTooBroad,
   });
-  const search = useSearchRequest(
+  const search = usePanelCalls(
     setPanelOpen,
     setPanelMode,
     openFolder.treeRoot !== null,
@@ -64,24 +65,31 @@ function useFolderAndSearch(input: Input, active: Active) {
   return { openFolder, replaceRef, ...search };
 }
 
-/** The search shortcut's request, cleared by the box once it shows. */
-function useSearchRequest(
+/** A sidebar panel called out by its key or its icon: shown, and asked to
+ *  take the keyboard if it does (Search's box), the request cleared by the
+ *  panel once it has. */
+function usePanelCalls(
   setPanelOpen: (open: boolean) => void,
-  setPanelMode: (mode: "search") => void,
-  hasTree: boolean,
+  setPanelMode: (mode: string) => void,
+  hasFolder: boolean,
 ) {
-  const [searchFocusRequest, setSearchFocusRequest] = useState(false);
-  const clearSearchFocusRequest = useCallback(
-    () => setSearchFocusRequest(false),
+  const [panelFocusRequest, setPanelFocusRequest] = useState<string | null>(
+    null,
+  );
+  const clearPanelFocusRequest = useCallback(
+    () => setPanelFocusRequest(null),
     [],
   );
-  const searchFiles = useCallback(() => {
-    setPanelOpen(true);
-    setPanelMode("search");
-    // No tree yet: a request left standing would take the keyboard later.
-    if (hasTree) setSearchFocusRequest(true);
-  }, [setPanelOpen, setPanelMode, hasTree]);
-  return { searchFocusRequest, clearSearchFocusRequest, searchFiles };
+  const showPanel = useCallback(
+    (id: string) => {
+      setPanelOpen(true);
+      setPanelMode(id);
+      if (sidebarTab(id).takesKeyboard?.({ hasFolder }))
+        setPanelFocusRequest(id);
+    },
+    [setPanelOpen, setPanelMode, hasFolder],
+  );
+  return { panelFocusRequest, clearPanelFocusRequest, showPanel };
 }
 
 /** What the window keeps of itself: its title, its projects' tabs, its

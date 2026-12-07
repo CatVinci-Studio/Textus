@@ -62,20 +62,32 @@ interface SidebarTabProps {
   onClose: () => void;
   /** A file or folder was dragged into another folder in the tree. */
   onEntryMoved: (from: string, to: string) => void;
-  /** The search shortcut asked for the Search tab's box. */
-  searchFocusRequest: boolean;
-  onSearchFocusHandled: () => void;
+  /** Called out by its key or its icon, it was asked to take the keyboard
+   *  (takesKeyboard). */
+  focusRequest: boolean;
+  onFocusHandled: () => void;
 }
 
 /**
- * A sidebar tab: an id (what ui-state remembers), its button's name and
- * icon, and the panel it opens. Plugins add tabs of the same shape.
+ * A panel of the sidebar, registered: an id (what ui-state remembers), its
+ * button's name and icon, the panel it opens, and how it is called out.
+ * Plugins add panels of the same shape; the panels that are tabs among the
+ * documents are registered the same way (tabs/page-panels.tsx). Where one
+ * shows, how it opens and closes and how it moves are the window's, the
+ * same for all (useSidePanels.ts, sidebar-tab.ts).
  */
 export interface SidebarTabDef {
   id: string;
   label: (t: Strings) => string;
   Icon: ComponentType;
   Panel: ComponentType<SidebarTabProps>;
+  /** The command that calls it out (commands.json), if it has one. */
+  command?: string;
+  /** Whether, called out, it takes the keyboard (Search's box), as the
+   *  window is now. */
+  takesKeyboard?: (now: { hasFolder: boolean }) => boolean;
+  /** Brought to the front when a folder opens (Files). */
+  showsFolder?: true;
   /** Not among the rail's icons (Settings: the gear at its foot). */
   railFoot?: boolean;
   /** Not on a phone: its way in there is a menu (Outline the document's ⋯,
@@ -134,6 +146,8 @@ const BUILT_IN: SidebarTabDef[] = [
     label: (t) => t.treeTab,
     Icon: TreeTabIcon,
     Panel: FilesPanel,
+    command: "show-files",
+    showsFolder: true,
   },
   {
     id: "outline",
@@ -145,6 +159,7 @@ const BUILT_IN: SidebarTabDef[] = [
         tabId={activeTabId}
       />
     ),
+    command: "show-outline",
     offPhone: true,
     phoneWayIn: () => sendAppEvent(SHOW_OUTLINE_EVENT),
   },
@@ -156,8 +171,8 @@ const BUILT_IN: SidebarTabDef[] = [
       t,
       openFolder,
       onOpenFile,
-      searchFocusRequest,
-      onSearchFocusHandled,
+      focusRequest,
+      onFocusHandled,
       activeContent,
       activeTabId,
       activeIsDocument,
@@ -168,8 +183,8 @@ const BUILT_IN: SidebarTabDef[] = [
         <SearchPanel
           root={openFolder.folder ?? openFolder.treeRoot}
           onOpen={(path, at) => onOpenFile(path, undefined, at)}
-          focusRequest={searchFocusRequest}
-          onFocusHandled={onSearchFocusHandled}
+          focusRequest={focusRequest}
+          onFocusHandled={onFocusHandled}
           front={
             activeIsDocument
               ? { content: activeContent, tabId: activeTabId }
@@ -179,6 +194,9 @@ const BUILT_IN: SidebarTabDef[] = [
       ) : (
         <OpenFolderNote text={t.searchNoFolder} t={t} />
       ),
+    command: "search-files",
+    // No folder yet: a request left standing would take the keyboard later.
+    takesKeyboard: ({ hasFolder }) => hasFolder,
   },
 ];
 
@@ -204,6 +222,7 @@ const PLUGINS_TAB: SidebarTabDef = {
       <PluginsPanel t={t} />
     </Suspense>
   ),
+  command: "manage-plugins",
   offPhone: true,
 };
 
@@ -227,13 +246,17 @@ const SETTINGS_TAB: SidebarTabDef = {
       <SettingsNavPanel />
     </Suspense>
   ),
+  command: "settings",
   railFoot: true,
   // A phone opens Settings from ☰, as a sheet (SettingsLayer).
   offPhone: true,
 };
 
 /** The first tab, Files: where the sidebar opens with nothing remembered. */
-export const DEFAULT_SIDEBAR_TAB = "tree";
+export const DEFAULT_SIDEBAR_TAB = BUILT_IN[0].id;
+
+/** The panel a folder opened is shown in. */
+export const FOLDER_PANEL = BUILT_IN.find((tab) => tab.showsFolder)!.id;
 
 /** Textus's own tabs (Files, Outline, Search, Plugins): always first,
  *  apart from the ones plugins add. */

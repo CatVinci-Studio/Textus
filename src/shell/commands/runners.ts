@@ -70,10 +70,11 @@ export interface CommandHandlers {
   onOpenPluginSettings: (id?: string) => void;
   /** View › Format Bar: put on an edge, or hidden (null). */
   onFormatBar: (side: FormatBarSide | null) => void;
-  /** A sidebar tab's own key: that tab, or the sidebar away (#687). */
-  toggleSidebarTab: (id: string) => void;
-  /** Opens the sidebar on its Files tab with the search box focused. */
-  searchFiles: () => void;
+  /** A sidebar panel's own key: that panel, or the sidebar away (#687). */
+  togglePanel: (id: string) => void;
+  /** Opens the sidebar on a panel, which takes the keyboard if it does
+   *  (Search's box). */
+  showPanel: (id: string) => void;
   onToggleReadOnly: () => void;
   /** View › Mode › Default: the rendered editor, the document writable. */
   onViewModeDefault: () => void;
@@ -279,9 +280,11 @@ export const RUNNERS: Record<string, Runner> = {
   "previous-tab": (h) => stepTab(h, -1),
   "next-region": () => cycleRegion(1),
   "previous-region": () => cycleRegion(-1),
-  "search-files": (h) => h.searchFiles(),
-  "show-files": (h) => h.toggleSidebarTab("tree"),
-  "show-outline": (h) => h.toggleSidebarTab("outline"),
+  // The sidebar's panels, by the ids they are registered under
+  // (frame/sidebar-tabs.tsx).
+  "search-files": (h) => h.showPanel("search"),
+  "show-files": (h) => h.togglePanel("tree"),
+  "show-outline": (h) => h.togglePanel("outline"),
   "trigger-completion": () => sendAppEvent(TRIGGER_COMPLETION_EVENT),
   "trigger-grammar-check": () => sendAppEvent(TRIGGER_GRAMMAR_CHECK_EVENT),
   "toggle-floating-chat": () => sendAppEvent(TOGGLE_FLOATING_CHAT_EVENT),

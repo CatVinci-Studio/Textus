@@ -94,6 +94,28 @@ its own.
 A plugin's command is `registerCommand` in the same registry; the app's own
 are kept apart there (`app`), so a plugin lists and runs only plugins'.
 
+## Add a panel
+
+A panel is one registration; where it shows, how it opens and closes and
+how it moves are the window's, the same for every panel of a place
+(`src/shell/panels.ts` lists them all).
+
+1. **In the sidebar**: an entry in `BUILT_IN` of
+   `src/shell/frame/sidebar-tabs.tsx`: its id, name, icon and `Panel`,
+   which is given the window's document and folder (`SidebarTabProps`).
+   `command` names the command that calls it out; `takesKeyboard` says it
+   takes the keyboard when called (Search's box); `offPhone` and
+   `phoneWayIn` say what a phone does instead. The rail shows it from
+   that. A plugin's is `registerSidebarTab` (`src/ui/registry/sidebar-tabs.ts`).
+2. **As a tab among the documents**: an entry in `PAGE_PANELS` of
+   `src/shell/tabs/page-panels.tsx` (its id is added to `AppPage`), with
+   the `Page` it draws; `showPage` (`tabs/page-tabs.tsx`) brings it up.
+3. **Its command**: as any command (above); its runner calls
+   `showPanel(id)` or `togglePanel(id)` (`CommandHandlers`).
+4. `src/shell/panels.test.ts` lists the panels; `e2e/panels.spec.ts` calls
+   each out and puts it away. `scripts/rules/panel-names.test.ts` fails
+   for a branch on a panel's name in `src/shell`.
+
 ## Add a backend command
 
 Example: the draft commands (`src-tauri/src/commands/drafts.rs`,
