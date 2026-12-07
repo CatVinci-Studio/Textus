@@ -203,6 +203,19 @@ pub fn modified_ms(meta: &std::fs::Metadata) -> Option<f64> {
         .map(|d| d.as_millis() as f64)
 }
 
+/// A folder too broad to walk whole or take as a project: the filesystem
+/// root or the home directory.
+pub fn is_too_broad(path: &Path) -> bool {
+    let canon = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    if canon.parent().is_none() {
+        return true;
+    }
+    std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .map(PathBuf::from)
+        .and_then(|home| home.canonicalize().ok())
+        .is_some_and(|home| home == canon)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

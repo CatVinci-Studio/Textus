@@ -21,18 +21,7 @@ pub(crate) const MAX_TEXT_BYTES: u64 = 16 * 1024 * 1024;
 /// roughly the same number of tokens in any language, a chapter, not a book.
 pub(crate) const MAX_READ_UNITS: usize = 40_000;
 
-/// A folder too broad to hand to the agent as a project: the filesystem root
-/// or the home directory.
-pub fn is_too_broad(path: &Path) -> bool {
-    let canon = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-    if canon.parent().is_none() {
-        return true;
-    }
-    std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
-        .map(PathBuf::from)
-        .and_then(|home| home.canonicalize().ok())
-        .is_some_and(|home| home == canon)
-}
+pub use ::files::walk::is_too_broad;
 
 pub(crate) fn is_hidden(name: &str) -> bool {
     name.starts_with('.')

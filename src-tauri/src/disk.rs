@@ -12,19 +12,17 @@ use std::sync::Once;
 use tauri::{Emitter, Manager};
 use version::{DiskState, Version};
 
-/// The app's caches of what is on disk, told by the hub what to let go: a
-/// search's files and the plugins' index of the documents. Each calls
-/// this before it first keeps anything.
+/// The app's cache of what is on disk, told by the hub what to let go: the
+/// plugins' index of the documents, which calls this before it first
+/// keeps anything.
 pub(crate) fn tell_caches() {
     static TOLD: Once = Once::new();
     TOLD.call_once(|| {
         files::disk::caches::listen(files::disk::caches::Listener {
             changed: |path, entries| {
-                crate::commands::folder::forget_searches_under(path);
                 crate::plugins::metadata::changed(path, entries);
             },
             outside: |reported| {
-                crate::commands::folder::forget_searches_outside(reported);
                 crate::plugins::metadata::forget_outside(reported);
             },
         });

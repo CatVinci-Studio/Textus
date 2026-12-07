@@ -11,21 +11,7 @@ pub const SCHEMA_VERSION: u64 = 1;
 /// zoom, typing custom CSS) costs one write instead of dozens.
 pub(crate) const FLUSH_DELAY: Duration = Duration::from_millis(250);
 
-/// Debug builds get their own files: a dev build shares the installed app's
-/// config directory and must not rewrite the real settings.
-pub(crate) fn file_name(stem: &str) -> String {
-    format!("{}.json", dir_name(stem))
-}
-
-/// A folder of the app's own state, kept apart for debug builds as its
-/// files are (drafts: a dev build must not take the app's crash drafts).
-pub(crate) fn dir_name(stem: &str) -> String {
-    if cfg!(debug_assertions) {
-        format!("{stem}.dev")
-    } else {
-        stem.to_string()
-    }
-}
+pub(crate) use files::own::file_name;
 
 /// One file: `{"schemaVersion": n, "<key>": payload}`, where the payload is
 /// an object (settings, UI state) or an array (histories).

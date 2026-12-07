@@ -41,3 +41,9 @@ pub fn spawn_blocking<T: Send + 'static>(
 ) -> JoinHandle<T> {
     handle().spawn_blocking(work)
 }
+
+/// Waits for `work` from a thread that is not on a runtime (a test, a
+/// blocking task).
+pub fn block_on<F: Future>(work: F) -> F::Output {
+    handle().block_on(work)
+}

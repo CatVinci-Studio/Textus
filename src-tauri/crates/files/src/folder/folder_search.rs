@@ -3,10 +3,10 @@
 //! looks again only in the files the last one found, until the disk hub
 //! says something under its folder changed.
 
-use crate::plugins::workspace::{
+use crate::walk::WalkedFile;
+use crate::workspace::{
     needle_of, search_files, SearchBounds, SearchResult, MAX_SEARCH_HITS, SEARCH_TIME,
 };
-use crate::walk::WalkedFile;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -23,7 +23,7 @@ struct Found {
 /// One window's searches: the latest one's number, and the last that
 /// finished whole.
 #[derive(Default)]
-pub(super) struct Searches {
+pub struct Searches {
     latest: AtomicU64,
     found: Mutex<Option<Found>>,
 }
@@ -31,21 +31,20 @@ pub(super) struct Searches {
 static WINDOWS: LazyLock<Mutex<HashMap<String, Arc<Searches>>>> = LazyLock::new(Default::default);
 
 /// The searches of the window labelled `label`.
-pub(super) fn of_window(label: &str) -> Arc<Searches> {
-    crate::disk::tell_caches();
+pub fn of_window(label: &str) -> Arc<Searches> {
     let mut all = WINDOWS.lock().unwrap_or_else(|e| e.into_inner());
     all.entry(label.to_string()).or_default().clone()
 }
 
 /// Something changed at `path`: a search under a folder holding it looks
 /// at every file again.
-pub(crate) fn forget_under(path: &Path) {
+pub fn forget_under(path: &Path) {
     forget_where(|root| path.starts_with(root));
 }
 
 /// Anything may have changed except under `reported` (folders whose
 /// changes the system reports whole): searches elsewhere look again.
-pub(crate) fn forget_outside(reported: &[PathBuf]) {
+pub fn forget_outside(reported: &[PathBuf]) {
     forget_where(|root| !reported.iter().any(|r| root.starts_with(r)));
 }
 
@@ -62,7 +61,7 @@ fn forget_where(stale: impl Fn(&Path) -> bool) {
 
 /// The window labelled `label` is gone, and its last search's files with it.
 #[cfg(desktop)]
-pub(super) fn window_gone(label: &str) {
+pub fn window_gone(label: &str) {
     WINDOWS
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -73,7 +72,7 @@ impl Searches {
     /// The lines under `root` holding `query`. Typing makes a search per
     /// keystroke; one overtaken by a newer stops at its next file (its
     /// answer, cut short, is no longer wanted), so they never pile up.
-    pub(super) fn search(&self, root: &Path, query: &str) -> SearchResult {
+    pub fn search(&self, root: &Path, query: &str) -> SearchResult {
         let mine = self.latest.fetch_add(1, Ordering::SeqCst) + 1;
         let needle = needle_of(query);
         let stop = || self.latest.load(Ordering::SeqCst) != mine;
@@ -118,7 +117,7 @@ impl Searches {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::plugins::workspace::search_in;
+    use crate::workspace::search_in;
 
     fn lines(result: &SearchResult) -> Vec<(String, u32)> {
         result

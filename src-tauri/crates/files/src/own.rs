@@ -49,6 +49,22 @@ pub fn all() -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
+/// Debug builds get their own files: a dev build shares the installed app's
+/// config directory and must not rewrite the real settings.
+pub fn file_name(stem: &str) -> String {
+    format!("{}.json", dir_name(stem))
+}
+
+/// A folder of the app's own state, kept apart for debug builds as its
+/// files are (drafts: a dev build must not take the app's crash drafts).
+pub fn dir_name(stem: &str) -> String {
+    if cfg!(debug_assertions) {
+        format!("{stem}.dev")
+    } else {
+        stem.to_string()
+    }
+}
+
 /// Where the settings are kept, as a canonical path.
 pub fn real_config() -> Option<PathBuf> {
     std::fs::canonicalize(config().ok()?).ok()
