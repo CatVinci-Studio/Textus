@@ -31,6 +31,15 @@
   animation: motion-sheet-out var(--dur-slow) var(--ease-in) forwards;
 }
 
+/* Flicked down by a finger (sheet-drag.ts): out as fast as it was thrown. */
+.sheet-scrim[data-state="closing"][data-pace="quick"]::before {
+  animation-duration: var(--dur-base);
+}
+
+.sheet-scrim[data-state="closing"][data-pace="quick"] > .sheet {
+  animation-duration: var(--dur-base);
+}
+
 /* Holds the focus only to keep keys from the document behind. */
 .sheet:focus {
   outline: none;

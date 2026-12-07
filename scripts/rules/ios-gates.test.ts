@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+// Guards: one interface on every device - no feature is hidden on iOS without
+// its reason written here. No recorded mistake; a standing rule.
 /**
  * iOS is the same app in a narrower layout (docs/dev/ios-code-map.md): a
  * feature is never hidden there. The files that may still ask `isIOSApp`

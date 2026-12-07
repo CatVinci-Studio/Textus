@@ -1,13 +1,14 @@
-import { useRef, type ReactNode } from "react";
+import { useCallback, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { layerRoot } from "../tokens/layers";
 import { useKeyScope } from "../../platform/utils/keys/useKeyScope";
 import { usePresenceProps } from "../motion/usePresence";
+import { useSheetDrag } from "./sheet-drag";
 import "./sheet.css";
 
 /**
  * A phone's sheet from the bottom edge: the dimming behind it, its spring in
- * and out, and the ways out - a tap outside or Escape (not while an input
+ * and out, and the ways out - a tap outside, a pull down, or Escape (not while an input
  * method is composing). The card (BottomCard) and the table's size are its
  * bodies.
  */
@@ -31,6 +32,12 @@ export function Sheet({
   // The click a tap makes after the finger lifts can reach a sheet that the
   // same tap opened: only a press made on it counts (a key's click too).
   const pressed = useRef(false);
+  // Pulled down by a finger, it follows and closes (sheet-drag.ts).
+  const sheet = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const closeNow = useCallback(() => close.current(), []);
+  useSheetDrag(sheet, closeNow);
   return createPortal(
     <div
       {...presence}
@@ -46,6 +53,7 @@ export function Sheet({
       }}
     >
       <div
+        ref={sheet}
         tabIndex={-1}
         className={`sheet ${className}`}
         role="dialog"

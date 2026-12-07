@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import unanswered from "../../src/shell/dev/shim-unanswered.json";
 
+// Guards: the browser stand-in answers every backend command, so a flow
+// never fails for a command it cannot ask. No recorded mistake; a standing rule.
 /** Every backend command, as the generated bindings name them. */
 const bindings = join(__dirname, "../../src/platform/bindings");
 const commands = new Set(

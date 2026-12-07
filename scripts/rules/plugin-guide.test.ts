@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
+// Guards: the plugin guide Creator mode reads names every call and
+// contribution point a plugin has. No recorded mistake; a standing rule.
 const read = (path: string) =>
   readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 

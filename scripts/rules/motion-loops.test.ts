@@ -3,6 +3,8 @@ import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+// Guards: one clock for movement - no frame loop of a component's own. No
+// recorded mistake; a standing rule.
 // Movement written in script goes through ui/motion (animate, tween,
 // the moves) or the frame clock, so timing, easing and reduced motion are
 // one thing. What steps outside is listed here with its reason.

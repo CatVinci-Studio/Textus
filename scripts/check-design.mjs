@@ -6,6 +6,8 @@
 // A stylesheet line that must differ from the tokens says why with
 // "design: allow" on it or the line above. Exits 1 with every problem.
 // The source-text rules written as tests are in scripts/rules/.
+// Guards: the design language's sizes, type roles, 4-point grid, field
+// shapes, hover and layout reads. No recorded mistake; standing rules.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

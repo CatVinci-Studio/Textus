@@ -230,3 +230,10 @@ export const PLAYGROUND_EXAMPLE_DELAY_MS = 900;
  *  (the engine's cache answers within a frame or two): it shows at once,
  *  with no fade. */
 export const PICTURE_AT_HAND_MS = 50;
+
+// A phone's sheet pulled down (src/ui/controls/sheet-drag.ts).
+
+/** The finger's speed as it lets go of a sheet is read over about this
+ *  long: three or four touch events, so one late event does not decide
+ *  it, and short enough that a pull that slowed to a stop is not a throw. */
+export const RELEASE_SPEED_OVER_MS = 60;

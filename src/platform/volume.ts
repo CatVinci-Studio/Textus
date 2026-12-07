@@ -21,8 +21,8 @@ import { parentDir } from "./utils/path";
  * writes (a desktop path, an iOS pick once opened), and a far folder read
  * through its provider (an Android pick, a plugin's own kind of path). A
  * file wrapper asks `volumeOf(path)` once; no wrapper asks which kind a
- * path is. The backend's commands are listed in `BACKEND_COMMANDS`, which
- * the dev shim is checked against (scripts/rules/volume.test.ts).
+ * path is. The dev shim answers every backend command
+ * (scripts/rules/shim-coverage.test.ts).
  */
 export interface Volume {
   listDir(path: string): Promise<DirEntryInfo[]>;
@@ -101,31 +101,6 @@ const NO_CONVENTIONS: Generated.Conventions_Serialize = {
   ignore: [],
   detected: null,
 };
-
-/** Every backend command a volume calls: the dev shim answers each. */
-export const BACKEND_COMMANDS = [
-  "list_dir",
-  "list_dirs",
-  "tree_create_document",
-  "tree_create_folder",
-  "tree_move_entry",
-  "tree_rename_entry",
-  "tree_trash_entries",
-  "index_folder",
-  "search_folder_text",
-  "folder_documents",
-  "picture_size",
-  "file_mtime_ms",
-  "read_text_file",
-  "read_binary_file_base64",
-  "write_text_file",
-  "create_text_file",
-  "read_document",
-  "write_document",
-  "disk_state",
-  "folder_conventions",
-  "project_settings_read",
-] as const;
 
 /** What the backend reads and writes. */
 const backend: Volume = {

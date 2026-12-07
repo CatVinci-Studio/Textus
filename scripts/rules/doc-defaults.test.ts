@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DOC_DEFAULTS } from "../../src/ui/tokens/doc-defaults";
 
+// Guards: the document's default colours are the same in both places they
+// are written. No recorded mistake; a standing rule.
 const css = readFileSync(
   new URL("../../src/ui/tokens/base.css", import.meta.url),
   "utf8",
