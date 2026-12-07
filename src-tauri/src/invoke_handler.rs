@@ -3,8 +3,8 @@
 //! iOS, where the frontend never calls them.
 
 use super::*;
-use ai::client::{ai_complete, ai_grammar_check, fetch_agent_models};
-use ai::{agent::ai_agent_message, cancel::ai_cancel, steer::ai_steer};
+use crate::ai::client::{ai_complete, ai_grammar_check, fetch_agent_models};
+use crate::ai::{agent::ai_agent_message, cancel::ai_cancel, steer::ai_steer};
 use auth::claude::{claude_auth_status, claude_login, claude_logout};
 use auth::custom_endpoint::{
     clear_custom_endpoint, custom_endpoints_status, fetch_custom_models, set_custom_endpoint,

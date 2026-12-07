@@ -1,22 +1,12 @@
-//! The memory commands: the pass after an exchange, a skill offered, and
-//! what the Memory tab does - restore, undo, move, delete, remember - plus
-//! the revision choices kept beside memory.
+//! The window's calls into `ai::memory::commands`: each hands over what it was given
+//! and gives back the answer.
 
+#[allow(unused_imports)]
 use super::*;
+#[allow(unused_imports)]
 use crate::ai::side_budget::{Side, SideBudget};
-
-/// memory_pass's inputs, the keys of `ai.memoryPass`'s invoke.
-#[derive(Deserialize)]
-#[cfg_attr(test, derive(specta::Type))]
-#[serde(rename_all = "camelCase")]
-pub struct PassRequest {
-    provider: String,
-    model: Option<String>,
-    doc_path: Option<String>,
-    workspace_root: Option<String>,
-    conversation: Option<Source>,
-    exchange: Exchange,
-}
+#[allow(unused_imports)]
+pub(crate) use ::ai::memory::commands::*;
 
 /// After each exchange: what to remember, update or forget, decided by the
 /// conversation's own model, each change for a chip under the reply. Nothing
@@ -24,59 +14,7 @@ pub struct PassRequest {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn memory_pass(request: PassRequest) -> Result<Vec<Remembering>, String> {
-    let PassRequest {
-        provider,
-        model,
-        doc_path,
-        workspace_root,
-        conversation,
-        exchange,
-    } = request;
-    crate::ai::ensure_on()?;
-    if !remember_enabled() {
-        return Ok(Vec::new());
-    }
-    let dirs = MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref());
-    let source = Source {
-        document: doc_path,
-        ..conversation.unwrap_or_default()
-    };
-    let shape = changes_shape();
-    let call = |instructions: String, input| {
-        answer_as_json(&provider, model.as_deref(), instructions, input, &shape)
-    };
-    let budget = SideBudget::for_model(Side::Memory, &provider, model.as_deref());
-    let mut made = run_pass(&dirs, &exchange, &source, budget, call).await?;
-    // Now and then, the whole memory tidied. Its failing takes nothing from the
-    // exchange's own changes.
-    made.extend(tidy_if_due(&dirs, &source, call).await.unwrap_or_default());
-    Ok(made)
-}
-
-/// A memory request's answer in `shape` (structured.rs), as the JSON text
-/// the pass, the tidy and the offer read.
-async fn answer_as_json(
-    provider: &str,
-    model: Option<&str>,
-    instructions: String,
-    input: String,
-    shape: &crate::ai::structured::Shape,
-) -> Result<String, String> {
-    crate::ai::structured::ask_provider(provider, model, &instructions, input, shape)
-        .await
-        .map(|answer| answer.to_string())
-}
-
-/// ai_offer_skill's inputs, as memory_pass's.
-#[derive(Deserialize)]
-#[cfg_attr(test, derive(specta::Type))]
-#[serde(rename_all = "camelCase")]
-pub struct OfferRequest {
-    provider: String,
-    model: Option<String>,
-    doc_path: Option<String>,
-    workspace_root: Option<String>,
-    exchange: Exchange,
+    ::ai::memory::commands::memory_pass(request).await
 }
 
 /// After an exchange: its request offered as a skill to save, when it was a
@@ -84,23 +22,7 @@ pub struct OfferRequest {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn ai_offer_skill(request: OfferRequest) -> Result<Option<SkillOffer>, String> {
-    let OfferRequest {
-        provider,
-        model,
-        doc_path,
-        workspace_root,
-        exchange,
-    } = request;
-    crate::ai::ensure_on()?;
-    if !may_offer(&exchange) {
-        return Ok(None);
-    }
-    let skills = crate::ai::workspace::load(doc_path.as_deref(), workspace_root.as_deref()).skills;
-    let shape = offer_shape();
-    offer_skill(&exchange, &skills, |instructions: String, input| {
-        answer_as_json(&provider, model.as_deref(), instructions, input, &shape)
-    })
-    .await
+    ::ai::memory::commands::ai_offer_skill(request).await
 }
 
 /// The offered skill saved, for every document or this project's. Returns
@@ -108,26 +30,22 @@ pub async fn ai_offer_skill(request: OfferRequest) -> Result<Option<SkillOffer>,
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn save_offered_skill(
-    offer: SkillOffer,
-    // "personal" or "project".
+    offer: SkillOffer, // "personal" or "project".
     scope: String,
     doc_path: Option<String>,
-    workspace_root: Option<String>,
-    // The panel modes it is to apply in.
-    modes: Vec<crate::ai::agent::AgentMode>,
-    // The warnings it was saved with were shown and saved through.
+    workspace_root: Option<String>, // The panel modes it is to apply in.
+    modes: Vec<crate::ai::agent::AgentMode>, // The warnings it was saved with were shown and saved through.
     confirmed: bool,
 ) -> Result<String, String> {
-    let source = match Scope::parse(&scope).ok_or("Unknown scope.")? {
-        Scope::Personal => crate::ai::workspace::SkillSource::Global,
-        Scope::Project => crate::ai::workspace::SkillSource::Project,
-    };
-    let dir =
-        crate::ai::workspace::skills_dir(source, doc_path.as_deref(), workspace_root.as_deref())?;
-    ::files::runtime::spawn_blocking(move || save_offer_in(&dir, &offer, &modes, confirmed))
-        .await
-        .map_err(|e| e.to_string())?
-        .map(|p| p.to_string_lossy().into_owned())
+    ::ai::memory::commands::save_offered_skill(
+        offer, // "personal" or "project".
+        scope,
+        doc_path,
+        workspace_root, // The panel modes it is to apply in.
+        modes,          // The warnings it was saved with were shown and saved through.
+        confirmed,
+    )
+    .await
 }
 
 /// Restore in the Memory tab's Recently forgotten: puts a forgotten memory
@@ -139,11 +57,7 @@ pub async fn memory_restore(
     workspace_root: Option<String>,
     id: String,
 ) -> Result<String, String> {
-    ::files::runtime::spawn_blocking(move || {
-        MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref()).restore(&id)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    ::ai::memory::commands::memory_restore(doc_path, workspace_root, id).await
 }
 
 /// The chat chip's Undo: deletes what a remember call created, or writes
@@ -156,12 +70,7 @@ pub async fn memory_undo(
     id: String,
     previous: Option<String>,
 ) -> Result<(), String> {
-    ::files::runtime::spawn_blocking(move || {
-        MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref())
-            .undo(&id, previous.as_deref())
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    ::ai::memory::commands::memory_undo(doc_path, workspace_root, id, previous).await
 }
 
 /// "Make personal" / "Make project", in the chat chip and the Memory tab.
@@ -174,12 +83,7 @@ pub async fn memory_move(
     id: String,
     scope: String,
 ) -> Result<String, String> {
-    ::files::runtime::spawn_blocking(move || {
-        let scope = Scope::parse(&scope).ok_or("Unknown scope.")?;
-        MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref()).move_to(&id, scope)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    ::ai::memory::commands::memory_move(doc_path, workspace_root, id, scope).await
 }
 
 /// The Memory tab's Delete, for a memory or a library entry.
@@ -190,11 +94,7 @@ pub async fn memory_delete(
     workspace_root: Option<String>,
     id: String,
 ) -> Result<(), String> {
-    ::files::runtime::spawn_blocking(move || {
-        MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref()).delete(&id)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    ::ai::memory::commands::memory_delete(doc_path, workspace_root, id).await
 }
 
 /// "Remember" on a suggestion learned from revision choices: one memory
@@ -209,33 +109,17 @@ pub async fn memory_remember(
     scope: String,
     text: String,
 ) -> Result<Remembering, String> {
-    ::files::runtime::spawn_blocking(move || {
-        let dirs = MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref());
-        let source = Source {
-            document: doc_path,
-            ..Source::default()
-        };
-        dirs.keep(&kind, &scope, &text, &source)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    ::ai::memory::commands::memory_remember(doc_path, workspace_root, kind, scope, text).await
 }
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn revision_choices_read() -> Option<serde_json::Value> {
-    ::files::runtime::spawn_blocking(move || MemoryDirs::for_document(None, None).read_choices())
-        .await
-        .ok()
-        .flatten()
+    ::ai::memory::commands::revision_choices_read().await
 }
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn revision_choices_write(log: serde_json::Value) -> Result<(), String> {
-    ::files::runtime::spawn_blocking(move || {
-        MemoryDirs::for_document(None, None).write_choices(&log)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    ::ai::memory::commands::revision_choices_write(log).await
 }

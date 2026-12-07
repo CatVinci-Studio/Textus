@@ -1,0 +1,47 @@
+[package]
+name = "ai"
+version = "0.1.0"
+edition = "2021"
+description = "Textus AI without the app: the agent loop and its tools, providers and sign-ins, memory, papers, the writing rules, the web and MCP servers"
+
+[dependencies]
+aicompat = { path = "../aicompat" }
+files = { path = "../files" }
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+semver = "1"
+percent-encoding = "2"
+tauri-plugin-oauth = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["fs", "sync", "macros", "rt", "rt-multi-thread", "net", "process", "io-util", "time"] }
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+base64 = "0.22"
+sha2 = "0.10"
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "http2", "socks", "system-proxy"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+quick-xml = "0.41"
+dom_query = { version = "0.28", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff", "ico"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+regex = "1"
+unicode-normalization = "0.1"
+unicode-segmentation = "1"
+ignore = "0.4"
+encoding_rs = "0.8"
+# The app's generated TypeScript bindings carry the types the window reads;
+# the app turns this on from its dev-dependencies only.
+specta = { version = "=2.0.0-rc.26", features = ["derive", "serde_json"], optional = true }
+
+[features]
+specta = ["dep:specta", "files/specta", "aicompat/specta"]
+# What the app's own tests share with this crate's.
+test-kit = ["files/test-kit"]
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["test-util"] }
+files = { path = "../files", features = ["test-kit"] }

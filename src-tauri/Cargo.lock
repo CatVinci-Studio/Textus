@@ -44,6 +44,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "ai"
+version = "0.1.0"
+dependencies = [
+ "aicompat",
+ "base64 0.22.1",
+ "chrono",
+ "dom_query 0.28.0",
+ "encoding_rs",
+ "files",
+ "futures-util",
+ "ignore",
+ "image",
+ "libc",
+ "percent-encoding",
+ "pulldown-cmark",
+ "quick-xml 0.41.0",
+ "regex",
+ "reqwest 0.12.28",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "tauri-plugin-oauth",
+ "tempfile",
+ "tokio",
+ "unicode-normalization",
+ "unicode-segmentation",
+ "uuid",
+ "zip",
+]
+
+[[package]]
 name = "aicompat"
 version = "0.1.0"
 dependencies = [
@@ -5568,6 +5601,7 @@ dependencies = [
 name = "textus"
 version = "1.4.11"
 dependencies = [
+ "ai",
  "aicompat",
  "base64 0.22.1",
  "block2",

@@ -2,7 +2,7 @@
 //! desktop and iOS apps; everything about OS windows is `#[cfg(desktop)]`.
 
 mod ai;
-pub(crate) use ai::app_identity;
+pub(crate) use ::ai::app_identity;
 pub(crate) use files::{
     atomic, errors, extract, frontmatter, ids, json_file, locks, media, spawn, walk,
 };
@@ -34,7 +34,7 @@ mod mcp;
 mod memory_level;
 #[cfg(desktop)]
 mod menu;
-mod net;
+pub(crate) use ::ai::net;
 mod plugins;
 mod schedule;
 mod settings;

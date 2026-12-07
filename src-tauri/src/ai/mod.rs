@@ -1,86 +1,24 @@
-pub mod agent;
-pub mod app_identity;
-pub mod builtin;
-pub mod cancel;
-pub mod catalog;
-pub mod client;
-pub mod conventions;
-pub mod doc_blocks;
-pub mod doc_title;
-pub mod file_changes;
-pub mod host;
-pub mod images;
-pub(crate) mod json_stream;
-pub mod kept_proposals;
+//! The window's calls into `ai`: each hands over what it was given
+//! and gives back the answer.
+
+pub(crate) mod agent;
+pub(crate) mod cancel;
+pub(crate) mod catalog;
+pub(crate) mod client;
+pub(crate) mod doc_title;
+pub(crate) mod file_changes;
+pub(crate) mod images;
+pub(crate) mod kept_proposals;
+pub(crate) mod memory;
+pub(crate) mod next_message;
+pub(crate) mod paper;
+pub(crate) mod project;
+pub(crate) mod steer;
+pub(crate) mod web;
+pub(crate) mod workspace;
+
 #[cfg(test)]
 mod live_eval;
-pub mod memory;
-pub mod next_message;
-pub mod paper;
-pub mod project;
-pub(crate) mod project_data;
-pub mod route;
-pub mod rules;
-pub(crate) mod scratch;
-pub(crate) mod side_budget;
-pub mod sink;
-pub mod steer;
-pub(crate) mod structured;
-pub mod tools;
-pub(crate) mod ui_language;
-pub mod web;
-pub mod workspace;
 
-/// The settings.json field of the Enable Textus AI master switch. Missing
-/// means on.
-pub(crate) const TEXTUS_AI_SETTING: &str = "textusAi";
-
-/// What a request to an AI service is refused with while Textus AI is off.
-pub(crate) const TEXTUS_AI_OFF: &str = "textus-ai-off";
-
-/// Refuses a command that would send something to an AI service while Textus
-/// AI is off. The frontend checks too; this is the backstop.
-pub(crate) fn ensure_on() -> Result<(), String> {
-    if crate::settings::read_flag(TEXTUS_AI_SETTING) {
-        Ok(())
-    } else {
-        Err(TEXTUS_AI_OFF.to_string())
-    }
-}
-
-/// `text` trimmed and cut to at most `most` characters, an ellipsis where
-/// it was cut: what the model or a card is shown of something long.
-pub(crate) fn clip(text: &str, most: usize) -> String {
-    let text = text.trim();
-    match text.char_indices().nth(most) {
-        Some((at, _)) => format!("{}…", text[..at].trim_end()),
-        None => text.to_string(),
-    }
-}
-
-/// What an outside tool (MCP, a plugin's) answered, as the model is shown
-/// it: a word for nothing, and at most `most` characters, said where cut.
-pub(crate) fn outside_tool_result(text: String, most: usize) -> String {
-    if text.trim().is_empty() {
-        return "(The tool returned nothing.)".to_string();
-    }
-    match text.char_indices().nth(most) {
-        Some((at, _)) => format!("{}\n[cut off: the rest was too long]", &text[..at]),
-        None => text,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::TEXTUS_AI_SETTING;
-    use serde_json::json;
-
-    #[test]
-    fn textus_ai_is_off_only_when_switched_off() {
-        use crate::settings::flag;
-        assert!(!flag(Some(json!(false)), TEXTUS_AI_SETTING));
-        assert!(flag(Some(json!(true)), TEXTUS_AI_SETTING));
-        // Saved by a build from before the switch: on.
-        assert!(flag(None, TEXTUS_AI_SETTING));
-    }
-}
+#[allow(unused_imports)]
+pub(crate) use ::ai::*;

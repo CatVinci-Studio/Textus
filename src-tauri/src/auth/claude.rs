@@ -1,65 +1,32 @@
-//! Claude (Anthropic Pro/Max) sign-in, against Anthropic's own OAuth client.
+//! The window's calls into `ai::auth::claude`: each hands over what it was given
+//! and gives back the answer.
 
+#[allow(unused_imports)]
 use super::oauth::{self, OAuthProvider};
+#[allow(unused_imports)]
+pub(crate) use ::ai::auth::claude::*;
+#[allow(unused_imports)]
 use aicompat::providers::anthropic::{self, ClaudeCredential};
-
-pub(crate) const FILE: &str = "auth-claude.json";
-
-pub(crate) struct Claude;
-
-static REFRESHING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
-impl OAuthProvider for Claude {
-    const FILE: &'static str = FILE;
-    const NAME: &'static str = "Claude";
-    const CALLBACK_PORT: u16 = anthropic::CALLBACK_PORT;
-    type Cred = ClaudeCredential;
-
-    fn authorize() -> Result<(String, String, String), String> {
-        anthropic::build_authorize_request()
-    }
-    async fn exchange(
-        code: String,
-        state: String,
-        verifier: String,
-    ) -> Result<ClaudeCredential, String> {
-        anthropic::exchange_code(&code, &state, &verifier).await
-    }
-    async fn refresh(token: String) -> Result<ClaudeCredential, String> {
-        anthropic::refresh(&token).await
-    }
-    fn expires(cred: &ClaudeCredential) -> i64 {
-        cred.expires
-    }
-    fn refresh_token(cred: &ClaudeCredential) -> &str {
-        &cred.refresh
-    }
-    fn refreshing() -> &'static tokio::sync::Mutex<()> {
-        &REFRESHING
-    }
-}
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn claude_login(
     on_url: tauri::ipc::Channel<String>,
 ) -> Result<super::AuthStatus, String> {
-    oauth::login::<Claude>(on_url).await
+    ::ai::auth::claude::claude_login(::ai::sink::Sink::new(move |event| {
+        on_url.send(event).is_ok()
+    }))
+    .await
 }
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn claude_auth_status() -> Result<super::AuthStatus, String> {
-    oauth::status::<Claude>()
+    ::ai::auth::claude::claude_auth_status()
 }
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn claude_logout() -> Result<(), String> {
-    oauth::logout::<Claude>()
-}
-
-/// A valid access token, refreshed first when it is about to lapse.
-pub async fn get_valid_credential() -> Result<String, String> {
-    Ok(oauth::valid::<Claude>().await?.access)
+    ::ai::auth::claude::claude_logout()
 }
