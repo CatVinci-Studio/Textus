@@ -75,3 +75,9 @@ the wrong way out of some 2,500 files, and almost none of it dead.
 | What                                     | From                                                             | Why it was so                                                                 | Left behind                                                                                                         |
 | ---------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Two-way links and tags come with the app | `src-tauri/builtin-plugins/`, `src-tauri/src/plugins/builtin.rs` | `[[` completion, embeds and the links panel were a plugin to find and install | Nothing rewritten: the plugin itself is put in at the first start, on, and is from then on a plugin like any other. |
+
+## Motion
+
+| What                         | From                                   | Why it was so                                                   | Left behind                                                                                   |
+| ---------------------------- | -------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| The docked AI panel's styles | `panels/ai/chat/panel/agent-panel.css` | Textus AI was once a panel beside the editor, sliding in itself | Removed: Textus AI is a tab on an island, the frame clock places it; nothing drew the element |
