@@ -1,9 +1,9 @@
 import type { MilkdownPlugin } from "@milkdown/kit/ctx";
 
 /**
- * What the editor lets others add: the plugin system registers its parts
- * here (plugins/contributions/plugin-contributions.ts), and the editor reads
- * them. Without it - the playground - each is empty.
+ * What the editor lets others add: they register their parts here, and
+ * the editor reads them. With no one adding - the playground - each is
+ * empty.
  */
 
 /** What the pointer rests on: a document link, another link, a citation. */
@@ -22,13 +22,13 @@ export interface HoverCard {
   title: string | null;
   /** Shown as Markdown, with no pictures. */
   markdown: string;
-  /** The app's, never a plugin's: Open on a document's card goes to it. */
+  /** The app's own alone: Open on a document's card goes to it. */
   open?: () => void;
 }
 
 export {
   addCompletionSource,
-  setPluginCompletionSources,
+  setAddedCompletionSources,
   type CompletionAnswer,
   type CompletionContext,
   type CompletionSource,
@@ -50,7 +50,7 @@ export { addCodeLanguage } from "./code/code-languages";
 import type { VerbatimRules } from "./markdown/verbatim-rules";
 
 interface EditorExtensions {
-  /** Editor plugins that see keys before the editor's own (a plugin
+  /** Editor plugins that see keys before the editor's own (someone
    *  holding the keyboard, as Vim's normal mode does). */
   keyInput: MilkdownPlugin[];
   hasHoverProviders: () => boolean;
@@ -62,8 +62,8 @@ interface EditorExtensions {
    *  that Markdown (null: paste as usual). */
   pasteMatches: (text: string) => boolean;
   providePaste: (text: string) => Promise<string | null>;
-  /** What of a plugin's document type is kept as written (documentTypes). */
-  pluginKeep: (path: string) => VerbatimRules | null;
+  /** What of a document type someone added is kept as written. */
+  addedKeep: (path: string) => VerbatimRules | null;
 }
 
 let current: EditorExtensions = {
@@ -73,7 +73,7 @@ let current: EditorExtensions = {
   openLink: () => false,
   pasteMatches: () => false,
   providePaste: async () => null,
-  pluginKeep: () => null,
+  addedKeep: () => null,
 };
 
 export function setEditorExtensions(next: Partial<EditorExtensions>): void {

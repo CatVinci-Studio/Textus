@@ -1,6 +1,6 @@
+import { cachedDocument } from "../../../editor/api";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
-import { cachedDocument } from "../../../editor/markdown/doc-markdown";
 import {
   emitPluginEvent,
   pluginsListen,

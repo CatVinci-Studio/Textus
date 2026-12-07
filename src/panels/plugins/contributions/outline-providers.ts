@@ -1,4 +1,4 @@
-import type { SentBlock } from "../../../editor/markdown/doc-blocks";
+import { type SentBlock } from "../../../editor/api";
 import { createSubscribers } from "../../../platform/utils/store";
 import { within } from "../deadlines";
 import type { CallOptions } from "../host/rpc";

@@ -1,6 +1,6 @@
+import { headingTrail } from "../../../editor/api";
 import type { CompletionHints } from "../../../platform/ipc";
 import { cjkChunk, isCjk, isCjkLetter } from "../../../platform/utils/cjk";
-import { headingTrail } from "../../../editor/markdown/doc-markdown";
 import SIDE_REQUESTS from "../side-requests.json";
 import type { Node as ProseNode, ResolvedPos } from "@milkdown/kit/prose/model";
 

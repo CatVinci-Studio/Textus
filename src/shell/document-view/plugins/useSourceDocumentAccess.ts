@@ -1,6 +1,6 @@
+import { type ChangeSource } from "../../../editor/api";
 import { useMemo, useRef } from "react";
 import { flushEditor } from "../../../editor/tab-editor";
-import type { ChangeSource } from "../../../editor/change-source";
 import { tellDocumentChange } from "./plugin-events";
 import {
   usePluginDocumentAccess,

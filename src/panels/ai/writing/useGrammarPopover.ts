@@ -1,3 +1,9 @@
+import {
+  type EditorRunner,
+  type LayerMark,
+  markChangeSource,
+} from "../../../editor/api";
+import { AI_CHANGE } from "../change-source";
 import { inPlace } from "../../../ui/controls/focus-return";
 import { CJK_SCRIPT } from "../../../platform/utils/cjk";
 import { TextSelection } from "@milkdown/kit/prose/state";
@@ -10,7 +16,7 @@ import {
   type SetStateAction,
 } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
-import type { Decoration, EditorView } from "@milkdown/kit/prose/view";
+import { EditorView } from "@milkdown/kit/prose/view";
 import {
   issueAt,
   issueSource,
@@ -20,17 +26,15 @@ import {
 import { grammarKind } from "./grammar-kind";
 import type { EditorState } from "@milkdown/kit/prose/state";
 import type { GrammarPopoverInfo } from "./GrammarPopover";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
-import { markChangeSource } from "../../../editor/change-source";
 import { GRAMMAR_HOVER_GRACE_MS } from "../../../platform/utils/timing";
 
 /** The popover for one underline, placed at (x, y), with where it stands
  *  among the paragraph's other underlines. */
 function popoverFor(
-  deco: Decoration,
+  deco: LayerMark,
   x: number,
   y: number,
-  siblings: Decoration[] = [deco],
+  siblings: LayerMark[] = [deco],
   state?: EditorState,
 ): GrammarPopoverInfo {
   const spec = deco.spec as IssueSpec;
@@ -61,7 +65,7 @@ function popoverFor(
  *  the card, while Apply still changes only the one. */
 function withContext(
   state: EditorState,
-  deco: Decoration,
+  deco: LayerMark,
   spec: IssueSpec,
 ): { original: string; suggestion: string } | null {
   const original = spec.original ?? "";
@@ -81,7 +85,7 @@ function withContext(
 }
 
 /** The underlines in the same paragraph as `deco`, in order. */
-function siblingsOf(state: EditorState, deco: Decoration): Decoration[] {
+function siblingsOf(state: EditorState, deco: LayerMark): LayerMark[] {
   const $pos = state.doc.resolve(deco.from);
   const start = $pos.start();
   const end = $pos.end();
@@ -268,7 +272,7 @@ export function useGrammarPopover(
       // decoration is trustworthy: the plugin drops ones whose text changed.
       // The same slip may be written twice: the one nearest the card's.
       const live = issuesIn(state)
-        .filter((deco: Decoration) => {
+        .filter((deco: LayerMark) => {
           const spec = deco.spec as IssueSpec;
           return (
             spec.source === popover.source &&
@@ -277,7 +281,7 @@ export function useGrammarPopover(
           );
         })
         .sort(
-          (a: Decoration, b: Decoration) =>
+          (a: LayerMark, b: LayerMark) =>
             Math.abs(a.from - popover.from) - Math.abs(b.from - popover.from),
         )[0];
       // Only the underline itself: with it gone the words changed, and the
@@ -300,7 +304,7 @@ export function useGrammarPopover(
         TextSelection.create(tr.doc, range.from + suggestion.length),
       );
       const source = live && issueSource(live.spec as IssueSpec);
-      view.dispatch(markChangeSource(tr, source?.changeSource ?? "ai"));
+      view.dispatch(markChangeSource(tr, source?.changeSource ?? AI_CHANGE));
       focusInPlace(view);
       applied = true;
     });

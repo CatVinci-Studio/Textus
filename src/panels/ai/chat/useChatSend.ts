@@ -1,6 +1,6 @@
+import { type DocumentSnapshot } from "../../../editor/api";
 import type { RefObject } from "react";
 import { fill } from "../../../platform/i18n/fill";
-import type { DocumentSnapshot } from "../../../editor/markdown/doc-markdown";
 import { scrollBehavior } from "../../../ui/motion/motion";
 import type { AgentRequestOptions } from "./conversation/conversation-types";
 import type {

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
+import { cachedDocument } from "../../../editor/api";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { createTestEditor } from "../../../shell/document-view/editor-test-harness";
-import { cachedDocument } from "../../../editor/markdown/doc-markdown";
 import { placeProposals } from "./pending-place";
 import { diffSentences, splitUnits } from "./unit-diff";
 import { formKey, wholeBlockKind } from "./markdown-forms";

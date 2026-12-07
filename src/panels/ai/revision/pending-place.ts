@@ -1,16 +1,16 @@
+import {
+  type BlockTarget,
+  type MarkdownBlock,
+  type MarkdownMatch,
+  composeMarkdownEdit,
+  matchTarget,
+  parseMarkdownSource,
+  serializeBlocks,
+  serializeRange,
+} from "../../../editor/api";
 import type { Ctx } from "@milkdown/kit/ctx";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorState } from "@milkdown/kit/prose/state";
-import { parseMarkdownSource } from "../../../editor/markdown/parse-markdown-source";
-import {
-  composeMarkdownEdit,
-  matchTarget,
-  serializeBlocks,
-  type BlockTarget,
-  serializeRange,
-  type MarkdownBlock,
-  type MarkdownMatch,
-} from "../../../editor/markdown/doc-markdown";
 import type { EditProposal } from "../types";
 import { hasGeneratedImage } from "./generated-images";
 import {

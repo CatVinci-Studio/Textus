@@ -1,6 +1,6 @@
+import { type DocumentSnapshot } from "../../../../editor/api";
 import { IconButton } from "../../../../ui/controls/IconButton";
 import { PanelHeader } from "../../../../ui/controls/PanelHeader";
-import type { DocumentSnapshot } from "../../../../editor/markdown/doc-markdown";
 import { useRef } from "react";
 import type { AgentConversation } from "../conversation/conversation-types";
 import type { PendingStatus } from "../../revision/usePendingEdits";

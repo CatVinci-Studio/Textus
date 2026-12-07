@@ -1,6 +1,6 @@
+import { Marks, widgetMark } from "../../../editor/api";
 import type { Transaction } from "@milkdown/kit/prose/state";
 import { ReplaceStep } from "@milkdown/kit/prose/transform";
-import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 
 /** The grey inline suggestion's state and widget. */
@@ -18,7 +18,7 @@ export function ghostDecoration(
   const candidates = Array.isArray(suggestion) ? suggestion : [suggestion];
   const shown = candidates[index] ?? "";
   const decorations = [
-    Decoration.widget(
+    widgetMark(
       cursorPos,
       () => {
         const span = document.createElement("span");
@@ -38,7 +38,7 @@ export function ghostDecoration(
   // more and how to reach them.
   if (candidates.length > 1) {
     decorations.push(
-      Decoration.widget(
+      widgetMark(
         cursorPos,
         () => {
           const badge = document.createElement("span");
@@ -56,7 +56,7 @@ export function ghostDecoration(
   }
   return {
     type: "set",
-    decoration: DecorationSet.create(doc, decorations),
+    decoration: Marks.of(doc, decorations),
     suggestion: shown,
     candidates,
     index,
@@ -67,7 +67,7 @@ export function ghostDecoration(
 export type GhostMeta =
   | {
       type: "set";
-      decoration: DecorationSet;
+      decoration: Marks;
       suggestion: string;
       candidates: string[];
       index: number;
@@ -76,7 +76,7 @@ export type GhostMeta =
   | { type: "clear" };
 
 export interface GhostState {
-  decoration: DecorationSet;
+  decoration: Marks;
   suggestion: string | null;
   /** All alternatives (manual trigger asks for several); `suggestion` is
    *  candidates[index]. */
@@ -87,7 +87,7 @@ export interface GhostState {
 
 /** The no-suggestion state. Never mutated, only replaced. */
 export const CLEARED: GhostState = {
-  decoration: DecorationSet.empty,
+  decoration: Marks.empty,
   suggestion: null,
   candidates: [],
   index: 0,

@@ -255,7 +255,7 @@ const TIMINGS_ELSEWHERE = {
   "src/editor/mermaid-plugin.ts": 4,
   "src/editor/modes/SourceEditor.tsx": 1,
   "src/editor/pending-diagram.ts": 1,
-  "src/editor/review-focus.ts": 1,
+  "src/shell/document-view/review-focus.ts": 1,
   "src/editor/widget-button.ts": 1,
   "src/ui/controls/hold-keyboard.ts": 1,
   "src/ui/controls/scroll-reveal.ts": 1,

@@ -8,7 +8,7 @@ import {
   editorFocusedBeforeAction,
   PRESS_WINDOW_MS,
   refocusAfterReview,
-} from "../../editor/review-focus";
+} from "./review-focus";
 import type { PendingEdits } from "./useEditorProposals";
 import {
   blockPositionAfter,

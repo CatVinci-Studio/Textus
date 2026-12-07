@@ -1,11 +1,12 @@
+import { type LayerMark, drawsLayer, textMark } from "../../../editor/api";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
-import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import {
   applyReveal,
+  layerReveal,
   revealAll,
-  type Reveal,
+  revealMarks,
   type RevealState,
   type Touches,
 } from "../../../editor/reveal-state";
@@ -100,11 +101,11 @@ const hiddenClass = (touched: boolean) =>
 
 function draw(at: number, match: SyntaxMatch, touched: boolean) {
   const { from, to, shown, syntax } = match;
-  const out: Decoration[] = [];
+  const out: LayerMark[] = [];
   const hide = (a: number, b: number) => {
     if (b > a)
       out.push(
-        Decoration.inline(at + a, at + b, {
+        textMark(at + a, at + b, {
           class: hiddenClass(touched),
           "data-editor-mark": "",
         }),
@@ -119,7 +120,7 @@ function draw(at: number, match: SyntaxMatch, touched: boolean) {
   };
   if (syntax.style === "ruby" && match.note && !touched)
     attrs["data-ruby"] = match.note;
-  out.push(Decoration.inline(at + shown[0], at + shown[1], attrs));
+  out.push(textMark(at + shown[0], at + shown[1], attrs));
   hide(shown[1], to);
   return out;
 }
@@ -127,18 +128,18 @@ function draw(at: number, match: SyntaxMatch, touched: boolean) {
 function decorate(block: ProseNode, pos: number, touches: Touches) {
   const syntaxes = pluginSyntaxes();
   if (!syntaxes.length || block.type.spec.code) return [];
-  const out: Decoration[] = [];
+  const out: LayerMark[] = [];
   for (const { at, text } of textRuns(block, pos))
     for (const match of syntaxMatches(text, syntaxes))
       out.push(...draw(at, match, touches(at + match.from, at + match.to)));
   return out;
 }
 
-const reveal: Reveal = {
+const reveal = layerReveal({
   match: (node) => node.isTextblock,
   decorate,
   config: pluginSyntaxes,
-};
+});
 
 /** Plugins' inline syntax, drawn in every editor and read-only view. */
 export const pluginSyntax = $prose(
@@ -150,7 +151,11 @@ export const pluginSyntax = $prose(
         apply: (tr, prev, oldState, newState) =>
           applyReveal(tr, prev, oldState, newState, reveal),
       },
-      props: { decorations: (state) => key.getState(state)?.set },
+      props: {
+        ...drawsLayer("extension syntax", (state) =>
+          revealMarks(key.getState(state)),
+        ),
+      },
       // A plugin adding or taking away a syntax redraws the document.
       view: (view) => ({
         destroy: onPluginSyntaxes(() => {

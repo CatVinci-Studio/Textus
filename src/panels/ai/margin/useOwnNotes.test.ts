@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { type EditorRunner } from "../../../editor/api";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { editorViewCtx } from "@milkdown/kit/core";
@@ -19,7 +20,6 @@ vi.mock("../../../platform/ipc", () => ({
 }));
 
 import { createTestEditor } from "../../../shell/document-view/editor-test-harness";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
 import { resolveStrings } from "../../../platform/i18n/strings";
 import { reviewNotesKey, type ReviewNote } from "./review-notes-plugin";
 import { useOwnNotes } from "./useOwnNotes";

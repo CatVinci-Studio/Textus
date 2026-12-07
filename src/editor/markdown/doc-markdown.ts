@@ -15,7 +15,8 @@ import {
 } from "./doc-blocks";
 
 /**
- * The document as markdown source, the one representation every AI edit path
+ * The document as markdown source, the one representation every edit made from
+ * outside the editor
  * works in: what the model reads, where an edit's words are found, and what
  * is parsed on accept. Each block keeps its ProseMirror range alongside.
  */
@@ -35,8 +36,8 @@ export interface MarkdownBlock {
   kind: BlockKind;
 }
 
-/** The current selection in the forms every AI surface needs. Shared so
- *  Quick Ask and the detached chat agree on what "the selection" is. */
+/** The current selection in the forms those who ask about it need. Shared so
+ *  they agree on what "the selection" is. */
 interface SelectionSnapshot {
   /** Plain text, for display only. */
   selectedText: string | null;

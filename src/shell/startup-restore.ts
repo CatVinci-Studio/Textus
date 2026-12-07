@@ -31,7 +31,7 @@ import { savedFront } from "../ui/layout/saved";
 import { readTabOrder } from "../editor/document/tab-order";
 import { documentsDir } from "../platform/documents-path";
 import { fileOf, restoreTabsInOrder } from "../editor/document/phone-restore";
-import { pluginTab } from "../editor/document/plugin-tab";
+import { pluginTab } from "./plugin-tab";
 import { loadPlugins } from "../panels/plugins/manager";
 import {
   customEditorFor,

@@ -1,3 +1,5 @@
+import { cachedDocument, markChangeSource } from "../../../editor/api";
+import { AI_CHANGE } from "../../../panels/ai/change-source";
 import { TextSelection } from "@milkdown/kit/prose/state";
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,12 +12,10 @@ import {
   selectionChangedForPlugins,
 } from "./plugin-events";
 import { applyPluginEdits, replaceDocument } from "./plugin-edits";
-import { markChangeSource } from "../../../editor/change-source";
 import {
   onPluginEvent,
   type PluginEventMap,
 } from "../../../panels/plugins/app-bridge";
-import { cachedDocument } from "../../../editor/markdown/doc-markdown";
 import { setReadOnly } from "../../../editor/read-only-plugin";
 
 let editor: Editor | null = null;
@@ -55,7 +55,7 @@ describe("the source plugins are told of a change", () => {
     act((ctx) => replaceDocument(ctx, "one\n\nfour\n"));
     act((ctx) =>
       view(ctx).dispatch(
-        markChangeSource(view(ctx).state.tr.insertText("ai ", 1), "ai"),
+        markChangeSource(view(ctx).state.tr.insertText("ai ", 1), AI_CHANGE),
       ),
     );
     expect(told).toEqual(["plugin", "plugin", "ai"]);
@@ -74,7 +74,7 @@ describe("the source plugins are told of a change", () => {
     const { told, act } = await setUp();
     act((ctx) =>
       view(ctx).dispatch(
-        markChangeSource(view(ctx).state.tr.insertText("ai ", 1), "ai"),
+        markChangeSource(view(ctx).state.tr.insertText("ai ", 1), AI_CHANGE),
       ),
     );
     act((ctx) =>

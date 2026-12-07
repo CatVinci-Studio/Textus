@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
+import { serializeBlocks } from "../../../editor/api";
 import { afterEach, expect, it, vi } from "vitest";
 import { editorViewCtx, serializerCtx, type Editor } from "@milkdown/kit/core";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditProposal } from "../../../panels/ai/types";
 import { createTestEditor } from "../editor-test-harness";
 import { applyPluginEdits, replaceDocument } from "./plugin-edits";
-import { serializeBlocks } from "../../../editor/markdown/doc-markdown";
 
 vi.mock("mermaid", () => ({
   default: { initialize() {}, render: () => new Promise(() => {}) },

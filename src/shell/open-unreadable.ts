@@ -4,7 +4,7 @@ import { exportDoc } from "../platform/ipc";
 import { showConfirm, showMessage } from "../ui/controls/app-dialog";
 import type { DocumentPlace } from "../panels/plugins/app-bridge";
 import { customEditorFor } from "../panels/plugins/store/plugin-lookup";
-import { pluginTab } from "../editor/document/plugin-tab";
+import { pluginTab } from "./plugin-tab";
 import { basename } from "../platform/utils/path";
 import { isNotFoundError } from "../platform/utils/error-explain";
 import type { Strings } from "../platform/i18n/strings";

@@ -4,7 +4,7 @@ import { windowTabs } from "../../ui/layout/store";
 /**
  * Track My Changes keeps a document's file as it was, with only the changes
  * accepted, and the writer's own undecided changes beside it in .textus - as
- * Textus AI's undecided proposals are kept. Shared as a folder, both go along.
+ * undecided proposals are kept. Shared as a folder, both go along.
  * The sidecar holds the original (`base`, what the file holds) and the text
  * with the changes (`revised`, what the editor shows).
  */

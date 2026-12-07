@@ -1,3 +1,4 @@
+import { describePageTabs } from "../../../editor/document/doc-tabs";
 import {
   conversationFor,
   forgetConversation,
@@ -41,3 +42,17 @@ export function openConversationTab(
   if (turns) forgetConversation(id);
   return false;
 }
+
+/** Whether a tab is an AI conversation's. */
+export function isConversationTab(
+  tab: { view?: { kind: string; view: string } | null } | undefined,
+): boolean {
+  return tab?.view?.kind === "page" && tab.view.view === "ai";
+}
+
+// An AI tab's name until its conversation has one, and its conversation's
+// on hover.
+describePageTabs("ai", {
+  title: (t) => t.agentPanelTitle,
+  tip: (tab, t) => tab.view?.title || t.chatNewConversation,
+});

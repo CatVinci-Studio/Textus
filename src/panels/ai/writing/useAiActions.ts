@@ -1,10 +1,10 @@
+import { type EditorRunner } from "../../../editor/api";
 import { writingProviderOf } from "../../../platform/prefs/settings-types";
 import { useCallback } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { triggerGhostTextNow } from "./ghost-text-plugin";
 import { triggerGrammarCheckNow } from "./grammar-check-plugin";
 import { buildCompletionStyle } from "./completion-style";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
 import type { Settings } from "../../../platform/prefs/SettingsContext";
 import type { Strings, TextKey } from "../../../platform/i18n/strings";
 import { explainAiError } from "../error-messages";

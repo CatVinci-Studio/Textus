@@ -36,8 +36,8 @@ export const readOnlyTr = (state: EditorState, on: boolean) =>
 
 /**
  * A read-only document: nothing changes it - typing, paste, a drop, undo, an
- * AI edit or a plugin's. A change the writer would expect (not one a plugin
- * makes on the side) fires READ_ONLY_REFUSED, so they hear why.
+ * edit made for someone else. A change the writer would expect (not one
+ * made on the side) fires READ_ONLY_REFUSED, so they hear why.
  */
 export function createReadOnlyPlugin(): Plugin<boolean> {
   let dom: HTMLElement | null = null;

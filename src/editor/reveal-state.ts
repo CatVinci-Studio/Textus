@@ -1,3 +1,4 @@
+import { type LayerMark, Marks } from "./layers/layers";
 import { configChanged, type ConfigKey } from "./config-channel";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import {
@@ -213,4 +214,22 @@ export function caretToSourceOnClick(
     );
     view.focus();
   });
+}
+
+/** A reveal whose drawing is a layer's marks. */
+export function layerReveal(
+  reveal: Omit<Reveal, "decorate"> & {
+    decorate: (node: ProseNode, pos: number, touches: Touches) => LayerMark[];
+  },
+): Reveal {
+  return {
+    ...reveal,
+    decorate: (node, pos, touches) =>
+      reveal.decorate(node, pos, touches).map((mark) => mark.drawn),
+  };
+}
+
+/** What a reveal has drawn, as a layer's marks. */
+export function revealMarks(state: RevealState | undefined): Marks | undefined {
+  return state && new Marks(state.set);
 }

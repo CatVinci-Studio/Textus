@@ -4,8 +4,8 @@ import { basename, joinPath, parentDir } from "../../platform/utils/path";
 import { pluginKinds, subscribeKinds } from "./document-kinds";
 
 /**
- * Folders opened as one document (a plugin's `contributes.folderDocuments`,
- * such as `.textbundle`): shown in the sidebar as a document, opening the
+ * Folders opened as one document (someone adds the kind, such as
+ * `.textbundle`): shown in the sidebar as a document, opening the
  * first of the plugin's document names found inside.
  */
 

@@ -1,7 +1,7 @@
-/* A change in the text, one look for the AI's (pending-*) and the writer's
+/* A change in the text, one look for a proposed one (pending-*) and the writer's
    own tracked ones (own-*): removed text struck in red, new text in green.
    Colours are the themable --revision-*.
-   The AI's original is the document's text and its new text a widget; the
+   A proposal's original is the document's text and its new text a widget; the
    writer's new text is the document's and the original a widget. */
 .pending-delete,
 .own-delete {
@@ -361,7 +361,7 @@ br:is(.pending-delete, .pending-sentence-hot) {
   pointer-events: none;
 }
 
-:is(.pending-pick, .agent-proposal-pick) button {
+:is(.pending-pick, .change-pick) button {
   display: inline-grid;
   place-items: center;
   width: 20px;
@@ -379,39 +379,37 @@ br:is(.pending-delete, .pending-sentence-hot) {
     transform var(--dur-instant) var(--ease-standard);
 }
 
-:is(.pending-pick, .agent-proposal-pick) button svg {
+:is(.pending-pick, .change-pick) button svg {
   width: 11px;
   height: 11px;
 }
 
-:is(.pending-pick, .agent-proposal-pick) .pending-pick-take {
+:is(.pending-pick, .change-pick) .pending-pick-take {
   color: var(--ui-success);
 }
 
-:is(.pending-pick, .agent-proposal-pick) .pending-pick-keep {
+:is(.pending-pick, .change-pick) .pending-pick-keep {
   color: var(--doc-muted);
 }
 
-:is(.pending-pick, .agent-proposal-pick) button:hover {
+:is(.pending-pick, .change-pick) button:hover {
   transform: scale(1.12);
   border-color: currentColor;
 }
 
-:is(.pending-pick, .agent-proposal-pick)
-  .pending-pick-take[aria-pressed="true"] {
+:is(.pending-pick, .change-pick) .pending-pick-take[aria-pressed="true"] {
   background: var(--ui-success);
   border-color: var(--ui-success);
   color: var(--ui-on-fill);
 }
 
-:is(.pending-pick, .agent-proposal-pick)
-  .pending-pick-keep[aria-pressed="true"] {
+:is(.pending-pick, .change-pick) .pending-pick-keep[aria-pressed="true"] {
   background: var(--doc-text);
   border-color: var(--doc-text);
   color: var(--doc-bg, var(--ui-bg));
 }
 
-:is(.pending-pick, .agent-proposal-pick) button:focus-visible {
+:is(.pending-pick, .change-pick) button:focus-visible {
   outline: 2px solid var(--doc-accent);
   outline-offset: 1px;
 }

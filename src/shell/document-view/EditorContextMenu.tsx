@@ -119,7 +119,7 @@ export function EditorContextMenu({
                     picture: menu.picture,
                     // A picture is changed by asking for a new one in its place,
                     // while there is an image service.
-                    pictureAiItems:
+                    pictureAddedItems:
                       ai.chat &&
                       imageService &&
                       menu.imagePos !== null &&
@@ -137,7 +137,8 @@ export function EditorContextMenu({
                     // Each AI item only while its feature is on, and none while
                     // Textus AI is off. The tour's practice tab always offers Ask
                     // AI so its lessons work.
-                    aiItems: [
+                    addedLabel: t.menuTextusAi,
+                    addedItems: [
                       ...(chat && !menu.phone
                         ? [{ label: t.askAi, onSelect: openAgentConversation }]
                         : []),

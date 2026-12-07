@@ -1,6 +1,6 @@
 import {
   setEditorExtensions,
-  setPluginCompletionSources,
+  setAddedCompletionSources,
 } from "../../../editor/extension-points";
 import { editorInputPlugin } from "./editor-input";
 import { hasHoverProviders, provideHover } from "./hover-providers";
@@ -20,6 +20,6 @@ setEditorExtensions({
   openLink: openLinkInPlugin,
   pasteMatches,
   providePaste,
-  pluginKeep: (path) => documentTypeOf(path)?.keep ?? null,
+  addedKeep: (path) => documentTypeOf(path)?.keep ?? null,
 });
-setPluginCompletionSources(pluginCompletionSources);
+setAddedCompletionSources(pluginCompletionSources);

@@ -100,7 +100,8 @@ const t = resolveStrings("en");
 const options = (pos: number | null): ContextMenuOptions => ({
   t,
   imagePos: pos,
-  aiItems: [],
+  addedItems: [],
+  addedLabel: t.menuTextusAi,
   copyOrCut: () => {},
   copyAsPlainText: () => {},
   copyAsHtml: () => {},
@@ -162,7 +163,7 @@ describe("the editor menu", () => {
       onSelect: () => {},
     }));
     expect(
-      labels(buildContextMenuItems(run, { ...options(null), aiItems: ai })),
+      labels(buildContextMenuItems(run, { ...options(null), addedItems: ai })),
     ).toEqual([
       t.cut,
       t.copy,

@@ -1,9 +1,11 @@
+import {
+  type EditorRunner,
+  parseMarkdownSource,
+  serializeBlocks,
+} from "../../../editor/api";
 import { useEffect, useReducer } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
-import { parseMarkdownSource } from "../../../editor/markdown/parse-markdown-source";
 import { useHeard } from "../../../platform/utils/hooks/useHeard";
-import { serializeBlocks } from "../../../editor/markdown/doc-markdown";
 import {
   onFileRevisions,
   revisionProposals,

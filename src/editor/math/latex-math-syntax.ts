@@ -1,5 +1,5 @@
 // LaTeX's math delimiters, `\(...\)` and `\[...\]`, read as math with the
-// delimiter kept so a save writes it back. Most AI tools write maths this way.
+// delimiter kept so a save writes it back. Most chat tools write maths this way.
 import type {
   Code,
   Effects,

@@ -1,6 +1,6 @@
+import { type EditorRunner } from "../../../editor/api";
 import { useState } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
 import { revealPosition } from "../../../editor/reveal-position";
 import type { ReviewNote } from "./review-notes-plugin";
 

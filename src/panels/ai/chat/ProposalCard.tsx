@@ -214,7 +214,7 @@ export function ProposalCard({
                   </span>
                 </button>
                 {actions && onDecide && (
-                  <span className="agent-proposal-pick">
+                  <span className="agent-proposal-pick change-pick">
                     <Tooltip text={labels.proposalTakeSentence}>
                       <button
                         type="button"

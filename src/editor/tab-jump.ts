@@ -1,5 +1,5 @@
 import type { CaretPlace } from "./tab-editor";
-import type { DocumentPlace } from "../panels/plugins/app-bridge";
+import type { DocumentPlace } from "./document/tab-view";
 import { createSubscribers } from "../platform/utils/store";
 
 /**

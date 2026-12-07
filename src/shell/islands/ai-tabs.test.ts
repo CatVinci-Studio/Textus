@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { addFromTabRow } from "./ai-tabs";
-import { isConversationTab } from "../../editor/document/doc-tabs";
+import { addFromTabRow, isConversationTab } from "./ai-tabs";
 
 const aiTab = (conversation?: string) => ({
   view: {

@@ -1,3 +1,4 @@
+import { contentZoom } from "../../../editor/api";
 import {
   type CSSProperties,
   useEffect,
@@ -36,7 +37,6 @@ import {
   type ContextMenuEntry,
 } from "../../../ui/controls/ContextMenu";
 import { Presence } from "../../../ui/motion/usePresence";
-import { contentZoom } from "../../../ui/zoom/tab-zoom";
 import {
   frameRoom,
   rememberFrameRoom,

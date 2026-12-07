@@ -23,8 +23,8 @@ interface TabEditor {
   /** Gives it the keys, its selection as it stands: the editor's own
    *  focus, which scrolls nothing. Given once the editor is built. */
   focus?: () => void;
-  /** It must stay loaded though out of sight: Textus AI has Quick Ask
-   *  open in it or is still writing into it. */
+  /** It must stay loaded though out of sight: something is open in
+   *  it or still writing into it. */
   held?: true;
 }
 

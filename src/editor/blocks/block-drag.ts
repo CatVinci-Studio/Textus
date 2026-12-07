@@ -236,7 +236,7 @@ export function dragBlock(
    *  where it starts there, or null when nothing moved. */
   const drop = (copying: boolean) => {
     const { view: target, landing } = aim;
-    // A document changed under the drag (an AI edit landing): its places
+    // A document changed under the drag (an edit landing from outside): its places
     // are gone, so nothing moves.
     if (landing === null || view.state.doc !== startState.doc) return null;
     if (target === view) {

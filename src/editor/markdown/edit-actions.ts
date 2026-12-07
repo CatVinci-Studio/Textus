@@ -1,7 +1,7 @@
 import RULES from "./edit-actions.json";
 
-/** The edits one block of a document takes - Textus AI's proposals and a
- *  plugin's edits alike: one list with the backend's, which validates
+/** The edits one block of a document takes, whoever proposes or makes
+ *  them: one list with the backend's, which validates
  *  proposals against it (edit-actions.json; ai/tools/edits.rs reads it). */
 export type EditAction =
   | "replace"

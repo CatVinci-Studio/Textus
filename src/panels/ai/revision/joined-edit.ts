@@ -1,4 +1,4 @@
-import { textParagraphs } from "../../../editor/markdown/doc-blocks";
+import { textParagraphs } from "../../../editor/api";
 import type { EditProposal } from "../types";
 import { isPicture } from "./markdown-forms";
 

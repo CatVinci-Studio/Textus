@@ -15,7 +15,7 @@ import {
 import { landOnFound } from "./find/search-landing";
 import { onTabJump, takeTabJump, type TabJump } from "./tab-jump";
 import type { Ctx } from "@milkdown/kit/ctx";
-import type { DocumentPlace } from "../panels/plugins/app-bridge";
+import type { DocumentPlace } from "./document/tab-view";
 
 /** This tab's editor carries out the jump its opener left once mounted and
  *  on screen. `initialValue` is the markdown a caret offset counts into. */

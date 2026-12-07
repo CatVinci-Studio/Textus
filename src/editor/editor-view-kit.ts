@@ -69,7 +69,7 @@ export async function closeViews(): Promise<void> {
 export async function openView(
   markdown = "",
   settings: Partial<Settings> = {},
-  /** Another editor than the editor on its own (the app's, with the AI). */
+  /** Another editor than the editor on its own (the app's, with all it adds). */
   make: (
     markdown: string,
     settings: Partial<Settings>,

@@ -1,3 +1,4 @@
+import { type SentBlock } from "../../../editor/api";
 import { afterEach, expect, it } from "vitest";
 import {
   addDecorationProvider,
@@ -5,7 +6,6 @@ import {
   markUrl,
   removeDecorationProvider,
 } from "./decorations";
-import type { SentBlock } from "../../../editor/markdown/doc-blocks";
 
 afterEach(() => removeDecorationProvider("numbers"));
 

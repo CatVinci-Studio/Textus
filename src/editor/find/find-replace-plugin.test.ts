@@ -131,7 +131,9 @@ describe("the search follows edits", () => {
       .getState(state)!
       .decorations.find()
       .map((d) => {
-        const { type } = standIn<{ type: { attrs: { class: string } } }>(d);
+        const { type } = standIn<{ type: { attrs: { class: string } } }>(
+          d.drawn,
+        );
         return [d.from, d.to, type.attrs.class];
       })
       .sort((x, y) => Number(x[0]) - Number(y[0]));

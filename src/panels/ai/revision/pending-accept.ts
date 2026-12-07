@@ -1,16 +1,18 @@
+import {
+  composeMarkdownEdit,
+  documentMarkdown,
+  markChangeSource,
+  matchTarget,
+  replaceWithMarkdown,
+  serializeBlocks,
+} from "../../../editor/api";
+import { AI_CHANGE } from "../change-source";
 import type { Ctx } from "@milkdown/kit/ctx";
 import { reanchoredPicture } from "./joined-edit";
 import { closeHistory } from "@milkdown/kit/prose/history";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { isAnchored, plainText, resolveAnchored } from "./pending-place";
-import {
-  composeMarkdownEdit,
-  documentMarkdown,
-  matchTarget,
-  serializeBlocks,
-} from "../../../editor/markdown/doc-markdown";
 import { applyEditRange, normalizeAiMarkdown } from "./apply-edit";
-import { replaceWithMarkdown } from "../../../editor/markdown/parse-markdown-source";
 import {
   citationsAsFootnotes,
   footnoteLabels,
@@ -26,7 +28,6 @@ import {
 import { composeSentences, trimBreaks } from "./sentence-diff";
 import { findInOrder } from "./sentence-locate";
 import type { CitationStyle } from "./usePendingEdits";
-import { markChangeSource } from "../../../editor/change-source";
 import { Selection, type Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 
@@ -66,7 +67,7 @@ function land(
   keepCaretInside(view, tr, preview);
   tr.setMeta(pendingEditKey, { type: "remove", callId, applied: true, landed });
   closeHistory(tr);
-  view.dispatch(markChangeSource(tr, "ai").scrollIntoView());
+  view.dispatch(markChangeSource(tr, AI_CHANGE).scrollIntoView());
 }
 
 /** A caret in the replaced text stays in the new text: mapped through a

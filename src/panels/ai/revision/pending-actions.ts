@@ -1,3 +1,4 @@
+import { type EditorRunner } from "../../../editor/api";
 import { editorViewCtx } from "@milkdown/kit/core";
 import {
   carriesPictures,
@@ -28,7 +29,6 @@ import {
   withSavedSrc,
   withoutPicture,
 } from "./generated-images";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
 import type { Dispatch, SetStateAction } from "react";
 import { writeAccept, type AcceptOutcome } from "./pending-accept";
 import { settle } from "./settle-motion";

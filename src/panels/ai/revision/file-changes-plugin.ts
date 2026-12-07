@@ -1,24 +1,25 @@
+import {
+  type LayerMark,
+  type MarkdownBlock,
+  Marks,
+  blockMark,
+  drawsLayer,
+  parseMarkdownSource,
+  serializeBlocks,
+  widgetMark,
+} from "../../../editor/api";
 import { widgetButton } from "../../../editor/widget-button";
 import type { Ctx } from "@milkdown/kit/ctx";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
-import {
-  Decoration,
-  DecorationSet,
-  type EditorView,
-} from "@milkdown/kit/prose/view";
+import { type EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
-import {
-  serializeBlocks,
-  type MarkdownBlock,
-} from "../../../editor/markdown/doc-markdown";
 import {
   changesSettled,
   onChangedFiles,
   textBeforeChanges,
 } from "../chat/file-changes";
 import { currentStrings } from "../../../platform/i18n/current";
-import { parseMarkdownSource } from "../../../editor/markdown/parse-markdown-source";
 import "./file-changes.css";
 import { blockHunks, type Hunk } from "./block-hunks";
 import { metaDecorations } from "../../../editor/meta-decorations";
@@ -29,7 +30,7 @@ import { metaDecorations } from "../../../editor/meta-decorations";
  * some, each with a button that puts that place back as it was.
  */
 
-const key = new PluginKey<DecorationSet>("ai-file-changes");
+const key = new PluginKey<Marks>("ai-file-changes");
 
 interface Review {
   blocks: MarkdownBlock[];
@@ -108,10 +109,10 @@ function decorate(
   view: EditorView,
   review: Review,
   current: () => Review | null,
-): DecorationSet {
+): Marks {
   const { blocks } = review;
   const label = currentStrings().aiChangeRevert;
-  const decorations: Decoration[] = [];
+  const decorations: LayerMark[] = [];
   for (const hunk of review.hunks) {
     const at =
       hunk.from < blocks.length
@@ -119,7 +120,7 @@ function decorate(
         : view.state.doc.content.size;
     const removed = hunk.to === hunk.from;
     decorations.push(
-      Decoration.widget(
+      widgetMark(
         at,
         () => {
           const mark = document.createElement("div");
@@ -139,19 +140,21 @@ function decorate(
     );
     for (const block of blocks.slice(hunk.from, hunk.to))
       decorations.push(
-        Decoration.node(block.from, block.to, { class: "ai-changed-block" }),
+        blockMark(block.from, block.to, { class: "ai-changed-block" }),
       );
   }
-  return DecorationSet.create(view.state.doc, decorations);
+  return Marks.of(view.state.doc, decorations);
 }
 
 export function createAiFileChangesPlugin(docPath: () => string | null) {
   return $prose(
     (ctx) =>
-      new Plugin<DecorationSet>({
+      new Plugin<Marks>({
         key,
         state: metaDecorations(key),
-        props: { decorations: (state) => key.getState(state) },
+        props: {
+          ...drawsLayer("file changes", (state) => key.getState(state)),
+        },
         view(view) {
           let frame = 0;
           let shown = false;
@@ -169,9 +172,7 @@ export function createAiFileChangesPlugin(docPath: () => string | null) {
               const base = path ? textBeforeChanges(path) : undefined;
               if (base === undefined) {
                 if (shown)
-                  view.dispatch(
-                    view.state.tr.setMeta(key, DecorationSet.empty),
-                  );
+                  view.dispatch(view.state.tr.setMeta(key, Marks.empty));
                 shown = false;
                 return;
               }

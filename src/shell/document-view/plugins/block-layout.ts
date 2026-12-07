@@ -1,6 +1,7 @@
+import { markChangeSource } from "../../../editor/api";
+import { PLUGIN_CHANGE } from "../../../panels/plugins/change-source";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { markChangeSource } from "../../../editor/change-source";
 
 /**
  * How a block a plugin draws sits on the page: the column's width or the
@@ -60,7 +61,7 @@ export function setBlockLayout(
         ...node.attrs,
         meta,
       }),
-      "plugin",
+      PLUGIN_CHANGE,
     ),
   );
   return true;

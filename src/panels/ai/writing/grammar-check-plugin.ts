@@ -1,8 +1,14 @@
+import {
+  type LayerMark,
+  Marks,
+  drawsLayer,
+  textMark,
+} from "../../../editor/api";
+import { AI_CHANGE } from "../change-source";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { requestRest } from "./request-rest";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
-import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { createDebouncedTask } from "../../../platform/utils/debounced-task";
 import { scalarToUtf16Offset, textOffsetToDocPos } from "../doc-text";
@@ -102,7 +108,7 @@ export async function triggerGrammarCheckNow(
 
 /// Each check replaces the issues of only the paragraph it checked.
 type GrammarMeta =
-  | { type: "paragraph"; from: number; to: number; decorations: Decoration[] }
+  | { type: "paragraph"; from: number; to: number; decorations: LayerMark[] }
   | { type: "ignore"; original: string; suggestion: string }
   | { type: "clear" };
 
@@ -145,8 +151,8 @@ function ignoreGrammarIssue(
 /// Takes every underline away - Textus AI was turned off. Turned back on,
 /// the paragraphs are checked again as they are edited.
 export function clearGrammarIssues(view: EditorView): void {
-  const set = grammarKey.getState(view.state) as DecorationSet | undefined;
-  if (!set || set === DecorationSet.empty) return;
+  const set = grammarKey.getState(view.state) as Marks | undefined;
+  if (!set || set === Marks.empty) return;
   view.dispatch(
     view.state.tr
       .setMeta(grammarKey, { type: "clear" } satisfies GrammarMeta)
@@ -163,7 +169,7 @@ type GrammarDecorationSpec = IssueSpec & {
 
 addIssueSource("grammar", {
   key: grammarKey,
-  changeSource: "ai",
+  changeSource: AI_CHANGE,
   ignore: (view, spec) =>
     ignoreGrammarIssue(view, spec.original, spec.suggestion ?? ""),
 });
@@ -206,9 +212,9 @@ export function issuesToDecorations(
   para: ProseNode,
   issues: GrammarIssue[],
   contentStart: number,
-): Decoration[] {
+): LayerMark[] {
   const text = checkedText(para);
-  const decorations: Decoration[] = [];
+  const decorations: LayerMark[] = [];
   // Overlaps dropped: stacked highlights show as one range whose popover
   // only reaches the first.
   const ordered = [...issues].sort((a, b) => a.start - b.start);
@@ -236,7 +242,7 @@ export function issuesToDecorations(
     if (touchesCode(para, from - contentStart, to - contentStart)) continue;
     lastEnd = issue.end;
     decorations.push(
-      Decoration.inline(from, to, { class: "grammar-issue" }, {
+      textMark(from, to, { class: "grammar-issue" }, {
         source: "grammar",
         issue: issue.issue,
         suggestion: issue.suggestion,
@@ -264,12 +270,12 @@ export function createGrammarCheckPlugin(options: {
 
   return $prose(
     () =>
-      new Plugin<DecorationSet>({
+      new Plugin<Marks>({
         key: grammarKey,
         // An underline that lands in text folded in a <details> (a check
         // asked for by hand with the caret there) opens it.
         foldAttention: ((state) =>
-          (grammarKey.getState(state) as DecorationSet | undefined)
+          (grammarKey.getState(state) as Marks | undefined)
             ?.find()
             .map((deco) => {
               const spec = deco.spec as GrammarDecorationSpec;
@@ -280,7 +286,7 @@ export function createGrammarCheckPlugin(options: {
               };
             }) ?? []) satisfies FoldAttention,
         state: {
-          init: () => DecorationSet.empty,
+          init: () => Marks.empty,
           apply(tr, prev) {
             const meta = tr.getMeta(grammarKey) as GrammarMeta | undefined;
             if (meta?.type === "paragraph") {
@@ -288,7 +294,7 @@ export function createGrammarCheckPlugin(options: {
                 .remove(prev.find(meta.from, meta.to))
                 .add(tr.doc, meta.decorations);
             }
-            if (meta?.type === "clear") return DecorationSet.empty;
+            if (meta?.type === "clear") return Marks.empty;
             if (meta?.type === "ignore") {
               return prev.remove(
                 prev.find().filter((deco) => {
@@ -318,9 +324,7 @@ export function createGrammarCheckPlugin(options: {
           },
         },
         props: {
-          decorations(state) {
-            return grammarKey.getState(state);
-          },
+          ...drawsLayer("grammar", (state) => grammarKey.getState(state)),
           // Alt+Enter applies the fix under the caret.
           handleKeyDown: applyIssueKey,
         },

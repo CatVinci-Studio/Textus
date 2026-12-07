@@ -1,16 +1,18 @@
-/** How many changes each open document still has to decide - the writer's
- *  own and Textus AI's - by path, as its editor reports them, so closing it
- *  can say they are kept. */
-const counts = new Map<string, { own: number; ai: number }>();
+/** How many changes each open document still has to decide, by path and by
+ *  who keeps them, as each reports its own, so closing the document can
+ *  say they are kept. */
+const counts = new Map<string, Map<string, number>>();
 
 export function reportUndecided(
   path: string,
-  from: "own" | "ai",
+  from: string,
   count: number,
 ): void {
-  const now = { ...(counts.get(path) ?? { own: 0, ai: 0 }), [from]: count };
+  const now = counts.get(path) ?? new Map<string, number>();
+  if (count > 0) now.set(from, count);
+  else now.delete(from);
   // None left to decide: nothing kept for it.
-  if (now.own + now.ai === 0) counts.delete(path);
+  if (now.size === 0) counts.delete(path);
   else counts.set(path, now);
 }
 
@@ -20,6 +22,7 @@ export function forgetUndecided(path: string): void {
 }
 
 export function undecidedIn(path: string): number {
-  const now = counts.get(path);
-  return now ? now.own + now.ai : 0;
+  let sum = 0;
+  for (const count of counts.get(path)?.values() ?? []) sum += count;
+  return sum;
 }

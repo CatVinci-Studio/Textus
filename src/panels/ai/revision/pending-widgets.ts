@@ -1,5 +1,10 @@
+import {
+  type LayerMark,
+  blockMark,
+  textMark,
+  widgetMark,
+} from "../../../editor/api";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
-import { Decoration } from "@milkdown/kit/prose/view";
 import { prefersReducedMotion } from "../../../ui/motion/motion";
 import { enterOnBeat, glideAfter, startBeat } from "../../../ui/controls/moves";
 import { inlineChange, isListItem } from "./sentence-diff";
@@ -30,7 +35,7 @@ export function textWidget(
   animate: boolean,
   replaces: boolean,
 ) {
-  return Decoration.widget(
+  return widgetMark(
     pos,
     (view) => {
       // Between blocks, or when it is blocks itself, the new text is drawn
@@ -96,7 +101,7 @@ export function sentenceDecorations(
   p: PendingPreview,
   changes: PendingSentence[],
   hooks: SentenceHooks,
-): Decoration[] {
+): LayerMark[] {
   const labels = hooks.labels();
   const focused = hooks.focused();
   // Streamed in: its parts are on screen already, so no stagger; only its
@@ -177,8 +182,8 @@ export function changeDecorations(
     "from" | "to" | "before" | "after" | "take" | "parts" | "at" | "block"
   >,
   draw: ChangeDraw,
-): Decoration[] {
-  const decos: Decoration[] = [];
+): LayerMark[] {
+  const decos: LayerMark[] = [];
   const state = c.take === false ? "kept" : c.take === true ? "taken" : "open";
   const stagger = `--i: ${draw.stagger}`;
   const focus = draw.focused ? " pending-sentence-focus" : "";
@@ -206,7 +211,7 @@ export function changeDecorations(
   // the margin ("original").
   if (c.from === c.to)
     decos.push(
-      Decoration.widget(
+      widgetMark(
         c.to,
         () => {
           const el = document.createElement("span");
@@ -224,7 +229,7 @@ export function changeDecorations(
   if (after) {
     const key = `pending-new-${callId}-${index}-${state}-${textKey(after)}`;
     decos.push(
-      Decoration.widget(
+      widgetMark(
         at,
         (view) => {
           const span = document.createElement(block ? "div" : "span");
@@ -251,7 +256,7 @@ export function changeDecorations(
   // margin holds it.
   else
     decos.push(
-      Decoration.widget(
+      widgetMark(
         c.to,
         () => {
           const el = document.createElement("span");
@@ -269,7 +274,7 @@ export function changeDecorations(
     );
   const { labels, decide } = draw;
   decos.push(
-    Decoration.widget(
+    widgetMark(
       at,
       () =>
         changePick({
@@ -318,11 +323,11 @@ export function sentenceStrike(
   state: string,
   focus: string,
   stagger: string,
-): Decoration {
+): LayerMark {
   // Streamed in: its strike draws in from the plugin view, not CSS, since
   // ProseMirror may redraw the span and replay a CSS entrance.
   const streamed = animations.get(callId)?.stream ? " pending-streamed" : "";
-  return Decoration.inline(
+  return textMark(
     range.from,
     range.to,
     {
@@ -345,8 +350,8 @@ function blockStrike(
   range: { from: number; to: number },
   state: string,
   focus: string,
-): Decoration {
-  return Decoration.node(range.from, range.to, {
+): LayerMark {
+  return blockMark(range.from, range.to, {
     class: `pending-delete pending-whole pending-sentence-${state}${focus}`,
     ...(state === "kept" ? {} : { role: "deletion" }),
     "data-call": callId,

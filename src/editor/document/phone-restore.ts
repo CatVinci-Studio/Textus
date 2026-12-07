@@ -93,7 +93,7 @@ export async function restoreTabsInOrder(o: {
       pane,
       ordered.map((tab) => tab.id),
     );
-  // A page in front (the AI's) back in front.
+  // A page in front back in front.
   const page = order.active.startsWith("view:")
     ? ordered.find((tab) => keyOf(tab) === order.active)
     : undefined;

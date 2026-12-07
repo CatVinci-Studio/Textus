@@ -167,6 +167,29 @@ The editor reads the registered kinds and knows none by name.
 `block-type.test.ts` registers a block in the test alone and reads, draws
 and saves it: the pattern to copy.
 
+## Mark the text from outside the editor
+
+A highlight, an underline, a badge, a card standing in the text: a layer
+(`src/editor/layers/layers.ts`, through `src/editor/api.ts`). The owner says
+where each mark is and what it is; the editor draws it.
+
+1. Keep the marks in your own plugin's state as a `Marks`:
+   `Marks.of(doc, [textMark(from, to, attrs, spec), blockMark(...),
+widgetMark(at, draw, spec)])`, and `marks.map(tr.mapping, tr.doc)` on a
+   change you don't rebuild for.
+2. Name the layer in that plugin's props:
+   `props: { ...drawsLayer("my marks", (state) => key.getState(state)) }`.
+3. Read a mark back with `marks.find(from, to, (spec) => ...)`: each has
+   `from`, `to` and the `spec` you gave.
+4. A change you make for someone is marked with who made it:
+   `markChangeSource(tr, AI_CHANGE)`; a new kind of source is one
+   `changeSource(name, rank)`.
+
+No `Decoration`, no `decorations` prop outside `src/editor/`:
+`scripts/rules/editor-alone.test.ts` fails on one. Nothing under
+`src/editor/` may name Textus AI or the plugin system either: what it needs
+from them comes in through `extension-points.ts`, `block-types/` or a layer.
+
 ## Add a backend command
 
 Example: the draft commands (`src-tauri/src/commands/drafts.rs`,

@@ -1,5 +1,5 @@
+import { type LayerMark, widgetMark } from "../../../editor/api";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
-import { Decoration } from "@milkdown/kit/prose/view";
 import type { PluginDecoration } from "../../../panels/plugins/contributions/decorations";
 
 /**
@@ -59,16 +59,12 @@ export function drawGutter(
   pos: number,
   mark: PluginDecoration & { plugin: string },
   tone: string,
-): Decoration {
-  return Decoration.widget(
-    firstLine(block, pos),
-    () => gutterMark(mark, tone),
-    {
-      plugin: mark.plugin,
-      side: -1,
-      ignoreSelection: true,
-      stopEvent: () => true,
-      key: `gutter:${mark.plugin}:${mark.block}:${mark.icon ?? ""}:${tone}:${mark.tooltip ?? ""}:${mark.command?.id ?? ""}`,
-    },
-  );
+): LayerMark {
+  return widgetMark(firstLine(block, pos), () => gutterMark(mark, tone), {
+    plugin: mark.plugin,
+    side: -1,
+    ignoreSelection: true,
+    stopEvent: () => true,
+    key: `gutter:${mark.plugin}:${mark.block}:${mark.icon ?? ""}:${tone}:${mark.tooltip ?? ""}:${mark.command?.id ?? ""}`,
+  });
 }

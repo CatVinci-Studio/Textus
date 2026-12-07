@@ -11,7 +11,7 @@ import "./drawn-caret.css";
  * is on every engine: for a caret with nothing selected in a focused
  * editor. Placed by the editor (coordsAtPos, on the side the selection
  * says), not where a web view would paint its own - WebKit paints that
- * after generated content (an AI suggestion's ghost text) and keeps it at
+ * after generated content (a suggestion's ghost text) and keeps it at
  * an old place for frames after the text under it moved. While an input
  * method composes it stands where the browser's caret is, the one the
  * input method follows. Beside a picture it is as tall as the picture.

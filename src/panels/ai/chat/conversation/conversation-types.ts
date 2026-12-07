@@ -1,8 +1,8 @@
+import { type DocumentSnapshot } from "../../../../editor/api";
 import type {
   AgentMode,
   Settings,
 } from "../../../../platform/prefs/SettingsContext";
-import type { DocumentSnapshot } from "../../../../editor/markdown/doc-markdown";
 import type { AgentTurn, ImageAttachment, ThinkingLevel } from "../../types";
 import type { StreamingState } from "../stream-step";
 import type { Thought } from "../thought";

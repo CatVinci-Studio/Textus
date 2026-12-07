@@ -1,5 +1,11 @@
+import {
+  type LayerMark,
+  Marks,
+  drawsLayer,
+  textMark,
+  widgetMark,
+} from "../../../editor/api";
 import { Plugin } from "@milkdown/kit/prose/state";
-import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { inputSourceIpc } from "../../../platform/ipc-app";
 
@@ -112,10 +118,10 @@ export const createEditorInputPlugin = () =>
         const s = inputKey.getState(state);
         return s?.cursor === "block" ? { class: "plugin-cursor-block" } : {};
       },
-      decorations(state) {
+      ...drawsLayer("extension keys", (state) => {
         const s = inputKey.getState(state);
         if (!s) return null;
-        const decos: Decoration[] = [];
+        const decos: LayerMark[] = [];
         const { selection, doc } = state;
         if (s.cursor === "block" && selection.empty) {
           const at = selection.head;
@@ -124,12 +130,10 @@ export const createEditorInputPlugin = () =>
               ? doc.textBetween(at, at + 1, "\n", "\n")
               : "";
           if (next && next !== "\n")
-            decos.push(
-              Decoration.inline(at, at + 1, { class: "plugin-block-cursor" }),
-            );
+            decos.push(textMark(at, at + 1, { class: "plugin-block-cursor" }));
           else
             decos.push(
-              Decoration.widget(
+              widgetMark(
                 at,
                 () => {
                   const span = document.createElement("span");
@@ -143,13 +147,11 @@ export const createEditorInputPlugin = () =>
             );
         }
         for (const { from, to } of s.matches)
-          decos.push(
-            Decoration.inline(from, to, { class: "plugin-flash-match" }),
-          );
+          decos.push(textMark(from, to, { class: "plugin-flash-match" }));
         // A label goes over the character after its match, so the match stays readable.
         for (const { pos, label } of s.labels)
           decos.push(
-            Decoration.widget(
+            widgetMark(
               pos,
               () => {
                 const anchor = document.createElement("span");
@@ -163,8 +165,8 @@ export const createEditorInputPlugin = () =>
               { side: -1, key: `flash-${pos}-${label}` },
             ),
           );
-        return decos.length ? DecorationSet.create(doc, decos) : null;
-      },
+        return decos.length ? Marks.of(doc, decos) : null;
+      }),
     },
     view(view) {
       held.view = view;

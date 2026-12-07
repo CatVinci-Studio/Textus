@@ -1,5 +1,5 @@
+import { type EditorRunner } from "../../../editor/api";
 import { useMemo, useRef, useState } from "react";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
 import type { GeneratedImageData } from "../../../platform/ipc";
 import { useLatest } from "../../../platform/utils/hooks/useLatest";
 import type { WebSource } from "../types";

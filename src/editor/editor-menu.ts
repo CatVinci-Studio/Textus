@@ -142,10 +142,12 @@ export interface ContextMenuOptions {
   link?: MenuLink | null;
   /** From contextMenuTarget: an embed's picture right-clicked. */
   picture?: HTMLImageElement | null;
-  /** Already filtered down to the AI features that are switched on. */
-  aiItems: ContextMenuEntry[];
-  /** Textus AI's items for the image right-clicked. */
-  pictureAiItems?: ContextMenuItem[];
+  /** What the caller adds to the menu, under its own label once the menu
+   *  is long. */
+  addedItems: ContextMenuEntry[];
+  addedLabel: string;
+  /** What it adds for the image right-clicked. */
+  pictureAddedItems?: ContextMenuItem[];
   copyOrCut: (cut: boolean) => void;
   /** Copy as plain text or HTML and paste as plain text, while Settings
    *  offers them. */
@@ -176,7 +178,7 @@ export function buildContextMenuItems(
     imagePos === null
       ? pictureItems(t, options.picture)
       : imageTurnItems(run, t, imagePos),
-    imagePos === null ? [] : (options.pictureAiItems ?? []),
+    imagePos === null ? [] : (options.pictureAddedItems ?? []),
   );
   const nothingSelected =
     run((ctx) => ctx.get(editorViewCtx).state.selection.empty) ?? true;
@@ -249,7 +251,7 @@ export function buildContextMenuItems(
     first,
     clipboard,
     ownChanges,
-    [...format, ...grouped(t.menuTextusAi, options.aiItems)],
+    [...format, ...grouped(options.addedLabel, options.addedItems)],
     grouped(
       t.menuPlugins,
       [
@@ -304,7 +306,7 @@ function grouped(
 /**
  * The iPhone's "More" sheet, standing in for the right-click menu: what it
  * offers where the caret is, less what the keyboard toolbar already carries.
- * The caller leaves Ask AI out of aiItems.
+ * The caller leaves out of addedItems what the toolbar carries.
  */
 export function buildPhoneMoreItems(
   run: EditorRunner,
@@ -377,13 +379,13 @@ export function selectedText(run: EditorRunner): string {
   );
 }
 
-/** Select All and the AI items: offered wherever the caret is. */
+/** Select All and what the caller adds: offered wherever the caret is. */
 function generalItems(options: ContextMenuOptions): ContextMenuEntry[] {
-  const { t, aiItems } = options;
+  const { t, addedItems } = options;
   return [
     { label: commandName(t, "select-all"), onSelect: options.selectAll },
-    ...(aiItems.length > 0
-      ? (["separator", ...aiItems] as ContextMenuEntry[])
+    ...(addedItems.length > 0
+      ? (["separator", ...addedItems] as ContextMenuEntry[])
       : []),
   ];
 }

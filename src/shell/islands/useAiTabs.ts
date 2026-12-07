@@ -1,3 +1,4 @@
+import { isConversationTab } from "./ai-tabs";
 import {
   useEffect,
   useMemo,
@@ -17,7 +18,6 @@ import {
 } from "../../panels/ai/chat/conversation-scope";
 import { useChatHistory } from "../../panels/ai/chat/chat-history";
 import {
-  isConversationTab,
   makeBlankTab,
   makeStartTab,
   type DocTab,

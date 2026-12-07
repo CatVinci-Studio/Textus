@@ -1,6 +1,6 @@
+import { type DocumentSnapshot } from "../../../../editor/api";
 import { useEffect, useRef, useState } from "react";
 import { WhoAnswersProvider } from "../conversation/useWhoAnswers";
-import type { DocumentSnapshot } from "../../../../editor/markdown/doc-markdown";
 import { MODES } from "../../modes";
 import { ChatBody } from "../ChatBody";
 import type { ChatComposerHandle } from "../ChatComposer";

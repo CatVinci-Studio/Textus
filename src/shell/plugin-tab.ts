@@ -1,7 +1,7 @@
-import type { DocTab } from "./doc-tabs";
-import { session } from "../../platform/ipc";
-import type { DocumentPlace } from "../../panels/plugins/app-bridge";
-import type { customEditorFor } from "../../panels/plugins/store/plugin-lookup";
+import type { DocTab } from "../editor/document/doc-tabs";
+import { session } from "../platform/ipc";
+import type { DocumentPlace } from "../panels/plugins/app-bridge";
+import type { customEditorFor } from "../panels/plugins/store/plugin-lookup";
 
 /** The tab a plugin's custom editor opens `path` in (a PDF, a board). */
 export function pluginTab(

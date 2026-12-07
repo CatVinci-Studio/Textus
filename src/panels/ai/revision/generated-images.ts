@@ -1,4 +1,4 @@
-import { PICTURES_IN_TEXT } from "../../../editor/markdown/doc-blocks";
+import { PICTURES_IN_TEXT } from "../../../editor/api";
 import { forgetWithTab } from "../../../platform/utils/tab-scope";
 import { fnv1a } from "../../../platform/utils/hash";
 import { linkDestination } from "../../../editor/markdown/link-syntax";

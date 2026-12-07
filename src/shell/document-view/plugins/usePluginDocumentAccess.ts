@@ -1,15 +1,15 @@
+import {
+  type EditorRunner,
+  cachedDocument,
+  caretContext,
+  readSelection,
+} from "../../../editor/api";
 import { useEffect, useMemo } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
 import {
   lineAndColumn,
   markdownOffsetAt,
 } from "../../../editor/modes/mode-switch";
-import {
-  cachedDocument,
-  caretContext,
-  readSelection,
-} from "../../../editor/markdown/doc-markdown";
 import {
   setActiveDocument,
   type ActiveDocumentAccess,

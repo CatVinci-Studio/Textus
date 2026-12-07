@@ -1,12 +1,12 @@
-import { useEffect, useReducer, useRef, useState } from "react";
-import { editorViewCtx } from "@milkdown/kit/core";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
-import { ai } from "../../../platform/ipc";
-import { fnv1a } from "../../../platform/utils/hash";
 import {
+  type EditorRunner,
   cachedDocumentMarkdown,
   serializeRange,
-} from "../../../editor/markdown/doc-markdown";
+} from "../../../editor/api";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { editorViewCtx } from "@milkdown/kit/core";
+import { ai } from "../../../platform/ipc";
+import { fnv1a } from "../../../platform/utils/hash";
 import { onPictureSettled, pictureState } from "./generated-images";
 import { keptFrom, picturesOf, readKept, restorable } from "./kept-proposals";
 import type { SelectionTarget } from "./pending-place";

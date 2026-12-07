@@ -1,6 +1,6 @@
+import { onZoomLayout } from "../../../editor/api";
 import type { Plural } from "../../../platform/i18n/plural";
 import { scaledPx } from "../../../ui/tokens/chrome-scale";
-import { onZoomLayout } from "../../../ui/zoom/tab-zoom";
 import { ownerOf, watchSize } from "../../../ui/scroll/scroll-owner";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useCloseOnOutsideClick } from "../../../platform/utils/hooks/useCloseOnOutsideClick";

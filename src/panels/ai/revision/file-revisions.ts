@@ -1,4 +1,4 @@
-import { textParagraphs } from "../../../editor/markdown/doc-blocks";
+import { textParagraphs } from "../../../editor/api";
 import { useSyncExternalStore } from "react";
 import { ai } from "../../../platform/ipc";
 import { showNotice } from "../../../ui/controls/notices";

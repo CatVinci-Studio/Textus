@@ -193,7 +193,7 @@ export const RevisionCard = memo(
               ? `${labels.reviewBarLabel} · ${what}`
               : labels.reviewBarLabel}
           </span>
-          <span className="agent-proposal-pick revision-note-pick">
+          <span className="agent-proposal-pick change-pick revision-note-pick">
             <Tooltip text={labels.proposalTakeSentence}>
               <button
                 type="button"

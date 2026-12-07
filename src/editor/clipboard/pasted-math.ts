@@ -6,7 +6,7 @@ import {
 } from "@milkdown/kit/prose/model";
 
 /**
- * Formulas written as text in pasted HTML - an AI chat's answer copied from
+ * Formulas written as text in pasted HTML - a chat tool's answer copied from
  * the page, whose TeX is plain text there - made formulas again (#826): a
  * paragraph that is "$$…$$" alone is a math block, "$…$" and "$$…$$" in a
  * line are inline maths. As Pandoc reads dollars: "$" opens before a

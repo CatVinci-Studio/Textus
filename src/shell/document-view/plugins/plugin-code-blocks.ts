@@ -1,3 +1,13 @@
+import {
+  type LayerMark,
+  Marks,
+  blockMark,
+  cachedDocument,
+  drawsLayer,
+  markChangeSource,
+  zoomAt,
+} from "../../../editor/api";
+import { PLUGIN_CHANGE } from "../../../panels/plugins/change-source";
 import { registerBlockType } from "../../../editor/block-types/block-type";
 import { widgetButton } from "../../../editor/widget-button";
 import { pluginSyntax } from "./plugin-syntax";
@@ -15,15 +25,10 @@ import {
   type EditorState,
   type Transaction,
 } from "@milkdown/kit/prose/state";
-import {
-  Decoration,
-  DecorationSet,
-  type EditorView,
-} from "@milkdown/kit/prose/view";
+import { type EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
-import { cachedDocument } from "../../../editor/markdown/doc-markdown";
 import { touchesNode } from "../../../editor/changed-ranges";
-import { scopedWidget } from "../../../editor/scoped-view";
+import { scopedWidgetMark } from "../../../editor/scoped-view";
 import type { Scope } from "../../../platform/utils/scope";
 import { drawWhileNear } from "../../../editor/lazy/draw-when-visible";
 import { currentStrings } from "../../../platform/i18n/current";
@@ -38,10 +43,8 @@ import type { CodeBlockSeen } from "../../../panels/plugins/manager";
 import { PluginCodeBlock } from "../../../panels/plugins/views/plugin-views";
 import { framePlaceholder } from "../../../panels/plugins/views/frame-heights";
 import { watchSize } from "../../../ui/scroll/scroll-owner";
-import { zoomAt } from "../../../ui/zoom/tab-zoom";
 import { setDrawnBlocks } from "../../../panels/export/drawn-blocks";
 import "./plugin-code-blocks.css";
-import { markChangeSource } from "../../../editor/change-source";
 import { addBlockFold } from "../../../editor/fold/block-fold";
 import { setDrawnBlockActions } from "../../../editor/drawn-block-actions";
 import {
@@ -66,7 +69,7 @@ function blockName(plugin: string): string {
 /** The drawings, and the block whose source </> opened (its start), if any:
  *  only that one shows its source, until the caret leaves it. */
 interface BlocksState {
-  deco: DecorationSet;
+  deco: Marks;
   open: number | null;
 }
 
@@ -103,13 +106,10 @@ function pluginCodeBlocks(docPath: { readonly current: string | null }) {
   return $prose((ctx) => {
     const drawn = new Map<string, Drawn>();
 
-    function decorations(
-      state: EditorState,
-      open: number | null,
-    ): DecorationSet {
-      if (!hasCodeBlockLanguages()) return DecorationSet.empty;
+    function decorations(state: EditorState, open: number | null): Marks {
+      if (!hasCodeBlockLanguages()) return Marks.empty;
       const seen = new Map<string, number>();
-      const out: Decoration[] = [];
+      const out: LayerMark[] = [];
       state.doc.descendants((node, pos) => {
         // A paragraph's or heading's words hold no code block.
         if (node.type.name !== "code_block") return !node.isTextblock;
@@ -120,7 +120,7 @@ function pluginCodeBlocks(docPath: { readonly current: string | null }) {
         seen.set(language, n);
         const end = pos + node.nodeSize;
         out.push(
-          Decoration.node(pos, end, {
+          blockMark(pos, end, {
             class: pos === open ? OPEN_SOURCE_CLASS : HIDDEN_SOURCE_CLASS,
           }),
         );
@@ -128,7 +128,7 @@ function pluginCodeBlocks(docPath: { readonly current: string | null }) {
         // its own state (the view a database block shows) and fold.
         const widget = `${docPath.current ?? ""}\n${plugin}:${language}:${n}`;
         out.push(
-          scopedWidget(
+          scopedWidgetMark(
             end,
             (view, getPos, scope) =>
               draw(view, getPos, scope, plugin, language, widget),
@@ -149,7 +149,7 @@ function pluginCodeBlocks(docPath: { readonly current: string | null }) {
         );
         return false;
       });
-      return DecorationSet.create(state.doc, out);
+      return Marks.of(state.doc, out);
     }
 
     function draw(
@@ -311,7 +311,7 @@ function pluginCodeBlocks(docPath: { readonly current: string | null }) {
         },
       },
       props: {
-        decorations: (state) => key.getState(state)?.deco,
+        ...drawsLayer("extension blocks", (state) => key.getState(state)?.deco),
         handleKeyDown: (view, event) => {
           if (event.key !== "Escape") return false;
           if ((key.getState(view.state)?.open ?? null) === null) return false;
@@ -392,7 +392,7 @@ function setSource(
         end - 1,
         source ? view.state.schema.text(source) : Fragment.empty,
       ),
-      "plugin",
+      PLUGIN_CHANGE,
     ),
   );
   return true;

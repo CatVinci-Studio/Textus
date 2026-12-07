@@ -1,9 +1,12 @@
-import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import {
-  Decoration,
-  DecorationSet,
-  type EditorView,
-} from "@milkdown/kit/prose/view";
+  type LayerMark,
+  Marks,
+  drawsLayer,
+  textMark,
+  widgetMark,
+} from "../../../editor/api";
+import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
+import { type EditorView } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { StepMap } from "@milkdown/kit/prose/transform";
 import { ChangeSet } from "@milkdown/kit/prose/changeset";
@@ -33,7 +36,7 @@ interface OwnRevisionState {
   /** The changes as shown (own-change-spans.ts). */
   shown: readonly ChangeSpan[];
   hot: number | null;
-  decoration: DecorationSet;
+  decoration: Marks;
 }
 
 type Meta =
@@ -76,8 +79,8 @@ function build(
   shown: readonly ChangeSpan[],
   doc: ProseNode,
   hot: number | null,
-): DecorationSet {
-  const decos: Decoration[] = [];
+): Marks {
+  const decos: LayerMark[] = [];
   shown.forEach((c, index) => {
     const lit = hot === index ? " pending-sentence-hot" : "";
     const attrs = {
@@ -86,7 +89,7 @@ function build(
     };
     if (c.toA > c.fromA)
       decos.push(
-        Decoration.widget(
+        widgetMark(
           c.fromB,
           () => {
             const del = document.createElement("del");
@@ -104,7 +107,7 @@ function build(
       );
     // Its ✓ / ✕, shown in the "all in the text" view as the AI's are.
     decos.push(
-      Decoration.widget(c.toB, (view) => pick(view, index), {
+      widgetMark(c.toB, (view) => pick(view, index), {
         side: 2,
         key: `own-pick-${index}`,
         ignoreSelection: true,
@@ -113,13 +116,13 @@ function build(
     );
     if (c.toB > c.fromB)
       decos.push(
-        Decoration.inline(c.fromB, c.toB, {
+        textMark(c.fromB, c.toB, {
           class: `own-insert${c.toA > c.fromA ? "" : " own-insert-only"}${lit}`,
           ...attrs,
         }),
       );
   });
-  return DecorationSet.create(doc, decos);
+  return Marks.of(doc, decos);
 }
 
 /** How a change's ✓ / ✕ in the text decide it, by editor. */
@@ -176,7 +179,7 @@ export const ownRevisionPlugin = $prose(
           set: null,
           shown: [],
           hot: null,
-          decoration: DecorationSet.empty,
+          decoration: Marks.empty,
         }),
         apply(tr, prev) {
           const meta = tr.getMeta(ownRevisionKey) as Meta | undefined;
@@ -206,14 +209,15 @@ export const ownRevisionPlugin = $prose(
             set,
             shown,
             hot,
-            decoration: base
-              ? build(base, shown, tr.doc, hot)
-              : DecorationSet.empty,
+            decoration: base ? build(base, shown, tr.doc, hot) : Marks.empty,
           };
         },
       },
       props: {
-        decorations: (state) => ownRevisionKey.getState(state)?.decoration,
+        ...drawsLayer(
+          "own changes",
+          (state) => ownRevisionKey.getState(state)?.decoration,
+        ),
         // Tracking marked on the document itself: there once what is typed
         // will be tracked, for a theme and for whoever waits on it.
         attributes: (state) =>

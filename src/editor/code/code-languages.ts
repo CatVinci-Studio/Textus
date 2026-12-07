@@ -2,7 +2,7 @@ import { createSubscribers } from "../../platform/utils/store";
 import { compileGrammar, type Grammar } from "./code-grammar";
 
 /**
- * Code languages others add (plugins' `contributes.codeLanguages`): the
+ * Code languages others add: the
  * names a fence may use for each, and its grammar, read from its file the
  * first time a block shows the language - never for a document without one.
  */

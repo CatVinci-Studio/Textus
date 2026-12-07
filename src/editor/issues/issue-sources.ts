@@ -1,18 +1,15 @@
 import type { EditorState, PluginKey } from "@milkdown/kit/prose/state";
-import type {
-  Decoration,
-  DecorationSet,
-  EditorView,
-} from "@milkdown/kit/prose/view";
+import type { EditorView } from "@milkdown/kit/prose/view";
+import type { LayerMark, Marks } from "../layers/layers";
 import { markChangeSource, type ChangeSource } from "../change-source";
 
 /**
  * The underlined slips in the text and the one card that explains them:
- * the grammar check's, and the plugins' diagnostics. Each source keeps its
+ * whatever sources register (a grammar check, a linter). Each source keeps its
  * underlines in its own plugin state; the card finds them all here.
  */
 
-/** What an underline says, kept on its decoration. */
+/** What an underline says, kept on its mark. */
 export interface IssueSpec {
   /** Its source's name, as registered. */
   source: string;
@@ -32,7 +29,7 @@ export interface IssueSpec {
 }
 
 interface IssueSource {
-  key: PluginKey<DecorationSet>;
+  key: PluginKey<Marks>;
   /** Who a fix is recorded as having made. */
   changeSource: ChangeSource;
   /** Hides the underline (and those like it) from now on. */
@@ -54,16 +51,14 @@ export function issuesIn(
   state: EditorState,
   from?: number,
   to?: number,
-): Decoration[] {
+): LayerMark[] {
   return [...sources.values()]
-    .flatMap(
-      (s) => (s.key.getState(state)?.find(from, to) ?? []) as Decoration[],
-    )
+    .flatMap((s) => s.key.getState(state)?.find(from, to) ?? [])
     .sort((a, b) => a.from - b.from || a.to - b.to);
 }
 
 /** The underline at `pos`, if any. */
-export function issueAt(state: EditorState, pos: number): Decoration | null {
+export function issueAt(state: EditorState, pos: number): LayerMark | null {
   return (
     issuesIn(state, pos, pos).find((d) => d.from <= pos && pos <= d.to) ?? null
   );

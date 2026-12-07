@@ -1,7 +1,4 @@
-import {
-  isPicture,
-  PICTURES_IN_TEXT,
-} from "../../../editor/markdown/doc-blocks";
+import { PICTURES_IN_TEXT, isPicture } from "../../../editor/api";
 import { markdownBlockKind } from "./block-reader";
 
 /** The Markdown forms a revision is compared and found by: the editor and

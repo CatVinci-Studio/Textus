@@ -1,10 +1,13 @@
+import {
+  type LayerMark,
+  Marks,
+  drawsLayer,
+  textMark,
+  widgetMark,
+} from "../../../editor/api";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
-import {
-  Decoration,
-  DecorationSet,
-  type EditorView,
-} from "@milkdown/kit/prose/view";
+import { type EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import {
   decorate,
@@ -21,7 +24,7 @@ import { links } from "../../../platform/ipc";
 import { drawGutter } from "./plugin-gutter";
 import { askAtRest, answerRange } from "./rest-asking";
 
-const key = new PluginKey<DecorationSet>("plugin-decorations");
+const key = new PluginKey<Marks>("plugin-decorations");
 /**
  * Marks plugins put on the text: the blocks in sight go to each plugin once
  * the document rests, and their answers are drawn. Nothing runs while no
@@ -31,11 +34,11 @@ export const pluginDecorations = (docPath: {
   readonly current: string | null;
 }) =>
   $prose((ctx) => {
-    return new Plugin<DecorationSet>({
+    return new Plugin<Marks>({
       key,
       state: metaDecorations(key),
       props: {
-        decorations: (state) => key.getState(state),
+        ...drawsLayer("extension marks", (state) => key.getState(state)),
         // A mark that links is followed as a link is: Cmd/Ctrl+click, the
         // caret left where it was.
         handleDOMEvents: {
@@ -75,7 +78,7 @@ function drawMark(
   block: ProseNode,
   pos: number,
   mark: PluginDecoration & { plugin: string },
-): Decoration[] {
+): LayerMark[] {
   if (mark.style === "gutter")
     return [drawGutter(block, pos, mark, mark.tone ?? "accent")];
   const [from, to] = answerRange(block, pos, mark.anchor);
@@ -94,7 +97,7 @@ function drawMark(
   // An export keeps neither.
   if (mark.style !== "badge")
     return [
-      Decoration.inline(
+      textMark(
         from,
         to,
         { ...attrs, "data-editor-mark": "" },
@@ -102,7 +105,7 @@ function drawMark(
       ),
     ];
   return [
-    Decoration.widget(
+    widgetMark(
       mark.before ? from : to,
       () => {
         const badge = document.createElement("span");

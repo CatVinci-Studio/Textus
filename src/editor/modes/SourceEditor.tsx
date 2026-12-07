@@ -313,7 +313,7 @@ export function SourceEditor({
 }
 
 /** The view follows its props: the tab's markdown changed from outside
- *  (open, reload, an AI edit), and read-only switched. */
+ *  (open, reload, an edit from outside), and read-only switched. */
 function useFollowProps(
   viewRef: React.RefObject<EditorView | null>,
   readOnlyRef: React.RefObject<Compartment | null>,

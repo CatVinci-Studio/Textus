@@ -1,9 +1,9 @@
+import { type EditorRunner } from "../../../editor/api";
 import { fill } from "../../../platform/i18n/fill";
 import { askInComposer } from "../chat/composer-asks";
 import { useState } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { TextSelection } from "@milkdown/kit/prose/state";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
 import { revealPosition } from "../../../editor/reveal-position";
 import { reviewNotesKey, type ReviewNote } from "./review-notes-plugin";
 import { ownerOf } from "../../../ui/scroll/scroll-owner";

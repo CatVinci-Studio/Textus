@@ -38,7 +38,7 @@ import { splitForDrop } from "./islands/split-drop";
 import type { DropTarget } from "../ui/layout/drop-zones";
 import { explainError } from "../platform/utils/error-explain";
 import { isBinaryContent, openUnreadable } from "./open-unreadable";
-import { pluginTab } from "../editor/document/plugin-tab";
+import { pluginTab } from "./plugin-tab";
 import { opensReadOnly } from "../editor/document/read-only";
 import { loadSettings } from "../platform/prefs/settings-store";
 import { tabInUse } from "../ui/layout/store";

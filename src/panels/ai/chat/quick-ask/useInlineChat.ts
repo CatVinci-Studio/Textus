@@ -1,16 +1,16 @@
-import { useCallback, useRef, useState } from "react";
-import { editorViewCtx } from "@milkdown/kit/core";
-import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import {
+  type DocumentSnapshot,
+  type EditorRunner,
   cachedDocument,
   caretContext,
   headingAt,
   readSelection,
   serializeRange,
-  type DocumentSnapshot,
-} from "../../../../editor/markdown/doc-markdown";
+} from "../../../../editor/api";
+import { useCallback, useRef, useState } from "react";
+import { editorViewCtx } from "@milkdown/kit/core";
+import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { chatSelectionRange } from "./chat-selection-plugin";
-import type { EditorRunner } from "../../../../editor/useEditorRunner";
 
 /** The document position right after the top-level block containing `pos`:
  *  where the Quick Ask zone widget goes. Maps through edits like any other. */

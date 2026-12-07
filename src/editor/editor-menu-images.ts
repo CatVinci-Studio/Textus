@@ -28,7 +28,7 @@ export function selectedImagePos(run: EditorRunner): number | null {
   );
 }
 
-/** Selects the image at `pos` as a whole, so Quick Ask sends it. */
+/** Selects the image at `pos` as a whole, so whoever reads the selection has it. */
 export function selectImage(run: EditorRunner, pos: number) {
   run((ctx) => {
     const view = ctx.get(editorViewCtx);

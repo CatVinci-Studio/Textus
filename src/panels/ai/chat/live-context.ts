@@ -1,9 +1,9 @@
-import { editorViewCtx } from "@milkdown/kit/core";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
 import {
+  type EditorRunner,
   cachedDocument,
   readSelection,
-} from "../../../editor/markdown/doc-markdown";
+} from "../../../editor/api";
+import { editorViewCtx } from "@milkdown/kit/core";
 import { type SelectionTarget } from "../revision/pending-place";
 import type { ChatContext } from "./window/chat-bridge";
 import { aiRoot } from "../workspace/ai-root";

@@ -1,6 +1,6 @@
+import { replaceWithMarkdown } from "../../../editor/api";
 import type { Ctx } from "@milkdown/kit/ctx";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { replaceWithMarkdown } from "../../../editor/markdown/parse-markdown-source";
 import { linkDestination } from "../../../editor/markdown/link-syntax";
 
 /** One of a finished paper's pictures: its id in the picture store, its alt

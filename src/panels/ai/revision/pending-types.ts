@@ -1,4 +1,4 @@
-import { DecorationSet } from "@milkdown/kit/prose/view";
+import { Marks } from "../../../editor/api";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditProposal } from "../types";
 import { type SentenceHunk } from "./sentence-diff";
@@ -125,7 +125,7 @@ export interface HotSentence {
 
 export interface PendingState {
   previews: PendingPreview[];
-  decoration: DecorationSet;
+  decoration: Marks;
   /** Accepted proposals with the document before and after: an undo to
    *  `before` offers it again, a redo to `after` takes it away. */
   applied: AppliedEdit[];

@@ -2,7 +2,7 @@ import {
   contentZoom,
   onZoomLayout,
   watchContentZoom,
-} from "../../../ui/zoom/tab-zoom";
+} from "../../../editor/api";
 import { windowIsDark } from "../../../ui/tokens/appearance";
 import { scaledPx } from "../../../ui/tokens/chrome-scale";
 import type { Endpoint } from "../host/rpc";

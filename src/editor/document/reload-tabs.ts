@@ -4,7 +4,7 @@ import { createSubscribers } from "../../platform/utils/store";
 import { pageRemadeInPlace } from "../../platform/capabilities";
 import { drafts } from "../../platform/ipc";
 import { tabIsDirty, type DocTab, type HelpDoc } from "./doc-tabs";
-import type { PluginTabView } from "../../panels/plugins/app-bridge";
+import type { TabView } from "./tab-view";
 import { writeTabOrder } from "./tab-order";
 import { BATCH_WRITE_MS } from "../../platform/utils/timing";
 
@@ -25,7 +25,7 @@ export interface KeptTab {
   /** The tab's id before the reload, whose draft is then let go. */
   id?: string;
   path: string | null;
-  view?: PluginTabView;
+  view?: TabView;
   helpDoc?: HelpDoc;
   draftTitle?: string;
   sourceMode?: boolean;

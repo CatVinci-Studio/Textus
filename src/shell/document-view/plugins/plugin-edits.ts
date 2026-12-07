@@ -1,3 +1,10 @@
+import {
+  markChangeSource,
+  parseMarkdownSource,
+  replaceWithMarkdown,
+  serializeBlocks,
+} from "../../../editor/api";
+import { PLUGIN_CHANGE } from "../../../panels/plugins/change-source";
 import { takeKeys } from "../../../editor/take-keys";
 import { replaceChanged } from "../../../editor/replace-changed";
 import { fnv1a } from "../../../platform/utils/hash";
@@ -8,13 +15,9 @@ import { closeHistory } from "@milkdown/kit/prose/history";
 import { Selection, TextSelection } from "@milkdown/kit/prose/state";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditProposal } from "../../../panels/ai/types";
-import { serializeBlocks } from "../../../editor/markdown/doc-markdown";
 import { resolveAnchored } from "../../../panels/ai/revision/pending-place";
-import { replaceWithMarkdown } from "../../../editor/markdown/parse-markdown-source";
 import { locatePlainText } from "../../../panels/ai/revision/text-locate";
-import { parseMarkdownSource } from "../../../editor/markdown/parse-markdown-source";
 import type { DocumentPlace } from "../../../panels/plugins/app-bridge";
-import { markChangeSource } from "../../../editor/change-source";
 import { flipMatched } from "../../../ui/motion/flip-matched";
 import { movingBlocks } from "../../../editor/blocks/block-lift";
 
@@ -81,11 +84,11 @@ export function applyPluginEdits(ctx: Ctx, edits: EditProposal[]): boolean {
     flipMatched(
       () => movingBlocks(view),
       (el) => `${el.tagName}\u0000${el.textContent}`,
-      () => view.dispatch(markChangeSource(tr, "plugin")),
+      () => view.dispatch(markChangeSource(tr, PLUGIN_CHANGE)),
     );
     return true;
   }
-  view.dispatch(markChangeSource(tr, "plugin").scrollIntoView());
+  view.dispatch(markChangeSource(tr, PLUGIN_CHANGE).scrollIntoView());
   return true;
 }
 
@@ -168,7 +171,7 @@ export function replaceDocument(ctx: Ctx, markdown: string): boolean {
   const tr = replaceChanged(view.state.tr, doc.content, parsed.content);
   if (!tr) return true;
   closeHistory(tr);
-  view.dispatch(markChangeSource(tr, "plugin"));
+  view.dispatch(markChangeSource(tr, PLUGIN_CHANGE));
   // Refused (a read-only document): the caller learns the text didn't take.
   return view.state.doc !== doc;
 }

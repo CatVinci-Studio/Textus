@@ -1,13 +1,13 @@
+import {
+  type LayerMark,
+  Marks,
+  type SentBlock,
+  cachedDocument,
+} from "../../../editor/api";
 import type { Ctx } from "@milkdown/kit/ctx";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { PluginKey, PluginView } from "@milkdown/kit/prose/state";
-import {
-  type Decoration,
-  DecorationSet,
-  type EditorView,
-} from "@milkdown/kit/prose/view";
-import { cachedDocument } from "../../../editor/markdown/doc-markdown";
-import type { SentBlock } from "../../../editor/markdown/doc-blocks";
+import { type EditorView } from "@milkdown/kit/prose/view";
 import { PLUGIN_ASK_REST_MS } from "../../../platform/utils/timing";
 
 /** Blocks either side of those in sight that are asked about too, so a
@@ -16,7 +16,7 @@ const AROUND = 10;
 
 interface RestAsking<T extends { block: string }> {
   /** Where the drawn answers are kept (a metaDecorations state). */
-  key: PluginKey<DecorationSet>;
+  key: PluginKey<Marks>;
   /** Whether any plugin answers; nothing is asked while none does. */
   active(): boolean;
   /** Called when plugins start or stop answering; gives the unsubscribe. */
@@ -29,7 +29,7 @@ interface RestAsking<T extends { block: string }> {
   ): Promise<{ answers: T[]; late: string[] }>;
   /** One answer on the block at `pos`; each decoration's spec names its
    *  `plugin`. */
-  draw(block: ProseNode, pos: number, answer: T): Decoration[];
+  draw(block: ProseNode, pos: number, answer: T): LayerMark[];
 }
 
 /** The top-level blocks in sight, first and last. */
@@ -75,8 +75,8 @@ export function askAtRest<T extends { block: string }>(
   const run = async () => {
     const turn = ++asked;
     if (!asking.active()) {
-      if (key.getState(view.state) !== DecorationSet.empty)
-        view.dispatch(view.state.tr.setMeta(key, DecorationSet.empty));
+      if (key.getState(view.state) !== Marks.empty)
+        view.dispatch(view.state.tr.setMeta(key, Marks.empty));
       return;
     }
     const doc = view.state.doc;
@@ -96,22 +96,20 @@ export function askAtRest<T extends { block: string }>(
     const starts: number[] = [];
     doc.forEach((_node, pos) => starts.push(pos));
     const index = new Map(all.map((b, i) => [b.id, i]));
-    const out: Decoration[] = [];
+    const out: LayerMark[] = [];
     for (const answer of answers) {
       const i = index.get(answer.block);
       if (i !== undefined)
         out.push(...asking.draw(doc.child(i), starts[i], answer));
     }
     const kept = late.length
-      ? (key.getState(view.state) ?? DecorationSet.empty).find(
+      ? (key.getState(view.state) ?? Marks.empty).find(
           undefined,
           undefined,
           (spec) => late.includes((spec as { plugin?: string }).plugin ?? ""),
         )
       : [];
-    view.dispatch(
-      view.state.tr.setMeta(key, DecorationSet.create(doc, [...out, ...kept])),
-    );
+    view.dispatch(view.state.tr.setMeta(key, Marks.of(doc, [...out, ...kept])));
     if (late.length && !retried) {
       retried = true;
       ask();

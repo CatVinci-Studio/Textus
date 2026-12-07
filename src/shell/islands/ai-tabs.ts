@@ -14,12 +14,13 @@ export function conversationIn(state: unknown): string {
 // The tabs' opener lives with the conversations, which History reaches.
 // eslint-disable-next-line no-restricted-syntax -- re-exported for the window's hooks
 export {
+  isConversationTab,
   newConversation,
   openConversationTab,
   setConversationOpener,
 } from "../../panels/ai/chat/conversation-tabs";
 import { createSubscribers } from "../../platform/utils/store";
-import { isConversationTab } from "../../editor/document/doc-tabs";
+import { isConversationTab } from "../../panels/ai/chat/conversation-tabs";
 
 /** A tab row's +: over an AI tab, a new conversation beside it, as the
  *  AI's own + makes; else (or where no more conversations can be kept)

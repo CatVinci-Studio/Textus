@@ -1,9 +1,6 @@
+import { documentMarkdown, serializeBlocks } from "../../../editor/api";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { placeProposals } from "./pending-place";
-import {
-  documentMarkdown,
-  serializeBlocks,
-} from "../../../editor/markdown/doc-markdown";
 import { pendingEditKey } from "./pending-types";
 import { recordStatuses } from "./proposal-lifecycle";
 import { joinedText } from "./generated-images";

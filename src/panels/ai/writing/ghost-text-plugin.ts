@@ -1,3 +1,5 @@
+import { drawsLayer, markChangeSource } from "../../../editor/api";
+import { AI_CHANGE } from "../change-source";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { requestRest } from "./request-rest";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
@@ -29,7 +31,6 @@ import {
   ghostDecoration,
   typedThrough,
 } from "./ghost-state";
-import { markChangeSource } from "../../../editor/change-source";
 import { isReadOnly } from "../../../editor/read-only-plugin";
 import { codeBlockPlugin } from "../../plugins/contributions/code-blocks";
 import { GHOST_TEXT_REST_MS } from "../../../platform/utils/timing";
@@ -178,7 +179,7 @@ export function createGhostTextPlugin(options: {
   ) => {
     const tr = view.state.tr.insertText(state.suggestion, state.from);
     tr.setMeta(ghostTextKey, { type: "clear" });
-    markChangeSource(tr, "ai");
+    markChangeSource(tr, AI_CHANGE);
     accepted = true;
     view.dispatch(tr);
     options.onAccept?.();
@@ -213,9 +214,10 @@ export function createGhostTextPlugin(options: {
           },
         },
         props: {
-          decorations(state) {
-            return ghostTextKey.getState(state)?.decoration;
-          },
+          ...drawsLayer(
+            "completion",
+            (state) => ghostTextKey.getState(state)?.decoration,
+          ),
           // On a phone a tap accepts it, caught at touchend before WebKit
           // moves the caret, which would clear the suggestion first.
           handleDOMEvents: {
@@ -299,7 +301,7 @@ export function createGhostTextPlugin(options: {
               const rest = state.suggestion.slice(chunk.length);
               const tr = markChangeSource(
                 view.state.tr.insertText(chunk, state.from),
-                "ai",
+                AI_CHANGE,
               );
               // Built against the document after the insertion.
               tr.setMeta(

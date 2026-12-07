@@ -1,3 +1,4 @@
+import { type DocumentSnapshot } from "../../../../editor/api";
 import { webSearchOn } from "../web-search-on";
 import { errorText } from "../../../../platform/utils/error-text";
 import { ai, AI_CANCELLED, IpcError } from "../../../../platform/ipc";
@@ -6,7 +7,6 @@ import { reportAiState } from "../../../plugins/ai-state";
 import { externalAgent } from "../../../plugins/contributions/agents";
 import { storeAgent } from "./conversation-agent";
 import type { Settings } from "../../../../platform/prefs/SettingsContext";
-import type { DocumentSnapshot } from "../../../../editor/markdown/doc-markdown";
 import { imageModelOf } from "../../image-models";
 import { annotateProposalStatuses } from "../../revision/proposal-status";
 import type { AgentTurn, ImageAttachment } from "../../types";

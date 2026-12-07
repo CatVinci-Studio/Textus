@@ -45,6 +45,7 @@ export default tseslint.config(
       "src/platform/bindings/**",
       "src/platform/prefs/SettingsContext.tsx",
       "src/editor/extension-points.ts",
+      "src/editor/api.ts",
       "src/platform/i18n/strings.ts",
     ],
     rules: {

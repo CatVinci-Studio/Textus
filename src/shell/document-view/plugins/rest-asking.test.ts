@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
+import { Marks, textMark } from "../../../editor/api";
 import { afterEach, expect, it, vi } from "vitest";
 import { editorViewCtx, type Editor } from "@milkdown/kit/core";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
-import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { createTestEditor } from "../../../editor/editor-test-kit";
 import { metaDecorations } from "../../../editor/meta-decorations";
 import { askAtRest } from "./rest-asking";
@@ -24,7 +24,7 @@ it("keeps what a late plugin drew before, and asks it once more", async () => {
   editor = await createTestEditor("One\n\nTwo\n");
   const ctx = editor.ctx;
   const view = ctx.get(editorViewCtx);
-  const key = new PluginKey<DecorationSet>("asked");
+  const key = new PluginKey<Marks>("asked");
   view.updateState(
     view.state.reconfigure({
       plugins: [
@@ -33,7 +33,7 @@ it("keeps what a late plugin drew before, and asks it once more", async () => {
       ],
     }),
   );
-  const marks = () => (key.getState(view.state) ?? DecorationSet.empty).find();
+  const marks = () => (key.getState(view.state) ?? Marks.empty).find();
   vi.useFakeTimers();
   // First on time, then too late (the page busy), then on time again.
   const replies = [false, true, false];
@@ -51,7 +51,7 @@ it("keeps what a late plugin drew before, and asks it once more", async () => {
       subscribe: () => () => {},
       ask,
       draw: (block, pos, answer) => [
-        Decoration.inline(
+        textMark(
           pos + 1,
           pos + block.nodeSize - 1,
           {},

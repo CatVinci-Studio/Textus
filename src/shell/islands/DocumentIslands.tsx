@@ -1,3 +1,4 @@
+import { isConversationTab } from "./ai-tabs";
 import { useIncomingTab } from "../../ui/controls/tabs/incoming-tab";
 import type { FormatBarSide } from "../../platform/prefs/settings-values";
 import { isWindowPanel } from "./panel-pane";
@@ -16,7 +17,6 @@ import {
   canUseWindows,
 } from "../../platform/capabilities";
 import {
-  isConversationTab,
   showsStartPage,
   tabIsDirty,
   tabTitle,

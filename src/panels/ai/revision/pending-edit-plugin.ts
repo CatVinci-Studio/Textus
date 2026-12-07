@@ -1,7 +1,7 @@
+import { Marks, drawsLayer } from "../../../editor/api";
 import { setProposalDocPath } from "./pending-doc-pictures";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import { Plugin } from "@milkdown/kit/prose/state";
-import { DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import type { FoldAttention } from "../../../editor/html/details-fold";
 import { onPictureSettled } from "./generated-images";
@@ -180,7 +180,7 @@ export function createPendingEditPlugin(options: {
       dropRemovedAnimations(prev.previews, []);
       return prev.previews.length === 0
         ? prev
-        : { previews: [], decoration: DecorationSet.empty };
+        : { previews: [], decoration: Marks.empty };
     }
     if (tr.docChanged && prev.previews.length > 0) {
       const { survivors, changed } = mapPreviews(prev.previews, tr);
@@ -215,7 +215,7 @@ export function createPendingEditPlugin(options: {
         state: {
           init: (): PendingState => ({
             previews: [],
-            decoration: DecorationSet.empty,
+            decoration: Marks.empty,
             applied: [],
             hot: null,
             landed: [],
@@ -273,7 +273,7 @@ export function createPendingEditPlugin(options: {
           },
         },
         props: {
-          decorations(state) {
+          ...drawsLayer("revisions", (state) => {
             const pending = pendingEditKey.getState(state);
             if (!pending?.hot && !pending?.landed.length)
               return pending?.decoration;
@@ -283,7 +283,7 @@ export function createPendingEditPlugin(options: {
               hotSets.set(pending, set);
             }
             return set;
-          },
+          }),
           // Before every plugin's handleKeyDown: on a preview these keys
           // decide it, ahead of the editor's own Mod+Enter and Mod+Backspace.
           handleDOMEvents: {
@@ -335,7 +335,7 @@ export function createPendingEditPlugin(options: {
           if (options.docPath) setProposalDocPath(editorView, options.docPath);
           let last: PendingPreview[] = [];
           let lastApplied: AppliedEdit[] = [];
-          let lastDecoration: DecorationSet | null = null;
+          let lastDecoration: Marks | null = null;
           let lastHot: HotSentence | null = null;
           const display = () => options.revisionDisplay?.() ?? "inline";
           syncDisplay(editorView, display());

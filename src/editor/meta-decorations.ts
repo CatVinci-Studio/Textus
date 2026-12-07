@@ -1,17 +1,14 @@
 import type { PluginKey, StateField } from "@milkdown/kit/prose/state";
-import { DecorationSet } from "@milkdown/kit/prose/view";
+import { Marks } from "./layers/layers";
 
 /**
- * A plugin's decorations as its state: a set handed in as `key`'s meta
+ * A layer's marks as a plugin's state: a set handed in as `key`'s meta
  * replaces them; otherwise they follow the document's changes.
  */
-export function metaDecorations(
-  key: PluginKey<DecorationSet>,
-): StateField<DecorationSet> {
+export function metaDecorations(key: PluginKey<Marks>): StateField<Marks> {
   return {
-    init: () => DecorationSet.empty,
+    init: () => Marks.empty,
     apply: (tr, set) =>
-      (tr.getMeta(key) as DecorationSet | undefined) ??
-      set.map(tr.mapping, tr.doc),
+      (tr.getMeta(key) as Marks | undefined) ?? set.map(tr.mapping, tr.doc),
   };
 }

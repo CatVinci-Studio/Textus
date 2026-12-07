@@ -1,7 +1,7 @@
+import { type EditorRunner } from "../../../editor/api";
 import { useEffect, useRef } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
 import { ownNotes as ownNotesIpc } from "../../../platform/ipc";
 import { showPrompt } from "../../../ui/controls/app-dialog";
 import type { Strings } from "../../../platform/i18n/strings";

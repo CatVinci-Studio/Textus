@@ -1,11 +1,11 @@
-import type { EditorState } from "@milkdown/kit/prose/state";
-import type { Ctx } from "@milkdown/kit/ctx";
-import { Fragment, type Node as ProseNode } from "@milkdown/kit/prose/model";
 import {
   openToText,
   parseMarkdownSource,
   replaceWithMarkdown,
-} from "../../../editor/markdown/parse-markdown-source";
+} from "../../../editor/api";
+import type { EditorState } from "@milkdown/kit/prose/state";
+import type { Ctx } from "@milkdown/kit/ctx";
+import { Fragment, type Node as ProseNode } from "@milkdown/kit/prose/model";
 
 /** Models often bullet lists with "•" and the like, which Markdown keeps as
  *  text; turned into "-" so lists arrive as lists. */

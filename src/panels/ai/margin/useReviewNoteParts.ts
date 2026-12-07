@@ -1,3 +1,4 @@
+import { type EditorRunner } from "../../../editor/api";
 import {
   useCallback,
   useEffect,
@@ -9,7 +10,6 @@ import {
 } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
 import {
   numberNotes,
   reviewNotesKey,

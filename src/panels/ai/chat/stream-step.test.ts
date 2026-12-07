@@ -1,7 +1,7 @@
+import { type DocumentSnapshot } from "../../../editor/api";
 import { describe, expect, it } from "vitest";
 import { streamStep, type StreamingState } from "./stream-step";
 import type { StreamEvent } from "../../../platform/ipc";
-import type { DocumentSnapshot } from "../../../editor/markdown/doc-markdown";
 import { standIn } from "../../../platform/utils/stand-in";
 
 const blocks = standIn<DocumentSnapshot["blocks"]>([

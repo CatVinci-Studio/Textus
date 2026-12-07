@@ -1,14 +1,18 @@
+import { type ChangeSource, type SentBlock } from "../../editor/api";
 import { splitLayout, subscribeSplit } from "../../ui/layout/store";
 import type { SplitLayout } from "../../ui/layout/ops";
 import type { OpenDocumentAccess } from "../../ui/registry/open-documents";
 import type { PanelsState } from "./panels-state";
 import type { AiState } from "./ai-state";
 import type { FloatingChange, FloatingTouch } from "./views/floating-views";
-import type { SentBlock } from "../../editor/markdown/doc-blocks";
 import { moveDocumentData } from "./store/document-data";
 import { keptForDocuments } from "../../platform/ipc-files";
 import type { EditProposal } from "../ai/types";
-import type { ChangeSource } from "../../editor/change-source";
+import type {
+  DocumentPlace,
+  FilePlace,
+  TabView,
+} from "../../editor/document/tab-view";
 import type { AppState } from "../../platform/ipc-schedule";
 import { FILE_CREATED_EVENT } from "../../platform/utils/events";
 import { createSubscribers } from "../../platform/utils/store";
@@ -18,18 +22,10 @@ export type Where = "tab" | "beside" | "current";
 
 /** A place in a file: where to open it, or what a list item, task or search
  *  hit points at. */
-export interface PluginLocation {
-  path: string;
-  line?: number;
-  heading?: string;
-  block?: string;
-  text?: string;
-  page?: number;
-  fragment?: string;
-}
-
-/** A place in the document in front: its path left out. */
-export type DocumentPlace = Omit<PluginLocation, "path">;
+export type PluginLocation = FilePlace;
+export type { DocumentPlace };
+/** A tab a plugin's view or custom editor is shown in. */
+export type PluginTabView = TabView;
 
 /** A tab, as a plugin is told of it. */
 export interface PluginTabInfo {
@@ -71,23 +67,6 @@ export interface ActiveDocumentAccess {
   edit(edits: EditProposal[]): boolean;
   /** Scrolls to a place and puts the caret there; false when not found. */
   reveal(place: DocumentPlace): boolean;
-}
-
-/** A tab a plugin's view or custom editor is shown in. */
-export interface PluginTabView {
-  plugin: string;
-  /** A view's id (contributes.views) or a custom editor's viewType. */
-  view: string;
-  /** "page": one of Textus's own (app/tabs/page-tabs.tsx), `plugin`
-   *  "textus" and `view` the page. */
-  kind: "view" | "list" | "editor" | "web" | "page";
-  /** The file a custom editor shows; a web page's address. */
-  resource?: string;
-  title?: string;
-  /** What a view was opened with, until it keeps state of its own. */
-  state?: unknown;
-  /** The place a file editor was opened at, given to it as its target. */
-  target?: PluginLocation;
 }
 
 interface WindowAccess {

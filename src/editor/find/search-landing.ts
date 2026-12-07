@@ -1,10 +1,7 @@
+import { Marks, textMark, drawsLayer } from "../layers/layers";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
-import {
-  Decoration,
-  DecorationSet,
-  type EditorView,
-} from "@milkdown/kit/prose/view";
+import { type EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { textWithPositions } from "../text-positions";
 import { takeKeys } from "../take-keys";
@@ -15,7 +12,7 @@ interface Landing {
   to: number;
 }
 
-const landingKey = new PluginKey<DecorationSet>("search-landing");
+const landingKey = new PluginKey<Marks>("search-landing");
 
 /**
  * The words a folder search found, where its hit opened the document: in
@@ -63,25 +60,25 @@ export function foundNear(
  */
 export const searchLandingPlugin = $prose(
   () =>
-    new Plugin<DecorationSet>({
+    new Plugin<Marks>({
       key: landingKey,
       state: {
-        init: () => DecorationSet.empty,
+        init: () => Marks.empty,
         apply(tr, prev, before) {
           const landing = tr.getMeta(landingKey) as Landing | undefined;
           if (landing)
-            return DecorationSet.create(tr.doc, [
-              Decoration.inline(landing.from, landing.to, {
+            return Marks.of(tr.doc, [
+              textMark(landing.from, landing.to, {
                 class: "find-match find-match-active",
               }),
             ]);
           // Gone with the next edit, or once the caret moves on.
           const stays = !tr.docChanged && tr.selection.eq(before.selection);
-          return stays ? prev : DecorationSet.empty;
+          return stays ? prev : Marks.empty;
         },
       },
       props: {
-        decorations: (state) => landingKey.getState(state),
+        ...drawsLayer("search landing", (state) => landingKey.getState(state)),
       },
     }),
 );

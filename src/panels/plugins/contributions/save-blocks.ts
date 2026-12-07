@@ -1,3 +1,4 @@
+import { type BlockKind, blockIds } from "../../../editor/api";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { mathFromMarkdown } from "mdast-util-math";
@@ -6,7 +7,6 @@ import { gfm } from "micromark-extension-gfm";
 import { math } from "micromark-extension-math";
 import { frontmatter } from "micromark-extension-frontmatter";
 import type { RootContent } from "mdast";
-import { blockIds, type BlockKind } from "../../../editor/markdown/doc-blocks";
 import { sharedEnds } from "../../../platform/utils/lcs";
 
 /**

@@ -1,7 +1,7 @@
 /**
  * The window's tabs in order, kept past the app's end (Android ending it in
  * the background, where nothing else of the window survives): each by a
- * key - a page by what it is (the AI's), a saved document or a file a
+ * key - a page by what it is, a saved document or a file a
  * plugin opens (a board, a database) by its path, a tab with unsaved text
  * by its id, its draft's.
  */

@@ -1,5 +1,5 @@
+import { type SentBlock } from "../../../editor/api";
 import { afterEach, expect, it } from "vitest";
-import type { SentBlock } from "../../../editor/markdown/doc-blocks";
 import {
   addDiagnosticProvider,
   diagnose,

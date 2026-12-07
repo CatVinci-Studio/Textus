@@ -1,5 +1,13 @@
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
-import type { ReviewNote } from "../../panels/ai/margin/review-notes-plugin";
+
+/** A note where it is in the document now. */
+interface PlacedNote {
+  id: string;
+  from: number;
+  to: number;
+  comment: string;
+  author?: string;
+}
 
 /** A writer's note as kept: its words plus a little text before them, to tell
  *  repeats apart. No positions, as the file can change outside Textus. */
@@ -47,7 +55,7 @@ export function parseOwnNotes(text: string | null): StoredOwnNote[] {
 }
 
 /** A note placed in `doc`, as it is kept. */
-export function storedOwnNote(doc: ProseNode, note: ReviewNote): StoredOwnNote {
+export function storedOwnNote(doc: ProseNode, note: PlacedNote): StoredOwnNote {
   const $from = doc.resolve(note.from);
   const start = $from.start();
   return {

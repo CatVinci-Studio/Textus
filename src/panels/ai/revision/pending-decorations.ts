@@ -1,5 +1,10 @@
+import {
+  type LayerMark,
+  Marks,
+  blockMark,
+  textMark,
+} from "../../../editor/api";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import type { ChangePickLabels } from "./change-pick";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import {
@@ -139,7 +144,7 @@ function decorationsFor(
   p: PendingPreview,
   animate: boolean,
   hooks: SentenceHooks,
-): Decoration[] {
+): LayerMark[] {
   if (p.sentences && !p.streaming)
     return sentenceDecorations(doc, p, p.sentences.changes, hooks);
   const stream = p.streamSource && streamFor(p, animate);
@@ -149,21 +154,21 @@ function decorationsFor(
   const redraw = redrawing(p);
   if (redraw)
     return [
-      Decoration.inline(
+      textMark(
         redraw.from,
         redraw.to,
         { class: "pending-redraw", "data-call": p.callId, "aria-busy": "true" },
         { part: "redraw" },
       ),
     ];
-  const decos: Decoration[] = [];
+  const decos: LayerMark[] = [];
   const removesText = removesTextOf(p);
   const focused = hooks.focused();
   const isFocused = focused?.callId === p.callId && focused.index === -1;
   const strike = wholeStrike(p);
   if (strike) {
     decos.push(
-      Decoration.inline(
+      textMark(
         strike.from,
         strike.to,
         {
@@ -212,16 +217,16 @@ export function buildDecorations(
   previews: PendingPreview[],
   animate: boolean,
   hooks: SentenceHooks,
-): DecorationSet {
+): Marks {
   const decos = previews.flatMap((p) => decorationsFor(doc, p, animate, hooks));
-  return DecorationSet.create(doc, [...decos, ...struckBlocks(doc, decos)]);
+  return Marks.of(doc, [...decos, ...struckBlocks(doc, decos)]);
 }
 
 /** Blocks wholly struck and holding no new text, which the "final" view
  *  takes out of the flow so they leave no blank gaps. Read off each
  *  decoration's `part`. */
-function struckBlocks(doc: ProseNode, decos: Decoration[]): Decoration[] {
-  const part = (d: Decoration) => (d.spec as { part?: string }).part;
+function struckBlocks(doc: ProseNode, decos: LayerMark[]): LayerMark[] {
+  const part = (d: LayerMark) => (d.spec as { part?: string }).part;
   const struck = decos
     .filter((d) => part(d) === "struck" && d.from < d.to)
     .map((d) => ({ from: d.from, to: d.to }))
@@ -239,7 +244,7 @@ function struckBlocks(doc: ProseNode, decos: Decoration[]): Decoration[] {
     covered.some((r) => r.from <= from && to <= r.to);
   const texts = decos.filter((d) => part(d) === "text").map((d) => d.from);
   const marks = decos.filter((d) => part(d) === "mark").map((d) => d.from);
-  const out: Decoration[] = [];
+  const out: LayerMark[] = [];
   doc.nodesBetween(
     covered[0].from,
     covered[covered.length - 1].to,
@@ -256,7 +261,7 @@ function struckBlocks(doc: ProseNode, decos: Decoration[]): Decoration[] {
       });
       if (!all) return true;
       out.push(
-        Decoration.node(pos, end, {
+        blockMark(pos, end, {
           class: marks.some(inside)
             ? "pending-struck-block pending-struck-marked"
             : "pending-struck-block",
@@ -271,14 +276,11 @@ function struckBlocks(doc: ProseNode, decos: Decoration[]): Decoration[] {
 /** The pointer's sentence pair darker, and the last Accept's text fading
  *  from green. Never write a class onto a decorated span from outside:
  *  ProseMirror redraws the paragraph and every entrance replays. */
-export function hotDecorations(
-  doc: ProseNode,
-  state: PendingState,
-): DecorationSet {
+export function hotDecorations(doc: ProseNode, state: PendingState): Marks {
   const { hot } = state;
   const landed = state.landed.flatMap((range) =>
     textRuns(doc, range.from, range.to).map((r) =>
-      Decoration.inline(r.from, r.to, { class: "pending-landed" }),
+      textMark(r.from, r.to, { class: "pending-landed" }),
     ),
   );
   const preview = hot
@@ -299,7 +301,7 @@ export function hotDecorations(
       ? [
           ...landed,
           ...textRuns(doc, range.from, range.to).map((r) =>
-            Decoration.inline(r.from, r.to, { class: "pending-sentence-hot" }),
+            textMark(r.from, r.to, { class: "pending-sentence-hot" }),
           ),
         ]
       : landed;
@@ -327,7 +329,7 @@ function textRuns(
 }
 
 /** `hotDecorations` per state: `decorations` is asked on every redraw. */
-export const hotSets = new WeakMap<PendingState, DecorationSet>();
+export const hotSets = new WeakMap<PendingState, Marks>();
 
 /** After each rebuild, hands streaming reveals the view and takes
  *  `pending-streaming` off a settled rewrite's widgets, without a redraw. */

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { serializeBlocks } from "../../../editor/api";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
@@ -9,7 +10,6 @@ import { usePendingEdits } from "./usePendingEdits";
 import { locateHunks } from "./sentence-locate";
 import { diffSentences } from "./unit-diff";
 import { pendingEditKey } from "./pending-types";
-import { serializeBlocks } from "../../../editor/markdown/doc-markdown";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import { plainText } from "./pending-place";
 import type { EditProposal } from "../types";

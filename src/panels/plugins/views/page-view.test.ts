@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
+import { setWindowZoom, zoomChange } from "../../../editor/api";
 import { describe, expect, it } from "vitest";
-import { setWindowZoom, zoomChange } from "../../../ui/zoom/tab-zoom";
 import { documentWidth, FrameView, pageView, viewMessage } from "./page-view";
 
 const view = {

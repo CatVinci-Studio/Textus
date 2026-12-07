@@ -81,7 +81,7 @@ export const joinListsPlugin = $prose(
     new Plugin({
       appendTransaction(trs, oldState, newState) {
         // Only the writer's own edits: undo gives back what was, and text
-        // put in whole (a paste, a plugin's, the AI's, the file's from
+        // put in whole (a paste, another's, the file's from
         // disk) is as its writer had it, lists apart included.
         if (!trs.some((tr) => tr.docChanged) || !trs.every(typedByUser))
           return null;

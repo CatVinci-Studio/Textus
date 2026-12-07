@@ -126,7 +126,7 @@ function GroupRow({
             )}
           </span>
           {actions && (
-            <span className="agent-proposal-pick">
+            <span className="agent-proposal-pick change-pick">
               <Tooltip text={labels.proposalAccept}>
                 <button
                   type="button"

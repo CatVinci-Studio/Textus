@@ -1,11 +1,10 @@
+import { type EditorRunner, parseMarkdownSource } from "../../../editor/api";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { Transform } from "@milkdown/kit/prose/transform";
 import { rejectChanges } from "./own-change-spans";
-import type { EditorRunner } from "../../../editor/useEditorRunner";
-import { parseMarkdownSource } from "../../../editor/markdown/parse-markdown-source";
 import { ownNotes as ownNotesIpc } from "../../../platform/ipc";
 import { showConfirm } from "../../../ui/controls/app-dialog";
 import { useWindowEvent } from "../../../platform/utils/hooks/useWindowEvent";

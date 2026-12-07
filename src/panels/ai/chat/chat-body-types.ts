@@ -1,4 +1,4 @@
-import type { DocumentSnapshot } from "../../../editor/markdown/doc-markdown";
+import { type DocumentSnapshot } from "../../../editor/api";
 import type { MessageQueueLabels } from "./MessageQueue";
 import type { AgentConversation } from "./conversation/conversation-types";
 import type {

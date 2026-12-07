@@ -1,5 +1,5 @@
+import { type LayerMark, textMark, widgetMark } from "../../../editor/api";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
-import { Decoration } from "@milkdown/kit/prose/view";
 import { pairedPrefix } from "./sentence-diff";
 import { type StreamLayout } from "./sentence-stream";
 import { type PendingPreview, type PendingSentence } from "./pending-types";
@@ -66,10 +66,10 @@ export function streamDecorations(
   source: NonNullable<PendingPreview["streamSource"]>,
   s: StreamState,
   hooks: SentenceHooks,
-): Decoration[] {
+): LayerMark[] {
   const { ranges } = source;
   const at = (i: number) => (i > 0 ? ranges[i - 1].to : ranges[0].from);
-  const decos: Decoration[] = [];
+  const decos: LayerMark[] = [];
   const focused = hooks.focused();
   s.changes = streamChanges(doc, source, s);
   s.changes.forEach((c, index) =>
@@ -95,7 +95,7 @@ export function streamDecorations(
   if (rewrites)
     decos.push(sentenceStrike(p.callId, index, rewrites, "open", "", "--i: 0"));
   decos.push(
-    Decoration.widget(
+    widgetMark(
       rewrites ? rewrites.to : at(partial.at),
       (view) => {
         const span = document.createElement("span");
@@ -135,7 +135,7 @@ function readingDecoration(
   callId: string,
   ranges: { from: number; to: number }[],
   layout: StreamLayout,
-): Decoration | null {
+): LayerMark | null {
   if (layout.partial) return null;
   // Past every original a landed change has taken: one struck (and, in
   // Result only, hidden) can't show the tint.
@@ -146,7 +146,7 @@ function readingDecoration(
   );
   const range = ranges[at];
   if (!range || range.from >= range.to) return null;
-  return Decoration.inline(
+  return textMark(
     range.from,
     paragraphEnd(doc, ranges, at),
     { class: "pending-reading", "data-call": callId },

@@ -1,6 +1,6 @@
+import { Marks, drawsLayer, widgetMark } from "../../../../editor/api";
 import type { Transaction } from "@milkdown/kit/prose/state";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
-import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { $prose } from "@milkdown/kit/utils";
 
@@ -8,7 +8,7 @@ type QuickAskMeta = { type: "show"; pos: number } | { type: "hide" };
 
 interface QuickAskState {
   pos: number | null;
-  decoration: DecorationSet;
+  decoration: Marks;
 }
 
 const quickAskKey = new PluginKey<QuickAskState>("quick-ask-widget");
@@ -42,9 +42,9 @@ export function createQuickAskWidgetPlugin(options: {
   // remounts the portal, wiping a half-typed follow-up and attachments.
   let anchor: HTMLElement | null = null;
 
-  function build(doc: ProseNode, pos: number): DecorationSet {
-    return DecorationSet.create(doc, [
-      Decoration.widget(
+  function build(doc: ProseNode, pos: number): Marks {
+    return Marks.of(doc, [
+      widgetMark(
         pos,
         () => {
           if (!anchor) {
@@ -81,7 +81,7 @@ export function createQuickAskWidgetPlugin(options: {
         state: {
           init: (): QuickAskState => ({
             pos: null,
-            decoration: DecorationSet.empty,
+            decoration: Marks.empty,
           }),
           apply(tr, prev): QuickAskState {
             const meta = tr.getMeta(quickAskKey) as QuickAskMeta | undefined;
@@ -90,7 +90,7 @@ export function createQuickAskWidgetPlugin(options: {
               return { pos, decoration: build(tr.doc, pos) };
             }
             if (meta?.type === "hide") {
-              return { pos: null, decoration: DecorationSet.empty };
+              return { pos: null, decoration: Marks.empty };
             }
             if (tr.docChanged && prev.pos !== null) {
               const pos = Math.min(
@@ -113,9 +113,10 @@ export function createQuickAskWidgetPlugin(options: {
           },
         },
         props: {
-          decorations(state) {
-            return quickAskKey.getState(state)?.decoration;
-          },
+          ...drawsLayer(
+            "quick ask",
+            (state) => quickAskKey.getState(state)?.decoration,
+          ),
         },
       }),
   );

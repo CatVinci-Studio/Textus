@@ -1,3 +1,4 @@
+import { resolveBlockEdit } from "../../../editor/api";
 import { addSlashItems, blockTypeList } from "../contributions/slash-commands";
 import { isRecord } from "../../../platform/utils/is-record";
 import { fill } from "../../../platform/i18n/fill";
@@ -16,7 +17,6 @@ import {
   removeDropHandler,
   type DroppedFileInfo,
 } from "../contributions/drop-handlers";
-import { resolveBlockEdit } from "../../../editor/markdown/doc-blocks";
 import type { EditProposal } from "../../ai/types";
 import {
   EDIT_ACTIONS,

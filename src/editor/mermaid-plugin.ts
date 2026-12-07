@@ -93,7 +93,7 @@ export function createMermaidPreviewPlugin(options: {
     let lastRenders = new Map<string, Drawn>();
     // Why each source that couldn't be drawn wasn't, shown under it (#775).
     let failures = new Map<string, string>();
-    // What Textus AI's proposals drew, by source: an accepted diagram shows at
+    // What proposals not yet in the document drew, by source: an accepted diagram shows at
     // once, and the next pass takes the drawing over. Every streamed step of
     // one lands here too.
     const owner = new Scope("mermaid");

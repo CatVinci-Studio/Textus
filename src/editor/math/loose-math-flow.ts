@@ -1,4 +1,4 @@
-// Display maths written loosely, as many editors and AI tools write it:
+// Display maths written loosely, as many editors and chat tools write it:
 // the formula starting on the `$$` line (`$$x = 1`) or ending on the
 // closing one (`y = 2$$`). remark-math reads the first as the fence's info
 // and the second as no fence at all, so the formula's first line went and

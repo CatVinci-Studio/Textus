@@ -3,7 +3,7 @@ import type { Strings } from "../../platform/i18n/strings";
 import { folderDocumentAround } from "./folder-documents";
 import { basename } from "../../platform/utils/path";
 import type { TabDisk } from "./tab-disk";
-import type { PluginTabView } from "../../panels/plugins/app-bridge";
+import type { TabView } from "./tab-view";
 
 // The document-tab data model.
 
@@ -42,7 +42,7 @@ export interface DocTab {
   pinned?: boolean;
   /** A plugin's view or custom editor shown instead of a document; a custom
    *  editor's file is its `resource`, which the plugin saves itself. */
-  view?: PluginTabView;
+  view?: TabView;
   /** The start page, shown until something opens in this tab. */
   start?: boolean;
   /** Opened by a single click, to look: the next such click shows its file
@@ -69,17 +69,25 @@ export function namePageTabs(view: string, title: PageTitle): void {
   pageTitles.set(view, title);
 }
 
-/** Whether a tab is an AI conversation's. */
-export function isConversationTab(
-  tab: { view?: { kind: string; view: string } | null } | undefined,
-): boolean {
-  return tab?.view?.kind === "page" && tab.view.view === "ai";
+/** What a page's tabs say when the page gives no name of its own, and on
+ *  hover; given, like the names, by the layer that knows the page. */
+interface PageWords {
+  title?: (t: Strings) => string;
+  tip?: (tab: DocTab, t: Strings) => string | undefined;
+}
+const pageWords = new Map<string, PageWords>();
+
+export function describePageTabs(view: string, words: PageWords): void {
+  pageWords.set(view, words);
 }
 
 // A tab's display name everywhere one is shown.
-/** What a tab's name leaves out, on hover: an AI tab's conversation. */
+/** What a tab's name leaves out, on hover. */
 export function tabTip(tab: DocTab, t: Strings): string | undefined {
-  if (isConversationTab(tab)) return tab.view?.title || t.chatNewConversation;
+  if (tab.view?.kind === "page") {
+    const tip = pageWords.get(tab.view.view)?.tip;
+    if (tip) return tip(tab, t);
+  }
   // An untitled document by its first line: drafts told apart.
   if (!tab.path && !tab.view) return firstLine(tab.content);
   return undefined;
@@ -104,8 +112,9 @@ export function tabTitle(tab: DocTab, t: Strings): string {
       ? (pageTitles.get("settings")?.(tab.view.state, t) ?? t.settingsTitle)
       : tab.view.view === "create"
         ? t.extensionsTabCreate
-        : tab.view.view === "ai"
-          ? (pageTitles.get("ai")?.(tab.view.state, t) ?? t.agentPanelTitle)
+        : pageWords.get(tab.view.view)?.title
+          ? (pageTitles.get(tab.view.view)?.(tab.view.state, t) ??
+            pageWords.get(tab.view.view)!.title!(t))
           : tab.view.title
             ? // Told apart from a tab the plugin opens itself, of the same name.
               fill(t.pluginPageTab, { name: tab.view.title })

@@ -1,9 +1,9 @@
+import { parseMarkdownSource } from "../../../editor/api";
 import { replaceChanged } from "../../../editor/replace-changed";
 import type { Ctx } from "@milkdown/kit/ctx";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Fragment, Slice } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { parseMarkdownSource } from "../../../editor/markdown/parse-markdown-source";
 import { normalizeAiMarkdown } from "../revision/apply-edit";
 import { paperRegion, setPaperRegion } from "./paper-region-plugin";
 

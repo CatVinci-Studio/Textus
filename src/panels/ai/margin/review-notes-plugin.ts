@@ -1,6 +1,12 @@
+import {
+  type LayerMark,
+  Marks,
+  drawsLayer,
+  textMark,
+  widgetMark,
+} from "../../../editor/api";
 import { widgetButton } from "../../../editor/widget-button";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
-import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { $prose } from "@milkdown/kit/utils";
 import type { FoldAttention } from "../../../editor/html/details-fold";
@@ -53,7 +59,7 @@ interface NotesState {
   notes: ReviewNote[];
   hot: string | null;
   compact: boolean;
-  decoration: DecorationSet;
+  decoration: Marks;
 }
 
 export const reviewNotesKey = new PluginKey<NotesState>("review-notes");
@@ -64,11 +70,11 @@ function build(
   hot: string | null,
   compact: boolean,
   onBadge: (id: string, el: HTMLElement) => void,
-): DecorationSet {
-  const decos: Decoration[] = [];
+): Marks {
+  const decos: LayerMark[] = [];
   notes.forEach((note) => {
     decos.push(
-      Decoration.inline(note.from, note.to, {
+      textMark(note.from, note.to, {
         // The id in the class too: where a pending edit's sentence covers
         // the same text, the two share one element, classes joined and the
         // edit's data-* taking the place of the note's.
@@ -78,7 +84,7 @@ function build(
     );
     if (compact)
       decos.push(
-        Decoration.widget(
+        widgetMark(
           note.to,
           () => {
             const badge = widgetButton(
@@ -99,7 +105,7 @@ function build(
         ),
       );
   });
-  return DecorationSet.create(doc, decos);
+  return Marks.of(doc, decos);
 }
 
 /** Keeps the notes on their passages through edits and draws their marks
@@ -127,7 +133,7 @@ export function createReviewNotesPlugin(options: {
             notes: [],
             hot: null,
             compact: false,
-            decoration: DecorationSet.empty,
+            decoration: Marks.empty,
           }),
           apply(tr, prev) {
             const meta = tr.getMeta(reviewNotesKey) as NotesMeta | undefined;
@@ -174,7 +180,10 @@ export function createReviewNotesPlugin(options: {
           },
         },
         props: {
-          decorations: (state) => reviewNotesKey.getState(state)?.decoration,
+          ...drawsLayer(
+            "notes",
+            (state) => reviewNotesKey.getState(state)?.decoration,
+          ),
         },
         view() {
           let last: ReviewNote[] = [];

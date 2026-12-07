@@ -1,11 +1,17 @@
+import {
+  type LayerMark,
+  Marks,
+  drawsLayer,
+  markChangeSource,
+  textMark,
+} from "../../../editor/api";
+import { PLUGIN_CHANGE } from "../../../panels/plugins/change-source";
 import type { Ctx } from "@milkdown/kit/ctx";
 import { parserCtx } from "@milkdown/kit/core";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
-import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { metaDecorations } from "../../../editor/meta-decorations";
-import { markChangeSource } from "../../../editor/change-source";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import {
   addIssueSource,
@@ -27,7 +33,7 @@ import "./plugin-diagnostics.css";
  * explained on the same card: its fix, if it has one, and Ignore.
  */
 
-const key = new PluginKey<DecorationSet>("plugin-diagnostics");
+const key = new PluginKey<Marks>("plugin-diagnostics");
 const SOURCE = "plugins";
 
 type Found = PluginDiagnostic & { plugin: string; name: string };
@@ -40,12 +46,12 @@ const ignoreKey = (plugin: string, issue: string, original = "") =>
 
 addIssueSource(SOURCE, {
   key,
-  changeSource: "plugin",
+  changeSource: PLUGIN_CHANGE,
   ignore(view, spec) {
     const { plugin } = spec as DiagnosticSpec;
     const name = ignoreKey(plugin, spec.issue, spec.original);
     ignored.add(name);
-    const set = key.getState(view.state) ?? DecorationSet.empty;
+    const set = key.getState(view.state) ?? Marks.empty;
     const gone = set.find(undefined, undefined, (s) => {
       const d = s as DiagnosticSpec;
       return ignoreKey(d.plugin, d.issue, d.original) === name;
@@ -77,7 +83,7 @@ function replaceBlock(
   view.dispatch(
     markChangeSource(
       view.state.tr.replaceWith(at, at + was.nodeSize, made.content),
-      "plugin",
+      PLUGIN_CHANGE,
     ),
   );
   return true;
@@ -88,14 +94,14 @@ function drawSlip(
   block: ProseNode,
   pos: number,
   found: Found,
-): Decoration[] {
+): LayerMark[] {
   const [from, to] = answerRange(block, pos, found.anchor);
   if (to <= from) return [];
   const original = block.textBetween(from - pos - 1, to - pos - 1);
   if (ignored.has(ignoreKey(found.plugin, found.message, original))) return [];
   const blockFix = typeof found.fix === "object" ? found.fix : undefined;
   return [
-    Decoration.inline(
+    textMark(
       from,
       to,
       {
@@ -137,7 +143,7 @@ function goTo(view: EditorView, spec: DiagnosticSpec) {
 
 /** The slips drawn, for the tab's corner, whenever they change. */
 function tellSlips(view: EditorView) {
-  let shown: DecorationSet | undefined;
+  let shown: Marks | undefined;
   let tab: string | undefined;
   return {
     update() {
@@ -171,10 +177,14 @@ export const pluginDiagnostics = (docPath: {
 }) =>
   $prose(
     (ctx) =>
-      new Plugin<DecorationSet>({
+      new Plugin<Marks>({
         key,
         state: metaDecorations(key),
-        props: { decorations: (state) => key.getState(state) },
+        props: {
+          ...drawsLayer("extension diagnostics", (state) =>
+            key.getState(state),
+          ),
+        },
         view: (view) => {
           const asking = askAtRest(ctx, view, docPath, {
             key,

@@ -1,3 +1,8 @@
+import {
+  type ChangeSource,
+  cachedDocument,
+  takeChangeSource,
+} from "../../../editor/api";
 import type { Ctx } from "@milkdown/kit/ctx";
 import { editorViewCtx } from "@milkdown/kit/core";
 import {
@@ -6,11 +11,6 @@ import {
   pluginsListen,
 } from "../../../panels/plugins/app-bridge";
 import { selectionText } from "../../../panels/plugins/contributions/editor-text";
-import {
-  takeChangeSource,
-  type ChangeSource,
-} from "../../../editor/change-source";
-import { cachedDocument } from "../../../editor/markdown/doc-markdown";
 import { PLUGIN_SELECTION_REST_MS } from "../../../platform/utils/timing";
 
 /**

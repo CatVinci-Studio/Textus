@@ -145,7 +145,7 @@ const chatMarked = new Marked(cjkFriendly, singleTilde, {
 });
 
 /**
- * The cleaner for what Textus AI and plugins write (chat replies, hover
+ * The cleaner for what others write (chat replies, hover
  * cards): no styles or forms, and nothing that loads from the web as it
  * shows - a remote picture is a link to it, a style naming a URL goes - so
  * text an injected prompt puts in an address never leaves on its own.
