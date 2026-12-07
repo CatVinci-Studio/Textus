@@ -27,7 +27,7 @@
   font: 700 12px/1 var(--font-ui, sans-serif);
   cursor: pointer;
   box-shadow: 0 0 0 3px var(--review-anchor-bg);
-  animation: pending-pick-in var(--dur-base) var(--ease-spring-bouncy) both;
+  animation: motion-pop-in var(--dur-fast) var(--ease-out) both;
 }
 
 [data-platform="ios"] .review-badge {

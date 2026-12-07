@@ -102,4 +102,35 @@ describe("motion tokens", () => {
       [],
     );
   });
+
+  it("names no keyframes that aren't there", () => {
+    const all = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
+      (file) => file.endsWith(".css"),
+    );
+    const sheets = all.map((file) =>
+      readFileSync(join(SRC, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
+    );
+    const there = new Set(
+      sheets.flatMap((css) =>
+        [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]),
+      ),
+    );
+    const WORDS =
+      /^(ease-in|ease-out|ease-in-out|step-start|step-end|alternate-reverse)$/;
+    const missing = sheets.flatMap((css, at) =>
+      [...css.matchAll(/animation(?:-name)?\s*:\s*([^;}]+)/g)].flatMap((m) =>
+        m[1]
+          .replace(/[\w-]+\([^()]*(\([^()]*\)[^()]*)*\)/g, " ")
+          .split(/[\s,]+/)
+          .filter(
+            (word) =>
+              /^[a-z][\w]*-[\w-]+$/.test(word) &&
+              !WORDS.test(word) &&
+              !there.has(word),
+          )
+          .map((word) => `${all[at]} ${word}`),
+      ),
+    );
+    expect(missing).toEqual([]);
+  });
 });

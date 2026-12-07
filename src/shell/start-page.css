@@ -10,6 +10,8 @@
   background: var(--ui-bg);
   color: var(--ui-text);
   container-type: inline-size;
+  /* Arrives as a page does: a short fade, nothing moving. */
+  animation: motion-fade-in var(--dur-base) var(--ease-out) both;
 }
 
 /* One column, in the middle: the mark and the name, the ways to begin,

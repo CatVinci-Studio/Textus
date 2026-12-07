@@ -32,7 +32,7 @@
   --exit-x: -50%;
   --exit-y: var(--motion-distance-md);
   --exit-scale: var(--scale-exit);
-  animation: motion-enter var(--dur-slow) var(--ease-spring-bouncy) both;
+  animation: motion-enter var(--dur-slow) var(--ease-out) both;
 }
 
 .review-bar[data-state="closing"] {
