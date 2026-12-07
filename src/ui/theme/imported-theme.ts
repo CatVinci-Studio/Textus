@@ -12,6 +12,7 @@ import type {
 } from "../../platform/prefs/SettingsContext";
 import { applyThemeChrome } from "../tokens/palette";
 import { writeThemeStyle } from "../tokens/appearance";
+import { zoomSheet } from "../zoom/zoom-lengths";
 import { holdLook } from "../motion/look-fade";
 import { isIOSApp } from "../../platform/capabilities";
 import { lazyModule } from "../../platform/lazy/lazy-module";
@@ -136,9 +137,10 @@ export function applyImportedTheme(
       styleEl.id = STYLE_ID;
     }
     const adapted = compat.adaptTyporaCss(css ?? "");
+    // A Typora theme sizes the page in px: grown with the zoom here.
     writeThemeStyle(
       styleEl,
-      isIOSApp ? compat.namedSystemFonts(adapted) : adapted,
+      zoomSheet(isIOSApp ? compat.namedSystemFonts(adapted) : adapted),
     );
     document.head.appendChild(styleEl);
     // The built-in theme stands down only now, with this one in: in the

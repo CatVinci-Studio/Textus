@@ -16,7 +16,8 @@ const ZOOMED = [
 ];
 
 /** A length that grows with the text: rem, and px from 3 up (hairlines
- *  stay crisp, as in vite.chrome-scale.ts). */
+ *  stay crisp, as in vite.chrome-scale.ts). The same rule as a theme the
+ *  user brings gets as it is shown (src/ui/zoom/zoom-lengths.ts). */
 const LENGTH = /(^|[\s(,/+*])(-?\d*\.?\d+)(rem|px)\b/g;
 const TOLD = /--content-zoom\b/;
 

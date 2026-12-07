@@ -22,6 +22,7 @@ import { holdTransitionsOnThemeChange } from "./restyle-hold";
 import { useSystemUiScale } from "./system-text-size";
 import { tokenPx } from "../tokens/token-px";
 import { writeThemeStyle } from "../tokens/appearance";
+import { IN_DOCUMENT, zoomSheet } from "../zoom/zoom-lengths";
 import { fadeLook, lookCanFade } from "../motion/look-fade";
 import { flushSync } from "react-dom";
 import {
@@ -218,7 +219,7 @@ function useApplyAppearance(
     const show = async (css: string) => {
       const { withCurrentVariables } = await legacy.load();
       if (!current) return;
-      writeThemeStyle(style, withCurrentVariables(css));
+      writeThemeStyle(style, zoomSheet(withCurrentVariables(css), IN_DOCUMENT));
       if (style.sheet) promoteCustomProperties(style.sheet.cssRules);
     };
     // In the document first: a <style> has a sheet to promote only there.
