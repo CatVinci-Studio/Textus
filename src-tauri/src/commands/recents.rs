@@ -1,6 +1,4 @@
-use crate::settings::Stores;
 use serde_json::{json, Map};
-use tauri::Manager;
 
 /// Recently opened files and folders, backing File > Open Recent: lists in
 /// the UI state, most recent first. Rust owns the lists and the menu.
@@ -14,8 +12,8 @@ const FILES_LIST: &str = "recentFiles";
 #[cfg(desktop)]
 const FOLDERS_LIST: &str = "recentFolders";
 
-fn read_list(app: &tauri::AppHandle, name: &str) -> Vec<String> {
-    let Some(stores) = app.try_state::<Stores>() else {
+fn read_list(name: &str) -> Vec<String> {
+    let Some(stores) = files::settings::stores() else {
         return Vec::new();
     };
     let (state, _) = stores.ui_state.snapshot();
@@ -25,8 +23,8 @@ fn read_list(app: &tauri::AppHandle, name: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn write_list(app: &tauri::AppHandle, name: &str, list: &[String]) {
-    if let Some(stores) = app.try_state::<Stores>() {
+fn write_list(name: &str, list: &[String]) {
+    if let Some(stores) = files::settings::stores() {
         let mut patch = Map::new();
         patch.insert(name.into(), json!(list));
         stores.ui_state.patch(&patch);
@@ -41,13 +39,13 @@ fn push_front(mut list: Vec<String>, path: String, max: usize) -> Vec<String> {
     list
 }
 
-pub fn read_recent_files(app: &tauri::AppHandle) -> Vec<String> {
-    read_list(app, FILES_LIST)
+pub fn read_recent_files() -> Vec<String> {
+    read_list(FILES_LIST)
 }
 
 #[cfg(desktop)]
-pub fn read_recent_folders(app: &tauri::AppHandle) -> Vec<String> {
-    read_list(app, FOLDERS_LIST)
+pub fn read_recent_folders() -> Vec<String> {
+    read_list(FOLDERS_LIST)
 }
 
 /// The entries of a recent list that are still there, for showing. The list
@@ -62,8 +60,8 @@ pub fn still_there(list: Vec<String>) -> Vec<String> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn add_recent_file(app: tauri::AppHandle, path: String) {
-    let list = push_front(read_recent_files(&app), path, MAX_RECENT_FILES);
-    write_list(&app, FILES_LIST, &list);
+    let list = push_front(read_recent_files(), path, MAX_RECENT_FILES);
+    write_list(FILES_LIST, &list);
     // The list itself is shared; the File > Open Recent menu mirroring it is
     // desktop only (iOS has no menu bar).
     #[cfg(desktop)]
@@ -74,8 +72,8 @@ pub fn add_recent_file(app: tauri::AppHandle, path: String) {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn add_recent_folder(app: tauri::AppHandle, path: String) {
-    let list = push_front(read_recent_folders(&app), path, MAX_RECENT_FOLDERS);
-    write_list(&app, FOLDERS_LIST, &list);
+    let list = push_front(read_recent_folders(), path, MAX_RECENT_FOLDERS);
+    write_list(FOLDERS_LIST, &list);
     crate::menu::rebuild_recent_menu(&app);
 }
 
@@ -85,9 +83,9 @@ pub fn add_recent_folder(app: tauri::AppHandle, path: String) {
 #[cfg_attr(test, specta::specta)]
 pub fn remove_recent(app: tauri::AppHandle, path: String) {
     for name in [FILES_LIST, FOLDERS_LIST] {
-        let mut list = read_list(&app, name);
+        let mut list = read_list(name);
         list.retain(|p| p != &path);
-        write_list(&app, name, &list);
+        write_list(name, &list);
     }
     crate::menu::rebuild_recent_menu(&app);
 }
@@ -95,8 +93,8 @@ pub fn remove_recent(app: tauri::AppHandle, path: String) {
 /// Clear Menu empties both lists: it is one submenu to the user.
 #[cfg(desktop)]
 pub fn clear_recent_files(app: &tauri::AppHandle) {
-    write_list(app, FILES_LIST, &[]);
-    write_list(app, FOLDERS_LIST, &[]);
+    write_list(FILES_LIST, &[]);
+    write_list(FOLDERS_LIST, &[]);
     crate::menu::rebuild_recent_menu(app);
 }
 

@@ -81,7 +81,7 @@ pub async fn suggest_next_message(
     model: Option<String>,
     exchange: Exchange,
 ) -> Result<Vec<String>, String> {
-    crate::ai::ensure_on(&app)?;
+    crate::ai::ensure_on()?;
     if exchange.messages.is_empty() || exchange.reply.trim().is_empty() {
         return Ok(Vec::new());
     }

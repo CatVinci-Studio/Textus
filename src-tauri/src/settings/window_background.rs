@@ -133,7 +133,7 @@ pub(crate) fn system_dark() -> Option<bool> {
 /// so unpainted edges (during a resize) don't keep the old appearance's colour.
 #[cfg(any(target_os = "linux", windows))]
 pub(crate) fn apply_window_backgrounds(app: &AppHandle) {
-    let Some(stores) = app.try_state::<Stores>() else {
+    let Some(stores) = files::settings::stores() else {
         return;
     };
     let settings = stores.settings.snapshot().0;

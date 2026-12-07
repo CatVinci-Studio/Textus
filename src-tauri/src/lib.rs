@@ -3,7 +3,7 @@
 
 mod ai;
 pub(crate) use files::{
-    atomic, errors, excerpt, extract, frontmatter, ids, json_file, locks, media, spawn, walk,
+    atomic, errors, extract, frontmatter, ids, json_file, locks, media, spawn, walk,
 };
 mod app_identity;
 mod auth;
@@ -175,7 +175,7 @@ fn remember_editor_frame(
         }
         tauri::WindowEvent::CloseRequested { .. } if !commands::session::app_quitting() => {
             let frame = commands::prefs::closing_frame(window);
-            commands::prefs::remember_editor_window(app, frame);
+            commands::prefs::remember_editor_window(frame);
             if let Some(state) = app.try_state::<SessionTabsState>() {
                 commands::session::keep_frame(app, window.label(), frame, &state);
             }
@@ -217,7 +217,7 @@ fn desktop_setup(
     menu::install(app)?;
 
     // Background mode costs one settings read while off.
-    if background::enabled(app.handle()) {
+    if background::enabled() {
         background::apply(app.handle(), background::Change::Startup);
     }
 
@@ -317,7 +317,7 @@ pub fn run() {
                 if !commands::session::app_quitting() {
                     commands::prefs::remember_open_windows(app_handle);
                 }
-                settings::flush_all(app_handle);
+                settings::flush_all();
                 #[cfg(desktop)]
                 agents::stop_all(app_handle);
             }
@@ -329,7 +329,7 @@ pub fn run() {
                 if background::keeps_running(
                     *code,
                     background::Os::current(),
-                    background::enabled(app_handle),
+                    background::enabled(),
                 ) {
                     api.prevent_exit();
                 }

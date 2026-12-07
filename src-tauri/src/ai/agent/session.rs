@@ -90,7 +90,7 @@ impl<'a> Session<'a> {
         doc_path: Option<&'a str>,
         workspace_root: Option<&'a str>,
     ) -> Result<Self, String> {
-        crate::ai::ensure_on(app)?;
+        crate::ai::ensure_on()?;
         let entry = crate::ai::catalog::find(provider)
             .ok_or_else(|| format!("unknown provider: {provider}"))?;
         Ok(Self {

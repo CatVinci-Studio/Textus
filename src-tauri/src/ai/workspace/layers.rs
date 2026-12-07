@@ -69,7 +69,7 @@ pub fn load(
     root_override: Option<&str>,
 ) -> AgentWorkspace {
     AgentWorkspace {
-        remember: crate::ai::memory::remember_enabled(app),
+        remember: crate::ai::memory::remember_enabled(),
         ..load_layers(
             global_agent_dir(app).ok().as_deref(),
             doc_path,

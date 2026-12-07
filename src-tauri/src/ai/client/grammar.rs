@@ -289,9 +289,9 @@ pub async fn ai_grammar_check(
         workspace_root,
         ui_language,
     } = request;
-    crate::ai::ensure_on(&app)?;
+    crate::ai::ensure_on()?;
     let workspace = cached_workspace(&app, doc_path, workspace_root);
-    let conventions = crate::ai::conventions::for_workspace(&app, &workspace);
+    let conventions = crate::ai::conventions::for_workspace(&workspace);
     let library = crate::ai::conventions::library_names(&workspace);
     let answer = crate::ai::structured::ask_provider(
         &app,

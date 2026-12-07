@@ -47,7 +47,7 @@ pub(crate) fn launch_opens(app: &tauri::AppHandle) -> Option<LaunchOpens> {
     );
     let opens = if !paths.is_empty() {
         Some(LaunchOpens::Paths(paths))
-    } else if crate::commands::prefs::read_restore_session_on_startup(app) {
+    } else if crate::commands::prefs::read_restore_session_on_startup() {
         let windows = crate::commands::session::read_session_windows(app);
         (!windows.is_empty()).then_some(LaunchOpens::Windows(windows))
     } else {
@@ -209,7 +209,7 @@ pub(crate) fn queue_paths_to_open(app: &tauri::AppHandle, paths: Vec<String>) {
     let pending_empty = crate::locks::locked(&app.state::<PendingOpenPaths>().0).is_empty();
     if pending_empty
         && (!ui_ready || crate::editor_windows::last_editor(app).is_none())
-        && crate::commands::prefs::read_restore_session_on_startup(app)
+        && crate::commands::prefs::read_restore_session_on_startup()
     {
         let saved = crate::commands::session::read_session_windows(app);
         if !saved.is_empty() {

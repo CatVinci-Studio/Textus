@@ -73,7 +73,7 @@ pub(super) async fn ai_agent_message_inner(
     let mut workspace = session.workspace();
     let scratch = crate::ai::scratch::with_attachments(request.conversation.as_deref());
     workspace.attached = scratch.is_some();
-    let conventions = crate::ai::conventions::for_workspace(&app, &workspace);
+    let conventions = crate::ai::conventions::for_workspace(&workspace);
     let library = crate::ai::conventions::library_names(&workspace);
     // What the request is about, for picking library entries and, past the
     // budget, memories: the message as the user's side sent it, before the
@@ -190,7 +190,7 @@ pub(super) async fn ai_agent_message_inner(
                 )),
                 checks: Default::default(),
             };
-            let stores = tauri::Manager::state::<crate::settings::Stores>(&app);
+            let stores = crate::settings::live();
             // A change through the whole of a long document, chapter by chapter at
             // once: each chapter's helper has propose_edit, and its turns join ours.
             let helper_tools = ToolRegistry::builtin(false, false, mode, entry.supports_vision)

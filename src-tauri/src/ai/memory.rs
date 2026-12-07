@@ -57,8 +57,8 @@ pub(crate) const MEMORY_FOLDER: &str = "memory";
 const LIBRARY_FOLDER: &str = "library";
 
 /// Whether Textus AI may remember things by itself.
-pub fn remember_enabled(app: &tauri::AppHandle) -> bool {
-    crate::settings::read_flag(app, REMEMBER_SETTING)
+pub fn remember_enabled() -> bool {
+    crate::settings::read_flag(REMEMBER_SETTING)
 }
 
 /// What a memory is about. Facts about the work are not a kind: they go into

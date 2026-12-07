@@ -204,15 +204,15 @@ pub fn trigger_menu_item(app: tauri::AppHandle, window: tauri::WebviewWindow, id
 /// The recent-file list behind File > Open Recent, for the app-drawn menu.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn list_recent_files(app: tauri::AppHandle) -> Vec<String> {
-    commands::recents::still_there(commands::recents::read_recent_files(&app))
+pub fn list_recent_files() -> Vec<String> {
+    commands::recents::still_there(commands::recents::read_recent_files())
 }
 
 /// The recent folders, listed above the files there.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn list_recent_folders(app: tauri::AppHandle) -> Vec<String> {
-    commands::recents::still_there(commands::recents::read_recent_folders(&app))
+pub fn list_recent_folders() -> Vec<String> {
+    commands::recents::still_there(commands::recents::read_recent_folders())
 }
 
 /// Quit: every window is asked to close, so each unsaved document gets its

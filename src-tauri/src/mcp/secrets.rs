@@ -106,7 +106,7 @@ pub(crate) fn unmask(
 /// Moves secrets left in the saved settings (from before, or written by
 /// another build) into the store. Run once at startup.
 pub(crate) fn seal_saved(app: &AppHandle) {
-    let Some(mut servers) = crate::settings::read_setting(app, super::SERVERS_KEY) else {
+    let Some(mut servers) = crate::settings::read_setting(super::SERVERS_KEY) else {
         return;
     };
     let before = servers.clone();

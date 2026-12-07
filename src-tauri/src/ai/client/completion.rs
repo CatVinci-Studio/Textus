@@ -162,7 +162,7 @@ pub async fn ai_complete(app: AppHandle, request: CompletionRequest) -> Result<S
         doc_path,
         workspace_root,
     } = request;
-    crate::ai::ensure_on(&app)?;
+    crate::ai::ensure_on()?;
     let hints = hints.unwrap_or_default();
     // As much of the text around the caret as the model has room for
     // (side_budget.rs); the frontend sends no more than the table's most.

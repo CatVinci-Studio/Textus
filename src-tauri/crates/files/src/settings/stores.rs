@@ -5,24 +5,24 @@ use super::*;
 /// The two histories. Their caps match the frontend's and are enforced here
 /// too, as the one writer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[cfg_attr(test, derive(specta::Type))]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "lowercase")]
 pub enum HistoryKind {
     Chat,
     Clipboard,
 }
 
-pub(crate) const MAX_CLIPBOARD_TEXT: usize = 50_000;
+pub const MAX_CLIPBOARD_TEXT: usize = 50_000;
 
 impl HistoryKind {
-    pub(crate) fn stem(self) -> &'static str {
+    pub fn stem(self) -> &'static str {
         match self {
             Self::Chat => "chat-history",
             Self::Clipboard => "clipboard-history",
         }
     }
 
-    pub(crate) fn max(self) -> usize {
+    pub fn max(self) -> usize {
         match self {
             Self::Chat => chat_history::MAX_CONVERSATIONS,
             Self::Clipboard => 30,
@@ -31,7 +31,7 @@ impl HistoryKind {
 
     /// What makes two entries the same: a conversation's id, or a clipboard text
     /// itself (copying again moves it to the top).
-    pub(crate) fn key_of(self, entry: &Value) -> Option<&str> {
+    pub fn key_of(self, entry: &Value) -> Option<&str> {
         let field = match self {
             Self::Chat => "id",
             Self::Clipboard => "text",
@@ -39,7 +39,7 @@ impl HistoryKind {
         entry.get(field)?.as_str()
     }
 
-    pub(crate) fn valid(self, entry: &Value) -> bool {
+    pub fn valid(self, entry: &Value) -> bool {
         let Some(key) = self.key_of(entry) else {
             return false;
         };
@@ -59,7 +59,7 @@ impl HistoryKind {
 
     /// Order and cap: conversations most recently active first (stable, so an
     /// upserted entry leads ties); clipboard entries newest first. Returns the overflow.
-    pub(crate) fn tidy(self, list: &mut Vec<Value>) -> Vec<Value> {
+    pub fn tidy(self, list: &mut Vec<Value>) -> Vec<Value> {
         if self == Self::Chat {
             let updated = |e: &Value| e.get("updatedAt").and_then(Value::as_f64).unwrap_or(0.0);
             list.sort_by(|a, b| updated(b).total_cmp(&updated(a)));

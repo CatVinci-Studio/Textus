@@ -62,8 +62,8 @@ pub async fn resolve_anthropic_auth(app: &AppHandle) -> Result<AnthropicAuth, St
 /// A service on this computer at another address than its usual one
 /// (Magpie on another port, Ollama on another machine): the settings'
 /// `providerAddresses`, by provider id, else the catalog's.
-pub fn address(app: &AppHandle, provider: &str, usual: &str) -> String {
-    crate::settings::read_setting(app, "providerAddresses")
+pub fn address(provider: &str, usual: &str) -> String {
+    crate::settings::read_setting("providerAddresses")
         .and_then(|all| {
             all.get(provider)?
                 .as_str()
@@ -135,7 +135,7 @@ pub async fn resolve_chat_completions(
             default_model: Some(config.model),
         });
     };
-    let base_url = address(app, entry.id, base_url);
+    let base_url = address(entry.id, base_url);
     let api_key = crate::auth::keys::load_provider_key(app, entry.id)?;
     if api_key.is_none() && !entry.key_optional {
         return Err(not_configured());

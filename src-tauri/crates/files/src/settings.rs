@@ -1,0 +1,71 @@
+//! Settings, UI state and the two histories as plain JSON files:
+//! hand-repairable, and patched per field so windows can't undo each other.
+//! Held in memory, written back debounced.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Map, Value};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
+
+pub mod chat_history;
+pub use chat_history::ChatHistory;
+mod store;
+pub use store::*;
+mod stores;
+pub use stores::*;
+
+static LIVE: OnceLock<Stores> = OnceLock::new();
+
+/// Loads every store, once, before any window is built (their boot scripts
+/// are made from it); a second call changes nothing.
+pub fn load(config_dir: &Path, data_dir: &Path) -> &'static Stores {
+    LIVE.get_or_init(|| Stores::load(config_dir, data_dir))
+}
+
+/// The stores, once loaded.
+pub fn stores() -> Option<&'static Stores> {
+    LIVE.get()
+}
+
+/// A settings field as Rust sees it, for the few decisions Rust makes itself
+/// (some before any webview exists).
+pub fn read_setting(key: &str) -> Option<Value> {
+    let (settings, _) = stores()?.settings.snapshot();
+    settings.get(key).cloned()
+}
+
+/// An on/off setting Rust reads, or its default from
+/// src/platform/prefs/backend-defaults.json, which the frontend's defaults take too.
+pub fn read_flag(key: &str) -> bool {
+    flag(read_setting(key), key)
+}
+
+/// `stored` as on/off, or `key`'s default when unset (a build from before it).
+pub fn flag(stored: Option<Value>, key: &str) -> bool {
+    stored
+        .and_then(|v| v.as_bool())
+        .unwrap_or_else(|| flag_default(key))
+}
+
+pub fn flag_default(key: &str) -> bool {
+    static DEFAULTS: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(|| {
+        serde_json::from_str(include_str!(
+            "../../../../src/platform/prefs/backend-defaults.json"
+        ))
+        .expect("backend-defaults.json")
+    });
+    DEFAULTS
+        .get(key)
+        .and_then(Value::as_bool)
+        .expect("a flag Rust reads is in backend-defaults.json")
+}
+
+/// The stores: loaded before anything that asks for them runs.
+pub fn live() -> &'static Stores {
+    stores().expect("the settings are loaded before any window")
+}
+
+#[cfg(test)]
+mod tests;

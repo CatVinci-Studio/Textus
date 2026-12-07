@@ -9,38 +9,38 @@ pub const SCHEMA_VERSION: u64 = 1;
 
 /// How long a change waits before it's written, so a burst (dragging the
 /// zoom, typing custom CSS) costs one write instead of dozens.
-pub(crate) const FLUSH_DELAY: Duration = Duration::from_millis(250);
+pub const FLUSH_DELAY: Duration = Duration::from_millis(250);
 
-pub(crate) use files::own::file_name;
+pub use crate::own::file_name;
 
 /// One file: `{"schemaVersion": n, "<key>": payload}`, where the payload is
 /// an object (settings, UI state) or an array (histories).
 pub struct Store {
-    pub(crate) path: PathBuf,
-    pub(crate) key: &'static str,
+    pub path: PathBuf,
+    pub key: &'static str,
     /// Pretty-printed for the small hand-readable files; the histories can
     /// run to megabytes and are written compact.
-    pub(crate) pretty: bool,
-    pub(crate) inner: Mutex<Inner>,
+    pub pretty: bool,
+    pub inner: Mutex<Inner>,
     /// The payload as the file last held it, read or written here: what
     /// another program changed since is what differs from it.
-    pub(crate) on_disk: Mutex<Value>,
-    pub(crate) flush_scheduled: AtomicBool,
+    pub on_disk: Mutex<Value>,
+    pub flush_scheduled: AtomicBool,
     /// Whether the file was absent when loaded; for settings.json, that makes this
     /// a new profile.
-    pub(crate) missing_at_load: bool,
+    pub missing_at_load: bool,
     /// The file exists but couldn't be read: it probably holds the user's data, so
     /// nothing is written this session and changes stay in memory.
-    pub(crate) unreadable: bool,
+    pub unreadable: bool,
 }
 
-pub(crate) struct Inner {
-    pub(crate) payload: Value,
-    pub(crate) rev: u64,
+pub struct Inner {
+    pub payload: Value,
+    pub rev: u64,
     /// Kept as read, so a file written by a newer build keeps its marker
     /// when an older one writes a field back into it.
-    pub(crate) schema: u64,
-    pub(crate) dirty: bool,
+    pub schema: u64,
+    pub dirty: bool,
 }
 
 impl Store {
@@ -80,7 +80,7 @@ impl Store {
         Self::new(path, key, pretty, payload, schema, missing, unreadable)
     }
 
-    pub(crate) fn new(
+    pub fn new(
         path: PathBuf,
         key: &'static str,
         pretty: bool,
@@ -121,7 +121,7 @@ impl Store {
 
     /// Changes the payload under the lock, bumps the revision, and schedules
     /// a write. Returns the new revision alongside the closure's result.
-    pub(crate) fn update<T>(self: &Arc<Self>, change: impl FnOnce(&mut Value) -> T) -> (T, u64) {
+    pub fn update<T>(self: &Arc<Self>, change: impl FnOnce(&mut Value) -> T) -> (T, u64) {
         let (result, rev) = {
             let mut inner = self.inner.lock().unwrap();
             let result = change(&mut inner.payload);
@@ -133,7 +133,7 @@ impl Store {
         (result, rev)
     }
 
-    pub(crate) fn schedule_flush(self: &Arc<Self>) {
+    pub fn schedule_flush(self: &Arc<Self>) {
         if self.unreadable || self.flush_scheduled.swap(true, Ordering::AcqRel) {
             return;
         }
@@ -206,7 +206,7 @@ impl Store {
 
     /// Drops a change still waiting on its debounce and hands back the lock, so the
     /// caller can move or delete the file without a write bringing it back.
-    pub(crate) fn discard(&self) -> std::sync::MutexGuard<'_, Inner> {
+    pub fn discard(&self) -> std::sync::MutexGuard<'_, Inner> {
         let mut inner = self.inner.lock().unwrap();
         inner.dirty = false;
         inner
@@ -268,7 +268,7 @@ impl Store {
 
 /// Writes `{"schemaVersion": schema, "<key>": payload}` to `path` with the
 /// atomic writer, creating its folder if need be.
-pub(crate) fn write_file(
+pub fn write_file(
     path: &Path,
     schema: u64,
     key: &str,
@@ -291,7 +291,7 @@ pub(crate) fn write_file(
     crate::atomic::write_sync(path, text)
 }
 
-pub(crate) fn parse(raw: &str, key: &str, empty: &Value) -> Option<(Value, u64)> {
+pub fn parse(raw: &str, key: &str, empty: &Value) -> Option<(Value, u64)> {
     let Value::Object(mut file) = serde_json::from_str::<Value>(raw).ok()? else {
         return None;
     };
@@ -311,7 +311,7 @@ pub(crate) fn parse(raw: &str, key: &str, empty: &Value) -> Option<(Value, u64)>
 
 use crate::json_file::move_aside;
 
-pub(crate) fn merge_top_level(payload: &mut Value, patch: &Map<String, Value>) {
+pub fn merge_top_level(payload: &mut Value, patch: &Map<String, Value>) {
     if !payload.is_object() {
         *payload = Value::Object(Map::new());
     }
@@ -327,7 +327,7 @@ pub(crate) fn merge_top_level(payload: &mut Value, patch: &Map<String, Value>) {
     }
 }
 
-pub(crate) fn as_list(payload: &mut Value) -> &mut Vec<Value> {
+pub fn as_list(payload: &mut Value) -> &mut Vec<Value> {
     if !payload.is_array() {
         *payload = Value::Array(Vec::new());
     }

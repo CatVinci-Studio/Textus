@@ -106,7 +106,7 @@ pub struct McpHub {
 }
 
 fn configs(app: &AppHandle) -> Vec<ServerConfig> {
-    let mut configs: Vec<ServerConfig> = crate::settings::read_setting(app, SERVERS_KEY)
+    let mut configs: Vec<ServerConfig> = crate::settings::read_setting(SERVERS_KEY)
         .and_then(|v| serde_json::from_value(v).ok())
         .unwrap_or_default();
     for config in &mut configs {

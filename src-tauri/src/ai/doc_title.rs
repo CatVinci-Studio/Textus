@@ -51,7 +51,7 @@ pub async fn suggest_doc_title(
     model: Option<String>,
     excerpt: String,
 ) -> Result<Option<String>, String> {
-    crate::ai::ensure_on(&app)?;
+    crate::ai::ensure_on()?;
     if excerpt.trim().is_empty() {
         return Ok(None);
     }

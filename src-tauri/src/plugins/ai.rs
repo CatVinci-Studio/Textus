@@ -130,7 +130,7 @@ fn refusal(entry: Option<&PluginUsage>) -> Option<&'static str> {
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_ai_status(app: tauri::AppHandle, plugin: String) -> Result<PluginAiStatus, String> {
     require_id(&plugin)?;
-    let on = crate::ai::ensure_on(&app).is_ok();
+    let on = crate::ai::ensure_on().is_ok();
     Ok(status_of(read(&app).plugins.get(&plugin), on))
 }
 
@@ -159,7 +159,7 @@ async fn checked_model(
     prompt: &str,
 ) -> Result<(String, Option<String>), String> {
     require_id(plugin)?;
-    crate::ai::ensure_on(app)?;
+    crate::ai::ensure_on()?;
     let state = super::state::read(app);
     let granted = state
         .plugins
@@ -174,7 +174,7 @@ async fn checked_model(
     if system.chars().count() + prompt.chars().count() > LONGEST_INPUT {
         return Err(format!("At most {LONGEST_INPUT} characters can be sent."));
     }
-    let setting = |key: &str| crate::settings::read_setting(app, key);
+    let setting = |key: &str| crate::settings::read_setting(key);
     let provider = [setting("writingProvider"), setting("aiProvider")]
         .into_iter()
         .flatten()

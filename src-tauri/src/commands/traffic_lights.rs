@@ -187,7 +187,7 @@ pub(crate) fn watch(app: &tauri::AppHandle) {
         )
     };
     for window in ours(app) {
-        settle(app, window);
+        settle(window);
     }
     // Other times AppKit may lay the title bar out again: a new display or
     // scale, back from the Dock. place does nothing where they already are.
@@ -212,7 +212,7 @@ pub(crate) fn watch(app: &tauri::AppHandle) {
     let opened = app.clone();
     on_window_note_later(key, move |window| {
         if ours(&opened).contains(&window) {
-            settle(&opened, window);
+            settle(window);
         }
     });
     for note in [entering, leaving] {
@@ -253,9 +253,8 @@ fn ours(app: &tauri::AppHandle) -> Vec<*mut std::ffi::c_void> {
 /// A window without a bar height yet gets its settings' one, and its lights
 /// placed. Main thread.
 #[cfg(target_os = "macos")]
-fn settle(app: &tauri::AppHandle, window: *mut std::ffi::c_void) {
-    use tauri::Manager;
-    let Some(stores) = app.try_state::<crate::settings::Stores>() else {
+fn settle(window: *mut std::ffi::c_void) {
+    let Some(stores) = files::settings::stores() else {
         return;
     };
     let fresh = {

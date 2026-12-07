@@ -11,9 +11,8 @@ use aicompat::http::Route;
 pub fn init(app: &AppHandle) {
     let config_dir = app.path().own_config_dir().unwrap_or_default();
     let data_dir = app.path().own_data_dir().unwrap_or_default();
-    let stores = Stores::load(&config_dir, &data_dir);
+    let stores = files::settings::load(&config_dir, &data_dir);
     proxy_changed(&stores.settings.snapshot().0);
-    app.manage(stores);
     #[cfg(desktop)]
     super::outside::watch(app);
     #[cfg(target_os = "macos")]
@@ -129,7 +128,7 @@ pub(crate) fn theme_changed(app: &AppHandle) {
 /// appearance until its page paints, so without this a pinned window flashes.
 #[cfg(target_os = "macos")]
 pub(crate) fn apply_app_theme(app: &AppHandle) {
-    let Some(stores) = app.try_state::<Stores>() else {
+    let Some(stores) = files::settings::stores() else {
         return;
     };
     let (settings, _) = stores.settings.snapshot();
@@ -147,51 +146,17 @@ pub(crate) fn app_theme(settings: &Value) -> Option<tauri::Theme> {
 }
 
 /// Writes whatever is still waiting on its debounce. From the exit event.
-pub fn flush_all(app: &AppHandle) {
-    if let Some(stores) = app.try_state::<Stores>() {
+pub fn flush_all() {
+    if let Some(stores) = files::settings::stores() {
         stores.flush_all();
     }
-}
-
-/// A settings field as Rust sees it, for the few decisions Rust makes itself
-/// (some before any webview exists).
-/// An on/off setting Rust reads, or its default from
-/// src/platform/prefs/backend-defaults.json, which the frontend's defaults take too.
-pub fn read_flag(app: &AppHandle, key: &str) -> bool {
-    flag(read_setting(app, key), key)
-}
-
-/// `stored` as on/off, or `key`'s default when unset (a build from before it).
-pub(crate) fn flag(stored: Option<Value>, key: &str) -> bool {
-    stored
-        .and_then(|v| v.as_bool())
-        .unwrap_or_else(|| flag_default(key))
-}
-
-pub(crate) fn flag_default(key: &str) -> bool {
-    static DEFAULTS: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(|| {
-        serde_json::from_str(include_str!(
-            "../../../src/platform/prefs/backend-defaults.json"
-        ))
-        .expect("backend-defaults.json")
-    });
-    DEFAULTS
-        .get(key)
-        .and_then(Value::as_bool)
-        .expect("a flag Rust reads is in backend-defaults.json")
-}
-
-pub fn read_setting(app: &AppHandle, key: &str) -> Option<Value> {
-    let stores = app.try_state::<Stores>()?;
-    let (settings, _) = stores.settings.snapshot();
-    settings.get(key).cloned()
 }
 
 /// Changes settings fields on Rust's own initiative and tells every window,
 /// as settings_patch does (`from` names no window, so every one applies it).
 #[cfg(desktop)]
 pub fn patch_from_backend(app: &AppHandle, patch: Map<String, Value>) -> Option<u64> {
-    let stores = app.try_state::<Stores>()?;
+    let stores = files::settings::stores()?;
     let rev = stores.patch_settings(&patch);
     emit_to_all(
         app,
@@ -223,7 +188,7 @@ pub(crate) fn emit_to_all<S: Serialize + Clone>(app: &AppHandle, event: &str, pa
 /// the appearance. Read when the window is built, so the frontend treats it as
 /// a first-paint hint and re-reads live values.
 pub fn boot_script(app: &AppHandle, label: &str) -> (String, Option<tauri::window::Color>) {
-    let Some(stores) = app.try_state::<Stores>() else {
+    let Some(stores) = files::settings::stores() else {
         return (String::new(), None);
     };
     let (settings, rev) = stores.settings.snapshot();

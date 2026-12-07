@@ -96,7 +96,7 @@ pub async fn agent_start(
     cwd: Option<String>,
     on_output: Channel<AgentOutput>,
 ) -> Result<u64, String> {
-    crate::ai::ensure_on(&app)?;
+    crate::ai::ensure_on()?;
     let plugins = state::read(&app);
     if !plugins.allows(&plugin, "agents") {
         return Err(crate::plugins::access::refused(&plugin, "agents"));

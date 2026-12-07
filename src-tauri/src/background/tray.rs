@@ -58,7 +58,7 @@ fn labels(language: &str) -> Labels {
 }
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
-    let language = crate::settings::read_setting(app, "language")
+    let language = crate::settings::read_setting("language")
         .and_then(|v| v.as_str().map(str::to_string))
         .unwrap_or_default();
     let l = labels(&language);

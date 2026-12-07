@@ -189,7 +189,7 @@ pub fn exit_app(app: &tauri::AppHandle) {
     if relaunch {
         // A restart, or the installer, ends this process without Exit's own
         // writes: they're made here.
-        crate::settings::flush_all(app);
+        crate::settings::flush_all();
         crate::agents::stop_all(app);
         release_instance(app.clone());
         let pending = PENDING_INSTALL.lock().ok().and_then(|mut p| p.take());

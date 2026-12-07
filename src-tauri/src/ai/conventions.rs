@@ -4,13 +4,12 @@
 
 use crate::ai::rules::{profile, Conventions};
 use crate::ai::workspace::AgentWorkspace;
-use tauri::AppHandle;
 
 /// The conventions for documents in `ws`: the global setting as stored in
 /// settings.json, and the project's style-profile front matter.
-pub(crate) fn for_workspace(app: &AppHandle, ws: &AgentWorkspace) -> Conventions {
+pub(crate) fn for_workspace(ws: &AgentWorkspace) -> Conventions {
     Conventions {
-        setting: crate::settings::read_setting(app, profile::SETTING_KEY),
+        setting: crate::settings::read_setting(profile::SETTING_KEY),
         project: ws.conventions.clone(),
     }
 }

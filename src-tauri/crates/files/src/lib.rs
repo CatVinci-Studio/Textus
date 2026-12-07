@@ -26,6 +26,7 @@ pub mod own;
 pub mod picture_size;
 pub mod programs;
 pub mod runtime;
+pub mod settings;
 pub mod slow_reads;
 pub mod spawn;
 pub mod trash_place;

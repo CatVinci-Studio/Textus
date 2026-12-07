@@ -104,7 +104,7 @@ pub(crate) async fn stream(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn fetch_agent_models(app: AppHandle, provider: String) -> Result<Vec<String>, String> {
-    crate::ai::ensure_on(&app)?;
+    crate::ai::ensure_on()?;
     let entry = catalog::find(&provider).ok_or_else(|| format!("unknown provider: {provider}"))?;
     match entry.dialect {
         "anthropic-messages" => {
@@ -120,7 +120,7 @@ pub async fn fetch_agent_models(app: AppHandle, provider: String) -> Result<Vec<
         }
         "openai-chat-completions" if entry.base_url.is_some() => {
             let key = crate::auth::keys::load_provider_key(&app, &provider)?;
-            let base_url = route::address(&app, &provider, entry.base_url.unwrap_or_default());
+            let base_url = route::address(&provider, entry.base_url.unwrap_or_default());
             custom::list_models(&base_url, key.as_deref()).await
         }
         _ => Err(format!("models can't be listed for provider: {provider}")),

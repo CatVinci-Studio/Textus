@@ -37,8 +37,8 @@ pub(crate) const TEXTUS_AI_OFF: &str = "textus-ai-off";
 
 /// Refuses a command that would send something to an AI service while Textus
 /// AI is off. The frontend checks too; this is the backstop.
-pub(crate) fn ensure_on(app: &tauri::AppHandle) -> Result<(), String> {
-    if crate::settings::read_flag(app, TEXTUS_AI_SETTING) {
+pub(crate) fn ensure_on() -> Result<(), String> {
+    if crate::settings::read_flag(TEXTUS_AI_SETTING) {
         Ok(())
     } else {
         Err(TEXTUS_AI_OFF.to_string())

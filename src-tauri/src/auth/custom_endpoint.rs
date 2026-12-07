@@ -152,7 +152,7 @@ pub async fn fetch_custom_models(
     base_url: String,
     api_key: Option<String>,
 ) -> Result<Vec<String>, String> {
-    crate::ai::ensure_on(&app)?;
+    crate::ai::ensure_on()?;
     let stored = match id {
         Some(id) => load_custom_endpoint(&app, &id).ok().flatten(),
         None => None,

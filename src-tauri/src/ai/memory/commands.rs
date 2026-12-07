@@ -35,8 +35,8 @@ pub async fn memory_pass(
         conversation,
         exchange,
     } = request;
-    crate::ai::ensure_on(&app)?;
-    if !remember_enabled(&app) {
+    crate::ai::ensure_on()?;
+    if !remember_enabled() {
         return Ok(Vec::new());
     }
     let dirs = MemoryDirs::for_document(&app, doc_path.as_deref(), workspace_root.as_deref());
@@ -105,7 +105,7 @@ pub async fn ai_offer_skill(
         workspace_root,
         exchange,
     } = request;
-    crate::ai::ensure_on(&app)?;
+    crate::ai::ensure_on()?;
     if !may_offer(&exchange) {
         return Ok(None);
     }

@@ -289,7 +289,7 @@ fn build_editor_window(
             let wanted = if small {
                 SMALL_WINDOW_SIZE
             } else {
-                commands::prefs::read_editor_window_size(app).unwrap_or(FIRST_RUN_SIZE)
+                commands::prefs::read_editor_window_size().unwrap_or(FIRST_RUN_SIZE)
             };
             let (_, (width, height)) =
                 window_frame::place(None, wanted, &screens(app), EDITOR_MIN_SIZE);
@@ -376,13 +376,13 @@ pub(crate) fn reopen_without_windows(app: &tauri::AppHandle) {
         let _ = window.set_focus();
         return;
     }
-    let windows = if commands::prefs::read_restore_session_on_startup(app) {
+    let windows = if commands::prefs::read_restore_session_on_startup() {
         commands::session::read_session_windows(app)
     } else {
         Vec::new()
     };
     if windows.is_empty() {
-        let frame = commands::prefs::read_editor_frame(app);
+        let frame = commands::prefs::read_editor_frame();
         let _ = build_window_as_left(app, &new_window_label(), frame);
     } else {
         queue_windows_to_open(app, windows);
@@ -418,7 +418,7 @@ pub(crate) fn build_main_window(
             _ => None,
         };
         let frame = restored
-            .or_else(|| commands::prefs::read_editor_frame(app))
+            .or_else(commands::prefs::read_editor_frame)
             .unwrap_or(window_frame::Kept {
                 size: (config.width, config.height),
                 position: None,
