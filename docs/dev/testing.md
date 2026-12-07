@@ -57,7 +57,7 @@ the bug was found in one: write it as an editor integration test, and
 check that it fails without the fix.
 
 `src/shell/key-table.test.ts` holds one table of every shortcut, with who
-answers it on each platform: a menu item (`menu.json`, the native bar's
+answers it on each platform: a menu item (`commands.json`, the native bar's
 on a Mac, the key router's elsewhere), the window's bindings
 (`windowBindings` in `useGlobalShortcuts.ts`) or the editor (asked key by
 key). A new shortcut

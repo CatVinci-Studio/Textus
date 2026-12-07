@@ -67,7 +67,7 @@ describe("the fixed shortcuts in Settings", () => {
     expect(fixedCombos("windows")).toEqual(expect.arrayContaining(fromMenu));
   });
 
-  it("match the macOS menu bar's accelerators in menu.json", () => {
+  it("match the macOS menu bar's accelerators in commands.json", () => {
     // Its keys as the table spells them, not a keyboard's other spellings.
     const also = new Set(["mod++", "mod+shift++"]);
     const native = menuKeys("mac")

@@ -50,7 +50,7 @@ the same menu in HTML, and the phone has its own.
    (`const VIEW_MODE_DEFAULT_ID: &str = "view-mode-default";`) and a branch
    in `dispatch` that emits `menu-<id>` to the focused window. The
    app-drawn menu reaches the same `dispatch` through `trigger_menu_item`.
-2. **The item**: add it to `src/ui/registry/menu/menu.json`, which the
+2. **The item**: add it to `src/platform/commands/commands.json`, which the
    native bar (`src-tauri/src/menu/build.rs`) and the page both read, with
    an English label; a fixed, OS-convention key is its `keys`. Only a
    Mac's bar builds the key; on Windows, Linux and an iPad's keyboard the

@@ -1,5 +1,6 @@
 import { modIsMeta } from "../os";
 import { isRecord } from "./settings-sync";
+import { tableShortcuts } from "../commands/command-table";
 
 /** The keyboard shortcuts Settings can rebind: their actions, the defaults
  *  per platform, and older saved shortcuts brought up to date. */
@@ -40,39 +41,13 @@ export type HeadingAction =
 
 export type Shortcuts = Record<ShortcutAction, string>;
 
-/** The shortcuts a new installation starts with, on this platform. The tab
- *  keys are Ctrl on a Mac too ("ctrl", not "mod"). Paragraph has none, as
- *  Ctrl/Cmd+0 is Actual Size. */
+/** The shortcuts a new installation starts with, on this platform: each
+ *  rebindable command's default key in the command table. The tab keys are
+ *  Ctrl on a Mac too ("ctrl", not "mod"). Paragraph has none, as Ctrl/Cmd+0
+ *  is Actual Size; nor have the sidebar's tabs, whose keys the user picks
+ *  (#687). */
 export function defaultShortcuts(mac = modIsMeta()): Shortcuts {
-  const ctrl = mac ? "ctrl" : "mod";
-  return {
-    triggerCompletion: "mod+shift+space",
-    triggerGrammarCheck: "mod+shift+g",
-    toggleFloatingChat: "mod+shift+k",
-    toggleTextusAi: "",
-    toggleSidebar: "mod+\\",
-    toggleAgentPanel: "mod+shift+l",
-    toggleSplitView: "mod+shift+e",
-    toggleZenMode: "mod+shift+j",
-    splitEditor: "mod+alt+s",
-    commandPalette: "mod+shift+p",
-    toggleSourceMode: "mod+/",
-    toggleTypewriterMode: "",
-    findReplace: "mod+f",
-    searchFiles: "mod+shift+o",
-    // Unbound: the user picks keys for the sidebar's tabs (#687).
-    showFiles: "",
-    showOutline: "",
-    nextTab: `${ctrl}+tab`,
-    previousTab: `${ctrl}+shift+tab`,
-    setHeading1: "mod+1",
-    setHeading2: "mod+2",
-    setHeading3: "mod+3",
-    setHeading4: "mod+4",
-    setHeading5: "mod+5",
-    setHeading6: "mod+6",
-    setParagraph: "",
-  };
+  return tableShortcuts(mac);
 }
 
 export const DEFAULT_SHORTCUTS: Shortcuts = defaultShortcuts();

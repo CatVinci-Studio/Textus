@@ -17,7 +17,8 @@ import {
   hasNativeMenuBar,
 } from "../platform/capabilities";
 import { commandForCombo } from "../ui/registry/commands";
-import { menuKeys, type MenuPlatform } from "../ui/registry/menu/menu-keys";
+import { menuKeys } from "../ui/registry/menu/menu-keys";
+import type { MenuPlatform } from "../platform/commands/command-table";
 import {
   TRIGGER_COMPLETION_EVENT,
   TRIGGER_GRAMMAR_CHECK_EVENT,

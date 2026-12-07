@@ -1,4 +1,4 @@
-//! The menu bar as data: src/ui/registry/menu/menu.json, which the app-drawn
+//! The menu bar as data: src/platform/commands/commands.json, which the app-drawn
 //! menu reads too. Ids, order, keys and English labels live there only.
 
 use serde::Deserialize;
@@ -74,8 +74,8 @@ pub(crate) struct Item {
 }
 
 pub(crate) static TABLE: LazyLock<Table> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../src/ui/registry/menu/menu.json"))
-        .expect("menu.json")
+    serde_json::from_str(include_str!("../../../src/platform/commands/commands.json"))
+        .expect("commands.json")
 });
 
 pub(crate) const PLATFORM: &str = if cfg!(target_os = "macos") {

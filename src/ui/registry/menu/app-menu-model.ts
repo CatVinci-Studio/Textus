@@ -19,7 +19,7 @@ import {
   type TableItem,
   type TableNode,
   type TableSection,
-} from "./menu-table";
+} from "../../../platform/commands/command-table";
 import {
   canAutoUpdate,
   canExportPdf,

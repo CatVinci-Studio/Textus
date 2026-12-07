@@ -296,7 +296,6 @@
           "en": "Code Block"
         },
         { "id": "insert-block:table", "label": "menuTable", "en": "Table" },
-        { "id": "insert-block:image", "label": "menuImage", "en": "Image…" },
         {
           "id": "insert-block:footnote",
           "label": "menuFootnote",

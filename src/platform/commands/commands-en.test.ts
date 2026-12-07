@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import menu from "./menu.json";
-import en from "../../../platform/i18n/locales/en";
-import { standIn } from "../../../platform/utils/stand-in";
+import menu from "./commands.json";
+import en from "../i18n/locales/en";
+import { standIn } from "../utils/stand-in";
 
 /** Every item of the menu, however deep. */
 function items(node: unknown): { label?: string; en?: string }[] {
@@ -11,7 +11,7 @@ function items(node: unknown): { label?: string; en?: string }[] {
   return [own, ...Object.values(node).flatMap(items)];
 }
 
-describe("menu.json", () => {
+describe("commands.json", () => {
   it("keeps each English fallback the same as the interface's text", () => {
     const strings = standIn<Record<string, string>>(en);
     const drift = items(menu)

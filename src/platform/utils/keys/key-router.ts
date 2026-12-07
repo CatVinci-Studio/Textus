@@ -58,7 +58,7 @@ export interface KeyBinding {
   /** Runs only when nothing on the page took the key. */
   afterPage?: boolean;
   /** Runs behind a modal dialog too (Quit: a Mac's bar keeps it on there,
-   *  menu.json's `always`). */
+   *  commands.json's `always`). */
   always?: boolean;
 }
 

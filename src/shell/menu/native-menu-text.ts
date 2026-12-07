@@ -17,7 +17,7 @@ import {
   menuText,
   type TableItem,
   type TableNode,
-} from "../../ui/registry/menu/menu-table";
+} from "../../platform/commands/command-table";
 
 /**
  * The macOS menu bar's labels, which is native and English unless sent

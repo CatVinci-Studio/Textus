@@ -2,7 +2,7 @@
 //
 // Every fixed keyboard shortcut in one table, with who answers it on each
 // platform, checked against the places that claim keys: the menu table
-// (src/ui/registry/menu/menu.json, which the native bar and the page both
+// (src/platform/commands/commands.json, which the native bar and the page both
 // read), the window's bindings in the key router (useGlobalShortcuts.ts,
 // and the configurable defaults) and the editor's keymaps (a real editor,
 // asked key by key).
@@ -21,13 +21,11 @@ import { DEFAULT_SETTINGS } from "../platform/prefs/settings-table";
 import {
   MENU_TABLE,
   isMenu,
-  type TableNode,
-} from "../ui/registry/menu/menu-table";
-import {
-  menuKeys,
   pageCombo,
   type MenuPlatform,
-} from "../ui/registry/menu/menu-keys";
+  type TableNode,
+} from "../platform/commands/command-table";
+import { menuKeys } from "../ui/registry/menu/menu-keys";
 import { menuEventOf } from "../platform/menu-events";
 import { windowBindings, type WindowKeyContext } from "./useGlobalShortcuts";
 
