@@ -7,16 +7,7 @@ import {
   updateUiState,
   type UiState,
 } from "../../platform/storage/ui-state";
-import type { HelpDoc } from "./detached-tab";
-import type { TabDisk } from "./tab-disk";
-
-/** What of a tab its reading place is kept by. */
-interface PlacedTab {
-  id: string;
-  path: string | null;
-  helpDoc?: HelpDoc;
-  disk: TabDisk | null;
-}
+import type { DocTab } from "./doc-tabs";
 import { tabInUse } from "../../ui/layout/store";
 import { BATCH_WRITE_MS } from "../../platform/utils/timing";
 
@@ -169,10 +160,10 @@ export function lastScroll(
  * shown tab on close: a tab autosaved since was remembered against the old
  * file.
  */
-export function useLastPlaces(tabs: PlacedTab[], enabled: boolean): void {
+export function useLastPlaces(tabs: DocTab[], enabled: boolean): void {
   // The tabs as of the last commit: a closed tab's editor reports its
   // caret as it unmounts, after the tab has left `tabs`.
-  const known = useRef(new Map<string, PlacedTab>());
+  const known = useRef(new Map<string, DocTab>());
   useEffect(() => {
     known.current = new Map(tabs.map((tab) => [tab.id, tab]));
   }, [tabs]);

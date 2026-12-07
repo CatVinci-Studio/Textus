@@ -211,7 +211,7 @@ export const MEMORY_IDLE_MS = 10 * 60_000;
  *  tour from watching the whole page for changes. */
 export const TOUR_RECHECK_MS = 250;
 
-// The playground (src/playground/).
+// The playground (src/shell/playground/).
 
 /** The playground's AI reply comes in a few characters this often, as a model's
  *  stream does, so it reads as written rather than pasted. */

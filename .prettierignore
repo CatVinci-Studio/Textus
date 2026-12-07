@@ -9,7 +9,7 @@ src-tauri/plugins/*/android/build
 src-tauri/plugins/*/android/.tauri
 package-lock.json
 src-tauri/Cargo.lock
-src/help/*.md
+src/shell/help/*.md
 README*.md
 *.png
 *.ico

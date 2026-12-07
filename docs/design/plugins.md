@@ -97,7 +97,7 @@ with its own bar to move, fold or close it.
 ## 3. Lifecycle
 
 A plugin has a status - what Settings shows, decided in one table
-(src/plugins/store/lifecycle.ts) - and, while it may run, a host:
+(src/panels/plugins/store/lifecycle.ts) - and, while it may run, a host:
 
 ```mermaid
 flowchart LR
@@ -113,7 +113,7 @@ flowchart LR
 ```
 
 - **Its files read** - on start, after an install, a reload or an uninstall
-  (src/plugins/manager.ts' `loadPlugins`): its status starts again from
+  (src/panels/plugins/manager.ts' `loadPlugins`): its status starts again from
   its manifest and its switch, saved in Rust (`plugins/state.json`). A
   failure isn't saved as such: the switch is saved off, and the next start
   reads it as off.
@@ -274,7 +274,7 @@ Search in Settings finds plugins' setting rows too.
 ## 8. Extensions: where each kind comes from
 
 The Plugins panel lists each plugin as a card with its switch; on a phone
-Settings › Extensions does (src/settings/pages/ExtensionsPage.tsx), and
+Settings › Extensions does (src/panels/settings/pages/ExtensionsPage.tsx), and
 themes and skills have the pages Settings › Appearance › Themes and
 Settings › Textus AI › Skills.
 Each kind comes from where it is simplest to keep and to review:

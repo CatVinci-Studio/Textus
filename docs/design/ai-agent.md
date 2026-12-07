@@ -13,7 +13,7 @@ The names the user sees are in [ai-concepts.md](ai-concepts.md).
 | Agent     | One request: the prompt, the steps, the tools run between them   | `ai/agent/`, `aicompat::agent::run_agent_loop`                       |
 | Edits     | Text for the document, as `propose_edit` calls                   | `ai/tools/edits.rs`, `ai/agent/settle.rs`                            |
 | Tools     | Reading, searching, comments, memory, skills, pictures (and MCP) | `ai/tools/`, `ai/images.rs`, `ai/web/`                               |
-| Proposals | A proposed change from its first character to Accept or Reject   | `src/ai/revision/` ([ai-proposals.md](ai-proposals.md))              |
+| Proposals | A proposed change from its first character to Accept or Reject   | `src/panels/ai/revision/` ([ai-proposals.md](ai-proposals.md))       |
 
 Pure logic sits inside each layer; side effects - the network, files, the
 editor, the frontend channel - only at its edge (`agent/mod.rs`'s step and

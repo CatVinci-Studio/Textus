@@ -9,7 +9,7 @@ import {
 } from "react";
 import { useLatest } from "../../platform/utils/hooks/useLatest";
 import { EDGE, clampLeft, opensBelow } from "./placement";
-import { onPinchBegins } from "../doc-size";
+import { onPinchBegins } from "../zoom/tab-zoom";
 
 /** The list's gap from its trigger, in interface pixels. */
 const LIST_GAP = 4;

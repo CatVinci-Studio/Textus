@@ -368,7 +368,7 @@ export type DetachedTab_Serialize = {
 	importedFrom?: string,
 };
 
-/**  Read by the file drags in src/app/file-drop/finder-drag.ts. */
+/**  Read by the file drags in src/shell/file-drop/finder-drag.ts. */
 export type DragModifiers = {
 	shift: boolean,
 	/**  Option on a Mac. */
@@ -379,7 +379,7 @@ export type DragModifiers = {
 /**
  *  An installed family: the name CSS knows it by, what it is called in
  *  the CJK languages that name it themselves (微软雅黑 for Microsoft YaHei),
- *  and its files. Used by src/theme/supplied-font.ts and font-choices.ts.
+ *  and its files. Used by src/ui/theme/supplied-font.ts and font-choices.ts.
  */
 export type FontFamily = {
 	name: string,
@@ -526,13 +526,13 @@ export type PageBounds = {
 
 /**
  *  What a Pandoc export takes from Settings besides the Word template.
- *  Shared with `PandocOptions` in `src/export/pandoc-options.ts`.
+ *  Shared with `PandocOptions` in `src/panels/export/pandoc-options.ts`.
  */
 export type PandocOptions = PandocOptions_Serialize | PandocOptions_Deserialize;
 
 /**
  *  What a Pandoc export takes from Settings besides the Word template.
- *  Shared with `PandocOptions` in `src/export/pandoc-options.ts`.
+ *  Shared with `PandocOptions` in `src/panels/export/pandoc-options.ts`.
  */
 export type PandocOptions_Deserialize = {
 	toc: boolean,
@@ -551,7 +551,7 @@ export type PandocOptions_Deserialize = {
 
 /**
  *  What a Pandoc export takes from Settings besides the Word template.
- *  Shared with `PandocOptions` in `src/export/pandoc-options.ts`.
+ *  Shared with `PandocOptions` in `src/panels/export/pandoc-options.ts`.
  */
 export type PandocOptions_Serialize = {
 	toc: boolean,
@@ -634,7 +634,7 @@ export type SystemInfo = {
 
 /**
  *  A tab's file as it last read or wrote it. Shape shared with `TabDisk`
- *  in `src/document/tab-disk.ts`.
+ *  in `src/editor/document/tab-disk.ts`.
  */
 export type TabDisk = {
 	version: Version,

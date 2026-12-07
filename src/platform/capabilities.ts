@@ -13,7 +13,7 @@ import {
  */
 
 /** The playground (`npm run build:playground`): the app in a plain web page, a
- *  stand-in backend whose files live in the browser (src/playground/). The desktop
+ *  stand-in backend whose files live in the browser (src/shell/playground/). The desktop
  *  app on every device, less what a web page can't do; narrow, it takes the
  *  phone's layout (platform/phone-layout.ts). */
 export const isPlayground = import.meta.env.MODE === "playground";

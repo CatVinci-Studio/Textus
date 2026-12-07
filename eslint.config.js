@@ -72,7 +72,37 @@ export default tseslint.config(
     },
   },
   {
-    files: ["scripts/**/*.mjs", "*.config.{js,ts}"],
+    files: [
+      "src/panels/plugins/host/runtime/**/*.js",
+      "public/plugins/**/*.js",
+    ],
+    ignores: ["public/plugins/**/lib/**"],
+    languageOptions: {
+      sourceType: "script",
+      globals: {
+        ...globals.browser,
+        textus: "readonly",
+        acquireTextusApi: "readonly",
+        exports: "writable",
+        module: "writable",
+      },
+    },
+  },
+  {
+    // Parts of one script, joined at build time: each alone names what
+    // another declares.
+    files: [
+      "src/panels/plugins/host/runtime/host-*.js",
+      "src/panels/plugins/host/runtime/webview-*.js",
+    ],
+    rules: {
+      "no-undef": "off",
+      "no-redeclare": "off",
+      "@typescript-eslint/no-unused-vars": "off",
+    },
+  },
+  {
+    files: ["scripts/**/*.mjs", "*.config.{js,ts}", "vite.*.ts"],
     languageOptions: { globals: globals.node },
   },
 );

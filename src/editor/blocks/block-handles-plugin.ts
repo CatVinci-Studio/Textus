@@ -1,4 +1,4 @@
-import { onDocSize } from "../../ui/doc-size";
+import { watchContentZoom } from "../../ui/zoom/tab-zoom";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
@@ -115,7 +115,7 @@ class BlockHandles {
     this.grip.addEventListener("click", this.onClick);
     this.grip.addEventListener("pointerdown", this.onGrip);
     this.fold.addEventListener("click", this.onFold);
-    this.stopZoom = onDocSize(this.zoomed);
+    this.stopZoom = watchContentZoom(this.zoomed, this.root);
   }
 
   // A zoom that rewraps the text (a column as wide as its pane) moves the

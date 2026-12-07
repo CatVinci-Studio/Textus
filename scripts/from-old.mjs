@@ -160,19 +160,17 @@ function move(list) {
       let next = path.relative(path.dirname(file), to);
       if (!next.startsWith(".")) next = `./${next}`;
       // Keep the way it was written: with or without extension or /index.
-      const named = s.target.slice(
-        0,
-        s.target.length -
-          EXTS.find(
-            (ext) =>
-              s.target.endsWith(ext) &&
-              path.normalize(s.bare).split("/").at(-1) ===
-                s.target
-                  .slice(0, s.target.length - ext.length)
-                  .split("/")
-                  .at(-1),
-          ).length,
-      );
+      const last = path.normalize(s.bare).split("/").at(-1);
+      const ext =
+        EXTS.find(
+          (e) =>
+            s.target.endsWith(e) &&
+            s.target
+              .slice(0, s.target.length - e.length)
+              .split("/")
+              .at(-1) === last,
+        ) ?? "";
+      const named = s.target.slice(0, s.target.length - ext.length);
       next = next.slice(0, next.length - (s.target.length - named.length));
       next = next.split(path.sep).join("/") + s.query;
       source =

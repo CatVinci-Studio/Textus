@@ -13,7 +13,7 @@ import { doubleBracketSyntax } from "../markdown/double-brackets";
 /**
  * Obsidian's embeds, `![[file]]`, kept as written (the source is the node's
  * text) so saving writes them back unchanged. A Pandoc export writes its
- * own copy as a standard image (`src/export/pandoc-markdown.ts`).
+ * own copy as a standard image (`src/panels/export/pandoc-markdown.ts`).
  */
 
 declare module "micromark-util-types" {

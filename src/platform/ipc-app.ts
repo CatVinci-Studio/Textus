@@ -1,7 +1,11 @@
 import type { Update } from "@tauri-apps/plugin-updater";
 import { lazyModule } from "./lazy/lazy-module";
 import type { UpdateChannel } from "./update-channel";
-import type { DetachedTabDoc, HelpDoc } from "../editor/document/detached-tab";
+import type {
+  ChatHandoff,
+  ChatHandoffState,
+} from "../panels/ai/chat/window/chat-bridge";
+import type { DetachedTabDoc, HelpDoc } from "../editor/document/doc-tabs";
 import type { Lang } from "./i18n/langs";
 import type * as Generated from "./bindings/app";
 import { command, desktopActionCommand, desktopQueryCommand } from "./ipc-call";
@@ -74,6 +78,28 @@ export const windowIpc = {
   takePendingWindow: () => command("take_pending_window"),
   /** This window's session as it last told it, for a reloaded page. */
   currentWindowSession: () => command("window_session_current"),
+  /** Pops the chat panel into its own OS window and resolves to its label.
+   *  One per editor window: if it exists it is focused, and `state` is
+   *  parked for it to claim so the conversation is handed over again. */
+  detachChatWindow: (args: {
+    state: ChatHandoffState;
+    position: [number, number] | null;
+    title: string;
+    pinned: boolean;
+  }) =>
+    desktopActionCommand("detach_chat_window", {
+      ...args,
+      // Opaque to Rust: handed back to the chat window as it is.
+      // cast: any JSON value; Rust never reads it.
+      state: args.state as unknown as Generated.Value,
+    }),
+  takeChatHandoff: () =>
+    desktopQueryCommand(
+      "take_chat_handoff",
+      null,
+    ) as Promise<ChatHandoff | null>,
+  /** The chat window serving THIS editor window, if any. */
+  currentChatWindow: () => desktopQueryCommand("current_chat_window", null),
   /** Whether a plugin's floating view can float over the desktop here. */
   floatingDesktopSupported: () =>
     desktopQueryCommand("floating_desktop_supported", false),

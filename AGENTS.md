@@ -51,7 +51,7 @@ is dropped; ask before leaving one out.
   (`npm run bindings`), `docs/dev/plugins/reference.md`
   (`node scripts/plugin-reference.mjs`). The checks fail while they are
   stale.
-- **Drag with pointer events** (`src/engine/drag/pointer-drag.ts`), never HTML drag
+- **Drag with pointer events** (`src/ui/drag/pointer-drag.ts`), never HTML drag
   and drop: the window's file drop swallows it.
 - **The e2e plugin flows need a textus-plugins checkout** beside the
   repository or at `TEXTUS_PLUGINS_DIR`; without one the catalog is empty
@@ -61,11 +61,11 @@ is dropped; ask before leaving one out.
   provider differences as data). Make the smallest change that fixes the cause, match the
   surrounding code, and write comments that say why, not what.
 - **Startup**: anything first used after a click or a keystroke loads
-  through `lazyModule` (`src/lazy/lazy-module.ts`); the startup layer
+  through `lazyModule` (`src/platform/lazy/lazy-module.ts`); the startup layer
   imports none of it. A pull request that grows the entry chunk says by how
   much, and why it can't wait.
 - **Every user-visible string goes into all ten locale files** in
-  `src/i18n/locales/` ([recipes.md](docs/dev/recipes.md#add-a-ui-string)).
+  `src/platform/i18n/locales/` ([recipes.md](docs/dev/recipes.md#add-a-ui-string)).
 - **Shapes shared by Rust and TypeScript** carry a comment on both sides
   naming the other; change both.
 - **Interface work** follows [design-language.md](docs/design/design-language.md):

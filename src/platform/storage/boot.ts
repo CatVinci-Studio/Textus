@@ -1,5 +1,5 @@
 import { isRecord } from "../utils/is-record";
-import type { DetachedTabDoc } from "../../editor/document/detached-tab";
+import type { DetachedTabDoc } from "../../editor/document/doc-tabs";
 
 /** The snapshot Rust hands every webview before the page loads (boot_script
  *  in src-tauri/src/settings/app.rs), so settings and UI state are there

@@ -1,6 +1,0 @@
-# The headings of a style profile written in Traditional Chinese, on one line and
-# separated by " / ": the title, then the seven sections in this order.
-# "Learn my style" is told to head a Traditional Chinese profile with them (project.rs's
-# style_instructions); the starter profile's headings (projectStyleTemplate
-# in src/i18n/locales/) must be among them.
-文風檔案 / 語氣與筆調 / 句子與節奏 / 用字遣詞 / 標點與格式 / 結構 / 禁忌 / 範例

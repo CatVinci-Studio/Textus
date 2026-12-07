@@ -24,6 +24,7 @@ import { tokenPx } from "../tokens/token-px";
 import { writeThemeStyle } from "../tokens/appearance";
 import { fadeLook, lookCanFade } from "../motion/look-fade";
 import { flushSync } from "react-dom";
+import { useFileIconThemeChoice } from "../../panels/plugins/contributions/file-icon-themes";
 import {
   CUSTOM_CSS_STYLE_ID,
   USER_THEME_STYLE_ID as STYLE_ID,
@@ -300,5 +301,6 @@ export function AppearanceSync(): null {
   useApplyAppearance(settings, setSettings);
   useEffect(() => holdTransitionsOnThemeChange(), []);
   useEffect(() => commitLookChangesWith(commitInFade), []);
+  useFileIconThemeChoice(settings.fileIconTheme);
   return null;
 }

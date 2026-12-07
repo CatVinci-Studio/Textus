@@ -1,0 +1,51 @@
+import { createSubscribers } from "../../../platform/utils/store";
+/**
+ * What went wrong in each plugin lately, for its page in Settings where a
+ * developer reads why. In memory only, the last LIMIT of each.
+ */
+
+interface PluginLogEntry {
+  at: number;
+  message: string;
+  /** "error" for what went wrong; ctx.log's own lines say theirs. */
+  level: "error" | "warn" | "info";
+}
+
+const LIMIT = 50;
+const logs = new Map<string, PluginLogEntry[]>();
+const subscribers = createSubscribers();
+let version = 0;
+
+export function logPluginError(id: string, message: string): void {
+  logPluginMessage(id, "error", message);
+}
+
+/** A line of the plugin's own (ctx.log), or an error. */
+export function logPluginMessage(
+  id: string,
+  level: PluginLogEntry["level"],
+  message: string,
+): void {
+  const list = logs.get(id) ?? [];
+  list.push({ at: Date.now(), message: message.slice(0, 2000), level });
+  logs.set(id, list.slice(-LIMIT));
+  version++;
+  subscribers.publish();
+}
+
+export function pluginLog(id: string): readonly PluginLogEntry[] {
+  return logs.get(id) ?? [];
+}
+
+export function clearPluginLog(id: string): void {
+  if (!logs.delete(id)) return;
+  version++;
+  subscribers.publish();
+}
+
+/** For useSyncExternalStore. */
+export const subscribePluginLog = subscribers.subscribe;
+
+export function pluginLogVersion(): number {
+  return version;
+}

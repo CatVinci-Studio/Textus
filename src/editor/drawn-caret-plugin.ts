@@ -1,7 +1,7 @@
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
-import { onDocSize } from "../ui/doc-size";
+import { watchContentZoom } from "../ui/zoom/tab-zoom";
 import { caretBox } from "./drawn-caret-box";
 import "./drawn-caret.css";
 
@@ -44,7 +44,7 @@ class DrawnCaret {
     document.addEventListener("selectionchange", this.schedule);
     // The lines move under it when the document zooms or the page
     // narrows: placed again then, at the new size.
-    this.stopZoom = onDocSize(this.schedule);
+    this.stopZoom = watchContentZoom(this.schedule, this.root);
     this.resized.observe(this.root);
   }
 

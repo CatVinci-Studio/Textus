@@ -7,7 +7,7 @@ bar, the help guides (`src/help/agent-guide.*.md`), the READMEs, the prompts
 the model sees and the code comments - uses these names and definitions.
 Change a concept here first, then everywhere else.
 
-The AI itself is `AI_NAME` in `src/i18n/names.ts` ("Textus AI"); the help guides spell the name out.
+The AI itself is `AI_NAME` in `src/platform/i18n/names.ts` ("Textus AI"); the help guides spell the name out.
 
 "Conversation" below means the AI panel and Quick Ask, which run the same
 agent (`src-tauri/src/ai/agent/`). "Completion" is the grey continuation.
@@ -411,7 +411,7 @@ part of the project.
   used when replying in it, so its answers point at labels that exist.
   Without a project folder it names only the Settings row: the project bar
   isn't shown then. Unit tests check every name in each table against that
-  language's strings (`src/i18n/locales/<code>.ts`) or, for "project menu",
+  language's strings (`src/platform/i18n/locales/<code>.ts`) or, for "project menu",
   its help guide, and the "Learn my style" headings
   (`src-tauri/src/ai/style-headings/<code>.txt`) against the starter
   profiles; the live eval's `concept/` cases check the replies.

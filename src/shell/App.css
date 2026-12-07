@@ -1,0 +1,18 @@
+/* The main window's stylesheet. Order is cascade order: print rules come
+   after what they hide, and the zen and typewriter modes come last. */
+@import "../ui/tokens/base.css";
+@import "../ui/theme/frame-themes.css";
+@import "../ui/controls/pane.css";
+@import "./frame/app-shell.css";
+@import "./frame/sidebar-frame.css";
+@import "./frame/activity-rail.css";
+@import "./frame/window-bar.css";
+@import "../ui/controls/tabs/TabBar.css";
+@import "../ui/tokens/layout-tokens.css";
+@import "../ui/layout/layout.css";
+@import "./islands/agent-tabs.css";
+@import "./editor-column.css";
+@import "./notices.css";
+@import "../ui/controls/app-dialog.css";
+@import "../panels/export/print.css";
+@import "./modes.css";

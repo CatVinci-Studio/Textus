@@ -151,7 +151,7 @@ images?: ImageAttachment[];
 /**
  *  For a call that proposes (an edit, a picture) or names a tool not
  *  offered: whether it was turned down, so nothing of it is shown.
- *  None for every other call. As `refused` on the frontend's ToolResult (src/ai/types.ts).
+ *  None for every other call. As `refused` on the frontend's ToolResult (src/panels/ai/types.ts).
  */
 refused?: boolean | null };
 
@@ -178,7 +178,7 @@ images?: ImageAttachment[];
 /**
  *  For a call that proposes (an edit, a picture) or names a tool not
  *  offered: whether it was turned down, so nothing of it is shown.
- *  None for every other call. As `refused` on the frontend's ToolResult (src/ai/types.ts).
+ *  None for every other call. As `refused` on the frontend's ToolResult (src/panels/ai/types.ts).
  */
 refused?: boolean };
 
@@ -210,14 +210,14 @@ export type GeneratedImageData = {
 
 /**
  *  One stretch of a run as an edit by sentences leaves it: the frontend's
- *  `SentenceHunk` (src/ai/revision/sentence-diff.ts). Joined, the `same`
+ *  `SentenceHunk` (src/panels/ai/revision/sentence-diff.ts). Joined, the `same`
  *  and `before` texts are the run; the `same` and `after` texts its new text.
  */
 export type Hunk = Hunk_Serialize | Hunk_Deserialize;
 
 /**
  *  One stretch of a run as an edit by sentences leaves it: the frontend's
- *  `SentenceHunk` (src/ai/revision/sentence-diff.ts). Joined, the `same`
+ *  `SentenceHunk` (src/panels/ai/revision/sentence-diff.ts). Joined, the `same`
  *  and `before` texts are the run; the `same` and `after` texts its new text.
  */
 export type Hunk_Deserialize = { kind: "same"; text: string } | { kind: "change"; before: string; after: string; 
@@ -230,7 +230,7 @@ parts: string[] };
 
 /**
  *  One stretch of a run as an edit by sentences leaves it: the frontend's
- *  `SentenceHunk` (src/ai/revision/sentence-diff.ts). Joined, the `same`
+ *  `SentenceHunk` (src/panels/ai/revision/sentence-diff.ts). Joined, the `same`
  *  and `before` texts are the run; the `same` and `after` texts its new text.
  */
 export type Hunk_Serialize = { kind: "same"; text: string } | { kind: "change"; before: string; after: string; 

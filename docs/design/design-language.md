@@ -32,8 +32,8 @@ These are decision rules, used to settle cases the sections below don't cover.
 | Role      | `--ui-*` (interface), `--doc-*` (document), `--text-*`, `--space-*`, `--shape-*`, `--control-height*`, `--dur-*`, `--ease-*`, `--shadow-*`, `--font-*` | The app, plugins, themes                 | **Public API.** Part of the plugin API version; renaming or removing one is a breaking change |
 | Component | unprefixed or component-named custom properties inside one component's CSS (`--tag`)                                                                   | That component only                      | Private                                                                                       |
 
-- Plugins and themes MUST use only role tokens. The list a plugin page receives is `src/plugins/views/theme-vars.ts`; a token not on that list does not exist inside a plugin page.
-- A stylesheet outside `src/theme/` MUST NOT write a literal colour or shadow (`scripts/rules/theme-reach.test.ts`). Exceptions: a fallback inside `var()`, a mask (alpha only), a token mixed toward black or white with `color-mix()`, and Windows' caption buttons.
+- Plugins and themes MUST use only role tokens. The list a plugin page receives is `src/panels/plugins/views/theme-vars.ts`; a token not on that list does not exist inside a plugin page.
+- A stylesheet outside `src/ui/theme/` MUST NOT write a literal colour or shadow (`scripts/rules/theme-reach.test.ts`). Exceptions: a fallback inside `var()`, a mask (alpha only), a token mixed toward black or white with `color-mix()`, and Windows' caption buttons.
 
 ### 2.2 Naming new tokens
 
@@ -50,7 +50,7 @@ Existing names stay as they are. A new name MUST be built from this vocabulary; 
 
 ### 3.1 Inputs and derivation
 
-A theme sets the document's colours; the interface's are derived from them in `src/engine/tokens/base.css`, so one theme recolours the whole window:
+A theme sets the document's colours; the interface's are derived from them in `src/ui/tokens/base.css`, so one theme recolours the whole window:
 
 | Input (theme sets) | Derived (interface)                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------------------------ |
@@ -59,7 +59,7 @@ A theme sets the document's colours; the interface's are derived from them in `s
 | `--doc-muted`      | `--ui-muted`                                                                                           |
 | `--doc-accent`     | `--ui-accent`; `--ui-selected` = accent 13%                                                            |
 
-A theme MAY also set any `--ui-*` directly; its value wins over the derived one. Imported Typora themes that set no variables are sampled by `src/engine/tokens/palette.ts`.
+A theme MAY also set any `--ui-*` directly; its value wins over the derived one. Imported Typora themes that set no variables are sampled by `src/ui/tokens/palette.ts`.
 
 ### 3.2 One job per colour
 
@@ -104,7 +104,7 @@ Tags, board columns, graph groups, chart series, timelines and mind-map branches
 
 Rules:
 
-1. **The theme's palette comes first.** A theme with a signature palette (Dracula, Nord, Catppuccin, One Dark…) SHOULD set the tones from it, so everything in the window - tags, charts, the graph - speaks its colours. A theme that sets none gets the defaults in `src/engine/tokens/base.css`: fixed hues at one lightness for light appearances and another for dark. The `-text` and `-tint` forms are derived from the tone (mixed toward `--ui-text`, and 16% over the background), so a theme sets only the nine `--tone-{name}` values.
+1. **The theme's palette comes first.** A theme with a signature palette (Dracula, Nord, Catppuccin, One Dark…) SHOULD set the tones from it, so everything in the window - tags, charts, the graph - speaks its colours. A theme that sets none gets the defaults in `src/ui/tokens/base.css`: fixed hues at one lightness for light appearances and another for dark. The `-text` and `-tint` forms are derived from the tone (mixed toward `--ui-text`, and 16% over the background), so a theme sets only the nine `--tone-{name}` values.
 2. **Order is fixed**: blue, green, orange, purple, red, teal, yellow, pink, gray. Series 1 and 2 always differ strongly. A plugin assigns tones in that order (an option's tone is its position among the property's options), not by hashing names.
 3. Chart plugins MUST pass the tones to their library as its default palette, and the interface text, border and muted colours as its axis, grid and label colours.
 
@@ -121,7 +121,7 @@ Rules:
 
 ### 4.2 Interface type roles
 
-Text names a role, never a size. Sizes are set per **Interface size** preset (Small, Medium, Large) in `src/engine/tokens/ui-sizes.css`; the table gives Medium. Footnote, secondary, control and body-large follow caption and body on the desktop (`ds-base.css`).
+Text names a role, never a size. Sizes are set per **Interface size** preset (Small, Medium, Large) in `src/ui/tokens/ui-sizes.css`; the table gives Medium. Footnote, secondary, control and body-large follow caption and body on the desktop (`ds-base.css`).
 
 | Role (`--text-…`) | Desktop | Phone | Line height | Weight  | Used for                                                                          |
 | ----------------- | ------- | ----- | ----------- | ------- | --------------------------------------------------------------------------------- |
@@ -218,14 +218,14 @@ Every size in the interface is written once, in **interface pixels** on the 4 px
 
 **Where a size is written, and how it scales:**
 
-| Written in                                                       | Write                                                                            | Scaled by                                                                                                                                                                    |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An app stylesheet                                                | Plain px on the grid, or a token (`--space-*`, `--control-height*`, `--shape-*`) | The build (`vite.chrome-scale.ts`): every length of 3 px and up becomes `calc(Npx * var(--chrome-scale, 1))`. Don't wrap by hand.                                            |
-| The document's stylesheets (themes, the editor's content, print) | Plain px, `em`, `rem`                                                            | The document's zoom, not the chrome scale                                                                                                                                    |
-| Script (a width, a gap, a threshold, a margin)                   | A named constant in interface px                                                 | `scaledPx(n)` (`src/engine/tokens/chrome-scale.ts`), or in React `useChromeScale()`. MUST NOT use a bare number. `npm run check` fails on a size constant that isn't scaled. |
-| A side panel's width                                             | Its limits in interface px (`{ min, max }`)                                      | `src/engine/controls/side-panel-width.ts`: shown = chosen × scale, stored in interface px                                                                                    |
-| A plugin page's stylesheet                                       | Tokens, `%`, `vw`, `clamp()`; px on the grid where nothing else fits             | Its `<style>`s and own sheets are scaled as the page loads (`src/engine/tokens/scale-lengths.ts`), the same rule as the build's                                              |
-| A plugin page's script                                           | Read sizes from layout (`getBoundingClientRect`), never assume them              | -                                                                                                                                                                            |
+| Written in                                                       | Write                                                                            | Scaled by                                                                                                                                                                |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| An app stylesheet                                                | Plain px on the grid, or a token (`--space-*`, `--control-height*`, `--shape-*`) | The build (`vite.chrome-scale.ts`): every length of 3 px and up becomes `calc(Npx * var(--chrome-scale, 1))`. Don't wrap by hand.                                        |
+| The document's stylesheets (themes, the editor's content, print) | Plain px, `em`, `rem`                                                            | The document's zoom, not the chrome scale                                                                                                                                |
+| Script (a width, a gap, a threshold, a margin)                   | A named constant in interface px                                                 | `scaledPx(n)` (`src/ui/tokens/chrome-scale.ts`), or in React `useChromeScale()`. MUST NOT use a bare number. `npm run check` fails on a size constant that isn't scaled. |
+| A side panel's width                                             | Its limits in interface px (`{ min, max }`)                                      | `src/ui/controls/side-panel-width.ts`: shown = chosen × scale, stored in interface px                                                                                    |
+| A plugin page's stylesheet                                       | Tokens, `%`, `vw`, `clamp()`; px on the grid where nothing else fits             | Its `<style>`s and own sheets are scaled as the page loads (`src/ui/tokens/scale-lengths.ts`), the same rule as the build's                                              |
+| A plugin page's script                                           | Read sizes from layout (`getBoundingClientRect`), never assume them              | -                                                                                                                                                                        |
 
 **Layout rules that follow from it:**
 
@@ -238,14 +238,14 @@ Every size in the interface is written once, in **interface pixels** on the 4 px
   - _Edge_: a framed block shows a faint edge while pointed at or in use. A block whose manifest says `frame: "none"` (a base, which draws its own lines, as a Markdown table does) shows none - only its `</>` button on hover - except while the whole block is selected from the keyboard.
 - **Floating views** are their manifest's size × the user's resize × scale; folded, a 36 × scale dot.
 
-**Reusing it.** The pieces live together and are the only way in: `src/engine/tokens/chrome-scale.ts` (`chromeScale`, `scaledPx`), `src/engine/controls/useChromeScale.ts`, `src/engine/controls/side-panel-width.ts`, `src/engine/tokens/scale-lengths.ts`, `vite.chrome-scale.ts`. A new surface uses them; it doesn't measure the window or the text size itself.
+**Reusing it.** The pieces live together and are the only way in: `src/ui/tokens/chrome-scale.ts` (`chromeScale`, `scaledPx`), `src/ui/controls/useChromeScale.ts`, `src/ui/controls/side-panel-width.ts`, `src/ui/tokens/scale-lengths.ts`, `vite.chrome-scale.ts`. A new surface uses them; it doesn't measure the window or the text size itself.
 
 ### 5.7 Islands and tabs - In force (Textus 1.3.13)
 
-- **A window holds islands; an island holds tabs.** An island is only layout: a row of tabs over a rounded sheet (`src/engine/layout/`). Tabs are the content - documents, plugin views, web pages, the start page, Textus AI's conversations, Settings' page and a plugin's page - and any island takes any tab. An island its last tab leaves goes away.
+- **A window holds islands; an island holds tabs.** An island is only layout: a row of tabs over a rounded sheet (`src/ui/layout/`). Tabs are the content - documents, plugin views, web pages, the start page, Textus AI's conversations, Settings' page and a plugin's page - and any island takes any tab. An island its last tab leaves goes away.
 - **Dragging moves tabs.** A tab dragged out of its row joins the island it is let go over, in its row or anywhere in its middle; within an island's outer tenth at its sides, or a twentieth at its top or bottom (stacking is the rarer wish), it makes a new island there. The zones are read from the layout as the drag began, and the one aimed at holds a little past its line, so the islands making room never move the target under the pointer; the move is made only on release. A file dragged in from the sidebar or a file manager shows where it will open the same way - one dashed outline in a row, its own pill on the pointer, a file already open moving its own tab - and the edge it came onto the documents by opens an island only once the pointer rests there (`ENTRY_EDGE_DWELL`, 300 ms), so passing over it on the way in moves nothing. A whole island moves only with Alt (Option) held. A window moved by its bar only moves, even with one tab: its tab joins another window only when pulled out of its row. Whatever a drag does has no menu item.
-- **Numbers.** With ⌘ (Ctrl) held alone for half a second and two or more islands in the window, each island shows its number at its middle, in reading order; ⌘1–⌘6 then goes to that island's tab in front instead of making a heading. They leave when ⌘ is let go, at any other key, a press of the pointer, or the window losing the focus; nothing of them stays on screen (`src/engine/layout/island-numbers.ts`).
-- **Tab widths.** A tab is as wide as its name and its fixed parts - the ×'s room always among them, shown or not, so no tab changes width as it opens or another closes - between the narrowest and the widest a tab may be. When the row can't hold them the widest give way first, a name that no longer fits fading out at its end; once even the narrowest don't fit, the row scrolls and lists every tab. One pure function decides it (`src/engine/controls/tabs/tab-widths.ts`).
+- **Numbers.** With ⌘ (Ctrl) held alone for half a second and two or more islands in the window, each island shows its number at its middle, in reading order; ⌘1–⌘6 then goes to that island's tab in front instead of making a heading. They leave when ⌘ is let go, at any other key, a press of the pointer, or the window losing the focus; nothing of them stays on screen (`src/ui/layout/island-numbers.ts`).
+- **Tab widths.** A tab is as wide as its name and its fixed parts - the ×'s room always among them, shown or not, so no tab changes width as it opens or another closes - between the narrowest and the widest a tab may be. When the row can't hold them the widest give way first, a name that no longer fits fading out at its end; once even the narrowest don't fit, the row scrolls and lists every tab. One pure function decides it (`src/ui/controls/tabs/tab-widths.ts`).
 - **Textus AI.** Its button opens the conversation's tab in an island of its own on the right; pressed again while that tab is in front of an island of AI tabs only, it closes them; in front of an island it shares, it does nothing; anywhere else it brings the tab to the front. Closing a conversation's tab closes the conversation (it stays in History).
 - **Settings.** The rail's gear (and ⌘,) opens the sidebar on Settings' list of pages, grouped and folded, with the one settings search; picking a page replaces the page in the one Settings tab. A page has no title or description line - the list and the tab say which it is.
 - **Plugins.** The rail's puzzle opens the sidebar on the plugin list (search, ⋯); a plugin opens its own page in a tab named "Plugin: name", so it never reads as a tab the plugin opens itself.
@@ -292,7 +292,7 @@ document's own actions; nothing is in both.
 
 ## 8. Icons - In force
 
-- One set: Lucide's (ISC, `lucide-react`), one weight for every icon - a line as thick at every size (`ICON_STROKE`), round caps and joins, `currentColor` - drawn at each icon's design size and grown with the interface (`iconSize`, `--icon-scale`). `src/engine/controls/icons.tsx` names them for the app; file types (`file-icons.tsx`) and plugins' `tx-icon` names (`icon-masks.css`) use the same set and weight; a node view built outside React takes an icon's markup from `iconMarkup`.
+- One set: Lucide's (ISC, `lucide-react`), one weight for every icon - a line as thick at every size (`ICON_STROKE`), round caps and joins, `currentColor` - drawn at each icon's design size and grown with the interface (`iconSize`, `--icon-scale`). `src/ui/controls/icons.tsx` names them for the app; file types (`file-icons.tsx`) and plugins' `tx-icon` names (`icon-masks.css`) use the same set and weight; a node view built outside React takes an icon's markup from `iconMarkup`.
 - Only the Windows caption buttons are drawn by hand: they follow the system's 10×10 glyphs.
 - A new icon takes a Lucide one, added to `icons.tsx`; a surface MUST NOT draw a one-off icon.
 - Plugins name icons (`icon: "calendar"` in a list item; `<span class="tx-icon" data-icon="filter">` in a page, names in 15.4) instead of drawing their own.
@@ -307,7 +307,7 @@ document's own actions; nothing is in both.
 
 ## 10. Motion - In force
 
-- Durations, curves, offsets and scales come only from `src/engine/motion/motion.css`. `scripts/rules/motion-tokens.test.ts` fails on a new keyframe or a raw time elsewhere.
+- Durations, curves, offsets and scales come only from `src/ui/motion/motion.css`. `scripts/rules/motion-tokens.test.ts` fails on a new keyframe or a raw time elsewhere.
 - Everything that moves is one of these moves: **enter** (`motion-enter`, `enter()`), **exit** (`motion-exit`, `exit()`), **mark** (`.motion-mark`, `land()`), **glide** (FLIP, `engine/motion/flip.ts`; what makes room for a dragged item - blocks, the rail's icons, a table's rows and columns - glides by it, `engine/drag/row.ts`; tab rows by the frame clock, a tab whose new name changes its width included (squeezed to the row's room, tabs follow the room at once); blocks a heading's fold opens (and what follows a drawn block folded to its line, `editor/fold/block-fold.ts`), rows a folder, an outline's heading or a group of Settings' pages opens come in just under it while the rows below glide to make room, and folded they fade out where they stood over `--dur-instant` (a copy, under the rows gliding up over it; never their height) - `engine/motion/RowsMakeRoom.tsx`; a table's grips, once shown, glide from cell to cell; the chat composer's bar glides by each line it grows or loses (`ai/chat/composer-grow.ts`); a note at the window's foot leaves as a copy sinking out while the others close up (`ListMotion`)), **beat** (`startBeat` / `enterOnBeat` / `joinBeat`: the parts of one change appear as one), **crossfade** (`crossfade()`), **clip reveal** (`engine/motion/clip-reveal.ts`: a floating box growing a part at its foot - the find bar's replace row - is laid out at its new height at once and shown growing down to it by `clip-path`, shrinking back the same way before the part goes; the part is always laid out across, so the box keeps its width), **reveal** (`engine/motion/reveal.ts`: text that arrives in pieces goes on screen behind it at a steady pace - a stream typed in, or the AI's sentences landing one at a time), with **presence** (`engine/motion/usePresence.ts`) keeping an element mounted while it exits. Turned back mid-move - closed while it still comes in, or opened again while it goes - a surface carries on from how it looks at that moment, never from its move's first frame (`engine/motion/turn-back.ts`).
 - Durations: `--dur-instant` 80 ms (press, hover colour, menus and selects out), `--dur-fast` 120 ms (small exits, fades, menus and selects in), `--dur-base` 200 ms (popovers, dialogs), `--dur-medium` (an alias of `--dur-base`, kept for plugins), `--dur-slow` 320 ms (sidebar, AI panel, Settings, Zen mode), `--dur-sheet` 450 ms (phone sheets), `--dur-theme` 180 ms (the window cross-fading to a theme, or to light or dark). An exit takes about 70% of its entry. Loops (`--dur-blink`, `--dur-pulse`, `--dur-spin`, `--dur-sheen`, `--dur-drift`) are only for "working" indicators.
 - Curves: `--ease-standard` (in place), `--ease-out` (entry), `--ease-in` (exit), `--ease-in-out` (movement), `--ease-constant` (a spinner's even turn), `--ease-spring-bouncy` (about 3% overshoot) only for a finger release.
@@ -349,14 +349,14 @@ Only the open and save file dialogs and the macOS system menu bar stay native.
 - A "?" after a label (`engine/controls/InfoTip.tsx`) is for a label that can't be understood without it and whose explanation matters (a trade-off between choices, outside setup). It shows on hover, click or tap, never as grey text under the row.
 - What is live stays visible under the row: a value or a status.
 - In Settings, a page's groups go from the most used to the least, links out last. A row that only means something with another setting on is hidden while it is off and comes right after it.
-- Every string is localized (`src/i18n/`); interface text never hard-codes a language.
+- Every string is localized (`src/platform/i18n/`); interface text never hard-codes a language.
 
 ## 13. Accessibility - In force
 
 - Every control has a name in the interface language; an icon-only button has `aria-label`.
 - Landmarks: the window bar is `header`, the document column `main`, the sidebar and AI panel labelled `aside`s; the editor is a `textbox` named Document.
-- Status that appears without focus moving goes through `announce()` (`src/engine/controls/announce.ts`), one polite live region; no other live regions.
-- Every action works from the keyboard. `F6` / `Shift+F6` move between regions (`src/app/regions.ts`); a list of like items is one tab stop walked with the arrow keys (trees, tab lists, menus).
+- Status that appears without focus moving goes through `announce()` (`src/ui/controls/announce.ts`), one polite live region; no other live regions.
+- Every action works from the keyboard. `F6` / `Shift+F6` move between regions (`src/shell/regions.ts`); a list of like items is one tab stop walked with the arrow keys (trees, tab lists, menus).
 - Esc closes the topmost surface only and returns focus to what opened it.
 - Information never rests on colour alone.
 - `e2e/a11y.spec.ts` runs axe-core over the main screens in light and dark and fails on serious or critical violations.
@@ -369,7 +369,7 @@ Only the open and save file dialogs and the macOS system menu bar stay native.
 - MUST NOT: the app's sizes, spacing, radii, elevation or motion tokens, or the editor's structure (the caret, the selection, revision marks, plugin block frames). The document's own blocks may have their margins, padding and corners.
 - A theme with only one colour scheme keeps it; it is not forced into dark.
 - Remote `@import`, image backgrounds and layouts that depend on Typora's DOM are outside the compatibility promise.
-- A theme from an AI reply is held to this list when it is installed: `src/theme/theme-allowlist.ts` parses it with the webview's CSS parser and keeps only rules for `:root`, `html`, `body` and the document (`#write`, `.milkdown`), the variables above, and the document's colour, typography, border and spacing properties; everything else is dropped. A theme that would load anything but a `data:` URI is not offered.
+- A theme from an AI reply is held to this list when it is installed: `src/ui/theme/theme-allowlist.ts` parses it with the webview's CSS parser and keeps only rules for `:root`, `html`, `body` and the document (`#write`, `.milkdown`), the variables above, and the document's colour, typography, border and spacing properties; everything else is dropped. A theme that would load anything but a `data:` URI is not offered.
 
 ### 14.2 What a theme MUST provide
 
@@ -412,9 +412,9 @@ A plugin MUST use the lowest tier that can do the job.
 
 Every plugin page (a sidebar tab, a tab view, a code block, a settings page) gets, before its own HTML and with no setup:
 
-1. **The tokens**: every role token on the list in `src/plugins/views/theme-vars.ts` - colours (tones included), type roles, spacing, shapes, control heights, durations and curves, the popover shadow - kept current when the theme or appearance changes.
-2. **The app's own stylesheets**: `src/engine/motion/motion.css`, `src/engine/tokens/design-system.css` and `src/engine/controls/components.css`, the same files the window loads. A `tx-` class in a page is the app's control from the same rule, not a copy.
-3. **Base element styles** (`src/plugins/host/runtime/plugin-ui.css`): bare `button`, `input`, `select`, `textarea`, headings, links, `.toolbar`, `.list`, `.empty` already look like Textus.
+1. **The tokens**: every role token on the list in `src/panels/plugins/views/theme-vars.ts` - colours (tones included), type roles, spacing, shapes, control heights, durations and curves, the popover shadow - kept current when the theme or appearance changes.
+2. **The app's own stylesheets**: `src/ui/motion/motion.css`, `src/ui/tokens/design-system.css` and `src/ui/controls/components.css`, the same files the window loads. A `tx-` class in a page is the app's control from the same rule, not a copy.
+3. **Base element styles** (`src/panels/plugins/host/runtime/plugin-ui.css`): bare `button`, `input`, `select`, `textarea`, headings, links, `.toolbar`, `.list`, `.empty` already look like Textus.
 4. **Attributes on `<html>`**: `data-theme` (`light` | `dark`), `data-platform`, and `data-window-chrome="mobile"` on a phone, so controls take the phone's sizes there.
 5. **The page API** from `acquireTextusApi()` (or `textus`): `t()`, `postMessage`, `onMessage`, `getState` / `setState`, `onExport`, and `menu()` (15.5).
 
@@ -424,9 +424,9 @@ A plugin MUST NOT ship its own copy of any of these, and MUST NOT restyle a `tx-
 
 The list of controls a plugin page may use, with their markup, is
 [docs/dev/plugins/ui.md](../dev/plugins/ui.md) › Controls - one list, for
-the app and plugins alike; the styles are `src/engine/controls/components.css`,
-`src/engine/controls/icon-masks.css`, `src/engine/controls/controls.css`,
-`src/engine/controls/progress.css` and `src/engine/controls/bubble.css`. Class names are public API (2.1): write them exactly
+the app and plugins alike; the styles are `src/ui/controls/components.css`,
+`src/ui/controls/icon-masks.css`, `src/ui/controls/controls.css`,
+`src/ui/controls/progress.css` and `src/ui/controls/bubble.css`. Class names are public API (2.1): write them exactly
 as there; combine only the modifiers listed. Icons (`<span class="tx-icon"
 data-icon="…">`): `text`, `number`, `select`, `multi`, `date`, `checkbox`,
 `url`, `page`, `filter`, `sort`, `plus`, `more`, `table`, `board`,

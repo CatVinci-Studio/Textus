@@ -1,0 +1,806 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/CatVinci-Studio/Textus/main/docs/dev/textus-plugin.schema.json",
+  "title": "textus-plugin.json",
+  "description": "A Textus plugin's manifest, as src-tauri/src/plugins/manifest reads it. docs/dev/plugins/guide.md says what each field does.",
+  "type": "object",
+  "required": ["id", "name", "version", "publisher", "engines"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "description": "publisher.name, lowercase.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}\\.[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "name": {
+      "type": "string",
+      "description": "Or %key% of l10n."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+    },
+    "publisher": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "icon": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "repository": {
+      "type": "string"
+    },
+    "engines": {
+      "type": "object",
+      "required": ["textus"],
+      "properties": {
+        "textus": {
+          "type": "string",
+          "description": "^1.3.0, >=1.3.0, 1.3.x or an exact version. A range naming a pre-release (>=1.3.0-beta.2) tells the betas apart."
+        }
+      }
+    },
+    "platforms": {
+      "description": "Where it runs: desktop (macOS, Windows, Linux) and ios (iPhone, iPad). Left out, everywhere - unless it works in the background (background code, or requiring runInBackground), which only the desktop does. Background code can't name ios; a plugin that only requires runInBackground can, and runs there without it. Textus elsewhere doesn't list or load it.",
+      "type": "array",
+      "items": { "enum": ["desktop", "ios"] },
+      "uniqueItems": true
+    },
+    "main": {
+      "description": "The host code, or several files run in order.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      ]
+    },
+    "background": {
+      "description": "Code that scheduled jobs with `run` call, with no editor or UI (API 1.1). Needs the \"background\" permission.",
+      "type": "string"
+    },
+    "activationEvents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "When the plugin starts. Left out, Textus starts it the first time something it adds is used; [\"onStartupFinished\"] starts it with Textus, [\"onHover\"] on the first hover over a link, [\"onEditor\"] once a document is open (a plugin that marks the text)."
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "anyOf": [
+          {
+            "enum": [
+              "editor.read",
+              "editor.write",
+              "editor.propose",
+              "editor.input",
+              "files.read",
+              "files.write",
+              "clipboard",
+              "project.data",
+              "ai.tools",
+              "ai.model",
+              "comments",
+              "notifications",
+              "background",
+              "agents",
+              "appearance",
+              "git.commit",
+              "git.sync",
+              "ssh"
+            ]
+          },
+          {
+            "pattern": "^network:.+"
+          },
+          {
+            "pattern": "^commands:[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9-]*$"
+          },
+          {
+            "pattern": "^hidden:\\..+",
+            "description": "Read this hidden file of the open folder, named from its top: hidden:.vitepress/config.ts. Never .git, .env, .ssh, keys."
+          }
+        ]
+      }
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["setting"],
+        "properties": {
+          "setting": {
+            "enum": ["runInBackground"]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "needsTextusAi": {
+      "description": "From 1.10 (Textus 1.4.7): it does nothing without Textus AI (it only gives Textus AI tools). Where there is none (iOS), the store doesn't list it.",
+      "type": "boolean"
+    },
+    "category": {
+      "description": "From 1.10 (Textus 1.4.7): where the store lists it. Left out, or one an older Textus doesn't know: under Other.",
+      "enum": [
+        "notes",
+        "editing",
+        "diagrams",
+        "files",
+        "import",
+        "sync",
+        "ai",
+        "companions"
+      ]
+    },
+    "contributes": {
+      "type": "object",
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["command", "title"],
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "object",
+                "description": "Runs one of Textus's commands (\"textus.…\") with these arguments, at once and with no code of the plugin's - for a / item or a key that must act before the next key comes. Textus 1.3.0-beta.8.",
+                "required": ["command"],
+                "additionalProperties": false,
+                "properties": {
+                  "command": {
+                    "type": "string",
+                    "pattern": "^textus\\."
+                  },
+                  "args": {
+                    "type": "array"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "keybindings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["command", "key"],
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string",
+                "description": "mod+alt+w"
+              }
+            }
+          }
+        },
+        "menus": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "editor/context",
+              "editor/slash",
+              "file/context",
+              "tab/context",
+              "view/title",
+              "floating/context",
+              "app/plugins",
+              "app/tray"
+            ]
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["command"],
+              "properties": {
+                "command": {
+                  "type": "string"
+                },
+                "when": {
+                  "type": "string",
+                  "description": "editorHasSelection, documentOpen, folderOpen, fileExtension == .pdf, view == <view id>; && || ! and ( ) (src/panels/plugins/contributions/when.ts)"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "view/title: an icon in place of the title"
+                }
+              }
+            }
+          }
+        },
+        "sidebarTabs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "type": {
+                "enum": ["webview", "list"],
+                "description": "list: drawn by Textus from views.registerList's items; webview (the default): a page of the plugin's"
+              }
+            }
+          }
+        },
+        "floatingViews": {
+          "type": "array",
+          "description": "Small transparent pages that float on the desktop or in Textus's window - a desk pet, a timer. Shown with layout.openFloating; the user moves, folds and closes them. Textus 1.3.6 and later.",
+          "items": {
+            "type": "object",
+            "required": ["id", "title"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number",
+                "minimum": 64,
+                "maximum": 480,
+                "description": "Points; 160 when left out"
+              },
+              "height": {
+                "type": "number",
+                "minimum": 64,
+                "maximum": 480,
+                "description": "Points; 160 when left out"
+              },
+              "place": {
+                "enum": ["either", "desktop", "window"],
+                "description": "Where it may float: over the desktop, in Textus's window, or either as the user picks (the default)"
+              }
+            }
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "enum": ["webview", "list"],
+                "description": "list: drawn by Textus from views.registerList's items; webview (the default): a page of the plugin's"
+              },
+              "zoom": {
+                "enum": ["css", "scale", "page"],
+                "description": "\"page\" (API 1.13): the tab follows the document's zoom (View › Zoom, a pinch); the page is told it (api.view, api.onDidChangeView) and draws itself at it. Left out, the tab keeps the interface's size."
+              }
+            }
+          }
+        },
+        "customEditors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["viewType", "displayName"],
+            "anyOf": [
+              { "required": ["filenamePatterns"] },
+              { "required": ["frontMatter"] }
+            ],
+            "properties": {
+              "viewType": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "filenamePatterns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "frontMatter": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "priority": {
+                "enum": ["default", "option"]
+              },
+              "zoom": {
+                "enum": ["css", "scale", "page"],
+                "description": "\"page\" (API 1.13): the tab follows the document's zoom (View › Zoom, a pinch); the page is told it (api.view, api.onDidChangeView) and draws itself at it. Left out, the tab keeps the interface's size."
+              }
+            }
+          }
+        },
+        "documentTypes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["extensions"],
+            "properties": {
+              "extensions": {
+                "type": "array",
+                "items": { "type": "string" },
+                "minItems": 1,
+                "description": "Opened as documents in the editor: \"qmd\", \"Rmd\". Not md, markdown, mdx, txt or text."
+              },
+              "keep": {
+                "type": "object",
+                "description": "What of the syntax stays exactly as written, shown as source.",
+                "properties": {
+                  "blockStarts": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "A paragraph starting with one is kept whole, with the blocks after it while a bracket it opened is open."
+                  },
+                  "braces": {
+                    "type": "boolean",
+                    "description": "{…} in a line of text."
+                  },
+                  "jsx": {
+                    "type": "boolean",
+                    "description": "JSX tags: <Tag …>, </Tag>, <>."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "folderDocuments": {
+          "type": "array",
+          "description": "From 1.4.6: folders with an extension opened as one document, like .textbundle.",
+          "items": {
+            "type": "object",
+            "required": ["extension", "documents"],
+            "properties": {
+              "extension": {
+                "type": "string",
+                "description": "The folder's extension: \"textbundle\"."
+              },
+              "documents": {
+                "type": "array",
+                "items": { "type": "string" },
+                "minItems": 1,
+                "description": "File names inside it; the first found is opened: \"text.md\"."
+              }
+            }
+          }
+        },
+        "textFiles": {
+          "type": "array",
+          "description": "From 1.4.8: file types opened as plain text in the source editor, editable, coloured as a code language.",
+          "items": {
+            "type": "object",
+            "required": ["extensions"],
+            "properties": {
+              "extensions": {
+                "type": "array",
+                "items": { "type": "string" },
+                "minItems": 1,
+                "description": "Extensions without the dot: \"tex\". Textus's own (md, markdown, mdx, txt, text) can't be taken."
+              },
+              "language": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9+#._-]{0,31}$",
+                "description": "The code language it is coloured as, by a fence's name: one Textus colours (\"latex\", \"yaml\") or a plugin's codeLanguages id. Left out, plain text."
+              }
+            }
+          }
+        },
+        "codeLanguages": {
+          "type": "array",
+          "description": "From 1.4.7: code languages coloured from a grammar file of the plugin, in the editor, source mode and exports. Textus's own languages win over a plugin's.",
+          "items": {
+            "type": "object",
+            "required": ["id", "path"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9+#._-]{0,31}$",
+                "description": "The fence's language: \"cisco\". Read in any case."
+              },
+              "aliases": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9+#._-]{0,31}$"
+                },
+                "description": "Other names a fence may use: [\"ios\", \"cisco-ios\"]."
+              },
+              "path": {
+                "type": "string",
+                "pattern": "\\.json$",
+                "description": "The grammar, a JSON file in the plugin: { flags?, rules: [{ token, match, flags? }] }. See the plugin guide's Code languages."
+              }
+            }
+          }
+        },
+        "fileIconThemes": {
+          "type": "array",
+          "description": "From 1.4.7: icon themes for the files and folders listed, picked in Settings › Appearance › Basics › File icons.",
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "path"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                "description": "The theme's id in the plugin: \"material\"."
+              },
+              "label": {
+                "type": "string",
+                "description": "Its name in Settings; may be a %key%."
+              },
+              "path": {
+                "type": "string",
+                "pattern": "\\.json$",
+                "description": "Its JSON in the plugin, VS Code's icon theme cut down: iconDefinitions (SVG paths relative to it), fileExtensions, fileNames, folderNames, folderNamesExpanded, file, folder, folderExpanded and light."
+              }
+            }
+          }
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["key", "type", "title"],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "boolean",
+                  "string",
+                  "number",
+                  "enum",
+                  "color",
+                  "list",
+                  "button"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "default": {},
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["value", "label"],
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "group": {
+                "type": "string",
+                "description": "A heading the setting goes under, shared by the ones after it."
+              },
+              "when": {
+                "type": "string",
+                "description": "Shown only while another setting is so: \"key\", \"!key\", \"key == value\", \"key != value\"."
+              },
+              "multiline": {
+                "type": "boolean"
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "command": {
+                "type": "string",
+                "description": "For a button: the command it runs."
+              }
+            }
+          }
+        },
+        "blockMenu": {
+          "type": "boolean",
+          "description": "The / menu lists Textus's own blocks (headings, lists, quote, callout, code, math, table, divider) while this plugin is on."
+        },
+        "snippets": {
+          "type": "array",
+          "description": "Markdown the / menu puts in at the caret; $0 marks where the caret lands. A one-line snippet goes in as text, a longer one as blocks. From 1.4.4.",
+          "items": {
+            "type": "object",
+            "required": ["label", "body"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "body": { "type": "string", "minLength": 1, "maxLength": 20000 },
+              "keywords": { "type": "string" }
+            }
+          }
+        },
+        "walkthroughs": {
+          "type": "array",
+          "description": "First steps after installing, shown on the plugin's page in Settings while it is on; a step's command is one of contributes.commands. From 1.4.4.",
+          "items": {
+            "type": "object",
+            "required": ["title", "steps"],
+            "additionalProperties": false,
+            "properties": {
+              "title": { "type": "string", "minLength": 1 },
+              "steps": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["title"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "title": { "type": "string", "minLength": 1 },
+                    "description": { "type": "string" },
+                    "command": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "settingsPage": {
+          "type": "object",
+          "required": ["title"],
+          "properties": {
+            "title": {
+              "type": "string"
+            }
+          }
+        },
+        "aiTools": {
+          "type": "array",
+          "description": "Tools Textus AI may call (ai.tools), run by textus.ai.registerTool.",
+          "items": {
+            "type": "object",
+            "required": ["name", "description"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              "description": {
+                "type": "string"
+              },
+              "parameters": {
+                "type": "object",
+                "description": "A JSON schema of its arguments."
+              }
+            }
+          }
+        },
+        "completions": {
+          "type": "array",
+          "description": "Completions suggested as you type (editor.read), answered by textus.editor.registerCompletion(id).",
+          "items": {
+            "type": "object",
+            "required": ["id", "pattern"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Starts with the plugin's id and a dot."
+              },
+              "where": {
+                "enum": ["math", "text", "any", "code"],
+                "description": "In a formula, in the text, or both (the default); \"code\" (API 1.11): in a code block only, which no other value reaches."
+              },
+              "pattern": {
+                "type": "string",
+                "description": "A regular expression the text before the caret must end with, such as \\\\[A-Za-z]*."
+              },
+              "title": {
+                "type": "string",
+                "description": "The / panel group's heading (\"%notes%\"); the plugin's name without it."
+              }
+            }
+          }
+        },
+        "embeds": {
+          "type": "array",
+          "description": "![[...]] embeds whose content the plugin gives as Markdown (files.read), answered by textus.views.registerEmbed(id); Textus draws it read-only. One plugin draws each kind.",
+          "items": {
+            "type": "object",
+            "required": ["id", "targets"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Starts with the plugin's id and a dot."
+              },
+              "targets": {
+                "type": "array",
+                "description": "A whole note, a heading's section, a ^id block; a kind this Textus doesn't know is left out.",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
+        "agents": {
+          "type": "array",
+          "description": "AI agents on the user's computer that Textus AI's model menu offers (Agent Client Protocol over stdio): Claude Agent, Codex... Needs the agents permission; desktop only. Textus starts the command itself, from this manifest.",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "command"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Starts with the plugin's id and a dot."
+              },
+              "name": {
+                "type": "string",
+                "description": "As the model menu lists it; may be %key% for l10n."
+              },
+              "command": {
+                "type": "string",
+                "description": "The program, found on the PATH a terminal would have (npx, gemini...) or a path; {pluginDir} is the plugin's folder."
+              },
+              "args": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Its arguments; {pluginDir} is the plugin's folder."
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": { "type": "string" },
+                "description": "Extra environment variables."
+              },
+              "setup": {
+                "type": "string",
+                "description": "How to install it and sign in, shown when it can't start; may be %key% for l10n."
+              },
+              "provider": {
+                "type": "string",
+                "description": "The provider whose models it runs (\"anthropic\", \"openai\"), told to plugins as the AI at work."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "hovers": {
+          "type": "array",
+          "description": "The hover cards the plugin gives (textus.editor.registerHover).",
+          "items": { "type": "string" }
+        },
+        "links": {
+          "type": "array",
+          "description": "Links the plugin opens when one is Ctrl/Cmd+clicked in a document, instead of the browser: the command runs with the URL.",
+          "items": {
+            "type": "object",
+            "required": ["pattern", "command"],
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "description": "A regular expression the link's URL must match, such as ^https?://."
+              },
+              "command": {
+                "type": "string",
+                "description": "One of the plugin's contributes.commands; it is given the URL."
+              }
+            }
+          }
+        },
+        "statusItems": {
+          "type": "array",
+          "description": "Statuses in the window bar shown while the plugin is on, before its code starts (Textus 1.4.2); textus.ui.statusItem with the same id takes one over.",
+          "items": {
+            "type": "object",
+            "required": ["id", "text"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The id its code's statusItem uses."
+              },
+              "text": {
+                "type": "string",
+                "description": "A short status, up to 40 characters; may be %localized%."
+              },
+              "tooltip": { "type": "string" },
+              "command": {
+                "type": "string",
+                "description": "One of the plugin's contributes.commands, run on click (starting the plugin)."
+              }
+            }
+          }
+        },
+        "codeBlocks": {
+          "type": "array",
+          "description": "Code blocks of a language the plugin draws in the document, answered by textus.views.registerCodeBlock(language).",
+          "items": {
+            "type": "object",
+            "required": ["language"],
+            "properties": {
+              "language": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "frame": {
+                "enum": ["none"],
+                "description": "\"none\": drawn on the page without the box round a figure, for a block that reads as part of the document (a table)."
+              },
+              "size": {
+                "enum": ["interface"],
+                "description": "\"interface\": drawn at the interface's text size, not the document's, for an overview (a table, a board) that shows more as the column widens. It still grows with the document's zoom."
+              },
+              "zoom": {
+                "enum": ["css", "scale", "page"],
+                "description": "How the page takes the document's zoom (API 1.13): \"css\" (the default) zooms its root; \"scale\" grows its text scale and leaves its px the screen's; \"page\" tells it (api.view) and leaves the drawing to it."
+              }
+            }
+          }
+        },
+        "suggestFor": {
+          "type": "array",
+          "description": "What a document can hold that the plugin works with. An official plugin is suggested on the suggestion card for a document that holds one when no installed plugin works with it.",
+          "items": {
+            "enum": ["wikilinks"]
+          }
+        }
+      }
+    },
+    "l10n": {
+      "type": "object",
+      "description": "Strings by language: { \"en\": { \"key\": \"text\" }, \"zh\": {...} }.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# The headings of a style profile written in Spanish, on one line and
+# separated by " / ": the title, then the seven sections in this order.
+# "Learn my style" is told to head a Spanish profile with them (project.rs's
+# style_instructions); the starter profile's headings (projectStyleTemplate
+# in src/platform/i18n/locales/) must be among them.
+Perfil de estilo / Voz y tono / Frases y ritmo / Vocabulario / Puntuación y formato / Estructura / Nunca / Ejemplos

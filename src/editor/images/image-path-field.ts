@@ -5,7 +5,7 @@ import { isImeKey } from "../../platform/utils/ime";
  * Edit Path: a picture's target in a field over the picture, for one that
  * points at the wrong file or none. Enter writes it; Escape or leaving the
  * field keeps the old one. While typing, the folder's pictures are offered,
- * from the same list `![](` completes from (src/files/path-completion.ts).
+ * from the same list `![](` completes from (src/panels/files/path-completion.ts).
  */
 
 /** What the image's view hears when its menu asks to edit the path. */

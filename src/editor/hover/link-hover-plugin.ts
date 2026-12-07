@@ -11,7 +11,7 @@ import {
   showHoverCard,
 } from "./hover-card";
 import { hoverSpot } from "./hover-target";
-import { onPinchBegins } from "../../ui/doc-size";
+import { onPinchBegins } from "../../ui/zoom/tab-zoom";
 
 /** How long the pointer rests before a card is asked for. */
 const REST_MS = 450;

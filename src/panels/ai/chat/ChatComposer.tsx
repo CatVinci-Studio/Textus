@@ -1,0 +1,487 @@
+import { ComposerToolbar } from "./ComposerToolbar";
+import { MentionLayer, useMentionPicker } from "./composer-mentions";
+import { AttachmentChips } from "./AttachmentChips";
+import { resolveSkillMessage } from "./proposal";
+import { ai } from "../../../platform/ipc";
+import { ComposerPicker } from "./ComposerPicker";
+import { ComposerGrip } from "./ComposerGrip";
+import {
+  rememberSkill,
+  resolveSkillName,
+  type PickerSkill,
+} from "./skill-picker";
+import { MENTION_TOKEN, SKILL_COMMAND, agentCommandText } from "./skill-syntax";
+import type { PanelMode } from "../../../platform/prefs/SettingsContext";
+import {
+  ArrowUpIcon,
+  CloseIcon,
+  PlusIcon,
+  StopIcon,
+} from "../../../ui/controls/icons";
+import { ComposerToggles, KindChip } from "./ComposerTools";
+import { ModeAndModelPicker, ModePicker, type ModeChoice } from "./ModePicker";
+import { Tooltip } from "../../../ui/controls/Tooltip";
+import { FollowUpChips } from "./FollowUpChips";
+import { usePhoneLayout } from "../../../ui/controls/usePhoneLayout";
+
+import { useComposerSkills } from "./useComposerSkills";
+import {
+  useAttachments,
+  useComposerInput,
+  useComposerMode,
+  useRequestOptions,
+  useSelectionChip,
+} from "./useComposerState";
+import { defaultPickerLabels, type ChatComposerProps } from "./composer-types";
+import { isImeKey } from "../../../platform/utils/ime";
+import { pickerContent } from "./composer-picker-content";
+
+/** A tablet's sheet has no room for the model: it is picked in Settings
+ *  there, as on a phone. */
+function mobileChrome() {
+  return document.documentElement.dataset.windowChrome === "mobile";
+}
+
+// eslint-disable-next-line no-restricted-syntax -- a lazy chunk's entry passes these on
+export type {
+  ChatComposerHandle,
+  ChatComposerLabels,
+  SelectionChip,
+  SelectionChipHandlers,
+} from "./composer-types";
+import { currentStrings } from "../../../platform/i18n/current";
+import { explainError } from "../../../platform/utils/error-explain";
+import { listMove } from "../../../ui/controls/list-keys";
+
+/**
+ * The input row: textarea, attachments, selection chip, send button and the
+ * `/` and `@` pickers. Owns its input state; the caller hears only onSend.
+ */
+export function ChatComposer({
+  docPath,
+  workspaceRoot,
+  conversation,
+  selectedText,
+  selectionIsPicture = false,
+  busy,
+  labels,
+  defaultMode,
+  carryMode = false,
+  tourMode = null,
+  selectionChip,
+  selectionPerMessage = false,
+  compact = false,
+  startWebSearch,
+  onlyMode,
+  focusOnOpen = true,
+  dockActions,
+  switchModels = false,
+  onSend,
+  onStop,
+  onEscape,
+  onModeChange,
+  onResearch,
+  kind = null,
+  kinds = [],
+  autoTools = false,
+  handle,
+  suggestions = [],
+}: ChatComposerProps) {
+  const phone = usePhoneLayout();
+  const picker = labels.picker ?? defaultPickerLabels();
+  const typing = useComposerInput(handle);
+  const { input, setInput, pickerIndex, setPickerIndex, inputRef } = typing;
+  const { dismissedInput, setDismissedInput } = typing;
+  const staged = useAttachments(labels.attachmentNoVision, conversation);
+  const { attachments, setAttachments, attachError, setAttachError } = staged;
+  // Research is the panel's, where its paper is followed. Create is made in
+  // Settings › Extensions, so it is offered only where it is the one mode.
+  const modeValues: readonly PanelMode[] = onlyMode
+    ? [onlyMode]
+    : ["write", "review", ...(onResearch ? (["research"] as const) : [])];
+  const { mode, setMode } = useComposerMode({
+    tourMode,
+    carryMode,
+    defaultMode,
+    offered: modeValues,
+    onModeChange,
+  });
+  const options = useRequestOptions(compact, startWebSearch);
+  // Create always searches and thinks deeper, where the model can.
+  const webSearch = autoTools || options.webSearch;
+  const thinking =
+    autoTools && options.canThinkDeeper ? "deep" : options.thinking;
+  const { selectionDropped, setDroppedSelection, showSelection, setChipHot } =
+    useSelectionChip(selectedText, selectionChip);
+  const {
+    skills,
+    available,
+    recent,
+    refreshRecent,
+    skillTrigger,
+    skillMenuOpen,
+    passThrough,
+    agentName,
+  } = useComposerSkills({
+    docPath,
+    workspaceRoot,
+    input,
+    dismissedInput,
+    lang: picker.lang,
+    // Research has no skills: the message is a paper's topic.
+    mode: mode === "research" ? null : mode,
+    agentAnswers: !compact && mode !== "create",
+    presets: {
+      on: compact,
+      input: inputRef,
+      asked: typing.askedPreset,
+      setAsked: typing.setAskedPreset,
+      mode,
+      setMode,
+      submit,
+    },
+  });
+
+  const mentionPicker = useMentionPicker({
+    input,
+    setInput,
+    setAttachments,
+    textarea: inputRef,
+    skillTyped: !!skillTrigger,
+    dismissedInput,
+    docPath,
+    workspaceRoot,
+  });
+  const { mentions, projectFiles, matching: matchingFiles } = mentionPicker;
+  const mentionQuery = mentionPicker.query;
+  const mentionMenuOpen = mentionPicker.open;
+
+  async function pickFile(path: string) {
+    mentions.add(path, MENTION_TOKEN);
+    setPickerIndex(0);
+    setAttachError(null);
+    try {
+      const content = await ai.readProjectFile(docPath, workspaceRoot, path);
+      setAttachments((prev) =>
+        prev.some((f) => f.kind === "text" && f.name === path)
+          ? prev
+          : [
+              ...prev,
+              { kind: "text", name: path, content, truncated: false, path },
+            ],
+      );
+    } catch (err) {
+      setAttachError(explainError(err, currentStrings()));
+    }
+    inputRef.current?.focus();
+  }
+
+  // Skill picker: open while the input is a single /token with no space yet,
+  // so it closes itself once the name is complete or the slash is gone.
+  function pickSkill(skill: PickerSkill) {
+    setInput(`/${skill.name} `);
+    setPickerIndex(0);
+  }
+
+  // What the open picker shows. Never nothing: an empty menu looks like a
+  // dead key.
+  const { sections: pickerSections, empty: pickerEmpty } = pickerContent({
+    skillTrigger: skillMenuOpen ? skillTrigger : null,
+    commandsOf: agentName,
+    mentionQuery: mentionMenuOpen ? mentionQuery : null,
+    kinds,
+    available,
+    recent,
+    matchingFiles,
+    projectFiles,
+    hasProject: !!docPath || !!workspaceRoot,
+    labels: picker,
+    pickKind: (k) => {
+      setInput("");
+      setPickerIndex(0);
+      k.pick();
+    },
+    pickSkill,
+    pickFile: (path) => void pickFile(path),
+  });
+  const pickerRows = pickerSections.flatMap((s) => s.rows);
+  const pickerOpen = skillMenuOpen || mentionMenuOpen;
+  const activePickerIndex = Math.min(
+    pickerIndex,
+    Math.max(0, pickerRows.length - 1),
+  );
+
+  /** The skill a typed /word names, by its name or any alias. */
+  const resolveName = (token: string) => resolveSkillName(token, available);
+
+  /** Sends what is typed, or a suggested next message picked instead. */
+  function submit(text: string = input) {
+    const typed = text.trim();
+    if (mode === "research") {
+      if (!typed || busy || !onResearch) return;
+      setInput("");
+      setAttachments([]);
+      onResearch(typed, attachments);
+      return;
+    }
+    const message = passThrough
+      ? agentCommandText(typed, skills)
+      : resolveSkillMessage(typed, skills, resolveName);
+    // While a reply is coming the message joins the queue.
+    if (!message) return;
+    if (message !== typed && !passThrough) {
+      const token = SKILL_COMMAND.exec(typed)?.[1];
+      const name = token
+        ? skills.some((s) => s.name === token)
+          ? token
+          : resolveName(token)
+        : null;
+      if (name) {
+        rememberSkill(name);
+        refreshRecent();
+      }
+    }
+    setInput("");
+    const staged = attachments;
+    setAttachments([]);
+    onSend(
+      message,
+      staged,
+      !selectionDropped,
+      { mode, webSearch, thinking },
+      typed,
+    );
+    if (selectionPerMessage && selectedText) setDroppedSelection(selectedText);
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    // Keys during an IME composition belong to the IME.
+    if (isImeKey(e)) return;
+    if (mentions.onKeyDown(e)) return;
+    // While a picker is open, the navigation keys, Enter and Escape drive it
+    // instead of the chat.
+    if (pickerOpen) {
+      if (e.key === "Escape") {
+        // Taken: the window's layers leave an Escape the page took.
+        e.preventDefault();
+        setDismissedInput(input);
+        return;
+      }
+      if (pickerRows.length > 0) {
+        const moved = listMove(
+          e.key,
+          activePickerIndex,
+          pickerRows.length,
+          false,
+        );
+        if (moved !== null) {
+          e.preventDefault();
+          setPickerIndex(moved);
+          return;
+        }
+        if (e.key === "Enter" || e.key === "Tab") {
+          e.preventDefault();
+          pickerRows[activePickerIndex].pick();
+          return;
+        }
+      } else if (e.key === "Enter" && skillMenuOpen && !skillTrigger?.[1]) {
+        // A lone "/" is a question to the menu, not a message.
+        e.preventDefault();
+        return;
+      }
+    }
+    if (e.key === "Tab" && !e.shiftKey && offered) {
+      e.preventDefault();
+      setInput(offered);
+      return;
+    }
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      submit();
+    }
+    if (e.key === "Escape") onEscape();
+  }
+
+  // The suggested next messages, while the box is empty: the likeliest grey
+  // in it, all as buttons over it (not in Quick Ask's one-line box).
+  const followUps = !busy && input === "" ? suggestions : [];
+  const offered = followUps[0] ?? null;
+  const placeholder = offered
+    ? `${offered}  (${labels.suggestionTab})`
+    : mode === "research"
+      ? labels.researchPlaceholder
+      : labels.placeholder;
+
+  const modes: ModeChoice[] = modeValues.map((value) => ({
+    value,
+    ...labels.modes[value],
+  }));
+  const pickerProps = {
+    mode,
+    modes,
+    onMode: setMode,
+    labels: {
+      mode: labels.modeLabel,
+      model: labels.modelLabel,
+      picker: switchModels ? labels.modeAndModelLabel : labels.modeLabel,
+    },
+  };
+
+  // On a phone the buttons leave focus, and the keyboard, in the textarea:
+  // a tap would blur it mid-message. The click still runs.
+  const holdFocus = phone
+    ? { onMouseDown: (e: React.MouseEvent) => e.preventDefault() }
+    : {};
+
+  const dropSelectionButton = (
+    <Tooltip text={labels.dropSelection} side="above">
+      <button
+        type="button"
+        className="inline-chat-chip-remove"
+        aria-label={labels.dropSelection}
+        {...holdFocus}
+        onClick={() => setDroppedSelection(selectedText)}
+      >
+        <CloseIcon />
+      </button>
+    </Tooltip>
+  );
+
+  return (
+    <>
+      {pickerOpen && (
+        <ComposerPicker
+          kind={skillMenuOpen ? "skill" : "mention"}
+          label={labels.placeholder}
+          sections={pickerSections}
+          empty={pickerEmpty}
+          active={activePickerIndex}
+        />
+      )}
+      {dockActions !== undefined && (
+        <div className="quick-ask-dock-head">
+          {/* The passage itself, not a count: on a phone the keyboard and
+              this panel cover most of the document. */}
+          <span className="quick-ask-dock-quote">
+            {showSelection ? selectedText : labels.atCursor}
+          </span>
+          {showSelection && dropSelectionButton}
+          <span className="quick-ask-dock-actions">{dockActions}</span>
+        </div>
+      )}
+      {!compact && followUps.length > 0 && (
+        <FollowUpChips
+          suggestions={followUps}
+          label={labels.followUps}
+          holdFocus={phone}
+          onPick={submit}
+        />
+      )}
+      <div className="inline-chat-bar">
+        {/* Its top edge makes the box taller (not a phone's: its keyboard
+            sets the room). */}
+        {!compact && !phone && <ComposerGrip input={inputRef} />}
+        {attachError && (
+          <div className="inline-chat-attach-error">{attachError}</div>
+        )}
+        {/* The field: what is attached, the text and its controls, one box. */}
+        <div className="inline-chat-field">
+          <AttachmentChips
+            attachments={attachments}
+            mentioned={mentions.paths}
+            setAttachments={setAttachments}
+            truncatedLabel={labels.attachmentTruncated}
+          />
+          <div className="inline-chat-input-wrap" data-hint={placeholder}>
+            <MentionLayer
+              input={input}
+              paths={mentions.paths}
+              textarea={inputRef}
+            />
+            <textarea
+              ref={inputRef}
+              className={`inline-chat-input${offered ? " inline-chat-input-suggested" : ""}`}
+              rows={1}
+              placeholder={placeholder}
+              value={input}
+              onChange={(e) => {
+                setInput(e.target.value);
+                setPickerIndex(0);
+              }}
+              onKeyDown={onKeyDown}
+              // Pictures and image files attach, as the "+" button's do.
+              onPaste={(e) => {
+                if (staged.attachPasted(e.clipboardData)) e.preventDefault();
+              }}
+              autoFocus={focusOnOpen}
+            />
+          </div>
+          <ComposerToolbar>
+            {switchModels && !mobileChrome() ? (
+              <ModeAndModelPicker {...pickerProps} />
+            ) : (
+              <ModePicker {...pickerProps} holdFocus={phone} />
+            )}
+            {!compact && (
+              <Tooltip text={labels.attachFile} side="above">
+                <button
+                  className="tx-icon-button framed inline-chat-attach"
+                  aria-label={labels.attachFile}
+                  onClick={staged.attachFile}
+                >
+                  <PlusIcon />
+                </button>
+              </Tooltip>
+            )}
+            {kind && <KindChip kind={kind} holdFocus={holdFocus} />}
+            {/* A paper does its own searching and thinking, and Create
+                always searches and thinks: no buttons for them there. */}
+            {!compact && mode !== "research" && !autoTools && (
+              <ComposerToggles
+                labels={labels}
+                options={options}
+                holdFocus={holdFocus}
+              />
+            )}
+            {selectedText && !selectionDropped && dockActions === undefined && (
+              <span
+                className="inline-chat-selection-chip"
+                onMouseEnter={() => setChipHot(true)}
+                onMouseLeave={() => setChipHot(false)}
+              >
+                <button
+                  type="button"
+                  className="tx-truncate inline-chat-chip-label"
+                  title={labels.showSelection}
+                  {...holdFocus}
+                  onClick={() => selectionChip?.onReveal()}
+                >
+                  {selectionIsPicture
+                    ? labels.selectedPicture
+                    : labels.selectedChars([...selectedText].length)}
+                </button>
+                {dropSelectionButton}
+              </span>
+            )}
+            <button
+              className="tx-button small primary inline-chat-send"
+              aria-label={busy ? labels.stop : labels.send}
+              {...holdFocus}
+              onClick={busy ? onStop : () => submit()}
+              disabled={!busy && !input.trim()}
+            >
+              {busy ? (
+                <StopIcon className="inline-chat-send-icon" />
+              ) : (
+                <ArrowUpIcon className="inline-chat-send-icon" />
+              )}
+              <span className="inline-chat-send-label">
+                {busy ? labels.stop : labels.send}
+              </span>
+            </button>
+          </ComposerToolbar>
+        </div>
+      </div>
+    </>
+  );
+}

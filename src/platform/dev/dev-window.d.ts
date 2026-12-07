@@ -1,5 +1,5 @@
 // What a development or test build puts on `window`, typed once: the dev
-// shim's inputs and records (src/dev/tauri-shim.ts), the probes a few
+// shim's inputs and records (src/platform/dev/tauri-shim.ts), the probes a few
 // modules install when `import.meta.env.DEV`, and the boot state a test
 // writes. A release build has none of them, so each is optional unless the
 // dev shim always installs it before any test runs. src/ and e2e/ both read
@@ -155,7 +155,7 @@ declare global {
     __textusNative?: NativeViewport;
     __devFrameMoving?: () => boolean;
     __devAtRest?: (scroller: Element) => Promise<void>;
-    /** src/utils/timing.ts, the app's product timings. */
+    /** src/platform/utils/timing.ts, the app's product timings. */
     __devTiming?: Record<string, number>;
     __devOpenDocument?: (path: string) => void;
     __loadedModules?: () => string[];

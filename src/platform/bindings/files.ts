@@ -113,7 +113,7 @@ export const commands = {
 	 *  to (a vault's attachment folder, else Settings > Images > Folder), under
 	 *  its own name - numbered when another file has it, the same one if it is
 	 *  there already - and returns the link to write. Its TypeScript side is
-	 *  `copiedFileLink` in src/app/file-drop/dropped-markdown.ts.
+	 *  `copiedFileLink` in src/shell/file-drop/dropped-markdown.ts.
 	 */
 	save_dropped_file: (docPath: string, source: string, folder: string) => __TAURI_INVOKE<SavedImage_Serialize>("save_dropped_file", { docPath, source, folder }),
 	/**
@@ -483,13 +483,13 @@ export type Daily_Serialize = {
 
 /**
  *  Shape shared with `src/platform/bindings/files.ts` (generated) and the
- *  tree's store (`src/files/tree-listings.ts`).
+ *  tree's store (`src/panels/files/tree-listings.ts`).
  */
 export type DirEntryInfo = DirEntryInfo_Serialize | DirEntryInfo_Deserialize;
 
 /**
  *  Shape shared with `src/platform/bindings/files.ts` (generated) and the
- *  tree's store (`src/files/tree-listings.ts`).
+ *  tree's store (`src/panels/files/tree-listings.ts`).
  */
 export type DirEntryInfo_Deserialize = {
 	name: string,
@@ -514,7 +514,7 @@ export type DirEntryInfo_Deserialize = {
 
 /**
  *  Shape shared with `src/platform/bindings/files.ts` (generated) and the
- *  tree's store (`src/files/tree-listings.ts`).
+ *  tree's store (`src/panels/files/tree-listings.ts`).
  */
 export type DirEntryInfo_Serialize = {
 	name: string,
@@ -539,13 +539,13 @@ export type DirEntryInfo_Serialize = {
 
 /**
  *  One folder's answer in a `list_dirs`: its entries, or why it couldn't be
- *  read. Shape shared with `src/files/tree-listings.ts`.
+ *  read. Shape shared with `src/panels/files/tree-listings.ts`.
  */
 export type DirListing = DirListing_Serialize | DirListing_Deserialize;
 
 /**
  *  One folder's answer in a `list_dirs`: its entries, or why it couldn't be
- *  read. Shape shared with `src/files/tree-listings.ts`.
+ *  read. Shape shared with `src/panels/files/tree-listings.ts`.
  */
 export type DirListing_Deserialize = {
 	path: string,
@@ -560,7 +560,7 @@ export type DirListing_Deserialize = {
 
 /**
  *  One folder's answer in a `list_dirs`: its entries, or why it couldn't be
- *  read. Shape shared with `src/files/tree-listings.ts`.
+ *  read. Shape shared with `src/panels/files/tree-listings.ts`.
  */
 export type DirListing_Serialize = {
 	path: string,
@@ -948,7 +948,7 @@ export type Trashing_Serialize = {
 
 /**
  *  Why a folder the tree had open can't be read. Shape shared with
- *  `src/files/tree-listings.ts` (through the generated bindings).
+ *  `src/panels/files/tree-listings.ts` (through the generated bindings).
  */
 export type Unreadable = 
 /**
