@@ -102,10 +102,7 @@ pub fn update<T>(change: impl FnOnce(&mut PluginsState) -> T) -> Result<T, Strin
     // What it opens as a document is searched and listed as one.
     super::document_types::refresh();
     // A plugin switched on again: its paused jobs may be due.
-    #[cfg(desktop)]
-    if let Some(app) = crate::app_handle::get() {
-        crate::schedule::rearm(app);
-    }
+    super::host::rearm();
     // Every window reloads, so a plugin turned off anywhere stops everywhere.
     ::files::host::emit("plugins-changed", ());
     Ok(out)

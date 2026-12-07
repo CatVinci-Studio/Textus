@@ -394,13 +394,12 @@ fn unzip(file: &Path, to: &Path) -> Result<(), String> {
 /// developer's folder, its files.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_uninstall(app: tauri::AppHandle, id: String) -> Result<(), String> {
+pub fn plugin_uninstall(id: String) -> Result<(), String> {
     require_id(&id)?;
     state::update(|state| {
         state.plugins.remove(&id);
     })?;
-    #[cfg(desktop)]
-    crate::schedule::forget_plugin(&app, &id);
+    super::host::forget_plugin(&id);
     let target = plugins_root()?.join(&id);
     if target.is_dir() {
         std::fs::remove_dir_all(&target).map_err(|e| e.to_string())?;

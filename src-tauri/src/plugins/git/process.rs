@@ -24,7 +24,7 @@ fn git_program() -> Option<PathBuf> {
 
 #[cfg(desktop)]
 fn find_git() -> Option<PathBuf> {
-    let found = crate::mcp::path::find_program("git", &crate::mcp::path::login_path())?;
+    let found = ::files::programs::find_program("git", &::files::programs::login_path())?;
     #[cfg(target_os = "macos")]
     if found == Path::new("/usr/bin/git") {
         let tools = std::process::Command::new("/usr/bin/xcode-select")

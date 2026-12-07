@@ -9,7 +9,6 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::Manager;
 use tokio::sync::oneshot;
 
 /// How long a plugin has to answer a call.
@@ -109,14 +108,8 @@ fn model_name(plugin: &str, name: &str) -> String {
 /// The editor window a request's tools run in: a detached chat's is the
 /// window it serves.
 pub(super) fn editor_window(asking: &str) -> String {
-    #[cfg(desktop)]
-    return crate::app_handle::get()
-        .and_then(|app| app.try_state::<crate::commands::chat_window::OpenChatWindows>())
-        .and_then(|open| crate::commands::chat_window::editor_for_chat(asking, &open))
-        .unwrap_or_else(|| asking.to_string());
-    // The phone has one window and no detached chats.
-    #[cfg(mobile)]
-    asking.to_string()
+    // The phone has one window and no detached chats: its host names none.
+    super::host::editor_for_chat(asking).unwrap_or_else(|| asking.to_string())
 }
 
 /// The tools the asking window's plugins offer, for this request. A detached

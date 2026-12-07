@@ -27,9 +27,7 @@ pub fn deliver(url: &str) {
     // A notification's click (Windows): no plugin id has no dot.
     #[cfg(desktop)]
     if let Some(id) = notification_id(url) {
-        if let Some(app) = crate::app_handle::get() {
-            crate::schedule::notify::clicked(app, id);
-        }
+        super::host::notification_clicked(id);
         return;
     }
     PENDING.lock().unwrap().push(url.to_string());
@@ -49,27 +47,6 @@ pub fn notification_id(url: &str) -> Option<&str> {
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_take_uris() -> Vec<String> {
     std::mem::take(&mut *PENDING.lock().unwrap())
-}
-
-/// Listens for links from the operating system, and takes the one Textus
-/// was started with.
-#[cfg(desktop)]
-pub fn listen(app: &tauri::AppHandle) {
-    use tauri_plugin_deep_link::DeepLinkExt;
-    // Linux (an AppImage has no installer) and a Windows dev build register the
-    // scheme as they run.
-    #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
-    let _ = app.deep_link().register_all();
-    app.deep_link().on_open_url(move |event| {
-        for url in event.urls() {
-            deliver(url.as_str());
-        }
-    });
-    if let Ok(Some(urls)) = app.deep_link().get_current() {
-        for url in urls {
-            deliver(url.as_str());
-        }
-    }
 }
 
 #[cfg(test)]

@@ -35,6 +35,8 @@ mod memory_level;
 #[cfg(desktop)]
 mod menu;
 pub(crate) use ::ai::net;
+#[cfg(desktop)]
+mod plugin_links;
 mod plugins;
 mod schedule;
 mod settings;
@@ -205,7 +207,7 @@ fn desktop_setup(
     // a notification's click that started Textus.
     schedule::start(app.handle());
     // textus:// links for plugins.
-    plugins::uri::listen(app.handle());
+    plugin_links::listen(app.handle());
     // What the launch opens (launch_opens, decided before the main window).
     launch::queue_launch(app.handle(), opens);
 

@@ -14,6 +14,7 @@ pub mod document_types;
 pub mod export;
 pub mod files;
 pub mod git;
+pub mod host;
 pub mod http;
 pub mod install;
 pub mod manifest;
@@ -149,12 +150,45 @@ pub fn require_id(id: &str) -> Result<(), String> {
     }
 }
 
-/// Hands the AI the tools plugins give a request. Once, at launch.
+/// Hands the AI the tools plugins give a request, and the plugins what
+/// they ask of the app. Once, at launch.
 pub(crate) fn tell_ai() {
     crate::ai::host::set(crate::ai::host::Host {
         plugin_tools: |window| ai_tools::tools_for_request(window),
         folder_tools: |window, root| app_tools::folder_tools(window, root),
         read_plugin_tool: read_tool::read_plugin_tool,
+    });
+    host::set(host::Host {
+        rearm: || {
+            #[cfg(desktop)]
+            if let Some(app) = crate::app_handle::get() {
+                crate::schedule::rearm(app);
+            }
+        },
+        forget_plugin: |_plugin| {
+            #[cfg(desktop)]
+            if let Some(app) = crate::app_handle::get() {
+                crate::schedule::forget_plugin(app, _plugin);
+            }
+        },
+        notification_clicked: |_id| {
+            #[cfg(desktop)]
+            if let Some(app) = crate::app_handle::get() {
+                crate::schedule::notify::clicked(app, _id);
+            }
+        },
+        editor_for_chat: |_label| {
+            #[cfg(desktop)]
+            {
+                use tauri::Manager;
+                let open = crate::app_handle::get()?
+                    .try_state::<crate::commands::chat_window::OpenChatWindows>()?;
+                crate::commands::chat_window::editor_for_chat(_label, &open)
+            }
+            #[cfg(mobile)]
+            None
+        },
+        tell_caches: crate::disk::tell_caches,
     });
 }
 
