@@ -7,7 +7,7 @@ import {
   serializerCtx,
 } from "@milkdown/kit/core";
 import type { Ctx } from "@milkdown/kit/ctx";
-import type { Node as ProseNode } from "@milkdown/kit/prose/model";
+import type { Fragment, Node as ProseNode } from "@milkdown/kit/prose/model";
 import { createTestEditor } from "./editor-test-harness";
 import { toEditorText } from "../../editor/document/file-format";
 import {
@@ -23,6 +23,7 @@ import {
 } from "./save-roundtrip-edits";
 import { LINK } from "../../editor/markdown/link-source";
 import { codeText, isCodeSpan } from "../../editor/marks/code-source";
+import { isSpan, spanInner } from "../../editor/marks/span-source";
 // Test-only: opens a file in the full editor, makes one seeded edit, and
 // checks the save: (a) untouched blocks byte for byte, (b) the text reads
 // back the same, (c) nothing threw. A failure reproduces from file and seed.
@@ -74,7 +75,7 @@ function contentText(doc: ProseNode): string {
     if (node.type.name === "hr") lines.push("⟨hr⟩");
     if (!node.isTextblock) return true;
     const out: string[] = [];
-    const walk = (parent: ProseNode) => {
+    const walk = (parent: ProseNode | Fragment) => {
       let previous: ProseNode | null = null;
       parent.forEach((child) => {
         if (child.isText) out.push(child.text!);
@@ -98,7 +99,8 @@ function contentText(doc: ProseNode): string {
         } else {
           if (inDollars(child) && previous && inDollars(previous))
             out.push(" ");
-          walk(child);
+          // A span as its words: where its delimiters sit may change.
+          walk(isSpan(child) ? spanInner(child) : child);
         }
         previous = child;
       });

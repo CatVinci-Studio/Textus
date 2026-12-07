@@ -254,6 +254,8 @@ export function arrowPastSourceEdge(
   state: EditorState,
   dir: 1 | -1,
   isLink: (node: ProseNode) => boolean,
+  /** How many characters open and close the node: stepped over as one. */
+  ends: (node: ProseNode) => [number, number] = () => [1, 1],
 ): number | null {
   const { selection, doc } = state;
   if (!selection.empty) return null;
@@ -279,17 +281,22 @@ export function arrowPastSourceEdge(
   const node = doc.nodeAt(start)!;
   const end = start + node.nodeSize;
   if (node.content.size === 0) return null;
-  const atStart = from === start || from === start + 1;
-  const atEnd = from === end || from === end - 1;
+  const [open, close] = ends(node);
+  const innerStart = start + 1 + open;
+  const innerEnd = end - 1 - close;
+  const atStart = from >= start && from < innerStart;
+  const atEnd = from > innerEnd && from <= end;
   if (dir === 1) {
-    // Before the link or at its start: past its first character; at its end,
-    // past the character after it.
-    if (atStart) return start + 2;
+    // Before the link or in its opening: past that; at its end, past the
+    // character after it. A closing longer than a character, in one step.
+    if (atStart) return innerStart;
     if (atEnd && doc.resolve(end).nodeAfter?.isText) return end + 1;
+    if (close > 1 && from === innerEnd) return end;
     return null;
   }
-  if (atEnd) return end - 2;
+  if (atEnd) return innerEnd;
   if (atStart && doc.resolve(start).nodeBefore?.isText) return start - 1;
+  if (open > 1 && from === innerStart) return start;
   return null;
 }
 

@@ -141,7 +141,8 @@ export const RULE_CASES: TypingCase[] = [
   {
     rule: "mark: delimiter after an empty shell",
     from: "",
-    keys: "*{right}*b",
+    // Past the shell's closing delimiter, then out of it.
+    keys: "*{right}{right}*b",
     to: "**b**",
   },
   {

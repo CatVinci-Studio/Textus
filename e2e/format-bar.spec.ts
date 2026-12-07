@@ -25,7 +25,8 @@ test("the format bar's styles wrap what is selected", async ({ page }) => {
   ] as const) {
     await typeAndSelectLast(page, "alpha beta gamma", 5);
     await bar(page).getByRole("button", { name, exact: true }).click();
-    await expect(doc(page).locator(tag)).toHaveText("gamma");
+    // Its delimiters show around it while it is selected.
+    await expect(doc(page).locator(tag)).toHaveText(/^\W+gamma\W+$/);
   }
   // A highlight keeps the text's colour, not the browser's black for <mark>.
   const colour = (sel: string) =>

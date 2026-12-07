@@ -13,6 +13,8 @@ import { cursorTouches, isEnclosure } from "../marks/enclosure-runs";
 import { hiddenParts } from "../markdown/wikilink-reveal";
 import { hiddenLinkParts } from "../markdown/link-syntax";
 import { codeEnds, codeValue, isCodeSpan } from "../marks/code-source";
+import { deleteSpanDelimiter, emptySpan } from "../marks/span-keys";
+import { isSpan } from "../marks/span-source";
 
 /** A link's source, a wikilink, an embed or raw HTML: text edited as
  *  written, in a node of its own. (Bold, code and maths have their own
@@ -171,8 +173,8 @@ const deleteCharBeside =
     // The character is the whole of the text between the caret and the node.
     if (size !== text.nodeSize) return false;
     const $edge = state.doc.resolve(from + dir * size);
-    if (!isInlineSource(dir < 0 ? $edge.nodeBefore : $edge.nodeAfter))
-      return false;
+    const beside = dir < 0 ? $edge.nodeBefore : $edge.nodeAfter;
+    if (!isInlineSource(beside) && !isSpan(beside)) return false;
     const start = Math.min(from, $edge.pos);
     if (dispatch) {
       const tr = state.tr.delete(start, start + size);
@@ -188,12 +190,16 @@ const first =
 
 const onKey: Record<string, Command> = {
   Backspace: first(
+    emptySpan,
+    deleteSpanDelimiter(-1),
     emptyCode,
     deleteShell(-1),
     backspaceIntoSource,
     deleteCharBeside(-1),
   ),
   Delete: first(
+    emptySpan,
+    deleteSpanDelimiter(1),
     emptyCode,
     deleteShell(1),
     deleteIntoSource,

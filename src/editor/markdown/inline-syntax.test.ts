@@ -28,7 +28,9 @@ const saved = (view: EditorView) =>
 /** The paragraph's text the reader sees: hidden parts left out. */
 function visible(el: Element): string {
   const clone = el.cloneNode(true) as Element;
-  clone.querySelectorAll(".md-syntax-hidden").forEach((n) => n.remove());
+  clone
+    .querySelectorAll(".md-syntax-hidden, .link-source-hidden")
+    .forEach((n) => n.remove());
   return clone.textContent ?? "";
 }
 

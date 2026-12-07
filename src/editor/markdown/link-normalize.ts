@@ -136,7 +136,7 @@ export const linkNormalizePlugin = $prose((ctx) => {
   return sourceNormalizePlugin({
     name: "link-normalize",
     match: (node) => node.type.name === LINK,
-    whole: (text) => !!parseLink(text),
+    whole: (node) => !!parseLink(node.textContent),
     normalize: (state, positions) => normalize(state, positions, reparse),
   });
 });

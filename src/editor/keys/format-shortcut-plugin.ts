@@ -9,6 +9,15 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { isEnclosureName } from "../marks/enclosure-runs";
 import { wrapInLinkSource } from "../marks/span-commands";
+import {
+  atSpanEnd,
+  atSpanStart,
+  innerRange,
+  innerStart,
+  makeSpan,
+  respanOn,
+  spanInner,
+} from "../marks/span-source";
 import { caretAt, stateWithLiveSelection } from "../live-selection";
 import { isImeKey } from "../../platform/utils/ime";
 import { toggleCodeSpan } from "./code-toggle";
@@ -47,16 +56,21 @@ function toggleOff(state: EditorState, spec: FormatSpec): Transaction | null {
   const { $from, $to, from, to, empty } = state.selection;
   const matches = (node: ProseNode | null | undefined) =>
     !!node && gives(node, spec);
-  const unwrap = (start: number, node: ProseNode, shift: number) => {
+  const unwrap = (start: number, node: ProseNode, inside: boolean) => {
+    const end = start + node.nodeSize;
     if (node.attrs.rung === 3)
-      return state.tr.setNodeMarkup(start, undefined, {
+      return respanOn(state.tr, start, {
         delim: spec.delim,
         rung: 3 - spec.rung,
       });
-    const tr = state.tr.replaceWith(start, start + node.nodeSize, node.content);
-    return tr.setSelection(
-      TextSelection.create(tr.doc, from - shift, Math.max(from, to) - shift),
-    );
+    const held = spanInner(node);
+    const tr = state.tr.replaceWith(start, end, held);
+    if (!inside) return tr;
+    // The selection, where its words now are.
+    const was = innerRange(node, start);
+    const now = (pos: number) =>
+      start + Math.max(0, Math.min(held.size, pos - was.from));
+    return tr.setSelection(TextSelection.create(tr.doc, now(from), now(to)));
   };
   for (let d = $from.depth; d > 0; d--) {
     const node = $from.node(d);
@@ -64,20 +78,25 @@ function toggleOff(state: EditorState, spec: FormatSpec): Transaction | null {
     if (!matches(node)) continue;
     // The caret at the end of what was just typed bold: the press ends the bold
     // and typing goes on after it, as in Typora.
-    if (empty && node.content.size > 0 && from === $from.end(d))
+    const held = innerRange(node, $from.before(d));
+    if (empty && held.to > held.from && from >= held.to)
       return state.tr.setSelection(
         TextSelection.create(state.doc, $from.after(d)),
       );
-    return unwrap($from.before(d), node, 1);
+    return unwrap($from.before(d), node, true);
   }
   // A selection that is all of a span, either end inside it or just
   // outside: from before it to the end of its text, say.
   const whole = !empty && spanCovering(state, from, to, spec);
   if (whole) {
-    const tr = unwrap(whole.from, whole.node, 0);
+    const tr = unwrap(whole.from, whole.node, false);
     if (whole.node.attrs.rung === 3) return tr;
     return tr.setSelection(
-      TextSelection.create(tr.doc, whole.from, whole.to - 2),
+      TextSelection.create(
+        tr.doc,
+        whole.from,
+        whole.from + spanInner(whole.node).size,
+      ),
     );
   }
   return null;
@@ -91,11 +110,7 @@ function wholeSpan(
   const { $from, $to, from, to, empty } = state.selection;
   if (empty || !$from.sameParent($to)) return null;
   const parent = $from.parent;
-  if (
-    parent.type.name === "md_span" &&
-    $from.parentOffset === 0 &&
-    $to.parentOffset === parent.content.size
-  )
+  if (atSpanStart($from) && atSpanEnd($to))
     return { node: parent, pos: $from.before() };
   const node = state.doc.nodeAt(from);
   if (node?.type.name === "md_span" && from + node.nodeSize === to)
@@ -122,11 +137,8 @@ function acrossBlocks(
   for (const range of [...ranges].reverse()) {
     const on = spanOf(range);
     if (allOn && on!.node.attrs.rung === 3)
-      tr.setNodeMarkup(on!.from, undefined, {
-        ...on!.node.attrs,
-        rung: 3 - spec.rung,
-      });
-    else if (allOn) tr.replaceWith(on!.from, on!.to, on!.node.content);
+      respanOn(tr, on!.from, { rung: 3 - spec.rung });
+    else if (allOn) tr.replaceWith(on!.from, on!.to, spanInner(on!.node));
     else if (!on && !wrapMerged(state, tr, range, spec)) return null;
   }
   const { from, to } = state.selection;
@@ -162,9 +174,9 @@ export function toggleFormat(view: EditorView, spec: FormatSpec): boolean {
   if (empty) {
     if (!holdsSpans(parent)) return false;
 
-    const node = mdSpan.create({ delim: spec.delim, rung: spec.rung });
+    const node = makeSpan(mdSpan, { delim: spec.delim, rung: spec.rung });
     const tr = state.tr.replaceWith($from.pos, $from.pos, node);
-    view.dispatch(caretAt(tr, $from.pos + 1));
+    view.dispatch(caretAt(tr, $from.pos + innerStart(node)));
     return true;
   }
 
@@ -185,12 +197,7 @@ export function toggleFormat(view: EditorView, spec: FormatSpec): boolean {
     whole.node.attrs.delim === spec.delim &&
     whole.node.attrs.rung === 3 - spec.rung
   ) {
-    view.dispatch(
-      state.tr.setNodeMarkup(whole.pos, undefined, {
-        ...whole.node.attrs,
-        rung: 3,
-      }),
-    );
+    view.dispatch(respanOn(state.tr, whole.pos, { rung: 3 }));
     return true;
   }
 
@@ -203,7 +210,7 @@ export function toggleFormat(view: EditorView, spec: FormatSpec): boolean {
   // The text stays selected, as in Typora.
   view.dispatch(
     tr.setSelection(
-      TextSelection.create(tr.doc, span.from + 1, span.from + 1 + span.size),
+      TextSelection.create(tr.doc, span.inner, span.inner + span.size),
     ),
   );
   return true;
@@ -231,7 +238,7 @@ function wrapMerged(
   tr: Transaction,
   range: { from: number; to: number },
   spec: FormatSpec,
-): { from: number; size: number } | null {
+): { from: number; inner: number; size: number } | null {
   let from = outOfSpans(state, range.from, -1, spec);
   let to = outOfSpans(state, range.to, 1, spec);
   // One end in another style's span (half in bold, made italic): that span
@@ -246,15 +253,14 @@ function wrapMerged(
     return null;
   const content = mergedContent(state.doc.slice(from, to).content, spec);
   if (!content) return null;
-  tr.replaceWith(
-    tr.mapping.map(from),
-    tr.mapping.map(to),
-    state.schema.nodes.md_span.create(
-      { delim: spec.delim, rung: spec.rung },
-      content,
-    ),
+  const span = makeSpan(
+    state.schema.nodes.md_span,
+    { delim: spec.delim, rung: spec.rung },
+    content,
   );
-  return { from: tr.mapping.map(from, -1), size: content.size };
+  tr.replaceWith(tr.mapping.map(from), tr.mapping.map(to), span);
+  const start = tr.mapping.map(from, -1);
+  return { from: start, inner: start + innerStart(span), size: content.size };
 }
 
 /** The selection in one textblock as plain text, or null where it holds

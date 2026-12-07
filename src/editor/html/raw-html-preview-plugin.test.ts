@@ -4,6 +4,7 @@ import type { Editor } from "@milkdown/kit/core";
 import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
 import { Selection } from "@milkdown/kit/prose/state";
 import { createTestEditor } from "../editor-test-kit";
+import { wordsOf } from "../editor-view-kit";
 import { commentParts } from "./raw-html-preview-plugin";
 
 const body = (text: string) => {
@@ -64,7 +65,7 @@ describe("a <details> written around markdown", () => {
     expect(head.querySelector("summary")?.textContent).toBe("More");
     expect(head.open).toBe(false);
     const body = dom.querySelector('[class*="raw-html-details-in-"]')!;
-    expect(body.textContent).toBe("Hidden text.");
+    expect(wordsOf(body)).toBe("Hidden text.");
     expect(body.classList).toContain("raw-html-details-folded");
     expect(dom.querySelector(".raw-html-details-end")).not.toBeNull();
   });

@@ -1,3 +1,4 @@
+import { textWithoutCodeFences } from "../../../editor/marks/code-source";
 import { replaceWithMarkdown } from "../../../editor/api";
 import type { Ctx } from "@milkdown/kit/ctx";
 import type { EditorView } from "@milkdown/kit/prose/view";
@@ -49,7 +50,10 @@ export function placePicture(
 ): boolean {
   let at: number | null = null;
   view.state.doc.forEach((node, pos) => {
-    if (node.type.name === "paragraph" && node.textContent === picture.caption)
+    if (
+      node.type.name === "paragraph" &&
+      textWithoutCodeFences(node) === picture.caption
+    )
       at = pos;
   });
   if (at === null) return false;

@@ -6,6 +6,7 @@ import {
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { LINK } from "../markdown/link-source";
 import { parseLink } from "../markdown/link-syntax";
+import { spanInner } from "./span-source";
 
 /**
  * Bold or italic on a selection in a link's label: its delimiters typed
@@ -57,7 +58,7 @@ export function clearSpans(view: EditorView): boolean {
     const at = tr.mapping.map(start);
     const span = tr.doc.nodeAt(at);
     if (span?.type === spanType)
-      tr.replaceWith(at, at + span.nodeSize, span.content);
+      tr.replaceWith(at, at + span.nodeSize, spanInner(span));
   }
   view.dispatch(
     tr.setSelection(

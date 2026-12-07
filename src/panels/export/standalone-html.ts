@@ -258,6 +258,10 @@ export function cloneEditorContent(
   clone.querySelectorAll(WIKILINK_SELECTOR).forEach((el) => {
     el.replaceWith(exportedWikilink(el.textContent ?? "", clone, noteLinks));
   });
+  // Bold and inline code hold their delimiters too: the page has the words.
+  clone
+    .querySelectorAll(".link-source-hidden, .link-source-syntax")
+    .forEach((el) => el.remove());
   // A colour code in plain text draws its swatch before its first
   // character; the character goes back into the text around it.
   clone

@@ -1,4 +1,5 @@
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
+import { isSpan, spanInner } from "./span-source";
 
 /**
  * Inline code is a node holding its Markdown as text, backticks included
@@ -98,17 +99,13 @@ export function splitAroundCode(
 }
 
 /** `node`'s text as it reads: each code span as its code, without its
- *  backticks. */
+ *  backticks, and bold and the other spans without their delimiters. */
 export function textWithoutCodeFences(node: ProseNode): string {
   if (isCodeSpan(node)) return codeText(node);
+  if (node.isText) return node.text ?? "";
   let text = "";
-  node.descendants((child) => {
-    if (isCodeSpan(child)) {
-      text += codeText(child);
-      return false;
-    }
-    if (child.isText) text += child.text;
-    return true;
+  (isSpan(node) ? spanInner(node) : node.content).forEach((child) => {
+    text += textWithoutCodeFences(child);
   });
   return text;
 }

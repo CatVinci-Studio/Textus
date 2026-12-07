@@ -1,5 +1,4 @@
 import type { Node as ProseNode, ResolvedPos } from "@milkdown/kit/prose/model";
-import { spanDelimText } from "./md-span-schema";
 import { LINK } from "../markdown/link-source";
 
 /**
@@ -7,7 +6,7 @@ import { LINK } from "../markdown/link-source";
  * the literal text runs beside the caret a typed delimiter may open or close.
  */
 
-const ENCLOSURE_NODES = new Set(["md_span", "math_inline", "math_block"]);
+const ENCLOSURE_NODES = new Set(["math_inline", "math_block"]);
 
 export function isEnclosureName(name: string): boolean {
   return ENCLOSURE_NODES.has(name);
@@ -31,10 +30,10 @@ export function enclosureDelims(node: ProseNode): {
   open: string;
   close: string;
 } {
-  let open = spanDelimText(node);
-  if (node.type.name === "math_inline")
-    open = (node.attrs.delimiter as string | undefined) ?? "$";
-  if (node.type.name === "math_block") open = "$$";
+  const open =
+    node.type.name === "math_block"
+      ? "$$"
+      : ((node.attrs.delimiter as string | undefined) ?? "$");
   return { open, close: CLOSERS[open] ?? open };
 }
 

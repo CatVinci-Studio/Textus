@@ -798,7 +798,7 @@ test("changing what one tilde reads as redraws an edited document, its text kept
   await open(page);
   await pasteMarkdown(page, "H~2~O and 5~10人");
   const doc = page.locator(".milkdown .ProseMirror").first();
-  await expect(doc.locator("sub")).toHaveText("2");
+  await expect(doc.locator("sub")).toHaveText("2", { useInnerText: true });
   await emit(page, "menu-settings");
   await page.evaluate(() =>
     window.dispatchEvent(

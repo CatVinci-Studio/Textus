@@ -7,7 +7,7 @@ const schema = new Schema({
   nodes: {
     doc: { content: "block+" },
     paragraph: { content: "inline*", group: "block" },
-    md_span: { content: "inline*", group: "inline", inline: true },
+    math_inline: { content: "inline*", group: "inline", inline: true },
     text: { group: "inline" },
   },
 });
@@ -17,7 +17,7 @@ function stateWith(before: string, after: string, caret: number) {
   const doc = schema.node("doc", null, [
     schema.node("paragraph", null, [
       ...(before ? [schema.text(before)] : []),
-      schema.node("md_span", null, [schema.text("3")]),
+      schema.node("math_inline", null, [schema.text("3")]),
       ...(after ? [schema.text(after)] : []),
     ]),
   ]);
@@ -27,7 +27,7 @@ function stateWith(before: string, after: string, caret: number) {
   );
 }
 
-// Paragraph offsets: 前 0-1, md_span 1-4 (its "3" at 2-3), then the text after.
+// Paragraph offsets: 前 0-1, math_inline 1-4 (its "3" at 2-3), then the text after.
 describe("computeCharDeleteBesideEnclosure", () => {
   it("deletes the one character after a span, so the caret stays outside it (#199)", () => {
     expect(

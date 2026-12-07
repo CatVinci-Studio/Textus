@@ -19,7 +19,7 @@ it("moves IME text pulled into the code beside the caret back out into the bold"
   // WebKit can draw the caret after the code as inside it, and the
   // composition lands in the code.
   const { view, markdown } = await openView("**a `b`**\n");
-  const afterCode = 9; // in the bold, after "a " and the code
+  const afterCode = 11; // in the bold, after its "**", "a " and the code
   view.dispatch(
     view.state.tr.setSelection(TextSelection.create(view.state.doc, afterCode)),
   );

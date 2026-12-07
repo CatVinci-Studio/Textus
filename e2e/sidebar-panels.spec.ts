@@ -690,7 +690,9 @@ test("a search hit clicked lands on its words: marked as Find marks them, a thir
   // Typing goes on before the words, outside their bold, and the mark goes.
   await page.keyboard.type("big ");
   await expect(mark).toHaveCount(0);
-  await expect(page.locator(".ProseMirror:visible strong")).toHaveText("Zebra");
+  await expect(page.locator(".ProseMirror:visible strong")).toHaveText(
+    "**Zebra**",
+  );
   await expect(page.locator(".ProseMirror:visible")).toContainText(
     /has a big (\*\*)?Zebra/,
   );

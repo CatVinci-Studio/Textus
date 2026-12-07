@@ -1,5 +1,6 @@
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { codeEnds, isCodeSpan } from "./marks/code-source";
+import { wordsIn } from "./marks/span-source";
 
 /** Text out of a document, and where each of its characters stands. */
 export interface TextPositions {
@@ -15,8 +16,8 @@ export interface TextPositions {
  *  entry per text node (where it starts in the text and in the document),
  *  not one per character. Unlike textBetween, nothing between text nodes
  *  (an enclosure's edge, a leaf) adds characters, unless `leaf` is given:
- *  one character each leaf reads as. Inline code reads as its code, its
- *  backticks left out. */
+ *  one character each leaf reads as. Inline code reads as its code and a
+ *  span as what it holds, their backticks and delimiters left out. */
 export function textWithPositions(
   doc: ProseNode,
   from: number,
@@ -42,6 +43,10 @@ export function textWithPositions(
       const { open, close } = codeEnds(node.text);
       a = Math.max(a, pos + open);
       b = Math.min(b, pos + node.nodeSize - close);
+    } else if (parent) {
+      const [from, end] = wordsIn(parent, node);
+      a = Math.max(a, pos + from);
+      b = Math.min(b, pos + end);
     }
     if (b > a) add(a, node.text.slice(a - pos, b - pos));
     return true;

@@ -5,9 +5,13 @@ import {
   type Transaction,
 } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
-import { sourceNormalizePlugin } from "../markdown/source-normalize";
+import {
+  sourceNormalizePlugin,
+  type Crossed,
+} from "../markdown/source-normalize";
 import { cursorTouches } from "./enclosure-runs";
 import {
+  codeEnds,
   codeParts,
   codeSource,
   isCodeShell,
@@ -59,7 +63,7 @@ function rewrite(
   tr.setSelection(TextSelection.create(tr.doc, caret));
 }
 
-function normalize(state: EditorState, positions: number[]) {
+function normalize(state: EditorState, positions: number[], crossed: Crossed) {
   const tr = state.tr;
   for (const pos of [...positions].sort((a, b) => b - a)) {
     const node = tr.doc.nodeAt(pos);
@@ -73,6 +77,25 @@ function normalize(state: EditorState, positions: number[]) {
       // An empty shell waits for its code while the caret is on it; one
       // holding backticks is a fence being typed.
       if (away && text === "``") tr.delete(pos, end);
+      continue;
+    }
+    // One end lost to a deletion across it: the code left, written whole.
+    const opened = /^`+/.exec(text)?.[0].length ?? 0;
+    const closed = /`+$/.exec(text)?.[0].length ?? 0;
+    // No backtick at all: a part of code dropped or pasted in.
+    const left = !text.includes("`")
+      ? text
+      : opened && !closed && crossed(pos, node, "end")
+        ? text.slice(opened)
+        : closed && !opened && crossed(pos, node, "start")
+          ? text.slice(0, -closed)
+          : null;
+    if (left !== null) {
+      const code = left ? codeSource(left) : "``";
+      const { open } = codeEnds(code);
+      rewrite(tr, pos, node, { code }, (offset) =>
+        Math.max(open, Math.min(code.length - open, offset - opened + open)),
+      );
       continue;
     }
     const split = splitAroundCode(text);
@@ -101,7 +124,7 @@ export const codeNormalizePlugin = $prose(() =>
   sourceNormalizePlugin({
     name: "code-normalize",
     match: isCodeSpan,
-    whole: (text) => !!codeParts(text),
+    whole: (node) => !!codeParts(node.textContent),
     // Code sits inside bold and the other spans.
     inside: (node) => node.type.name === "md_span",
     normalize,

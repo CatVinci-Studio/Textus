@@ -5,6 +5,7 @@ import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
 import { AllSelection, TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { createTestEditor } from "../editor-test-kit";
+import { posAtWords } from "../editor-view-kit";
 
 const editors: Editor[] = [];
 afterEach(async () => {
@@ -12,7 +13,7 @@ afterEach(async () => {
 });
 
 /** Opens `markdown`, selects from `from` to `to` (offsets into the first
- *  paragraph) and presses Ctrl+`key`; what was saved and whether the
+ *  paragraph, each inline node its words plus two: posAtWords) and presses Ctrl+`key`; what was saved and whether the
  *  shortcut took the key. */
 async function pressOver(
   markdown: string,
@@ -26,7 +27,11 @@ async function pressOver(
     const view: EditorView = ctx.get(editorViewCtx);
     view.dispatch(
       view.state.tr.setSelection(
-        TextSelection.create(view.state.doc, 1 + from, 1 + to),
+        TextSelection.create(
+          view.state.doc,
+          posAtWords(view.state.doc, 1, from),
+          posAtWords(view.state.doc, 1, to),
+        ),
       ),
     );
     const event = new KeyboardEvent("keydown", { key, ctrlKey: true });
@@ -54,24 +59,24 @@ async function pressOverBlocks(markdown: string, key: string) {
 }
 
 describe("Ctrl+B and Ctrl+I over a selection", () => {
-  // Offsets count a code span as its source plus two: "x a `b` c y" is
-  // x(0) space(1) a(2) space(3) code(4-9) space(9) c(10) space(11) y(12).
+  // Offsets count a code span as its text plus two: "x a `b` c y" is
+  // x(0) space(1) a(2) space(3) code(4-7) space(7) c(8) space(9) y(10).
   it("makes text with code in it bold", async () => {
-    expect(await pressOver("x a `b` c y\n", 2, 11)).toEqual({
+    expect(await pressOver("x a `b` c y\n", 2, 9)).toEqual({
       saved: "x **a `b` c** y\n",
       handled: true,
     });
   });
 
   it("makes code alone italic", async () => {
-    expect((await pressOver("x `b` y\n", 2, 7, "i")).saved).toBe("x *`b`* y\n");
+    expect((await pressOver("x `b` y\n", 2, 5, "i")).saved).toBe("x *`b`* y\n");
   });
 
   it("leaves the spaces at the edges outside, not a code's own", async () => {
-    expect((await pressOver("x  `b`  y\n", 1, 10)).saved).toBe(
+    expect((await pressOver("x  `b`  y\n", 1, 8)).saved).toBe(
       "x  **`b`**  y\n",
     );
-    expect((await pressOver("x ` b` y\n", 1, 8)).saved).toBe("x **` b`** y\n");
+    expect((await pressOver("x ` b` y\n", 1, 6)).saved).toBe("x **` b`** y\n");
   });
 
   it("makes text with maths in it bold", async () => {
@@ -109,7 +114,7 @@ describe("Ctrl+B and Ctrl+I over a selection", () => {
 
   it("takes in all of a bold the selection cuts", async () => {
     // From inside the first bold (its "b") to the "c" after it.
-    expect((await pressOver("a **bb** c\n", 4, 9)).saved).toBe("a **bb c**\n");
+    expect((await pressOver("a **bb** c\n", 4, 8)).saved).toBe("a **bb c**\n");
   });
 
   // "**ab** cd": span(0-4), its text 1-3, after it 4-7.
@@ -234,15 +239,15 @@ describe("Ctrl+B and Ctrl+` on a selection with one end inside the span", () => 
     // "a **bcde** f": bold(2-8), "de" 5-7: as with a selection inside it.
     expect((await pressOver("a **bcde** f\n", 5, 8)).saved).toBe("a bcde f\n");
     expect((await pressOver("a **bcde** f\n", 1, 4)).saved).toBe("a bcde f\n");
-    expect((await pressOver("a `bcde` f\n", 6, 10, "`")).saved).toBe(
+    expect((await pressOver("a `bcde` f\n", 5, 8, "`")).saved).toBe(
       "a `bcde` f\n",
     );
   });
 
-  // "x `co` y": x(0) space(1) code(2-8), its text 4-6.
+  // "x `co` y": x(0) space(1) code(2-6), its text 3-5.
   it.each([
-    [2, 6],
-    [4, 8],
+    [2, 5],
+    [3, 6],
   ])("takes code off %i-%i", async (from, to) => {
     expect((await pressOver("x `co` y\n", from, to, "`")).saved).toBe(
       "x co y\n",
@@ -252,7 +257,7 @@ describe("Ctrl+B and Ctrl+` on a selection with one end inside the span", () => 
 
 it("keeps Ctrl+B from the browser where it can't apply", async () => {
   // "x `abcd` y": the selection "bc" is inside code.
-  const { saved, handled } = await pressOver("x `abcd` y\n", 5, 7);
+  const { saved, handled } = await pressOver("x `abcd` y\n", 4, 6);
   expect(handled).toBe(true);
   expect(saved).toBe("x `abcd` y\n");
 });
@@ -291,13 +296,13 @@ describe("Ctrl+` by the rules bold follows", () => {
   });
 
   it("merges code already in the selection into one", async () => {
-    const { saved } = await pressOver("run `npm` now\n", 0, 15, "`");
+    const { saved } = await pressOver("run `npm` now\n", 0, 13, "`");
     expect(saved).toBe("`run npm now`\n");
   });
 
   it("takes in all of a code the selection reaches into", async () => {
-    // "x `abc` y": x(0) space(1) code(2-9) space(9) y(10).
-    const { saved } = await pressOver("x `abc` y\n", 0, 5, "`");
+    // "x `abc` y": x(0) space(1) code(2-7) space(7) y(8).
+    const { saved } = await pressOver("x `abc` y\n", 0, 4, "`");
     expect(saved).toBe("`x abc` y\n");
   });
 

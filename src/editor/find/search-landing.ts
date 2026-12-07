@@ -3,6 +3,8 @@ import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
 import { type EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
+import { codeEnds, isCodeSpan } from "../marks/code-source";
+import { innerStart, isSpan } from "../marks/span-source";
 import { textWithPositions } from "../text-positions";
 import { takeKeys } from "../take-keys";
 import { revealPosition } from "../reveal-position";
@@ -83,11 +85,20 @@ export const searchLandingPlugin = $prose(
     }),
 );
 
+/** How many characters open an inline node: a span's delimiter, code's
+ *  backticks. */
+const opening = (node: ProseNode) =>
+  isSpan(node)
+    ? innerStart(node) - 1
+    : isCodeSpan(node)
+      ? codeEnds(node.textContent).open
+      : 0;
+
 /** `pos`, or before the bold or link it opens: typing there goes on
  *  in the plain text, not into the enclosure. */
 function outside(doc: ProseNode, pos: number): number {
   let $pos = doc.resolve(pos);
-  while ($pos.parent.isInline && $pos.parentOffset === 0)
+  while ($pos.parent.isInline && $pos.parentOffset <= opening($pos.parent))
     $pos = doc.resolve($pos.before());
   return $pos.pos;
 }

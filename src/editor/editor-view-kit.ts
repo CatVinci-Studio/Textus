@@ -1,3 +1,6 @@
+import { codeEnds, isCodeSpan } from "./marks/code-source";
+import { innerRange, isSpan } from "./marks/span-source";
+import { textWithPositions } from "./text-positions";
 import { expect, vi } from "vitest";
 import { editorViewCtx, serializerCtx, type Editor } from "@milkdown/kit/core";
 import { TextSelection } from "@milkdown/kit/prose/state";
@@ -237,15 +240,12 @@ export async function openView(
       view.dom.dispatchEvent(event);
     },
     caretLine() {
+      // As it reads: without a span's delimiters or code's backticks.
       const { $head } = view.state.selection;
-      const block = $head.parent;
-      const before = block.textBetween(0, $head.parentOffset, "\n", " ");
-      const after = block.textBetween(
-        $head.parentOffset,
-        block.content.size,
-        "\n",
-        " ",
-      );
+      const read = (from: number, to: number) =>
+        textWithPositions(view.state.doc, from, to, " ").text;
+      const before = read($head.start(), $head.pos);
+      const after = read($head.pos, $head.end());
       return `${before}|${after}`;
     },
     selected() {
@@ -278,4 +278,63 @@ export function shownTextOf(el: Element | null | undefined): string {
   ))
     hidden.remove();
   return copy.textContent ?? "";
+}
+
+/** An element's words: without the source a reveal hides or, under the
+ *  caret, shows (a span's delimiters, code's backticks). */
+export function wordsOf(el: Element | null | undefined): string {
+  if (!el) return "";
+  const copy = el.cloneNode(true) as Element;
+  for (const source of copy.querySelectorAll(
+    ".link-source-hidden, .link-source-syntax, .wikilink-source-hidden, .math-source-hidden, .md-syntax-hidden",
+  ))
+    source.remove();
+  return copy.textContent ?? "";
+}
+
+/**
+ * A place in the textblock starting at `start`, given as tests write it:
+ * an offset that counts each inline node as its words plus two, as if a
+ * span's delimiters and code's backticks weren't in the document. At a
+ * node's edge it is the place just inside its delimiters.
+ */
+export function posAtWords(
+  doc: EditorView["state"]["doc"],
+  start: number,
+  offset: number,
+): number {
+  const block = doc.resolve(start).parent;
+  const end = start + block.content.size;
+  // Each delimiter's range, and whether it opens its node.
+  const delims: { from: number; to: number; opens: boolean }[] = [];
+  doc.nodesBetween(start, end, (node, pos) => {
+    const inner = isSpan(node)
+      ? innerRange(node, pos)
+      : isCodeSpan(node)
+        ? {
+            from: pos + 1 + codeEnds(node.textContent).open,
+            to: pos + node.nodeSize - 1 - codeEnds(node.textContent).close,
+          }
+        : null;
+    if (inner)
+      delims.push(
+        { from: pos + 1, to: inner.from, opens: true },
+        { from: inner.to, to: pos + node.nodeSize - 1, opens: false },
+      );
+    return true;
+  });
+  const hidden = (pos: number) =>
+    delims.reduce(
+      (sum, d) => sum + Math.max(0, Math.min(pos, d.to) - d.from),
+      0,
+    );
+  for (let pos = start; pos <= end; pos++) {
+    if (pos - start - hidden(pos) !== offset) continue;
+    // Of a delimiter's places, the one beside the words.
+    const inDelim = delims.some((d) =>
+      d.opens ? pos >= d.from && pos < d.to : pos > d.from && pos <= d.to,
+    );
+    if (!inDelim) return pos;
+  }
+  throw new Error(`no place ${offset} in the block`);
 }

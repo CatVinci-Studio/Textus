@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
-import { closeViews, openView } from "../editor-view-kit";
+import { closeViews, openView, wordsOf } from "../editor-view-kit";
 
 // Pasted text keeps its line breaks, a quote copied with its bars ("▎ ")
 // comes in as a quote, and blocks pasted into others land sensibly.
@@ -13,7 +13,7 @@ const all = (root: HTMLElement, selector: string) => [
   ...root.querySelectorAll<HTMLElement>(selector),
 ];
 const texts = (root: HTMLElement, selector: string) =>
-  all(root, selector).map((e) => e.textContent);
+  all(root, selector).map((e) => wordsOf(e));
 /** Line breaks the user put in, not ProseMirror's trailing one. */
 const breaks = (el: HTMLElement) =>
   all(el, "br").filter(

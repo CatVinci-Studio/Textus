@@ -1,3 +1,4 @@
+import { innerStart, spanInner, wordsIn } from "../marks/span-source";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
@@ -24,11 +25,13 @@ function flatten(block: ProseNode, start: number) {
   let text = "";
   const at: number[] = [];
   const marks: { pos: number; node: ProseNode }[] = [];
-  block.descendants((child, offset) => {
+  block.descendants((child, offset, parent) => {
     const pos = start + offset;
     if (child.isText) {
-      for (let i = 0; i < child.text!.length; i++) at.push(pos + i);
-      text += child.text;
+      // A span's delimiters are no part of the words.
+      const [from, to] = wordsIn(parent ?? block, child);
+      for (let i = from; i < to; i++) at.push(pos + i);
+      text += child.text!.slice(from, to);
       return false;
     }
     if (child.isLeaf || child.type.spec.code) {
@@ -86,7 +89,7 @@ function decorateBlock(
     }
   }
   for (const { pos: markPos, node } of marks) {
-    const first = node.firstChild;
+    const first = spanInner(node).firstChild;
     const emoji = first?.isText ? markColourAt(first.text!) : null;
     if (!emoji) continue;
     const end = markPos + node.nodeSize;
@@ -95,8 +98,8 @@ function decorateBlock(
         class: `md-mark-${MARK_COLOURS[emoji]}`,
       }),
     );
-    if (!touches(markPos, end))
-      out.push(hide(markPos + 1, markPos + 1 + emoji.length));
+    const at = markPos + innerStart(node);
+    if (!touches(markPos, end)) out.push(hide(at, at + emoji.length));
   }
   return out;
 }

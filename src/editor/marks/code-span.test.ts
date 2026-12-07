@@ -50,8 +50,8 @@ it("one backtick opens a shell the caret is in; left empty, the shell goes", asy
   t.caretAtEnd();
   t.type(" `");
   expect(codeOf(t)).toEqual(["``"]);
-  // The caret's own node is the code: between its two backticks.
-  expect(t.caretLine()).toBe("`|`");
+  // The caret's own node is the code, read without its backticks.
+  expect(t.caretLine()).toBe("|");
   t.type("x");
   expect(codeOf(t)).toEqual(["`x`"]);
   const again = await open("a\n\nend\n");
@@ -82,7 +82,7 @@ it("text typed at an edge of it moves out of it", async () => {
   t.view.dispatch(t.view.state.tr.insertText("y", end));
   expect(codeOf(t)).toEqual(["`b`"]);
   expect(t.markdown()).toBe("a x`b`y c");
-  expect(t.caretLine()).toBe("a x`b`y| c");
+  expect(t.caretLine()).toBe("a xby| c");
 });
 
 it("a backtick deleted leaves the rest as the text it now is", async () => {
@@ -109,7 +109,7 @@ it("a backtick typed in its code stays code, written with more backticks", async
   t.caretAt("`bc`", 2);
   t.type("`");
   expect(codeOf(t)).toEqual(["``b`c``"]);
-  expect(t.caretLine()).toBe("``b`|c``");
+  expect(t.caretLine()).toBe("b`|c");
   expect(t.markdown()).toBe("a ``b`c`` d");
 });
 
@@ -118,7 +118,7 @@ it("a backtick typed at its code's end steps out of it", async () => {
   t.caretAt("`bc`", 3);
   t.type("`");
   expect(codeOf(t)).toEqual(["`bc`"]);
-  expect(t.caretLine()).toBe("a `bc`| d");
+  expect(t.caretLine()).toBe("a bc| d");
 });
 
 it("Left and Right pass its edge in one step", async () => {
@@ -138,7 +138,7 @@ it("all its code deleted leaves a shell to type in", async () => {
   t.select(at, at + 2);
   expect(t.press("Backspace")).toBe(true);
   expect(codeOf(t)).toEqual(["``"]);
-  expect(t.caretLine()).toBe("`|`");
+  expect(t.caretLine()).toBe("|");
 });
 
 it("find reads across it without its backticks", async () => {

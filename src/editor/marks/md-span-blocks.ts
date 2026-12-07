@@ -4,6 +4,7 @@ import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { literalTextAfter, literalTextBefore } from "./enclosure-runs";
 import { caretAt } from "../live-selection";
+import { isSpanShell } from "./span-source";
 import {
   SPECS,
   closeOpenRun,
@@ -56,7 +57,7 @@ export function lineStartStars(
   if (
     shell.type.name !== "md_span" ||
     shell.attrs.delim !== "*" ||
-    shell.content.size !== 0 ||
+    !isSpanShell(shell) ||
     $pos.depth < 2
   )
     return null;

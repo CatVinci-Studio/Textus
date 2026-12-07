@@ -40,7 +40,6 @@ import {
   remarkStrikethroughTildesPlugin,
   remarkEmphasisUnderscoresPlugin,
   mdSpanSchema,
-  mdCodeSpanSchema,
   mdSpanClipboardPlugin,
 } from "./marks/md-span-schema";
 import { createColorSwatchPlugin } from "./marks/color-swatch-plugin";
@@ -70,6 +69,8 @@ import { anchorAfterEdits } from "./editor-scroll";
 import { clickBelowEnd } from "./click-below-end";
 import { wikilinkRevealPlugin } from "./markdown/wikilink-reveal";
 import { codeRevealPlugin } from "./marks/code-reveal";
+import { spanRevealPlugin } from "./marks/span-reveal";
+import { mdCodeSpanSchema } from "./marks/md-code-span-schema";
 import { linkSchema, remarkLinkSourcePlugin } from "./markdown/link-source";
 import {
   obsidianEmbedInputRule,
@@ -149,6 +150,7 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
       .use(editing(wikilinkInputRule))
       .use(wikilinkRevealPlugin)
       .use(codeRevealPlugin)
+      .use(spanRevealPlugin)
       .use(createMissingLinksPlugin(() => docPath.current))
       .use(
         createEmbedsPlugin(

@@ -3,6 +3,7 @@ import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { cjkMarks } from "./cjk-marks";
+import { wordsIn } from "./marks/span-source";
 import {
   settledApply,
   settledFlush,
@@ -31,8 +32,10 @@ function marksOf(block: ProseNode, blockPos: number): Decoration[] {
     parent.forEach((child, offset) => {
       const pos = contentPos + offset;
       if (child.isText) {
-        runs.push({ start: text.length, pos });
-        text += child.text;
+        // Not a span's delimiters: they aren't drawn, and are no neighbours.
+        const [from, to] = wordsIn(parent, child);
+        runs.push({ start: text.length, pos: pos + from });
+        text += child.text!.slice(from, to);
       } else if (child.isLeaf || child.type.spec.code) text += "￼";
       else read(child, pos + 1);
     });

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { closeViews, openView } from "../editor-view-kit";
+import { closeViews, openView, wordsOf } from "../editor-view-kit";
 
 afterEach(closeViews);
 
 const tags = (root: HTMLElement, selector: string) =>
-  [...root.querySelectorAll(selector)].map((el) => el.textContent);
+  [...root.querySelectorAll(selector)].map((el) => wordsOf(el));
 
 describe("subscript and superscript", () => {
   it("open as <sub> and <sup> and save as written", async () => {

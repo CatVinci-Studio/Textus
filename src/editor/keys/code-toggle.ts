@@ -8,6 +8,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { isEnclosureName } from "../marks/enclosure-runs";
 import { caretAt, stateWithLiveSelection } from "../live-selection";
 import { blockRanges } from "./format-merge";
+import { atSpanEnd, atSpanStart } from "../marks/span-source";
 import {
   codeEnds,
   codeSource,
@@ -27,11 +28,8 @@ function outward(doc: ProseNode, pos: number, side: -1 | 1): number {
   for (;;) {
     const $pos = doc.resolve(pos);
     const parent = $pos.parent;
-    const atEdge =
-      side < 0
-        ? $pos.parentOffset === 0
-        : $pos.parentOffset === parent.content.size;
-    if (parent.type.name === CODE || (parent.type.name === "md_span" && atEdge))
+    const atEdge = side < 0 ? atSpanStart($pos) : atSpanEnd($pos);
+    if (parent.type.name === CODE || atEdge)
       pos = side < 0 ? $pos.before() : $pos.after();
     else return pos;
   }

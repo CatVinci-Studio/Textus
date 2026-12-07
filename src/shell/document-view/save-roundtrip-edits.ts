@@ -5,6 +5,7 @@ import { splitListItem } from "@milkdown/kit/prose/schema-list";
 import { undo } from "@milkdown/kit/prose/history";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
+import { wordsIn } from "../../editor/marks/span-source";
 import { BOLD, toggleFormat } from "../../editor/keys/format-shortcut-plugin";
 
 /**
@@ -60,8 +61,12 @@ function proseTexts(doc: ProseNode) {
   doc.descendants((node, pos, parent) => {
     if (node.isText) {
       const name = parent?.type.name;
-      if (name === "paragraph" || name === "heading" || name === "md_span")
-        found.push({ pos, node });
+      if (name !== "paragraph" && name !== "heading" && name !== "md_span")
+        return false;
+      // A span's words, not its delimiters: an edit in those is another
+      // edit (one that takes the span apart).
+      const [from, to] = wordsIn(parent!, node);
+      if (to > from) found.push({ pos: pos + from, node: node.cut(from, to) });
       return false;
     }
     return !node.type.spec.code;

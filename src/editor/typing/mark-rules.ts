@@ -37,6 +37,7 @@ import {
   upgradeRung,
 } from "../marks/md-span-runs";
 import { codeEnds, isCodeSpan } from "../marks/code-source";
+import { atSpanEnd, delimOf, isSpan, isSpanShell } from "../marks/span-source";
 import { LEAVE, type Pressed, type Typed, type TypingGroup } from "./rule";
 
 /**
@@ -166,22 +167,22 @@ export const MARK_RULES: TypingGroup = {
         "the delimiter as text and the space: a space can't start what a mark encloses",
       run: ({ view, from, text }) => {
         if (text !== " ") return false;
-        const shell = view.state.doc.resolve(from).parent;
+        const $pos = view.state.doc.resolve(from);
+        const shell = $pos.parent;
         if (
-          shell.type.name !== "md_span" ||
-          shell.content.size !== 0 ||
+          !isSpan(shell) ||
+          !isSpanShell(shell) ||
           !/^[*_~=]$/.test(shell.attrs.delim as string)
         )
           return false;
-        const run = (shell.attrs.delim as string).repeat(
-          (shell.attrs.rung as number) ?? 1,
-        );
+        const run = delimOf(shell.attrs);
+        const start = $pos.before();
         const literal = view.state.tr.replaceWith(
-          from - 1,
-          from + 1,
+          start,
+          $pos.after(),
           view.state.schema.text(`${run} `),
         );
-        view.dispatch(caretAt(literal, from - 1 + run.length + 1));
+        view.dispatch(caretAt(literal, start + run.length + 1));
         return true;
       },
     },
@@ -224,8 +225,7 @@ export const MARK_RULES: TypingGroup = {
       run: (typed) => {
         const { state, $pos, parent, own } = markAt(typed);
         if (!own(parent)) return false;
-        if (!isCodeSpan(parent))
-          return $pos.parentOffset !== parent.content.size ? LEAVE : false;
+        if (!isCodeSpan(parent)) return atSpanEnd($pos) ? false : LEAVE;
         // Code holds its backticks: its end is where the closing ones start.
         const source = parent.textContent;
         if ($pos.parentOffset >= source.length - codeEnds(source).close)
@@ -295,7 +295,7 @@ export const MARK_RULES: TypingGroup = {
         if (spec.nodeType === "md_span") {
           const tr = upgradeRung(state, nodeStart, shell, spec);
           if (tr) {
-            view.dispatch(caretAt(tr, nodeStart + 1));
+            view.dispatch(tr);
             return true;
           }
           const run = threeLiteral(state, nodeStart, shell, spec);
@@ -396,9 +396,13 @@ export const MARK_RULES: TypingGroup = {
         const { spec, state, $pos, parent } = markAt(typed);
         // With content after the caret, never an empty shell mid-text.
         // Closers don't count: "(**" should open bold inside the paired ")".
+        // In a span, up to its closing delimiter.
+        const end = isSpan(parent)
+          ? parent.content.size - delimOf(parent.attrs).length
+          : parent.content.size;
         const rest = parent.textBetween(
           $pos.parentOffset,
-          parent.content.size,
+          Math.max($pos.parentOffset, end),
           "",
           "￼",
         );

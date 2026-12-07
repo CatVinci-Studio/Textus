@@ -3,6 +3,7 @@ import { labelText } from "../markdown/link-label";
 import { LINK } from "../markdown/link-source";
 import { linkHref, parseLink } from "../markdown/link-syntax";
 import { codeText, isCodeSpan } from "../marks/code-source";
+import { isSpan, spanInner } from "../marks/span-source";
 
 type Definitions = () => string[];
 
@@ -141,7 +142,7 @@ function inlineText(nodes: ProseNode[], defs: Definitions): string {
     } else if (node.type.name === "html") {
       // Inline raw HTML is not part of what reads.
     } else {
-      node.forEach(walk);
+      (isSpan(node) ? spanInner(node) : node.content).forEach(walk);
     }
   };
   nodes.forEach(walk);

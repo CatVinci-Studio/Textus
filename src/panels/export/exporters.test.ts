@@ -108,6 +108,17 @@ describe("cloneEditorContent", () => {
     expect(html).toContain('<a href="https://x.org">a</a>');
   });
 
+  it("drops the delimiters bold and inline code hold, hidden or shown", () => {
+    const html = cloneEditorContent(
+      editor(
+        '<p><strong class="md-span"><span class="link-source-syntax">**</span>b<span class="link-source-syntax">**</span></strong> ' +
+          '<code class="md-code-span"><span class="link-source-hidden">`</span>c<span class="link-source-hidden">`</span></code></p>',
+      ),
+    );
+    expect(html).toContain('<strong class="md-span">b</strong>');
+    expect(html).toContain('<code class="md-code-span">c</code>');
+  });
+
   it("drops a colour code's swatch, keeping the code", () => {
     const html = cloneEditorContent(
       editor(
