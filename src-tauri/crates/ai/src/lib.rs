@@ -1,5 +1,6 @@
 pub mod agent;
 pub mod app_identity;
+pub mod attachment;
 pub mod auth;
 pub mod builtin;
 pub mod cancel;
@@ -7,6 +8,7 @@ pub mod catalog;
 pub mod client;
 pub mod conventions;
 pub mod doc_blocks;
+pub mod doc_data;
 pub mod doc_title;
 pub mod file_changes;
 pub mod host;
@@ -18,9 +20,11 @@ pub mod mcp;
 pub mod memory;
 pub mod net;
 pub mod next_message;
+pub mod own_notes;
 pub mod paper;
 pub mod project;
 pub mod project_data;
+pub mod records;
 pub mod route;
 pub mod rules;
 pub mod scratch;
@@ -31,6 +35,7 @@ pub mod structured;
 pub mod tools;
 pub mod ui_language;
 pub mod web;
+pub mod web_asset;
 pub mod workspace;
 
 /// The settings.json field of the Enable Textus AI master switch. Missing

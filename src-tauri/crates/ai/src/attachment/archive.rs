@@ -11,7 +11,7 @@ const MAX_BYTES: u64 = 512 * 1024 * 1024;
 
 /// Unpacks `archive` into `to`, and returns the files, relative to `to`.
 /// Links and the folders macOS adds (`__MACOSX`) are left out.
-pub(super) fn unpack(archive: &Path, to: &Path) -> Result<Vec<String>, String> {
+pub fn unpack(archive: &Path, to: &Path) -> Result<Vec<String>, String> {
     let reader = std::fs::File::open(archive).map_err(|e| e.to_string())?;
     let mut zip = zip::ZipArchive::new(reader)
         .map_err(|_| "That archive isn't a zip file Textus can open.".to_string())?;
@@ -43,7 +43,7 @@ pub(super) fn unpack(archive: &Path, to: &Path) -> Result<Vec<String>, String> {
             .map_err(|e| e.to_string())?;
         total += bytes.len() as u64;
         if total > MAX_BYTES {
-            return Err(crate::errors::error("archiveTooLarge"));
+            return Err(::files::errors::error("archiveTooLarge"));
         }
         std::fs::write(&target, bytes).map_err(|e| e.to_string())?;
         files.push(rel.to_string_lossy().replace('\\', "/"));

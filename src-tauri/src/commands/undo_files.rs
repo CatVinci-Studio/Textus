@@ -1,6 +1,7 @@
 //! The window's calls into `files::undo_files`: each hands over what it was given
 //! and gives back the answer.
 
+#[allow(unused_imports)]
 pub(crate) use files::undo_files::*;
 
 /// Keeps `history` for the document at `path` whose text hashes to `hash`.

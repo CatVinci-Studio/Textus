@@ -3,16 +3,16 @@
 //! conversation comes in when it is new here or newer than this computer's
 //! copy, a memory when no file of its name is here. Nothing is deleted.
 
-use crate::settings::chat_history::ChatHistory;
-use crate::settings::HistoryKind;
-use crate::ai::memory::MEMORY_FOLDER as MEMORY;
-use crate::ai::project_data::PROJECTS;
+use crate::memory::MEMORY_FOLDER as MEMORY;
+use crate::project_data::PROJECTS;
+use ::files::settings::chat_history::ChatHistory;
+use ::files::settings::HistoryKind;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 #[derive(Serialize, Deserialize, Default)]
-#[cfg_attr(test, derive(specta::Type))]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct AiRecords {
     /// Whole conversations, turns included, as the chat history keeps them.
     pub conversations: Vec<Value>,
@@ -22,7 +22,7 @@ pub struct AiRecords {
 /// A memory by its path under the global folder: `memory/<name>.md`, or
 /// `projects/<key>/memory/<name>.md` for a project's.
 #[derive(Serialize, Deserialize)]
-#[cfg_attr(test, derive(specta::Type))]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct MemoryFile {
     pub path: String,
     pub text: String,
@@ -30,13 +30,13 @@ pub struct MemoryFile {
 
 /// How many of each an import added.
 #[derive(Serialize)]
-#[cfg_attr(test, derive(specta::Type))]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Imported {
     pub conversations: u32,
     pub memories: u32,
 }
 
-pub(crate) fn collect(chat: &ChatHistory, global: &Path) -> AiRecords {
+pub fn collect(chat: &ChatHistory, global: &Path) -> AiRecords {
     let conversations = chat
         .list()
         .as_array()
@@ -111,11 +111,7 @@ fn updated(entry: &Value) -> f64 {
 
 /// Adds `records`; returns the count and each conversation saved, as its
 /// index line, for the other windows.
-pub(crate) fn merge(
-    chat: &ChatHistory,
-    global: &Path,
-    records: AiRecords,
-) -> (Imported, Vec<Value>) {
+pub fn merge(chat: &ChatHistory, global: &Path, records: AiRecords) -> (Imported, Vec<Value>) {
     let mut saved = Vec::new();
     for entry in records.conversations {
         if !HistoryKind::Chat.valid(&entry) {
@@ -140,7 +136,7 @@ pub(crate) fn merge(
         let written = path
             .parent()
             .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| crate::atomic::write_sync(&path, memory.text));
+            .and_then(|()| ::files::atomic::write_sync(&path, memory.text));
         if written.is_ok() {
             memories += 1;
         }
@@ -154,17 +150,17 @@ pub(crate) fn merge(
 
 /// Every conversation and memory, for a settings file.
 pub fn export() -> Result<AiRecords, String> {
-    let stores = crate::settings::live();
-    let global = crate::ai::workspace::global_agent_dir()?;
+    let stores = ::files::settings::live();
+    let global = crate::workspace::global_agent_dir()?;
     Ok(collect(&stores.chat, &global))
 }
 
 /// Adds a settings file's conversations and memories; every window's history
 /// hears of each conversation saved.
 pub fn import(records: AiRecords) -> Result<Imported, String> {
-    use crate::settings::{HistoryChanged, HistoryOp};
-    let stores = crate::settings::live();
-    let global = crate::ai::workspace::global_agent_dir()?;
+    use ::files::settings::{HistoryChanged, HistoryOp};
+    let stores = ::files::settings::live();
+    let global = crate::workspace::global_agent_dir()?;
     let (imported, saved) = merge(&stores.chat, &global, records);
     for entry in saved {
         ::files::host::emit_windows(

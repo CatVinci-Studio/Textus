@@ -12,7 +12,6 @@ use std::sync::Arc;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
-pub(crate) use files::settings::chat_history;
 pub(crate) use files::settings::*;
 
 mod app;
@@ -20,8 +19,8 @@ mod app;
 pub mod outside;
 pub(crate) use app::*;
 mod window_background;
+use ::ai::records as ai_records;
 pub(crate) use window_background::*;
-mod ai_records;
 
 #[derive(Serialize)]
 #[cfg_attr(test, derive(specta::Type))]

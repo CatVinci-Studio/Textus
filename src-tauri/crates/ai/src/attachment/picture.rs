@@ -1,7 +1,7 @@
 //! Attached pictures as every model reads them: PNG, JPEG, GIF or WebP,
 //! under the size limit and no longer than LONG_SIDE on the long side.
 
-use crate::extract::{image_mime, MAX_IMAGE_BYTES};
+use ::files::extract::{image_mime, MAX_IMAGE_BYTES};
 use image::{DynamicImage, ImageFormat};
 use std::io::Cursor;
 use std::path::Path;
@@ -10,17 +10,17 @@ use std::path::Path;
 const LONG_SIDE: u32 = 2048;
 
 /// The extensions attached as pictures, sent as they are or converted.
-pub(super) const PICTURE_EXTENSIONS: &[&str] = &[
+pub const PICTURE_EXTENSIONS: &[&str] = &[
     "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "ico", "heic", "heif", "avif",
 ];
 
-pub(super) struct Picture {
+pub struct Picture {
     pub mime: &'static str,
     pub bytes: Vec<u8>,
 }
 
 /// Reads the picture at `path`, converting and shrinking it as needed.
-pub(super) fn picture(path: &Path, ext: &str) -> Result<Picture, String> {
+pub fn picture(path: &Path, ext: &str) -> Result<Picture, String> {
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
     if let Some(mime) = image_mime(ext) {
         if bytes.len() as u64 <= MAX_IMAGE_BYTES {
@@ -30,7 +30,7 @@ pub(super) fn picture(path: &Path, ext: &str) -> Result<Picture, String> {
     let decoded = match ext {
         "heic" | "heif" | "avif" => system_decode(path)?,
         _ => image::load_from_memory(&bytes)
-            .map_err(|_| crate::errors::error("pictureUnreadable"))?,
+            .map_err(|_| ::files::errors::error("pictureUnreadable"))?,
     };
     encode(decoded)
 }
@@ -57,7 +57,7 @@ fn encode(picture: DynamicImage) -> Result<Picture, String> {
         .write_to(&mut Cursor::new(&mut bytes), format)
         .map_err(|e| e.to_string())?;
     if bytes.len() as u64 > MAX_IMAGE_BYTES {
-        return Err(crate::errors::error("pictureTooLarge"));
+        return Err(::files::errors::error("pictureTooLarge"));
     }
     Ok(Picture { mime, bytes })
 }
@@ -66,7 +66,7 @@ fn encode(picture: DynamicImage) -> Result<Picture, String> {
 /// into a PNG first.
 #[cfg(target_os = "macos")]
 fn system_decode(path: &Path) -> Result<DynamicImage, String> {
-    let out = crate::atomic::TempFile::create("textus-picture-", ".png", b"")
+    let out = ::files::atomic::TempFile::create("textus-picture-", ".png", b"")
         .map_err(|e| e.to_string())?;
     let status = std::process::Command::new("/usr/bin/sips")
         .args(["-s", "format", "png"])
@@ -76,14 +76,14 @@ fn system_decode(path: &Path) -> Result<DynamicImage, String> {
         .output()
         .map_err(|e| e.to_string())?;
     if !status.status.success() {
-        return Err(crate::errors::error("pictureUnreadable"));
+        return Err(::files::errors::error("pictureUnreadable"));
     }
-    image::open(out.path()).map_err(|_| crate::errors::error("pictureUnreadable"))
+    image::open(out.path()).map_err(|_| ::files::errors::error("pictureUnreadable"))
 }
 
 #[cfg(not(target_os = "macos"))]
 fn system_decode(_path: &Path) -> Result<DynamicImage, String> {
-    Err(crate::errors::error("pictureFormat"))
+    Err(::files::errors::error("pictureFormat"))
 }
 
 #[cfg(test)]
