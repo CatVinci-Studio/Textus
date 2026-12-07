@@ -5,7 +5,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
-use tauri::AppHandle;
 
 /// What a saved secret reads as in the settings (and the form).
 pub(crate) const MASK: &str = "••••••••";
@@ -104,7 +103,7 @@ pub(crate) fn unmask(
 
 /// Moves secrets left in the saved settings (from before, or written by
 /// another build) into the store. Run once at startup.
-pub(crate) fn seal_saved(app: &AppHandle) {
+pub(crate) fn seal_saved() {
     let Some(mut servers) = crate::settings::read_setting(super::SERVERS_KEY) else {
         return;
     };
@@ -113,7 +112,7 @@ pub(crate) fn seal_saved(app: &AppHandle) {
     if servers != before {
         let mut patch = serde_json::Map::new();
         patch.insert(super::SERVERS_KEY.to_string(), servers);
-        crate::settings::patch_from_backend(app, patch);
+        crate::settings::patch_from_backend(patch);
     }
 }
 

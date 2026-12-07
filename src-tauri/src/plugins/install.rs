@@ -135,11 +135,8 @@ pub fn plugins_installed() -> Result<Vec<InstalledPlugin>, String> {
 /// replacing an earlier version. Its switch and grants are left as they were.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn plugin_install(
-    app: tauri::AppHandle,
-    path: String,
-) -> Result<InstalledPlugin, String> {
-    tauri::async_runtime::spawn_blocking(move || install_sync(&app, Path::new(&path), Origin::File))
+pub async fn plugin_install(path: String) -> Result<InstalledPlugin, String> {
+    ::files::runtime::spawn_blocking(move || install_sync(Path::new(&path), Origin::File))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -151,11 +148,7 @@ pub(super) enum Origin {
     Catalog,
 }
 
-pub(super) fn install_sync(
-    app: &tauri::AppHandle,
-    source: &Path,
-    origin: Origin,
-) -> Result<InstalledPlugin, String> {
+pub(super) fn install_sync(source: &Path, origin: Origin) -> Result<InstalledPlugin, String> {
     let root = plugins_root()?;
     std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
     // Unpacked beside where it goes, then renamed into place, so a failed install
@@ -183,7 +176,7 @@ pub(super) fn install_sync(
             Origin::File => approval::package_source(&dir)?,
         };
         swap_in(&dir, &target, &staging.with_extension("old"))?;
-        let other_code = state::update(app, |state| {
+        let other_code = state::update(|state| {
             state.plugins.get_mut(&head.id).is_some_and(|entry| {
                 approval::code_changed(entry, before.as_deref(), &text, &source)
             })
@@ -237,11 +230,8 @@ const MAX_WRITTEN_BYTES: usize = 2 * 1024 * 1024;
 /// is installed, replacing an earlier draft of the same plugin.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn plugin_install_files(
-    app: tauri::AppHandle,
-    files: Vec<PluginFile>,
-) -> Result<InstalledPlugin, String> {
-    tauri::async_runtime::spawn_blocking(move || install_files_sync(&app, &files))
+pub async fn plugin_install_files(files: Vec<PluginFile>) -> Result<InstalledPlugin, String> {
+    ::files::runtime::spawn_blocking(move || install_files_sync(&files))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -273,10 +263,7 @@ fn written_id(manifest: &str) -> Result<String, String> {
     Ok(id)
 }
 
-pub(super) fn install_files_sync(
-    app: &tauri::AppHandle,
-    files: &[PluginFile],
-) -> Result<InstalledPlugin, String> {
+pub(super) fn install_files_sync(files: &[PluginFile]) -> Result<InstalledPlugin, String> {
     let total: usize = files.iter().map(|f| f.text.len()).sum();
     if total > MAX_WRITTEN_BYTES {
         return Err(crate::errors::error("pluginTooBig"));
@@ -285,12 +272,11 @@ pub(super) fn install_files_sync(
         return Err(crate::errors::error("pluginNoManifest"));
     };
     written_id(&manifest.text)?;
-    install_written(app, files, Origin::File)
+    install_written(files, Origin::File)
 }
 
 /// Writes `files` into a folder of their own and installs that.
 pub(super) fn install_written(
-    app: &tauri::AppHandle,
     files: &[PluginFile],
     origin: Origin,
 ) -> Result<InstalledPlugin, String> {
@@ -314,7 +300,7 @@ pub(super) fn install_written(
             }
             std::fs::write(&target, &file.text).map_err(|e| e.to_string())?;
         }
-        install_sync(app, &folder, origin)
+        install_sync(&folder, origin)
     })();
     if folder.exists() {
         let _ = std::fs::remove_dir_all(&folder);
@@ -410,7 +396,7 @@ fn unzip(file: &Path, to: &Path) -> Result<(), String> {
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_uninstall(app: tauri::AppHandle, id: String) -> Result<(), String> {
     require_id(&id)?;
-    state::update(&app, |state| {
+    state::update(|state| {
         state.plugins.remove(&id);
     })?;
     #[cfg(desktop)]
@@ -440,7 +426,7 @@ pub async fn plugin_pick_package(
     filter_name: String,
 ) -> Option<Vec<String>> {
     use crate::dialogs::window_file_dialog;
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         let dialog = window_file_dialog(&window);
         if folder {
             dialog.blocking_pick_folder().map(|p| vec![p.to_string()])

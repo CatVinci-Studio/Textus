@@ -16,7 +16,6 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::{AppHandle, Manager};
 use tokio::sync::watch;
 
 /// The settings.json field listing the servers.
@@ -99,9 +98,11 @@ struct Running {
     state: watch::Receiver<Option<Started>>,
 }
 
-/// The servers running, by id (app state).
+static HUB: std::sync::LazyLock<McpHub> = std::sync::LazyLock::new(McpHub::default);
+
+/// The servers running, by id.
 #[derive(Default)]
-pub struct McpHub {
+struct McpHub {
     running: tokio::sync::Mutex<HashMap<String, Running>>,
 }
 
@@ -162,7 +163,7 @@ impl Running {
 fn start(name: &str, endpoint: Endpoint) -> Running {
     let (send, state) = watch::channel(None);
     let opening = endpoint.clone();
-    tauri::async_runtime::spawn(async move {
+    ::files::runtime::spawn(async move {
         let started = match Connection::open(&opening).await {
             Ok(connection) => match connection.list_tools().await {
                 Ok(tools) => Started::Ready {
@@ -215,8 +216,8 @@ fn status_of(id: &str, server: &Running) -> ServerStatus {
 /// The servers that are on, each starting, ready or failed.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn mcp_status(app: AppHandle) -> Vec<ServerStatus> {
-    let hub = app.state::<McpHub>();
+pub async fn mcp_status() -> Vec<ServerStatus> {
+    let hub = &*HUB;
     hub.sync().await;
     let running = hub.running.lock().await;
     let mut list: Vec<ServerStatus> = running.iter().map(|(id, s)| status_of(id, s)).collect();
@@ -226,9 +227,9 @@ pub async fn mcp_status(app: AppHandle) -> Vec<ServerStatus> {
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn mcp_restart(app: AppHandle, id: String) -> Vec<ServerStatus> {
-    app.state::<McpHub>().restart(&id).await;
-    mcp_status(app).await
+pub async fn mcp_restart(id: String) -> Vec<ServerStatus> {
+    HUB.restart(&id).await;
+    mcp_status().await
 }
 
 /// What a server offers, tried before it is saved: its name and tools, or why
@@ -300,8 +301,8 @@ fn unique_name(name: String, taken: &[String]) -> String {
 
 /// The tools of every server ready for this request, waiting a little for
 /// one still starting.
-pub async fn tools_for_request<'a>(app: &AppHandle) -> Vec<Tool<'a>> {
-    let hub = app.state::<McpHub>();
+pub async fn tools_for_request<'a>() -> Vec<Tool<'a>> {
+    let hub = &*HUB;
     hub.sync().await;
     let servers: Vec<(String, watch::Receiver<Option<Started>>)> = hub
         .running

@@ -93,10 +93,7 @@ pub fn read() -> PluginsState {
 }
 
 /// Reads the state, changes it and writes it back, as one step.
-pub fn update<T>(
-    app: &tauri::AppHandle,
-    change: impl FnOnce(&mut PluginsState) -> T,
-) -> Result<T, String> {
+pub fn update<T>(change: impl FnOnce(&mut PluginsState) -> T) -> Result<T, String> {
     let _guard = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     let mut state = read();
     let out = change(&mut state);
@@ -106,10 +103,11 @@ pub fn update<T>(
     super::document_types::refresh();
     // A plugin switched on again: its paused jobs may be due.
     #[cfg(desktop)]
-    crate::schedule::rearm(app);
+    if let Some(app) = crate::app_handle::get() {
+        crate::schedule::rearm(app);
+    }
     // Every window reloads, so a plugin turned off anywhere stops everywhere.
-    use tauri::Emitter;
-    let _ = app.emit("plugins-changed", ());
+    ::files::host::emit("plugins-changed", ());
     Ok(out)
 }
 
@@ -122,20 +120,15 @@ pub fn plugins_state() -> PluginsState {
 /// Settings › Plugins › Plugins, the switch for all of them.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn plugins_set_all(app: tauri::AppHandle, on: bool) -> Result<(), String> {
-    update(&app, |state| state.all_on = on)
+pub fn plugins_set_all(on: bool) -> Result<(), String> {
+    update(|state| state.all_on = on)
 }
 
 /// Turns a plugin on or off with the permissions the user granted it. A
 /// developer-mode folder is kept.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_set(
-    app: tauri::AppHandle,
-    id: String,
-    enabled: bool,
-    granted: Vec<String>,
-) -> Result<(), String> {
+pub fn plugin_set(id: String, enabled: bool, granted: Vec<String>) -> Result<(), String> {
     require_id(&id)?;
     // Only what its manifest asks for can be granted, whoever calls.
     let manifest = super::install::plugins_installed()?
@@ -144,7 +137,7 @@ pub fn plugin_set(
         .map(|p| p.text)
         .unwrap_or_default();
     let declared = super::manifest::declared_permissions(&manifest);
-    update(&app, |state| {
+    update(|state| {
         let entry = state.plugins.entry(id).or_default();
         entry.enabled = enabled;
         entry.granted = only_declared(granted, &declared);

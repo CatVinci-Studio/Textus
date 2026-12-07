@@ -156,10 +156,10 @@ async fn listen(app: AppHandle) {
 
 async fn handle(app: AppHandle, request: Request) -> Answer {
     if request.command == LIST_TOOLS {
-        return Answer::ok(tool_lines(&tools(&app)));
+        return Answer::ok(tool_lines(&tools()));
     }
     if let Some(word) = request.command.strip_prefix(PLUGIN_PREFIX) {
-        return plugin_tool(&app, word, &request.args).await;
+        return plugin_tool(word, &request.args).await;
     }
     match request.command.as_str() {
         "skill" => skills(&request).await,
@@ -170,9 +170,9 @@ async fn handle(app: AppHandle, request: Request) -> Answer {
 }
 
 /// Each plugin tool once, though every window offers its plugins' tools.
-fn tools(app: &AppHandle) -> Vec<(String, PluginAiTool)> {
+fn tools() -> Vec<(String, PluginAiTool)> {
     let mut seen = Vec::new();
-    let mut tools = offered_tools(app);
+    let mut tools = offered_tools();
     tools.retain(|(_, t)| {
         let key = (t.plugin.clone(), t.name.clone());
         let new = !seen.contains(&key);
@@ -202,8 +202,8 @@ pub(super) fn tool_lines(tools: &[(String, PluginAiTool)]) -> String {
 
 static CALLS: AtomicU64 = AtomicU64::new(0);
 
-async fn plugin_tool(app: &AppHandle, word: &str, args: &[String]) -> Answer {
-    let tools: Vec<_> = tools(app)
+async fn plugin_tool(word: &str, args: &[String]) -> Answer {
+    let tools: Vec<_> = tools()
         .into_iter()
         .filter(|(_, t)| short_name(&t.plugin) == word)
         .collect();
@@ -246,7 +246,7 @@ async fn plugin_tool(app: &AppHandle, word: &str, args: &[String]) -> Answer {
         }
     };
     let id = format!("cli-{}", CALLS.fetch_add(1, Ordering::Relaxed));
-    match call_tool(app, window, tool, id, arguments).await {
+    match call_tool(window, tool, id, arguments).await {
         Ok(text) => Answer::ok(text),
         Err(why) => Answer::fail(why, 1),
     }

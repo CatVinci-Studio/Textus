@@ -109,7 +109,7 @@ fn live_paper() {
             stats.insert(format!("{stage}_seconds"), json!(secs));
         };
 
-    tauri::async_runtime::block_on(async {
+    ::files::runtime::block_on(async {
         eprintln!(
             "live_paper: \"{}\" ({:?}, {}, {} characters) on {model}",
             paper.topic, paper.genre, paper.language, paper.target_chars

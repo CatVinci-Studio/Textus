@@ -46,7 +46,6 @@ pub struct MessageRequest {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn ai_agent_message(
-    app: AppHandle,
     window: tauri::Window,
     request: MessageRequest,
     on_event: Channel<StreamEvent>,
@@ -92,7 +91,6 @@ pub async fn ai_agent_message(
     cancel::cancellable(
         request.request_id.clone(),
         ai_agent_message_inner(
-            app,
             window.label().to_string(),
             &request,
             Document::from_blocks(blocks),

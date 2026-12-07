@@ -50,7 +50,7 @@ pub(crate) fn start(
     let stderr = child.stderr.take().ok_or("no stderr")?;
     let kept: Arc<Mutex<String>> = Arc::default();
     let filling = kept.clone();
-    tauri::async_runtime::spawn(async move {
+    ::files::runtime::spawn(async move {
         let mut lines = BufReader::new(stderr).lines();
         while let Ok(Some(line)) = lines.next_line().await {
             let mut kept = filling.lock().unwrap_or_else(|e| e.into_inner());

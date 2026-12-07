@@ -332,7 +332,7 @@ pub async fn plugin_metadata_all(
     checked_root(&id, &root)?;
     let root_path = std::path::PathBuf::from(&root);
     // The walk and the reads are blocking file work.
-    tauri::async_runtime::spawn_blocking(move || refresh(&SHARED, &root_path, after))
+    ::files::runtime::spawn_blocking(move || refresh(&SHARED, &root_path, after))
         .await
         .map_err(|e| e.to_string())
 }

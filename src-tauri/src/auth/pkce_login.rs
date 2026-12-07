@@ -5,8 +5,6 @@
 use std::collections::HashMap;
 use std::sync::mpsc;
 use std::time::Duration;
-use tauri::AppHandle;
-use tauri_plugin_opener::OpenerExt;
 
 /// Told a URL (see `PkceLoginRequest::on_authorize_url`).
 pub type UrlListener = Box<dyn Fn(&str) + Send + Sync>;
@@ -22,14 +20,14 @@ pub struct PkceLoginRequest {
     pub on_authorize_url: Option<UrlListener>,
 }
 
-pub async fn run_pkce_login(app: &AppHandle, req: PkceLoginRequest) -> Result<String, String> {
+pub async fn run_pkce_login(req: PkceLoginRequest) -> Result<String, String> {
     let callback_task = wait_for_callback(req.callback_port, req.response_html, req.timeout_secs);
 
     if let Some(announce) = &req.on_authorize_url {
         announce(&req.authorize_url);
     }
     // Not fatal: the UI shows the link, and the callback still completes.
-    if let Err(e) = app.opener().open_url(&req.authorize_url, None::<String>) {
+    if let Err(e) = ::files::host::open_url(&req.authorize_url) {
         eprintln!("could not open the browser for sign-in: {e}");
     }
 
@@ -86,7 +84,7 @@ async fn wait_for_callback(
     }
     drop(tx);
 
-    let got = tauri::async_runtime::spawn_blocking(move || {
+    let got = ::files::runtime::spawn_blocking(move || {
         rx.recv_timeout(Duration::from_secs(timeout_secs))
     })
     .await

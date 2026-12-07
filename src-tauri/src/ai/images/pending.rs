@@ -124,7 +124,7 @@ pub(crate) fn asked() -> std::sync::MutexGuard<'static, Vec<(String, std::sync::
 /// Makes picture `id` from what was asked, in the background, its slot
 /// filled when it comes.
 /// A picture being made: its id, the request that asked, the task to stop.
-type Making = (String, Option<String>, tauri::async_runtime::JoinHandle<()>);
+type Making = (String, Option<String>, tokio::task::JoinHandle<()>);
 
 static MAKING: Mutex<Vec<Making>> = Mutex::new(Vec::new());
 
@@ -183,7 +183,7 @@ pub(crate) fn make(id: String, asked_for: std::sync::Arc<Asked>, request: Option
         asked.retain(|(i, _)| live.contains(i));
     }
     let picture = id.clone();
-    let task = tauri::async_runtime::spawn(async move {
+    let task = ::files::runtime::spawn(async move {
         let (prompt, reference) = asked_for.sent();
         let slot = match asked_for
             .job
@@ -196,7 +196,7 @@ pub(crate) fn make(id: String, asked_for: std::sync::Arc<Asked>, request: Option
         finish(&picture, slot);
     });
     let mut making = making();
-    making.retain(|(_, _, task)| !task.inner().is_finished());
+    making.retain(|(_, _, task)| !task.is_finished());
     making.push((id, request, task));
 }
 

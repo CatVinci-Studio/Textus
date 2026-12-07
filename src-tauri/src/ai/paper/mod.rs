@@ -258,7 +258,6 @@ pub struct PaperRequest {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn ai_paper_run(
-    app: tauri::AppHandle,
     window: tauri::Window,
     request: PaperRequest,
     channel: Channel<PaperEvent>,
@@ -362,7 +361,7 @@ pub async fn ai_paper_run(
                 project.as_deref(),
                 paper_folder.is_some(),
                 entry.supports_vision,
-                crate::ai::agent::installed_tools(&app, window.label()).await,
+                crate::ai::agent::installed_tools(window.label()).await,
             );
             let kit = research::Kit {
                 tools: &tools,

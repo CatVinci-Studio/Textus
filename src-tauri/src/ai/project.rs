@@ -49,7 +49,7 @@ pub async fn list_project_files(
     doc_path: Option<String>,
     workspace_root: Option<String>,
 ) -> Vec<String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         project_root(doc_path.as_deref(), workspace_root.as_deref())
             .map(|root| walk_text_files(&root).files)
             .unwrap_or_default()
@@ -67,7 +67,7 @@ pub async fn read_project_file(
     workspace_root: Option<String>,
     path: String,
 ) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         let root = project_root(doc_path.as_deref(), workspace_root.as_deref())?;
         read_text(&root, &path)
     })
@@ -91,7 +91,7 @@ pub async fn library_use(
     {
         return sent;
     }
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         let Ok(root) = project_root(doc_path.as_deref(), workspace_root.as_deref()) else {
             return LibraryUse::default();
         };
@@ -118,7 +118,7 @@ pub async fn ensure_project_file(
     rel: String,
     template: String,
 ) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         let root = project_root(doc_path.as_deref(), workspace_root.as_deref())?;
         let rel = rel.trim_start_matches(['/', '\\']);
         if rel
@@ -144,7 +144,7 @@ pub async fn ensure_project_file(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn pick_text_files(window: tauri::WebviewWindow) -> Vec<String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         crate::dialogs::window_file_dialog(&window)
             .add_filter("Text", &crate::extract::TEXT_DOCUMENT_EXTENSIONS)
             .blocking_pick_files()
@@ -169,7 +169,7 @@ pub async fn import_references_picked(
     folder: bool,
 ) -> Result<Option<ImportedReferences>, String> {
     let root = project_root(doc_path.as_deref(), workspace_root.as_deref())?;
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         let dialog = crate::dialogs::window_file_dialog(&window);
         let picked: Vec<PathBuf> = if folder {
             #[cfg(desktop)]
@@ -217,7 +217,7 @@ pub async fn learn_style(
 ) -> Result<String, String> {
     crate::ai::ensure_on()?;
     let (root, samples) = {
-        tauri::async_runtime::spawn_blocking(move || -> Result<(PathBuf, String), String> {
+        ::files::runtime::spawn_blocking(move || -> Result<(PathBuf, String), String> {
             let root = project_root(doc_path.as_deref(), workspace_root.as_deref())?;
             let samples = style_samples(&files)?;
             Ok((root, samples))

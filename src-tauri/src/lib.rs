@@ -17,6 +17,7 @@ mod disk;
 #[cfg(desktop)]
 mod agents;
 mod app_dirs;
+mod app_handle;
 #[cfg(all(test, desktop))]
 mod bindings;
 mod commands;
@@ -91,7 +92,6 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         .manage(OpenChatWindows(Mutex::new(Vec::new())))
         .manage(background::BackgroundStatus::default())
         .manage(background::tray::TrayPlugins::default())
-        .manage(mcp::McpHub::default())
         .manage(agents::Agents::default())
         .manage(cli::app::CliBridge::default())
         .plugin(tauri_plugin_deep_link::init())
@@ -212,7 +212,7 @@ fn desktop_setup(
     commands::cli::try_silent_install();
     cli::app::start(app.handle());
     // Secrets an older build left in the settings go to the key store.
-    mcp::secrets::seal_saved(app.handle());
+    mcp::secrets::seal_saved();
 
     menu::install(app)?;
 
@@ -265,8 +265,6 @@ pub fn run() {
                 plugins::scheme::handle(ctx.webview_label(), request, responder)
             },
         )
-        .manage(plugins::uri::PendingUris::default())
-        .manage(plugins::ai_tools::PluginAiTools::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingOpenPaths(Mutex::new(Vec::new())));
@@ -278,6 +276,7 @@ pub fn run() {
     builder
         .setup(|app| {
             // Before any window: every window's boot script is made from it.
+            app_handle::set(app.handle());
             app_dirs::tell(app.handle());
             settings::init(app.handle());
             disk::start(app.handle());
@@ -289,9 +288,9 @@ pub fn run() {
                 });
             }
             // Before any window lists the plugins.
-            plugins::builtin::seed(app.handle());
+            plugins::builtin::seed();
             plugins::document_types::refresh();
-            memory_level::watch(app.handle().clone());
+            memory_level::watch();
             // Windows/Linux pass an associated file as argv; macOS parks its
             // launch files in LAUNCH_OPENED. With none, last session's documents
             // (also what an update relaunch relies on). Decided before the main

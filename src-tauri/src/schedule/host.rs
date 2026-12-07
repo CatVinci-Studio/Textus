@@ -95,7 +95,7 @@ fn open_host(app: &tauri::AppHandle) {
         .fetch_add(1, Ordering::SeqCst)
         + 1;
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
+    ::files::runtime::spawn(async move {
         tokio::time::sleep(HOST_LIFETIME).await;
         if app.state::<PendingRuns>().generation.load(Ordering::SeqCst) == generation {
             close_host(&app);

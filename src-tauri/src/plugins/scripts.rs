@@ -149,13 +149,10 @@ pub(super) fn script_file(id: &str) -> Option<PathBuf> {
 #[cfg(desktop)]
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_open_scripts_dir(app: tauri::AppHandle) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
+pub fn plugin_open_scripts_dir() -> Result<(), String> {
     let dir = scripts_dir()?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    app.opener()
-        .open_path(dir.to_string_lossy(), None::<&str>)
-        .map_err(|e| e.to_string())
+    ::files::host::open_path(&dir.to_string_lossy())
 }
 
 #[cfg(test)]

@@ -124,7 +124,7 @@ pub async fn save_offered_skill(
     };
     let dir =
         crate::ai::workspace::skills_dir(source, doc_path.as_deref(), workspace_root.as_deref())?;
-    tauri::async_runtime::spawn_blocking(move || save_offer_in(&dir, &offer, &modes, confirmed))
+    ::files::runtime::spawn_blocking(move || save_offer_in(&dir, &offer, &modes, confirmed))
         .await
         .map_err(|e| e.to_string())?
         .map(|p| p.to_string_lossy().into_owned())
@@ -139,7 +139,7 @@ pub async fn memory_restore(
     workspace_root: Option<String>,
     id: String,
 ) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref()).restore(&id)
     })
     .await
@@ -156,7 +156,7 @@ pub async fn memory_undo(
     id: String,
     previous: Option<String>,
 ) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref())
             .undo(&id, previous.as_deref())
     })
@@ -174,7 +174,7 @@ pub async fn memory_move(
     id: String,
     scope: String,
 ) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         let scope = Scope::parse(&scope).ok_or("Unknown scope.")?;
         MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref()).move_to(&id, scope)
     })
@@ -190,7 +190,7 @@ pub async fn memory_delete(
     workspace_root: Option<String>,
     id: String,
 ) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref()).delete(&id)
     })
     .await
@@ -209,7 +209,7 @@ pub async fn memory_remember(
     scope: String,
     text: String,
 ) -> Result<Remembering, String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         let dirs = MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref());
         let source = Source {
             document: doc_path,
@@ -224,18 +224,16 @@ pub async fn memory_remember(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn revision_choices_read() -> Option<serde_json::Value> {
-    tauri::async_runtime::spawn_blocking(move || {
-        MemoryDirs::for_document(None, None).read_choices()
-    })
-    .await
-    .ok()
-    .flatten()
+    ::files::runtime::spawn_blocking(move || MemoryDirs::for_document(None, None).read_choices())
+        .await
+        .ok()
+        .flatten()
 }
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn revision_choices_write(log: serde_json::Value) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         MemoryDirs::for_document(None, None).write_choices(&log)
     })
     .await

@@ -132,7 +132,7 @@ fn a_package_must_be_the_one_the_catalog_lists() {
 #[test]
 #[ignore = "network: the published catalog"]
 fn the_published_catalog_and_its_packages_check_out() {
-    tauri::async_runtime::block_on(async {
+    ::files::runtime::block_on(async {
         let entries = parse(&fetch().await.expect("the catalog")).expect("readable");
         assert!(entries.len() >= 11, "{} plugins", entries.len());
         let tasks = entries.iter().find(|e| e.id == "catvinci.tasks").unwrap();
@@ -193,7 +193,7 @@ fn the_catalog_keeps_only_packages_from_its_own_releases() {
 #[ignore = "network: the published catalog and a local install counter"]
 fn a_package_comes_through_the_install_counter() {
     let base = std::env::var("TEXTUS_EXT_STATS").expect("TEXTUS_EXT_STATS");
-    tauri::async_runtime::block_on(async {
+    ::files::runtime::block_on(async {
         let entries = parse(&fetch().await.expect("the catalog")).expect("readable");
         let tasks = entries.iter().find(|e| e.id == "catvinci.tasks").unwrap();
         let package = ext_stats::Download {
@@ -245,7 +245,7 @@ fn a_download_cut_off_halfway_is_tried_again() {
         }
     });
     let client = client_with(reqwest::redirect::Policy::none()).unwrap();
-    let bytes = tauri::async_runtime::block_on(download_with(
+    let bytes = ::files::runtime::block_on(download_with(
         client,
         &format!("http://127.0.0.1:{port}/p.zip"),
         "p",

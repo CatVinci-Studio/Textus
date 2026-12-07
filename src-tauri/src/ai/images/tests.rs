@@ -23,7 +23,7 @@ fn run_at(base_url: &str) -> ImageRun {
 }
 
 fn picture(id: &str) -> Result<GeneratedImageData, String> {
-    tauri::async_runtime::block_on(ai_generated_image(id.to_string()))
+    ::files::runtime::block_on(ai_generated_image(id.to_string()))
 }
 
 fn call(run: &ImageRun, args: Value, document: &str) -> (Value, bool) {
@@ -47,9 +47,8 @@ fn call_with(
     let mut announced = false;
     let document = crate::ai::doc_blocks::Document::from_markdown(document);
     let args = named(&document, args);
-    let out = tauri::async_runtime::block_on(
-        run.run_call(&args, &document, &proposed, || announced = true),
-    );
+    let out =
+        ::files::runtime::block_on(run.run_call(&args, &document, &proposed, || announced = true));
     (serde_json::from_str(&out).unwrap(), announced)
 }
 

@@ -23,7 +23,7 @@ pub fn handle(webview: &str, request: Request<Vec<u8>>, responder: UriSchemeResp
         let _ = webview;
         false
     };
-    tauri::async_runtime::spawn(async move {
+    ::files::runtime::spawn(async move {
         let found = if from_page {
             Err("Not for web pages.".to_string())
         } else {

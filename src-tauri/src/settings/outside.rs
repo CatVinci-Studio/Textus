@@ -51,8 +51,7 @@ pub fn watch(app: &AppHandle) {
             };
             let stores = files::settings::live();
             settings_took(&app, stores, &patch);
-            emit_to_all(
-                &app,
+            ::files::host::emit_windows(
                 "settings-changed",
                 SettingsChanged {
                     rev,

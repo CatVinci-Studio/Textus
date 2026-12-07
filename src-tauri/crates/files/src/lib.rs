@@ -16,6 +16,7 @@ pub mod extract;
 pub mod folder;
 pub mod frontmatter;
 pub mod fs;
+pub mod host;
 pub mod ids;
 pub mod json_file;
 pub mod link_root;

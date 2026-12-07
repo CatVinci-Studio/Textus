@@ -3,7 +3,7 @@ use crate::ai::doc_blocks::Document;
 
 /// One call through the registry, as the agent loop makes it.
 fn execute(tools: &ToolRegistry, ctx: &ToolContext, name: &str, arguments: &str) -> ToolOutput {
-    tauri::async_runtime::block_on(tools.execute(
+    ::files::runtime::block_on(tools.execute(
         ctx,
         ToolCall {
             call_id: String::new(),

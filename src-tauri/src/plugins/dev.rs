@@ -11,11 +11,11 @@ use std::path::PathBuf;
 /// well: other code under its id gets none of its permissions or secrets.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_load_dev(app: tauri::AppHandle, path: String) -> Result<InstalledPlugin, String> {
+pub fn plugin_load_dev(path: String) -> Result<InstalledPlugin, String> {
     let dir = PathBuf::from(&path);
     let (head, text) = read_checked_manifest(&dir)?;
     let id = head.id.clone();
-    let other_code = state::update(&app, |state| {
+    let other_code = state::update(|state| {
         let entry = state.plugins.entry(id.clone()).or_default();
         // A folder's code changes as it is written: its own folder is the
         // same code, kept as it was.

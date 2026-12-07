@@ -14,11 +14,11 @@ pub(super) fn with_web_section(instructions: String, web: &WebPlan) -> String {
 /// The tools of the MCP servers the user turned on, and of the asking
 /// window's plugins the user gave ai.tools: what every mode and Research's
 /// researchers offer.
-pub(crate) async fn installed_tools<'a>(app: &AppHandle, window: &str) -> Vec<tools::Tool<'a>> {
+pub(crate) async fn installed_tools<'a>(window: &str) -> Vec<tools::Tool<'a>> {
     let mut installed = Vec::new();
     #[cfg(desktop)]
-    installed.extend(crate::mcp::tools_for_request(app).await);
-    installed.extend(crate::plugins::ai_tools::tools_for_request(app, window));
+    installed.extend(crate::mcp::tools_for_request().await);
+    installed.extend(crate::plugins::ai_tools::tools_for_request(window));
     installed
 }
 

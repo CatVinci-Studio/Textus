@@ -2,7 +2,6 @@
 
 use super::oauth::{self, OAuthProvider};
 use aicompat::providers::anthropic::{self, ClaudeCredential};
-use tauri::AppHandle;
 
 pub(crate) const FILE: &str = "auth-claude.json";
 
@@ -43,10 +42,9 @@ impl OAuthProvider for Claude {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn claude_login(
-    app: AppHandle,
     on_url: tauri::ipc::Channel<String>,
 ) -> Result<super::AuthStatus, String> {
-    oauth::login::<Claude>(&app, on_url).await
+    oauth::login::<Claude>(on_url).await
 }
 
 #[tauri::command]

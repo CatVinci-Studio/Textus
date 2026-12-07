@@ -79,7 +79,7 @@ pub fn auth() -> Option<AnthropicAuth> {
 }
 
 pub fn block_on<F: std::future::Future>(future: F) -> F::Output {
-    tauri::async_runtime::block_on(future)
+    ::files::runtime::block_on(future)
 }
 
 /// The shipped agent default, unless TEXTUS_EVAL_AGENT_MODEL overrides it.

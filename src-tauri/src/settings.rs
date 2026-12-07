@@ -7,7 +7,7 @@ use serde_json::{json, Map, Value};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
 pub(crate) use files::settings::chat_history;
 pub(crate) use files::settings::*;
@@ -60,8 +60,7 @@ pub fn settings_patch(
     }
     let rev = stores.patch_settings(&patch);
     settings_took(&app, stores, &patch);
-    emit_to_all(
-        &app,
+    ::files::host::emit_windows(
         "settings-changed",
         SettingsChanged {
             rev,
@@ -95,14 +94,12 @@ pub(crate) fn settings_took(app: &AppHandle, stores: &Stores, patch: &Map<String
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn settings_fill_defaults(
-    app: AppHandle,
     window: tauri::WebviewWindow,
     defaults: Map<String, Value>,
 ) -> Snapshot {
     let stores = live();
     if let Some((patch, rev)) = stores.fill_missing_settings(&defaults) {
-        emit_to_all(
-            &app,
+        ::files::host::emit_windows(
             "settings-changed",
             SettingsChanged {
                 rev,
@@ -174,7 +171,6 @@ pub fn history_list(kind: HistoryKind) -> Value {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn history_upsert(
-    app: AppHandle,
     window: tauri::WebviewWindow,
     kind: HistoryKind,
     entry: Value,
@@ -190,8 +186,7 @@ pub fn history_upsert(
             entry
         }
     };
-    emit_to_all(
-        &app,
+    ::files::host::emit_windows(
         "history-changed",
         HistoryChanged {
             kind,
@@ -215,16 +210,12 @@ pub fn ai_records_export() -> Result<ai_records::AiRecords, String> {
 /// hears of each conversation saved.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn ai_records_import(
-    app: AppHandle,
-    records: ai_records::AiRecords,
-) -> Result<ai_records::Imported, String> {
+pub fn ai_records_import(records: ai_records::AiRecords) -> Result<ai_records::Imported, String> {
     let stores = live();
     let global = crate::ai::workspace::global_agent_dir()?;
     let (imported, saved) = ai_records::merge(&stores.chat, &global, records);
     for entry in saved {
-        emit_to_all(
-            &app,
+        ::files::host::emit_windows(
             "history-changed",
             HistoryChanged {
                 kind: HistoryKind::Chat,
@@ -238,12 +229,7 @@ pub fn ai_records_import(
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn history_remove(
-    app: AppHandle,
-    window: tauri::WebviewWindow,
-    kind: HistoryKind,
-    key: String,
-) {
+pub fn history_remove(window: tauri::WebviewWindow, kind: HistoryKind, key: String) {
     let stores = live();
     match kind {
         HistoryKind::Chat => stores.chat.remove(&key),
@@ -251,8 +237,7 @@ pub fn history_remove(
             stores.clipboard.remove(kind, &key);
         }
     }
-    emit_to_all(
-        &app,
+    ::files::host::emit_windows(
         "history-changed",
         HistoryChanged {
             kind,
@@ -264,7 +249,7 @@ pub fn history_remove(
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn history_clear(app: AppHandle, window: tauri::WebviewWindow, kind: HistoryKind) {
+pub fn history_clear(window: tauri::WebviewWindow, kind: HistoryKind) {
     let stores = live();
     match kind {
         HistoryKind::Chat => stores.chat.clear(),
@@ -272,8 +257,7 @@ pub fn history_clear(app: AppHandle, window: tauri::WebviewWindow, kind: History
             stores.clipboard.clear();
         }
     }
-    emit_to_all(
-        &app,
+    ::files::host::emit_windows(
         "history-changed",
         HistoryChanged {
             kind,
@@ -311,21 +295,20 @@ pub fn chat_history_archived() -> usize {
 /// A document saved under a new path: its conversations follow it.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn chat_history_move_document(app: AppHandle, from: String, to: String) {
+pub fn chat_history_move_document(from: String, to: String) {
     let stores = live();
-    move_conversations(&app, stores, &[(from, to)]);
+    move_conversations(stores, &[(from, to)]);
 }
 
 /// The conversations of each `(from, to)` document follow it; every window's
 /// history list is told once if any moved.
-pub fn move_conversations(app: &AppHandle, stores: &Stores, pairs: &[(String, String)]) {
+pub fn move_conversations(stores: &Stores, pairs: &[(String, String)]) {
     let mut any = false;
     for (from, to) in pairs {
         any |= stores.chat.move_document(from, to);
     }
     if any {
-        emit_to_all(
-            app,
+        ::files::host::emit_windows(
             "history-changed",
             HistoryChanged {
                 kind: HistoryKind::Chat,

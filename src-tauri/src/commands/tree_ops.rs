@@ -4,8 +4,7 @@
 pub(crate) use files::tree_ops::*;
 
 fn tell_windows(window: &tauri::WebviewWindow, change: EntriesChanged) {
-    crate::settings::emit_to_all(
-        tauri::Manager::app_handle(window),
+    files::host::emit_windows(
         "entries-changed",
         EntriesChanged {
             from: window.label().to_string(),

@@ -51,7 +51,7 @@ fn scripted_agent_reads_then_proposes_through_the_real_tools() {
         StepResult::ToolCalls(vec![call("ok", "propose_edit", &ok.to_string())]),
         StepResult::Done("Named the site type.".into()),
     ]));
-    let turns = tauri::async_runtime::block_on(run_agent_loop(
+    let turns = ::files::runtime::block_on(run_agent_loop(
         vec![],
         AgentTurn::user("Say which sites"),
         MAX_STEPS,
@@ -1014,7 +1014,7 @@ fn scripted_revise(document: &str, script: Vec<Vec<AgentTurn>>) -> (Vec<AgentTur
     let ctx = ToolContext::for_document(document);
     let script = RefCell::new(VecDeque::from(script));
     let steps = std::cell::Cell::new(0);
-    let turns = tauri::async_runtime::block_on(run_agent_loop(
+    let turns = ::files::runtime::block_on(run_agent_loop(
         vec![],
         AgentTurn::user("Translate it into English"),
         MAX_STEPS,

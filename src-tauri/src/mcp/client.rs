@@ -290,7 +290,7 @@ fn spawn(program: &str, args: &[String], env: &[(String, String)]) -> Result<Std
         waiting: waiting.clone(),
         stderr: kept_stderr.clone(),
     };
-    tauri::async_runtime::spawn(async move {
+    ::files::runtime::spawn(async move {
         let mut lines = BufReader::new(stdout).lines();
         while let Ok(Some(line)) = lines.next_line().await {
             let Ok(message) = serde_json::from_str::<Value>(line.trim()) else {

@@ -355,7 +355,7 @@ fn trusted_list() -> Result<PathBuf, String> {
 #[cfg_attr(test, specta::specta)]
 pub async fn git_trust_repository(root: String) -> Result<(), String> {
     let list = trusted_list()?;
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         let top = top(Path::new(&root)).ok_or("The folder isn't in a Git repository.")?;
         safety::trust(&list, &top, &safety::risks(&sources(&top), true))
     })
@@ -372,7 +372,7 @@ async fn checked<T: Send + 'static>(
     checked_root(id, root)?;
     let state = state::read();
     let trusted = trusted_list()?;
-    tauri::async_runtime::spawn_blocking(move || work(state, trusted))
+    ::files::runtime::spawn_blocking(move || work(state, trusted))
         .await
         .map_err(|e| e.to_string())?
 }

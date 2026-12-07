@@ -2,7 +2,6 @@
 
 use super::oauth::{self, OAuthProvider};
 use aicompat::providers::openai_codex::{self, CodexCredential};
-use tauri::AppHandle;
 
 pub(crate) const FILE: &str = "auth-codex.json";
 
@@ -42,11 +41,8 @@ impl OAuthProvider for ChatGpt {
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn codex_login(
-    app: AppHandle,
-    on_url: tauri::ipc::Channel<String>,
-) -> Result<super::AuthStatus, String> {
-    oauth::login::<ChatGpt>(&app, on_url).await
+pub async fn codex_login(on_url: tauri::ipc::Channel<String>) -> Result<super::AuthStatus, String> {
+    oauth::login::<ChatGpt>(on_url).await
 }
 
 #[tauri::command]

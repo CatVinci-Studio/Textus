@@ -44,7 +44,7 @@ const ON_PRESSURE: &[fn()] = &[
 ];
 
 /// Looks at the pressure every `EVERY` and tells the windows when it moves.
-pub fn watch(app: tauri::AppHandle) {
+pub fn watch() {
     std::thread::spawn(move || {
         let mut calm = 0;
         loop {
@@ -60,7 +60,7 @@ pub fn watch(app: tauri::AppHandle) {
                         let_go();
                     }
                 }
-                crate::settings::emit_to_all(&app, EVENT, state);
+                ::files::host::emit_windows(EVENT, state);
             }
         }
     });

@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::Manager;
 use tokio::sync::oneshot;
 
 /// How long a plugin has to answer a call.
@@ -40,8 +40,11 @@ struct ToolCallEvent {
     arguments: Value,
 }
 
+/// Every window's tools and the calls waiting on an answer.
+static HUB: std::sync::LazyLock<PluginAiTools> = std::sync::LazyLock::new(PluginAiTools::default);
+
 #[derive(Default)]
-pub struct PluginAiTools {
+struct PluginAiTools {
     /// By window label.
     offered: Mutex<HashMap<String, Vec<PluginAiTool>>>,
     waiting: Mutex<HashMap<String, oneshot::Sender<Result<String, String>>>>,
@@ -51,8 +54,8 @@ pub struct PluginAiTools {
 /// plugins are off.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_ai_tools_set(app: AppHandle, window: tauri::Window, tools: Vec<PluginAiTool>) {
-    let hub = app.state::<PluginAiTools>();
+pub fn plugin_ai_tools_set(window: tauri::Window, tools: Vec<PluginAiTool>) {
+    let hub = &*HUB;
     let mut offered = hub.offered.lock().unwrap_or_else(|e| e.into_inner());
     if tools.is_empty() {
         offered.remove(window.label());
@@ -64,13 +67,8 @@ pub fn plugin_ai_tools_set(app: AppHandle, window: tauri::Window, tools: Vec<Plu
 /// What a plugin's tool answered (`text`), or why it couldn't (`error`).
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_ai_tool_result(
-    app: AppHandle,
-    call_id: String,
-    text: Option<String>,
-    error: Option<String>,
-) {
-    let hub = app.state::<PluginAiTools>();
+pub fn plugin_ai_tool_result(call_id: String, text: Option<String>, error: Option<String>) {
+    let hub = &*HUB;
     let sender = hub
         .waiting
         .lock()
@@ -110,25 +108,22 @@ fn model_name(plugin: &str, name: &str) -> String {
 
 /// The editor window a request's tools run in: a detached chat's is the
 /// window it serves.
-pub(super) fn editor_window(app: &AppHandle, asking: &str) -> String {
+pub(super) fn editor_window(asking: &str) -> String {
     #[cfg(desktop)]
-    return app
-        .try_state::<crate::commands::chat_window::OpenChatWindows>()
+    return crate::app_handle::get()
+        .and_then(|app| app.try_state::<crate::commands::chat_window::OpenChatWindows>())
         .and_then(|open| crate::commands::chat_window::editor_for_chat(asking, &open))
         .unwrap_or_else(|| asking.to_string());
     // The phone has one window and no detached chats.
     #[cfg(mobile)]
-    {
-        let _ = app;
-        asking.to_string()
-    }
+    asking.to_string()
 }
 
 /// The tools the asking window's plugins offer, for this request. A detached
 /// chat asks for the editor window it serves.
-pub fn tools_for_request<'a>(app: &AppHandle, asking: &str) -> Vec<Tool<'a>> {
-    let window = editor_window(app, asking);
-    let hub = app.state::<PluginAiTools>();
+pub fn tools_for_request<'a>(asking: &str) -> Vec<Tool<'a>> {
+    let window = editor_window(asking);
+    let hub = &*HUB;
     let offered = hub.offered.lock().unwrap_or_else(|e| e.into_inner());
     let named = window_tools(&offered, &window);
     let names: Vec<(&str, &str)> = named
@@ -140,11 +135,11 @@ pub fn tools_for_request<'a>(app: &AppHandle, asking: &str) -> Vec<Tool<'a>> {
         .map(|(name, tool)| {
             let mut tool = (*tool).clone();
             tool.description = model_names_in(&tool.description, &names);
-            plugin_tool(app.clone(), window.clone(), name.clone(), tool)
+            plugin_tool(window.clone(), name.clone(), tool)
         })
         .collect();
     // Create mode's alone: its modes keep it out of every other request.
-    tools.push(super::app_tools::check_plugin_tool(app, &window));
+    tools.push(super::app_tools::check_plugin_tool(&window));
     tools
 }
 
@@ -190,7 +185,7 @@ fn window_tools<'t>(
         .collect()
 }
 
-fn plugin_tool<'a>(app: AppHandle, window: String, name: String, tool: PluginAiTool) -> Tool<'a> {
+fn plugin_tool<'a>(window: String, name: String, tool: PluginAiTool) -> Tool<'a> {
     let mut parameters = tool.parameters.clone();
     if !parameters.is_object() {
         parameters = json!({ "type": "object" });
@@ -212,20 +207,15 @@ fn plugin_tool<'a>(app: AppHandle, window: String, name: String, tool: PluginAiT
         access: Access::Proposes,
         modes: EVERY_MODE,
         run: Run::Async(Box::new(move |call: ToolCall| {
-            let (app, window, tool) = (app.clone(), window.clone(), tool.clone());
-            Box::pin(async move { run_call(&app, &window, &tool, call).await })
+            let (window, tool) = (window.clone(), tool.clone());
+            Box::pin(async move { run_call(&window, &tool, call).await })
         })),
     }
 }
 
-async fn run_call(
-    app: &AppHandle,
-    window: &str,
-    tool: &PluginAiTool,
-    call: ToolCall,
-) -> ToolOutput {
+async fn run_call(window: &str, tool: &PluginAiTool, call: ToolCall) -> ToolOutput {
     let arguments = serde_json::from_str(&call.arguments).unwrap_or_else(|_| json!({}));
-    let text = match call_tool(app, window, tool, call.call_id, arguments).await {
+    let text = match call_tool(window, tool, call.call_id, arguments).await {
         Ok(text) => text,
         Err(why) => why,
     };
@@ -235,8 +225,8 @@ async fn run_call(
 /// Every tool offered now, with the window offering it: the same table the
 /// model's tools come from, for the `textus` command.
 #[cfg(desktop)]
-pub fn offered_tools(app: &AppHandle) -> Vec<(String, PluginAiTool)> {
-    let hub = app.state::<PluginAiTools>();
+pub fn offered_tools() -> Vec<(String, PluginAiTool)> {
+    let hub = &*HUB;
     let offered = hub.offered.lock().unwrap_or_else(|e| e.into_inner());
     offered
         .iter()
@@ -246,14 +236,13 @@ pub fn offered_tools(app: &AppHandle) -> Vec<(String, PluginAiTool)> {
 
 /// Runs a plugin's tool in its window: its answer, or why there is none.
 pub async fn call_tool(
-    app: &AppHandle,
     window: &str,
     tool: &PluginAiTool,
     call_id: String,
     arguments: Value,
 ) -> Result<String, String> {
     let (send, answer) = oneshot::channel();
-    let hub = app.state::<PluginAiTools>();
+    let hub = &*HUB;
     let forget = || {
         hub.waiting
             .lock()
@@ -270,7 +259,7 @@ pub async fn call_tool(
         name: tool.name.clone(),
         arguments,
     };
-    if app.emit_to(window, "plugin-ai-tool-call", event).is_err() {
+    if !::files::host::emit_to(window, "plugin-ai-tool-call", event) {
         forget();
         return Err("The plugin's window is gone, so the tool couldn't run.".into());
     }

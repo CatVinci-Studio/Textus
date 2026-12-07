@@ -81,7 +81,7 @@ mod tests {
     #[test]
     fn stop_cancels_a_tool_in_flight() {
         let dropped = AtomicBool::new(false);
-        let result = tauri::async_runtime::block_on(cancellable(
+        let result = ::files::runtime::block_on(cancellable(
             "cancel-test".into(),
             run_agent_loop(
                 vec![],

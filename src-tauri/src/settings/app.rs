@@ -154,11 +154,10 @@ pub fn flush_all() {
 /// Changes settings fields on Rust's own initiative and tells every window,
 /// as settings_patch does (`from` names no window, so every one applies it).
 #[cfg(desktop)]
-pub fn patch_from_backend(app: &AppHandle, patch: Map<String, Value>) -> Option<u64> {
+pub fn patch_from_backend(patch: Map<String, Value>) -> Option<u64> {
     let stores = files::settings::stores()?;
     let rev = stores.patch_settings(&patch);
-    emit_to_all(
-        app,
+    ::files::host::emit_windows(
         "settings-changed",
         SettingsChanged {
             rev,
@@ -167,18 +166,6 @@ pub fn patch_from_backend(app: &AppHandle, patch: Map<String, Value>) -> Option<
         },
     );
     Some(rev)
-}
-
-/// Delivers an event to every window, one by one: every event is
-/// window-addressed.
-pub(crate) fn emit_to_all<S: Serialize + Clone>(app: &AppHandle, event: &str, payload: S) {
-    for label in app.windows().into_keys() {
-        let _ = app.emit_to(
-            tauri::EventTarget::webview_window(&label),
-            event,
-            payload.clone(),
-        );
-    }
 }
 
 /// The script every app webview runs first, and the window's background it

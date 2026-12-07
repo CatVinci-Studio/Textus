@@ -4,16 +4,12 @@
 
 use std::sync::Mutex;
 
-#[cfg(desktop)]
-use tauri::{Emitter, Manager};
-
 /// The scheme Textus answers to.
 #[cfg(desktop)]
 pub const SCHEME: &str = "textus";
 
 /// Links not yet taken by a window, oldest first.
-#[derive(Default)]
-pub struct PendingUris(pub Mutex<Vec<String>>);
+static PENDING: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// Whether a launch argument is one of these links, not a file to open.
 #[cfg(desktop)]
@@ -24,20 +20,20 @@ pub fn is_textus_uri(arg: &str) -> bool {
 
 /// Queues `url` for the windows and tells them one came.
 #[cfg(desktop)]
-pub fn deliver(app: &tauri::AppHandle, url: &str) {
+pub fn deliver(url: &str) {
     if !is_textus_uri(url) {
         return;
     }
     // A notification's click (Windows): no plugin id has no dot.
     #[cfg(desktop)]
     if let Some(id) = notification_id(url) {
-        crate::schedule::notify::clicked(app, id);
+        if let Some(app) = crate::app_handle::get() {
+            crate::schedule::notify::clicked(app, id);
+        }
         return;
     }
-    if let Some(pending) = app.try_state::<PendingUris>() {
-        pending.0.lock().unwrap().push(url.to_string());
-    }
-    let _ = app.emit("plugin-uri", ());
+    PENDING.lock().unwrap().push(url.to_string());
+    ::files::host::emit("plugin-uri", ());
 }
 
 /// `textus://notification/<id>`: a notification's click, not a plugin's link.
@@ -51,8 +47,8 @@ pub fn notification_id(url: &str) -> Option<&str> {
 /// Hands the waiting links to the window that asks, and forgets them.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_take_uris(pending: tauri::State<'_, PendingUris>) -> Vec<String> {
-    std::mem::take(&mut *pending.0.lock().unwrap())
+pub fn plugin_take_uris() -> Vec<String> {
+    std::mem::take(&mut *PENDING.lock().unwrap())
 }
 
 /// Listens for links from the operating system, and takes the one Textus
@@ -64,15 +60,14 @@ pub fn listen(app: &tauri::AppHandle) {
     // scheme as they run.
     #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
     let _ = app.deep_link().register_all();
-    let handle = app.clone();
     app.deep_link().on_open_url(move |event| {
         for url in event.urls() {
-            deliver(&handle, url.as_str());
+            deliver(url.as_str());
         }
     });
     if let Ok(Some(urls)) = app.deep_link().get_current() {
         for url in urls {
-            deliver(app, url.as_str());
+            deliver(url.as_str());
         }
     }
 }

@@ -6,7 +6,6 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::AppHandle;
 
 mod store;
 pub use store::{is_custom_id, CustomEndpoint, FIRST_ID};
@@ -107,7 +106,6 @@ pub fn custom_endpoints_status() -> Result<Vec<CustomEndpointStatus>, String> {
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn set_custom_endpoint(
-    app: AppHandle,
     id: Option<String>,
     name: String,
     base_url: String,
@@ -126,18 +124,18 @@ pub fn set_custom_endpoint(
     let id = update_file(&config_file_path()?, |endpoints| {
         store::save(endpoints, edit, store::new_id)
     })?;
-    crate::settings::emit_to_all(&app, CHANGED_EVENT, ());
+    ::files::host::emit_windows(CHANGED_EVENT, ());
     Ok(id)
 }
 
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn clear_custom_endpoint(app: AppHandle, id: String) -> Result<(), String> {
+pub fn clear_custom_endpoint(id: String) -> Result<(), String> {
     update_file(&config_file_path()?, |mut endpoints| {
         endpoints.retain(|e| e.id != id);
         (endpoints, ())
     })?;
-    crate::settings::emit_to_all(&app, CHANGED_EVENT, ());
+    ::files::host::emit_windows(CHANGED_EVENT, ());
     Ok(())
 }
 

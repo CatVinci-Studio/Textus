@@ -14,7 +14,6 @@ use aicompat::capabilities::ThinkingLevel;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use tauri::ipc::Channel;
-use tauri::AppHandle;
 
 mod events;
 pub(crate) use events::*;
@@ -52,7 +51,6 @@ pub(crate) const MAX_STEPS: usize = 12;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) async fn ai_agent_message_inner(
-    app: AppHandle,
     // The window that asked: only its plugins' tools are offered.
     window: String,
     request: &AgentRequest,
@@ -257,12 +255,12 @@ pub(super) async fn ai_agent_message_inner(
             }
             // The user's earlier conversations, when they refer to one.
             tools.add(search_conversations_tool(&stores.chat));
-            for tool in installed_tools(&app, &window).await {
+            for tool in installed_tools(&window).await {
                 tools.add(tool);
             }
             // What the folder's index knows: tasks, backlinks, tags.
             if let Some(root) = workspace.root.as_deref() {
-                for tool in crate::plugins::app_tools::folder_tools(&app, &window, root) {
+                for tool in crate::plugins::app_tools::folder_tools(&window, root) {
                     tools.add(tool);
                 }
             }

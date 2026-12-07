@@ -281,7 +281,7 @@ pub(super) fn trash_path(
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_fs_trash(id: String, root: String, path: String) -> Result<(), String> {
     let path = plugin_fs_trash_path(id, root.clone(), path).await?;
-    tauri::async_runtime::spawn_blocking(move || {
+    ::files::runtime::spawn_blocking(move || {
         crate::atomic::user_file_to_trash(Path::new(&path), Some(Path::new(&root)))
     })
     .await

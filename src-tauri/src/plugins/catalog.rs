@@ -242,10 +242,7 @@ pub fn plugin_catalog_cached() -> Option<Vec<CatalogEntry>> {
 /// marked Official when the catalog says it is CatVinci's.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn plugin_install_catalog(
-    app: tauri::AppHandle,
-    id: String,
-) -> Result<install::InstalledPlugin, String> {
+pub async fn plugin_install_catalog(id: String) -> Result<install::InstalledPlugin, String> {
     super::require_id(&id)?;
     let entry = FETCHED
         .lock()
@@ -275,10 +272,9 @@ pub async fn plugin_install_catalog(
     let package = root.join(format!(".download-{id}.zip"));
     std::fs::write(&package, &bytes).map_err(|e| e.to_string())?;
     let installed = {
-        let app = app.clone();
         let package = package.clone();
-        tauri::async_runtime::spawn_blocking(move || {
-            install::install_sync(&app, &package, install::Origin::Catalog)
+        ::files::runtime::spawn_blocking(move || {
+            install::install_sync(&package, install::Origin::Catalog)
         })
         .await
         .map_err(|e| e.to_string())?
@@ -291,7 +287,7 @@ pub async fn plugin_install_catalog(
             installed.id
         ));
     }
-    state::update(&app, |state| {
+    state::update(|state| {
         state.plugins.entry(id.clone()).or_default().official = entry.official;
     })?;
     ext_stats::installed(ext_stats::Kind::Plugin, &id);

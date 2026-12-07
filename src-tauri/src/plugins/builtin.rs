@@ -25,15 +25,15 @@ fn version_of(manifest: &str) -> Option<String> {
 
 /// Puts in each plugin that comes with the app and is due. Before any
 /// window lists the plugins.
-pub fn seed(app: &tauri::AppHandle) {
+pub fn seed() {
     for (id, files) in BUILTIN {
-        if let Err(e) = seed_one(app, id, files) {
+        if let Err(e) = seed_one(id, files) {
             eprintln!("[plugins] {id} was not put in: {e}");
         }
     }
 }
 
-fn seed_one(app: &tauri::AppHandle, id: &str, files: &[BuiltinFile]) -> Result<(), String> {
+fn seed_one(id: &str, files: &[BuiltinFile]) -> Result<(), String> {
     let manifest = files
         .iter()
         .find(|(path, _)| *path == MANIFEST)
@@ -60,9 +60,9 @@ fn seed_one(app: &tauri::AppHandle, id: &str, files: &[BuiltinFile]) -> Result<(
             })
         })
         .collect();
-    install::install_written(app, &files, install::Origin::Catalog)?;
+    install::install_written(&files, install::Origin::Catalog)?;
     let granted = super::manifest::declared_permissions(manifest);
-    state::update(app, |state| {
+    state::update(|state| {
         if !seeded {
             state.seeded.push(id.to_string());
         }

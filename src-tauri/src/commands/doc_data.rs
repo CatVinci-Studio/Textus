@@ -5,7 +5,6 @@
 use crate::commands::own_notes::{adopt_old_notes, kept_file_in, part_file_in, OwnPart};
 use crate::commands::undo_files;
 use std::path::{Path, PathBuf};
-use tauri::AppHandle;
 
 /// The documents a move took along, as (old path, new path): the one
 /// document, or every file now under the folder `to`.
@@ -80,7 +79,6 @@ pub(crate) fn move_in(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn document_data_move(
-    app: AppHandle,
     from: String,
     to: String,
     folder: Option<String>,
@@ -90,7 +88,7 @@ pub async fn document_data_move(
         move_in(&data, &from, &to, folder.as_deref())?;
         // Its conversations too, every document of a moved folder's.
         let stores = files::settings::live();
-        crate::settings::move_conversations(&app, stores, &[(from, to)]);
+        crate::settings::move_conversations(stores, &[(from, to)]);
         Ok(())
     })
     .await

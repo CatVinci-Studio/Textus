@@ -28,7 +28,7 @@ fn a_server_is_started_asked_for_its_tools_and_called() {
     }
     let script = std::env::temp_dir().join(format!("textus-mcp-echo-{}.js", std::process::id()));
     std::fs::write(&script, ECHO_SERVER).unwrap();
-    tauri::async_runtime::block_on(async {
+    ::files::runtime::block_on(async {
         let connection = Connection::open(&Endpoint::Command {
             program: "node".into(),
             args: vec![script.to_string_lossy().to_string()],
@@ -65,7 +65,7 @@ fn a_server_is_started_asked_for_its_tools_and_called() {
 #[test]
 #[ignore = "live: downloads @modelcontextprotocol/server-memory"]
 fn a_published_server_answers_as_ours_does() {
-    tauri::async_runtime::block_on(async {
+    ::files::runtime::block_on(async {
         let connection = Connection::open(&Endpoint::Command {
             program: "npx".into(),
             args: vec!["-y".into(), "@modelcontextprotocol/server-memory".into()],
@@ -94,7 +94,7 @@ fn a_published_server_answers_as_ours_does() {
 
 #[test]
 fn a_command_not_installed_says_so() {
-    let failed = tauri::async_runtime::block_on(Connection::open(&Endpoint::Command {
+    let failed = ::files::runtime::block_on(Connection::open(&Endpoint::Command {
         program: "textus-no-such-server".into(),
         args: vec![],
         env: vec![],

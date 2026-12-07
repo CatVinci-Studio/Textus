@@ -7,7 +7,6 @@ use super::pkce_login::{run_pkce_login, PkceLoginRequest};
 use serde::{de::DeserializeOwned, Serialize};
 use std::future::Future;
 use std::path::PathBuf;
-use tauri::AppHandle;
 
 const LOGIN_TIMEOUT_SECS: u64 = 5 * 60;
 
@@ -57,23 +56,19 @@ fn load<P: OAuthProvider>() -> Result<Option<P::Cred>, String> {
 
 /// Signs in through the browser; `on_url` gets the page to open.
 pub(crate) async fn login<P: OAuthProvider>(
-    app: &AppHandle,
     on_url: tauri::ipc::Channel<String>,
 ) -> Result<super::AuthStatus, String> {
     let (authorize_url, verifier, state) = P::authorize()?;
-    let code = run_pkce_login(
-        app,
-        PkceLoginRequest {
-            authorize_url,
-            callback_port: P::CALLBACK_PORT,
-            response_html: aicompat::success_page_html(P::NAME, crate::app_identity::APP_NAME),
-            expected_state: state.clone(),
-            timeout_secs: LOGIN_TIMEOUT_SECS,
-            on_authorize_url: Some(Box::new(move |url| {
-                let _ = on_url.send(url.to_string());
-            })),
-        },
-    )
+    let code = run_pkce_login(PkceLoginRequest {
+        authorize_url,
+        callback_port: P::CALLBACK_PORT,
+        response_html: aicompat::success_page_html(P::NAME, crate::app_identity::APP_NAME),
+        expected_state: state.clone(),
+        timeout_secs: LOGIN_TIMEOUT_SECS,
+        on_authorize_url: Some(Box::new(move |url| {
+            let _ = on_url.send(url.to_string());
+        })),
+    })
     .await?;
     let credential = P::exchange(code, state, verifier).await?;
     save::<P>(&credential)?;

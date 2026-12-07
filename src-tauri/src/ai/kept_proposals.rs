@@ -235,7 +235,7 @@ pub async fn kept_proposals_read(
     let file = kept_file(&doc_path, workspace_root.as_deref(), &app_data().ok()?)?;
     let bytes = tokio::fs::read(&file).await.ok()?;
     let dir = pictures_dir(&file);
-    tauri::async_runtime::spawn_blocking(move || restore_pictures(&dir))
+    ::files::runtime::spawn_blocking(move || restore_pictures(&dir))
         .await
         .ok()?;
     serde_json::from_slice(&bytes).ok()
@@ -255,7 +255,7 @@ pub async fn kept_proposals_write(
         .ok_or_else(|| "not a document path".to_string())?;
     let dir = pictures_dir(&file);
     let ids = if kept.is_some() { pictures } else { Vec::new() };
-    tauri::async_runtime::spawn_blocking(move || keep_pictures(&dir, &ids))
+    ::files::runtime::spawn_blocking(move || keep_pictures(&dir, &ids))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())?;

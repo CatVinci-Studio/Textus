@@ -95,7 +95,7 @@ mod desktop {
         app.manage(app_state::LastState::default());
         notify::install(app);
         let app = app.clone();
-        tauri::async_runtime::spawn(async move {
+        ::files::runtime::spawn(async move {
             loop {
                 fire_due(&app);
                 let wait = {
