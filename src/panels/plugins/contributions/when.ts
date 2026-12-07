@@ -79,7 +79,7 @@ export function evaluateWhen(
 
 /** `clause`'s value in `context`; null when it can't be read. Whether a
  *  manifest's reads at all is checked in Rust, by the same grammar
- *  (src-tauri/src/plugins/manifest/when.rs). */
+ *  (src-tauri/crates/plugins/src/manifest/when.rs). */
 function run(clause: string, context: WhenContext): boolean | null {
   const list = tokens(clause);
   let at = 0;

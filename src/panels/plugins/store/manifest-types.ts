@@ -3,7 +3,7 @@ import type { Permission } from "./manifest";
 import type { PluginCategory } from "./plugin-categories";
 
 // A plugin's manifest as Rust reads and checks it
-// (src-tauri/src/plugins/manifest): the window takes what it is given and
+// (src-tauri/crates/plugins/src/manifest): the window takes what it is given and
 // checks none of it again. These name the generated types for the window;
 // only the permissions and the category are narrowed to the unions it
 // matches on.

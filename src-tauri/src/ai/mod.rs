@@ -17,8 +17,5 @@ pub(crate) mod steer;
 pub(crate) mod web;
 pub(crate) mod workspace;
 
-#[cfg(test)]
-mod live_eval;
-
 #[allow(unused_imports)]
 pub(crate) use ::ai::*;

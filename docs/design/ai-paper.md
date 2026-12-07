@@ -45,10 +45,10 @@ topic, files ─► ① plan research ─► ② research helpers ─► dossier
 
 ## Where it lives
 
-Orchestration is Rust, `src-tauri/src/ai/paper/`; the frontend only shows
+Orchestration is Rust, `src-tauri/crates/ai/src/paper/`; the frontend only shows
 it, lazily loaded. Each stage and helper is one run of
 `aicompat::agent::run_agent_loop` with its own steps and tools, the way
-`ai/agent/chapters.rs` runs its helpers.
+`crates/ai/src/agent/chapters.rs` runs its helpers.
 
 ### Built so far
 
@@ -121,8 +121,8 @@ it, lazily loaded. Each stage and helper is one run of
   errors. Display only; what matters is on disk.
 - **On disk** (`paper/store.rs`): `papers/<id>/paper.json`,
   `dossier.json`, `outline.json` in the project's data folder in the
-  config folder (`ai/project_data.rs`), or in the scratch space
-  (`ai/scratch.rs`) without a project folder, each written
+  config folder (`crates/ai/src/project_data.rs`), or in the scratch space
+  (`crates/ai/src/scratch.rs`) without a project folder, each written
   atomically, so a stopped paper can resume and the user can read the
   research. An id is lowercase letters and digits only.
 - **Research** (`paper/research.rs`): one tool-less step plans 4-10
@@ -342,7 +342,7 @@ it, lazily loaded. Each stage and helper is one run of
   research and never number figures (a hard check catches "图 1" or
   "Figure 1"); untitled pages get their own title; a trailing slash no
   longer splits a source. `paper/live.rs` runs a whole paper on a real provider
-  (`cargo test --lib live_paper -- --ignored --nocapture`), printing every
+  (`cargo test -p ai --lib live_paper -- --ignored --nocapture`), printing every
   rejection.
 
 - **Prompts and tuning** (`paper/prompts.rs`, `paper/prompts/`,

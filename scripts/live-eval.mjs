@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const baselines = join(root, "src-tauri/src/ai/live_eval/baselines");
+const baselines = join(root, "src-tauri/crates/eval/src/live_eval/baselines");
 
 const SUITES = {
   matrix: "live_eval::live_agent_matrix",
@@ -91,7 +91,16 @@ function run(opts) {
   console.log(`Writing to ${out}`);
   const result = spawnSync(
     "cargo",
-    ["test", "--lib", SUITES[suite], "--", "--ignored", "--nocapture"],
+    [
+      "test",
+      "-p",
+      "eval",
+      "--lib",
+      SUITES[suite],
+      "--",
+      "--ignored",
+      "--nocapture",
+    ],
     { cwd: join(root, "src-tauri"), env, stdio: "inherit" },
   );
   process.exit(result.status ?? 1);

@@ -9,7 +9,7 @@ use super::agent_matrix::{
 use super::checks::{self, Caret, Lang, StructureExpect};
 use super::docs::*;
 use super::harness::TurnOutcome;
-use crate::ai::agent::AgentMode;
+use ::ai::agent::AgentMode;
 
 /// The edit lies strictly between two markers of the document before it
 /// (both untouched) - for a passage that changes from turn to turn.
@@ -447,7 +447,7 @@ fn en_cases() -> Vec<AgentCase> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ai::live_eval::checks::{Caret, Proposal};
+    use crate::live_eval::checks::{Caret, Proposal};
 
     fn outcome(before: &str, after: &str, text: &str) -> TurnOutcome {
         TurnOutcome {

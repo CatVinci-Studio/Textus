@@ -1,7 +1,7 @@
 import type { Contributes, PluginManifest } from "./manifest-types";
 
 /**
- * A manifest as Rust's reading gives one (src-tauri/src/plugins/manifest),
+ * A manifest as Rust's reading gives one (src-tauri/crates/plugins/src/manifest),
  * for where there is no Rust: the window's tests and the browser's stand-in
  * for the backend (src/shell/dev/tauri-shim.ts). It checks nothing - the rules and
  * their tests are Rust's - and gives a manifest Rust takes the shape Rust

@@ -4,7 +4,7 @@ import { compareVersions } from "./versions";
 import { localize, matchesFilename } from "./manifest";
 
 // Reading a manifest is Rust's, with its tests
-// (src-tauri/src/plugins/manifest); these are what the window does with one.
+// (src-tauri/crates/plugins/src/manifest); these are what the window does with one.
 
 describe("a manifest's strings", () => {
   const m = { l10n: { en: { hello: "Say hello" }, zh: { hello: "打个招呼" } } };

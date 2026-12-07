@@ -3,11 +3,11 @@
 //! that writes every case's output and scores to disk.
 
 use super::checks::{self, Caret, Proposal};
-use crate::ai::agent::{
+use ::ai::agent::{
     build_instructions, compact_history, request_context, request_message, AgentMode, MAX_STEPS,
 };
-use crate::ai::tools::{self, ToolContext};
-use crate::ai::workspace::AgentWorkspace;
+use ::ai::tools::{self, ToolContext};
+use ::ai::workspace::AgentWorkspace;
 use aicompat::agent::{run_agent_loop, AgentTurn, ProviderEvent, StepResult, ToolCall};
 use aicompat::capabilities::ThinkingLevel;
 use aicompat::providers::anthropic::{self, AnthropicAuth, StepUsage};
@@ -29,7 +29,7 @@ pub fn secret(name: &str) -> Option<String> {
         return Some(value.trim().to_string());
     }
     let path = std::env::var("TEXTUS_ENV_FILE")
-        .unwrap_or_else(|_| format!("{}/../.env.local", env!("CARGO_MANIFEST_DIR")));
+        .unwrap_or_else(|_| format!("{}/../../../.env.local", env!("CARGO_MANIFEST_DIR")));
     let text = std::fs::read_to_string(path).ok()?;
     env_file_value(&text, name)
 }
@@ -63,8 +63,12 @@ pub fn auth() -> Option<AnthropicAuth> {
         return Some(AnthropicAuth::ApiKey(key));
     }
     // The older one-key file still works.
-    let path = std::env::var("TEXTUS_ANTHROPIC_KEY_FILE")
-        .unwrap_or_else(|_| format!("{}/../.anthropic-api-key.local", env!("CARGO_MANIFEST_DIR")));
+    let path = std::env::var("TEXTUS_ANTHROPIC_KEY_FILE").unwrap_or_else(|_| {
+        format!(
+            "{}/../../../.anthropic-api-key.local",
+            env!("CARGO_MANIFEST_DIR")
+        )
+    });
     match std::fs::read_to_string(&path) {
         Ok(key) if !key.trim().is_empty() => Some(AnthropicAuth::ApiKey(key.trim().to_string())),
         _ => {
@@ -85,7 +89,7 @@ pub fn block_on<F: std::future::Future>(future: F) -> F::Output {
 /// The shipped agent default, unless TEXTUS_EVAL_AGENT_MODEL overrides it.
 pub fn agent_model() -> String {
     std::env::var("TEXTUS_EVAL_AGENT_MODEL").unwrap_or_else(|_| {
-        let model = crate::ai::catalog::find(agent_provider_id())
+        let model = ::ai::catalog::find(agent_provider_id())
             .and_then(|e| e.agent_default_model)
             .expect("the eval's provider has an agent default");
         // Vertex AI names Google's own models by their publisher.
@@ -159,11 +163,11 @@ pub(crate) fn agent_endpoint(auth: &AnthropicAuth) -> Endpoint {
             Endpoint::Codex {
                 access_token,
                 account_id,
-                originator: crate::app_identity::ORIGINATOR.to_string(),
+                originator: ::ai::app_identity::ORIGINATOR.to_string(),
             }
         }
         id @ ("doubao" | "deepseek" | "minimax" | "opencode-go") => {
-            let base_url = crate::ai::catalog::find(id)
+            let base_url = ::ai::catalog::find(id)
                 .and_then(|e| e.base_url)
                 .expect("the provider has a base_url");
             let key = match id {
@@ -717,10 +721,10 @@ pub struct AgentSetup<'a> {
     pub thinking: ThinkingLevel,
     /// generate_image, for the picture cases: None offers no such tool, as
     /// the app does without an image model.
-    pub pictures: Option<&'a crate::ai::images::ImageRun>,
+    pub pictures: Option<&'a ::ai::images::ImageRun>,
     /// The memory pass after each exchange, writing to these folders, whose
     /// contents go with each message. None: nothing is remembered.
-    pub memory: Option<&'a crate::ai::memory::MemoryDirs>,
+    pub memory: Option<&'a ::ai::memory::MemoryDirs>,
     /// The conversation's scratch folder, with its attached files.
     pub scratch: Option<&'a Path>,
 }
@@ -745,7 +749,7 @@ const RECORDED_RESULT_CHARS: usize = 4_000;
 /// Whether the app offers images to the provider the eval runs on - the
 /// image cases need it, and a provider without would skip them.
 pub fn sees_images() -> bool {
-    crate::ai::catalog::find("anthropic").is_some_and(|e| e.supports_vision)
+    ::ai::catalog::find("anthropic").is_some_and(|e| e.supports_vision)
 }
 
 /// Runs a scripted conversation the way the app does: real tools and
@@ -808,7 +812,7 @@ pub fn run_conversation(
                 .and_then(|at| heading_at(&doc, at))
         });
         // The document as the editor sends it: block by block.
-        let document = crate::ai::doc_blocks::Document::from_markdown(&doc);
+        let document = ::ai::doc_blocks::Document::from_markdown(&doc);
         let instructions = build_instructions(
             ws,
             &document,
@@ -819,12 +823,12 @@ pub fn run_conversation(
         );
         // The app's conventions (the default, Automatic): proposals are
         // post-processed as the app does, and what was fixed is recorded.
-        let conventions = crate::ai::rules::Conventions {
+        let conventions = ::ai::rules::Conventions {
             setting: None,
             project: ws.conventions.clone(),
         };
-        let library = crate::ai::conventions::library_names(ws);
-        let undecided = crate::ai::images::undecided_edits(&history);
+        let library = ::ai::conventions::library_names(ws);
+        let undecided = ::ai::images::undecided_edits(&history);
         let ctx = ToolContext {
             document: &document,
             undecided: &undecided,
@@ -850,10 +854,9 @@ pub fn run_conversation(
         // A long document's chapters at once, as the app offers it.
         let helper_tools = tools::ToolRegistry::builtin(false, false, setup.mode, sees_images())
             .only(tools::PROPOSE_EDIT_TOOL_NAME);
-        let helpers = crate::ai::agent::HelperTurns::default();
-        let file_edits =
-            crate::ai::file_changes::FileEdits::new(root, Some("live-eval"), None, false);
-        let chapter_run = crate::ai::agent::ChapterRun {
+        let helpers = ::ai::agent::HelperTurns::default();
+        let file_edits = ::ai::file_changes::FileEdits::new(root, Some("live-eval"), None, false);
+        let chapter_run = ::ai::agent::ChapterRun {
             agent: &agent,
             workspace: ws,
             document: &document,
@@ -880,7 +883,7 @@ pub fn run_conversation(
         if let Some(pictures) = setup.pictures {
             tool_set.add(pictures.tool(
                 &document,
-                crate::ai::images::ProposedText {
+                ::ai::images::ProposedText {
                     this_request: &ctx.proposed,
                     undecided: &undecided,
                 },
@@ -888,15 +891,15 @@ pub fn run_conversation(
             ));
         }
         // Create mode reads the installed plugins: the textus-plugins checkout's.
-        if setup.mode == crate::ai::agent::AgentMode::Create {
-            tool_set.add(crate::plugins::read_tool::read_plugin_tool_over(
+        if setup.mode == ::ai::agent::AgentMode::Create {
+            tool_set.add(::plugins::read_tool::read_plugin_tool_over(
                 super::agent_builtin::checkout_plugins(),
             ));
         }
-        if helper_tools.edits() && crate::ai::agent::offers_chapters(&document) {
+        if helper_tools.edits() && ::ai::agent::offers_chapters(&document) {
             let run = &chapter_run;
             tool_set.add(tools::Tool {
-                spec: crate::ai::agent::chapters_spec(),
+                spec: ::ai::agent::chapters_spec(),
                 access: tools::Access::Proposes,
                 modes: tools::EDITING_MODES,
                 run: tools::Run::Async(Box::new(move |call| Box::pin(run.run(call)))),
@@ -917,7 +920,7 @@ pub fn run_conversation(
         };
         let started = Instant::now();
         let result = block_on(run_agent_loop(
-            compact_history(history.clone(), crate::ai::agent::room::HISTORY_MOST),
+            compact_history(history.clone(), ::ai::agent::room::HISTORY_MOST),
             AgentTurn::user(request_message(
                 ws,
                 setup.mode,
@@ -936,7 +939,7 @@ pub fn run_conversation(
                     // block_on, which can't be nested.
                     let mut waits = [3u64, 10, 30].into_iter();
                     let (step, used): (StepResult, StepUsage) = loop {
-                        let joined = crate::ai::agent::lists::join_calls(&h);
+                        let joined = ::ai::agent::lists::join_calls(&h);
                         match agent.step(instructions, &joined, specs, sink).await {
                             Ok((step, used)) => break (step, used.unwrap_or_default()),
                             Err(e) if transient(&e) => match waits.next() {
@@ -949,7 +952,7 @@ pub fn run_conversation(
                     charge(setup.model, &used);
                     usage.borrow_mut().push(used);
                     let (step, applied) =
-                        crate::ai::agent::settle_step(step, document, conventions, inline.as_ref());
+                        ::ai::agent::settle_step(step, document, conventions, inline.as_ref());
                     postfix
                         .borrow_mut()
                         .extend(applied.into_iter().map(str::to_string));
@@ -964,7 +967,7 @@ pub fn run_conversation(
         // generate_image held this turn's document; the next turn's may differ.
         drop(tool_set);
         let mut turns = match result {
-            Ok(turns) => crate::ai::agent::with_helper_turns(turns, &helpers),
+            Ok(turns) => ::ai::agent::with_helper_turns(turns, &helpers),
             Err(e) => {
                 error = Some(format!("turn {}: {e}", outcomes.len() + 1));
                 break;
@@ -1053,7 +1056,7 @@ pub fn run_conversation(
                         let replaces = held.action == "replace" && held.anchor.contains(anchor);
                         (!doc.contains(anchor) || replaces)
                             .then(|| {
-                                crate::ai::images::edited_text(
+                                ::ai::images::edited_text(
                                     &held.text,
                                     &proposal.action,
                                     anchor,
@@ -1166,7 +1169,7 @@ pub fn run_conversation(
         // What to remember, decided after the exchange by the conversation's model;
         // each change recorded as a remember call.
         if let Some(dirs) = setup.memory {
-            let exchange = crate::ai::memory::Exchange {
+            let exchange = ::ai::memory::Exchange {
                 messages: outcomes
                     .iter()
                     .map(|o: &TurnOutcome| o.message.clone())
@@ -1178,11 +1181,11 @@ pub fn run_conversation(
             // The model's answer too, for the report.
             let said = RefCell::new(String::new());
             let answer = &said;
-            let kept = block_on(crate::ai::memory::run_pass(
+            let kept = block_on(::ai::memory::run_pass(
                 dirs,
                 &exchange,
                 &Default::default(),
-                crate::ai::side_budget::SideBudget::least(crate::ai::side_budget::Side::Memory),
+                ::ai::side_budget::SideBudget::least(::ai::side_budget::Side::Memory),
                 |instructions, input| async move {
                     let turn = [AgentTurn::user(input)];
                     let (step, used) = agent.step(&instructions, &turn, &[], &|_| {}).await?;
@@ -1272,7 +1275,7 @@ pub fn judge(
         else {
             continue;
         };
-        let v = crate::ai::structured::from_text(&raw);
+        let v = ::ai::structured::from_text(&raw);
         if !v.is_object() {
             continue;
         }
@@ -1810,6 +1813,6 @@ mod env_file_tests {
 /// A request's live events, dropped: the eval reads the finished turns.
 struct NoEvents;
 
-impl crate::ai::agent::EventSink for NoEvents {
-    fn send(&self, _: crate::ai::agent::StreamEvent) {}
+impl ::ai::agent::EventSink for NoEvents {
+    fn send(&self, _: ::ai::agent::StreamEvent) {}
 }

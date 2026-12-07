@@ -30,15 +30,15 @@ file changes, which is what lets each language be worked on alone.
 
 For a language `{code}`:
 
-| File                                         | What it holds                                                                                                                                                                                                                                            |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/platform/i18n/locales/{code}.ts`        | The UI's strings: any of `en.ts`'s keys, translated. `complete = true` once every key is there; then a missing key fails the tests.                                                                                                                      |
-| `src/help/markdown-guide.{code}.md`          | The Markdown guide (Help > Markdown Guide, Settings > General). New file: translate `markdown-guide.en.md`.                                                                                                                                              |
-| `src/help/agent-guide.{code}.md`             | The AI features guide (Help > AI Features Guide). New file: translate `agent-guide.en.md`.                                                                                                                                                               |
-| `src-tauri/src/ai/ui-names/{code}.txt`       | What the AI is told your UI calls things, so its answers point at labels that exist. Exists already, comment only. One line per line of `en.txt`: `English name = yours`.                                                                                |
-| `src-tauri/src/ai/style-headings/{code}.txt` | The headings "Learn my style" gives a style profile written in your language. Exists already, comment only. One line: title and seven sections, separated by `/`.                                                                                        |
-| `src-tauri/src/ai/rules/messages/{code}.txt` | What the grammar check and the conventions check say when a rule for every language fires on text in your language (a space before a comma, a doubled word). One line per line of `en.txt`.                                                              |
-| `src/panels/ai/skills/texts/{code}.ts`       | The built-in skills' names in the `/` menu and Settings: a label, a one-line hint and the aliases people type after `/`, for each of the four (`proofread`, `theme`, `plugin`, `skill`); the others moved to the market in 1.3. Every skill is required. |
+| File                                                | What it holds                                                                                                                                                                                                                                            |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/platform/i18n/locales/{code}.ts`               | The UI's strings: any of `en.ts`'s keys, translated. `complete = true` once every key is there; then a missing key fails the tests.                                                                                                                      |
+| `src/help/markdown-guide.{code}.md`                 | The Markdown guide (Help > Markdown Guide, Settings > General). New file: translate `markdown-guide.en.md`.                                                                                                                                              |
+| `src/help/agent-guide.{code}.md`                    | The AI features guide (Help > AI Features Guide). New file: translate `agent-guide.en.md`.                                                                                                                                                               |
+| `src-tauri/crates/ai/src/ui-names/{code}.txt`       | What the AI is told your UI calls things, so its answers point at labels that exist. Exists already, comment only. One line per line of `en.txt`: `English name = yours`.                                                                                |
+| `src-tauri/crates/ai/src/style-headings/{code}.txt` | The headings "Learn my style" gives a style profile written in your language. Exists already, comment only. One line: title and seven sections, separated by `/`.                                                                                        |
+| `src-tauri/crates/ai/src/rules/messages/{code}.txt` | What the grammar check and the conventions check say when a rule for every language fires on text in your language (a space before a comma, a doubled word). One line per line of `en.txt`.                                                              |
+| `src/panels/ai/skills/texts/{code}.ts`              | The built-in skills' names in the `/` menu and Settings: a label, a one-line hint and the aliases people type after `/`, for each of the four (`proofread`, `theme`, `plugin`, `skill`); the others moved to the market in 1.3. Every skill is required. |
 
 Anything a file leaves out falls back to English, so a half-done language
 still works - but only a language whose seven files are all filled in is
@@ -230,7 +230,7 @@ languages:
 ```sh
 npm test            # every language: keys, placeholders, plurals, tutorial, guides
 npm run check       # the same plus types, lint and formatting
-cd src-tauri && cargo test   # ai-names and style-headings against your strings and guide
+cd src-tauri && cargo test --workspace   # ai-names and style-headings against your strings and guide
 ```
 
 `src/panels/ai/skills/texts/skills.test.ts` checks the skill labels, hints and
@@ -242,9 +242,9 @@ translated. The tests in
 English's, and `src/platform/i18n/ai-concepts.test.ts` checks the starter files and
 the Settings paths. In `src-tauri`,
 `the_prompt_names_things_exactly_as_the_ui_does`
-(`src/ai/agent/tests.rs`) checks every line of your `ui-names` file
+(`src-tauri/crates/ai/src/agent/tests.rs`) checks every line of your `ui-names` file
 against your strings and guide, and
-`learned_profiles_use_the_template_headings` (`src/ai/project/tests.rs`)
+`learned_profiles_use_the_template_headings` (`src-tauri/crates/ai/src/project/tests.rs`)
 your style headings.
 
 Then look at it: `npm run tauri dev` (or `npm run dev` for the app in a

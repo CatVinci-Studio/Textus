@@ -55,7 +55,7 @@ With an image model set (Settings › Textus AI › Models › Models in use ›
 the chat's provider by default), Write also gets `generate_image`, whose call is a
 proposal too: an insertion of one Markdown image, or the `replace` of a
 picture already in the document. The tool starts the picture in the
-background (`ai/images.rs`'s `ImageRun::run_call`) and returns at once with
+background (`crates/ai/src/images.rs`'s `ImageRun::run_call`) and returns at once with
 its id recorded in the call's arguments, so the reply goes on while the
 picture is made; the frontend waits for it (`ai_generated_image`, up to 200
 seconds) and shows the picture's frame in its place and shape meanwhile.
@@ -79,7 +79,7 @@ frontend (`StreamEvent::Picture`), which draws the line as its frame
 The blocks are the editor's own top-level nodes: the request carries them,
 each with its id and kind (`editor/markdown/doc-blocks.ts`, made by `doc-markdown.ts`'s
 `serializeBlocks`), and the backend shows the model each after its id
-(`[#k3f9] `, `ai/doc_blocks.rs`) without splitting the document itself - a
+(`[#k3f9] `, `crates/ai/src/doc_blocks.rs`) without splitting the document itself - a
 list or a quote is one block, as it is one node. Every call that points
 into the document names its block instead of quoting it - `propose_edit`
 (`block`, `last_block` for a run), `add_comment` and `generate_image`
@@ -399,7 +399,7 @@ fetch-fresh-document signal that precedes every detached send.
 
 `panels/ai/chat/conversation/`, `panels/ai/chat/cancelled-turns.ts`,
 `panels/ai/revision/proposal-status.ts`, `panels/ai/chat/useRevealedText.ts`; Rust side
-`src-tauri/src/ai/agent/` / `tools/`.
+`src-tauri/crates/ai/src/agent/` / `tools/`.
 
 **Every send.** History travels to the backend in full; the document goes
 into the system prompt as markdown source (long documents truncate to an
@@ -483,7 +483,7 @@ the answer to a per-window store (`useMarginAvailable`).
 
 ## Undecided proposals outlive closing
 
-`kept-proposals.ts`, `useKeptProposals.ts`, `ai/kept_proposals.rs`.
+`kept-proposals.ts`, `useKeptProposals.ts`, `crates/ai/src/kept_proposals.rs`.
 
 A saved document's proposals that are neither accepted nor rejected are
 written down 0.4 s after they settle, and offered again when the document
@@ -500,7 +500,7 @@ file goes once the last of them is decided.
   `insert_at_cursor`) keeps where it wrote, and comes back only to the
   document it was made for, unchanged (a hash of its markdown).
 - **Pictures** made and waiting for Accept live only in the backend's
-  memory (`ai/images/pending.rs`); the backend keeps each one a kept
+  memory (`crates/ai/src/images/pending.rs`); the backend keeps each one a kept
   proposal shows as a file beside its JSON, in `<that file>.pictures/`,
   and puts them back under their ids when the document opens. A proposal
   whose picture is still being made is kept once it is made. Only picture
@@ -517,7 +517,7 @@ file goes once the last of them is decided.
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `panels/ai/revision/proposal-stream.ts`                                           | Writing-phase machine: place/feed/finalize/discard, a call's result                                  |
 | `panels/ai/revision/proposal-display.ts`                                          | How a draft is shown: typed in, or drawn again as it grows                                           |
-| `editor/markdown/doc-blocks.ts`, `src-tauri/src/ai/doc_blocks.rs`                 | The editor's blocks with their ids and kinds, and what a call naming them stands for                 |
+| `editor/markdown/doc-blocks.ts`, `src-tauri/crates/ai/src/doc_blocks.rs`          | The editor's blocks with their ids and kinds, and what a call naming them stands for                 |
 | `panels/ai/revision/sentence-diff.ts`                                             | A rewrite's changes, and how finely each is decided (`regroup`)                                      |
 | `panels/ai/revision/usePendingEdits.ts`                                           | Anchor resolution, accept/reject/rejectAll, status map, review navigation                            |
 | `panels/ai/revision/pending-edit-plugin.ts`                                       | Decorations, hover tint, typewriter + settle, the progress cursor, staleness and `rebase`, shortcuts |
@@ -537,4 +537,4 @@ file goes once the last of them is decided.
 | `panels/ai/revision/revision-display.ts`                                          | The view drawn without a margin; which margin views can't be picked                                  |
 | `shell/document-view/useEditorProposals.ts`                                       | Wiring: the machine and its displays, supersede flag, exchange boundaries                            |
 | `draft-autosave.ts`, `startup-restore.ts`, `App.tsx`                              | Draft snapshots, startup restore, close-time cleanup                                                 |
-| `src-tauri/src/ai/tools/`, `agent/`                                               | `propose_edit` validation, system prompt, the status-note contract                                   |
+| `src-tauri/crates/ai/src/tools/`, `agent/`                                        | `propose_edit` validation, system prompt, the status-note contract                                   |

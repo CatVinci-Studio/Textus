@@ -194,7 +194,7 @@ scripts/smoke-linux.sh --build         # the built Linux app and its .deb
 npm run screenshots:readme             # regenerate the README screenshots (e2e/shots/readme/)
 npm run screenshots:website            # the website's app screenshots (e2e/shots/website/)
 SHOTS_OUT=<dir> npm run screenshots:panels  # every panel, light and dark, three widths (e2e/shots/panels/): the before and after of a UI change
-cd src-tauri && cargo test --lib live_eval -- --ignored --nocapture --test-threads=1
+cd src-tauri && cargo test -p eval --lib live_eval -- --ignored --nocapture --test-threads=1
                                        # real Anthropic API (costs money - docs/design/ai-eval.md)
 ```
 
@@ -380,7 +380,7 @@ frames are kept in the page's process, as in WebKit. Results land in
 A slow drive (SMB, a NAS) on any disk: in a debug build each disk call the
 folder walks and the plugins' index make waits `TEXTUS_DEV_DISK_LATENCY_MS`
 first (`src-tauri/crates/files/src/walk/io.rs`), for `npm run tauri dev` by hand, and
-`cargo test --lib slow_drive_timings -- --ignored --nocapture` times the
+`cargo test -p plugins --lib slow_drive_timings -- --ignored --nocapture` times the
 index at 49 and 500 notes. A release build has no such wait.
 
 ## Memory benchmark
@@ -668,7 +668,7 @@ saves it to disk. CI's `rust-linux` job runs it under xvfb.
 simulator: past onboarding, so the window loads its plugins and menus as at
 every later launch, and alive 20 seconds on. CI's `ios` job runs it.
 
-### 7. Live (`ai::live_eval`, ignored by default)
+### 7. Live (`crates/eval`, ignored by default)
 
 An evaluation matrix for every AI feature, run through the app's own
 prompts, tools and agent loop against the real API: the agent (75 cases -

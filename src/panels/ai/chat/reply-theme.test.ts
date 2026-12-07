@@ -10,7 +10,7 @@ const reply = readFileSync(
   "src/ui/theme/fixtures/theme-skill-reply.md",
   "utf8",
 );
-const skill = readFileSync("src-tauri/src/ai/skills/theme.md", "utf8");
+const skill = readFileSync("src-tauri/crates/ai/src/skills/theme.md", "utf8");
 
 const fence = (css: string) => "```css\n" + css + "\n```";
 

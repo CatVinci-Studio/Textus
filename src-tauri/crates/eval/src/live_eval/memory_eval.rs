@@ -1,11 +1,11 @@
 //! Live checks of what Textus AI remembers by itself: what it keeps, where, what
 //! it must not keep, and that a memory is followed later. Run with
-//! `cargo test --lib live_eval::memory_eval -- --ignored --nocapture --test-threads=1`.
+//! `cargo test -p eval --lib live_eval::memory_eval -- --ignored --nocapture --test-threads=1`.
 
 use super::harness::{self, auth, AgentSetup, Conversation, UserTurn};
-use crate::ai::agent::AgentMode;
-use crate::ai::memory::{MemoryDirs, MemoryKind, Scope};
-use crate::ai::workspace;
+use ::ai::agent::AgentMode;
+use ::ai::memory::{MemoryDirs, MemoryKind, Scope};
+use ::ai::workspace;
 use std::path::PathBuf;
 
 /// A fresh global folder and, with `project`, a project folder.

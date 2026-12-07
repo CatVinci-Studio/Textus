@@ -1,5 +1,5 @@
 {
-  "_": "Manifests the browser's stand-in reads (manifest-as-read.ts) and the backend reads (src-tauri/src/plugins/manifest): `read` is the backend's reading of each, written by `npm run bindings`; the stand-in's test checks it gives the same.",
+  "_": "Manifests the browser's stand-in reads (manifest-as-read.ts) and the backend reads (src-tauri/crates/plugins/src/manifest): `read` is the backend's reading of each, written by `npm run bindings`; the stand-in's test checks it gives the same.",
   "cases": [
     {
       "engines": {

@@ -4,7 +4,7 @@
 
 use super::checks::{self, Lang};
 use super::harness::{self, Checks, Record};
-use crate::ai::client::{finish_grammar, grammar_instructions, grammar_user_text, GrammarIssue};
+use ::ai::client::{finish_grammar, grammar_instructions, grammar_user_text, GrammarIssue};
 use aicompat::providers::anthropic::AnthropicAuth;
 use serde_json::json;
 
@@ -153,10 +153,10 @@ pub fn run_case(auth: &AnthropicAuth, case: &GrammarCase, model: &str) -> Record
             latency += reply.ms;
             // The live eval asks in text: the structured answer's fallback.
             parsed = finish_grammar(
-                &crate::ai::structured::from_text(&reply.text),
+                &::ai::structured::from_text(&reply.text),
                 &paragraph,
                 Some(case.strictness),
-                &crate::ai::rules::Conventions::default(),
+                &::ai::rules::Conventions::default(),
                 &[],
                 None,
             );

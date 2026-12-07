@@ -3,7 +3,7 @@
 //! Every live test is `#[ignore]`: it spends money and needs a key.
 //!
 //! Run from src-tauri/:
-//!   cargo test --lib live_eval -- --ignored --nocapture --test-threads=1
+//!   cargo test -p eval --lib live_eval -- --ignored --nocapture --test-threads=1
 //! Optional knobs: TEXTUS_EVAL_FILTER, _AGENT_MODEL, _WRITING_MODEL, _JUDGE=0,
 //! _JOBS, _OUT, _BUDGET_USD, _SPEND_FILE. Without a key, every test passes vacuously.
 

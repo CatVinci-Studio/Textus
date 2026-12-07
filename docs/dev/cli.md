@@ -37,7 +37,7 @@ A command wins over a file of the same name; `./list` opens the file.
   `{"exit":…}` (`cli/ipc.rs`). If no app answers, the command starts it and
   waits up to 30 seconds; plugin tools never start it.
 - Skills and plugin tools are answered in Rust: the tools come from the same
-  table the agent's tools do (`plugins/ai_tools.rs`), so a plugin's
+  table the agent's tools do (`crates/plugins/src/ai_tools.rs`), so a plugin's
   `contributes.aiTools` are terminal commands too. The rest go to a window
   (`src/shell/cli-requests.ts`), which answers with `cli_respond`.
 - `export` opens the document and runs the menu's export; its save dialog

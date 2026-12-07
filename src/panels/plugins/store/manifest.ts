@@ -3,7 +3,7 @@ import type { PluginManifest } from "./manifest-types";
 
 /**
  * A plugin's manifest, `textus-plugin.json`: read and checked in Rust
- * (src-tauri/src/plugins/manifest) before any of the plugin runs or is
+ * (src-tauri/crates/plugins/src/manifest) before any of the plugin runs or is
  * shown; the window gets it read (`InstalledPlugin.manifest`, the catalog's
  * entries, `plugins.readManifest`). User-facing strings may be `%key%`,
  * looked up in `l10n` here.

@@ -5,7 +5,7 @@ import { plural } from "../../../../platform/i18n/plural";
 
 /** Past this many units a request shows the document as an outline and the
  *  caret's section, not whole: the room every model has (`Room::least` in
- *  src-tauri/src/ai/agent/room.rs), so a button then acts on that section. */
+ *  src-tauri/crates/ai/src/agent/room.rs), so a button then acts on that section. */
 export const LONG_DOCUMENT_UNITS = 32_768;
 
 // The CJK ranges the backend counts as 3 (`char_units`, ai/project/files.rs).

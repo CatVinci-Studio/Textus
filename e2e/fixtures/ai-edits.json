@@ -1,5 +1,5 @@
 {
-  "_": "Edits the e2e tests script, as quoted words; the backend turns each into the call a model sends and what the window is told (src-tauri/src/ai/agent/e2e_fixtures.rs). After a change here, run `npm run bindings`.",
+  "_": "Edits the e2e tests script, as quoted words; the backend turns each into the call a model sends and what the window is told (src-tauri/crates/ai/src/agent/e2e_fixtures.rs). After a change here, run `npm run bindings`.",
   "note": {
     "markdown": "# 笔记\n\n这一句其实是在呼应第一回，可以说是一个起点。宝玉初见黛玉便觉似曾相识。贾母一句胡说，轻轻带过。黛玉也不说破。二人从此相识。",
     "calls": [

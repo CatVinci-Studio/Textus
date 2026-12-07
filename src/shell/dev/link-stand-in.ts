@@ -152,7 +152,7 @@ function pickNote(
 }
 
 /** One link asked about, and where it leads: `resolve_links_among`'s
- *  shapes (src-tauri/src/commands/vault/among.rs). */
+ *  shapes (src-tauri/crates/files/src/vault/among.rs). */
 interface LinkAsked {
   note: string;
   wiki: boolean;

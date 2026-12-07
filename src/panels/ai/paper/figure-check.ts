@@ -1,5 +1,5 @@
 // A research paper's diagrams and charts drawn before a section is kept
-// (src-tauri/src/ai/paper/figures.rs): a block that doesn't draw goes back
+// (src-tauri/crates/ai/src/paper/figures.rs): a block that doesn't draw goes back
 // to its writer with the renderer's words, so none reaches the paper as code.
 
 import { diagramRenderer } from "../../../editor/diagram-engine";

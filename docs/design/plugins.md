@@ -31,7 +31,7 @@ catalog (`index.json`) listing them with their SHA-256 - and the Plugins panel's
 **Available** list (on a phone, Settings › Extensions) installs one from there: Rust fetches the catalog
 from a fixed address, downloads the package, checks it and installs it
 into the app's data folder, `plugins/<id>/`, marking it Official in
-`state.json` when the catalog says it is CatVinci's (src-tauri/src/plugins/
+`state.json` when the catalog says it is CatVinci's (src-tauri/crates/plugins/src/
 catalog.rs). Others install from a file or, in developer mode, a folder.
 All are the same kind of plugin, run the same way.
 
@@ -283,7 +283,7 @@ Each kind comes from where it is simplest to keep and to review:
 | ------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | Plugins | `CatVinci-Studio/textus-plugins`: its `catalog` release's `index.json`, one release a version | a zip, checked by SHA-256, unpacked by Rust        |
 | Themes  | `CatVinci-Studio/textus-themes` (the website's gallery), sent in as a GitHub comment          | one CSS file, a user theme                         |
-| Skills  | built into the app (src-tauri/src/ai/skills/); the user's own are files                       | a switch: five on in a new profile, the rest added |
+| Skills  | built into the app (src-tauri/crates/ai/src/skills/); the user's own are files                | a switch: five on in a new profile, the rest added |
 | MCP     | anything with an MCP server; four common ones are ready to add (src/settings/mcp.ts)          | a command or a URL in `mcpServers`                 |
 
 A plugin or theme someone else wrote is reviewed before it is listed: a
@@ -293,7 +293,7 @@ and are made optional by their switches; a catalog of skills written by
 others can come later in the same shape as the plugins'. MCP servers are
 the user's own choice of program or service: nothing is listed that the
 user didn't add, and a server's tools reach the model only while its
-switch is on (src-tauri/src/mcp/).
+switch is on (src-tauri/crates/ai/src/mcp/).
 
 ## 9. Order of work (betas on `main`)
 

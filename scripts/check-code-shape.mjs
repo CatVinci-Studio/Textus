@@ -120,7 +120,10 @@ for (const path of sources.filter((p) => /\.tsx?$/.test(p))) {
 
 // Provider ids compared in code. The ids are the catalog's; "custom" is
 // the user's own endpoint, not a provider.
-const catalog = readFileSync(join(root, "src-tauri/src/ai/catalog.rs"), "utf8");
+const catalog = readFileSync(
+  join(root, "src-tauri/crates/ai/src/catalog.rs"),
+  "utf8",
+);
 const ids = [...catalog.matchAll(/^\s+id: "([a-z0-9-]+)"/gm)]
   .map((m) => m[1])
   .filter((id) => id !== "custom");

@@ -1,12 +1,12 @@
 //! What Textus AI remembers over real use: several conversations on the same
 //! work, each starting fresh with only the memories, and whether a later one
 //! works the way the user asked. Run with
-//! `cargo test --lib live_eval::memory_sessions -- --ignored --nocapture`.
+//! `cargo test -p eval --lib live_eval::memory_sessions -- --ignored --nocapture`.
 
 use super::harness::{self, auth, AgentSetup, Conversation, UserTurn};
-use crate::ai::agent::AgentMode;
-use crate::ai::memory::{MemoryDirs, MemoryKind, Scope};
-use crate::ai::workspace;
+use ::ai::agent::AgentMode;
+use ::ai::memory::{MemoryDirs, MemoryKind, Scope};
+use ::ai::workspace;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
@@ -569,7 +569,7 @@ fn live_memory_over_sessions() {
         .sum();
     eprintln!("memory_sessions: {passed}/{total} checks passed");
     let out = std::env::var("TEXTUS_EVAL_OUT")
-        .unwrap_or_else(|_| format!("{}/target/live-eval", env!("CARGO_MANIFEST_DIR")));
+        .unwrap_or_else(|_| format!("{}/../../target/live-eval", env!("CARGO_MANIFEST_DIR")));
     std::fs::create_dir_all(&out).unwrap();
     let path = format!("{out}/memory-sessions.json");
     std::fs::write(&path, serde_json::to_string_pretty(&reports).unwrap()).unwrap();
@@ -581,7 +581,7 @@ fn live_memory_over_sessions() {
 #[test]
 #[ignore = "live API - see module docs"]
 fn live_memory_tidy() {
-    use crate::ai::memory::{tidy_if_due, Source};
+    use ::ai::memory::{tidy_if_due, Source};
     use aicompat::agent::{AgentTurn, StepResult};
     use aicompat::providers::AgentProvider;
     let Some(auth) = auth() else { return };
@@ -649,7 +649,7 @@ fn live_memory_tidy() {
 #[test]
 #[ignore = "live API - see module docs"]
 fn live_skill_offer() {
-    use crate::ai::memory::{offer_skill, Exchange};
+    use ::ai::memory::{offer_skill, Exchange};
     use aicompat::agent::{AgentTurn, StepResult};
     use aicompat::providers::AgentProvider;
     let Some(auth) = auth() else { return };
@@ -661,7 +661,7 @@ fn live_skill_offer() {
         native_search: None,
         enforce_binding: true,
     };
-    let skills = vec![crate::ai::workspace::parse_skill_file(
+    let skills = vec![::ai::workspace::parse_skill_file(
         "translate",
         "---\nname: translate\ndescription: Translates a passage or document into another language.\n---\n\nTranslate it.",
     )];

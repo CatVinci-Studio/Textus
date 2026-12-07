@@ -77,7 +77,7 @@ listeners stay at the edge, in a hook or command that calls the pure part.
 
 **Data, not ifs.** What one AI provider does differently - a parameter, a
 name, a model list, a sign-in - is written in the catalog
-(`src-tauri/src/ai/catalog.rs`), `aicompat`'s `capabilities.rs` or a table
+(`src-tauri/crates/ai/src/catalog.rs`), `aicompat`'s `capabilities.rs` or a table
 beside the code that reads it. More generally, a new `if` in shared code
 to serve one caller usually means the fix is at the wrong depth: deepen
 the mechanism instead.

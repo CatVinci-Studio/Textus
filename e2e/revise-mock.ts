@@ -19,7 +19,7 @@ const generated = fixture("generated/ai-edits.json") as Record<
   { calls: BackendCall[] }
 >;
 
-/** One propose_edit as the backend tells it (src-tauri/src/ai/agent/
+/** One propose_edit as the backend tells it (src-tauri/crates/ai/src/agent/
  *  e2e_fixtures.rs): what streams to the window, and the settled call. */
 export interface BackendCall {
   id: string;

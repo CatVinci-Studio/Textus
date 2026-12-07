@@ -261,7 +261,7 @@ Every string the user sees is in all ten locale files in
    form.
 
 If the string names a control the AI should point users to, also check
-`src-tauri/src/ai/ui-names/*.txt` and the help guides in `src/shell/help/`:
+`src-tauri/crates/ai/src/ui-names/*.txt` and the help guides in `src/shell/help/`:
 their tests compare them with the strings.
 
 ## Add a plugin API call
@@ -279,7 +279,7 @@ Example: `layout.panels()` and `onDidChangePanels` (commit 36709ec9), or
    in `broker-layout.ts`, …). It checks its arguments with the helpers
    there; a call that reaches the backend goes through
    `src/platform/ipc-plugins.ts` and a Rust command in
-   `src-tauri/src/plugins/` that checks the grant again.
+   `src-tauri/crates/plugins/src/` that checks the grant again.
 3. **The permission**: add the method to its permission in
    `src/panels/plugins/api-permissions.ts`, the one table the broker and the
    install check both read. An event the window sends goes into
@@ -293,7 +293,7 @@ Example: `layout.panels()` and `onDidChangePanels` (commit 36709ec9), or
    `docs/dev/plugins/reference.md` and the AI skill's copy from
    `textus.d.ts`; `plugin-reference.test.ts` fails while they are stale.
 6. **Create mode's guide**: name the call in
-   `src-tauri/src/ai/skills/plugin.md`; `scripts/rules/plugin-guide.test.ts`
+   `src-tauri/crates/ai/src/skills/plugin.md`; `scripts/rules/plugin-guide.test.ts`
    fails on a call it doesn't name.
 7. **The version**: a release that adds calls raises `API_VERSION` in
    `src/panels/plugins/host/runtime/host-core.js`, the version in `textus.d.ts`'s header, and the table in

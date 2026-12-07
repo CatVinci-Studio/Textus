@@ -1,5 +1,5 @@
 {
-  "_": "Block ids and paragraphs, as the editor (doc-blocks.ts) and the backend (src-tauri/src/ai/doc_blocks.rs) both make them: each side's tests read these cases, so the two never drift.",
+  "_": "Block ids and paragraphs, as the editor (doc-blocks.ts) and the backend (src-tauri/crates/ai/src/doc_blocks.rs) both make them: each side's tests read these cases, so the two never drift.",
   "ids": {
     "markdowns": [
       "# Notes",

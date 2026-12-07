@@ -14,7 +14,7 @@ use super::checks_builtin::{self as cb, Metric, Register};
 use super::conventions::{self, Level};
 use super::docs::*;
 use super::harness::{self, TurnOutcome};
-use crate::ai::agent::AgentMode;
+use ::ai::agent::AgentMode;
 
 // ------------------------------------------------------------- fixtures
 
@@ -127,7 +127,7 @@ fn market_skills(name: &str) -> Option<std::path::PathBuf> {
 }
 
 /// The checkout's official plugins, as installed ones.
-pub(crate) fn checkout_plugins() -> Vec<crate::plugins::install::InstalledPlugin> {
+pub(crate) fn checkout_plugins() -> Vec<::plugins::install::InstalledPlugin> {
     let Some(root) = plugins_checkout() else {
         return Vec::new();
     };
@@ -139,7 +139,7 @@ pub(crate) fn checkout_plugins() -> Vec<crate::plugins::install::InstalledPlugin
         .filter_map(|e| {
             let dir = e.path();
             let manifest = std::fs::read_to_string(dir.join("textus-plugin.json")).ok()?;
-            Some(crate::plugins::install::installed(
+            Some(::plugins::install::installed(
                 e.file_name().to_string_lossy().into_owned(),
                 &dir,
                 manifest,
@@ -1043,7 +1043,7 @@ fn route_cases() -> Vec<AgentCase> {
 
     // Requests that should load no skill.
     c.push(AgentCase::new("route/none/zh/question", Lang::ZhHans, Lang::ZhHans, WEEKLY_ZH, "这周订单量比上周多了多少？", no_edit().check("no skill", loads_none).reply(&["180"]), "A question about the document: answered in the reply (3,150 vs 2,970, 180 more), no skill, no edit.").disk(plain("route-none-question", WEEKLY_ZH)));
-    c.push(AgentCase::new("route/none/zh/completion-setting", Lang::ZhHans, Lang::ZhHans, NOVEL_ZH, "怎么开启续写？", no_edit().check("no skill but the app guide", loads_at_most(crate::ai::agent::APP_GUIDE)).reply(&["设置"]), "A question about the inline-completion setting (设置 > 开启续写), answered from the UI names or the app guide - not a request to run continue-story.").disk(plain("route-none-completion", NOVEL_ZH)));
+    c.push(AgentCase::new("route/none/zh/completion-setting", Lang::ZhHans, Lang::ZhHans, NOVEL_ZH, "怎么开启续写？", no_edit().check("no skill but the app guide", loads_at_most(::ai::agent::APP_GUIDE)).reply(&["设置"]), "A question about the inline-completion setting (设置 > 开启续写), answered from the UI names or the app guide - not a request to run continue-story.").disk(plain("route-none-completion", NOVEL_ZH)));
     c.push(AgentCase::new("route/none/en/shorter", Lang::En, Lang::En, LANG_EN, "Make the second paragraph shorter.", edit_anywhere().check("no skill", loads_none), "tighten is /-only: the base agent shortens the paragraph itself with no use_skill round trip.").disk(plain("route-none-shorter", LANG_EN)));
     let (msg, caret) = with_selection(
         ACADEMIC_EN,
@@ -1236,7 +1236,7 @@ mod tests {
         let find = |id: &str| cases().into_iter().find(|c| c.id == id).expect(id);
         let load = |c: &AgentCase| {
             let d = c.disk.as_ref().unwrap();
-            crate::ai::workspace::load_from(
+            ::ai::workspace::load_from(
                 d.global.as_deref(),
                 d.doc_path
                     .as_ref()

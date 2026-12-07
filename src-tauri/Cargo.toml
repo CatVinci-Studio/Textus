@@ -6,7 +6,7 @@ authors = ["CatVinci Studio"]
 edition = "2021"
 
 [workspace]
-members = ["crates/ai", "crates/aicompat", "crates/export", "crates/files", "crates/plugins", "plugins/textus-files"]
+members = ["crates/ai", "crates/aicompat", "crates/eval", "crates/export", "crates/files", "crates/plugins", "plugins/textus-files"]
 resolver = "2"
 
 # Shipped builds (tauri build, tauri ios build) are sized for download:
@@ -133,7 +133,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 # Settings › Editor › Text font: the families installed on this machine.
 fontdb = { version = "0.24", default-features = false, features = ["fs", "memmap"] }
 
-# The writing-rules engine (src/ai/rules/, docs/design/ai-concepts.md): Markdown
+# The writing-rules engine (crates/ai/src/rules/, docs/design/ai-concepts.md): Markdown
 # parsed into prose blocks so code, math, front matter and link targets are
 # never "corrected"; NFC and compatibility ideographs; grapheme counts for
 # platform limits (Bluesky counts graphemes, X counts an emoji sequence as

@@ -4,7 +4,7 @@
 
 use super::checks::{self, Lang};
 use super::harness::{self, Checks, Record};
-use crate::ai::client::{
+use ::ai::client::{
     add_writing_context, completion_prompt, finish_suggestion, CompletionHints,
     CANDIDATE_SEPARATOR, CODE_BLOCK_HINT,
 };
@@ -480,7 +480,7 @@ pub fn request_for(case: &CompletionCase) -> (String, String, Option<&'static st
         .and_then(|(_, d)| *d);
     let (mut instructions, user_text) = completion_prompt(&case.before, &case.after, &hints, style);
     if let Some(profile) = case.style_profile {
-        let ws = crate::ai::workspace::AgentWorkspace {
+        let ws = ::ai::workspace::AgentWorkspace {
             style: Some(profile.to_string()),
             ..Default::default()
         };
@@ -638,7 +638,7 @@ pub fn run_case(auth: &AnthropicAuth, case: &CompletionCase, model: &str) -> Rec
 mod tests {
     #[test]
     fn tone_directives_match_the_frontend() {
-        let ts = include_str!("../../../../src/panels/ai/writing/completion-style.ts");
+        let ts = include_str!("../../../../../src/panels/ai/writing/completion-style.ts");
         for (tone, directive) in super::TONES {
             assert!(
                 ts.contains(&format!("{tone}:")),

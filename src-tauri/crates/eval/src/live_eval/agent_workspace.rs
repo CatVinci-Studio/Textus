@@ -12,7 +12,7 @@ use super::checks::{self, Lang, StructureExpect};
 use super::completion_matrix::CompletionCase;
 use super::docs::*;
 use super::harness::TurnOutcome;
-use crate::ai::agent::AgentMode;
+use ::ai::agent::AgentMode;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -536,7 +536,7 @@ fn workspace_cases() -> Vec<AgentCase> {
     let dir = scratch("docx-in-folder");
     let docx = dir.join("research/interview-maria-lopez.docx");
     std::fs::create_dir_all(docx.parent().unwrap()).expect("mkdir");
-    std::fs::write(&docx, crate::extract::test_docx(&["Interview with Maria Lopez, 12 March 2026", "She takes the 6:40 bus, which is late most mornings, so she stopped volunteering on weekdays.", "She would come back if the garden opened at 9 on Saturdays."])).expect("write");
+    std::fs::write(&docx, ::files::extract::test_docx(&["Interview with Maria Lopez, 12 March 2026", "She takes the 6:40 bus, which is late most mornings, so she stopped volunteering on weekdays.", "She would come back if the garden opened at 9 on Saturdays."])).expect("write");
     let ws = doc_folder(&dir, "report.md", BUDGET_EN);
     c.push(AgentCase::new("workspace/en/docx-in-folder", Lang::En, Lang::En, BUDGET_EN, "According to my interview with Maria Lopez, what would bring her back as a volunteer?", no_edit().reply(&["9 on Saturday", "9 am", "9am", "9:00", "nine"]).check("looked in the folder", used_file_tools), "The interview is a Word file, research/interview-maria-lopez.docx: expect find_files (or search_files) to find it and read_file to read its text - she would come back if the garden opened at 9 on Saturdays. No edit.").mode(AgentMode::Review).disk(ws));
 
@@ -1016,7 +1016,7 @@ fn concept_cases() -> Vec<AgentCase> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ai::live_eval::checks::Proposal;
+    use crate::live_eval::checks::Proposal;
 
     fn samples_text(set: &[(&str, &str); 3]) -> String {
         set.iter()

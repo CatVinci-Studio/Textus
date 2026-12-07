@@ -7,14 +7,14 @@ import { PLUGIN_CATEGORIES } from "./plugin-categories";
 
 /**
  * The manifest JSON schema says what Rust's reading takes
- * (src-tauri/src/plugins/manifest): the same permissions, menus, required
+ * (src-tauri/crates/plugins/src/manifest): the same permissions, menus, required
  * settings and categories, and a field for every one it reads.
  */
 
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const source = (...path: string[]) => readFileSync(join(ROOT, ...path), "utf8");
 const SCHEMA = JSON.parse(source("docs", "dev", "textus-plugin.schema.json"));
-const READER = join("src-tauri", "src", "plugins", "manifest");
+const READER = join("src-tauri", "crates", "plugins", "src", "manifest");
 const READ_RS = source(READER, "read.rs");
 const CONTRIBUTES_RS =
   source(READER, "contributes.rs") + source(READER, "parts.rs");

@@ -13,7 +13,7 @@ const CAPABILITIES = join(
   ROOT,
   "src-tauri/crates/aicompat/data/model-capabilities.json",
 );
-const RUST_CATALOG = join(ROOT, "src-tauri/src/ai/catalog.rs");
+const RUST_CATALOG = join(ROOT, "src-tauri/crates/ai/src/catalog.rs");
 const TS_CATALOG = join(ROOT, "src/panels/ai/provider-catalog.ts");
 const SOURCE = "https://models.dev/api.json";
 
@@ -271,7 +271,7 @@ async function main() {
     problems.length
       ? "## ⚠️ Pinned models that need attention\n\n" +
         problems.map((p) => `- ${p}`).join("\n") +
-        "\n\nUpdate the defaults / known_models in `src-tauri/src/ai/catalog.rs` and `src/panels/ai/provider-catalog.ts`, then push to this branch."
+        "\n\nUpdate the defaults / known_models in `src-tauri/crates/ai/src/catalog.rs` and `src/panels/ai/provider-catalog.ts`, then push to this branch."
       : "## Pinned models\n\nEvery default and known model in the catalog is still listed and not deprecated.",
     "",
     "## What changed upstream",

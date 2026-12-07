@@ -64,8 +64,8 @@ impl Lang {
 /// Best guess at the language of `text`, or None when there is too little
 /// prose to tell.
 pub fn detect(text: &str) -> Option<Lang> {
-    use crate::ai::rules::detect::Lang as R;
-    Some(match crate::ai::rules::detect::detect(text)? {
+    use ::ai::rules::detect::Lang as R;
+    Some(match ::ai::rules::detect::detect(text)? {
         R::En => Lang::En,
         R::ZhHans => Lang::ZhHans,
         R::ZhHant => Lang::ZhHant,
@@ -81,8 +81,8 @@ pub fn detect(text: &str) -> Option<Lang> {
 
 /// No P0 or P1 rules-engine finding in `text` (Markdown) under `conv`. Err lists
 /// the findings, one per line.
-pub fn conventions_clean(text: &str, conv: &crate::ai::rules::Conventions) -> Result<(), String> {
-    use crate::ai::rules::{check_document, Level, Priority};
+pub fn conventions_clean(text: &str, conv: &::ai::rules::Conventions) -> Result<(), String> {
+    use ::ai::rules::{check_document, Level, Priority};
     let found: Vec<String> = check_document(text, conv, Level::Standard, &[])
         .findings
         .into_iter()
@@ -122,7 +122,7 @@ pub fn check_lang(text: &str, expected: Lang) -> Result<(), String> {
 pub fn simplified_only(text: &str) -> Vec<char> {
     let mut found = Vec::new();
     for ch in text.chars() {
-        let hans_only = crate::ai::rules::detect::HANS_HANT
+        let hans_only = ::ai::rules::detect::HANS_HANT
             .iter()
             .any(|&(s, t)| s == ch && s != t && !matches!(s, '后' | '里' | '划'));
         if hans_only && !found.contains(&ch) {
@@ -1425,7 +1425,7 @@ Wait—the instructions say"
 
     #[test]
     fn conventions_clean_reports_p0_and_p1_findings() {
-        let conv = crate::ai::rules::Conventions::default();
+        let conv = ::ai::rules::Conventions::default();
         assert!(conventions_clean("本周完成了三项工作，进展顺利。", &conv).is_ok());
         let err = conventions_clean("本周完成了三项工作,进展顺利。", &conv).unwrap_err();
         assert!(err.starts_with("zh.punct.halfwidth L1"), "{err}");

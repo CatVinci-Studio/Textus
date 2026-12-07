@@ -61,7 +61,7 @@ struct RulesEngine;
 
 impl Engine for RulesEngine {
     fn check(&self, text: &str, lang: &str, profile: &str, level: Level) -> Vec<Finding> {
-        use crate::ai::rules;
+        use ::ai::rules;
         let conv = rules::Conventions {
             setting: Some(serde_json::Value::String(profile.to_string())),
             project: rules::ProjectConventions::default(),
@@ -416,10 +416,7 @@ mod tests {
             "fr-FR",
             "ko",
         ] {
-            assert!(
-                crate::ai::rules::Profile::parse(profile).is_some(),
-                "{profile}"
-            );
+            assert!(::ai::rules::Profile::parse(profile).is_some(), "{profile}");
         }
     }
 }

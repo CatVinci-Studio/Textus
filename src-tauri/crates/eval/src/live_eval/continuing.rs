@@ -1,11 +1,11 @@
 //! Live checks of messages sent while the last one's proposals are undecided:
 //! each later request works on the document as the user sees it. Run with
-//! `cargo test --lib live_eval::continuing -- --ignored --nocapture --test-threads=1`.
+//! `cargo test -p eval --lib live_eval::continuing -- --ignored --nocapture --test-threads=1`.
 
 use super::harness::{self, auth, AgentSetup, Conversation, UserTurn};
-use crate::ai::agent::AgentMode;
-use crate::ai::images::ImageRun;
-use crate::ai::workspace;
+use ::ai::agent::AgentMode;
+use ::ai::images::ImageRun;
+use ::ai::workspace;
 
 fn run(mode: AgentMode, ui: &str, doc: &str, script: &[UserTurn]) -> Option<Conversation> {
     run_with(mode, ui, doc, script, None)

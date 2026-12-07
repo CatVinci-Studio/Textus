@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import table from "../../../src-tauri/src/commands/vault/link-cases.json";
+import table from "../../../src-tauri/crates/files/src/vault/link-cases.json";
 import { standInResolveAmong } from "./link-stand-in";
 import { setPluginKinds } from "../../editor/document/document-kinds";
 

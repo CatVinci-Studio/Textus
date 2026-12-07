@@ -8,8 +8,8 @@ use super::harness::{
     self, conversation_material, run_conversation, AgentSetup, Checks, Record, TurnOutcome,
     UserTurn,
 };
-use crate::ai::agent::AgentMode;
-use crate::ai::workspace::{AgentSkill, AgentWorkspace};
+use ::ai::agent::AgentMode;
+use ::ai::workspace::{AgentSkill, AgentWorkspace};
 use aicompat::providers::anthropic::AnthropicAuth;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -325,7 +325,7 @@ pub fn resolve_skill_message(
     document: &str,
     ui_language: &str,
 ) -> String {
-    crate::ai::builtin::expand_message(message, skills, document, ui_language)
+    ::ai::builtin::expand_message(message, skills, document, ui_language)
 }
 
 /// All text the turn's accepted proposals wrote, concatenated.
@@ -969,7 +969,7 @@ fn workspace_cases() -> Vec<AgentCase> {
     // Library: names and facts from .textus/library.
     let story = "# Chapter 3\n\nThe ferry was late again. Mira stood at the end of the dock with her notebook, counting the gulls out of habit.\n\nBehind her, the harbour office was already closing.\n";
     let ws = AgentWorkspace {
-        library: vec![crate::ai::project::parse_library_entry(
+        library: vec![::ai::project::parse_library_entry(
             ".textus/library/mira.md",
             "mira",
             "---\nname: Mira Okafor\naliases: [Mira]\n---\nThe narrator. Marine biologist, 34, left-handed. Afraid of deep water since a diving accident at 19 - she never swims, and avoids looking straight down from boats.",
@@ -979,7 +979,7 @@ fn workspace_cases() -> Vec<AgentCase> {
     let mut e = edit_in(story, StructureExpect::Any);
     e.doc_has = s(&["Mira"]);
     let ws_zh = AgentWorkspace {
-        library: vec![crate::ai::project::parse_library_entry(
+        library: vec![::ai::project::parse_library_entry(
             ".textus/library/lin.md",
             "lin",
             "---\nname: 林晚\naliases: [晚晚]\n---\n林晚是中学语文老师，三十二岁，从不喝咖啡。",
@@ -1400,10 +1400,10 @@ pub fn run_case(auth: &AnthropicAuth, case: &AgentCase, model: &str) -> Record {
             .iter()
             .map(|p| p.display().to_string())
             .collect();
-        let samples = crate::ai::project::style_samples(&files).unwrap_or_default();
+        let samples = ::ai::project::style_samples(&files).unwrap_or_default();
         match harness::complete(
             auth,
-            &crate::ai::project::style_instructions(),
+            &::ai::project::style_instructions(),
             &samples,
             Some(model),
         ) {
@@ -1432,7 +1432,7 @@ pub fn run_case(auth: &AnthropicAuth, case: &AgentCase, model: &str) -> Record {
     }
 
     let mut ws = match &case.disk {
-        Some(d) => crate::ai::workspace::load_from(
+        Some(d) => ::ai::workspace::load_from(
             d.global.as_deref(),
             d.doc_path
                 .as_ref()
@@ -1451,13 +1451,13 @@ pub fn run_case(auth: &AnthropicAuth, case: &AgentCase, model: &str) -> Record {
             .iter()
             .map(|t| UserTurn {
                 // The packs filtered by the profile the case's style.md chose.
-                message: crate::ai::builtin::expand_message_with(
+                message: ::ai::builtin::expand_message_with(
                     &t.message,
                     &ws.skills,
                     &case.doc,
                     case.lang.ui_code(),
-                    crate::ai::builtin::chosen_profile(
-                        &crate::ai::rules::Conventions {
+                    ::ai::builtin::chosen_profile(
+                        &::ai::rules::Conventions {
                             setting: None,
                             project: ws.conventions.clone(),
                         },
@@ -1624,7 +1624,7 @@ mod tests {
             .expect("case");
         let d = case.disk.as_ref().unwrap();
         let path = |p: &Option<PathBuf>| p.as_ref().map(|p| p.to_string_lossy().into_owned());
-        crate::ai::workspace::load_from(
+        ::ai::workspace::load_from(
             d.global.as_deref(),
             path(&d.doc_path).as_deref(),
             d.opened_folder().as_deref(),
@@ -1650,13 +1650,13 @@ mod tests {
         let own: Vec<_> = ws
             .skills
             .iter()
-            .filter(|s| s.source != crate::ai::workspace::SkillSource::Builtin)
+            .filter(|s| s.source != ::ai::workspace::SkillSource::Builtin)
             .collect();
         assert_eq!(own.len(), 1);
         assert!(own[0].prompt.contains("at most 6 words"));
         let ws = load("library/en/alias-fact");
         assert_eq!(ws.library.len(), 2);
-        assert!(crate::ai::project::relevant_library(&ws.library, "the captain").len() == 1);
+        assert!(::ai::project::relevant_library(&ws.library, "the captain").len() == 1);
         let ws = load("workspace/en/unsaved-draft");
         assert!(ws.root.is_none());
     }
