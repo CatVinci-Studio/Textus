@@ -52,7 +52,9 @@ function* sources(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) yield* sources(path);
-    else if (/\.(ts|tsx)$/.test(entry.name)) yield path;
+    // A test may reach up for what it drives the code with.
+    else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\./.test(entry.name))
+      yield path;
   }
 }
 

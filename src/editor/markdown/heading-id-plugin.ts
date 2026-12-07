@@ -1,0 +1,160 @@
+import { afterComposition } from "../../platform/utils/ime";
+import { numberRepeats } from "./link-target";
+import {
+  ParserReady,
+  editorStateTimerCtx,
+  parserCtx,
+} from "@milkdown/kit/core";
+import { createTimer, type MilkdownPlugin } from "@milkdown/kit/ctx";
+import { Fragment, type Node as ProseNode } from "@milkdown/kit/prose/model";
+import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
+import type { EditorView } from "@milkdown/kit/prose/view";
+import { $prose } from "@milkdown/kit/utils";
+import { shownText } from "./link-source";
+import { writesInto } from "../changed-ranges";
+import { headingSlug } from "./link-target";
+
+const isHeading = (node: ProseNode) => node.type.name === "heading";
+
+/** A heading's id: its slug as links and GitHub write it, from its text as
+ *  it reads (a link's source would put its URL in the id), so an exported
+ *  page's `#anchor` lands. */
+const headingId = (node: ProseNode) => headingSlug(shownText(node));
+
+/** Whether `tr` wrote into a heading, or removed or added one: what it
+ *  wrote, worked out once per transaction (doc-index.ts), looked at in the
+ *  documents before and after it. */
+export function touchesHeading(tr: Transaction): boolean {
+  return writesInto(tr, isHeading);
+}
+
+const key = new PluginKey<number>("heading-id");
+
+type IdOf = (node: ProseNode) => string;
+
+/** Each heading's id as it should be, in document order: the generator's,
+ *  with "-1", "-2" for repeats, as headingIndex reads them. An empty
+ *  heading has none. */
+function eachId(
+  doc: ProseNode,
+  idOf: IdOf,
+  visit: (node: ProseNode, pos: number, id: string) => void,
+) {
+  const found: { node: ProseNode; pos: number; id: string }[] = [];
+  doc.descendants((node, pos) => {
+    if (!isHeading(node)) return !node.isTextblock;
+    if (node.textContent.trim().length === 0) return false;
+    found.push({ node, pos, id: idOf(node) });
+    return false;
+  });
+  const ids = numberRepeats(found.map((f) => f.id));
+  found.forEach(({ node, pos }, i) => visit(node, pos, ids[i]));
+}
+
+/** `doc` with its headings' ids written in, sharing every block that holds
+ *  no heading. */
+export function withHeadingIds(doc: ProseNode, idOf: IdOf): ProseNode {
+  const ids = new Map<number, string>();
+  eachId(doc, idOf, (node, pos, id) => {
+    if (node.attrs.id !== id) ids.set(pos, id);
+  });
+  if (ids.size === 0) return doc;
+  const rebuild = (node: ProseNode, pos: number): ProseNode => {
+    const id = ids.get(pos);
+    if (id !== undefined)
+      return node.type.create({ ...node.attrs, id }, node.content, node.marks);
+    if (node.isTextblock || node.childCount === 0) return node;
+    const children: ProseNode[] = [];
+    let changed = false;
+    node.forEach((child, offset) => {
+      const next = rebuild(child, pos + 1 + offset);
+      changed ||= next !== child;
+      children.push(next);
+    });
+    return changed ? node.copy(Fragment.fromArray(children)) : node;
+  };
+  // The document has no opening token: its children start at 0.
+  const children: ProseNode[] = [];
+  doc.forEach((child, offset) => children.push(rebuild(child, offset)));
+  return doc.copy(Fragment.fromArray(children));
+}
+
+/** `doc` with the ids the editor's parser gives its headings. */
+export const withDocumentHeadingIds = (doc: ProseNode): ProseNode =>
+  withHeadingIds(doc, headingId);
+
+const HeadingIdsParsed = createTimer("HeadingIdsParsed");
+
+/**
+ * Gives a parsed document its heading ids before the editor opens it. Set
+ * afterwards, they redrew every heading in one transaction as a long
+ * document opened.
+ */
+export const headingIdsOnParse: MilkdownPlugin = (ctx) => {
+  ctx.record(HeadingIdsParsed);
+  ctx.update(editorStateTimerCtx, (timers) => timers.concat(HeadingIdsParsed));
+  return async () => {
+    await ctx.wait(ParserReady);
+    const parse = ctx.get(parserCtx);
+    ctx.set(parserCtx, (text) => withHeadingIds(parse(text), headingId));
+    ctx.done(HeadingIdsParsed);
+    return () => {
+      ctx.clearTimer(HeadingIdsParsed);
+    };
+  };
+};
+
+// How long typing in a heading rests before its id follows: setting it
+// lays a long page out again.
+const SYNC_DELAY_MS = 300;
+
+/**
+ * Each heading's `id`, as Milkdown's syncHeadingIdPlugin gives it, but
+ * recomputed only after a change to a heading, once typing rests (that
+ * plugin walked the whole document after every change).
+ */
+export const headingIdPlugin = $prose(() => {
+  const sync = (view: EditorView) => {
+    const tr = view.state.tr.setMeta("addToHistory", false).setMeta(key, true);
+    eachId(view.state.doc, headingId, (node, pos, id) => {
+      if (node.attrs.id !== id)
+        tr.setNodeMarkup(pos, undefined, { ...node.attrs, id });
+    });
+    if (tr.docChanged) view.dispatch(tr);
+  };
+  return new Plugin<number>({
+    key,
+    state: {
+      init: () => 0,
+      // Its own id updates don't count.
+      apply: (tr, count) =>
+        tr.docChanged && !tr.getMeta(key) && touchesHeading(tr)
+          ? count + 1
+          : count,
+    },
+    view: (view) => {
+      let synced = key.getState(view.state);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const later = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (view.isDestroyed) return;
+          // Not mid-composition: the attr change would redraw the heading under the
+          // input method.
+          afterComposition(() => {
+            if (view.isDestroyed) return;
+            synced = key.getState(view.state);
+            sync(view);
+          });
+        }, SYNC_DELAY_MS);
+      };
+      sync(view);
+      return {
+        update: (view) => {
+          if (key.getState(view.state) !== synced) later();
+        },
+        destroy: () => clearTimeout(timer),
+      };
+    },
+  });
+});

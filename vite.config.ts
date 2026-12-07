@@ -9,7 +9,10 @@ export default defineConfig({
   // The oldest engines Textus runs in. Newer syntax is lowered; APIs and
   // CSS aren't.
   build: { target: ["chrome105", "safari16"] },
-  test: { include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"] },
+  test: {
+    setupFiles: ["src/test-setup.ts"],
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
+  },
   // Keep Vite from obscuring Rust errors.
   clearScreen: false,
   // Tauri expects a fixed port; fail if it is taken.
