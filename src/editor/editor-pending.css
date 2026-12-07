@@ -1,17 +1,32 @@
-/* Pending agent edits: removed text struck in red, new text ghost-style in
-   green. Only accept/reject commits them. Colours are the themable --revision-*. */
-.pending-delete {
+/* A change in the text, one look for the AI's (pending-*) and the writer's
+   own tracked ones (own-*): removed text struck in red, new text in green.
+   Colours are the themable --revision-*.
+   The AI's original is the document's text and its new text a widget; the
+   writer's new text is the document's and the original a widget. */
+.pending-delete,
+.own-delete {
   color: var(--revision-delete-text);
   text-decoration: line-through;
   text-decoration-color: var(--revision-delete-strike);
   background: var(--revision-delete-bg);
+  border-radius: var(--doc-radius-sm);
   transition: background var(--dur-instant) var(--ease-standard);
 }
 
-.pending-insert {
+.pending-insert,
+.own-insert {
   color: var(--revision-insert-text);
   background: var(--revision-insert-bg);
   border-radius: var(--doc-radius-sm);
+  transition: background var(--dur-instant) var(--ease-standard);
+}
+
+/* A widget is not text to select. */
+.own-delete {
+  user-select: none;
+}
+
+.pending-insert {
   padding: 0 2px;
   /* Renders real markdown, so the root's pre-wrap would double the spacing. */
   white-space: normal;
@@ -23,13 +38,15 @@
 /* With more contrast or forced colours, the tint may be faint or gone: new
    text is underlined too and the strike is thicker. */
 @media (prefers-contrast: more), (forced-colors: active) {
-  .pending-insert {
+  .pending-insert,
+  .own-insert {
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 3px;
   }
 
-  .pending-delete {
+  .pending-delete,
+  .own-delete {
     text-decoration-thickness: 2px;
   }
 }
@@ -166,16 +183,18 @@ br:is(.pending-delete, .pending-sentence-hot) {
   box-decoration-break: clone;
 }
 
-.pending-delete:is(.pending-sentence-hot, .pending-sentence-focus):not(
-    .pending-sentence-kept
-  ) {
+:is(.pending-delete, .own-delete):is(
+    .pending-sentence-hot,
+    .pending-sentence-focus
+  ):not(.pending-sentence-kept) {
   background: var(--revision-delete-hover-bg);
 }
 
 .ProseMirror
-  .pending-insert:is(.pending-sentence-hot, .pending-sentence-focus):not(
-    .pending-sentence-kept
-  ) {
+  :is(.pending-insert, .own-insert):is(
+    .pending-sentence-hot,
+    .pending-sentence-focus
+  ):not(.pending-sentence-kept) {
   background: var(--revision-insert-hover-bg);
 }
 
@@ -251,7 +270,12 @@ br:is(.pending-delete, .pending-sentence-hot) {
   display: none;
 }
 
-.ProseMirror[data-revision-display="final"] .pending-insert {
+/* The writer's own: the original is the widget, so Result hides it. */
+.ProseMirror[data-revision-display="final"] .own-delete:not(.own-delete-only) {
+  display: none;
+}
+
+.ProseMirror[data-revision-display="final"] :is(.pending-insert, .own-insert) {
   background: none;
   padding: 0;
   text-decoration: underline dotted;
@@ -267,9 +291,19 @@ br:is(.pending-delete, .pending-sentence-hot) {
   display: none;
 }
 
+/* The writer's own new text is the document's: hidden by size. */
+.ProseMirror[data-revision-display="original"] .own-insert {
+  font-size: 0;
+  background: none;
+}
+
+/* A mark where a change is that this view doesn't spell out: a pure
+   insertion in Original, words only deleted in Result. */
+.pending-insert-mark,
+.pending-delete-mark,
+.ProseMirror[data-revision-display="final"] .own-delete-only,
 .ProseMirror[data-revision-display="original"]
   .pending-insert.pending-whole:not(.pending-replaces) {
-  display: inline-block;
   width: 2px;
   height: 1.1em;
   margin: 0 1px;
@@ -279,24 +313,22 @@ br:is(.pending-delete, .pending-sentence-hot) {
   vertical-align: -0.15em;
   border-radius: var(--shape-pill);
   corner-shape: round;
+  background: var(--ui-danger);
+}
+
+.pending-insert-mark,
+.ProseMirror[data-revision-display="original"]
+  .pending-insert.pending-whole:not(.pending-replaces) {
   background: var(--ui-success);
 }
 
-/* Where a pure insertion goes or a deleted sentence was. */
 .ProseMirror[data-revision-display="original"] .pending-insert-mark,
+.ProseMirror[data-revision-display="original"]
+  .pending-insert.pending-whole:not(.pending-replaces),
+.ProseMirror[data-revision-display="final"] .own-delete-only,
 .ProseMirror[data-revision-display="final"]
   .pending-delete-mark:not(.pending-sentence-kept) {
   display: inline-block;
-}
-
-.pending-delete-mark {
-  width: 2px;
-  height: 1.1em;
-  margin: 0 1px;
-  vertical-align: -0.15em;
-  border-radius: var(--shape-pill);
-  corner-shape: round;
-  background: var(--ui-danger);
 }
 
 /* A view switch shows nothing new: no entrance. */

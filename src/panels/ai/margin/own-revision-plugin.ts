@@ -9,8 +9,7 @@ import { StepMap } from "@milkdown/kit/prose/transform";
 import { ChangeSet } from "@milkdown/kit/prose/changeset";
 import { $prose } from "@milkdown/kit/utils";
 import { shownChanges, type ChangeSpan } from "./own-change-spans";
-import { type SentencePickLabels } from "../revision/pending-widgets";
-import { CHECK_ICON_HTML, CROSS_ICON_HTML } from "../../../ui/controls/icons";
+import { changePick, type ChangePickLabels } from "../revision/change-pick";
 
 /** Track My Changes: the writer's edits shown against the text as tracking
  *  began. The document holds the new text; the original never enters it. */
@@ -80,7 +79,7 @@ function build(
 ): DecorationSet {
   const decos: Decoration[] = [];
   shown.forEach((c, index) => {
-    const lit = hot === index ? " own-change-hot" : "";
+    const lit = hot === index ? " pending-sentence-hot" : "";
     const attrs = {
       "data-call": OWN_CHANGES,
       "data-index": String(index),
@@ -125,7 +124,7 @@ function build(
 
 /** How a change's ✓ / ✕ in the text decide it, by editor. */
 interface OwnPicker {
-  labels: SentencePickLabels;
+  labels: ChangePickLabels;
   decide: (index: number, take: boolean) => void;
 }
 
@@ -140,30 +139,14 @@ export function setOwnPicker(view: EditorView, picker: OwnPicker) {
 }
 
 function pick(view: EditorView, index: number): HTMLElement {
-  const box = document.createElement("span");
-  box.className = "pending-pick pending-pick-open own-pick";
-  box.contentEditable = "false";
-  Object.assign(box.dataset, { call: OWN_CHANGES, index });
-  const button = (take: boolean) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = take ? "pending-pick-take" : "pending-pick-keep";
-    b.innerHTML = take ? CHECK_ICON_HTML : CROSS_ICON_HTML;
-    const picker = pickers.get(view);
-    const label = picker ? picker.labels[take ? "take" : "keep"] : "";
-    b.title = label;
-    b.setAttribute("aria-label", label);
-    // A click decides; the caret stays where it was.
-    b.addEventListener("mousedown", (e) => e.preventDefault());
-    b.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      pickers.get(view)?.decide(index, take);
-    });
-    return b;
-  };
-  box.append(button(true), button(false));
-  return box;
+  return changePick({
+    callId: OWN_CHANGES,
+    index,
+    state: "open",
+    labels: () => pickers.get(view)?.labels,
+    decide: (take) => pickers.get(view)?.decide(index, take),
+    more: " own-pick",
+  });
 }
 
 /** Who hears of the changes, by editor. */

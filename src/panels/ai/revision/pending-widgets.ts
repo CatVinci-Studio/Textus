@@ -17,7 +17,7 @@ import {
 } from "./pending-animation";
 import { renderPendingHtml, hasBlocks } from "./pending-fill";
 import { proposalDocPath } from "./pending-doc-pictures";
-import { CHECK_ICON_HTML, CROSS_ICON_HTML } from "../../../ui/controls/icons";
+import { changePick, type ChangePickLabels } from "./change-pick";
 import { type SentenceHooks } from "./pending-decorations";
 
 /** The pieces a proposal is drawn with: the green text widget, a sentence's
@@ -88,11 +88,6 @@ export function textWidget(
   );
 }
 
-export interface SentencePickLabels {
-  take: string;
-  keep: string;
-}
-
 /** A sentence-by-sentence preview: each change struck with its replacement
  *  and ✓ / ✕. Every view's parts are drawn and CSS picks, so switching views
  *  redraws nothing; keys carry the decision, so deciding replays the entrance. */
@@ -123,7 +118,7 @@ export function sentenceDecorations(
 interface ChangeDraw {
   focused: boolean;
   stagger: number;
-  labels: SentencePickLabels;
+  labels: ChangePickLabels;
   /** Only reached once settled: a streaming rewrite's ✓ / ✕ take no
    *  clicks, and it has no sentences to decide yet anyway. */
   decide: SentenceHooks["decide"];
@@ -276,35 +271,17 @@ export function changeDecorations(
   decos.push(
     Decoration.widget(
       at,
-      () => {
-        const pick = document.createElement("span");
-        pick.className = `pending-pick pending-pick-${state}${streaming}`;
-        pick.contentEditable = "false";
-        pick.dataset.call = callId;
-        pick.dataset.index = String(index);
-        pick.setAttribute("style", stagger);
-        const button = (take: boolean) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = take ? "pending-pick-take" : "pending-pick-keep";
-          b.innerHTML = take ? CHECK_ICON_HTML : CROSS_ICON_HTML;
-          const label = take ? labels.take : labels.keep;
-          b.title = label;
-          b.setAttribute("aria-label", label);
-          b.setAttribute("aria-pressed", String(c.take === take));
-          // The caret stays where it was: a click here decides, it
-          // doesn't move into the text.
-          b.addEventListener("mousedown", (e) => e.preventDefault());
-          b.addEventListener("click", (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            decide(callId, index, c.take === take ? null : take);
-          });
-          return b;
-        };
-        pick.append(button(true), button(false));
-        return pick;
-      },
+      () =>
+        changePick({
+          callId,
+          index,
+          state,
+          labels: () => labels,
+          decide: (take) =>
+            decide(callId, index, c.take === take ? null : take),
+          more: streaming,
+          style: stagger,
+        }),
       {
         side: 2,
         key: `pending-pick-${callId}-${index}-${state}`,

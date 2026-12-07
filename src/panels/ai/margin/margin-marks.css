@@ -201,17 +201,6 @@
   background: var(--revision-delete-hover-bg);
 }
 
-/* Where a pure insertion would go, with its card in the margin. */
-.pending-insert-mark {
-  width: 2px;
-  height: 1.1em;
-  margin: 0 1px;
-  vertical-align: -0.15em;
-  border-radius: var(--shape-pill);
-  corner-shape: round;
-  background: var(--ui-success);
-}
-
 /* A picture on a margin card keeps its shape, its frame too (aspect-ratio
    set inline). */
 .revision-note-picture,
@@ -246,63 +235,4 @@ del .revision-note-picture {
   display: block;
   font-size: var(--text-footnote);
   color: var(--ui-muted);
-}
-
-/* The writer's own tracked changes, in the AI's revision colours. */
-.own-insert {
-  background: var(--revision-insert-bg);
-  color: var(--revision-insert-text);
-  border-radius: var(--doc-radius-sm);
-}
-
-.own-delete {
-  color: var(--revision-delete-text);
-  background: var(--revision-delete-bg);
-  text-decoration: line-through;
-  text-decoration-color: var(--revision-delete-strike);
-  border-radius: var(--doc-radius-sm);
-  user-select: none;
-}
-
-.own-insert.own-change-hot {
-  background: var(--revision-insert-hover-bg);
-}
-
-.own-delete.own-change-hot {
-  background: var(--revision-delete-hover-bg);
-}
-
-/* The revision views, as the AI's edits take them (milkdown-theme.css).
-   Original: the deleted words back in place of the new ones, which only
-   the card shows. */
-.ProseMirror[data-revision-display="original"] .own-insert {
-  font-size: 0;
-  background: none;
-}
-
-/* Final: the result, the new words faintly marked; where words were only
-   deleted, a mark. */
-.ProseMirror[data-revision-display="final"] .own-delete:not(.own-delete-only) {
-  display: none;
-}
-
-.ProseMirror[data-revision-display="final"] .own-insert {
-  background: none;
-  color: inherit;
-  text-decoration: underline dotted;
-  text-decoration-color: color-mix(in srgb, var(--ui-success) 55%, transparent);
-  text-underline-offset: 0.2em;
-}
-
-.ProseMirror[data-revision-display="final"] .own-delete-only {
-  display: inline-block;
-  width: 2px;
-  height: 1.1em;
-  margin: 0 1px;
-  overflow: hidden;
-  color: transparent;
-  vertical-align: -0.15em;
-  border-radius: var(--shape-pill);
-  corner-shape: round;
-  background: var(--ui-danger);
 }

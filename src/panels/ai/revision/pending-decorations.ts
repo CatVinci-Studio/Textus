@@ -1,5 +1,6 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
+import type { ChangePickLabels } from "./change-pick";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import {
   animate as animateElement,
@@ -21,18 +22,14 @@ import {
   newAnimation,
   refreshStream,
 } from "./pending-animation";
-import {
-  type SentencePickLabels,
-  sentenceDecorations,
-  textWidget,
-} from "./pending-widgets";
+import { sentenceDecorations, textWidget } from "./pending-widgets";
 import { streamDecorations } from "./stream-widgets";
 
 /** Every proposal's decorations, built from the plugin state for the
  *  revision view the writer chose. */
 
 export interface SentenceHooks {
-  labels: () => SentencePickLabels;
+  labels: () => ChangePickLabels;
   decide: (callId: string, index: number, take: boolean | null) => void;
   /** The sentence the review bar points at, darker in the text (index
    *  -1: a proposal shown whole). */
@@ -45,7 +42,7 @@ const REVISION_DISPLAY_ATTR = "data-revision-display";
 
 /** The parts a view switch can show or hide. */
 const REVISION_PARTS =
-  ".pending-delete, .pending-insert, .pending-pick, .pending-insert-mark, .pending-delete-mark";
+  ".pending-delete, .pending-insert, .pending-pick, .pending-insert-mark, .pending-delete-mark, .own-delete, .own-insert";
 
 function shown(el: HTMLElement): boolean {
   // Hidden text stays in the document, out of the flow: display:none would

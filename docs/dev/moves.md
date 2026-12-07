@@ -55,3 +55,10 @@ files, and almost none of it dead.
 | Storing a new picture    | `src/editor/images/image-store.ts`, `src-tauri/src/commands/fs.rs` | Paste, drop, a picked file and an AI picture all save | A name rule that only held for uploads: the name is now asked for in one place, for a folder or a host. |
 | What a stored one writes | `storedMarkdown` in `src/editor/images/image-store.ts`             | A vault that writes wiki links gets `![[…]]`          | The AI's own writing of the link, which dropped the vault's embed.                                      |
 | Insert > Image…          | `src/editor/images/insert-image.ts`                                | A picture could only be pasted or dragged in          | Nothing: it is new.                                                                                     |
+
+## Revisions
+
+| What                      | From                                    | Why it was so                                        | Left behind                                                                                 |
+| ------------------------- | --------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| A change's look           | `src/editor/editor-pending.css`         | The AI's changes and the writer's own are read alike | The writer's own second set of rules (`own-*` in `margin-marks.css`) and its own hot class. |
+| The ✓ / ✕ beside a change | `src/panels/ai/revision/change-pick.ts` | One change is decided where it stands                | The second builder in `own-revision-plugin.ts`.                                             |

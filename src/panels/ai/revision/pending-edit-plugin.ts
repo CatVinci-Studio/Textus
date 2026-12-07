@@ -19,7 +19,7 @@ import {
   releaseView,
   stillRevealing,
 } from "./pending-animation";
-import type { SentencePickLabels } from "./pending-widgets";
+import type { ChangePickLabels } from "./change-pick";
 import {
   type SentenceHooks,
   buildDecorations,
@@ -66,7 +66,7 @@ export function createPendingEditPlugin(options: {
   /** A ✓ / ✕ in the text was clicked. */
   onDecide?: (callId: string, index: number, take: boolean | null) => void;
   /** The ✓ / ✕ buttons' names, read live (the UI language can change). */
-  sentenceLabels?: () => SentencePickLabels;
+  sentenceLabels?: () => ChangePickLabels;
   /** The sentence the review bar points at. */
   getFocusedSentence?: () => { callId: string; index: number } | null;
   /** How a rewrite is drawn, already fallen back where there's no margin;

@@ -67,6 +67,49 @@ const file = (page: Page) =>
 
 const save = (page: Page) => emit(page, "menu-save-file");
 
+test("the writer's own changes look as the AI's do", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await openDraft(page);
+  await toggleTracking(page);
+  await retype(page, "quiet", "still");
+  await expect(page.locator(".own-insert")).toHaveText("still");
+  await page.locator(".review-bar-view-button").click();
+  await page
+    .getByRole("menuitemradio", { name: "All in the text", exact: true })
+    .click();
+  const look = (selector: string, as?: string) =>
+    page.evaluate(
+      ([selector, as]) => {
+        let el = document.querySelector<HTMLElement>(selector!);
+        if (as) {
+          // One of the AI's, beside the writer's own.
+          const probe = document.createElement("span");
+          probe.className = as;
+          probe.style.animation = "none";
+          el!.parentElement!.append(probe);
+          el = probe;
+        }
+        const style = getComputedStyle(el!);
+        const out = {
+          color: style.color,
+          background: style.backgroundColor,
+          line: style.textDecorationLine,
+          strike: style.textDecorationColor,
+          radius: style.borderRadius,
+        };
+        if (as) el!.remove();
+        return out;
+      },
+      [selector, as] as const,
+    );
+  expect(await look(".own-delete")).toEqual(
+    await look(".own-delete", "pending-delete"),
+  );
+  expect(await look(".own-insert")).toEqual(
+    await look(".own-delete", "pending-insert"),
+  );
+});
+
 test("tracked edits show struck and marked, each to accept or reject", async ({
   page,
 }) => {
