@@ -105,15 +105,21 @@ export function text<K extends keyof Settings>(
   return { key, default: fallback, row };
 }
 
-/** A setting drawn by a registered component. */
+/** A setting drawn by a registered component. With `choices` (its values,
+ *  named) another place can offer the same setting as a list. */
 export function custom<K extends keyof Settings>(
   key: K,
   fallback: Settings[K],
   id: string,
-  row: Omit<RowAt, "custom">,
+  row: Omit<RowAt, "custom"> & { choices?: readonly Choice<Settings[K]>[] },
   oneOf?: readonly Settings[K][],
 ): Entry<K> {
-  return { key, default: fallback, oneOf, row: { ...row, custom: id } };
+  return {
+    key,
+    default: fallback,
+    oneOf: oneOf ?? row.choices?.map((c) => c.value),
+    row: { ...row, custom: id },
+  };
 }
 
 /** A row that is no setting's: a link, a button, a status. */

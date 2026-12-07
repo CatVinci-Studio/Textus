@@ -27,13 +27,12 @@ export const LOOK = [
   ),
   stored("languageChosen", false),
   // Light or dark, and the editor's theme: one component, two rows.
-  custom(
-    "theme",
-    "system",
-    "theme",
-    { ...basics("theme-size"), common: "look" },
-    THEME_MODES,
-  ),
+  custom("theme", "system", "theme", {
+    ...basics("theme-size"),
+    title: "appearanceModeLabel",
+    choices: named("appearance", THEME_MODES),
+    common: "look",
+  }),
   stored("themeId", "default"),
   stored("userThemes", []),
   // The store has a page of its own; the picker above only chooses.
@@ -56,7 +55,15 @@ export const LOOK = [
   custom("fileIconTheme", "", "fileIconTheme", basics("theme-size")),
 
   // Size, line spacing, font and letter spacing: one fold.
-  custom("docTextSize", "auto", "docText", basics("text"), DOC_TEXT_SIZES),
+  custom("docTextSize", "auto", "docText", {
+    ...basics("text"),
+    title: "docTextSizeLabel",
+    choices: DOC_TEXT_SIZES.map((size) =>
+      size === "auto"
+        ? { value: size, label: "docTextSizeAuto" as const }
+        : { value: size, text: `${size} px` },
+    ),
+  }),
   stored("docLineSpacing", "auto", DOC_LINE_SPACINGS),
   stored("docFont", ""),
   stored("docLetterSpacing", "auto", DOC_LETTER_SPACINGS),

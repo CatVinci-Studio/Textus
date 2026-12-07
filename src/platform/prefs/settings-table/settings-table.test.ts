@@ -8,6 +8,7 @@ import {
   SETTING_ENTRIES,
   SETTINGS_TABLE,
 } from ".";
+import { normaliseSettings } from "../settings-normalise";
 import BEFORE from "./settings-1.4.11.json";
 
 describe("the settings table", () => {
@@ -22,6 +23,19 @@ describe("the settings table", () => {
       expect(Object.keys(now), key).toContain(key);
       expect(now[key], key).toEqual(was);
     }
+  });
+
+  it("reads 1.4.11's settings back as they were saved", () => {
+    const saved: Record<string, unknown> = {
+      ...BEFORE,
+      shortcuts: DEFAULT_SHORTCUTS,
+      imageFolder: DEFAULT_IMAGE_SUBFOLDER,
+      // Chosen, so the first-run guess of a language stays out of it.
+      language: "fr",
+    };
+    const read: Record<string, unknown> = { ...normaliseSettings(saved) };
+    for (const [key, was] of Object.entries(saved))
+      expect(read[key], key).toEqual(was);
   });
 
   it("lists each key once", () => {

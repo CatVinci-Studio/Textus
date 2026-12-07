@@ -48,6 +48,11 @@ export const SETTING_CHOICES: Partial<
   ]),
 );
 
+/** A setting's own row, by key. */
+export function rowOf(key: keyof Settings): Row | undefined {
+  return SETTING_ENTRIES.find((entry) => entry.key === key)?.row;
+}
+
 /** A row to draw: its line of the table, for the key it writes. */
 export type RowEntry = Entry & { row: Row };
 

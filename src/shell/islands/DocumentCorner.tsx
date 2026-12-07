@@ -5,6 +5,7 @@ import {
   useCallback,
   useDeferredValue,
   useMemo,
+  type ButtonHTMLAttributes,
   type CSSProperties,
 } from "react";
 import { frameClock } from "../../ui/frame/clock";
@@ -19,6 +20,9 @@ import { useDocEnd } from "../document-view/doc-end";
 import { usePhoneLayout } from "../../ui/controls/usePhoneLayout";
 import { SlipCount } from "./SlipCount";
 import { ZoomReadout } from "./ZoomReadout";
+import { useSettings } from "../../platform/prefs/SettingsContext";
+import { useMenuButton } from "../../ui/controls/useMenuButton";
+import { displayMenu } from "./display-menu";
 import "./document-corner.css";
 
 /** Where writers count characters, not words: Japanese's 文字数. Chinese
@@ -34,7 +38,8 @@ function counted(tab: DocTab | undefined): tab is DocTab {
 /**
  * A document's readouts at its page's bottom right, each island its own -
  * with several open the window bar couldn't say whose they were: its
- * length as its language counts it (the breakdown on hover), its zoom
+ * length as its language counts it (the breakdown on hover; pressed, how
+ * the document reads), its zoom
  * while that isn't 100%, and the large
  * document note while some features rest. `style` is its island's sheet,
  * whose bottom right it keeps; it moves with that sheet (`frame`).
@@ -96,17 +101,59 @@ function DocumentCorner({
           // A phone has no margin to spare: under the last block.
           end &&
           createPortal(
-            <p className="word-count">{inWords(t.wordCount, shown)}</p>,
+            <p className="word-count">
+              <WordCount label={inWords(t.wordCount, shown)} t={t} />
+            </p>,
             end,
           )
         ) : (
           <Tooltip text={detail} side="above">
-            <span className="word-count" tabIndex={-1}>
-              {inWords(t.wordCount, shown)}
-            </span>
+            <WordCount
+              className="word-count"
+              label={inWords(t.wordCount, shown)}
+              t={t}
+            />
           </Tooltip>
         ))}
     </div>
+  );
+}
+
+/** The count, pressed: how the document reads (its text size, the column's
+ *  width, light or dark, the theme), changed where it is read. */
+function WordCount({
+  label,
+  className,
+  t,
+  onPointerDown,
+  ...tip
+}: {
+  label: string;
+  className?: string;
+  t: Strings;
+} & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { settings, setSettings } = useSettings();
+  const { button, menu } = useMenuButton(
+    () => displayMenu(settings, setSettings, t),
+    { alignEnd: true },
+  );
+  return (
+    <>
+      <button
+        type="button"
+        // What a tooltip around it listens for, then the menu's own.
+        {...tip}
+        {...button}
+        onPointerDown={(e) => {
+          onPointerDown?.(e);
+          button.onPointerDown(e);
+        }}
+        className={className ? `${className} count-button` : "count-button"}
+      >
+        {label}
+      </button>
+      {menu}
+    </>
   );
 }
 

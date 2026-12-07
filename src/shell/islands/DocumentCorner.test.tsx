@@ -10,6 +10,10 @@ vi.mock("../../ui/controls/usePhoneLayout", () => ({
   usePhoneLayout: () => platform.phone,
 }));
 
+vi.mock("../../platform/prefs/SettingsContext", () => ({
+  useSettings: () => ({ settings: {}, setSettings: () => {} }),
+}));
+
 function Page() {
   const end = useDocEndRef("t1");
   const tab = { id: "t1", content: "one two three" } as never;

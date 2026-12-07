@@ -24,7 +24,27 @@
   border-radius: var(--shape-pill);
   corner-shape: round;
   background: color-mix(in srgb, var(--doc-bg) 88%, transparent);
-  cursor: default;
+}
+
+/* The count is a button: pressed, how the document reads (its text size,
+   the column's width, the theme). It looks like the count it is. */
+.count-button {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.doc-end .count-button {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+@media (any-hover: hover) {
+  .document-corner .count-button:hover {
+    background: var(--ui-hover);
+  }
 }
 
 /* The zoom, pressed to undo it: the count's capsule, as a button. */
@@ -72,4 +92,19 @@
   font-size: var(--text-footnote);
   color: var(--doc-muted);
   user-select: none;
+}
+
+/* Under a finger the corner's buttons take a fingertip, past the capsule
+   they are drawn as. */
+:root[data-touch] :is(.count-button, .zoom-readout, .slip-count) {
+  position: relative;
+}
+:root[data-touch] :is(.count-button, .zoom-readout, .slip-count)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--touch-target));
+  height: var(--touch-target);
+  transform: translate(-50%, -50%);
 }
