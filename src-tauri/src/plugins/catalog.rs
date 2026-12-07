@@ -306,7 +306,7 @@ pub async fn plugin_install_catalog(
 
 /// Whether `offered` is a later version than `have`, both semver; a version
 /// either can't be read as is never newer.
-fn is_newer(have: &str, offered: &str) -> bool {
+pub(super) fn is_newer(have: &str, offered: &str) -> bool {
     match (
         semver::Version::parse(have.trim()),
         semver::Version::parse(offered.trim()),

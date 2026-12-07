@@ -23,6 +23,10 @@ pub struct PluginsState {
     pub all_on: bool,
     #[serde(default)]
     pub plugins: BTreeMap<String, PluginEntry>,
+    /// The plugins that come with the app (builtin.rs) and were put in once:
+    /// one the user removed since stays removed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub seeded: Vec<String>,
 }
 
 impl Default for PluginsState {
@@ -30,6 +34,7 @@ impl Default for PluginsState {
         Self {
             all_on: true,
             plugins: BTreeMap::new(),
+            seeded: Vec::new(),
         }
     }
 }
@@ -168,7 +173,11 @@ mod tests {
                 ..PluginEntry::default()
             },
         );
-        PluginsState { all_on, plugins }
+        PluginsState {
+            all_on,
+            plugins,
+            seeded: Vec::new(),
+        }
     }
 
     #[test]

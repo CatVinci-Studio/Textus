@@ -1,5 +1,4 @@
 dist
-old
 node_modules
 src-tauri/target
 src-tauri/**/target
@@ -34,3 +33,5 @@ src-tauri/crates/aicompat/data/model-capabilities.json
 src-tauri/src/extract/testdata/*.md
 textus-plugins/
 docs/dev/plugin-permissions.json
+# Plugins that come with the app, as their repository has them.
+src-tauri/builtin-plugins

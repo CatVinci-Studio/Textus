@@ -298,6 +298,8 @@ pub fn run() {
                     crate::ai::file_changes::forget_old_records(&data)
                 });
             }
+            // Before any window lists the plugins.
+            plugins::builtin::seed(app.handle());
             plugins::document_types::refresh(app.handle());
             memory_level::watch(app.handle().clone());
             // Windows/Linux pass an associated file as argv; macOS parks its

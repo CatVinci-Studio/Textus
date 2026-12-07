@@ -12,8 +12,8 @@ export default tseslint.config(
       "node_modules/**",
       "src-tauri/target/**",
       "src-tauri/gen/**",
-      // 1.4.11, kept to read and move from; not built.
-      "old/**",
+      // Plugins that come with the app, as their repository has them.
+      "src-tauri/builtin-plugins/**",
       ".claude/**",
       ".cache/**",
     ],

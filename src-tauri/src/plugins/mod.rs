@@ -7,6 +7,7 @@ pub mod ai;
 pub mod ai_tools;
 pub mod app_tools;
 pub mod approval;
+pub mod builtin;
 pub mod catalog;
 pub mod dev;
 pub mod document_types;

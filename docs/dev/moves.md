@@ -62,3 +62,9 @@ files, and almost none of it dead.
 | ------------------------- | --------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | A change's look           | `src/editor/editor-pending.css`         | The AI's changes and the writer's own are read alike | The writer's own second set of rules (`own-*` in `margin-marks.css`) and its own hot class. |
 | The ✓ / ✕ beside a change | `src/panels/ai/revision/change-pick.ts` | One change is decided where it stands                | The second builder in `own-revision-plugin.ts`.                                             |
+
+## Links
+
+| What                            | From                                                             | Why it was so                                                                 | Left behind                                                                                                         |
+| ------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Two-way links come with the app | `src-tauri/builtin-plugins/`, `src-tauri/src/plugins/builtin.rs` | `[[` completion, embeds and the links panel were a plugin to find and install | Nothing rewritten: the plugin itself is put in at the first start, on, and is from then on a plugin like any other. |

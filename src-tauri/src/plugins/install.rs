@@ -285,6 +285,15 @@ pub(super) fn install_files_sync(
         return Err(crate::errors::error("pluginNoManifest"));
     };
     written_id(&manifest.text)?;
+    install_written(app, files, Origin::File)
+}
+
+/// Writes `files` into a folder of their own and installs that.
+pub(super) fn install_written(
+    app: &tauri::AppHandle,
+    files: &[PluginFile],
+    origin: Origin,
+) -> Result<InstalledPlugin, String> {
     let root = plugins_root(app)?;
     std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
     let folder = root.join(format!(
@@ -305,7 +314,7 @@ pub(super) fn install_files_sync(
             }
             std::fs::write(&target, &file.text).map_err(|e| e.to_string())?;
         }
-        install_sync(app, &folder, Origin::File)
+        install_sync(app, &folder, origin)
     })();
     if folder.exists() {
         let _ = std::fs::remove_dir_all(&folder);

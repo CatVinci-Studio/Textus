@@ -1003,12 +1003,22 @@ export type PluginsState_Deserialize = {
 	/**  Settings › Plugins › Plugins: off stops every plugin at once. */
 	allOn?: boolean,
 	plugins?: { [key in string]: PluginEntry_Deserialize },
+	/**
+	 *  The plugins that come with the app (builtin.rs) and were put in once:
+	 *  one the user removed since stays removed.
+	 */
+	seeded?: string[],
 };
 
 export type PluginsState_Serialize = {
 	/**  Settings › Plugins › Plugins: off stops every plugin at once. */
 	allOn: boolean,
 	plugins: { [key in string]: PluginEntry_Serialize },
+	/**
+	 *  The plugins that come with the app (builtin.rs) and were put in once:
+	 *  one the user removed since stays removed.
+	 */
+	seeded?: string[],
 };
 
 /**  A Textus setting a plugin needs on to do all it does. */

@@ -11,7 +11,8 @@ import { scaleStylesheet } from "../../../ui/tokens/scale-lengths";
  */
 
 /** Where a plugin's files are: installed (from the catalog or a file),
- *  or a developer's folder. None comes with the app. */
+ *  or a developer's folder. One that comes with the app is installed too,
+ *  by the backend at its first start (plugins/builtin.rs). */
 export type PluginOrigin = "installed" | "dev";
 
 /** A relative path inside the plugin, or an error: no `..`, no root. */
