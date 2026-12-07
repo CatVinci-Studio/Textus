@@ -1,9 +1,17 @@
-# Claiming a newcomer issue: "/take" assigns it, "/untake" lets it go, and a
-# daily pass nudges after 7 days without a pull request and releases after 14
-# quiet days. Replies come from the org's CatVinci-Bot app.
-name: claim
+# What answers people, not code:
+#
+#   welcome   one welcome on a person's first issue or pull request here
+#   claim     "/take" assigns a newcomer issue, "/untake" lets it go, and a
+#             daily pass nudges after 7 days without a pull request and
+#             releases after 14 quiet days. Replies come from the org's
+#             CatVinci-Bot app.
+name: community
 
 on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
   issue_comment:
     types: [created]
   schedule:
@@ -12,15 +20,34 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: claim-${{ github.event.issue.number || 'daily' }}
-
 jobs:
+  welcome:
+    if: github.event_name == 'issues' || github.event_name == 'pull_request_target'
+    permissions:
+      issues: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/first-interaction@v3
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          issue_message: |
+            Thanks for your first issue in Textus! We usually reply within a week. If it's a feature idea, have a look at the [roadmap](https://github.com/CatVinci-Studio/Textus/blob/main/ROADMAP.md); it may also make a great [plugin](https://github.com/CatVinci-Studio/textus-plugins).
+
+            感谢你第一次参与 Textus！我们一般一周内回复。如果是新功能想法，可以先看[路线图](https://github.com/CatVinci-Studio/Textus/blob/main/ROADMAP.zh.md)；它也许更适合做成[插件](https://github.com/CatVinci-Studio/textus-plugins)。
+          pr_message: |
+            Thanks for your first pull request to Textus! We reply within 3 days. While you wait, please make sure `npm run check` passes and the description says what you tested.
+
+            感谢你给 Textus 的第一个 PR！我们 3 天内回复。请确认 `npm run check` 通过，并在描述里写明测了什么。
+
   claim:
     if: >-
-      github.event_name != 'issue_comment' ||
-      (!github.event.issue.pull_request &&
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
        (startsWith(github.event.comment.body, '/take') || startsWith(github.event.comment.body, '/untake')))
+    concurrency:
+      group: claim-${{ github.event.issue.number || 'daily' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

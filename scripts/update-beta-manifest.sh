@@ -13,7 +13,7 @@
 # leaves the manifest alone. Its download URLs are the GitHub release's
 # assets; release candidates are not mirrored to the bucket.
 #
-# release.yml runs it after publishing, through update-beta-manifest.yml,
+# release.yml runs it after publishing, in its update-beta-manifest job,
 # with CLOUDFLARE_API_TOKEN (R2 edit) from the repository secrets. By hand
 # it needs gh logged in and wrangler logged in to the "ChengAo Home" account.
 set -euo pipefail

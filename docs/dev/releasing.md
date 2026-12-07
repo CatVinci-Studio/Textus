@@ -6,7 +6,7 @@ pull request and commit rules; other documents link here.
 
 The desktop app ships from a `vX.Y.Z` tag through
 `.github/workflows/release.yml`; the iOS app ships from an `ios-vX.Y.Z` tag
-through `.github/workflows/ios-release.yml` (see [ios-release.md](ios-release.md)).
+through the `ios` job of `.github/workflows/release.yml` (see [ios-release.md](ios-release.md)).
 The browser playground isn't released: it is deployed after each newest
 stable release ([infrastructure.md](infrastructure.md#playground)).
 
@@ -119,9 +119,8 @@ takes each step in turn, printing every command that changes something:
    the pull request `Textus X.Y.Z`.
 4. **CI.** It waits for the pull request's CI run and stops unless the run
    passed. Fix a real failure on the branch; rerun a flaky job alone
-   (`gh run rerun <run> --failed`); then `--resume`. The `ci` check covers
-   every job, `ios` and `android` included: this run is the one the tag
-   relies on.
+   (`gh run rerun <run> --failed`); then `--resume`. A pull request runs `check` and the
+   flows; the full suite on every platform runs once, on the tagged commit.
 5. **Merge.** It squash-merges the pull request (only if its head is still
    the commit CI passed), and waits for `main`'s own CI run on the merged
    commit.
@@ -147,6 +146,22 @@ By hand, the same steps are: the bump and notes in a pull request to
 pushed before it points at the old commit, and the workflow's preflight
 stops it.
 
+### The workflows
+
+Four files in `.github/workflows/`, each one thing that sets work off
+([infrastructure.md](infrastructure.md#automation) has the table):
+
+- `ci.yml`: a change. `npm run check`, the same command as on a developer's
+  machine, and the flows; the full suite nightly, by hand and from a tag.
+- `release.yml`: a tag. Everything a `vX.Y.Z` or `ios-vX.Y.Z` tag sets off,
+  each part a job; `only` runs one part again by hand.
+- `weekly.yml`: the calendar. Model lists, advisories, the Android cache.
+- `community.yml`: a person. The welcome and `/take`.
+
+A job that belongs to a release goes into `release.yml`, not a file of its
+own: one run then shows the whole release, and what follows what is its
+`needs`.
+
 ### What the workflow does
 
 1. `release.yml` checks that the tag matches the version files and, for a
@@ -158,7 +173,7 @@ stops it.
    last release's: a reference, not a gate. Then it builds,
    signs and notarizes for macOS (Apple silicon and Intel), Windows and Linux
    (x64 and ARM64 each; see [Installers](#installers)), builds and signs the
-   Android APK (`android-release.yml`),
+   Android APK (its `android` job),
    writes the updater manifest onto the draft, publishes the GitHub release,
    points the beta channel's manifest at it, mirrors the
    installers to the website's download bucket, and sends the tested
@@ -194,10 +209,10 @@ A failed run can be rebuilt with
 preflight checks and the Arch package's scripts (`packaging/arch/`) come from
 the ref; the app, its installers and tarball, and the updater manifest are
 built from the tag. The ref is the tag because the **release** environment
-admits only tags ([Secrets](#secrets)). The three steps after publishing are
-separate workflows, so one of them can be retried alone:
-`gh workflow run mirror-downloads.yml --ref vX.Y.Z -f tag=vX.Y.Z`, and the
-same for `update-beta-manifest.yml` and `update-arch-repo.yml`.
+admits only tags ([Secrets](#secrets)). One part can be run again alone with
+`only`: `gh workflow run release.yml --ref vX.Y.Z -f tag=vX.Y.Z -f only=mirror`,
+and the same for `beta-manifest`, `arch-repo`, `playground`, `arch-package`
+and `android`.
 
 ## Installers
 
@@ -262,7 +277,7 @@ The app has two (`src-tauri/src/commands/update.rs`):
   newest pre-release, so the beta manifest lives on our own bucket.
 
 After every published tag, pre-releases included, the
-`update-beta-manifest` job (`update-beta-manifest.yml`,
+`update-beta-manifest` job (in `release.yml`,
 `scripts/update-beta-manifest.sh`) copies that release's
 `textus-latest.json` to `textus-beta.json` in the `textus-downloads` R2
 bucket - unless the bucket already holds a newer version, so rebuilding an
@@ -310,14 +325,14 @@ The signing, notarizing, upload and deploy secrets live in the repository's
 repository's own secrets: `APPLE_*`, `TAURI_SIGNING_PRIVATE_KEY`,
 `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_PLAYGROUND_TOKEN`,
 `ARCH_REPO_DEPLOY_KEY` and `ANDROID_*` (the APK's signing key). The jobs
-that use them (`release.yml` build, `android-release.yml`,
-`ios-release.yml`, `mirror-downloads.yml`, `update-beta-manifest.yml`,
-`update-arch-repo.yml`, `deploy-playground.yml`) name the environment, and it
+that use them (in `release.yml`: `build`, `android`, `ios`,
+`mirror-downloads`, `update-beta-manifest`, `update-arch-repo`,
+`deploy-playground`) name the environment, and it
 admits only `v*` and `ios-v*` tags. So a job run by hand - a retried mirror,
 a rebuilt Arch package - is started from the release's tag, not from main:
 
 ```sh
-gh workflow run mirror-downloads.yml --ref v1.3.2 -f tag=v1.3.2
+gh workflow run release.yml --ref v1.3.2 -f tag=v1.3.2 -f only=mirror
 ```
 
 A copy of each secret is kept off GitHub by the maintainer.

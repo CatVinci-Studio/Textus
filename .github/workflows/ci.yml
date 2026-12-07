@@ -280,7 +280,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7
-      # The same Xcode the TestFlight upload uses (ios-release.yml has why
+      # The same Xcode the TestFlight upload uses (release.yml's ios job has why
       # it is picked this way).
       - name: Select Xcode
         run: |
@@ -358,7 +358,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       # Gradle's downloads: Maven Central has refused a cold run (429).
-      # android-cache.yml saves them on main under the same key.
+      # weekly.yml's warm job saves them on main under the same key.
       - uses: actions/cache@v6
         with:
           path: |

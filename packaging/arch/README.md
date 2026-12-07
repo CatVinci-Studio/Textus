@@ -19,7 +19,7 @@ Its README has the user setup and owns the signing key.
 
 ## What CI does
 
-1. `release.yml` calls `.github/workflows/arch-package.yml` while the
+1. `release.yml`'s `arch-package` job runs while the
    release is still a draft. In an `archlinux:base-devel` container,
    `ci-check.sh`:
    1. Installs `textus-bin` from `[catvinci]` as it is now (the previous
@@ -36,7 +36,7 @@ Its README has the user setup and owns the signing key.
 
    The workflow then attaches the package, `PKGBUILD` and `SRCINFO` to the
    draft. If any step fails, the release stays a draft.
-2. After the release is published, `update-arch-repo.yml` commits
+2. After the release is published, its `update-arch-repo` job commits
    `packages/textus-bin.json` (version, URL, sha256) to arch-repo with the
    `ARCH_REPO_DEPLOY_KEY` deploy key. arch-repo's Sync workflow signs the
    package and updates `catvinci.db`.

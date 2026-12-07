@@ -16,7 +16,7 @@
 # is published (release.yml, update-arch-repo).
 #
 # Runs as root in an archlinux:base-devel container (.github/workflows/
-# arch-package.yml); makepkg itself runs as an unprivileged user.
+# release.yml's arch-package job); makepkg itself runs as an unprivileged user.
 #
 # Usage: packaging/arch/ci-check.sh <version> <tarball-dir> <out-dir>
 #   <tarball-dir> holds Textus_<version>_linux_x86_64.tar.gz and its .sha256.

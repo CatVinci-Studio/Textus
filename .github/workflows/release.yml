@@ -1,15 +1,39 @@
 name: Release
 
+# Everything a tag sets off, in one file:
+#
+#   v1.2.3 / v1.2.3-rc.1   preflight, the full suite, the desktop builds,
+#                          the Arch package and the Android APK on the
+#                          draft; then publish; then the beta manifest and,
+#                          for the newest stable tag, the download mirror,
+#                          the playground and the [catvinci] pacman repo
+#   ios-v1.2.3             the signed iOS build to TestFlight
+#
+# By hand: `only` runs one part again for a tag (all = the whole release).
+
 on:
   push:
     tags:
       - "v*.*.*"
+      - "ios-v*.*.*"
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag to rebuild (for example v0.8.11)
-        required: true
+        description: Existing version tag (for example v1.4.3); not needed for ios
         type: string
+      only:
+        description: The part to run
+        type: choice
+        default: all
+        options:
+          - all
+          - arch-package
+          - android
+          - beta-manifest
+          - mirror
+          - playground
+          - arch-repo
+          - ios
 
 env:
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
@@ -31,6 +55,8 @@ jobs:
   # spent: the tag must name the version the app's files carry, and a
   # stable tag needs its release notes.
   preflight:
+    # A whole release: a v tag pushed, or asked for by hand.
+    if: ${{ (github.event_name == 'push' && !startsWith(github.ref_name, 'ios-v')) || inputs.only == 'all' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
@@ -89,7 +115,7 @@ jobs:
   # check and the flows (ci.yml). A rebuild of an older tag by hand skips
   # it, as its commit's suite ran when it was tagged.
   ci:
-    if: github.event_name == 'push'
+    if: ${{ github.event_name == 'push' && !startsWith(github.ref_name, 'ios-v') }}
     uses: ./.github/workflows/ci.yml
     with:
       full: true
@@ -324,26 +350,177 @@ jobs:
           Compress-Archive -Path (Join-Path $dir "*") -DestinationPath $zip
           gh release upload $env:RELEASE_TAG $zip --clobber
 
-  # Builds and tests textus-bin and attaches it to the draft (see
-  # arch-package.yml). Before publish, so a broken package keeps the whole
-  # release a draft.
+  # Builds textus-bin for a release and tests it in an Arch container: install
+  # the previous version from [catvinci], upgrade, start, remove (see
+  # packaging/arch/ci-check.sh). Then attaches the package, PKGBUILD and
+  # SRCINFO to the release.
+  #
+  # It runs while the release is still a draft, so a failure
+  # keeps the version from everyone. After publishing, the update-arch-repo
+  # job asks CatVinci-Studio/arch-repo to sign the package and add it to
+  # catvinci.db.
   arch-package:
     needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
-    uses: ./.github/workflows/arch-package.yml
-    with:
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets: inherit
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.only == 'arch-package') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: archlinux:base-devel
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Install git and gh
+        run: pacman -Syu --noconfirm --needed git github-cli
 
-  # The signed Android APK (see android-release.yml), also on the draft
-  # before publish.
+      # The packaging scripts come from the commit this workflow runs at,
+      # not from the tag: a fix on main can then rebuild an older release.
+      - uses: actions/checkout@v7
+
+      - name: Download the Linux tarball
+        run: |
+          gh release download "$TAG" --dir tarball \
+            --pattern "Textus_${TAG#v}_linux_x86_64.tar.gz*"
+
+      - name: Build, upgrade and test textus-bin
+        run: packaging/arch/ci-check.sh "${TAG#v}" tarball package
+
+      - name: Attach the package to the release
+        run: gh release upload "$TAG" package/* --clobber
+
+  # Builds the signed Android APK (arm64) for a release and attaches it to the
+  # draft as Textus_<version>_android_arm64.apk. It runs before publishing, so a failed build keeps the release a draft. The project in
+  # src-tauri/gen/android is not committed: it is generated here and finished
+  # by scripts/android-prepare.sh, as on a developer's machine.
+  #
+  # Needs ANDROID_KEYSTORE (the .jks, base64), ANDROID_KEY_ALIAS,
+  # ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD in the release
+  # environment. The APK must be signed by the certificate below, or Android
+  # refuses it as an update.
   android:
     needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
-    uses: ./.github/workflows/android-release.yml
-    with:
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets: inherit
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.only == 'android') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: release
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      NDK_VERSION: 27.2.12479018
+      # The apksigner the check uses: a known one, not whatever is newest
+      # on the runner (whose output or Java may differ).
+      BUILD_TOOLS: 36.0.0
+      SIGNER_SHA256: 559b0eb511a274a75704f9ae12390da2a75f774b91714eeb50c4769148ce4f0a
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # What weekly.yml's warm job saved on main (a tag can restore only the
+      # default branch's caches): most of Gradle's downloads are then local.
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock', 'package-lock.json', 'scripts/android-prepare.sh') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      # Gradle's downloads come from Maven Central, which answers a burst of
+      # requests with 429: its retries wait seconds and grow, not 125 ms.
+      - name: Gradle retries downloads with a back-off
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'PROPS'
+          systemProp.org.gradle.internal.repository.max.retries=6
+          systemProp.org.gradle.internal.repository.initial.backoff=2000
+          PROPS
+
+      - name: Install the NDK and build tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" "build-tools;$BUILD_TOOLS" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: android
+          save-if: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - run: npm ci
+
+      - name: Write the signing key
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE ANDROID_KEY_ALIAS ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set: the APK can't be signed."
+              exit 1
+            fi
+          done
+          dir="$RUNNER_TEMP/android-signing"
+          mkdir -p "$dir"
+          printf '%s' "$ANDROID_KEYSTORE" | base64 -d > "$dir/textus.jks"
+          printf 'keystore=textus.jks\nalias=%s\nstorePassword=%s\nkeyPassword=%s\n' \
+            "$ANDROID_KEY_ALIAS" "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_PASSWORD" \
+            > "$dir/keystore.properties"
+          echo "TEXTUS_ANDROID_KEYSTORE=$dir/keystore.properties" >> "$GITHUB_ENV"
+
+      - name: Build the APK
+        run: |
+          npx tauri android init --ci
+          sh scripts/android-prepare.sh
+          # A download refused by Maven Central (429) or cut off is tried
+          # again after a pause; any other failure stops at once. The Rust
+          # library is built by then, so a retry is Gradle's part only.
+          # pipefail: the build's own exit status, not tee's.
+          set -o pipefail
+          log="$RUNNER_TEMP/android-build.log"
+          for wait in 60 180 0; do
+            if npx tauri android build --ci --apk --target aarch64 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if [ "$wait" = 0 ] || ! grep -Eq 'status code 429|Could not (GET|HEAD|resolve)|Read timed out|Connection reset' "$log"; then
+              exit 1
+            fi
+            echo "::warning::Gradle's downloads failed; trying again in ${wait}s."
+            sleep "$wait"
+          done
+
+      - name: Check the signature and attach the APK
+        run: |
+          apk=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
+          certs=$("$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --print-certs "$apk" 2>&1) || true
+          signer=$(printf '%s\n' "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          if [ "$signer" != "$SIGNER_SHA256" ]; then
+            printf '%s\n' "$certs"
+            echo "::error::The APK is signed by '$signer', not Textus's key: phones would refuse it as an update."
+            exit 1
+          fi
+          out="$RUNNER_TEMP/Textus_${RELEASE_TAG#v}_android_arm64.apk"
+          cp "$apk" "$out"
+          gh release upload "$RELEASE_TAG" "$out" --clobber
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/android-signing"
 
   # The jobs after the builds say when they run: without that, a rebuild
   # (workflow_dispatch, its CI skipped) skipped them all, as a skipped job
@@ -436,46 +613,327 @@ jobs:
             gh release edit "$RELEASE_TAG" --draft=false --latest=false
           fi
 
-  # After publishing every tag, release candidates included: the beta update
-  # channel's manifest (textus-beta.json on the download bucket), which is
-  # that channel's only way to see a pre-release. It moves only forward, so
-  # rebuilding an older tag leaves it where it is.
+  # The app's beta update channel reads textus-beta.json from our own R2
+  # bucket (textus.md/download/textus-beta.json), because GitHub's
+  # releases/latest skips pre-releases. This copies a published release's
+  # textus-latest.json there - release candidates and stable releases alike,
+  # but never an older version than the one already there
+  # (scripts/update-beta-manifest.sh). It runs after publishing every tag,
+  # release candidates included, and moves only forward.
+  #
+  # Needs CLOUDFLARE_API_TOKEN (an API token with R2 edit on the account);
+  # without it this only warns.
   update-beta-manifest:
     needs: publish
-    if: ${{ !cancelled() && needs.publish.result == 'success' }}
-    uses: ./.github/workflows/update-beta-manifest.yml
-    with:
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets: inherit
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || inputs.only == 'beta-manifest') }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    # The Cloudflare token lives in the release environment, which only
+    # runs from a release tag (v*); only admins can push those.
+    environment: release
+    # Two tags published at once each read, compare and write the manifest:
+    # one at a time, so the older can't land last.
+    concurrency:
+      group: update-beta-manifest
+      cancel-in-progress: false
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
 
-  # After publishing, only for the newest stable tag: the download mirror
-  # and the [catvinci] pacman repository. Pre-releases have no channel of
-  # their own in either, so pointing them at an rc would hand it to
-  # everyone; an older tag would downgrade. Each is its own workflow and can
-  # be re-run by hand for one tag. The Homebrew cask is Homebrew's own
-  # (Casks/t/textus.rb in Homebrew/homebrew-cask); its bot bumps it.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Point textus-beta.json at the release
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not set: beta users still get the previous version. Run scripts/update-beta-manifest.sh $RELEASE_TAG by hand."
+            exit 1
+          fi
+          scripts/update-beta-manifest.sh "$RELEASE_TAG"
+
+  # After publishing, only for the newest stable tag: the download mirror,
+  # the playground and the [catvinci] pacman repository. Pre-releases have
+  # no channel of their own in any of them, so pointing them at an rc would
+  # hand it to everyone; an older tag would downgrade. The Homebrew cask is
+  # Homebrew's own (Casks/t/textus.rb in Homebrew/homebrew-cask); its bot
+  # bumps it.
+  #
+  # The website's download buttons serve the installers from our own R2
+  # bucket (textus.md/download/), not from GitHub, which is slow or
+  # unreachable from some networks. Copies a published release there and
+  # points the bucket's manifest.json at it (scripts/mirror-downloads.sh).
+  # #
+  # Needs CLOUDFLARE_API_TOKEN (an API token with R2 edit on the account);
+  # without it this only warns.
   mirror-downloads:
     needs: publish
-    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.publish.outputs.newest-stable == 'true' }}
-    uses: ./.github/workflows/mirror-downloads.yml
-    with:
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets: inherit
+    if: ${{ !cancelled() && ((needs.publish.result == 'success' && needs.publish.outputs.newest-stable == 'true') || inputs.only == 'mirror') }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    # The Cloudflare token lives in the release environment, which only
+    # runs from a release tag (v*); only admins can push those.
+    environment: release
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
 
-  # The browser playground follows the latest stable release.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Copy the installers to textus.md/download
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is not set: the website still downloads the previous version. Run scripts/mirror-downloads.sh $RELEASE_TAG by hand."
+            exit 1
+          fi
+          scripts/mirror-downloads.sh "$RELEASE_TAG"
+
+  # Builds the browser playground (src/shell/playground/) at a release tag and
+  # uploads it to the Cloudflare Worker `textus-playground`, which serves
+  # textus.md/playground/ (wrangler.playground.jsonc). The page
+  # follows the latest stable release.
+  #
+  # Needs CLOUDFLARE_PLAYGROUND_TOKEN (Workers edit on the account, no zone
+  # rights).
   deploy-playground:
     needs: publish
-    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.publish.outputs.newest-stable == 'true' }}
-    uses: ./.github/workflows/deploy-playground.yml
-    with:
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets: inherit
+    # Not in forks: they have neither the token nor the Worker.
+    if: ${{ !cancelled() && github.repository == 'CatVinci-Studio/Textus' && ((needs.publish.result == 'success' && needs.publish.outputs.newest-stable == 'true') || inputs.only == 'playground') }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    # The Cloudflare token lives in the release environment, which only
+    # runs from a release tag (v*); only admins can push those.
+    environment: release
+    # One deploy at a time; one already uploading is left to finish.
+    concurrency:
+      group: deploy-playground
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
 
-  # pacman also sorts 0.9.0_rc.1 above 0.9.0 (see update-arch-repo.yml).
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build:playground
+
+      - name: Deploy to the textus-playground Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PLAYGROUND_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 49abb4d436c552f6e4497b1782fc9beb
+        run: npx --yes wrangler@4 deploy --config wrangler.playground.jsonc
+
+      # The page names its script by content hash, so the live page naming
+      # the one just built means this build is what visitors get. The edge
+      # can take a few seconds to serve the new version.
+      - name: Check textus.md/playground/
+        run: |
+          script=$(grep -o '/playground/assets/playground-[^"]*\.js' dist-playground/playground/index.html)
+          echo "Built: $script"
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            status=$(curl -sS -o live.html -w '%{http_code}' -H 'Cache-Control: no-cache' \
+              "https://textus.md/playground/?deploy=${GITHUB_RUN_ID}-${attempt}" || true)
+            if [ "$status" = 200 ] && grep -qF "$script" live.html; then
+              echo "Live and serving $script"
+              exit 0
+            fi
+            echo "Attempt $attempt: HTTP $status, not the new page yet"
+            sleep 10
+          done
+          echo "::error::textus.md/playground/ doesn't serve the new build (last HTTP status $status)."
+          exit 1
+
+  # Points packages/textus-bin.json in CatVinci-Studio/arch-repo at the
+  # textus-bin of a published release. That repository's Sync workflow then
+  # signs the package and adds it to catvinci.db.
+  #
+  # Needs ARCH_REPO_DEPLOY_KEY: the private half of a deploy key with write
+  # access to CatVinci-Studio/arch-repo.
+  # pacman also sorts 0.9.0_rc.1 above 0.9.0, so stable tags only.
   update-arch-repo:
     needs: publish
-    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.publish.outputs.newest-stable == 'true' }}
-    uses: ./.github/workflows/update-arch-repo.yml
-    with:
-      tag: ${{ inputs.tag || github.ref_name }}
-    secrets: inherit
+    if: ${{ !cancelled() && ((needs.publish.result == 'success' && needs.publish.outputs.newest-stable == 'true') || inputs.only == 'arch-repo') }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # The arch-repo deploy key lives in the release environment, which only
+    # runs from a release tag (v*); only admins can push those.
+    environment: release
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Point packages/textus-bin.json at this release
+        env:
+          ARCH_REPO_DEPLOY_KEY: ${{ secrets.ARCH_REPO_DEPLOY_KEY }}
+        run: |
+          if [ -z "$ARCH_REPO_DEPLOY_KEY" ]; then
+            echo "::error::ARCH_REPO_DEPLOY_KEY is not set - arch-repo was not updated"
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          FILE="textus-bin-${VERSION}-1-x86_64.pkg.tar.zst"
+          URL="https://github.com/CatVinci-Studio/Textus/releases/download/${TAG}/${FILE}"
+          # The release was published seconds ago; let the CDN catch up.
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$FILE" "$URL"
+          SHA=$(sha256sum "$FILE" | cut -d' ' -f1)
+          mkdir -p ~/.ssh
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          printf '%s\n' "$ARCH_REPO_DEPLOY_KEY" > ~/.ssh/arch_repo_key
+          chmod 600 ~/.ssh/arch_repo_key
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/arch_repo_key"
+          git clone git@github.com:CatVinci-Studio/arch-repo.git
+          jq -n --arg v "${VERSION}-1" --arg url "$URL" --arg sha "$SHA" \
+            '{name: "textus-bin", version: $v, url: $url, sha256: $sha}' \
+            > arch-repo/packages/textus-bin.json
+          cd arch-repo
+          git add packages/textus-bin.json
+          if git diff --cached --quiet; then
+            echo "arch-repo already serves textus-bin ${VERSION}-1"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="github-actions[bot]@users.noreply.github.com" \
+              commit -m "textus-bin ${VERSION}-1"
+          git push
+
+  # Builds the signed iOS app and uploads it to App Store Connect (TestFlight).
+  # Submitting a build for review stays a manual step in App Store Connect.
+  #
+  # Runs for a tag like ios-v0.9.2 (it must name the version in
+  # package.json and the other version files - scripts/check-versions.mjs),
+  # or by hand (only: ios).
+  #
+  # Secrets (App Store Connect > Users and Access > Integrations > Keys,
+  # role "Admin" - cloud-managed signing refuses a lesser role such as App
+  # Manager):
+  #   APPLE_API_ISSUER   Issuer ID
+  #   APPLE_API_KEY_ID   Key ID
+  #   APPLE_API_KEY_P8   contents of the AuthKey_<KEY_ID>.p8 file
+  #   APPLE_TEAM_ID      (already used by the macOS release)
+  # With the key, Xcode manages iOS signing itself: no certificate or
+  # provisioning profile has to be exported into the repository.
+  ios:
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref_name, 'ios-v')) || inputs.only == 'ios' }}
+    permissions:
+      contents: read
+    # Two uploads of the same ref at once would only race for build numbers.
+    concurrency:
+      group: ios-release-${{ github.ref }}
+      cancel-in-progress: false
+    # The image with Xcode 27 (macOS 27): App Store Connect asks for the
+    # iOS 27 SDK from April 2027. Pinned, with the Xcode chosen below, so
+    # the SDK the upload is built with only changes on purpose.
+    runs-on: xcode-27
+    timeout-minutes: 90
+    # The App Store Connect key lives in the release environment, which only
+    # runs from a release tag (ios-v*); only admins can push those.
+    environment: release
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Tag matches the app version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            node scripts/check-versions.mjs --tag "$GITHUB_REF_NAME"
+          else
+            node scripts/check-versions.mjs
+          fi
+
+      # App Store Connect takes uploads built with the current SDK only.
+      # The newest Xcode 27 on the image, chosen explicitly rather than
+      # trusting the image's default to be it - and only a released one:
+      # uploads built with a beta Xcode are refused, and the image installs
+      # betas as e.g. Xcode_27_beta.app, with plain-version symlinks
+      # (Xcode_27.0.app) pointing at them. So real folders only (find
+      # skips symlinks), named by a version number alone.
+      - name: Select Xcode
+        run: |
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' \
+            | grep -E '/Xcode_[0-9.]+\.app$' | sort -V | tail -n1)
+          if [ -z "$xcode" ]; then
+            echo "::error::no released Xcode 27 on this runner image"
+            exit 1
+          fi
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+          # Xcode 27's SwiftPM hides the Swift plugins' @_cdecl exports;
+          # swift-rs makes them global again with rustup's llvm-objcopy.
+          components: llvm-tools
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - run: npm ci
+
+      - name: Write the App Store Connect key
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          key=~/.appstoreconnect/private_keys/AuthKey_${APPLE_API_KEY_ID}.p8
+          printf '%s' "$APPLE_API_KEY_P8" > "$key"
+          echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      - name: Generate the Xcode project
+        env:
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        # ios-prepare.sh adds the privacy manifest; without it the upload
+        # is refused.
+        run: npx tauri ios init --ci && sh scripts/ios-prepare.sh
+
+      # Every upload needs a build number App Store Connect hasn't seen.
+      # run_number grows with each run but stays the same when a failed
+      # run is re-run, so the attempt is folded in: run 15 attempt 2 is
+      # build 152. (Builds before this scheme were numbered run_number
+      # alone - all far below run_number * 10.)
+      - name: Build the signed app
+        env:
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_ID }}
+        run: |
+          build_number=$((GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT))
+          echo "Build number $build_number"
+          npx tauri ios build --ci \
+            --export-method app-store-connect \
+            --build-number "$build_number"
+
+      - name: Upload to App Store Connect
+        env:
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+        run: |
+          ipa=$(find src-tauri/gen/apple/build -name '*.ipa' | head -n1)
+          test -n "$ipa"
+          xcrun altool --upload-app --type ios --file "$ipa" \
+            --apiKey "$APPLE_API_KEY_ID" --apiIssuer "$APPLE_API_ISSUER"

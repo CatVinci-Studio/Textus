@@ -83,5 +83,5 @@ Its entry is `playground.html` and its Vite config
 `platform/capabilities.ts` reads as `isPlayground`), so `npm run build` and
 `dist/` are unaffected.
 CI builds it in the `check` job. It is deployed after each newest stable
-release, not from `main` (`deploy-playground.yml`, called by `release.yml`;
+release, not from `main` (`release.yml`'s `deploy-playground` job;
 [infrastructure.md](infrastructure.md#playground)).

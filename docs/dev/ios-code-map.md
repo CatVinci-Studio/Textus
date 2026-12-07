@@ -131,7 +131,7 @@ npx tauri ios dev              # run on a simulator or a device
 npx tauri ios build            # build; a device needs a development team set in bundle.iOS.developmentTeam
 ```
 
-The `ios` job in CI (`.github/workflows/ci.yml`) runs on `macos-26`. It first selects the newest released Xcode 26 on the runner explicitly. It only accepts real folders whose names are plain version numbers, and skips betas and symlinks that point to betas. This is the same Xcode the TestFlight upload uses (`ios-release.yml` explains why). Then it runs `npx tauri ios init --ci`, `scripts/ios-prepare.sh` and `npx tauri ios build --ci --debug --target aarch64-sim --no-sign`. This builds for the simulator, without signing, and needs no secrets, then starts the app there (`scripts/smoke-ios-sim.sh`). It is not a required check: the required `native` job doesn't wait for it.
+The `ios` job in CI (`.github/workflows/ci.yml`) runs on `macos-26`. It first selects the newest released Xcode 26 on the runner explicitly. It only accepts real folders whose names are plain version numbers, and skips betas and symlinks that point to betas. This is the same Xcode the TestFlight upload uses (`release.yml`'s `ios` job explains why). Then it runs `npx tauri ios init --ci`, `scripts/ios-prepare.sh` and `npx tauri ios build --ci --debug --target aarch64-sim --no-sign`. This builds for the simulator, without signing, and needs no secrets, then starts the app there (`scripts/smoke-ios-sim.sh`). It is not a required check: the required `native` job doesn't wait for it.
 
 ### Debugging on the simulator
 

@@ -287,7 +287,7 @@ full suite.
 `release.yml` builds a tag and calls the workflows that publish each part
 (`android-release`, `arch-package`, `update-beta-manifest`,
 `mirror-downloads`, `deploy-playground`, `update-arch-repo`);
-`ios-release.yml` uploads to TestFlight from its own tag.
+`release.yml`'s `ios` job uploads to TestFlight from its own tag.
 
 Some choices that keep a run short:
 
