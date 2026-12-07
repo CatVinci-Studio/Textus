@@ -132,6 +132,10 @@ describe("what comes back", () => {
     expect(readKept(null)).toBeNull();
     expect(readKept({ version: 99, proposals: [] })).toBeNull();
     expect(readKept(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
+    // What 1.4.11 kept (version 1) is read, but its document is unknown:
+    // its positions are checked against the text before they are used.
+    const old = { ...JSON.parse(JSON.stringify(kept)), version: 1 };
+    expect(readKept(old)).toEqual({ ...kept, document: -1 });
   });
 
   it("brings a position's proposal back only to the document it was made for", () => {

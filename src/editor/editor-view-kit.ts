@@ -267,3 +267,15 @@ export async function openView(
     caretAtEnd,
   };
 }
+
+/** An element's text as it shows: without the source a reveal hides while
+ *  the caret is away (a link's address, code's backticks). */
+export function shownTextOf(el: Element | null | undefined): string {
+  if (!el) return "";
+  const copy = el.cloneNode(true) as Element;
+  for (const hidden of copy.querySelectorAll(
+    ".link-source-hidden, .wikilink-source-hidden, .math-source-hidden, .md-syntax-hidden",
+  ))
+    hidden.remove();
+  return copy.textContent ?? "";
+}

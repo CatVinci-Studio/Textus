@@ -4,6 +4,7 @@ import {
   type Node as ProseNode,
 } from "@milkdown/kit/prose/model";
 import { escapeCellPipes } from "../tables/cell-pipes";
+import { codeText, isCodeSpan } from "../marks/code-source";
 import { $nodeSchema, $remark } from "@milkdown/kit/utils";
 import type { RemarkPluginRaw } from "@milkdown/kit/transformer";
 import type {
@@ -219,7 +220,8 @@ export const linkSchema = $nodeSchema(LINK, () => ({
   },
 }));
 
-/** What `node` reads as: its text with each link as its label, as headings'
+/** What `node` reads as: its text with each link as its label and code
+ *  without its backticks, as headings'
  *  ids and the table of contents use it. */
 export function shownText(node: ProseNode): string {
   let text = "";
@@ -230,6 +232,10 @@ export function shownText(node: ProseNode): string {
       text += parts
         ? labelText(source.slice(...parts.label)) || parts.dest
         : source;
+      return false;
+    }
+    if (isCodeSpan(child)) {
+      text += codeText(child);
       return false;
     }
     if (child.isText) text += child.text;

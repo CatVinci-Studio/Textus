@@ -286,18 +286,19 @@ describe("splitInlineCode", () => {
   it("splits the line and the code span, instead of a newline in the span", () => {
     const line = n.paragraph.create(null, [
       schema.text("a "),
-      n.md_code_span.create(null, schema.text("bc")),
+      n.md_code_span.create(null, schema.text("`bc`")),
     ]);
     const state = EditorState.create({ schema, doc: docOf(line) });
-    // Between "b" and "c", inside the span.
+    // Between "b" and "c", inside the span, past its backtick.
     const inside = state.apply(
-      state.tr.setSelection(TextSelection.create(state.doc, 5)),
+      state.tr.setSelection(TextSelection.create(state.doc, 6)),
     );
     const next = run(splitInlineCode, inside)!;
     expect(next.doc.childCount).toBe(2);
-    expect(next.doc.child(0).lastChild!.textContent).toBe("b");
+    // Each half is code of its own, with its own backticks.
+    expect(next.doc.child(0).lastChild!.textContent).toBe("`b`");
     expect(next.doc.child(1).firstChild!.type.name).toBe("md_code_span");
-    expect(next.doc.child(1).textContent).toBe("c");
+    expect(next.doc.child(1).textContent).toBe("`c`");
   });
 
   it("does nothing outside an inline code node", () => {

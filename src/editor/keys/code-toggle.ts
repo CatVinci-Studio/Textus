@@ -1,4 +1,4 @@
-import type { Node as ProseNode } from "@milkdown/kit/prose/model";
+import { Fragment, type Node as ProseNode } from "@milkdown/kit/prose/model";
 import {
   TextSelection,
   type EditorState,
@@ -8,6 +8,12 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { isEnclosureName } from "../marks/enclosure-runs";
 import { caretAt, stateWithLiveSelection } from "../live-selection";
 import { blockRanges } from "./format-merge";
+import {
+  codeEnds,
+  codeSource,
+  codeText,
+  textWithoutCodeFences,
+} from "../marks/code-source";
 
 const CODE = "md_code_span";
 /** What code can take in: its text kept, any formatting given up. */
@@ -38,11 +44,15 @@ function codeAt(state: EditorState, range: Range) {
   // text is part of it, not all.
   const out = (pos: number, side: -1 | 1) => {
     const $pos = state.doc.resolve(pos);
+    if ($pos.parent.type.name !== CODE) return pos;
+    // Its backticks are its edge.
+    const source = $pos.parent.textContent;
+    const { open, close } = codeEnds(source);
     const edge =
       side < 0
-        ? $pos.parentOffset === 0
-        : $pos.parentOffset === $pos.parent.content.size;
-    if ($pos.parent.type.name !== CODE || !edge) return pos;
+        ? $pos.parentOffset <= open
+        : $pos.parentOffset >= source.length - close;
+    if (!edge) return pos;
     return side < 0 ? $pos.before() : $pos.after();
   };
   const from = out(range.from, -1);
@@ -73,14 +83,21 @@ function wrapCode(
     if (node.isInline && !TAKES.has(node.type.name)) takes = false;
     return takes;
   });
-  const text = state.doc.textBetween(from, to);
+  const text = textWithoutCodeFences(state.doc.cut(from, to));
   if (!takes || !text) return null;
   tr.delete(tr.mapping.map(from), tr.mapping.map(to, -1));
   // Out of a span the cut leaves the code at the edge of, so the code isn't
   // formatted by what was outside the selection.
   const at = outward(tr.doc, tr.mapping.map(from, -1), 1);
-  tr.insert(at, state.schema.nodes[CODE].create({}, state.schema.text(text)));
-  return { at: at + 1, size: text.length };
+  const source = codeSource(text);
+  tr.insert(at, state.schema.nodes[CODE].create({}, state.schema.text(source)));
+  return { at: at + 1 + codeEnds(source).open, size: text.length };
+}
+
+/** A code span's code as plain text, what taking the code off leaves. */
+function codeAsText(node: ProseNode): Fragment {
+  const text = codeText(node);
+  return Fragment.from(text ? node.type.schema.text(text) : []);
 }
 
 /** A selection over several textblocks: each part made code, or, when
@@ -92,7 +109,7 @@ function acrossBlocks(state: EditorState): Transaction | null {
   const allOn = ranges.every((range) => codeAt(state, range));
   for (const range of [...ranges].reverse()) {
     const on = codeAt(state, range);
-    if (allOn) tr.replaceWith(on!.from, on!.to, on!.node.content);
+    if (allOn) tr.replaceWith(on!.from, on!.to, codeAsText(on!.node));
     else if (!on && !wrapCode(state, tr, range)) return null;
   }
   const { from, to } = state.selection;
@@ -114,17 +131,29 @@ export function toggleCodeSpan(view: EditorView): boolean {
   if (!code) return false;
   if ($from.parent.type === code && $from.sameParent($to)) {
     const start = $from.before();
-    const tr = state.tr.replaceWith(start, $from.after(), $from.parent.content);
+    const text = codeText($from.parent);
+    const { open } = codeEnds($from.parent.textContent);
+    // The selection, as offsets in the code.
+    const inCode = (pos: number) =>
+      start + Math.max(0, Math.min(text.length, pos - start - 1 - open));
+    const tr = state.tr.replaceWith(
+      start,
+      $from.after(),
+      codeAsText($from.parent),
+    );
     view.dispatch(
-      tr.setSelection(TextSelection.create(tr.doc, from - 1, to - 1)),
+      tr.setSelection(TextSelection.create(tr.doc, inCode(from), inCode(to))),
     );
     return true;
   }
   const whole = !empty && codeAt(state, { from, to });
   if (whole) {
-    const tr = state.tr.replaceWith(whole.from, whole.to, whole.node.content);
+    const text = codeAsText(whole.node);
+    const tr = state.tr.replaceWith(whole.from, whole.to, text);
     view.dispatch(
-      tr.setSelection(TextSelection.create(tr.doc, whole.from, whole.to - 2)),
+      tr.setSelection(
+        TextSelection.create(tr.doc, whole.from, whole.from + text.size),
+      ),
     );
     return true;
   }
@@ -132,7 +161,8 @@ export function toggleCodeSpan(view: EditorView): boolean {
   if (empty) {
     if (!parent.isTextblock || parent.type.spec.code) return false;
     if (isEnclosureName(parent.type.name)) return false;
-    view.dispatch(caretAt(state.tr.insert(from, code.create()), from + 1));
+    const shell = code.create({}, state.schema.text("``"));
+    view.dispatch(caretAt(state.tr.insert(from, shell), from + 2));
     return true;
   }
   if (!(state.selection instanceof TextSelection) || !sameBlock(state)) {

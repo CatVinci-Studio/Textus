@@ -17,6 +17,7 @@ import { splitListItem } from "@milkdown/kit/prose/schema-list";
 import { paragraphToRule } from "../marks/md-span-blocks";
 import { leadingWhitespaceOfLastLine } from "../code/code-indent";
 import { LINK } from "../markdown/link-source";
+import { CODE_SPAN, codeParts, codeSource } from "../marks/code-source";
 
 /**
  * What Enter, Shift+Enter and Mod+Enter do across Textus's container blocks:
@@ -260,7 +261,40 @@ export const splitInlineCode: Command = (state, dispatch) => {
   // Inline math and a link have their own Enter.
   if (parent.type.name === "math_inline" || parent.type.name === LINK)
     return false;
-  return splitBlock(state, dispatch);
+  return parent.type.name === CODE_SPAN
+    ? splitCode(state, dispatch)
+    : splitBlock(state, dispatch);
+};
+
+/** Enter in inline code: the code before the caret and the code after it,
+ *  each a code span of its own with its own backticks. */
+const splitCode: Command = (state, dispatch) => {
+  const { $from } = state.selection;
+  const source = $from.parent.textContent;
+  const parts = codeParts(source);
+  const at = parts ? $from.parentOffset - parts.open : -1;
+  if (!parts || at <= 0 || at >= parts.value.length) {
+    // At an end of it: the whole code stays on one side.
+    const out = at <= 0 && parts ? $from.before() : $from.after();
+    const moved = state.apply(
+      state.tr.setSelection(TextSelection.create(state.doc, out)),
+    );
+    return splitBlock(moved, dispatch);
+  }
+  const left = codeSource(parts.value.slice(0, at));
+  const right = codeSource(parts.value.slice(at));
+  const start = $from.start();
+  const tr = state.tr.insertText(left + right, start, start + source.length);
+  tr.setSelection(TextSelection.create(tr.doc, start + left.length));
+  return splitBlock(
+    state.apply(tr),
+    dispatch &&
+      ((split) => {
+        for (const step of split.steps) tr.step(step);
+        tr.setSelection(TextSelection.create(tr.doc, split.selection.head));
+        dispatch(tr.scrollIntoView());
+      }),
+  );
 };
 
 /** Shift+Enter in a table cell: a line break saved as `<br>`, since a GFM

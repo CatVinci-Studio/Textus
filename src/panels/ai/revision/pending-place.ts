@@ -25,6 +25,7 @@ import { matchableMarkdown } from "./markdown-forms";
 import { findInOrder, locateHunks } from "./sentence-locate";
 import { locatePlainText } from "./text-locate";
 import { wholeParagraphs } from "./whole-paragraphs";
+import { textWithoutCodeFences } from "../../../editor/marks/code-source";
 
 /** Where a proposal goes in the document and what deciding it decided.
  *  Reads the editor's state and writes nothing. */
@@ -249,7 +250,9 @@ function streamSourceFor(
 /** `markdown`'s text as the document shows it, for finding it there. */
 export function plainText(ctx: Ctx, markdown: string): string | null {
   const parsed = parseMarkdownSource(ctx, matchableMarkdown(markdown));
-  return parsed && typeof parsed !== "string" ? parsed.textContent : null;
+  return parsed && typeof parsed !== "string"
+    ? textWithoutCodeFences(parsed)
+    : null;
 }
 
 export const isAnchored = (proposal: EditProposal) =>

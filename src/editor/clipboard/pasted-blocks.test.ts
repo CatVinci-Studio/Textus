@@ -217,14 +217,14 @@ it("a table copies as other apps read one, and pastes back as itself", async () 
     );
     return t.view.serializeForClipboard(t.view.state.selection.content());
   };
-  const whole = copy("a", "2");
+  const whole = copy("a", "`2`");
   const table = whole.dom.querySelector("table")!;
   expect(table.getAttribute("border")).toBe("1");
   expect(table.querySelector("thead th")?.textContent).toBe("a");
   expect(table.querySelector("td p")).toBeNull();
   expect(table.querySelector("td")?.getAttribute("style")).toContain("border");
   // Body cells alone: a row of tab-separated cells, lined all the same.
-  const body = copy("1", "2");
+  const body = copy("1", "`2`");
   expect(body.text).toBe("1\t2");
   expect(body.dom.querySelector("td")?.getAttribute("style")).toContain(
     "border",

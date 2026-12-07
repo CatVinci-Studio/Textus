@@ -6,7 +6,11 @@ import type { PendingPreview } from "./pending-types";
 /** Undecided proposals kept with the document and offered again on open.
  *  Each comes back only while its blocks still read as they did. */
 
-export const KEPT_VERSION = 1;
+/** 2 since inline code holds its backticks: a document's positions moved,
+ *  so an older app must not read these, and what version 1 kept comes back
+ *  only where it still reads the same (`document` unknown). */
+export const KEPT_VERSION = 2;
+const READABLE = new Set([1, KEPT_VERSION]);
 
 interface KeptProposal {
   callId: string;
@@ -76,7 +80,7 @@ export function keptFrom(
 export function readKept(value: unknown): KeptProposals | null {
   if (typeof value !== "object" || value === null) return null;
   const kept = value as Partial<KeptProposals>;
-  if (kept.version !== KEPT_VERSION || !Array.isArray(kept.proposals))
+  if (!READABLE.has(kept.version ?? 0) || !Array.isArray(kept.proposals))
     return null;
   const proposals = kept.proposals.filter(
     (p): p is KeptProposal =>
@@ -84,7 +88,10 @@ export function readKept(value: unknown): KeptProposals | null {
   );
   return {
     version: KEPT_VERSION,
-    document: typeof kept.document === "number" ? kept.document : -1,
+    document:
+      kept.version === KEPT_VERSION && typeof kept.document === "number"
+        ? kept.document
+        : -1,
     proposals,
   };
 }

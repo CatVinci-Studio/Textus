@@ -3,6 +3,7 @@ import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { $prose } from "@milkdown/kit/utils";
+import { codeText } from "./code-source";
 import {
   settledApply,
   settledFlush,
@@ -98,7 +99,7 @@ function swatches(
         read(child, pos + 1);
       } else {
         if (child.type.name === "md_code_span") {
-          const color = colorOfCode(child.textContent);
+          const color = colorOfCode(codeText(child));
           if (color) decorations.push(codeSwatch(color, pos));
         }
         text += child.type.name === "hardbreak" ? "\n" : OPAQUE;

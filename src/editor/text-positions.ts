@@ -1,4 +1,5 @@
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
+import { codeEnds, isCodeSpan } from "./marks/code-source";
 
 /** Text out of a document, and where each of its characters stands. */
 export interface TextPositions {
@@ -13,25 +14,36 @@ export interface TextPositions {
 /** The text in [from, to) and where each character stands, kept as one
  *  entry per text node (where it starts in the text and in the document),
  *  not one per character. Unlike textBetween, nothing between text nodes
- *  (an enclosure's edge, a leaf) adds characters. */
+ *  (an enclosure's edge, a leaf) adds characters, unless `leaf` is given:
+ *  one character each leaf reads as. Inline code reads as its code, its
+ *  backticks left out. */
 export function textWithPositions(
   doc: ProseNode,
   from: number,
   to: number,
+  leaf = "",
 ): TextPositions {
   const starts: number[] = [];
   const at: number[] = [];
   const parts: string[] = [];
   let length = 0;
-  doc.nodesBetween(from, to, (node, pos) => {
-    if (!node.isText || !node.text) return true;
-    const a = Math.max(pos, from);
-    const b = Math.min(pos + node.nodeSize, to);
-    if (b <= a) return true;
+  const add = (a: number, text: string) => {
     starts.push(length);
     at.push(a);
-    parts.push(node.text.slice(a - pos, b - pos));
-    length += b - a;
+    parts.push(text);
+    length += text.length;
+  };
+  doc.nodesBetween(from, to, (node, pos, parent) => {
+    if (leaf && node.isLeaf && !node.isText && pos >= from) add(pos, leaf);
+    if (!node.isText || !node.text) return true;
+    let a = Math.max(pos, from);
+    let b = Math.min(pos + node.nodeSize, to);
+    if (parent && isCodeSpan(parent)) {
+      const { open, close } = codeEnds(node.text);
+      a = Math.max(a, pos + open);
+      b = Math.min(b, pos + node.nodeSize - close);
+    }
+    if (b > a) add(a, node.text.slice(a - pos, b - pos));
     return true;
   });
   const text = parts.join("");

@@ -1,4 +1,5 @@
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
+import { textWithPositions } from "../text-positions";
 
 /** A note where it is in the document now. */
 interface PlacedNote {
@@ -61,32 +62,10 @@ export function storedOwnNote(doc: ProseNode, note: PlacedNote): StoredOwnNote {
   return {
     id: note.id,
     comment: note.comment,
-    anchor: doc.textBetween(note.from, note.to, "\n", "\n"),
-    before: doc.textBetween(start, note.from, "\n", "\n").slice(-BEFORE),
+    anchor: textWithPositions(doc, note.from, note.to, "\n").text,
+    before: textWithPositions(doc, start, note.from, "\n").text.slice(-BEFORE),
     ...(note.author ? { author: note.author } : {}),
   };
-}
-
-/** Where a passage sits inside one paragraph: offsets of its text (as
- *  textBetween reads it) turned into document positions. */
-function positionsIn(
-  block: ProseNode,
-  blockStart: number,
-  start: number,
-  end: number,
-): { from: number; to: number } {
-  let consumed = 0;
-  let from = blockStart;
-  let to = blockStart;
-  block.forEach((child, offset) => {
-    const len = child.isText ? child.text!.length : child.isLeaf ? 1 : 0;
-    const pos = blockStart + offset;
-    if (start >= consumed && start <= consumed + len)
-      from = pos + (start - consumed);
-    if (end >= consumed && end <= consumed + len) to = pos + (end - consumed);
-    consumed += len;
-  });
-  return { from, to };
 }
 
 type Found = { from: number; to: number; score: number };
@@ -109,7 +88,8 @@ export function locateOwnNotes(
   const best: (Found | null)[] = notes.map(() => null);
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
-    const text = node.textBetween(0, node.content.size, "\n", "\n");
+    const read = textWithPositions(doc, pos + 1, pos + node.nodeSize - 1, "\n");
+    const { text } = read;
     notes.forEach((note, i) => {
       for (
         let at = text.indexOf(note.anchor);
@@ -126,7 +106,8 @@ export function locateOwnNotes(
           score++;
         if (!best[i] || score > best[i].score)
           best[i] = {
-            ...positionsIn(node, pos + 1, at, at + note.anchor.length),
+            from: read.pos(at),
+            to: read.pos(at + note.anchor.length - 1) + 1,
             score,
           };
       }

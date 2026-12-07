@@ -24,7 +24,10 @@ import {
   SUPERSCRIPT,
   closeOpenRun,
   closeTightRun,
+  backtickInCode,
   closeUnderscoreRun,
+  innerStart,
+  isEmptyShell,
   openRunBeforeContent,
   pairsIn,
   runsHoldAtoms,
@@ -33,6 +36,7 @@ import {
   unglueSuperscript,
   upgradeRung,
 } from "../marks/md-span-runs";
+import { codeEnds, isCodeSpan } from "../marks/code-source";
 import { LEAVE, type Pressed, type Typed, type TypingGroup } from "./rule";
 
 /**
@@ -218,10 +222,18 @@ export const MARK_RULES: TypingGroup = {
       when: "the delimiter is typed inside a span of its own kind, not at its end",
       becomes: "the delimiter as text",
       run: (typed) => {
-        const { $pos, parent, own } = markAt(typed);
-        return own(parent) && $pos.parentOffset !== parent.content.size
-          ? LEAVE
-          : false;
+        const { state, $pos, parent, own } = markAt(typed);
+        if (!own(parent)) return false;
+        if (!isCodeSpan(parent))
+          return $pos.parentOffset !== parent.content.size ? LEAVE : false;
+        // Code holds its backticks: its end is where the closing ones start.
+        const source = parent.textContent;
+        if ($pos.parentOffset >= source.length - codeEnds(source).close)
+          return false;
+        const tr = backtickInCode(state, $pos);
+        if (!tr) return LEAVE;
+        typed.view.dispatch(tr);
+        return true;
       },
     },
     {
@@ -232,7 +244,7 @@ export const MARK_RULES: TypingGroup = {
         'the next rung ("**|**"); three of one that has no third rung, or a second backtick, as text',
       run: (typed) => {
         const { spec, state, $pos, parent, own } = markAt(typed);
-        if (!own(parent) || parent.content.size !== 0) return false;
+        if (!own(parent) || !isEmptyShell(parent)) return false;
         const nodeStart = $pos.before($pos.depth);
         const tr =
           spec.nodeType === "md_span" &&
@@ -277,7 +289,7 @@ export const MARK_RULES: TypingGroup = {
       run: (typed) => {
         const { spec, state, $pos, own } = markAt(typed);
         const shell = $pos.nodeBefore;
-        if (!shell || !own(shell) || shell.content.size !== 0) return false;
+        if (!shell || !own(shell) || !isEmptyShell(shell)) return false;
         const { view, from } = typed;
         const nodeStart = from - shell.nodeSize;
         if (spec.nodeType === "md_span") {
@@ -293,8 +305,8 @@ export const MARK_RULES: TypingGroup = {
         }
         // Code span: the second "`" becomes the shell's literal content (the
         // "```" fence state).
-        const tr = state.tr.insertText(spec.char, nodeStart + 1);
-        view.dispatch(caretAt(tr, nodeStart + 2));
+        const tr = state.tr.insertText(spec.char, nodeStart + 2);
+        view.dispatch(caretAt(tr, nodeStart + 3));
         return true;
       },
     },
@@ -396,7 +408,7 @@ export const MARK_RULES: TypingGroup = {
         if (spec.minRung !== 1) return LEAVE;
         const node = spanNode(state.schema, spec, 1);
         const tr = state.tr.replaceWith(typed.from, typed.to, node);
-        typed.view.dispatch(caretAt(tr, typed.from + 1));
+        typed.view.dispatch(caretAt(tr, typed.from + innerStart(node)));
         return true;
       },
     },

@@ -69,6 +69,7 @@ import { keyboardCaretPlugin } from "./keyboard-caret-plugin";
 import { anchorAfterEdits } from "./editor-scroll";
 import { clickBelowEnd } from "./click-below-end";
 import { wikilinkRevealPlugin } from "./markdown/wikilink-reveal";
+import { codeRevealPlugin } from "./marks/code-reveal";
 import { linkSchema, remarkLinkSourcePlugin } from "./markdown/link-source";
 import {
   obsidianEmbedInputRule,
@@ -147,6 +148,7 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
       .use(wikilinkSchema)
       .use(editing(wikilinkInputRule))
       .use(wikilinkRevealPlugin)
+      .use(codeRevealPlugin)
       .use(createMissingLinksPlugin(() => docPath.current))
       .use(
         createEmbedsPlugin(

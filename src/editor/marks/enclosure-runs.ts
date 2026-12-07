@@ -7,12 +7,7 @@ import { LINK } from "../markdown/link-source";
  * the literal text runs beside the caret a typed delimiter may open or close.
  */
 
-const ENCLOSURE_NODES = new Set([
-  "md_span",
-  "md_code_span",
-  "math_inline",
-  "math_block",
-]);
+const ENCLOSURE_NODES = new Set(["md_span", "math_inline", "math_block"]);
 
 export function isEnclosureName(name: string): boolean {
   return ENCLOSURE_NODES.has(name);

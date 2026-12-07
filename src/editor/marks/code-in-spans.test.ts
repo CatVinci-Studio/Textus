@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
-import { closeViews, openView } from "../editor-view-kit";
+import { closeViews, openView, shownTextOf } from "../editor-view-kit";
 
 // Inline code inside bold, italic and strikethrough: typed, made with
 // Mod+B, pasted, and saved as written.
@@ -10,7 +10,7 @@ afterEach(closeViews);
 const open = (markdown = "") => openView(markdown, { enableCompletion: false });
 
 const textOf = (root: HTMLElement, selector: string) =>
-  [...root.querySelectorAll(selector)].map((e) => e.textContent);
+  [...root.querySelectorAll(selector)].map(shownTextOf);
 
 it("code typed inside bold, italic and strikethrough is code", async () => {
   const t = await open();

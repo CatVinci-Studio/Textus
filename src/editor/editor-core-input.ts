@@ -15,6 +15,7 @@ import { imageInputRule, linkInputRule } from "./markdown/link-input-rule";
 import { linkSettlePlugin } from "./markdown/link-settle";
 import { createLinkRevealPlugin } from "./markdown/link-reveal";
 import { linkNormalizePlugin } from "./markdown/link-normalize";
+import { codeNormalizePlugin } from "./marks/code-normalize";
 import {
   footnoteInputRule,
   htmlTagInputRule,
@@ -61,6 +62,7 @@ export function withEditorInput(editor: Editor, env: CoreEnv): Editor {
       .use(editing(linkInputRule))
       .use(createLinkRevealPlugin(() => docPath.current))
       .use(editing(linkNormalizePlugin))
+      .use(editing(codeNormalizePlugin))
       .use(editing(imageInputRule))
       .use(editing(linkSettlePlugin))
       .use(editing(htmlTagInputRule))

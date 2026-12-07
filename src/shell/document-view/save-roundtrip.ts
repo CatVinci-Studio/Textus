@@ -22,6 +22,7 @@ import {
   random,
 } from "./save-roundtrip-edits";
 import { LINK } from "../../editor/markdown/link-source";
+import { codeText, isCodeSpan } from "../../editor/marks/code-source";
 // Test-only: opens a file in the full editor, makes one seeded edit, and
 // checks the save: (a) untouched blocks byte for byte, (b) the text reads
 // back the same, (c) nothing threw. A failure reproduces from file and seed.
@@ -76,13 +77,10 @@ function contentText(doc: ProseNode): string {
     const walk = (parent: ProseNode) => {
       let previous: ProseNode | null = null;
       parent.forEach((child) => {
-        if (child.isText) {
-          out.push(
-            parent.type.name === "md_code_span"
-              ? child.text!.replace(/\r?\n/g, " ")
-              : child.text!,
-          );
-        } else if (child.type.name === LINK) {
+        if (child.isText) out.push(child.text!);
+        else if (isCodeSpan(child))
+          out.push(codeText(child).replace(/\r?\n/g, " "));
+        else if (child.type.name === LINK) {
           // The form a link is written in may change; what it says may not.
           const source = child.textContent;
           const parts = parseLink(source);

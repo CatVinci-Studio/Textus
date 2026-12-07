@@ -12,6 +12,7 @@ import { isImeKey } from "../../platform/utils/ime";
 import { cursorTouches, isEnclosure } from "../marks/enclosure-runs";
 import { hiddenParts } from "../markdown/wikilink-reveal";
 import { hiddenLinkParts } from "../markdown/link-syntax";
+import { codeEnds, codeValue, isCodeSpan } from "../marks/code-source";
 
 /** A link's source, a wikilink, an embed or raw HTML: text edited as
  *  written, in a node of its own. (Bold, code and maths have their own
@@ -23,6 +24,57 @@ const isInlineSource = (node: Node | null | undefined): node is Node =>
   !!node.type.spec.code &&
   node.content.size > 0 &&
   !isEnclosure(node);
+
+/** An emptied code shell ("``") the caret is in or beside, on the side a
+ *  delete would reach it from: where it starts. */
+function shellAt(state: EditorState, dir: -1 | 1): number | null {
+  const { $from, empty } = state.selection;
+  if (!empty) return null;
+  const isShell = (node: Node | null | undefined) =>
+    !!node && isCodeSpan(node) && node.textContent === "``";
+  if (isShell($from.parent)) return $from.before();
+  if (dir < 0 && isShell($from.nodeBefore))
+    return $from.pos - $from.nodeBefore!.nodeSize;
+  return dir > 0 && isShell($from.nodeAfter) ? $from.pos : null;
+}
+
+/** Backspace or Delete at an empty code shell takes it whole, as erasing
+ *  a pair of brackets does. */
+const deleteShell =
+  (dir: -1 | 1): Command =>
+  (state, dispatch) => {
+    const start = shellAt(state, dir);
+    if (start === null) return false;
+    dispatch?.(state.tr.delete(start, start + 4));
+    return true;
+  };
+
+/** Backspace or Delete over all of a code span, or all its code: an empty
+ *  shell is left, the caret in it; a second press removes it. */
+const emptyCode: Command = (state, dispatch) => {
+  const { from, to, empty, $from, $to } = state.selection;
+  if (empty) return false;
+  let start: number;
+  if (isCodeSpan($from.parent) && $from.sameParent($to)) {
+    const text = $from.parent.textContent;
+    const { open, close } = codeEnds(text);
+    start = $from.before();
+    const whole =
+      $from.parentOffset <= open && $to.parentOffset >= text.length - close;
+    if (!whole) return false;
+  } else {
+    const node = state.doc.nodeAt(from);
+    if (!node || !isCodeSpan(node) || to !== from + node.nodeSize) return false;
+    start = from;
+  }
+  const node = state.doc.nodeAt(start)!;
+  if (!codeValue(node.textContent)) return false;
+  if (dispatch) {
+    const tr = state.tr.insertText("``", start + 1, start + node.nodeSize - 1);
+    dispatch(tr.setSelection(TextSelection.create(tr.doc, start + 2)));
+  }
+  return true;
+};
 
 /** Backspace right after one deletes its last character. Left to the
  *  browser, the whole node went: a link, its text and address, at once. */
@@ -60,6 +112,7 @@ const SOURCE_EDGES: Record<
     /^!\[\[/.test(text) ? 0 : -1,
     text.endsWith("]]") ? text.length : Infinity,
   ],
+  md_code_span: (text) => [0, text.length],
   link: (text, hidden) => {
     const parts = hiddenLinkParts(text);
     if (!parts) return [-1, Infinity];
@@ -101,9 +154,51 @@ export function clickOutsideBrackets(
   return state.tr.setSelection(TextSelection.create(state.doc, outside));
 }
 
+/**
+ * Backspace on the one character right after a source node, or Delete on
+ * the one right before: that character alone. Left to the browser, the
+ * hidden syntax beside it (code's closing backtick) went with it.
+ */
+const deleteCharBeside =
+  (dir: -1 | 1): Command =>
+  (state, dispatch) => {
+    const { $from, empty, from } = state.selection;
+    const text = dir < 0 ? $from.nodeBefore : $from.nodeAfter;
+    if (!empty || !text?.isText) return false;
+    const chars = Array.from(text.text ?? "");
+    if (chars.length === 0) return false;
+    const size = (dir < 0 ? chars[chars.length - 1] : chars[0]).length;
+    // The character is the whole of the text between the caret and the node.
+    if (size !== text.nodeSize) return false;
+    const $edge = state.doc.resolve(from + dir * size);
+    if (!isInlineSource(dir < 0 ? $edge.nodeBefore : $edge.nodeAfter))
+      return false;
+    const start = Math.min(from, $edge.pos);
+    if (dispatch) {
+      const tr = state.tr.delete(start, start + size);
+      dispatch(tr.setSelection(TextSelection.create(tr.doc, start)));
+    }
+    return true;
+  };
+
+const first =
+  (...commands: Command[]): Command =>
+  (state, dispatch, view) =>
+    commands.some((command) => command(state, dispatch, view));
+
 const onKey: Record<string, Command> = {
-  Backspace: backspaceIntoSource,
-  Delete: deleteIntoSource,
+  Backspace: first(
+    emptyCode,
+    deleteShell(-1),
+    backspaceIntoSource,
+    deleteCharBeside(-1),
+  ),
+  Delete: first(
+    emptyCode,
+    deleteShell(1),
+    deleteIntoSource,
+    deleteCharBeside(1),
+  ),
 };
 
 export const inlineSourcePlugin = $prose(

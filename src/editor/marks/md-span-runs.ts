@@ -3,11 +3,16 @@ import {
   SUPERSCRIPT_GLUED_AFTER,
   SUPERSCRIPT_SIMPLE,
 } from "./script-syntax";
-import type { Node as ProseNode, Schema } from "@milkdown/kit/prose/model";
+import type {
+  Node as ProseNode,
+  ResolvedPos,
+  Schema,
+} from "@milkdown/kit/prose/model";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { findRunClose, findRunOpen, literalTextAfter } from "./enclosure-runs";
 import { caretAt } from "../live-selection";
+import { codeEnds, codeParts, codeSource, isCodeSpan } from "./code-source";
 
 /** The spans a typed delimiter pairs, and the text run a closing one turns
  *  into its node. */
@@ -52,10 +57,44 @@ export function spanNode(
   rung: number,
   text?: string,
 ): ProseNode {
+  if (spec.nodeType !== "md_span")
+    return schema.nodes.md_code_span.create(
+      {},
+      schema.text(text === undefined ? "``" : codeSource(text)),
+    );
   const content = text === undefined ? undefined : schema.text(text);
-  return spec.nodeType === "md_span"
-    ? schema.nodes.md_span.create({ delim: spec.char, rung }, content)
-    : schema.nodes.md_code_span.create({}, content);
+  return schema.nodes.md_span.create({ delim: spec.char, rung }, content);
+}
+
+/** A span with nothing in it yet: code holds its two backticks. */
+export const isEmptyShell = (node: ProseNode) =>
+  isCodeSpan(node) ? node.textContent === "``" : node.content.size === 0;
+
+/** From a span's start to where its content starts: past its edge, and
+ *  past the backticks code holds. */
+export const innerStart = (node: ProseNode) =>
+  1 + (isCodeSpan(node) ? codeEnds(node.textContent).open : 0);
+
+/**
+ * A backtick typed in inline code, the caret at `$pos` in its code: the
+ * code with it, written with as many backticks as that takes. Null at the
+ * code's end, where it steps out instead, and before its start.
+ */
+export function backtickInCode(
+  state: EditorState,
+  $pos: ResolvedPos,
+): Transaction | null {
+  const source = $pos.parent.textContent;
+  const parts = codeParts(source);
+  if (!parts) return null;
+  const at = $pos.parentOffset - parts.open;
+  if (at < 0 || at >= parts.value.length) return null;
+  const next = codeSource(
+    `${parts.value.slice(0, at)}\`${parts.value.slice(at)}`,
+  );
+  const start = $pos.start();
+  const tr = state.tr.insertText(next, start, start + source.length);
+  return caretAt(tr, start + codeEnds(next).open + at + 1);
 }
 
 /** The node `spec` makes at `rung` around `from`..`to` in one parent: a span
@@ -147,7 +186,7 @@ export function openRunBeforeContent(
   const contentEnd = contentStart + close.valueLen;
   const node = spanAround(state, spec, typedRun, contentStart, contentEnd);
   const tr = state.tr.replaceWith(openStart, contentEnd + typedRun, node);
-  view.dispatch(caretAt(tr, openStart + 1));
+  view.dispatch(caretAt(tr, openStart + innerStart(node)));
   return true;
 }
 

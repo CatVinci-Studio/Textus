@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
-import { closeViews, openView } from "../editor-view-kit";
+import { closeViews, openView, shownTextOf } from "../editor-view-kit";
 import type { Settings } from "../../platform/prefs/SettingsContext";
 
 // A colour code gets a swatch before it, per Settings: off (the default),
@@ -37,7 +37,7 @@ const open = (markdown: string, mode?: Mode) =>
 
 const swatches = (root: HTMLElement) =>
   [...root.querySelectorAll<HTMLElement>(".color-swatch")].map((el) => [
-    el.closest("code")?.textContent,
+    shownTextOf(el.closest("code")),
     el.style.getPropertyValue("--color-swatch"),
   ]);
 

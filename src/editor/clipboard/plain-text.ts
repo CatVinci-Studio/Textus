@@ -2,6 +2,7 @@ import type { Fragment, Node as ProseNode } from "@milkdown/kit/prose/model";
 import { labelText } from "../markdown/link-label";
 import { LINK } from "../markdown/link-source";
 import { linkHref, parseLink } from "../markdown/link-syntax";
+import { codeText, isCodeSpan } from "../marks/code-source";
 
 type Definitions = () => string[];
 
@@ -131,6 +132,8 @@ function inlineText(nodes: ProseNode[], defs: Definitions): string {
             }
           : { text: source, href: null },
       );
+    } else if (isCodeSpan(node)) {
+      runs.push({ text: codeText(node), href: null });
     } else if (node.type.name === "hardbreak") {
       runs.push({ text: "\n", href: null });
     } else if (node.type.name === "image") {

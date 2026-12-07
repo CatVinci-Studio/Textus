@@ -244,14 +244,16 @@ export function linkHrefAt(
 }
 
 /**
- * Where Left or Right takes a caret at or next to an edge of a link: past
+ * Where Left or Right takes a caret at or next to an edge of a node that
+ * holds its source (a link, inline code; `isLink` says which): past
  * the edge, or onto it from the character beside it. Just outside and just
  * inside are one place on screen, and the browser's own step stopped at the
  * other, or behind syntax still hidden. Null where its step is fine.
  */
-export function arrowPastLinkEdge(
+export function arrowPastSourceEdge(
   state: EditorState,
   dir: 1 | -1,
+  isLink: (node: ProseNode) => boolean,
 ): number | null {
   const { selection, doc } = state;
   if (!selection.empty) return null;
@@ -290,6 +292,10 @@ export function arrowPastLinkEdge(
   if (atStart && doc.resolve(start).nodeBefore?.isText) return start - 1;
   return null;
 }
+
+/** arrowPastSourceEdge for a link. */
+export const arrowPastLinkEdge = (state: EditorState, dir: 1 | -1) =>
+  arrowPastSourceEdge(state, dir, isLink);
 
 const PLAIN_ARROWS: Record<string, 1 | -1> = { ArrowLeft: -1, ArrowRight: 1 };
 const DELETES: Record<string, 1 | -1> = { Backspace: -1, Delete: 1 };

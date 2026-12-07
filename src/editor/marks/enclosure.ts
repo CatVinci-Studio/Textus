@@ -35,6 +35,7 @@ import { caretAt, setCaret, stateWithLiveSelection } from "../live-selection";
 import { afterComposition, isImeKey } from "../../platform/utils/ime";
 import { revealMoved, revealSelection } from "../pointer-hold";
 import { LINK } from "../markdown/link-source";
+import { isCodeSpan } from "./code-source";
 /**
  * Shared model for delimiter-enclosed syntax (md_span, md_code_span, math):
  * real nodes with editable text, their delimiters synthesized as widgets.
@@ -53,6 +54,7 @@ const SOURCE_INLINE_NODES = new Set([
   "obsidian_embed",
   "html",
   LINK,
+  "md_code_span",
 ]);
 
 /**
@@ -178,7 +180,8 @@ function wordInEnclosureAt(
   if (!wordSegmenter || pos < 0 || pos > doc.content.size) return null;
   const $pos = doc.resolve(pos);
   const parent = $pos.parent;
-  if (!isEnclosure(parent) || parent.isBlock) return null;
+  if (!(isEnclosure(parent) || isCodeSpan(parent)) || parent.isBlock)
+    return null;
   // Between one span's edge and another's inside it, the word is in the
   // inner one.
   const inner = [$pos.nodeAfter, $pos.nodeBefore].findIndex(
