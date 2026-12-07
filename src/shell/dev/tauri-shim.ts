@@ -19,7 +19,7 @@ import type { AgentSkill_Serialize } from "../../platform/bindings/ai-project";
 import type {
   FontFamily,
   GalleryTheme_Serialize,
-} from "../../platform/bindings/app";
+} from "../../platform/bindings/settings";
 import type { CustomEndpointStatus } from "../../platform/bindings/auth";
 import type { PluginsState_Serialize } from "../../platform/bindings/plugins";
 import type { FsEntry_Serialize } from "../../platform/bindings/plugin-access";
@@ -842,11 +842,6 @@ export function installTauriStandIn(disk?: Record<string, string>): void {
             .find((folder) => !taken(folder)) ?? target;
         files[doc ? target : `${target}/.keep`] = "";
         return Promise.resolve({ path: target, made });
-      }
-      case "open_path_in_new_window": {
-        // No second window in the browser: what would open is recorded.
-        ((window.__devNewWindows ??= []) as string[]).push(path);
-        return Promise.resolve(null);
       }
       case "tree_move_entry": {
         const into = String(args.into);

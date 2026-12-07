@@ -218,12 +218,20 @@ Example: the draft commands (`src-tauri/src/commands/drafts.rs`,
    `src-tauri/src/bindings/` and run `npm run bindings`, which writes
    `src/platform/bindings/<group>.ts`. `cargo test` fails while they are
    stale.
-4. **The wrapper**, in the `src/platform/ipc-*.ts` file of its area:
-   `command("save_draft_snapshot", tabId, path, content)` from
-   `ipc-call.ts`, type-checked against the Rust signature. A desktop-only
-   command uses `desktopQueryCommand` (a fallback on iOS) or
-   `desktopActionCommand` (rejects on iOS); one that calls an AI service
-   uses `aiCommand`. Callers import the area from `platform/ipc.ts`.
+4. **The wrapper**, in the `src/platform/ipc-*.ts` file of its area: it
+   calls the generated function through its group in
+   `src/platform/backend.ts`,
+   `backend.files.save_draft_snapshot(tabId, path, content)`, type-checked
+   against the Rust signature. The groups are `files`, `window`,
+   `settings`, `ai`, `plugins`, `export` and `app`; a new binding file is
+   added to its group there. A desktop-only command goes through
+   `desktopQueryCommand(backend.x.y, fallback, …)` (a fallback on iOS) or
+   `desktopActionCommand(backend.x.y, …)` (rejects on iOS); one that calls
+   an AI service through `aiCommand(backend.ai.y, …)`. A command that
+   answers raw bytes has no generated function: name it in
+   `backend-bytes.ts`. No other file names a command
+   (`scripts/rules/backend-calls.test.ts`). Callers import the area from
+   `platform/ipc.ts`.
 5. **The browser stand-in**: under `npm run dev` and in the e2e flows the
    dev shim (`src/shell/dev/tauri-shim.ts`) answers a command it doesn't know
    with `null`. If the frontend needs a real answer there, add a case to

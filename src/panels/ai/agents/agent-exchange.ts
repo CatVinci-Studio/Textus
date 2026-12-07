@@ -6,7 +6,7 @@ import {
   type Opened,
 } from "./agent-protocol";
 import { fill } from "../../../platform/i18n/fill";
-import { IpcError } from "../../../platform/ipc-call";
+import { IpcError } from "../../../platform/backend";
 import { AI_CANCELLED } from "../../../platform/ipc-ai-types";
 import { agentsIpc } from "../../../platform/ipc-plugins";
 import { appVersion } from "../../../platform/app-info";

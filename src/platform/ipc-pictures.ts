@@ -1,9 +1,10 @@
+import { backend } from "./backend";
 import { ownError } from "./utils/error-text";
 import { blobToBase64 } from "./utils/blob-base64";
 import type { ImageHost } from "./prefs/SettingsContext";
 import type * as Generated from "./bindings/files";
 import { rawRequestBody } from "./capabilities";
-import { call, command } from "./ipc-call";
+import { backendBytes } from "./backend-bytes";
 import { volumeOf } from "./volume";
 
 /** Refused where the document's volume keeps no pictures beside it (a far
@@ -36,13 +37,11 @@ export const pictureCommands = {
         : rawRequestBody
           ? new Uint8Array(await data.arrayBuffer())
           : await blobToBase64(data);
-    return call<Generated.SavedImage>("save_pasted_image", body, {
-      headers: {
-        "doc-path": encodeURIComponent(docPath ?? ""),
-        ext: encodeURIComponent(ext),
-        folder: encodeURIComponent(folder),
-        ...(stem ? { stem: encodeURIComponent(stem) } : {}),
-      },
+    return backendBytes.save_pasted_image(body, {
+      "doc-path": encodeURIComponent(docPath ?? ""),
+      ext: encodeURIComponent(ext),
+      folder: encodeURIComponent(folder),
+      ...(stem ? { stem: encodeURIComponent(stem) } : {}),
     });
   },
   /** A picture file on disk, copied by the backend where a pasted one
@@ -55,17 +54,17 @@ export const pictureCommands = {
     stem: string | null = null,
   ) =>
     picturesBeside(docPath) ??
-    command("save_image_file", docPath, source, ext, folder, stem),
+    backend.files.save_image_file(docPath, source, ext, folder, stem),
   /** A file dropped from a file manager, copied where the document's
    *  pictures go, to link to. */
   saveDroppedFile: (docPath: string, source: string, folder: string) =>
     picturesBeside(docPath) ??
-    command("save_dropped_file", docPath, source, folder),
+    backend.files.save_dropped_file(docPath, source, folder),
   /** A replaced picture's file to the Trash, only from the document's folder
    *  or the drafts' images. Desktop only. */
   movePictureToTrash: (docPath: string | null, path: string) =>
     volumeOf(path).pictures
-      ? command("move_picture_to_trash", docPath, path)
+      ? backend.files.move_picture_to_trash(docPath, path)
       : Promise.resolve(null),
   uploadImage: (
     host: ImageHost,
@@ -75,8 +74,7 @@ export const pictureCommands = {
     endpoint: string,
     urlField: string,
   ) =>
-    command(
-      "upload_image",
+    backend.files.upload_image(
       host,
       dataBase64,
       mime,

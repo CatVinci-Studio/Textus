@@ -136,8 +136,6 @@ pub async fn check_for_update<R: Runtime>(
 /// Just before the relaunch that applies an update: gives up the single-instance
 /// claim, which the plugin only drops on a clean exit, or the new process would
 /// hand its launch to this dying one. Windows and Linux only.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
 pub fn release_instance<R: Runtime>(app: tauri::AppHandle<R>) {
     #[cfg(any(windows, target_os = "linux"))]
     tauri_plugin_single_instance::destroy(&app);

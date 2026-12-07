@@ -122,11 +122,17 @@ The frontend reaches Rust only through `src/platform/`:
   `ai`, `exportDoc`, …); the areas are split over `ipc-app.ts`,
   `ipc-files.ts`, `ipc-plugins.ts`, `ipc-auth.ts`, `ipc-schedule.ts` and
   `ipc-ai-types.ts`, and `ipc.ts` re-exports them.
-- **`ipc-call.ts`** is how every command is called: `command(name, …args)`
-  for a command with generated types, `call(name, args)` for one without;
-  `aiCommand` / `aiCall` refuse while Textus AI is off; `desktopQueryCommand`
-  answers a fallback and `desktopActionCommand` / `desktopAction` reject on
-  iOS, where desktop-only commands aren't registered.
+- **`backend.ts`** is the one way to Rust: the generated functions in
+  seven groups (`backend.files`, `.window`, `.settings`, `.ai`, `.plugins`,
+  `.export`, `.app`), each throwing an `IpcError` that names its command.
+  `backend-bytes.ts` names the few commands that answer raw bytes, which
+  no function is generated for; `native-files.ts` is the mobile group
+  (Swift and Kotlin answer it). No other file calls a command by name
+  (`scripts/rules/backend-calls.test.ts`).
+- **`ipc-call.ts`** wraps a backend function for where it may not run:
+  `aiCommand` refuses while Textus AI is off; `desktopQueryCommand`
+  answers a fallback and `desktopActionCommand` rejects on iOS, where
+  desktop-only commands aren't registered.
 - **`bindings/*.ts`** are generated from the Rust commands by tauri-specta
   (`src-tauri/src/bindings/<group>.rs` lists the commands of each file).
   Never edit them: `npm run bindings` writes them again, and `cargo test`

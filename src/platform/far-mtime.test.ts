@@ -14,10 +14,12 @@ vi.mock("./native-files", () => ({
   isScopedUrl: (p: string) => p.startsWith("content://"),
   newDocumentPath: vi.fn(),
 }));
-vi.mock("./ipc-call", () => ({
-  command: vi.fn(async () => {
+vi.mock("./backend", async () =>
+  (await import("./backend.test-kit")).backendAnswering(async () => {
     throw new Error("the backend can't read a far URL");
   }),
+);
+vi.mock("./ipc-call", () => ({
   desktopActionCommand: vi.fn(),
   desktopQueryCommand: vi.fn(),
 }));

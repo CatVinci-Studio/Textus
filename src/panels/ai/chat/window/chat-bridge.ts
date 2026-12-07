@@ -1,7 +1,7 @@
 import { type DocumentSnapshot } from "../../../../editor/api";
 import type { FileWritten } from "../file-changes";
 import type { OpenRequest } from "../../../../platform/utils/open-document";
-import { CHAT_WINDOWS_CHANGED } from "../../../../platform/bindings/app";
+import { CHAT_WINDOWS_CHANGED } from "../../../../platform/bindings/window";
 import { emitToWindow } from "../../../../platform/events";
 import { listenToThisWindow } from "../../../../platform/events";
 import type { AgentTurn, EditProposal } from "../../types";

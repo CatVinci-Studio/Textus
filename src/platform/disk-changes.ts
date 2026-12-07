@@ -1,7 +1,7 @@
+import { backend } from "./backend";
 import { listen } from "@tauri-apps/api/event";
 import type { DiskChanged } from "./bindings/files";
 import { isFarUrl } from "./far-files";
-import { command } from "./ipc-call";
 import { createSubscribers } from "./utils/store";
 import { isWithin } from "./utils/path";
 
@@ -54,14 +54,8 @@ function send(): void {
   const near = (paths: Set<string>) => [...paths].filter((p) => !isFarUrl(p));
   const visible =
     typeof document === "undefined" || document.visibilityState !== "hidden";
-  void command(
-    "disk_follow",
-    near(dirs),
-    near(files),
-    near(trees),
-    near(shown),
-    visible,
-  )
+  void backend.files
+    .disk_follow(near(dirs), near(files), near(trees), near(shown), visible)
     .catch(() => {})
     .finally(() => {
       sending = false;
@@ -90,7 +84,7 @@ function watchWindow(): void {
   watchingWindow = true;
   document.addEventListener("visibilitychange", soon);
   window.addEventListener("focus", () => {
-    void command("disk_window_back").catch(() => {});
+    void backend.files.disk_window_back().catch(() => {});
   });
 }
 

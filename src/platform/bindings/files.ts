@@ -241,19 +241,6 @@ export const commands = {
 	upload_image: (host: ImageHost, dataBase64: string, mime: string, filename: string, endpoint: string, urlField: string) => __TAURI_INVOKE<UploadedImage>("upload_image", { host, dataBase64, mime, filename, endpoint, urlField }),
 	/**  Where `host`'s token is kept, for Settings to save or clear it. */
 	image_host_key_id: (host: ImageHost) => __TAURI_INVOKE<string>("image_host_key_id", { host }),
-	/**  This window's session as it now stands. */
-	update_window_session: (session: WindowSession_Deserialize) => __TAURI_INVOKE<void>("update_window_session", { session }),
-	/**
-	 *  This window's session as it last told it: what a reloaded page comes
-	 *  back to (its folder, its islands), where a first start takes what it was
-	 *  opened with.
-	 */
-	window_session_current: () => __TAURI_INVOKE<WindowSession_Serialize | null>("window_session_current"),
-	/**
-	 *  A dirty-window prompt cancelled File > Quit after other windows closed:
-	 *  resume ordinary bookkeeping and persist only the windows still alive.
-	 */
-	cancel_session_quit: () => __TAURI_INVOKE<void>("cancel_session_quit"),
 	add_recent_file: (path: string) => __TAURI_INVOKE<void>("add_recent_file", { path }),
 	add_recent_folder: (path: string) => __TAURI_INVOKE<void>("add_recent_folder", { path }),
 	/**  One entry taken off both lists: the start page's × beside it. */
@@ -295,55 +282,6 @@ export const commands = {
 	own_notes_write: (path: string, part: OwnPart, value: string, folder: string | null) => __TAURI_INVOKE<null>("own_notes_write", { path, part, value, folder }),
 	/**  Brings the notes of the documents under `folder`, just opened, into it. */
 	own_notes_adopt: (folder: string) => __TAURI_INVOKE<null>("own_notes_adopt", { folder }),
-	/**  The live settings, for a window to correct its boot snapshot with. */
-	settings_get: () => __TAURI_INVOKE<Snapshot>("settings_get"),
-	/**
-	 *  Changes the given top-level settings fields and tells every window
-	 *  ("settings-changed").
-	 */
-	settings_patch: (patch: { [key in string]: Value }) => __TAURI_INVOKE<number>("settings_patch", { patch }),
-	/**
-	 *  Writes out the frontend's defaults for missing settings fields, never over a
-	 *  set one, and answers with the live settings for the window to adopt.
-	 */
-	settings_fill_defaults: (defaults: { [key in string]: Value }) => __TAURI_INVOKE<Snapshot>("settings_fill_defaults", { defaults }),
-	ui_state_get: () => __TAURI_INVOKE<Value>("ui_state_get"),
-	/**
-	 *  Same top-level merge as settings. Not broadcast: remembered for the next
-	 *  window or launch only. An imported theme's chrome lands after the
-	 *  settings that picked it: the windows' backgrounds follow it then.
-	 */
-	ui_state_patch: (patch: { [key in string]: Value }) => __TAURI_INVOKE<void>("ui_state_patch", { patch }),
-	/**
-	 *  The clipboard entries, or the chat history's index: each conversation's
-	 *  summary without its turns (`chat_history_get` has those).
-	 */
-	history_list: (kind: HistoryKind) => __TAURI_INVOKE<Value>("history_list", { kind }),
-	/**
-	 *  Adds an entry, or replaces the one with the same key, and moves it to the
-	 *  front. One entry per call, so two windows saving at once both land.
-	 */
-	history_upsert: (kind: HistoryKind, entry: Value) => __TAURI_INVOKE<null>("history_upsert", { kind, entry }),
-	history_remove: (kind: HistoryKind, key: string) => __TAURI_INVOKE<void>("history_remove", { kind, key }),
-	/**  Every conversation and memory, for a settings file. */
-	ai_records_export: () => __TAURI_INVOKE<AiRecords>("ai_records_export"),
-	/**
-	 *  Adds a settings file's conversations and memories; every window's history
-	 *  hears of each conversation saved.
-	 */
-	ai_records_import: (records: AiRecords) => __TAURI_INVOKE<Imported>("ai_records_import", { records }),
-	history_clear: (kind: HistoryKind) => __TAURI_INVOKE<void>("history_clear", { kind }),
-	/**  One saved conversation whole, turns included. `None` when its file is gone. */
-	chat_history_get: (id: string) => __TAURI_INVOKE<Value | null>("chat_history_get", { id }),
-	/**  How many older conversations sit in the chat history's trash. */
-	chat_history_archived: () => __TAURI_INVOKE<number>("chat_history_archived"),
-	/**
-	 *  The saved conversations with every word of `query` in a message or a
-	 *  reply, newest first (the history list's search).
-	 */
-	chat_history_search: (query: string) => __TAURI_INVOKE<Value[]>("chat_history_search", { query }),
-	/**  A document saved under a new path: its conversations follow it. */
-	chat_history_move_document: (from: string, to: string) => __TAURI_INVOKE<void>("chat_history_move_document", { from, to }),
 };
 
 /* Constants */
@@ -354,12 +292,6 @@ export const TEXT_DOCUMENT_EXTENSIONS = ["md","markdown","mdx","txt","text"] as 
 export const UNDO_FILE_BYTES = 8388608 as const;
 
 /* Types */
-export type AiRecords = {
-	/**  Whole conversations, turns included, as the chat history keeps them. */
-	conversations: Value[],
-	memories: MemoryFile[],
-};
-
 /**  A folder's conventions; a field no app sets is left to Textus's settings. */
 export type Conventions = Conventions_Serialize | Conventions_Deserialize;
 
@@ -697,12 +629,6 @@ export type Found_Serialize = {
 	ignore: string[],
 };
 
-/**
- *  The two histories. Their caps match the frontend's and are enforced here
- *  too, as the one writer.
- */
-export type HistoryKind = "chat" | "clipboard";
-
 export type ImageHost = "picgo" | "smms" | "imgur" | "custom";
 
 export type ImageMigration = ImageMigration_Serialize | ImageMigration_Deserialize;
@@ -723,12 +649,6 @@ export type ImageMigration_Serialize = {
 	 *  to move or copy (it stays at its old path).
 	 */
 	new: string | null,
-};
-
-/**  How many of each an import added. */
-export type Imported = {
-	conversations: number,
-	memories: number,
 };
 
 /**  One indexed file. */
@@ -759,15 +679,6 @@ export type LinkAsked = {
 export type LinkTarget = {
 	path: string,
 	exists: boolean,
-};
-
-/**
- *  A memory by its path under the global folder: `memory/<name>.md`, or
- *  `projects/<key>/memory/<name>.md` for a project's.
- */
-export type MemoryFile = {
-	path: string,
-	text: string,
 };
 
 /**
@@ -892,11 +803,6 @@ export type Setting<T> = {
 	root: string,
 };
 
-export type Snapshot = {
-	value: Value,
-	rev: number,
-};
-
 export type Source = {
 	app: string,
 	root: string,
@@ -974,48 +880,6 @@ export type Value = null | boolean | number | string | Value[] | { [key in strin
  *  changes it even within the clock's resolution).
  */
 export type Version = string;
-
-/**
- *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out and each document's own zoom (the frontend's
- *  own shape, by path: app/islands/window-session.ts), and the folder it
- *  had open. Untitled tabs are not kept.
- */
-export type WindowSession = WindowSession_Serialize | WindowSession_Deserialize;
-
-/**
- *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out and each document's own zoom (the frontend's
- *  own shape, by path: app/islands/window-session.ts), and the folder it
- *  had open. Untitled tabs are not kept.
- */
-export type WindowSession_Deserialize = {
-	paths: string[],
-	layout?: Value | null,
-	folder?: string | null,
-	/**
-	 *  Documents handed over as it opens (Finder, a second launch): put
-	 *  in front. Never written to the session file.
-	 */
-	opened?: string[],
-};
-
-/**
- *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out and each document's own zoom (the frontend's
- *  own shape, by path: app/islands/window-session.ts), and the folder it
- *  had open. Untitled tabs are not kept.
- */
-export type WindowSession_Serialize = {
-	paths: string[],
-	layout: Value | null,
-	folder: string | null,
-	/**
-	 *  Documents handed over as it opens (Finder, a second launch): put
-	 *  in front. Never written to the session file.
-	 */
-	opened?: string[],
-};
 
 /**  What `open_word_document` hands the frontend. */
 export type WordDocument = {

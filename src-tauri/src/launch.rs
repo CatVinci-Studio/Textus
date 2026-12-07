@@ -93,16 +93,6 @@ pub(crate) fn window_restores(_app: &tauri::AppHandle, _label: &str) -> bool {
     true
 }
 
-/// Park paths for the next window to drain as it mounts.
-#[cfg(desktop)]
-pub(crate) fn queue_pending(app: &tauri::AppHandle, paths: Vec<String>) {
-    crate::locks::locked(&app.state::<PendingOpenPaths>().0).extend(
-        paths
-            .into_iter()
-            .map(|path| WindowSession::of_paths(vec![path])),
-    );
-}
-
 /// The last session's windows, each with its documents as tabs: a window
 /// a tab was dragged out into comes back as its own window.
 #[cfg(desktop)]
@@ -347,15 +337,6 @@ pub(crate) fn open_folder_window(app: &tauri::AppHandle, path: &str) {
 #[cfg_attr(test, specta::specta)]
 pub(crate) async fn open_paths(app: tauri::AppHandle, paths: Vec<String>) {
     queue_paths_to_open(&app, paths);
-}
-
-/// ⌘/Ctrl-click in the sidebar's file tree: the file in a window of its own.
-#[cfg(desktop)]
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub(crate) async fn open_path_in_new_window(app: tauri::AppHandle, path: String) {
-    queue_pending(&app, vec![path]);
-    let _ = crate::editor_windows::open_new_window(&app);
 }
 
 /// ⌘/Ctrl-click on a recent folder: the folder in a window of its own, this

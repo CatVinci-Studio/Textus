@@ -1,4 +1,4 @@
-import type { TabDisk } from "../../platform/bindings/app";
+import type { TabDisk } from "../../platform/bindings/window";
 import type { DiskState, Version } from "../../platform/bindings/files";
 import { fs } from "../../platform/ipc";
 import { detectFormat, toEditorText, toFileText } from "./file-format";

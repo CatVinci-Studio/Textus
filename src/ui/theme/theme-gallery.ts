@@ -1,5 +1,5 @@
 import { themeGallery } from "../../platform/ipc";
-import type { GalleryTheme_Serialize as GalleryThemeAnswer } from "../../platform/bindings/app";
+import type { GalleryTheme_Serialize as GalleryThemeAnswer } from "../../platform/bindings/settings";
 import type { UserThemeMeta } from "../../platform/prefs/SettingsContext";
 import { saveUserTheme } from "./theme-import";
 

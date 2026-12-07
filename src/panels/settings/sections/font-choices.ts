@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import type { FontFamily } from "../../../platform/bindings/app";
+import type { FontFamily } from "../../../platform/bindings/settings";
 import { fontFamilies } from "../../../ui/theme/supplied-font";
 
 /** Faces the large platforms and type foundries ship for reading, by the

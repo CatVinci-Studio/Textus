@@ -109,7 +109,6 @@ declare global {
     /** The AI's replies stay running before their end while set. */
     __devReplyHeld?: boolean;
     __devLinks?: unknown[];
-    __devNewWindows?: unknown[];
     __devStorageLatency?: number;
     __devHttp?: Record<string, { status?: number; body: string }>;
     __devHttpLog?: { url: string; method: string; body: string | null }[];

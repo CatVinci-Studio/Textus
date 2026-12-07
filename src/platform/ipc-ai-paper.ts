@@ -1,3 +1,4 @@
+import { backend } from "./backend";
 import { Channel } from "@tauri-apps/api/core";
 import type {
   DraftRequest,
@@ -17,7 +18,11 @@ export const aiPaper = {
   paperRun: (request: PaperRequest, onEvent: (event: PaperEvent) => void) => {
     const channel = new Channel<PaperEvent>();
     channel.onmessage = onEvent;
-    return aiCommand("ai_paper_run", request, channel) as Promise<Paper>;
+    return aiCommand(
+      backend.ai.ai_paper_run,
+      request,
+      channel,
+    ) as Promise<Paper>;
   },
   /** The outline as the user edited it, kept for drafting. */
   paperSaveOutline: (
@@ -25,7 +30,14 @@ export const aiPaper = {
     workspaceRoot: string | null,
     id: string,
     outline: Outline,
-  ) => aiCommand("ai_paper_save_outline", docPath, workspaceRoot, id, outline),
+  ) =>
+    aiCommand(
+      backend.ai.ai_paper_save_outline,
+      docPath,
+      workspaceRoot,
+      id,
+      outline,
+    ),
   /** How far a kept paper came: its stage, outline and sections written. */
   paperStatus: (
     docPath: string | null,
@@ -33,7 +45,7 @@ export const aiPaper = {
     id: string,
   ) =>
     aiCommand(
-      "ai_paper_status",
+      backend.ai.ai_paper_status,
       docPath,
       workspaceRoot,
       id,
@@ -43,10 +55,10 @@ export const aiPaper = {
   paperDraft: (request: DraftRequest, onEvent: (event: PaperEvent) => void) => {
     const channel = new Channel<PaperEvent>();
     channel.onmessage = onEvent;
-    return aiCommand("ai_paper_draft", request, channel);
+    return aiCommand(backend.ai.ai_paper_draft, request, channel);
   },
   /** Which of a `drawFigures` event's blocks couldn't be drawn: for each,
    *  why, or null. */
   paperFiguresDrawn: (callId: string, errors: (string | null)[]) =>
-    aiCommand("ai_paper_figures_drawn", callId, errors),
+    aiCommand(backend.ai.ai_paper_figures_drawn, callId, errors),
 };

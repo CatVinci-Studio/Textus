@@ -2,12 +2,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => [] as unknown[][]);
-vi.mock("./ipc-call", () => ({
-  command: (...args: unknown[]) => {
+vi.mock("./backend", async () =>
+  (await import("./backend.test-kit")).backendAnswering((...args) => {
     calls.push(args);
     return Promise.resolve();
-  },
-}));
+  }),
+);
 const { follow } = await import("./disk-changes");
 
 const settled = () => new Promise((r) => setTimeout(r, 0));

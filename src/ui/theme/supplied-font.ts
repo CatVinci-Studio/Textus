@@ -5,7 +5,7 @@
  * always, so what draws never depends on what the web view finds.
  */
 
-import type { FontFamily } from "../../platform/bindings/app";
+import type { FontFamily } from "../../platform/bindings/settings";
 import { systemIpc } from "../../platform/ipc";
 import { fileSrc } from "../../platform/file-src";
 

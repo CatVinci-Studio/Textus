@@ -15,10 +15,13 @@ mod ai_project;
 mod ai_skills;
 mod app;
 mod auth;
+mod export;
 mod files;
 mod plugin_access;
 mod plugins;
 mod schedule;
+mod settings;
+mod window;
 
 const HEADER: &str = "// Generated from the Rust commands by src-tauri/src/bindings.rs - do not\n\
 // edit. `npm run bindings` writes it again; `cargo test` fails while it\n\
@@ -31,6 +34,9 @@ type Group = (&'static str, Builder<tauri::Wry>);
 fn groups() -> Vec<Group> {
     vec![
         files::group(),
+        window::group(),
+        settings::group(),
+        export::group(),
         app::group(),
         auth::group(),
         plugins::group(),

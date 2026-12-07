@@ -1,5 +1,5 @@
 import type { Settings } from "../../platform/prefs/settings-types";
-import type { PandocOptions_Deserialize } from "../../platform/bindings/app";
+import type { PandocOptions_Deserialize } from "../../platform/bindings/export";
 
 /** The settings a Pandoc export reads (Settings › Editor › Export, and its
  *  Advanced arguments). */

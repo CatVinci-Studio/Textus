@@ -64,20 +64,26 @@ vi.mock("../../../platform/native-files", async (importOriginal) => {
     },
   };
 });
-vi.mock("../../../platform/ipc-call", async (importOriginal) => {
+vi.mock("../../../platform/backend", async (importOriginal) => {
   const real =
-    await importOriginal<typeof import("../../../platform/ipc-call")>();
-  return {
-    ...real,
-    command: (name: string, ...args: unknown[]) => {
-      if (!name.startsWith("plugin_fs_trash"))
-        return (real.command as (...a: unknown[]) => unknown)(name, ...args);
-      phone.calls.push([name, ...args]);
-      return String(args[2]).startsWith("..")
-        ? Promise.reject(new Error("The folder can't be moved [x]"))
-        : Promise.resolve(`/private/var/notes/${String(args[2])}`);
-    },
-  };
+    await importOriginal<typeof import("../../../platform/backend")>();
+  const trash = (name: string) =>
+    Object.assign(
+      (...args: unknown[]) => {
+        phone.calls.push([name, ...args]);
+        return String(args[2]).startsWith("..")
+          ? Promise.reject(new Error("The folder can't be moved [x]"))
+          : Promise.resolve(`/private/var/notes/${String(args[2])}`);
+      },
+      { command: name },
+    );
+  const plugins = Object.fromEntries(
+    Object.entries(real.backend.plugins).map(([name, run]) => [
+      name,
+      name.startsWith("plugin_fs_trash") ? trash(name) : run,
+    ]),
+  );
+  return { ...real, backend: { ...real.backend, plugins } };
 });
 
 const kept = vi.hoisted(() => [] as unknown[]);

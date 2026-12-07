@@ -6,7 +6,7 @@ import {
 } from "../../platform/utils/keys/key-router";
 import { hasNativeMenuBar } from "../../platform/capabilities";
 import { menuIpc } from "../../platform/ipc";
-import type { MenuKeyScope } from "../../platform/bindings/app";
+import type { MenuKeyScope } from "../../platform/bindings/window";
 import {
   subscribeTracking,
   trackingShown,

@@ -1,4 +1,4 @@
-import { MAX_CONVERSATIONS } from "../../../platform/bindings/app";
+import { MAX_CONVERSATIONS } from "../../../platform/bindings/settings";
 import { withOutcomes } from "../revision/proposal-status";
 import { useEffect, useMemo, useState } from "react";
 import type { AgentTurn } from "../types";

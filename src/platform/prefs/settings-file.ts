@@ -1,5 +1,5 @@
 import { BUILTIN_CONTENT_THEMES } from "./builtin-themes";
-import type { AiRecords } from "../bindings/files";
+import type { AiRecords } from "../bindings/settings";
 import type { McpServer } from "./mcp";
 import { normaliseSettings } from "./settings-normalise";
 import type { Settings } from "./settings-types";

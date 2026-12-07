@@ -214,9 +214,9 @@ export async function caretToMiddle(page: Page) {
     }
     // TextSelection isn't reachable from here; Selection.near of a
     // resolved position inside a paragraph is one.
-    const near = (view.state.selection.constructor as typeof Selection).near;
+    const Kind = view.state.selection.constructor as typeof Selection;
     view.dispatch(
-      view.state.tr.setSelection(near(doc.resolve(pos))).scrollIntoView(),
+      view.state.tr.setSelection(Kind.near(doc.resolve(pos))).scrollIntoView(),
     );
     view.focus();
   });
