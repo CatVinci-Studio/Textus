@@ -216,7 +216,7 @@ export const END = process.platform === "darwin" ? "Meta+ArrowRight" : "End";
 /** The raw Markdown source mode is showing, one `.cm-line` per line. Short
  *  documents are fully rendered; CodeMirror only draws lines near the viewport
  *  in a long one. */
-async function sourceValue(
+export async function sourceValue(
   page: Page,
   root = '[data-active-tab="true"]',
 ): Promise<string> {

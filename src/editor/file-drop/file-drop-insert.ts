@@ -34,8 +34,11 @@ async function storeImage(path: string, store: ImageStore) {
 
 export function targetOf(view: EditorView): FileDropTarget | null {
   const editor = dropEditors.get(view);
-  if (!editor) return null;
-  const { store } = editor;
+  return editor ? targetFor(editor.store) : null;
+}
+
+/** The document whose pictures `store` stores, as a drop's target. */
+export function targetFor(store: ImageStore): FileDropTarget {
   return {
     docPath: store.docPath(),
     imageFolder: store.settings().imageFolder,

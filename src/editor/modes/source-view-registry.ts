@@ -1,4 +1,5 @@
 import type { EditorView } from "@codemirror/view";
+import type { ImageStore } from "../images/image-store";
 import { createSubscribers } from "../../platform/utils/store";
 
 /**
@@ -57,4 +58,26 @@ export function eachSourceBuilt(
 export function sourceViewAt(root: ParentNode = document): SourceView | null {
   const host = root.querySelector<HTMLElement>(".source-view");
   return (host && views.get(host)) ?? null;
+}
+
+/** How each document's source editor stores a picture dropped on it, by
+ *  tab; a tab without one (read-only, the playground) takes no drops. */
+const stores = new Map<string, ImageStore>();
+
+export function setSourceImageStore(tabId: string, store: ImageStore) {
+  stores.set(tabId, store);
+  return () => {
+    if (stores.get(tabId) === store) stores.delete(tabId);
+  };
+}
+
+/** The source editor of tab `tabId` that takes files, and its store. */
+export function sourceTaking(
+  tabId: string,
+): { view: EditorView; store: ImageStore } | null {
+  const store = stores.get(tabId);
+  const tab =
+    store && document.querySelector(`[data-tab-id="${CSS.escape(tabId)}"]`);
+  const view = tab && sourceViewAt(tab)?.view;
+  return view && store && !view.state.readOnly ? { view, store } : null;
 }

@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { emit, MAC, mockInvoke, openApp, settled, sourceOf } from "./helpers";
+import {
+  emit,
+  MAC,
+  mockInvoke,
+  openApp,
+  settled,
+  sourceOf,
+  sourceValue,
+} from "./helpers";
 
 /*
  * Files dragged into a document: from the sidebar (the app's own pointer
@@ -370,6 +378,34 @@ test("a picture from a file manager goes in where it is let go, stored as a past
     ),
   );
   expect(copied.map((call) => call.source)).toEqual(["/downloads/boat 1.png"]);
+});
+
+test("a picture let go on the document's source goes in after the line there, stored the same way", async ({
+  page,
+}) => {
+  await openFolder(page);
+  await mockInvoke(page, {
+    save_image_file: {
+      src: "assets/boat%201.png",
+      embed: null,
+      path: "/trip/assets/boat 1.png",
+    },
+  });
+  await emit(page, "menu-toggle-source-mode");
+  const line = page.locator('[data-active-tab="true"] .cm-line', {
+    hasText: "First day.",
+  });
+  const box = (await line.boundingBox())!;
+  const at = { x: box.x + 30, y: box.y + box.height / 2 };
+  const paths = ["/downloads/boat 1.png"];
+  await emit(page, "tauri://drag-enter", { paths, position: at });
+  await emit(page, "tauri://drag-over", { position: at });
+  await emit(page, "tauri://drag-drop", { paths, position: at });
+  await expect
+    .poll(() => sourceValue(page))
+    .toMatch(
+      /^# Trip\n\nFirst day\.\n\n!\[\]\(<?assets\/boat(%20| )1\.png>?\)\n\nSecond day\.\n?$/,
+    );
 });
 
 test("Insert > Image… picks a file and puts it in at the caret, stored as a dropped one is", async ({

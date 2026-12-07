@@ -75,5 +75,5 @@ export function useSourceImagePaste(
       )}
     </Presence>
   );
-  return { onPaste, dialog };
+  return { onPaste, dialog, store };
 }

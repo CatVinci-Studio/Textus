@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { EditorView } from "@codemirror/view";
 import { SourceEditor, type SourceEditorProps } from "./SourceEditor";
 import { useSourceImagePaste } from "./useSourceImagePaste";
 import { sourceCompletion } from "./source-completion";
+import { setSourceImageStore } from "./source-view-registry";
 
 /** A document's source: a pasted picture is stored beside the file
  *  (`docPath`, null while unsaved) and written as Markdown, as a paste in the
@@ -31,6 +32,19 @@ export function DocSourceEditor({
     },
     { readOnly: props.readOnly },
   );
+  // Files dropped on it are stored the same way (file-rooms.ts).
+  const { tabId, readOnly } = props;
+  const storeRef = useRef(images.store);
+  storeRef.current = images.store;
+  useEffect(() => {
+    if (!tabId || readOnly) return;
+    return setSourceImageStore(tabId, {
+      docPath: () => storeRef.current.docPath(),
+      settings: () => storeRef.current.settings(),
+      requestName: (...args) => storeRef.current.requestName(...args),
+      onError: (...args) => storeRef.current.onError(...args),
+    });
+  }, [tabId, readOnly]);
   return (
     <>
       <SourceEditor
