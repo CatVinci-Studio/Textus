@@ -25,7 +25,7 @@ mod distribution;
 #[cfg(desktop)]
 mod drag_modifiers;
 #[cfg(desktop)]
-mod export_formats;
+pub(crate) use export::formats as export_formats;
 mod ext_stats;
 pub mod linux_renderer;
 #[cfg(desktop)]

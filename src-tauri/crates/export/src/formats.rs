@@ -16,8 +16,10 @@ pub struct PandocFormat {
 }
 
 static FORMATS: LazyLock<Vec<PandocFormat>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../src/ui/registry/export-formats.json"))
-        .expect("src/ui/registry/export-formats.json is the formats' list")
+    serde_json::from_str(include_str!(
+        "../../../../src/ui/registry/export-formats.json"
+    ))
+    .expect("src/ui/registry/export-formats.json is the formats' list")
 });
 
 pub fn pandoc_formats() -> &'static [PandocFormat] {

@@ -1359,6 +1359,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "export"
+version = "0.1.0"
+dependencies = [
+ "files",
+ "lopdf",
+ "pdf-extract",
+ "serde",
+ "serde_json",
+ "specta",
+ "tempfile",
+ "tokio",
+ "zip",
+]
+
+[[package]]
 name = "fast-float2"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5563,6 +5578,7 @@ dependencies = [
  "dom_query 0.28.0",
  "drag",
  "encoding_rs",
+ "export",
  "files",
  "fontdb",
  "futures-util",

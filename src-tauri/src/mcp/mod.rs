@@ -3,7 +3,7 @@
 //! ready one. They come from settings.json's `mcpServers`.
 
 mod client;
-pub(crate) mod path;
+pub(crate) use files::programs as path;
 pub(crate) mod process;
 pub(crate) mod secrets;
 

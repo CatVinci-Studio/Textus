@@ -1,5 +1,6 @@
-//! Where an MCP server's command is found. An app opened from the Dock lacks a
-//! terminal's PATH, so the login shell is asked once and the usual places added.
+//! Where a program the app runs is found (an MCP server's command, pandoc,
+//! git). An app opened from the Dock lacks a terminal's PATH, so the login
+//! shell is asked once and the usual places added.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;

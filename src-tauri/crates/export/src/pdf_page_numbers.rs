@@ -26,7 +26,7 @@ const DIGIT_WIDTH: f32 = 0.556;
 pub fn number_pdf_file(path: &Path) -> Result<(), String> {
     let pdf = std::fs::read(path).map_err(|e| e.to_string())?;
     let numbered = number_pages(&pdf)?;
-    crate::atomic::write_sync(path, numbered).map_err(|e| e.to_string())
+    files::atomic::write_sync(path, numbered).map_err(|e| e.to_string())
 }
 
 /// `pdf` with each page's number, from 1, centred in its bottom margin.

@@ -11,7 +11,7 @@ const CELL_STYLES: [&str; 2] = ["TableHeaderRowCell", "TableRowCell"];
 const BORDER: &str = r#"fo:border="0.5pt solid #808080" fo:padding="0.04in""#;
 
 /// `content` (an ODT's content.xml) with Pandoc's cells given a line.
-pub(super) fn with_cell_borders(content: &str) -> String {
+pub fn with_cell_borders(content: &str) -> String {
     let mut out = content.to_string();
     for name in CELL_STYLES {
         let head = format!(r#"style:name="{name}" style:family="table-cell""#);
@@ -27,7 +27,7 @@ pub(super) fn with_cell_borders(content: &str) -> String {
 
 /// Rewrites the ODT at `path` with its table cells lined; its other entries
 /// are copied as they are (the uncompressed mimetype first, as ODF wants).
-pub(super) fn line_table_cells(path: &Path) -> std::io::Result<()> {
+pub fn line_table_cells(path: &Path) -> std::io::Result<()> {
     let mut archive =
         zip::ZipArchive::new(std::fs::File::open(path)?).map_err(std::io::Error::other)?;
     let part = path.with_extension("odt-part");

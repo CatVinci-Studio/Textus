@@ -1,0 +1,25 @@
+[package]
+name = "export"
+version = "0.1.0"
+edition = "2021"
+description = "Textus's export without the app: finding and running pandoc, what each format is given, and page numbers on a finished PDF"
+
+[dependencies]
+files = { path = "../files" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "macros"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+lopdf = { version = "0.42", default-features = false }
+# The app's generated TypeScript bindings carry the types the window reads;
+# the app turns this on from its dev-dependencies only.
+specta = { version = "=2.0.0-rc.26", features = ["derive", "serde_json"], optional = true }
+
+[features]
+specta = ["dep:specta", "files/specta"]
+test-kit = ["files/test-kit"]
+
+[dev-dependencies]
+tempfile = "3"
+# The numbered pages read back (pdf_page_numbers.rs tests).
+pdf-extract = "0.12"

@@ -24,6 +24,7 @@ pub mod media;
 pub mod network_fs;
 pub mod own;
 pub mod picture_size;
+pub mod programs;
 pub mod runtime;
 pub mod slow_reads;
 pub mod spawn;

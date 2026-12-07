@@ -5,7 +5,7 @@
 /// Shared with `PandocOptions` in `src/panels/export/pandoc-options.ts`.
 #[cfg(desktop)]
 #[derive(serde::Deserialize, Default)]
-#[cfg_attr(test, derive(specta::Type))]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct PandocOptions {
     pub toc: bool,
@@ -134,8 +134,8 @@ end
 #[cfg(desktop)]
 /// The filter's file for one export, gone when dropped: a random, owner-only
 /// name, as Pandoc runs what it holds.
-pub fn lua_filter() -> std::io::Result<crate::atomic::TempFile> {
-    crate::atomic::TempFile::create("textus-pandoc-", ".lua", LUA_FILTER)
+pub fn lua_filter() -> std::io::Result<files::atomic::TempFile> {
+    files::atomic::TempFile::create("textus-pandoc-", ".lua", LUA_FILTER)
 }
 
 #[cfg(desktop)]
