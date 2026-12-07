@@ -41,8 +41,10 @@ impl UiLanguage {
     /// (src/platform/prefs/appearance-tables.json).
     pub fn native(&self) -> &'static str {
         static NAMES: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| {
-            serde_json::from_str(include_str!("../../../src/platform/prefs/appearance-tables.json"))
-                .expect("appearance-tables.json")
+            serde_json::from_str(include_str!(
+                "../../../src/platform/prefs/appearance-tables.json"
+            ))
+            .expect("appearance-tables.json")
         });
         NAMES["langNames"][self.code]
             .as_str()

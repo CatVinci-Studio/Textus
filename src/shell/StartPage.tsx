@@ -3,7 +3,10 @@ import { fill } from "../platform/i18n/fill";
 import { PathText } from "../ui/controls/PathText";
 import { useEffect, useState, type ReactNode } from "react";
 import { emitToThisWindow } from "../platform/menu-events";
-import { NO_RECENTS, type RecentLists } from "./registry/menu/app-menu-model";
+import {
+  NO_RECENTS,
+  type RecentLists,
+} from "../ui/registry/menu/app-menu-model";
 import { readRecents } from "./menu/recents";
 import { menuIpc } from "../platform/ipc-app";
 import { basename, dirname, folderName } from "../platform/utils/path";

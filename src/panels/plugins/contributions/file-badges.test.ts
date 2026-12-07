@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { fileBadge, forgetFileBadges, setFileBadge } from "./file-badges";
+import {
+  fileBadge,
+  forgetFileBadges,
+  setFileBadge,
+} from "../../../ui/registry/file-badges";
 
 describe("a file's badge from plugins", () => {
   it("shows one per file, the plugin last by id winning, and goes with it", () => {

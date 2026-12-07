@@ -3,7 +3,7 @@
  * the stand-in backend on the visitor's own files, kept in their browser,
  * then the app itself, unchanged.
  */
-import { installTauriStandIn } from "../../platform/dev/tauri-shim";
+import { installTauriStandIn } from "../dev/tauri-shim";
 import { detectLang, type Lang } from "../../platform/i18n/langs";
 import {
   loadSettings,

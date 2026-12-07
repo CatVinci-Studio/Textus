@@ -8,7 +8,7 @@ import {
   type InstalledPlugin,
   type PluginsState,
 } from "../../platform/ipc";
-import { runCommand } from "../../shell/registry/commands";
+import { runCommand } from "../../ui/registry/commands";
 import { showMessage } from "../../ui/controls/app-dialog";
 import { commandRegistered, commandUnregistered } from "./dynamic-commands";
 import type { PluginHost } from "./host/broker";
@@ -163,8 +163,8 @@ export function loadPlugins(reload = false): Promise<void> {
 
 // Another window changed which plugins are on: read them again.
 if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window)
-  void import("@tauri-apps/api/event").then(({ listen }) =>
-    listen("plugins-changed", () => {
+  void import("../../platform/events").then(({ listenToAll }) =>
+    listenToAll("plugins-changed", () => {
       if (loading) void loadPlugins(true);
     }),
   );

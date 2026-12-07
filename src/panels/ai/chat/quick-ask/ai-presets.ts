@@ -7,7 +7,7 @@ import type { ContextMenuItem } from "../../../../ui/controls/ContextMenu";
 import type { AiButtonIconName } from "../../../../ui/controls/icons";
 import type { SkillListItem } from "../../../../platform/ipc";
 import { pickerSkills } from "../skill-picker";
-import { conventionsLanguageName } from "../../../settings/writing-conventions";
+import { conventionsLanguageName } from "../../writing-conventions";
 import { scopePhrase, type ButtonScope } from "./button-scope";
 
 /** A one-click action: sent from Quick Ask or the panel as if typed. */

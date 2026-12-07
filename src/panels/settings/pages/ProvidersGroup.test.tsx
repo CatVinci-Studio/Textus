@@ -9,7 +9,10 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../platform/i18n/locales/en";
 import { ProvidersGroup } from "./ProvidersGroup";
-import { resolveSettingsPage, showProvider } from "../settings-nav";
+import {
+  resolveSettingsPage,
+  showProvider,
+} from "../../../ui/registry/settings-nav";
 import { pageProps, type SettingsPageProps } from "./types";
 
 const entry = (id: string) => ({

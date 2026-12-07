@@ -7,7 +7,7 @@ import {
   type Shortcuts,
 } from "../../../platform/prefs/SettingsContext";
 import type { Strings } from "../../../platform/i18n/strings";
-import type { FixedShortcutGroup } from "../../../shell/registry/fixed-shortcuts";
+import type { FixedShortcutGroup } from "../../../ui/registry/fixed-shortcuts";
 import {
   isBindableCombo,
   formatCombo,

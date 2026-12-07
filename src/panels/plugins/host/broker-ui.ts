@@ -1,7 +1,7 @@
 import {
   registerLateContextItems,
   type LateMenuPlace,
-} from "../../../shell/registry/context-menu-items";
+} from "../../../ui/registry/context-menu-items";
 import { getActiveDocument } from "../app-bridge";
 import {
   showConfirm,
@@ -11,7 +11,7 @@ import {
 import { removeOutlineProvider } from "../contributions/outline-providers";
 import { forgetPasteHandlers } from "../contributions/paste-handlers";
 import { forgetDropHandlers } from "../contributions/drop-handlers";
-import { forgetFileBadges } from "../contributions/file-badges";
+import { forgetFileBadges } from "../../../ui/registry/file-badges";
 import {
   endProgress,
   reportProgress,

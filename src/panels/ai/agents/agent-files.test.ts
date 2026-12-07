@@ -14,7 +14,7 @@ vi.mock("../../../platform/ipc-files", () => ({
 vi.mock("../chat/file-changes", () => ({ filesChanged: changed }));
 vi.mock("../../plugins/app-bridge", () => ({ getWindowAccess: () => null }));
 const open = vi.hoisted(() => new Map<string, string>());
-vi.mock("../../../shell/registry/open-documents", () => ({
+vi.mock("../../../ui/registry/open-documents", () => ({
   openDocumentAt: (path: string) =>
     open.has(path) ? { text: () => open.get(path)! } : null,
 }));

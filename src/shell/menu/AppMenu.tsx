@@ -14,7 +14,7 @@ import {
   type MenuChecks,
   type MenuEntry,
   type MenuNode,
-} from "../registry/menu/app-menu-model";
+} from "../../ui/registry/menu/app-menu-model";
 import { thisWindow } from "../../platform/this-window";
 import { windowIpc } from "../../platform/ipc";
 import { canToggleFullscreen, hasAppMenu } from "../../platform/capabilities";

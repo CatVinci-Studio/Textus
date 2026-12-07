@@ -14,7 +14,7 @@ import {
 import {
   nativeMenuChecks,
   type MenuChecks,
-} from "../registry/menu/app-menu-model";
+} from "../../ui/registry/menu/app-menu-model";
 
 /**
  * What a Mac's menu bar shows of the window in front - its check marks

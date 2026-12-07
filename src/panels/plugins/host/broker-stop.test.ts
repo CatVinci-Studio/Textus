@@ -2,13 +2,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { endProgress } from "../../../ui/controls/notices";
 import { finishExportPage } from "../../export/export-step";
-import { chosenSource } from "../../ai/writing/inline-sources";
+import { chosenSource } from "../../../ui/registry/inline-sources";
 import { isFarUrl } from "../../../platform/far-files";
 import { fs } from "../../../platform/ipc";
 import { ssh } from "../../../platform/ipc-ssh";
 import { conventionsAppName } from "../../../platform/prefs/image-folder";
-import { lateContextItems } from "../../../shell/registry/context-menu-items";
-import { pluginFormats } from "../../../shell/registry/plugin-export-formats";
+import { lateContextItems } from "../../../ui/registry/context-menu-items";
+import { pluginFormats } from "../../../ui/registry/plugin-export-formats";
 import { setPluginColors } from "../../../ui/theme/plugin-colors";
 import { PLUGIN_COLORS_STYLE_ID } from "../../../ui/theme/style-ids";
 import { addConventionReader } from "../contributions/convention-readers";
@@ -18,7 +18,7 @@ import {
   dropMatch,
 } from "../contributions/drop-handlers";
 import { setPluginEmbed } from "../contributions/embeds";
-import { fileBadge, setFileBadge } from "../contributions/file-badges";
+import { fileBadge, setFileBadge } from "../../../ui/registry/file-badges";
 import {
   addHoverProvider,
   hasHoverProviders,

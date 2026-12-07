@@ -2,7 +2,7 @@
 //
 // Every fixed keyboard shortcut in one table, with who answers it on each
 // platform, checked against the places that claim keys: the menu table
-// (src/shell/registry/menu/menu.json, which the native bar and the page both
+// (src/ui/registry/menu/menu.json, which the native bar and the page both
 // read), the window's bindings in the key router (useGlobalShortcuts.ts,
 // and the configurable defaults) and the editor's keymaps (a real editor,
 // asked key by key).
@@ -18,12 +18,16 @@ import { afterAll, describe, expect, it } from "vitest";
 import { closeViews, openView } from "../editor/editor-view-kit";
 import { defaultShortcuts } from "../platform/prefs/shortcut-defaults";
 import { DEFAULT_SETTINGS } from "../platform/prefs/settings-types";
-import { MENU_TABLE, isMenu, type TableNode } from "./registry/menu/menu-table";
+import {
+  MENU_TABLE,
+  isMenu,
+  type TableNode,
+} from "../ui/registry/menu/menu-table";
 import {
   menuKeys,
   pageCombo,
   type MenuPlatform,
-} from "./registry/menu/menu-keys";
+} from "../ui/registry/menu/menu-keys";
 import { menuEventOf } from "../platform/menu-events";
 import { windowBindings, type WindowKeyContext } from "./useGlobalShortcuts";
 

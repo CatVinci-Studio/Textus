@@ -24,3 +24,26 @@ the first Rust test that links a Windows dialog), `macOSPrivateApi`
 associations, the updater key and endpoint, the dev docs
 (`old/docs-dev/`), and the links to them in `CONTRIBUTING.md` and
 `docs/README.md`.
+
+## The whole app, by folder
+
+Everything else in `old/src` moved at once, each folder to its layer
+(`scripts/from-old.mjs` holds the table): the old code was already
+layered, with about 190 imports pointing the wrong way out of some 2,500
+files, and almost none of it dead.
+
+| What                                                                | From                                                | Why it was so                                                              | Left behind                                                                |
+| ------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| The tables every layer fills (commands, menus, sidebar tabs, marks) | `old/src/registry/`, now `src/ui/registry/`         | Plugins and panels add to what the shell draws                             | Nothing                                                                    |
+| Link reading and writing, block ids                                 | `old/src/files/link-*`, now `src/editor/links/`     | Written for the file tree's renames, used by plugins too                   | Nothing                                                                    |
+| Margin notes by path, a writer's own notes                          | `old/src/ai/margin/`, now `src/editor/notes/`       | Notes began as the assistant's; a writer's own and a plugin's use the same | The rest of the margin, still in `panels/ai/margin/`                       |
+| The kinds of file plugins add                                       | read from the plugin store by `files/document-name` | One place asked every running plugin's manifest                            | The reach upward: the store now writes `editor/document/document-kinds.ts` |
+| Bundled guides' text                                                | `old/src/document/doc-tabs.ts`, now `shell/help/`   | A tab's model also loaded what a help tab shows                            | Nothing                                                                    |
+| The dev shim of the backend                                         | `old/src/dev/`, now `src/shell/dev/`                | It stands in for Rust in the browser, and knows panels to do it            | Nothing                                                                    |
+
+## Zoom
+
+| What                           | From                                                 | Why it was so                                        | Left behind                                                                                                                                                       |
+| ------------------------------ | ---------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A tab's zoom and its steps     | `old/src/engine/zoom/`, now `src/ui/zoom/`           | Each tab keeps its own zoom; a pinch lands on a step | CSS `zoom` on the column: engines disagree on what a zoomed box measures. The zoom is now the type's size and every document length times it (`vite.doc-zoom.ts`) |
+| Holding the text under a pinch | `old/src/app/useZoom.ts`, now `src/shell/useZoom.ts` | The line under the fingers stays there               | The drawn pinch picture (`live-pinch`, `pinch-picture`) and the zoomed-rect probe (`zoomed-rects`): every step is laid out, so nothing is drawn ahead of it       |

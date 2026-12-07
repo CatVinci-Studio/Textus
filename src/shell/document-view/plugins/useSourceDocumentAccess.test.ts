@@ -2,7 +2,7 @@
 import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onPluginEvent } from "../../../panels/plugins/app-bridge";
-import { openDocumentAt } from "../../registry/open-documents";
+import { openDocumentAt } from "../../../ui/registry/open-documents";
 import { useSourceDocumentAccess } from "./useSourceDocumentAccess";
 
 afterEach(cleanup);

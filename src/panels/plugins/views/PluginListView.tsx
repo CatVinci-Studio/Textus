@@ -11,7 +11,7 @@ import {
   type CSSProperties,
 } from "react";
 import { ContextMenu } from "../../../ui/controls/ContextMenu";
-import { runCommand } from "../../../shell/registry/commands";
+import { runCommand } from "../../../ui/registry/commands";
 import { ChevronIcon } from "../../../ui/controls/icons";
 import { ListRowIcon } from "./list-row-icon";
 import { getWindowAccess } from "../app-bridge";

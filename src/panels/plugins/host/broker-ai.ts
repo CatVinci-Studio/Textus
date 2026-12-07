@@ -3,7 +3,7 @@ import { isDeadline } from "./rpc";
 import { showConfirm } from "../../../ui/controls/app-dialog";
 import { fill } from "../../../platform/i18n/fill";
 import { hasTextusAi } from "../../../platform/capabilities";
-import { addInlineSource } from "../../ai/writing/inline-sources";
+import { addInlineSource } from "../../../ui/registry/inline-sources";
 import { plugins as pluginsIpc } from "../../../platform/ipc";
 import { type PluginScope } from "./broker-scope";
 import { withParams } from "./api-params";

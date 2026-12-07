@@ -1,4 +1,4 @@
-import IMAGE_TYPES from "./image-types.json";
+import IMAGE_TYPES from "../../platform/utils/image-types.json";
 import { $inputRule, $nodeSchema, $remark } from "@milkdown/kit/utils";
 import { InputRule } from "@milkdown/kit/prose/inputrules";
 import type { RemarkPluginRaw } from "@milkdown/kit/transformer";

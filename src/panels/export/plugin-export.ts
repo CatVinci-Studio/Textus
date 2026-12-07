@@ -1,9 +1,9 @@
 import type { Strings } from "../../platform/i18n/strings";
 import type { DocTab } from "../../editor/document/doc-tabs";
 import { fs } from "../../platform/ipc";
-import { toBase64 } from "../plugins/store/files";
+import { toBase64 } from "../../platform/utils/base64";
 import { drawnEditor, htmlPage, runExport } from "./exporters";
-import { pluginFormat } from "../../shell/registry/plugin-export-formats";
+import { pluginFormat } from "../../ui/registry/plugin-export-formats";
 
 /** File › Export in a plugin's format: the plugin turns the document into
  *  the file's contents, and Textus asks where and writes it. */

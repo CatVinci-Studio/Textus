@@ -1,9 +1,6 @@
 import { useCallback, useEffect } from "react";
-import {
-  helpDocContent,
-  makeBlankTab,
-  type HelpDoc,
-} from "../editor/document/doc-tabs";
+import { makeBlankTab, type HelpDoc } from "../editor/document/doc-tabs";
+import { helpDocContent } from "./help/help-docs";
 import type { Lang } from "../platform/i18n/langs";
 import type { TabState } from "./tabs/useTabState";
 

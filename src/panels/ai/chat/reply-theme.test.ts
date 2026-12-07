@@ -1,4 +1,4 @@
-import { readCss } from "../../../platform/dev/read-css";
+import { readCss } from "../../../shell/dev/read-css";
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";

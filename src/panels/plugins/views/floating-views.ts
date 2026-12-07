@@ -6,7 +6,7 @@ import { windowIpc } from "../../../platform/ipc";
 import { thisWindow } from "../../../platform/this-window";
 import { setFloatingCount } from "./floating-presence";
 import { dataUrl, readPluginFile } from "../store/files";
-import { contributedContextItems } from "../../../shell/registry/context-menu-items";
+import { contributedContextItems } from "../../../ui/registry/context-menu-items";
 import type {
   FloatingPlace,
   FloatingViewContribution,

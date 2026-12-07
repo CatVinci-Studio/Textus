@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { menuIpc } from "../../../platform/ipc";
 import { hasNativeMenuBar, isDesktopApp } from "../../../platform/capabilities";
-import { runCommand } from "../../../shell/registry/commands";
-import type { PluginMenuEntry } from "../../../shell/registry/menu/plugin-menu";
+import { runCommand } from "../../../ui/registry/commands";
+import type { PluginMenuEntry } from "../../../ui/registry/menu/plugin-menu";
 import { pluginsSnapshot, subscribePlugins } from "../store/plugin-records";
 import { pluginMenuEntries } from "../store/plugin-lookup";
-import { usePluginFormats } from "../../../shell/registry/plugin-export-formats";
+import { usePluginFormats } from "../../../ui/registry/plugin-export-formats";
 
 /** What the Plugins menu lists now. */
 export function usePluginMenuEntries(language: string): PluginMenuEntry[] {

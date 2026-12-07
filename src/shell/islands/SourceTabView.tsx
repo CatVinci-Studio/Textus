@@ -5,7 +5,7 @@ import {
   DocSourceEditor,
   TextFileEditor,
 } from "../../editor/modes/lazy-doc-source-editor";
-import { textFileOf } from "../../panels/files/document-name";
+import { textFileOf } from "../../editor/document/document-name";
 import { basename } from "../../platform/utils/path";
 import type { DocTab } from "../../editor/document/doc-tabs";
 import { tabReadOnly } from "../../editor/document/read-only";

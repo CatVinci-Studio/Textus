@@ -40,7 +40,7 @@ menus, motion) are in
 it along its jobs, never by line count: interpreting data apart from
 drawing it, state apart from the actions on it, a toolbar apart from what
 it controls. Moving types or unrelated hooks out only to get under the
-limit doesn't count. Tests, the dev shim (`src/platform/dev/`), `live_eval/`, the
+limit doesn't count. Tests, the dev shim (`src/shell/dev/`), `live_eval/`, the
 translation tables, the icon table and the generated bindings are exempt.
 Rust tests sit inline in `#[cfg(test)] mod tests`, or in a `tests.rs`
 beside the module once they would push it past the limit; inline tests
@@ -52,7 +52,7 @@ count them; it only shrinks, and nothing is added to it.
 `unknown`, narrowed where it is read. `as unknown as` is for what the
 compiler can't be told - a library's private field, a half-built value -
 with the reason after `// cast:` on its line or just above. What a dev or
-test build puts on `window` is typed once in `src/platform/dev/dev-window.d.ts`
+test build puts on `window` is typed once in `src/shell/dev/dev-window.d.ts`
 (a spec's own scratch values in `e2e/window.d.ts`), so tests read
 `window.__devFs` with no cast; a unit test's partial fake goes through
 `standIn<T>()` (`src/platform/utils/stand-in.ts`).

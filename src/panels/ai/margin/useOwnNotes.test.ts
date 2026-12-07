@@ -102,7 +102,7 @@ it("writes a note made a moment before the editor goes", async () => {
 });
 
 it("takes a plugin's note while open, signed and kept with the writer's, and lets one go", async () => {
-  const { openNotes } = await import("./notes-by-path");
+  const { openNotes } = await import("../../../editor/notes/notes-by-path");
   file.text = JSON.stringify([
     stored("here", "beta"),
     stored("gone", "no such words"),

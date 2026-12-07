@@ -16,7 +16,7 @@ function that takes back what it added.
 
 ## Commands
 
-[`src/shell/registry/commands.ts`](../../src/shell/registry/commands.ts)
+[`src/ui/registry/commands.ts`](../../src/ui/registry/commands.ts)
 
 ```ts
 const remove = pluginApi.commands.register({

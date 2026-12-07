@@ -29,9 +29,10 @@ const BAR_ROWS: [f64; 5] = [36.0, 40.0, 48.0, 48.0, 48.0];
 /// own steps (src/platform/prefs/appearance-tables.json), old scales mapped on.
 #[cfg(any(target_os = "macos", test))]
 fn bar_row(settings: &serde_json::Value) -> f64 {
-    let tables: serde_json::Value =
-        serde_json::from_str(include_str!("../../../src/platform/prefs/appearance-tables.json"))
-            .unwrap_or_default();
+    let tables: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../src/platform/prefs/appearance-tables.json"
+    ))
+    .unwrap_or_default();
     let saved = settings
         .get("uiTextScale")
         .and_then(|v| v.as_f64())

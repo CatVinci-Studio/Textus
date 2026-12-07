@@ -6,7 +6,7 @@ import {
   selectedText,
   type ContextMenuOptions,
 } from "../../editor/editor-menu";
-import { useLateContextItems } from "../registry/useLateContextItems";
+import { useLateContextItems } from "../../ui/registry/useLateContextItems";
 import { ContextMenu } from "../../ui/controls/ContextMenu";
 import { Presence } from "../../ui/motion/usePresence";
 import type { Settings } from "../../platform/prefs/SettingsContext";

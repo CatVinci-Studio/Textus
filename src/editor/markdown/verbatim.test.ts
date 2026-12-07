@@ -7,7 +7,7 @@ import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { createTestEditor } from "../editor-test-kit";
 import { readSourceBlocks, writePreservingSource } from "./source-preserving";
-import { documentTypeOf } from "../../panels/files/document-name";
+import { documentTypeOf } from "../document/document-name";
 import {
   publish,
   type PluginsSnapshot,

@@ -224,6 +224,6 @@ These lines name an engine but work around nothing, so they have no row:
   `src/panels/plugins/views/useNativeWebPage.ts`.
 - A diagnostic: WebView2 losing its IME is recorded for a problem report
   (`src/shell/report/input-trail.ts`), not fixed there.
-- Dev and test hooks (`src/platform/dev/scroll-writes.ts`)
+- Dev and test hooks (`src/shell/dev/scroll-writes.ts`)
   and comments that only compare engines (`src/panels/plugins/views/floating-views.ts`,
   `src/shell/mobile/styles/chrome.css`).

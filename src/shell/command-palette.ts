@@ -5,14 +5,14 @@ import {
   showQuickPick,
   type QuickPickItem,
 } from "../ui/controls/quick-pick-queue";
-import { commands, commandShortcut, runCommand } from "./registry/commands";
+import { commands, commandShortcut, runCommand } from "../ui/registry/commands";
 import { runMenuAction } from "./menu/app-menu-actions";
 import {
   buildAppMenu,
   NO_RECENTS,
   type MenuAction,
   type MenuNode,
-} from "./registry/menu/app-menu-model";
+} from "../ui/registry/menu/app-menu-model";
 
 /**
  * The command palette: every menu item and plugin command, found by typing.

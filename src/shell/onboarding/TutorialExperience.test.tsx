@@ -18,7 +18,7 @@ import {
   vi,
 } from "vitest";
 import { resolveStrings } from "../../platform/i18n/strings";
-import { installTestLocalStorage } from "../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../dev/test-local-storage";
 import { emitPluginEvent } from "../../panels/plugins/app-bridge";
 import { TourLayer } from "./TourLayer";
 import { TutorialExperience } from "./TutorialExperience";

@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { registerSidebarTab } from "../../../shell/registry/sidebar-tabs";
+import { registerSidebarTab } from "../../../ui/registry/sidebar-tabs";
 import { addCodeLanguage } from "../../../editor/extension-points";
 import {
   PluginListPane,

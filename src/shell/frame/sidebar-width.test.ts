@@ -6,7 +6,7 @@ import {
 } from "../../ui/controls/side-panel-width";
 import { act, renderHook } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { installTestLocalStorage } from "../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../dev/test-local-storage";
 import {
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_MIN_WIDTH,

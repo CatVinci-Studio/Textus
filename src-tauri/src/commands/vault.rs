@@ -26,7 +26,7 @@ use lookup::VaultIndex;
 /// Image types a vault embed shows: the frontend's one list.
 static IMAGE_TYPES: std::sync::LazyLock<serde_json::Map<String, serde_json::Value>> =
     std::sync::LazyLock::new(|| {
-        serde_json::from_str(include_str!("../../../src/editor/images/image-types.json"))
+        serde_json::from_str(include_str!("../../../src/platform/utils/image-types.json"))
             .expect("image-types.json")
     });
 

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Strings } from "../../../platform/i18n/strings";
 import { useProviderCatalog } from "../../ai/provider-catalog";
 import { isReady, useConnectedProviders } from "../../ai/provider-connection";
-import { showProvider } from "../settings-nav";
+import { showProvider } from "../../../ui/registry/settings-nav";
 import { useSettingsIndexing } from "../indexing";
 
 /** A quiet "Connect…" while `provider` can't take a message yet: it selects

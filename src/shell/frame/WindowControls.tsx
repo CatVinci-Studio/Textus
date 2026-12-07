@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { useSettings } from "../../platform/prefs/SettingsContext";
 import { useMenuOpen } from "../../ui/controls/useMenuOpen";
 import { AppMenu } from "../menu/app-menu-lazy";
-import type { MenuChecks } from "../registry/menu/app-menu-model";
+import type { MenuChecks } from "../../ui/registry/menu/app-menu-model";
 import { HamburgerIcon } from "../../ui/controls/icons";
 import {
   appDrawsWindowFrame,

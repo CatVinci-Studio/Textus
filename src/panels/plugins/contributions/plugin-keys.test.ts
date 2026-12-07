@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../platform/i18n/locales/en";
 import type { Strings } from "../../../platform/i18n/strings";
-import { registerCommand } from "../../../shell/registry/commands";
+import { registerCommand } from "../../../ui/registry/commands";
 import { defaultShortcuts } from "../../../platform/prefs/SettingsContext";
 
 const notices = vi.hoisted(() => ({ showNotice: vi.fn() }));

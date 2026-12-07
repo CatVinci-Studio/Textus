@@ -1,13 +1,13 @@
 import { memo, useLayoutEffect, useRef, type CSSProperties } from "react";
-import { useFileBadge } from "../plugins/contributions/file-badges";
+import { useFileBadge } from "../../ui/registry/file-badges";
 import { Tooltip } from "../../ui/controls/Tooltip";
-import { useFileMark } from "../../shell/registry/file-marks";
+import { useFileMark } from "../../ui/registry/file-marks";
 import { plural } from "../../platform/i18n/plural";
 import { type DirEntryInfo } from "../../platform/bindings/files";
 import { ChevronIcon } from "../../ui/controls/icons";
 import { useSettings } from "../../platform/prefs/SettingsContext";
 import { basename, parentDir } from "../../platform/utils/path";
-import { folderDocumentOf } from "./folder-documents";
+import { folderDocumentOf } from "../../editor/document/folder-documents";
 import { useTreeRowActions } from "./tree-shared";
 import { useRowPicked } from "./tree-selection";
 import type { FileOpenHow } from "./tree-shared";

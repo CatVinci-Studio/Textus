@@ -8,7 +8,7 @@ import { caretPlaced } from "../../../editor/caret-placed";
 import { createDebouncedTask } from "../../../platform/utils/debounced-task";
 import { hasPendingEdits } from "../revision/pending-edit-plugin";
 import { ai, type CompletionHints } from "../../../platform/ipc";
-import type { InlineSource } from "./inline-sources";
+import type { InlineSource } from "../../../ui/registry/inline-sources";
 import { AiNoticeError } from "../../../platform/utils/error-text";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import {

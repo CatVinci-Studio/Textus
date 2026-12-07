@@ -75,8 +75,10 @@ struct ServiceEntry {
 }
 
 static SERVICES: std::sync::LazyLock<Vec<ServiceEntry>> = std::sync::LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../../src/platform/prefs/search-services.json"))
-        .expect("search-services.json")
+    serde_json::from_str(include_str!(
+        "../../../../src/platform/prefs/search-services.json"
+    ))
+    .expect("search-services.json")
 });
 
 /// One search result.

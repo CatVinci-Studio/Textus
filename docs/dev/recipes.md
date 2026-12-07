@@ -45,13 +45,13 @@ the same menu in HTML, and the phone has its own.
    (`const VIEW_MODE_DEFAULT_ID: &str = "view-mode-default";`) and a branch
    in `dispatch` that emits `menu-<id>` to the focused window. The
    app-drawn menu reaches the same `dispatch` through `trigger_menu_item`.
-2. **The item**: add it to `src/shell/registry/menu/menu.json`, which the
+2. **The item**: add it to `src/ui/registry/menu/menu.json`, which the
    native bar (`src-tauri/src/menu/build.rs`) and the page both read, with
    an English label; a fixed, OS-convention key is its `keys`. Only a
    Mac's bar builds the key; on Windows, Linux and an iPad's keyboard the
-   key router runs the item (`src/shell/registry/menu/menu-keys.ts`). A key the
+   key router runs the item (`src/ui/registry/menu/menu-keys.ts`). A key the
    document's editor answers itself (Bold) is marked `editor`.
-3. **The menu model**: in `src/shell/registry/menu/app-menu-model.ts`, add the id to
+3. **The menu model**: in `src/ui/registry/menu/app-menu-model.ts`, add the id to
    `NativeMenuId` and an entry `{ label: t.…, action: { native: "…" } }`
    (with `checked` or `accel` as needed) to `buildAppMenu`, and to
    `buildMobileMenu` if the phone has it. The macOS bar's labels are read
@@ -76,7 +76,7 @@ the same menu in HTML, and the phone has its own.
    in the built app on a Mac.
 7. **The command palette** lists every menu item from the model, so it
    needs nothing. A command with no menu item is `registerCommand`
-   (`src/shell/registry/commands.ts`).
+   (`src/ui/registry/commands.ts`).
 8. **Strings** for the label in all ten locales, and `e2e/` coverage via
    `emit(page, "menu-<id>")`.
 
@@ -115,7 +115,7 @@ Example: the draft commands (`src-tauri/src/commands/drafts.rs`,
    `desktopActionCommand` (rejects on iOS); one that calls an AI service
    uses `aiCommand`. Callers import the area from `platform/ipc.ts`.
 5. **The browser stand-in**: under `npm run dev` and in the e2e flows the
-   dev shim (`src/platform/dev/tauri-shim.ts`) answers a command it doesn't know
+   dev shim (`src/shell/dev/tauri-shim.ts`) answers a command it doesn't know
    with `null`. If the frontend needs a real answer there, add a case to
    the shim; a flow can also answer it with `mockInvoke`.
 6. **Tests**: Rust unit tests beside the module (inline or in `tests.rs`),
@@ -182,7 +182,7 @@ Example: `layout.panels()` and `onDidChangePanels` (commit 36709ec9), or
    `docs/dev/plugins/versions.md` (`plugin-docs-facts.test.ts` holds them
    together).
 8. **The browser**: if the call reaches a new backend command, the dev
-   shim answers it (`src/platform/dev/plugin-shim-api.ts` for files and the index).
+   shim answers it (`src/shell/dev/plugin-shim-api.ts` for files and the index).
 9. **A test**: unit tests for the handler or helper, and an e2e flow with
    a plugin for what crosses the frame (`e2e/plugin-views.spec.ts` has
    examples; [testing.md](testing.md#the-official-plugins)).

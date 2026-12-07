@@ -67,7 +67,7 @@ links and project-bar entries, which always get a tab of their own.
 
 ### At launch
 
-`src/editor/document/startup-restore.ts` decides what fills a new window's blank
+`src/shell/startup-restore.ts` decides what fills a new window's blank
 tab, once, in this order: the tabs the page had before a reload (kept in
 sessionStorage by `document/reload-tabs.ts`), a tab dragged out of another
 window, recovered drafts (as extra tabs), a guide the window was opened
@@ -154,7 +154,7 @@ what it can; where it can't (another machine's change on a network drive,
 a phone) the hub looks itself, as often as the looks' own cost allows; the
 app's own writes, moves and trashes are told where they happen, and their
 watcher echo, finding the file as the app left it, says nothing. The
-window keeps no timer. `src/editor/document/useExternalChangeReload.ts` compares
+window keeps no timer. `src/shell/useExternalChangeReload.ts` compares
 a changed file's version with its tab's:
 
 - A clean tab whose file changed reloads (its `reloadKey` moves); a file

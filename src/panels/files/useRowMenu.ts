@@ -12,10 +12,10 @@ import { type ContextMenuItem } from "../../ui/controls/ContextMenu";
 import {
   contributedContextItems,
   lateContextItems,
-} from "../../shell/registry/context-menu-items";
+} from "../../ui/registry/context-menu-items";
 import type { Strings } from "../../platform/i18n/strings";
 import { trashable, type TreeDraft } from "./tree-shared";
-import { linkingDocument, linkToFile } from "./link-to-file";
+import { linkingDocument, linkToFile } from "../../editor/links/link-to-file";
 import { pathItems } from "../../editor/clipboard-note/copy-path";
 import { heldByFinger } from "../../platform/utils/gesture";
 import type { FileOpenHow } from "./tree-shared";

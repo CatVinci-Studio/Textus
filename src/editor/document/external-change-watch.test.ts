@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { useExternalChangeReload } from "./useExternalChangeReload";
+import { useExternalChangeReload } from "../../shell/useExternalChangeReload";
 import { useTabState } from "../../shell/tabs/useTabState";
 import { fs } from "../../platform/ipc";
 import type { DocTab } from "./doc-tabs";

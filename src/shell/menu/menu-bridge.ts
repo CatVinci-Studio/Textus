@@ -1,6 +1,6 @@
 import { splitHere } from "./split-here";
 import type { FormatBarSide } from "../../platform/prefs/settings-values";
-import { PLUGIN_SETTINGS } from "../registry/menu/plugin-menu";
+import { PLUGIN_SETTINGS } from "../../ui/registry/menu/plugin-menu";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   OPEN_AGENT_PANEL_EVENT,
@@ -16,7 +16,7 @@ import {
 import { hasNativeMenuBar } from "../../platform/capabilities";
 import { nativeMenuAccelerators, nativeMenuLabels } from "./native-menu-text";
 import { listenToThisWindow, unlistenAll } from "../../platform/events";
-import { runCommand } from "../registry/commands";
+import { runCommand } from "../../ui/registry/commands";
 import { lazyModule } from "../../platform/lazy/lazy-module";
 import {
   EDIT_ACTION_EVENT,

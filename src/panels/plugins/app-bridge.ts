@@ -1,6 +1,6 @@
 import { splitLayout, subscribeSplit } from "../../ui/layout/store";
 import type { SplitLayout } from "../../ui/layout/ops";
-import type { OpenDocumentAccess } from "../../shell/registry/open-documents";
+import type { OpenDocumentAccess } from "../../ui/registry/open-documents";
 import type { PanelsState } from "./panels-state";
 import type { AiState } from "./ai-state";
 import type { FloatingChange, FloatingTouch } from "./views/floating-views";

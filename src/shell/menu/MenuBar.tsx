@@ -11,7 +11,7 @@ import {
   menuBarSections,
   NO_RECENTS,
   type MenuChecks,
-} from "../registry/menu/app-menu-model";
+} from "../../ui/registry/menu/app-menu-model";
 
 /**
  * The app menu's top level laid out along the window bar, where the app

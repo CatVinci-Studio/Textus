@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { keepReadOnly, opensReadOnly } from "./read-only";
 import { resetUiStateForTests } from "../../platform/storage/ui-state";
-import { installTestLocalStorage } from "../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../../shell/dev/test-local-storage";
 
 describe("a document opened from disk", () => {
   beforeEach(() => {

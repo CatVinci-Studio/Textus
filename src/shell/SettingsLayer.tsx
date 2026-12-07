@@ -18,7 +18,7 @@ import {
   resolveSettingsPage,
   showSettingsList,
   type SettingsPageRequest,
-} from "../panels/settings/settings-nav";
+} from "../ui/registry/settings-nav";
 import {
   pluginName,
   pluginRecord,

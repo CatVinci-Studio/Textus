@@ -14,10 +14,10 @@ import {
   setSettingsPageShown,
   settingsListShown,
   showSettingsList,
-} from "../settings-nav";
+} from "../../../ui/registry/settings-nav";
 import { AboutPage } from "../pages/AboutPage";
 import { pageProps, type ShortcutCommand } from "../pages/types";
-import type { FixedShortcutGroup } from "../../../shell/registry/fixed-shortcuts";
+import type { FixedShortcutGroup } from "../../../ui/registry/fixed-shortcuts";
 import "../SettingsPanel.css";
 import "./settings-tab.css";
 

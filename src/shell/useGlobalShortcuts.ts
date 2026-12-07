@@ -9,15 +9,15 @@ import {
 } from "../platform/prefs/SettingsContext";
 import { adjacentTabId, type DocTab } from "../editor/document/doc-tabs";
 import { isMacPlatform, isWindowsPlatform, modIsMeta } from "../platform/os";
-import { macTabStep } from "./registry/fixed-shortcuts";
+import { macTabStep } from "../ui/registry/fixed-shortcuts";
 import { runLocalMenuAction, runMenuAction } from "./menu/app-menu-actions";
 import {
   canOpenFolder,
   hasAppMenu,
   hasNativeMenuBar,
 } from "../platform/capabilities";
-import { commandForCombo } from "./registry/commands";
-import { menuKeys, type MenuPlatform } from "./registry/menu/menu-keys";
+import { commandForCombo } from "../ui/registry/commands";
+import { menuKeys, type MenuPlatform } from "../ui/registry/menu/menu-keys";
 import {
   TRIGGER_COMPLETION_EVENT,
   TRIGGER_GRAMMAR_CHECK_EVENT,

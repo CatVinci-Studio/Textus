@@ -586,8 +586,10 @@ fn a_skills_switch_keeps_its_name_its_keys_and_one_front_matter() {
 
 /// The front matter cases the app's own reader takes too.
 pub(crate) fn frontmatter_cases() -> Vec<(String, String, Option<String>, String)> {
-    let cases: Vec<serde_json::Value> =
-        serde_json::from_str(include_str!("../../../../src/platform/utils/frontmatter-cases.json")).unwrap();
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../../../src/platform/utils/frontmatter-cases.json"
+    ))
+    .unwrap();
     cases
         .iter()
         .map(|c| {

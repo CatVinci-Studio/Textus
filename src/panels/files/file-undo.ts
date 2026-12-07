@@ -3,7 +3,7 @@ import { isError } from "../../platform/utils/error-text";
 import type { CopyNaming } from "../../platform/bindings/files";
 import { announceFileCreated } from "../../platform/utils/events";
 import { farEntries } from "../../platform/far-files";
-import { unsavedAtOrUnder } from "../../shell/registry/open-documents";
+import { unsavedAtOrUnder } from "../../ui/registry/open-documents";
 import type { TextEdit } from "./move-links";
 import { trashable } from "./tree-shared";
 

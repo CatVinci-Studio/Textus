@@ -17,7 +17,7 @@ import { ModelListRow, useModelListShown } from "../sections/agent";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingRow } from "../sections/controls";
 import "./providers-page.css";
-import { useProviderAsk } from "../provider-target";
+import { useProviderAsk } from "../../../ui/registry/provider-target";
 import { ChevronIcon } from "../../../ui/controls/icons";
 import { PlusIcon } from "../../../ui/controls/icons";
 import { isCustomEntry, useCustomEndpoints } from "../../ai/custom-endpoints";

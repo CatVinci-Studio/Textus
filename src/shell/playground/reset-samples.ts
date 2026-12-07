@@ -1,7 +1,7 @@
 import { currentStrings } from "../../platform/i18n/current";
 import { showConfirm } from "../../ui/controls/app-dialog";
-import { registerCommand } from "../registry/commands";
-import { registerContextItems } from "../registry/context-menu-items";
+import { registerCommand } from "../../ui/registry/commands";
+import { registerContextItems } from "../../ui/registry/context-menu-items";
 import { LOCAL_KEYS } from "../../platform/storage/local";
 import type { FileStore } from "./file-store";
 

@@ -20,7 +20,7 @@ import {
 } from "../panels/plugins/store/catalog";
 import { emitToWindow } from "../platform/events";
 import { thisWindow } from "../platform/this-window";
-import { runCommand } from "./registry/commands";
+import { runCommand } from "../ui/registry/commands";
 import { runMenuAction } from "./menu/app-menu-actions";
 import { paletteNow, type PaletteEntry } from "./command-palette";
 import { absoluteIn } from "../platform/utils/path";

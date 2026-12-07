@@ -1,5 +1,5 @@
-import { registerCommand, runCommand } from "./shell/registry/commands";
-import { registerSidebarTab } from "./shell/registry/sidebar-tabs";
+import { registerCommand, runCommand } from "./ui/registry/commands";
+import { registerSidebarTab } from "./ui/registry/sidebar-tabs";
 import { registerEditorMenuItems } from "./editor/editor-menu-items";
 import { registerSettingsPage } from "./panels/settings/settings-pages";
 

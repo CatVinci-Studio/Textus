@@ -36,7 +36,7 @@ import {
   settingsInUse,
   settingsPageShown,
   setSettingsListShown,
-} from "../settings-nav";
+} from "../../../ui/registry/settings-nav";
 import { pageProps } from "../pages/types";
 import "./settings-nav.css";
 

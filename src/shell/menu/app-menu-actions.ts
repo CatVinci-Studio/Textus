@@ -4,7 +4,7 @@ import { EDIT_ACTION_EVENT, sendAppEvent } from "../../platform/utils/events";
 import type {
   LocalMenuAction,
   MenuAction,
-} from "../registry/menu/app-menu-model";
+} from "../../ui/registry/menu/app-menu-model";
 import { canToggleFullscreen, hasAppMenu } from "../../platform/capabilities";
 import { emitMenuEvent, runMenuItemHere } from "../../platform/menu-events";
 

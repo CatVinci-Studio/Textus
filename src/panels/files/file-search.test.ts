@@ -5,7 +5,7 @@ import {
   searchEntries,
   type SearchScope,
 } from "./file-search";
-import { isDocumentName } from "./document-name";
+import { isDocumentName } from "../../editor/document/document-name";
 import { publish, type PluginsSnapshot } from "../plugins/store/plugin-records";
 import { nameCollator } from "../../platform/utils/name-order";
 import { pinyinEngine } from "../../platform/utils/pinyin";

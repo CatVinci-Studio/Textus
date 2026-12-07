@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import en from "../../../platform/i18n/locales/en";
 import { Connect } from "./connect";
 import { SettingsIndexing } from "../indexing";
-import { useProviderAsk } from "../provider-target";
+import { useProviderAsk } from "../../../ui/registry/provider-target";
 
 const state = vi.hoisted(() => ({
   connected: {} as Record<string, { oauth: boolean; apiKey: boolean }>,

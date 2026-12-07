@@ -1,4 +1,5 @@
-import IMAGE_TYPES from "../../../editor/images/image-types.json";
+import { toBase64 } from "../../../platform/utils/base64";
+import IMAGE_TYPES from "../../../platform/utils/image-types.json";
 import { plugins as pluginsIpc } from "../../../platform/ipc";
 import { pluginFilesBase } from "../../../platform/file-src";
 import { scaleStylesheet } from "../../../ui/tokens/scale-lengths";
@@ -54,21 +55,6 @@ const MIME: Record<string, string> = {
 function mimeOf(path: string): string {
   const ext = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase() ?? "";
   return MIME[ext] ?? "application/octet-stream";
-}
-
-export function toBase64(bytes: Uint8Array): string {
-  let binary = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk)
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  return btoa(binary);
-}
-
-export function fromBase64(text: string): Uint8Array {
-  const binary = atob(text);
-  const out = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
-  return out;
 }
 
 export function dataUrl(path: string, bytes: Uint8Array): string {

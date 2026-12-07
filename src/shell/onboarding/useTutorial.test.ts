@@ -4,7 +4,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useTutorial } from "./useTutorial";
 import { stepIndexOf, type TutorialStepId } from "./tutorial-steps";
-import { installTestLocalStorage } from "../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../dev/test-local-storage";
 import { sendTourSignal } from "../../platform/utils/events";
 
 const KEY = "textus-tutorial-progress";

@@ -32,7 +32,7 @@ import {
   resetPendingWritesForTests,
 } from "../storage/pending-writes";
 import { keepInList, resetUiStateForTests } from "../storage/ui-state";
-import { installTestLocalStorage } from "../dev/test-local-storage";
+import { installTestLocalStorage } from "../../shell/dev/test-local-storage";
 import { motionAllowed } from "../../ui/motion/motion";
 import { standIn } from "../utils/stand-in";
 

@@ -1,7 +1,7 @@
 import { fill } from "../../../platform/i18n/fill";
 import { APP_NAME } from "../../../platform/i18n/strings";
-import { commandShortcut, commands } from "../../../shell/registry/commands";
-import { fixedShortcutGroups } from "../../../shell/registry/fixed-shortcuts";
+import { commandShortcut, commands } from "../../../ui/registry/commands";
+import { fixedShortcutGroups } from "../../../ui/registry/fixed-shortcuts";
 import { keyOwner } from "../../../platform/prefs/key-owner";
 import { defaultShortcuts } from "../../../platform/prefs/SettingsContext";
 import { platformName } from "../../../platform/window-chrome";

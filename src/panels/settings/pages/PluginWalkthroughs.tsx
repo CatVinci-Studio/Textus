@@ -1,6 +1,6 @@
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingRow } from "../sections/controls";
-import { runCommand } from "../../../shell/registry/commands";
+import { runCommand } from "../../../ui/registry/commands";
 import {
   pluginText,
   type PluginRecord,

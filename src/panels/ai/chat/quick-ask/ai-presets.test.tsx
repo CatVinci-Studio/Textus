@@ -3,7 +3,7 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { installTestLocalStorage } from "../../../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../../../../shell/dev/test-local-storage";
 import type { ChatComposerHandle, ChatComposerProps } from "../composer-types";
 
 type OnSend = ChatComposerProps["onSend"];

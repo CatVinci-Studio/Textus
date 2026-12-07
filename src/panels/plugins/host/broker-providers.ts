@@ -11,7 +11,7 @@ import {
   sendAppEvent,
 } from "../../../platform/utils/events";
 import { basename, joinPath, parentDir } from "../../../platform/utils/path";
-import { toBase64 } from "../store/files";
+import { toBase64 } from "../../../platform/utils/base64";
 import { type PluginScope } from "./broker-scope";
 import { withParams } from "./api-params";
 

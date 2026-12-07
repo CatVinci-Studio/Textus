@@ -1,4 +1,4 @@
-import { openDocumentAt } from "./registry/open-documents";
+import { openDocumentAt } from "../ui/registry/open-documents";
 import {
   hasWillSave,
   runWillSave,
@@ -11,10 +11,10 @@ import {
   showMessage,
 } from "../ui/controls/app-dialog";
 import { placesSaved } from "../editor/document/last-places";
-import { takeDiskText } from "../editor/document/useExternalChangeReload";
+import { takeDiskText } from "./useExternalChangeReload";
 import { migrateDraftImages } from "../editor/images/image-migration";
 import { basename } from "../platform/utils/path";
-import { isDocumentName } from "../panels/files/document-name";
+import { isDocumentName } from "../editor/document/document-name";
 import { tabIsDirty, type DocTab } from "../editor/document/doc-tabs";
 import {
   fileExists,

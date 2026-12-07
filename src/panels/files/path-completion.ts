@@ -11,7 +11,7 @@ import {
   relativePath,
 } from "../../platform/utils/path";
 import { folderIndex } from "./folder-index";
-import { linkFolderIn, relativeTo } from "./link-write";
+import { linkFolderIn, relativeTo } from "../../editor/links/link-write";
 import { windowFolder } from "../../platform/window-folder";
 
 /**

@@ -26,7 +26,7 @@ import {
   conventionsLanguageName,
   conventionsProfileName,
   isConventionsValue,
-} from "../writing-conventions";
+} from "../../ai/writing-conventions";
 import { WRITING_CONVENTIONS_AUTOMATIC } from "../../../platform/ipc-ai-types";
 import { matchesWords } from "../../../platform/utils/match-words";
 import { explainError } from "../../../platform/utils/error-explain";

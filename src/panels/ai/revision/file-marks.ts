@@ -1,7 +1,7 @@
 import {
   provideFileMarks,
   type FileMark,
-} from "../../../shell/registry/file-marks";
+} from "../../../ui/registry/file-marks";
 import { onChangedFiles, changedFilesNow } from "../chat/file-changes";
 import { aiFileMarksNow, onAiFileMarks } from "./file-revisions";
 

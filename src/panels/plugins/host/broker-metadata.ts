@@ -11,9 +11,9 @@ import {
   linkFiles,
   linkToTarget,
   type LinkToOptions,
-} from "../../files/link-write";
-import { resolveWritten } from "../../files/link-targets";
-import { linkStyleAt } from "../../files/link-style";
+} from "../../../editor/links/link-write";
+import { resolveWritten } from "../../../editor/links/link-targets";
+import { linkStyleAt } from "../../../editor/links/link-style";
 import { type PluginScope } from "./broker-scope";
 import { withParams } from "./api-params";
 

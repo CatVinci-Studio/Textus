@@ -4,10 +4,10 @@ import { fs } from "../../platform/ipc";
 import { setWindowFolderSource } from "../../platform/window-folder";
 import { registerNoteCompletion } from "./note-completion";
 import { registerPathCompletion } from "./path-completion";
-import { standInLinks } from "../../platform/dev/stand-in-ipc";
+import { standInLinks } from "../../shell/dev/stand-in-ipc";
 
-vi.mock("./link-style", async (real) => ({
-  ...(await real<typeof import("./link-style")>()),
+vi.mock("../../editor/links/link-style", async (real) => ({
+  ...(await real<typeof import("../../editor/links/link-style")>()),
   linkStyleAt: async () => ({ wiki: true, format: "shortest" }),
 }));
 

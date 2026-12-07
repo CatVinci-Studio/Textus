@@ -22,8 +22,8 @@ import {
 } from "./tabs/page-tabs";
 import { usePhoneLayout } from "../ui/controls/usePhoneLayout";
 import { useSettings } from "../platform/prefs/SettingsContext";
-import { fixedShortcutGroups } from "./registry/fixed-shortcuts";
-import { commands } from "./registry/commands";
+import { fixedShortcutGroups } from "../ui/registry/fixed-shortcuts";
+import { commands } from "../ui/registry/commands";
 import { platformName } from "../platform/window-chrome";
 import { Presence } from "../ui/motion/usePresence";
 import { AgentPanelProvider } from "../panels/ai/chat/panel/agent-panel";

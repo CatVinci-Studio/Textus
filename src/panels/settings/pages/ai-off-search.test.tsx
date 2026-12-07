@@ -18,7 +18,7 @@ vi.mock("../../../platform/prefs/SettingsContext", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useSettings: () => ({ settings: { language: "en" }, t: en }),
 }));
-vi.mock("../../ai/writing/inline-sources", () => ({
+vi.mock("../../../ui/registry/inline-sources", () => ({
   TEXTUS_SOURCE: "textus",
   useInlineSources: () => [],
 }));

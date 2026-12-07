@@ -3,7 +3,7 @@ import { stopPluginUi, uiHandlers } from "./broker-ui";
 import { pluginWhenKeys } from "../contributions/plugin-when-keys";
 import { evaluateWhen } from "../contributions/when";
 import type { PluginScope } from "./broker-scope";
-import { lateContextItems } from "../../../shell/registry/context-menu-items";
+import { lateContextItems } from "../../../ui/registry/context-menu-items";
 import { standIn } from "../../../platform/utils/stand-in";
 import type { CallOptions } from "./rpc";
 

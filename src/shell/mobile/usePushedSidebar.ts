@@ -3,7 +3,7 @@ import { scaledPx } from "../../ui/tokens/chrome-scale";
 import { onBack } from "./back";
 import { hasSystemBack } from "../../platform/capabilities";
 import { nativeFiles } from "../../platform/native-files";
-import { OPEN_SETTINGS_PAGE_EVENT } from "../../panels/settings/settings-nav";
+import { OPEN_SETTINGS_PAGE_EVENT } from "../../ui/registry/settings-nav";
 import { across } from "../../platform/utils/gesture";
 
 /** How far a finger moves across before it counts as a swipe, and how near

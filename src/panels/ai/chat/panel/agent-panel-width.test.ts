@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
-import { installTestLocalStorage } from "../../../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../../../../shell/dev/test-local-storage";
 import { frameLayout, setFrameLayout } from "../../../../ui/frame/frame-store";
 import { useAgentPanelState } from "./agent-panel";
 

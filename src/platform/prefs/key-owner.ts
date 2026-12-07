@@ -5,7 +5,7 @@ import type {
   ShortcutAction,
   Shortcuts,
 } from "./SettingsContext";
-import type { FixedShortcutGroup } from "../../shell/registry/fixed-shortcuts";
+import type { FixedShortcutGroup } from "../../ui/registry/fixed-shortcuts";
 import { isMacSystemCombo } from "../utils/system-keys";
 
 /** The heading shortcuts' names: the Format menu's own, and Paragraph. */

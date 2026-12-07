@@ -1,4 +1,4 @@
-import { readCss } from "../../platform/dev/read-css";
+import { readCss } from "../../shell/dev/read-css";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { expect, it } from "vitest";
 import { WHEN_KEYS } from "./contributions/when";

@@ -28,8 +28,8 @@ import {
   customEditorForContent,
 } from "../panels/plugins/store/plugin-lookup";
 import { basename } from "../platform/utils/path";
-import { isDocumentName, textFileOf } from "../panels/files/document-name";
-import { documentPathOf } from "../panels/files/folder-documents";
+import { isDocumentName, textFileOf } from "../editor/document/document-name";
+import { documentPathOf } from "../editor/document/folder-documents";
 import { placeOnArrival } from "../ui/layout/store";
 import { besideOrSay, openBesideOrSay } from "./menu/split-here";
 import type { Strings } from "../platform/i18n/strings";

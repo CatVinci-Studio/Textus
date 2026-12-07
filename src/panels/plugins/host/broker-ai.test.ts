@@ -17,7 +17,7 @@ vi.mock("../../../ui/controls/app-dialog", () => ({ showConfirm: confirm }));
 
 import en from "../../../platform/i18n/locales/en";
 import { aiModelHandlers, promptOf, stopPluginAi } from "./broker-ai";
-import { chosenSource } from "../../ai/writing/inline-sources";
+import { chosenSource } from "../../../ui/registry/inline-sources";
 import type { PluginScope } from "./broker-scope";
 import { standIn } from "../../../platform/utils/stand-in";
 
@@ -111,7 +111,7 @@ it("puts a plugin's export format in File › Export until it stops", async () =
   const { exportFormatHandlers, stopPluginExport } =
     await import("./broker-export");
   const { pluginFormat } =
-    await import("../../../shell/registry/plugin-export-formats");
+    await import("../../../ui/registry/plugin-export-formats");
   const request = vi.fn(async () => new Uint8Array([1, 2]));
   const handlers = exportFormatHandlers({ ...scope, request } as PluginScope);
   expect(() =>

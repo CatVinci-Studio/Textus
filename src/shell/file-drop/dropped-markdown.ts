@@ -3,8 +3,8 @@ import { fs } from "../../platform/ipc";
 import { basename, dirname } from "../../platform/utils/path";
 import { announceFileCreated } from "../../platform/utils/events";
 import { linkSource } from "../../editor/markdown/link-syntax";
-import { linkStyleAt } from "../../panels/files/link-style";
-import { fileLinkSource, linkBetween } from "../../panels/files/link-to-file";
+import { linkStyleAt } from "../../editor/links/link-style";
+import { fileLinkSource, linkBetween } from "../../editor/links/link-to-file";
 import { provideDrop } from "../../panels/plugins/contributions/drop-handlers";
 import type { FileKind } from "./drop-route";
 

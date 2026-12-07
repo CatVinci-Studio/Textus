@@ -2,7 +2,7 @@ import { showConfirm } from "../../../ui/controls/app-dialog";
 import { fill } from "../../../platform/i18n/fill";
 import { isDesktopApp } from "../../../platform/capabilities";
 import { ssh } from "../../../platform/ipc-ssh";
-import { toBase64 } from "../store/files";
+import { toBase64 } from "../../../platform/utils/base64";
 import { type PluginScope } from "./broker-scope";
 import { withParams } from "./api-params";
 

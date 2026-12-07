@@ -2,7 +2,7 @@ import { filesChanged } from "../chat/file-changes";
 import { isInside } from "../../../platform/utils/path";
 import { fs } from "../../../platform/ipc-files";
 import { getWindowAccess } from "../../plugins/app-bridge";
-import { openDocumentAt } from "../../../shell/registry/open-documents";
+import { openDocumentAt } from "../../../ui/registry/open-documents";
 import { isRecord } from "../../../platform/utils/is-record";
 import type { ToolCallFields } from "./acp-client";
 

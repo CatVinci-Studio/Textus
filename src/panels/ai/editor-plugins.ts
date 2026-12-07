@@ -1,4 +1,4 @@
-import { chosenSource } from "./writing/inline-sources";
+import { chosenSource } from "../../ui/registry/inline-sources";
 import { writingProviderOf } from "../../platform/prefs/settings-types";
 import type { Editor } from "@milkdown/kit/core";
 import { createGhostTextPlugin } from "./writing/ghost-text-plugin";

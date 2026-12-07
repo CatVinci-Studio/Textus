@@ -18,6 +18,14 @@ function listenHere<T>(
   return listen<T>(event, handler, { target: target(thisWindow().label) });
 }
 
+/** Listen to an event sent to every window alike. */
+export function listenToAll<T>(
+  event: string,
+  handler: EventCallback<T>,
+): Promise<UnlistenFn> {
+  return listen<T>(event, handler);
+}
+
 /**
  * Listen to an event addressed to this window only. Never the bare
  * `listen()`: its Any target also receives what Rust's `emit_to` meant

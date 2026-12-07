@@ -9,7 +9,7 @@ import {
   vi,
 } from "vitest";
 import { cleanup, renderHook } from "@testing-library/react";
-import { installTestLocalStorage } from "../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../../shell/dev/test-local-storage";
 import { registerTabEditor, reportTabCaret } from "../tab-editor";
 import { makeBlankTab, type DocTab } from "./doc-tabs";
 import { flushPendingWrites } from "../../platform/storage/pending-writes";

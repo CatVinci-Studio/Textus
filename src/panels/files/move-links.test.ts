@@ -1,13 +1,13 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { fs } from "../../platform/ipc";
 import { showConfirm, showMessage } from "../../ui/controls/app-dialog";
-import { unsavedDocumentAt } from "../../shell/registry/open-documents";
+import { unsavedDocumentAt } from "../../ui/registry/open-documents";
 import { resolveStrings } from "../../platform/i18n/strings";
 import { revertEdits, updateLinksAfterMove } from "./move-links";
 
 vi.mock("../../platform/ipc", async () => ({
   fs: {
-    ...(await import("../../platform/dev/stand-in-ipc")).standInLinks(),
+    ...(await import("../../shell/dev/stand-in-ipc")).standInLinks(),
     folderConventions: vi.fn(),
     documentLinkRoot: vi.fn(),
     folderDocuments: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock("../../ui/controls/app-dialog", () => ({
   showConfirm: vi.fn(),
   showMessage: vi.fn(),
 }));
-vi.mock("../../shell/registry/open-documents", () => ({
+vi.mock("../../ui/registry/open-documents", () => ({
   unsavedDocumentAt: vi.fn(),
 }));
 

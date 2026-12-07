@@ -18,7 +18,7 @@ import {
   viewModeOf,
 } from "../editor/modes/view-mode";
 import { keepReadOnly, tabReadOnly } from "../editor/document/read-only";
-import { textFileOf } from "../panels/files/document-name";
+import { textFileOf } from "../editor/document/document-name";
 import { useSettings } from "../platform/prefs/SettingsContext";
 import { afterTabsDrawn, focusTab } from "./islands/focus-tab";
 /** View › Mode's four. */

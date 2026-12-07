@@ -1,5 +1,5 @@
 import { fill } from "../../platform/i18n/fill";
-import { commands, runCommand } from "../../shell/registry/commands";
+import { commands, runCommand } from "../../ui/registry/commands";
 import { currentStrings } from "../../platform/i18n/current";
 import { plugins as pluginsIpc } from "../../platform/ipc";
 import { showConfirm, showMessage } from "../../ui/controls/app-dialog";

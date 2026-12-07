@@ -7,7 +7,7 @@ import type {
 import {
   headingEntries,
   pandocEntries,
-} from "../registry/menu/app-menu-sections";
+} from "../../ui/registry/menu/app-menu-sections";
 import {
   MENU_TABLE,
   isMenu,
@@ -17,7 +17,7 @@ import {
   menuText,
   type TableItem,
   type TableNode,
-} from "../registry/menu/menu-table";
+} from "../../ui/registry/menu/menu-table";
 
 /**
  * The macOS menu bar's labels, which is native and English unless sent

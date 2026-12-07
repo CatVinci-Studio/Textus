@@ -21,7 +21,7 @@ import {
   linksAmong,
   type LinksAmong,
   type NoteTarget,
-} from "../../files/link-targets";
+} from "../../../editor/links/link-targets";
 import { PLUGIN_ASK_REST_MS } from "../../../platform/utils/timing";
 
 /**

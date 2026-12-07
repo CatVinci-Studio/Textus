@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { useSettings } from "../../../platform/prefs/SettingsContext";
 import {
   setFileIconTheme,
   type FileIconTheme,
@@ -111,10 +112,13 @@ function follow(choice: string): void {
   );
 }
 
-/** Keeps the window's file icons on `choice` as plugins come and go. */
-export function useFileIconThemeChoice(choice: string): void {
+/** Keeps the window's file icons on the settings' choice as plugins come
+ *  and go: rendered once, inside the settings provider. */
+export function FileIconThemeSync(): null {
+  const choice = useSettings().settings.fileIconTheme;
   useEffect(() => {
     follow(choice);
     return subscribePlugins(() => follow(choice));
   }, [choice]);
+  return null;
 }

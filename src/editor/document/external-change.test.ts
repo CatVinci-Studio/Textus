@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
-import { takeDiskText } from "./useExternalChangeReload";
+import { takeDiskText } from "../../shell/useExternalChangeReload";
 import { makeBlankTab, type DocTab } from "./doc-tabs";
 import { onPluginEvent } from "../../panels/plugins/app-bridge";
 

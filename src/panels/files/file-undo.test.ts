@@ -4,7 +4,7 @@ import {
   setOpenDocument,
   setUnsavedCheck,
   unsavedAtOrUnder,
-} from "../../shell/registry/open-documents";
+} from "../../ui/registry/open-documents";
 import {
   stampOf,
   trashOrDeleteRefused,

@@ -1,29 +1,9 @@
 import { fill } from "../../platform/i18n/fill";
 import type { Strings } from "../../platform/i18n/strings";
-import { folderDocumentAround } from "../../panels/files/folder-documents";
+import { folderDocumentAround } from "./folder-documents";
 import { basename } from "../../platform/utils/path";
-import { lazyModule } from "../../platform/lazy/lazy-module";
 import type { TabDisk } from "./tab-disk";
 import type { PluginTabView } from "../../panels/plugins/app-bridge";
-import { chatTitle } from "../../panels/ai/chat/chat-title";
-import { licensesText } from "../../shell/help/licenses";
-
-// Every bundled guide, by file name. A language without its own copy gets
-// the English one.
-const HELP_GUIDES = new Map(
-  Object.entries(
-    import.meta.glob<string>("../../shell/help/*-guide.*.md", {
-      query: "?raw",
-      import: "default",
-    }),
-  ).map(([path, load]) => [
-    path,
-    lazyModule(
-      `help:${path.slice("../../shell/help/".length, -".md".length)}`,
-      load,
-    ),
-  ]),
-);
 
 // The document-tab data model.
 
@@ -80,15 +60,6 @@ export interface DetachedTabDoc {
   importedFrom?: string;
 }
 
-/** A bundled guide's text in `lang`, or in English without a copy in it. */
-export function helpDocContent(doc: HelpDoc, lang: string): Promise<string> {
-  if (doc === "licenses") return licensesText();
-  return (
-    HELP_GUIDES.get(`../../shell/help/${doc}-guide.${lang}.md`) ??
-    HELP_GUIDES.get(`../../shell/help/${doc}-guide.en.md`)!
-  ).load();
-}
-
 /** A page tab's name from what it shows now (Settings: its page), given
  *  by the layer that knows the page. */
 type PageTitle = (state: unknown, t: Strings) => string | null;
@@ -108,7 +79,7 @@ export function isConversationTab(
 // A tab's display name everywhere one is shown.
 /** What a tab's name leaves out, on hover: an AI tab's conversation. */
 export function tabTip(tab: DocTab, t: Strings): string | undefined {
-  if (isConversationTab(tab)) return chatTitle(tab.view?.title, t);
+  if (isConversationTab(tab)) return tab.view?.title || t.chatNewConversation;
   // An untitled document by its first line: drafts told apart.
   if (!tab.path && !tab.view) return firstLine(tab.content);
   return undefined;

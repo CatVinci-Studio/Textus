@@ -285,19 +285,46 @@ mod tests {
     #[test]
     fn the_tray_menu_says_what_the_ui_says_in_every_language() {
         let locales = [
-            ("en", include_str!("../../../src/platform/i18n/locales/en.ts")),
-            ("zh", include_str!("../../../src/platform/i18n/locales/zh.ts")),
+            (
+                "en",
+                include_str!("../../../src/platform/i18n/locales/en.ts"),
+            ),
+            (
+                "zh",
+                include_str!("../../../src/platform/i18n/locales/zh.ts"),
+            ),
             (
                 "zh-Hant",
                 include_str!("../../../src/platform/i18n/locales/zh-Hant.ts"),
             ),
-            ("ja", include_str!("../../../src/platform/i18n/locales/ja.ts")),
-            ("ko", include_str!("../../../src/platform/i18n/locales/ko.ts")),
-            ("es", include_str!("../../../src/platform/i18n/locales/es.ts")),
-            ("fr", include_str!("../../../src/platform/i18n/locales/fr.ts")),
-            ("de", include_str!("../../../src/platform/i18n/locales/de.ts")),
-            ("ru", include_str!("../../../src/platform/i18n/locales/ru.ts")),
-            ("pt", include_str!("../../../src/platform/i18n/locales/pt.ts")),
+            (
+                "ja",
+                include_str!("../../../src/platform/i18n/locales/ja.ts"),
+            ),
+            (
+                "ko",
+                include_str!("../../../src/platform/i18n/locales/ko.ts"),
+            ),
+            (
+                "es",
+                include_str!("../../../src/platform/i18n/locales/es.ts"),
+            ),
+            (
+                "fr",
+                include_str!("../../../src/platform/i18n/locales/fr.ts"),
+            ),
+            (
+                "de",
+                include_str!("../../../src/platform/i18n/locales/de.ts"),
+            ),
+            (
+                "ru",
+                include_str!("../../../src/platform/i18n/locales/ru.ts"),
+            ),
+            (
+                "pt",
+                include_str!("../../../src/platform/i18n/locales/pt.ts"),
+            ),
         ];
         for (language, source) in locales {
             let l = labels(language);

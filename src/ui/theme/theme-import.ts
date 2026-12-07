@@ -1,4 +1,4 @@
-import IMAGE_TYPES from "../../editor/images/image-types.json";
+import IMAGE_TYPES from "../../platform/utils/image-types.json";
 import { fs, themes } from "../../platform/ipc";
 import { IMPORT_RE, withWebFonts } from "./web-fonts";
 import { isInside } from "../../platform/utils/path";

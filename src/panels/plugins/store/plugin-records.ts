@@ -7,6 +7,7 @@ import { localize, type Permission } from "./manifest";
 import { type PluginManifest } from "./manifest-types";
 import { canRun, type PluginStatus } from "./lifecycle";
 import { createSubscribers } from "../../../platform/utils/store";
+import { setPluginKinds } from "../../../editor/document/document-kinds";
 
 /**
  * The plugins as the window draws them: one record per plugin, published to
@@ -70,6 +71,13 @@ export function windowInfo(): WindowInfo {
 
 export function publish(next: Partial<PluginsSnapshot>) {
   snapshot = { ...snapshot, ...next };
+  // The kinds of file the running plugins add, for what is below plugins.
+  const on = runningPlugins(snapshot).map((r) => r.manifest.contributes);
+  setPluginKinds({
+    documentTypes: on.flatMap((c) => c.documentTypes),
+    folderDocuments: on.flatMap((c) => c.folderDocuments),
+    textFiles: on.flatMap((c) => c.textFiles),
+  });
   subscribers.publish();
 }
 

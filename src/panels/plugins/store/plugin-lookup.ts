@@ -1,7 +1,7 @@
 import { splitFrontmatter } from "../../../platform/utils/frontmatter";
 import { fill } from "../../../platform/i18n/fill";
 import { currentStrings } from "../../../platform/i18n/current";
-import { PLUGIN_SETTINGS } from "../../../shell/registry/menu/plugin-menu";
+import { PLUGIN_SETTINGS } from "../../../ui/registry/menu/plugin-menu";
 import { basename, isNoteFile } from "../../../platform/utils/path";
 import { localize, matchesFilename } from "./manifest";
 import { claimKey, frontMatterClaim, ownerOf } from "../contributions/owners";

@@ -3,7 +3,7 @@ import { tabIsDirty } from "../../editor/document/doc-tabs";
 import { tabReadOnly } from "../../editor/document/read-only";
 import { keepPinned, tabPinned } from "../../editor/document/pinned";
 import type { ContextMenuEntry } from "../../ui/controls/ContextMenu";
-import { contributedContextItems } from "../registry/context-menu-items";
+import { contributedContextItems } from "../../ui/registry/context-menu-items";
 import { pathItems } from "../../editor/clipboard-note/copy-path";
 import { windowFolder } from "../../platform/window-folder";
 import { isWithin } from "../../platform/utils/path";

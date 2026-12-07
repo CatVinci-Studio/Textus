@@ -90,7 +90,7 @@ vi.mock("../../../platform/storage/project-settings", () => ({
 }));
 
 import { fileHandlers, openDocument } from "./broker-files";
-import { fileBadge } from "../contributions/file-badges";
+import { fileBadge } from "../../../ui/registry/file-badges";
 import type { PluginScope } from "./broker-scope";
 import { standIn } from "../../../platform/utils/stand-in";
 

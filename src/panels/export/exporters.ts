@@ -39,7 +39,7 @@ import {
 import { buildStandaloneHtml, type ExportImages } from "./standalone-html";
 import { nextFrame } from "../../platform/utils/next-frame";
 import { explainError } from "../../platform/utils/error-explain";
-import { pandocFormat } from "../../shell/registry/export-formats";
+import { pandocFormat } from "../../ui/registry/export-formats";
 // File > Export: HTML serializes the live editor DOM, PDF prints a themed
 // render, everything else converts through a user-installed pandoc.
 

@@ -1,4 +1,7 @@
-import { isDocumentName, isMarkdownName } from "./document-name";
+import {
+  isDocumentName,
+  isMarkdownName,
+} from "../../editor/document/document-name";
 import type { IndexedFile } from "../../platform/ipc";
 import { getUiState, setUiState } from "../../platform/storage/ui-state";
 import { createSubscribers } from "../../platform/utils/store";

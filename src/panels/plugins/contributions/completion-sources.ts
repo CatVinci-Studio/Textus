@@ -4,7 +4,7 @@ import {
   runningPlugins,
 } from "../store/plugin-records";
 import { localize } from "../store/manifest";
-import { runCommand } from "../../../shell/registry/commands";
+import { runCommand } from "../../../ui/registry/commands";
 import type {
   CompletionAnswer,
   CompletionContext,

@@ -3,7 +3,7 @@ import { loadSettings } from "../../platform/prefs/settings-store";
 import {
   addedSidebarTabs,
   reserveSidebarTabIds,
-} from "../registry/sidebar-tabs";
+} from "../../ui/registry/sidebar-tabs";
 import { StartActions } from "../StartActions";
 import "../start-page.css";
 import type { ComponentType } from "react";

@@ -9,6 +9,7 @@ const web = [
   ["npx", "prettier", "--check", ".", "--ignore-unknown"],
   ["node", "scripts/check-layers.mjs"],
   ["npx", "tsc", "--noEmit"],
+  ["npx", "tsc", "-p", "tsconfig.node.json", "--noEmit"],
   ["npx", "eslint", ".", "--max-warnings", "0"],
   ["npx", "vitest", "run"],
   ["npx", "vite", "build"],

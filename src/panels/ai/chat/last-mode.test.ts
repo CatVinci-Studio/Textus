@@ -2,7 +2,7 @@
 
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { initialMode, rememberMode } from "./last-mode";
-import { installTestLocalStorage } from "../../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../../../shell/dev/test-local-storage";
 
 const KEY = "textus-agent-last-mode";
 

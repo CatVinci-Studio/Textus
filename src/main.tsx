@@ -7,10 +7,11 @@ import {
   SettingsProvider,
 } from "./platform/prefs/SettingsContext";
 import { AppearanceSync } from "./ui/theme/apply-appearance";
+import { FileIconThemeSync } from "./panels/plugins/contributions/file-icon-themes";
 import { loadLocale } from "./platform/i18n/strings";
 import { lazyModule, startWarming } from "./platform/lazy/lazy-module";
-import { installDevTauriShim } from "./platform/dev/tauri-shim";
-import { installScrollWriteCounter } from "./platform/dev/scroll-writes";
+import { installDevTauriShim } from "./shell/dev/tauri-shim";
+import { installScrollWriteCounter } from "./shell/dev/scroll-writes";
 import * as timing from "./platform/utils/timing";
 import { installMemoryTable } from "./platform/utils/memory-table";
 import { installPolyfills } from "./platform/utils/polyfills";
@@ -136,6 +137,7 @@ if (view === "background") {
         <AppErrorBoundary>
           <SettingsProvider>
             <AppearanceSync />
+            <FileIconThemeSync />
             {view === "floating" ? (
               <Suspense fallback={null}>
                 <FloatingWindowApp />

@@ -1,4 +1,4 @@
-import { runCommand } from "../../../shell/registry/commands";
+import { runCommand } from "../../../ui/registry/commands";
 import { pluginsSnapshot, runningPlugins } from "../store/plugin-records";
 
 /**

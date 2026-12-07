@@ -2,7 +2,7 @@
 
 import { renderHook } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { installTestLocalStorage } from "../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../dev/test-local-storage";
 import { enter } from "../../ui/controls/moves";
 import {
   storeSidebarTab,

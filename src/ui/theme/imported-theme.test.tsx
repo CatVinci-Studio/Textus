@@ -21,7 +21,7 @@ import { storage, themes } from "../../platform/ipc";
 import { resetBootForTests } from "../../platform/storage/boot";
 import { resetPendingWritesForTests } from "../../platform/storage/pending-writes";
 import { resetUiStateForTests } from "../../platform/storage/ui-state";
-import { installTestLocalStorage } from "../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../../shell/dev/test-local-storage";
 import { motionAllowed } from "../motion/motion";
 
 vi.mock("../../platform/ipc", () => ({

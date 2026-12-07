@@ -30,6 +30,6 @@
     "playwright.webview.config.ts",
     "playwright.config.ts",
     "e2e",
-    "src/platform/dev/dev-window.d.ts"
+    "src/shell/dev/dev-window.d.ts"
   ]
 }

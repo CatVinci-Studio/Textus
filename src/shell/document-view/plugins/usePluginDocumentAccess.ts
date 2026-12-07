@@ -17,7 +17,7 @@ import {
 import {
   setOpenDocument,
   type OpenDocumentAccess,
-} from "../../registry/open-documents";
+} from "../../../ui/registry/open-documents";
 import {
   applyPluginEdits,
   documentRevision,

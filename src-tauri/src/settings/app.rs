@@ -170,8 +170,10 @@ pub(crate) fn flag(stored: Option<Value>, key: &str) -> bool {
 
 pub(crate) fn flag_default(key: &str) -> bool {
     static DEFAULTS: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(|| {
-        serde_json::from_str(include_str!("../../../src/platform/prefs/backend-defaults.json"))
-            .expect("backend-defaults.json")
+        serde_json::from_str(include_str!(
+            "../../../src/platform/prefs/backend-defaults.json"
+        ))
+        .expect("backend-defaults.json")
     });
     DEFAULTS
         .get(key)

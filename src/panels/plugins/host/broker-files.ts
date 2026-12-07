@@ -1,6 +1,6 @@
 import { isRecord } from "../../../platform/utils/is-record";
-import { notesRoot } from "../../files/link-style";
-import { setFileBadge } from "../contributions/file-badges";
+import { notesRoot } from "../../../editor/links/link-style";
+import { setFileBadge } from "../../../ui/registry/file-badges";
 import { inOpenFolder } from "../may-open";
 import {
   fs,
@@ -26,7 +26,7 @@ import {
   ENTRY_TRASHED_EVENT,
   sendAppEvent,
 } from "../../../platform/utils/events";
-import { fromBase64, toBase64 } from "../store/files";
+import { fromBase64, toBase64 } from "../../../platform/utils/base64";
 import {
   beforePluginMove,
   emitPluginEvent,
@@ -35,8 +35,8 @@ import {
 } from "../app-bridge";
 import { globToRegExp, isDocumentPath } from "../workspace/glob";
 import { type Frontmatter } from "../../../platform/utils/frontmatter";
-import { linkRewrite } from "../../files/link-rewrite-lazy";
-import { blockIdAt } from "../../files/block-id";
+import { linkRewrite } from "../../../editor/links/link-rewrite-lazy";
+import { blockIdAt } from "../../../editor/links/block-id";
 import { setWillExport } from "../contributions/will-export";
 import { setWillSave } from "../contributions/will-save";
 import { type PluginScope } from "./broker-scope";

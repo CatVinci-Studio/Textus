@@ -3,7 +3,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { letterSpacing } from "./apply-appearance";
 import { loadSettings } from "../../platform/prefs/SettingsContext";
-import { installTestLocalStorage } from "../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../../shell/dev/test-local-storage";
 import { fontChoices } from "../../panels/settings/sections/font-choices";
 import { vi } from "vitest";
 import {

@@ -1,6 +1,6 @@
 import { pluginPlatform } from "../plugin-platform";
 import { pluginWhenKeys } from "./plugin-when-keys";
-import { registerCommand, runCommand } from "../../../shell/registry/commands";
+import { registerCommand, runCommand } from "../../../ui/registry/commands";
 import { registerEditorMenuItems } from "../../../editor/editor-menu-items";
 import { showMessage } from "../../../ui/controls/app-dialog";
 import { currentStrings } from "../../../platform/i18n/current";
@@ -10,7 +10,7 @@ import { getActiveDocument, getWindowAccess } from "../app-bridge";
 import {
   registerContextItems,
   type ContextMenuPlace,
-} from "../../../shell/registry/context-menu-items";
+} from "../../../ui/registry/context-menu-items";
 import { localize } from "../store/manifest";
 import { type MenuContribution } from "../store/manifest-types";
 import { evaluateWhen, type WhenContext } from "./when";

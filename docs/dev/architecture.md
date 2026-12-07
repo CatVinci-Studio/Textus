@@ -18,9 +18,18 @@ never from one above. `import type` may point upward.
 | `ui/`       | Colour and size tokens, controls, motion                                           |
 | `platform/` | The only way to Rust; what differs between systems, as data                        |
 
-Also: a panel imports from no other panel; only `platform/` imports
-`@tauri-apps/*`; nothing imports `old/`. `scripts/check-layers.mjs`
-enforces all of it.
+The panels have the same kind of order among themselves, top first:
+`settings`, `ai`, `files`, `plugins`, `export`. Settings shows what every
+panel has to set; the assistant and the file tree show what plugins add;
+plugins hand pages to export.
+
+What a lower layer needs from a higher one, the higher one writes into a
+table below itself: commands, menus and sidebar tabs in `ui/registry/`,
+the kinds of file plugins add in `editor/document/document-kinds.ts`.
+
+Also: only `platform/` imports `@tauri-apps/*`; nothing imports `old/`;
+from outside `src/` only `package.json` and the app's icons.
+`scripts/check-layers.mjs` enforces all of it.
 
 ## Interfaces
 

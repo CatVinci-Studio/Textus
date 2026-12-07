@@ -6,8 +6,8 @@ import type { TabState } from "./tabs/useTabState";
 import { useHelpTabs } from "./useHelpTabs";
 import { standIn } from "../platform/utils/stand-in";
 
-vi.mock("../editor/document/doc-tabs", async (actual) => ({
-  ...(await actual<typeof import("../editor/document/doc-tabs")>()),
+vi.mock("./help/help-docs", async (actual) => ({
+  ...(await actual<typeof import("./help/help-docs")>()),
   helpDocContent: async (doc: string) => `# ${doc}`,
 }));
 

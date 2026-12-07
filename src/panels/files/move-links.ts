@@ -1,9 +1,9 @@
 import { fill } from "../../platform/i18n/fill";
-import { notesRoot, renameRule } from "./link-style";
+import { notesRoot, renameRule } from "../../editor/links/link-style";
 import { fs } from "../../platform/ipc";
 import type { Strings } from "../../platform/i18n/strings";
-import { unsavedDocumentAt } from "../../shell/registry/open-documents";
-import { linkRewrite } from "./link-rewrite-lazy";
+import { unsavedDocumentAt } from "../../ui/registry/open-documents";
+import { linkRewrite } from "../../editor/links/link-rewrite-lazy";
 import { showConfirm, showMessage } from "../../ui/controls/app-dialog";
 import { basename, isWithin } from "../../platform/utils/path";
 

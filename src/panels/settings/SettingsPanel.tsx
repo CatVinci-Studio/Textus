@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useSettings } from "../../platform/prefs/SettingsContext";
 import { useMarginAvailable } from "../ai/margin/margin-room";
 import { usePhoneLayout } from "../../ui/controls/usePhoneLayout";
-import type { FixedShortcutGroup } from "../../shell/registry/fixed-shortcuts";
+import type { FixedShortcutGroup } from "../../ui/registry/fixed-shortcuts";
 import { ChevronIcon, CloseIcon } from "../../ui/controls/icons";
 import {
   SettingsSearchField,

@@ -5,8 +5,11 @@ import {
   newNoteId,
   notesChanged,
   openNotes,
-} from "../../ai/margin/notes-by-path";
-import { parseOwnNotes, type StoredOwnNote } from "../../ai/margin/own-notes";
+} from "../../../editor/notes/notes-by-path";
+import {
+  parseOwnNotes,
+  type StoredOwnNote,
+} from "../../../editor/notes/own-notes";
 import { type PluginScope } from "./broker-scope";
 import { withParams } from "./api-params";
 

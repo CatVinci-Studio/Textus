@@ -1,4 +1,4 @@
-import { addPluginFormat } from "../../../shell/registry/plugin-export-formats";
+import { addPluginFormat } from "../../../ui/registry/plugin-export-formats";
 import { type PluginScope } from "./broker-scope";
 import { withParams } from "./api-params";
 

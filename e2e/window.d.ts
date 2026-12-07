@@ -1,7 +1,7 @@
 // What specs put on `window` themselves: values one evaluate call leaves for
 // the next (a held range, elements to check are still the same ones,
 // positions sampled each frame). What the app puts there is typed in
-// src/platform/dev/dev-window.d.ts; a probe module types its own probe beside it
+// src/shell/dev/dev-window.d.ts; a probe module types its own probe beside it
 // (perf/probes.ts, bench/*.ts). Not optional: a spec reads one only after
 // the call that sets it.
 interface Window {

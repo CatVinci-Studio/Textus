@@ -19,7 +19,7 @@ import { anchorAt } from "../../ui/layout/drop-slot";
 import { setIncomingTab } from "../../ui/controls/tabs/incoming-tab";
 import { fs } from "../../platform/ipc";
 import { basename } from "../../platform/utils/path";
-import { isDocumentName } from "../../panels/files/document-name";
+import { isDocumentName } from "../../editor/document/document-name";
 import { dropClaimed } from "../../panels/plugins/contributions/drop-handlers";
 import { arrivalPreview } from "../islands/split-drop";
 import {

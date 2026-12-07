@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../platform/ipc", async () => ({
-  fs: (await import("../../platform/dev/stand-in-ipc")).standInLinks(),
+  fs: (await import("../../shell/dev/stand-in-ipc")).standInLinks(),
 }));
 
 const { noteItems } = await import("./note-completion");

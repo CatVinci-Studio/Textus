@@ -34,7 +34,7 @@ import {
   WebPagePane,
 } from "../../panels/plugins/views/plugin-views";
 import { setPreviewExtras } from "../../editor/preview-extras";
-import { textFileOf } from "../../panels/files/document-name";
+import { textFileOf } from "../../editor/document/document-name";
 
 // Every preview draws what plugins draw (a chart, a board, their inline
 // syntax), as documents do.

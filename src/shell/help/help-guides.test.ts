@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { helpDocContent } from "../../editor/document/doc-tabs";
+import { helpDocContent } from "./help-docs";
 import { LANGS } from "../../platform/i18n/strings";
 
 const GUIDES = import.meta.glob<string>("./*-guide.*.md", {

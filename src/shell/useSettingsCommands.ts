@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { registerCommand } from "./registry/commands";
+import { registerCommand } from "../ui/registry/commands";
 import { showQuickPick } from "../ui/controls/quick-pick-queue";
 import { BUILTIN_CONTENT_THEMES } from "../platform/prefs/builtin-themes";
 import { THEME_MODES, type Settings } from "../platform/prefs/SettingsContext";

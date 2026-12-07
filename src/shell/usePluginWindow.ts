@@ -15,7 +15,7 @@ import {
 } from "../editor/document/doc-tabs";
 import type { Strings } from "../platform/i18n/strings";
 import { useLatest } from "../platform/utils/hooks/useLatest";
-import { registerCommand } from "./registry/commands";
+import { registerCommand } from "../ui/registry/commands";
 import type { TabState } from "./tabs/useTabState";
 import type { OpenOptions } from "./useFileOpening";
 import {
@@ -25,7 +25,10 @@ import {
   type PluginTabInfo,
   type PluginTabView,
 } from "../panels/plugins/app-bridge";
-import { setUnsavedCheck, unsavedDocumentAt } from "./registry/open-documents";
+import {
+  setUnsavedCheck,
+  unsavedDocumentAt,
+} from "../ui/registry/open-documents";
 import type { Where } from "../panels/plugins/app-bridge";
 import {
   askPlugin,

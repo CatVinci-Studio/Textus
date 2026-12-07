@@ -31,7 +31,7 @@ import {
 } from "../../../../platform/prefs/SettingsContext";
 import { START_MODE, initialMode } from "../last-mode";
 import { useAiSignedIn } from "../chat-models";
-import { openSettingsPage } from "../../../settings/settings-nav";
+import { openSettingsPage } from "../../../../ui/registry/settings-nav";
 import { useAiRoot } from "../../workspace/ai-root";
 import { AiButtons } from "./AiButtons";
 import { useAiButtons } from "../quick-ask/useAiButtons";

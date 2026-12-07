@@ -1,7 +1,8 @@
 // Who may import whom in src/. A layer imports from itself and from the
-// layers under it, never from one above; a panel imports from no other
-// panel; only platform/ imports Tauri; nothing imports old/. `import type`
-// may point upward: it leaves nothing behind at run time.
+// layers under it, never from one above; the panels have the same kind of
+// order among themselves; only platform/ imports Tauri; nothing imports
+// old/. `import type` may point upward: it leaves nothing behind at run
+// time.
 //
 //   node scripts/check-layers.mjs
 import { readdirSync, readFileSync } from "node:fs";
@@ -10,6 +11,12 @@ import { fileURLToPath } from "node:url";
 
 // Top first.
 export const LAYERS = ["shell", "panels", "editor", "ui", "platform"];
+// Top first: settings shows what every panel has to set, the assistant
+// and the file tree show what plugins add, plugins hand pages to export.
+export const PANELS = ["settings", "ai", "files", "plugins", "export"];
+
+// What src/ takes from outside itself: the app's version and its icon.
+const OUTSIDE = [/^(\.\.\/)+package\.json$/, /^(\.\.\/)+src-tauri\/icons\//];
 
 const IMPORT =
   /(?:^|[\n;])\s*(?:import|export)\s+(type\s+)?(?:[^"'()]*?\sfrom\s+)?["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g;
@@ -34,7 +41,9 @@ export function verdict(file, to, typeOnly) {
   if (!to.startsWith(".")) return null;
   const target = join(dirname(file), to).split(sep).join("/");
   if (target.startsWith("..")) {
-    return "an import that leaves src/";
+    return OUTSIDE.some((ok) => ok.test(target))
+      ? null
+      : "an import that leaves src/";
   }
   const [toLayer, toPart] = target.split("/");
   const from = LAYERS.indexOf(layer);
@@ -42,8 +51,10 @@ export function verdict(file, to, typeOnly) {
   // main.tsx and other files directly in src/ start the app: any layer.
   if (from < 0 || dest < 0 || typeOnly) return null;
   if (dest < from) return `${layer}/ may not import ${toLayer}/, a layer above`;
-  if (layer === "panels" && toLayer === "panels" && part !== toPart) {
-    return `panel ${part} may not import panel ${toPart}`;
+  if (layer === "panels" && toLayer === "panels") {
+    const [above, below] = [PANELS.indexOf(toPart), PANELS.indexOf(part)];
+    if (above >= 0 && below >= 0 && above < below)
+      return `panel ${part} may not import panel ${toPart}, a panel above`;
   }
   return null;
 }

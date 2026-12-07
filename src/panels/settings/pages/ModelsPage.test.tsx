@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../platform/i18n/locales/en";
-import { installTestLocalStorage } from "../../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../../../shell/dev/test-local-storage";
 import {
   SettingsProvider,
   useSettings,

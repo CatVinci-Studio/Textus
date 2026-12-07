@@ -17,7 +17,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { installTestLocalStorage } from "../../../platform/dev/test-local-storage";
+import { installTestLocalStorage } from "../../../shell/dev/test-local-storage";
 import type { ChatAttachment } from "../types";
 
 const pickAttachmentFiles = vi.fn();

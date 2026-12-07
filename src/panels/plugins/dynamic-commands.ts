@@ -1,4 +1,4 @@
-import { registerCommand } from "../../shell/registry/commands";
+import { registerCommand } from "../../ui/registry/commands";
 import { getActiveDocument } from "./app-bridge";
 import { addContribution } from "./contributions/plugin-contributions";
 import { pluginRecord } from "./store/plugin-records";

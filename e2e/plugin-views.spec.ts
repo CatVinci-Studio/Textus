@@ -902,7 +902,7 @@ test("a plugin reads the document and hears it change in Source Mode and Source 
       "/work/slides.md",
     );
     open.replaceText(`${open.text()}\n\nmore`, open.revision());
-  }, "/src/shell/registry/open-documents.ts");
+  }, "/src/ui/registry/open-documents.ts");
   await expect(source).toContainText("more");
   // Back in the rendered view, it alone answers.
   await emit(page, "menu-toggle-split-view");

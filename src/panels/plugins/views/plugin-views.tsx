@@ -10,7 +10,7 @@ import {
   contextItemsVersion,
   contributedContextItems,
   subscribeContextItems,
-} from "../../../shell/registry/context-menu-items";
+} from "../../../ui/registry/context-menu-items";
 import { pluginRecord } from "../store/plugin-records";
 import { lazyComponent } from "../../../platform/lazy/lazy-component";
 import { lazyModule } from "../../../platform/lazy/lazy-module";

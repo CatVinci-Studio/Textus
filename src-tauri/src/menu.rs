@@ -1,5 +1,5 @@
 //! The native menu bar: construction, the id -> frontend-event dispatch, and
-//! File > Open Recent. Its items are src/shell/registry/menu/menu.json, which
+//! File > Open Recent. Its items are src/ui/registry/menu/menu.json, which
 //! Windows and Linux draw in HTML from the same table.
 
 use std::collections::HashMap;

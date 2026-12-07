@@ -6,9 +6,13 @@ import {
 } from "../../editor/extension-points";
 import { folderIndex } from "./folder-index";
 import type { IndexedFile } from "../../platform/ipc";
-import { linkFiles, linkToTarget, type LinkStyle } from "./link-write";
-import { linksAmong } from "./link-targets";
-import { linkStyleAt } from "./link-style";
+import {
+  linkFiles,
+  linkToTarget,
+  type LinkStyle,
+} from "../../editor/links/link-write";
+import { linksAmong } from "../../editor/links/link-targets";
+import { linkStyleAt } from "../../editor/links/link-style";
 import { windowFolder } from "../../platform/window-folder";
 import {
   entriesChangedUnder,

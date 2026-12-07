@@ -1,5 +1,5 @@
 //! The formats File › Export writes through pandoc: one list with the
-//! frontend's (src/shell/registry/export-formats.json), for the native menu and
+//! frontend's (src/ui/registry/export-formats.json), for the native menu and
 //! `textus export`.
 
 use serde::Deserialize;
@@ -16,8 +16,8 @@ pub struct PandocFormat {
 }
 
 static FORMATS: LazyLock<Vec<PandocFormat>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../src/shell/registry/export-formats.json"))
-        .expect("src/shell/registry/export-formats.json is the formats' list")
+    serde_json::from_str(include_str!("../../src/ui/registry/export-formats.json"))
+        .expect("src/ui/registry/export-formats.json is the formats' list")
 });
 
 pub fn pandoc_formats() -> &'static [PandocFormat] {

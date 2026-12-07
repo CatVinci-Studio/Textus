@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it } from "vitest";
-import { installTestLocalStorage } from "../dev/test-local-storage";
+import { installTestLocalStorage } from "../../shell/dev/test-local-storage";
 import { resetUiStateForTests } from "../storage/ui-state";
 import { loadSettings } from "./settings-store";
 import { migrateTreeHidden } from "./tree-hidden-migration";

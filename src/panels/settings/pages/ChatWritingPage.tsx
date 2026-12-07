@@ -23,7 +23,7 @@ import { Select } from "../../../ui/controls/Select";
 import {
   TEXTUS_SOURCE,
   useInlineSources,
-} from "../../ai/writing/inline-sources";
+} from "../../../ui/registry/inline-sources";
 import { canSearchWeb } from "../../../platform/capabilities";
 
 /**

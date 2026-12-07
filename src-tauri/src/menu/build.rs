@@ -23,7 +23,7 @@ pub(crate) fn install(app: &tauri::App) -> tauri::Result<()> {
 
 /// Builds the menu bar with `labels` and makes it the app's, Open Recent filled
 /// from the persisted list. Only a Mac has one: Windows and Linux draw the
-/// menu in the page from the same table (src/shell/registry/menu/menu.json) and
+/// menu in the page from the same table (src/ui/registry/menu/menu.json) and
 /// answer its keys there, so no native bar is built to be hidden.
 pub(crate) fn set_menu(app: &AppHandle, labels: &HashMap<String, String>) -> tauri::Result<()> {
     if !cfg!(target_os = "macos") {

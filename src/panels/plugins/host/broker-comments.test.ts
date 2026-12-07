@@ -19,7 +19,7 @@ vi.mock("../../../platform/ipc", () => ({
 
 const { commentHandlers } = await import("./broker-comments");
 const { holdNotes, onNotesChanged } =
-  await import("../../ai/margin/notes-by-path");
+  await import("../../../editor/notes/notes-by-path");
 import type { PluginScope } from "./broker-scope";
 import { standIn } from "../../../platform/utils/stand-in";
 

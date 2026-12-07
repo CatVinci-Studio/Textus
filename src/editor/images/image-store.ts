@@ -18,7 +18,7 @@ import { currentStrings } from "../../platform/i18n/current";
 import { explainError } from "../../platform/utils/error-explain";
 import { LINK } from "../markdown/link-source";
 import { announceFileCreated } from "../../platform/utils/events";
-import IMAGE_TYPES from "./image-types.json";
+import IMAGE_TYPES from "../../platform/utils/image-types.json";
 import { blobToBase64 } from "../../platform/utils/blob-base64";
 
 /** Pictures pasted, dropped or picked, saved where the writer keeps them. */

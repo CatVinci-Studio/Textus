@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { commands } from "../../shell/registry/commands";
+import { commands } from "../../ui/registry/commands";
 import { commandRegistered, commandUnregistered } from "./dynamic-commands";
 
 vi.mock("./store/plugin-records", () => ({

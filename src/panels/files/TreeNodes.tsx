@@ -17,7 +17,7 @@ import {
   folderDocumentAround,
   folderDocumentOf,
   useFolderDocumentKinds,
-} from "./folder-documents";
+} from "../../editor/document/folder-documents";
 import { localeOf } from "../../platform/i18n/langs";
 import { compareEntries, nameCollator } from "../../platform/utils/name-order";
 import { useTree, type TreeShared } from "./tree-shared";

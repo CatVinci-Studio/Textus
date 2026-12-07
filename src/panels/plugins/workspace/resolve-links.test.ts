@@ -3,15 +3,14 @@ import type { PluginDocumentMeta } from "../../../platform/ipc";
 
 const links = vi.hoisted(() => ({ calls: { count: 0 } }));
 vi.mock("../../../platform/ipc", async () => {
-  const fs = (
-    await import("../../../platform/dev/stand-in-ipc")
-  ).standInLinks();
+  const fs = (await import("../../../shell/dev/stand-in-ipc")).standInLinks();
   links.calls = fs.calls;
   return { fs, plugins: {} };
 });
 
 const { documentOf, targetLine } = await import("./metadata-cache");
-const { linksAmong, resolveWritten } = await import("../../files/link-targets");
+const { linksAmong, resolveWritten } =
+  await import("../../../editor/links/link-targets");
 
 describe("a document's metadata", () => {
   const root = "/v";

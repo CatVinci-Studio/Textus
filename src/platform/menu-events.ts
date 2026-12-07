@@ -1,6 +1,6 @@
 import { emitToWindow } from "./events";
 import { thisWindow } from "./this-window";
-import type { NativeMenuId } from "../shell/registry/menu/app-menu-model";
+import type { NativeMenuId } from "../ui/registry/menu/app-menu-model";
 import { menuIpc } from "./ipc";
 
 /** The window event and payload a menu id is sent as, as the backend's

@@ -121,7 +121,7 @@ If another copy of the suite may be running (another worktree), set
 ## Writing an e2e flow
 
 The flows run the real frontend from the Vite dev server, with the dev
-shim (`src/platform/dev/tauri-shim.ts`) answering every backend command and event.
+shim (`src/shell/dev/tauri-shim.ts`) answering every backend command and event.
 A flow imports its helpers from `e2e/helpers.ts`, never from `src/` (the
 e2e project can't import it; `blockIds` loads a module from the dev server
 instead).
@@ -142,7 +142,7 @@ instead).
 Files on disk are in memory: `window.__devFs` (a folder, path to text) and
 `window.__devFiles` (single documents), set from an init script before
 `openApp`. Everything the app and the dev shim put on `window` is typed in
-`src/platform/dev/dev-window.d.ts`; a value a spec leaves there for itself is typed
+`src/shell/dev/dev-window.d.ts`; a value a spec leaves there for itself is typed
 in `e2e/window.d.ts`, and a probe module types its own probe beside it.
 
 ### The official plugins
@@ -169,8 +169,8 @@ bumped on purpose, with the app change that needs it.
 ### A command the shim doesn't know
 
 The shim answers a command it doesn't know with `null`. Where the
-frontend needs more, add a case to `src/platform/dev/tauri-shim.ts` (the plugin
-file and index commands are in `src/platform/dev/plugin-shim-api.ts`), or answer it
+frontend needs more, add a case to `src/shell/dev/tauri-shim.ts` (the plugin
+file and index commands are in `src/shell/dev/plugin-shim-api.ts`), or answer it
 in the flow with `mockInvoke`. The shim drops an event no listener has asked for
 yet, so wait for the listener before you `emit` (as `openPath` does).
 
@@ -511,7 +511,7 @@ every benchmark that runs the bench build.
 A development or bench build counts every write to a scroller's position
 (`scrollTop`, `scrollLeft`, `scrollTo`, `scrollBy`, and the scrollers a
 `scrollIntoView` moved), per animation frame and per scroller, with the
-writer's function and line (`src/platform/dev/scroll-writes.ts`; a production build
+writer's function and line (`src/shell/dev/scroll-writes.ts`; a production build
 leaves it out). Start and stop it from a test with the page functions in
 `e2e/scroll-writes.ts`:
 

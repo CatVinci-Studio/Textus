@@ -33,7 +33,8 @@ fn learned_profiles_use_the_template_headings() {
     for language in crate::ai::ui_language::UI_LANGUAGES {
         let code = language.code;
         let strings =
-            std::fs::read_to_string(repo.join(format!("src/platform/i18n/locales/{code}.ts"))).unwrap();
+            std::fs::read_to_string(repo.join(format!("src/platform/i18n/locales/{code}.ts")))
+                .unwrap();
         let Some(template) = strings
             .lines()
             .find(|l| l.trim_start().starts_with("projectStyleTemplate:"))

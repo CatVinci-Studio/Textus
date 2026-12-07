@@ -2,7 +2,7 @@ import { useMenuButton } from "../ui/controls/useMenuButton";
 import { useMemo, useSyncExternalStore } from "react";
 import { Tooltip } from "../ui/controls/Tooltip";
 import { ChevronIcon } from "../ui/controls/icons";
-import { runCommand } from "./registry/commands";
+import { runCommand } from "../ui/registry/commands";
 import {
   statusItemsSnapshot,
   subscribeStatusItems,

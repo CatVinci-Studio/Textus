@@ -11,7 +11,11 @@ import {
   reviewNotesKey,
   type ReviewNote,
 } from "./review-notes-plugin";
-import { holdNotes, newNoteId, notesChanged } from "./notes-by-path";
+import {
+  holdNotes,
+  newNoteId,
+  notesChanged,
+} from "../../../editor/notes/notes-by-path";
 import { NOTES_WRITE_MS } from "../../../platform/utils/timing";
 import {
   locateOwnNote,
@@ -19,7 +23,7 @@ import {
   parseOwnNotes,
   storedOwnNote,
   type StoredOwnNote,
-} from "./own-notes";
+} from "../../../editor/notes/own-notes";
 
 function setNotes(view: EditorView, notes: ReviewNote[]) {
   view.dispatch(

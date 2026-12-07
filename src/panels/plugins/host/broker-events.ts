@@ -1,4 +1,4 @@
-import { onNotesChanged } from "../../ai/margin/notes-by-path";
+import { onNotesChanged } from "../../../editor/notes/notes-by-path";
 import {
   emitPluginEvent,
   getWindowAccess,
