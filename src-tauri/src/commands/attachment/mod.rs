@@ -173,7 +173,7 @@ pub async fn pick_attachment_files(
 ) -> Result<Vec<ChatAttachment>, String> {
     let picked = tauri::async_runtime::spawn_blocking(move || {
         crate::dialogs::window_file_dialog(&window)
-            .add_filter("Documents, archives and pictures", SUPPORTED_EXTENSIONS)
+            .add_filter("Documents, archives and pictures", supported_extensions())
             .add_filter("All files", &["*"])
             .blocking_pick_files()
     })
@@ -186,6 +186,20 @@ pub async fn pick_attachment_files(
         .into_iter()
         .filter_map(|p| p.into_path().ok())
         .collect();
+    attach_files(conversation, paths).await
+}
+
+/// The filter the "+" button's picker offers first.
+pub(crate) fn supported_extensions() -> &'static [&'static str] {
+    SUPPORTED_EXTENSIONS
+}
+
+/// Copies and reads each of `paths` into the conversation's attachments; a
+/// file that can't be read fails them all, naming it.
+pub(crate) async fn attach_files(
+    conversation: String,
+    paths: Vec<PathBuf>,
+) -> Result<Vec<ChatAttachment>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let attached = scratch::attached_dir(&conversation)?;
         paths.iter().map(|p| stage(p, &attached)).collect()

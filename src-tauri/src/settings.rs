@@ -128,28 +128,6 @@ pub fn ui_state_patch(app: AppHandle, patch: Map<String, Value>) {
     }
 }
 
-#[derive(Serialize, Clone)]
-#[serde(tag = "type", rename_all = "camelCase")]
-enum HistoryOp {
-    Upsert {
-        entry: Value,
-    },
-    Remove {
-        key: String,
-    },
-    Clear,
-    /// The whole list changed (a document's conversations moved) - fetch
-    /// it again.
-    Reload,
-}
-
-#[derive(Serialize, Clone)]
-struct HistoryChanged {
-    kind: HistoryKind,
-    op: HistoryOp,
-    from: String,
-}
-
 /// The clipboard entries, or the chat history's index: each conversation's
 /// summary without its turns (`chat_history_get` has those).
 #[tauri::command]
@@ -197,9 +175,7 @@ pub fn history_upsert(
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn ai_records_export() -> Result<ai_records::AiRecords, String> {
-    let stores = live();
-    let global = crate::ai::workspace::global_agent_dir()?;
-    Ok(ai_records::collect(&stores.chat, &global))
+    ai_records::export()
 }
 
 /// Adds a settings file's conversations and memories; every window's history
@@ -207,20 +183,7 @@ pub fn ai_records_export() -> Result<ai_records::AiRecords, String> {
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn ai_records_import(records: ai_records::AiRecords) -> Result<ai_records::Imported, String> {
-    let stores = live();
-    let global = crate::ai::workspace::global_agent_dir()?;
-    let (imported, saved) = ai_records::merge(&stores.chat, &global, records);
-    for entry in saved {
-        ::files::host::emit_windows(
-            "history-changed",
-            HistoryChanged {
-                kind: HistoryKind::Chat,
-                op: HistoryOp::Upsert { entry },
-                from: String::new(),
-            },
-        );
-    }
-    Ok(imported)
+    ai_records::import(records)
 }
 
 #[tauri::command]
@@ -294,25 +257,6 @@ pub fn chat_history_archived() -> usize {
 pub fn chat_history_move_document(from: String, to: String) {
     let stores = live();
     move_conversations(stores, &[(from, to)]);
-}
-
-/// The conversations of each `(from, to)` document follow it; every window's
-/// history list is told once if any moved.
-pub fn move_conversations(stores: &Stores, pairs: &[(String, String)]) {
-    let mut any = false;
-    for (from, to) in pairs {
-        any |= stores.chat.move_document(from, to);
-    }
-    if any {
-        ::files::host::emit_windows(
-            "history-changed",
-            HistoryChanged {
-                kind: HistoryKind::Chat,
-                op: HistoryOp::Reload,
-                from: String::new(),
-            },
-        );
-    }
 }
 
 #[cfg(test)]

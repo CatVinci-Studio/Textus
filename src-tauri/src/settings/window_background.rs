@@ -140,7 +140,7 @@ pub(crate) fn apply_window_backgrounds(app: &AppHandle) {
     let color = window_background(
         &settings,
         &stores.ui_state.snapshot().0,
-        &user_theme_css(app, &settings),
+        &user_theme_css(&settings),
         system_dark(),
     );
     // The webview's own colour too, which WebView2 shows on maximize: the

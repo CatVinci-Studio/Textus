@@ -3,8 +3,8 @@
 //! conversation comes in when it is new here or newer than this computer's
 //! copy, a memory when no file of its name is here. Nothing is deleted.
 
-use super::chat_history::ChatHistory;
-use super::HistoryKind;
+use crate::settings::chat_history::ChatHistory;
+use crate::settings::HistoryKind;
 use crate::ai::memory::MEMORY_FOLDER as MEMORY;
 use crate::ai::project_data::PROJECTS;
 use serde::{Deserialize, Serialize};
@@ -150,6 +150,33 @@ pub(crate) fn merge(
         memories,
     };
     (imported, saved)
+}
+
+/// Every conversation and memory, for a settings file.
+pub fn export() -> Result<AiRecords, String> {
+    let stores = crate::settings::live();
+    let global = crate::ai::workspace::global_agent_dir()?;
+    Ok(collect(&stores.chat, &global))
+}
+
+/// Adds a settings file's conversations and memories; every window's history
+/// hears of each conversation saved.
+pub fn import(records: AiRecords) -> Result<Imported, String> {
+    use crate::settings::{HistoryChanged, HistoryOp};
+    let stores = crate::settings::live();
+    let global = crate::ai::workspace::global_agent_dir()?;
+    let (imported, saved) = merge(&stores.chat, &global, records);
+    for entry in saved {
+        ::files::host::emit_windows(
+            "history-changed",
+            HistoryChanged {
+                kind: HistoryKind::Chat,
+                op: HistoryOp::Upsert { entry },
+                from: String::new(),
+            },
+        );
+    }
+    Ok(imported)
 }
 
 #[cfg(test)]

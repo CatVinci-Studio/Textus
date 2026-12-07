@@ -92,5 +92,47 @@ pub fn patch_from_backend(patch: Map<String, Value>) -> Option<u64> {
     Some(rev)
 }
 
+/// A change to a history list, as every window hears it ("history-changed").
+#[derive(Serialize, Clone)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum HistoryOp {
+    Upsert {
+        entry: Value,
+    },
+    Remove {
+        key: String,
+    },
+    Clear,
+    /// The whole list changed (a document's conversations moved) - fetch
+    /// it again.
+    Reload,
+}
+
+#[derive(Serialize, Clone)]
+pub struct HistoryChanged {
+    pub kind: HistoryKind,
+    pub op: HistoryOp,
+    pub from: String,
+}
+
+/// The conversations of each `(from, to)` document follow it; every window's
+/// history list is told once if any moved.
+pub fn move_conversations(stores: &Stores, pairs: &[(String, String)]) {
+    let mut any = false;
+    for (from, to) in pairs {
+        any |= stores.chat.move_document(from, to);
+    }
+    if any {
+        crate::host::emit_windows(
+            "history-changed",
+            HistoryChanged {
+                kind: HistoryKind::Chat,
+                op: HistoryOp::Reload,
+                from: String::new(),
+            },
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests;
