@@ -1,3 +1,4 @@
+import { wordsBetween } from "../../../editor/text-positions";
 import {
   type EditorRunner,
   type LayerMark,
@@ -74,11 +75,12 @@ function withContext(
   const $pos = state.doc.resolve(deco.from);
   const end = $pos.end();
   const start = $pos.start();
-  const next = deco.to < end ? state.doc.textBetween(deco.to, deco.to + 1) : "";
+  const next =
+    deco.to < end ? wordsBetween(state.doc, deco.to, deco.to + 1) : "";
   if (CJK_SCRIPT.test(next))
     return { original: original + next, suggestion: spec.suggestion + next };
   const prev =
-    deco.from > start ? state.doc.textBetween(deco.from - 1, deco.from) : "";
+    deco.from > start ? wordsBetween(state.doc, deco.from - 1, deco.from) : "";
   if (CJK_SCRIPT.test(prev))
     return { original: prev + original, suggestion: prev + spec.suggestion };
   return null;
@@ -293,7 +295,7 @@ export function useGrammarPopover(
       if (
         !range ||
         (original !== undefined &&
-          state.doc.textBetween(range.from, range.to) !== original)
+          wordsBetween(state.doc, range.from, range.to) !== original)
       ) {
         return;
       }

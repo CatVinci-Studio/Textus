@@ -12,6 +12,7 @@ import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import { createDebouncedTask } from "../../../platform/utils/debounced-task";
 import { scalarToUtf16Offset, textOffsetToDocPos } from "../doc-text";
+import { wordsBetween, wordsOfNode } from "../../../editor/text-positions";
 import { pausesFeatures } from "../../../editor/large-doc";
 import type { FoldAttention } from "../../../editor/html/details-fold";
 import { ai } from "../../../platform/ipc";
@@ -52,7 +53,7 @@ export function paragraphUnchanged(
     return (
       $pos.parent.isTextblock &&
       $pos.start() === contentStart &&
-      $pos.parent.textContent === text
+      wordsOfNode($pos.parent) === text
     );
   } catch {
     return false; // position no longer exists
@@ -79,7 +80,7 @@ export async function triggerGrammarCheckNow(
   if (!para.isTextblock || para.type.spec.code)
     throw new AiNoticeError("grammar-needs-paragraph");
 
-  const text = para.textContent;
+  const text = wordsOfNode(para);
   const checked = checkedText(para);
   if (!checked.split(CODE_MASK).join("").trim())
     throw new AiNoticeError("grammar-empty-paragraph");
@@ -179,13 +180,13 @@ addIssueSource("grammar", {
 const CODE_MASK = "\u2022";
 
 export function checkedText(para: ProseNode): string {
-  const text = para.textContent;
+  const text = wordsOfNode(para);
   let masked = "";
   let end = 0;
   para.descendants((node, pos) => {
     if (!node.isText || !node.marks.some((mark) => mark.type.spec.code))
       return true;
-    const start = para.textBetween(0, pos, "").length;
+    const start = wordsBetween(para, 0, pos).length;
     masked += text.slice(end, start) + CODE_MASK.repeat(node.text!.length);
     end = start + node.text!.length;
     return true;
@@ -317,7 +318,7 @@ export function createGrammarCheckPlugin(options: {
               const spec = deco.spec as GrammarDecorationSpec;
               return (
                 spec.original !== undefined &&
-                tr.doc.textBetween(deco.from, deco.to) !== spec.original
+                wordsBetween(tr.doc, deco.from, deco.to) !== spec.original
               );
             });
             return stale.length > 0 ? mapped.remove(stale) : mapped;
@@ -341,7 +342,7 @@ export function createGrammarCheckPlugin(options: {
               const para = $from.parent;
               if (!para.isTextblock || para.type.spec.code) return;
 
-              const text = para.textContent;
+              const text = wordsOfNode(para);
               const checked = checkedText(para);
               if (
                 checked.split(CODE_MASK).join("").trim().length <

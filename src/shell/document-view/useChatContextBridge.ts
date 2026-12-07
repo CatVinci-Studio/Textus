@@ -1,3 +1,4 @@
+import { wordsBetween } from "../../editor/text-positions";
 import { useCallback, useRef } from "react";
 import { thisWindow } from "../../platform/this-window";
 import { editorViewCtx } from "@milkdown/kit/core";
@@ -155,7 +156,12 @@ export function useChatContextBridge({
       const { state } = ctx.get(editorViewCtx);
       return state.selection.empty
         ? ""
-        : state.doc.textBetween(state.selection.from, state.selection.to, " ");
+        : wordsBetween(
+            state.doc,
+            state.selection.from,
+            state.selection.to,
+            " ",
+          );
     });
     if (
       selection === undefined ||

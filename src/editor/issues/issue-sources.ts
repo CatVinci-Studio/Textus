@@ -1,3 +1,4 @@
+import { wordsBetween } from "../text-positions";
 import type { EditorState, PluginKey } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import type { LayerMark, Marks } from "../layers/layers";
@@ -81,7 +82,7 @@ export function applyIssueKey(view: EditorView, event: KeyboardEvent): boolean {
   if (!deco || !spec || !source || spec.suggestion === undefined) return false;
   if (
     spec.original !== undefined &&
-    view.state.doc.textBetween(deco.from, deco.to) !== spec.original
+    wordsBetween(view.state.doc, deco.from, deco.to) !== spec.original
   )
     return false;
   event.preventDefault();

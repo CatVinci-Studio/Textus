@@ -1,3 +1,4 @@
+import { wordsBetween } from "../../../../editor/text-positions";
 import {
   type DocumentSnapshot,
   type EditorRunner,
@@ -117,7 +118,7 @@ export function useInlineChat(run: EditorRunner) {
           ? serializeRange(ctx, state.doc, range.from, range.to)
           : null,
         selectedText: valid
-          ? state.doc.textBetween(range.from, range.to, " ")
+          ? wordsBetween(state.doc, range.from, range.to, " ")
           : null,
       };
     });

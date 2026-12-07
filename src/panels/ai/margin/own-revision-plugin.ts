@@ -1,3 +1,4 @@
+import { wordsBetween } from "../../../editor/text-positions";
 import {
   type LayerMark,
   Marks,
@@ -66,8 +67,8 @@ function ownChanges(
     index,
     from: c.fromB,
     to: Math.max(c.toB, c.fromB),
-    before: base.textBetween(c.fromA, c.toA, "\n", " "),
-    after: doc.textBetween(c.fromB, c.toB, "\n", " "),
+    before: wordsBetween(base, c.fromA, c.toA, "\n", " "),
+    after: wordsBetween(doc, c.fromB, c.toB, "\n", " "),
   }));
 }
 
@@ -95,7 +96,7 @@ function build(
             const del = document.createElement("del");
             del.className = `own-delete${c.toB > c.fromB ? "" : " own-delete-only"}${lit}`;
             Object.assign(del.dataset, { call: OWN_CHANGES, index });
-            del.textContent = base.textBetween(c.fromA, c.toA, " ", " ");
+            del.textContent = wordsBetween(base, c.fromA, c.toA, " ", " ");
             return del;
           },
           {

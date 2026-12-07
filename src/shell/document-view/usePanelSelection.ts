@@ -1,3 +1,4 @@
+import { wordsBetween } from "../../editor/text-positions";
 import { useCallback, useEffect, useState } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { EditorRunner } from "../../editor/useEditorRunner";
@@ -30,7 +31,7 @@ export function usePanelSelection(run: EditorRunner, tracking: boolean) {
           picture: true,
         };
       return {
-        text: doc.textBetween(selection.from, selection.to, " "),
+        text: wordsBetween(doc, selection.from, selection.to, " "),
         range,
         picture: false,
       };

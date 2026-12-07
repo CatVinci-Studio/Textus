@@ -1,3 +1,4 @@
+import { wordsBetween } from "../../../editor/text-positions";
 import type { EditorState } from "@milkdown/kit/prose/state";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
@@ -374,7 +375,8 @@ function wholeBlocks(
  *  U+FFFC, so a count of characters stays true. */
 export function selectionText(state: EditorState): string {
   const { from, to } = state.selection;
-  return state.doc.textBetween(
+  return wordsBetween(
+    state.doc,
     from,
     to,
     "\n",

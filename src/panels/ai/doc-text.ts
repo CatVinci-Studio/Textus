@@ -1,4 +1,5 @@
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
+import { textWithPositions } from "../../editor/text-positions";
 
 /**
  * Maps grammar checking's plain-text offsets to document positions, which
@@ -6,31 +7,18 @@ import type { Node as ProseNode } from "@milkdown/kit/prose/model";
  * whole-passage edits must work in markdown or they lose formatting.
  */
 
-/** Document position of the `offset`-th character of `parent`'s textContent. */
+/** Document position of the `offset`-th character of `parent`'s text as it
+ *  reads (wordsOfNode). */
 export function textOffsetToDocPos(
   parent: ProseNode,
   contentStart: number,
   offset: number,
 ): number | null {
   if (offset === 0) return contentStart; // no text leaf needed (empty block, block start)
-  let seen = 0;
-  let result: number | null = null;
-  parent.descendants((node, pos) => {
-    if (result !== null) return false;
-    if (!node.isText) return true;
-    const len = node.text?.length ?? 0;
-    if (offset <= seen + len) {
-      result = contentStart + pos + (offset - seen);
-      return false;
-    }
-    seen += len;
-    return true;
-  });
-  // Text ended before `offset` but the content didn't (a trailing inline
-  // non-text node): the content end is still "after all the text".
-  if (result === null && offset === parent.textContent.length)
-    return contentStart + parent.content.size;
-  return result;
+  const { text, pos } = textWithPositions(parent, 0, parent.content.size);
+  if (offset > text.length) return null;
+  // After the character before it: the end of a bold's words is inside it.
+  return contentStart + pos(offset - 1) + 1;
 }
 
 /**

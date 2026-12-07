@@ -12,6 +12,72 @@ export interface TextPositions {
   indexAt(p: number): number;
 }
 
+/** The part of the text node at `pos` that is in [from, to) and is words:
+ *  not code's backticks, nor a span's or a formula's delimiters. */
+function wordRange(
+  node: ProseNode,
+  pos: number,
+  parent: ProseNode | null,
+  from: number,
+  to: number,
+): [number, number] {
+  let a = Math.max(pos, from);
+  let b = Math.min(pos + node.nodeSize, to);
+  if (parent && isCodeSpan(parent)) {
+    const { open, close } = codeEnds(node.text ?? "");
+    a = Math.max(a, pos + open);
+    b = Math.min(b, pos + node.nodeSize - close);
+  } else if (parent) {
+    const [start, end] = wordsIn(parent, node);
+    a = Math.max(a, pos + start);
+    b = Math.min(b, pos + end);
+  }
+  return [a, b];
+}
+
+/**
+ * The text in [from, to) as it reads: what `textBetween` gives, without
+ * code's backticks and a span's or a formula's delimiters. For what is
+ * counted, shown or sent as the document's words; a link stays its source.
+ */
+export function wordsBetween(
+  doc: ProseNode,
+  from: number,
+  to: number,
+  blockSeparator = "",
+  leafText: string | ((leaf: ProseNode) => string) = "",
+): string {
+  let text = "";
+  let first = true;
+  doc.nodesBetween(from, to, (node, pos, parent) => {
+    let own = "";
+    if (node.isText) {
+      const [a, b] = wordRange(node, pos, parent, from, to);
+      if (b > a) own = node.text!.slice(a - pos, b - pos);
+    } else if (node.isLeaf) {
+      own =
+        typeof leafText === "function"
+          ? leafText(node)
+          : leafText || (node.type.spec.leafText?.(node) ?? "");
+    }
+    if (
+      blockSeparator &&
+      node.isBlock &&
+      ((node.isLeaf && own) || node.isTextblock)
+    ) {
+      if (first) first = false;
+      else text += blockSeparator;
+    }
+    text += own;
+    return true;
+  });
+  return text;
+}
+
+/** All of `node`'s text as it reads (wordsBetween). */
+export const wordsOfNode = (node: ProseNode): string =>
+  wordsBetween(node, 0, node.content.size);
+
 /** The text in [from, to) and where each character stands, kept as one
  *  entry per text node (where it starts in the text and in the document),
  *  not one per character. Unlike textBetween, nothing between text nodes
@@ -37,17 +103,7 @@ export function textWithPositions(
   doc.nodesBetween(from, to, (node, pos, parent) => {
     if (leaf && node.isLeaf && !node.isText && pos >= from) add(pos, leaf);
     if (!node.isText || !node.text) return true;
-    let a = Math.max(pos, from);
-    let b = Math.min(pos + node.nodeSize, to);
-    if (parent && isCodeSpan(parent)) {
-      const { open, close } = codeEnds(node.text);
-      a = Math.max(a, pos + open);
-      b = Math.min(b, pos + node.nodeSize - close);
-    } else if (parent) {
-      const [from, end] = wordsIn(parent, node);
-      a = Math.max(a, pos + from);
-      b = Math.min(b, pos + end);
-    }
+    const [a, b] = wordRange(node, pos, parent, from, to);
     if (b > a) add(a, node.text.slice(a - pos, b - pos));
     return true;
   });

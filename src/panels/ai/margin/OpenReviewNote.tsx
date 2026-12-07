@@ -1,3 +1,4 @@
+import { wordsBetween } from "../../../editor/text-positions";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { NotePopover } from "./NoteCards";
 import {
@@ -82,7 +83,8 @@ export function OpenReviewNote({
               {noteAuthor(note, t)}
             </div>
             <p className="tx-clamp bottom-card-quote">
-              {editorView?.state.doc.textBetween(note.from, note.to, " ")}
+              {editorView &&
+                wordsBetween(editorView.state.doc, note.from, note.to, " ")}
             </p>
             {note.comment}
           </BottomCard>

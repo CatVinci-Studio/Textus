@@ -1,3 +1,4 @@
+import { wordsBetween } from "../../../editor/text-positions";
 import {
   type EditorRunner,
   cachedDocument,
@@ -109,7 +110,7 @@ function editorDocument(
         const { state } = ctx.get(editorViewCtx);
         const { from, to } = state.selection;
         return {
-          text: state.doc.textBetween(from, to, "\n"),
+          text: wordsBetween(state.doc, from, to, "\n"),
           markdown: readSelection(ctx, state).selectionMarkdown,
         };
       }) ?? { text: "", markdown: null },

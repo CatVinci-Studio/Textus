@@ -1,3 +1,4 @@
+import { wordsOfNode } from "../../editor/text-positions";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorState } from "@milkdown/kit/prose/state";
 import { headingTrail } from "../../editor/markdown/doc-markdown";
@@ -19,7 +20,7 @@ export function documentFacts(state: EditorState): DocumentFacts {
     doc.forEach((node) => {
       if (node.type.name === "heading") headings = true;
     });
-    size = { units: charUnits(doc.textContent), headings };
+    size = { units: charUnits(wordsOfNode(doc)), headings };
     sizes.set(doc, size);
   }
   const path = headingTrail(doc, selection.from).path;
