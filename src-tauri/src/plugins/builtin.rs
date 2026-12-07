@@ -98,7 +98,9 @@ mod tests {
 
     #[test]
     fn every_plugin_that_comes_with_the_app_is_whole() {
-        assert!(BUILTIN.iter().any(|(id, _)| *id == "catvinci.backlinks"));
+        for id in ["catvinci.backlinks", "catvinci.tags"] {
+            assert!(BUILTIN.iter().any(|(have, _)| *have == id), "{id}");
+        }
         for (id, files) in BUILTIN {
             let manifest = files
                 .iter()

@@ -72,6 +72,6 @@ the wrong way out of some 2,500 files, and almost none of it dead.
 
 ## Links
 
-| What                            | From                                                             | Why it was so                                                                 | Left behind                                                                                                         |
-| ------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Two-way links come with the app | `src-tauri/builtin-plugins/`, `src-tauri/src/plugins/builtin.rs` | `[[` completion, embeds and the links panel were a plugin to find and install | Nothing rewritten: the plugin itself is put in at the first start, on, and is from then on a plugin like any other. |
+| What                                     | From                                                             | Why it was so                                                                 | Left behind                                                                                                         |
+| ---------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Two-way links and tags come with the app | `src-tauri/builtin-plugins/`, `src-tauri/src/plugins/builtin.rs` | `[[` completion, embeds and the links panel were a plugin to find and install | Nothing rewritten: the plugin itself is put in at the first start, on, and is from then on a plugin like any other. |
