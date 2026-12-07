@@ -169,7 +169,7 @@ pub async fn import_references_picked(
     folder: bool,
 ) -> Result<Option<ImportedReferences>, String> {
     let root = project_root(doc_path.as_deref(), workspace_root.as_deref())?;
-    ::files::runtime::spawn_blocking(move || {
+    let picked = ::files::runtime::spawn_blocking(move || {
         let dialog = crate::dialogs::window_file_dialog(&window);
         let picked: Vec<PathBuf> = if folder {
             #[cfg(desktop)]
@@ -181,20 +181,41 @@ pub async fn import_references_picked(
             };
             one.into_iter().collect::<Vec<_>>()
         } else {
-            let mut kinds: Vec<&str> = vec!["zip"];
-            kinds.extend(crate::extract::TEXT_DOCUMENT_EXTENSIONS);
-            kinds.extend(TEXT_EXTENSIONS);
             dialog
-                .add_filter("References", &kinds)
+                .add_filter("References", &reference_kinds())
                 .blocking_pick_files()
                 .unwrap_or_default()
         }
         .into_iter()
         .filter_map(|p| p.into_path().ok())
         .collect();
-        if picked.is_empty() {
-            return Ok(None);
-        }
+        picked
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    import_picked_references(root, picked).await
+}
+
+/// The kinds of file "Import references…" offers: a zip of them, the
+/// documents read as text, and plain text.
+pub(crate) fn reference_kinds() -> Vec<&'static str> {
+    let mut kinds: Vec<&str> = vec!["zip"];
+    kinds.extend(crate::extract::TEXT_DOCUMENT_EXTENSIONS);
+    kinds.extend(TEXT_EXTENSIONS);
+    kinds
+}
+
+/// The picked files (zips unpacked) or folder copied into the project's
+/// references/ folder, which is then indexed in the background. None when
+/// nothing was picked.
+pub(crate) async fn import_picked_references(
+    root: PathBuf,
+    picked: Vec<PathBuf>,
+) -> Result<Option<ImportedReferences>, String> {
+    if picked.is_empty() {
+        return Ok(None);
+    }
+    ::files::runtime::spawn_blocking(move || {
         let done = import_references(&root, &picked)?;
         std::thread::spawn(move || warm_references(&root));
         Ok(Some(done))

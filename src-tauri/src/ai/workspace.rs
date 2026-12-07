@@ -281,9 +281,15 @@ pub async fn import_agent_skill(
     let Some(src) = picked.map(|p| p.to_string()) else {
         return Ok(None);
     };
+    import_skill_file(&src).map(Some)
+}
 
-    let content = std::fs::read_to_string(&src).map_err(|e| e.to_string())?;
-    let stem = Path::new(&src)
+/// Copies the .md skill file at `src` into the global skills folder and
+/// returns the refreshed list. Stored under the skill's name, so
+/// re-importing replaces the old copy.
+pub(crate) fn import_skill_file(src: &str) -> Result<Vec<AgentSkill>, String> {
+    let content = std::fs::read_to_string(src).map_err(|e| e.to_string())?;
+    let stem = Path::new(src)
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("skill")
@@ -298,7 +304,7 @@ pub async fn import_agent_skill(
     write_skill_file(&skills_dir, &skill.name, OnTaken::Replace, |_| content)?;
 
     let (_, skills) = read_layer(&global_dir, SkillSource::Global);
-    Ok(Some(skills))
+    Ok(skills)
 }
 
 /// Customize…: copies a built-in skill into the global skills/, where it

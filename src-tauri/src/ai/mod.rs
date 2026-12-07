@@ -23,6 +23,7 @@ pub mod route;
 pub mod rules;
 pub(crate) mod scratch;
 pub(crate) mod side_budget;
+pub mod sink;
 pub mod steer;
 pub(crate) mod structured;
 pub mod tools;
