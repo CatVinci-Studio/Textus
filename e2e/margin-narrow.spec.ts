@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openApp, pasteMarkdown, PHONE, settled } from "./helpers";
+import { emit, openApp, pasteMarkdown, PHONE, settled } from "./helpers";
 
 // Where a window has no room for a margin, a note waits behind a numbered
 // mark after its passage and opens from there: a small card under the mark,
@@ -60,6 +60,42 @@ test("a narrow window keeps a note behind its mark, opened there; a wide one bes
   await settled(page);
   await expect(mark).toHaveCount(0);
   await expect(page.locator(".review-note")).toContainText("Which harbour?");
+});
+
+test("zoomed, a note's card stays beside its passage, clear of the text and inside the window", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 760 });
+  await openApp(page, { settings: { menuBarShown: false, language: "en" } });
+  await pasteMarkdown(page, doc);
+  await note(page);
+  const card = page.locator(".review-note");
+  await expect(card).toContainText("Which harbour?");
+  const places = async () => {
+    await settled(page);
+    return page.evaluate(() => {
+      const card = document.querySelector(".review-note")!;
+      const text = document.querySelector(".ProseMirror p")!;
+      const c = card.getBoundingClientRect();
+      const t = text.getBoundingClientRect();
+      return {
+        card: { left: c.left, right: c.right, top: c.top },
+        text: { right: t.right, top: t.top, bottom: t.bottom },
+        size: parseFloat(getComputedStyle(text).fontSize),
+      };
+    });
+  };
+  const plain = await places();
+  for (let i = 0; i < 3; i++) await emit(page, "menu-zoom-in");
+  const zoomed = await places();
+  expect(zoomed.size).toBeGreaterThan(plain.size * 1.2);
+  for (const at of [plain, zoomed]) {
+    expect(at.card.left).toBeGreaterThanOrEqual(at.text.right);
+    expect(at.card.right).toBeLessThanOrEqual(1400);
+    // Level with the paragraph it is about.
+    expect(at.card.top).toBeGreaterThan(at.text.top - at.size * 2);
+    expect(at.card.top).toBeLessThan(at.text.bottom + at.size);
+  }
 });
 
 test.describe("on a phone", () => {
