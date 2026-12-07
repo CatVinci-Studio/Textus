@@ -1,6 +1,7 @@
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { codeEnds, isCodeSpan } from "./marks/code-source";
-import { wordsIn } from "./marks/span-source";
+import { isSpan, spanEnds, wordsIn } from "./marks/span-source";
+import { isInlineMath, mathEnds } from "./math/math-source";
 
 /** Text out of a document, and where each of its characters stands. */
 export interface TextPositions {
@@ -77,6 +78,47 @@ export function wordsBetween(
 /** All of `node`'s text as it reads (wordsBetween). */
 export const wordsOfNode = (node: ProseNode): string =>
   wordsBetween(node, 0, node.content.size);
+
+/** How many characters open and close an inline node that holds its
+ *  delimiters; null for any other node, or one whose delimiters are damaged. */
+function heldEnds(node: ProseNode): { open: number; close: number } | null {
+  if (isCodeSpan(node)) return codeEnds(node.textContent);
+  if (isInlineMath(node)) return mathEnds(node);
+  const size = isSpan(node) ? spanEnds(node) : null;
+  return size === null ? null : { open: size, close: size };
+}
+
+/**
+ * Where a position kept by a version before 1.5.0 is now. Bold, inline
+ * code and formulas then held their words alone; their delimiters are text
+ * in the document since, so every place after one moved on by its length.
+ * A place at a node's edge stays beside its words.
+ */
+export function fromLegacyPos(doc: ProseNode, pos: number): number {
+  let shift = 0;
+  const delims: { from: number; size: number; opens: boolean }[] = [];
+  doc.descendants((node, at) => {
+    const ends = node.isInline && !node.isText ? heldEnds(node) : null;
+    if (!ends) return true;
+    delims.push(
+      { from: at + 1, size: ends.open, opens: true },
+      {
+        from: at + node.nodeSize - 1 - ends.close,
+        size: ends.close,
+        opens: false,
+      },
+    );
+    return true;
+  });
+  delims.sort((a, b) => a.from - b.from);
+  for (const delim of delims) {
+    const was = delim.from - shift;
+    // Before an opening delimiter, or up to a closing one: here.
+    if (delim.opens ? pos < was : pos <= was) break;
+    shift += delim.size;
+  }
+  return Math.min(pos + shift, doc.content.size);
+}
 
 /** The text in [from, to) and where each character stands, kept as one
  *  entry per text node (where it starts in the text and in the document),

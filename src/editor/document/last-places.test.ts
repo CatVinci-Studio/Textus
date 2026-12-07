@@ -90,7 +90,7 @@ describe("the last caret of a document", () => {
     expect(stored()).toBeNull();
     vi.advanceTimersByTime(1000);
     expect(stored()).toEqual({
-      "/b.md": { pos: 2, version: "v1" },
+      "/b.md": { pos: 2, model: 2, version: "v1" },
       "/a.md": { offset: 3, version: "v1" },
     });
   });
@@ -105,6 +105,16 @@ describe("the last caret of a document", () => {
     vi.advanceTimersByTime(1000);
     expect(Object.keys(stored())).toEqual(["/other-window.md", "/a.md"]);
     expect(lastCaret("/other-window.md", "v1")).toEqual({ offset: 7 });
+  });
+
+  it("says a position is from before 1.5.0 when its entry doesn't say how it counts", () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ "/old.md": { pos: 9, version: "v1" } }),
+    );
+    expect(lastCaret("/old.md", "v1")).toEqual({ pos: 9, legacy: true });
+    rememberCaret("/new.md", { pos: 9 }, "v1");
+    expect(lastCaret("/new.md", "v1")).toEqual({ pos: 9 });
   });
 });
 

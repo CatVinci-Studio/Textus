@@ -159,3 +159,33 @@ export function respanOn<T extends Transform>(
   tr.setNodeMarkup(pos, undefined, next);
   return tr;
 }
+
+/**
+ * A caret between a span's delimiter and that of a span of the same
+ * delimiter right inside it: the place just inside the inner one's
+ * delimiter, where what is typed joins its words. Null elsewhere. Written
+ * between the two, the text would close the outer span at once
+ * (`**x**bold****`).
+ */
+export function intoSameSpan(doc: ProseNode, pos: number): number | null {
+  let at = pos;
+  let moved = false;
+  for (;;) {
+    const $pos = doc.resolve(at);
+    const outer = $pos.parent;
+    if (!isSpan(outer) || spanEnds(outer) === null) break;
+    const held = innerRange(outer, $pos.before());
+    const same = (node: ProseNode | null | undefined) =>
+      !!node &&
+      isSpan(node) &&
+      spanEnds(node) !== null &&
+      delimOf(node.attrs as SpanAttrs) === delimOf(outer.attrs as SpanAttrs);
+    if (at === held.from && same($pos.nodeAfter))
+      at = innerRange($pos.nodeAfter!, at).from;
+    else if (at === held.to && same($pos.nodeBefore))
+      at = innerRange($pos.nodeBefore!, at - $pos.nodeBefore!.nodeSize).to;
+    else break;
+    moved = true;
+  }
+  return moved ? at : null;
+}

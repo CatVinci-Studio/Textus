@@ -129,9 +129,10 @@ test("without room for a margin, a change is whole in the text with its âœ“ / âœ
   await page.setViewportSize({ width: 520, height: 760 });
   await openDraft(page);
   await toggleTracking(page);
-  await page.keyboard.press("End");
-  await page.keyboard.press("Shift+ArrowLeft");
-  await page.keyboard.type("!");
+  // The full stop, picked until the pick holds (retype): keys pressed
+  // right after tracking turned on lost their selection to the caret it
+  // still placed, and the "!" was typed in beside the stop.
+  await retype(page, ".", "!");
   // Result is the view chosen; its original would be in the margin.
   await expect(page.locator(".own-delete")).toBeVisible();
   await expect(page.locator(".own-insert")).toBeVisible();

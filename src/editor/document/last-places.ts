@@ -23,6 +23,10 @@ type Entry = Stored[string];
 /** A place a document was being read at. */
 export type ScrollPlace = { block: number; into: number };
 
+/** How `pos` counts: 2 since bold, code and formulas hold their
+ *  delimiters as text (1.5.0). An entry without it is from before. */
+const POSITIONS = 2;
+
 /** The documents remembered; the least recently left go first. */
 const LIMIT = 100;
 
@@ -106,8 +110,8 @@ export function rememberCaret(
 ): void {
   const part =
     "pos" in caret
-      ? { pos: caret.pos, offset: undefined }
-      : { offset: caret.offset, pos: undefined };
+      ? { pos: caret.pos, offset: undefined, model: POSITIONS }
+      : { offset: caret.offset, pos: undefined, model: undefined };
   remember(path, version, part);
 }
 
@@ -142,7 +146,10 @@ export function lastCaret(
 ): CaretPlace | null {
   const entry = version === null ? undefined : entryOf(path);
   if (!entry || entry.version !== version) return null;
-  if (whole(entry.pos)) return { pos: entry.pos! };
+  if (whole(entry.pos))
+    return entry.model === POSITIONS
+      ? { pos: entry.pos! }
+      : { pos: entry.pos!, legacy: true };
   return whole(entry.offset) ? { offset: entry.offset! } : null;
 }
 

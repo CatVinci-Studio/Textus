@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { closeViews, openView } from "../../editor/editor-view-kit";
-import { wordsBetween, wordsOfNode } from "../../editor/text-positions";
+import {
+  fromLegacyPos,
+  wordsBetween,
+  wordsOfNode,
+} from "../../editor/text-positions";
 import { textOffsetToDocPos } from "../../panels/ai/doc-text";
 import { locatePlainText } from "../../panels/ai/revision/text-locate";
 import { checkedText } from "../../panels/ai/writing/grammar-check-plugin";
@@ -62,5 +66,32 @@ describe("the document's words, read without the delimiters its nodes hold", () 
     const t = await openView(SOURCE);
     t.select(1, t.view.state.doc.content.size - 1);
     expect(selectionText(t.view.state)).toBe(WORDS);
+  });
+});
+
+describe("a caret position kept by a version before 1.5.0", () => {
+  // Then the nodes held their words alone: "a ", bold "bold" (its words
+  // from 4), " and ", code "code" (from 15), " and ", a formula "x^2"
+  // (from 26), " end".
+  const then = (pos: number, doc: string) =>
+    openView(doc).then(({ view }) => {
+      const at = fromLegacyPos(view.state.doc, pos);
+      return `${wordsBetween(view.state.doc, 0, at)}|${wordsBetween(view.state.doc, at, view.state.doc.content.size)}`;
+    });
+
+  it("lands on the same character, past the delimiters before it", async () => {
+    expect(await then(2, SOURCE)).toBe("a| bold and code and x^2 end");
+    expect(await then(6, SOURCE)).toBe("a bo|ld and code and x^2 end");
+    expect(await then(11, SOURCE)).toBe("a bold a|nd code and x^2 end");
+    expect(await then(17, SOURCE)).toBe("a bold and co|de and x^2 end");
+    expect(await then(28, SOURCE)).toBe("a bold and code and x^|2 end");
+    expect(await then(33, SOURCE)).toBe("a bold and code and x^2 en|d");
+  });
+
+  it("at a node's edge stays beside its words, inside it", async () => {
+    const { view } = await openView(SOURCE);
+    const start = fromLegacyPos(view.state.doc, 4);
+    const end = fromLegacyPos(view.state.doc, 8);
+    expect(view.state.doc.textBetween(start, end)).toBe("bold");
   });
 });

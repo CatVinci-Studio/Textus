@@ -798,7 +798,9 @@ test("a divider between two documents moves both live, keeps the share on releas
   // Dragged left: both islands follow while it is held, the session not yet.
   let at = await grab();
   await page.mouse.move(at.x - 150, at.y, { steps: 6 });
-  await expect.poll(async () => (await widths())[0]).toBeLessThan(left - 100);
+  // All of the way: read a step short of it, the widths held then were not
+  // the ones it was let go at.
+  await expect.poll(async () => (await widths())[0]).toBeLessThan(left - 145);
   const [held, other] = await widths();
   expect(other).toBeGreaterThan(right + 100);
   expect(await saved()).toHaveLength(writes);

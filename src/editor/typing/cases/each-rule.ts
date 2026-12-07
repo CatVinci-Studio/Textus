@@ -139,6 +139,13 @@ export const RULE_CASES: TypingCase[] = [
     to: "*it*! end",
   },
   {
+    rule: "mark: typed between nested delimiters",
+    from: "****foo****",
+    after: "**",
+    keys: "x",
+    to: "****xfoo****",
+  },
+  {
     rule: "mark: delimiter after an empty shell",
     from: "",
     // Past the shell's closing delimiter, then out of it.

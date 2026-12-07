@@ -54,6 +54,8 @@ export interface UiState {
       version: string;
       offset?: number;
       pos?: number;
+      /** How `pos` counts (last-places.ts); absent before 1.5.0. */
+      model?: number;
       scroll?: { block: number; into: number };
     }
   >;

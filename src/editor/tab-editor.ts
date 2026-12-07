@@ -13,7 +13,11 @@ import { createSubscribers } from "../platform/utils/store";
  * position. Either holds only for the file as it was, so its modified time
  * is kept with it.
  */
-export type CaretPlace = { offset: number } | { pos: number };
+export type CaretPlace =
+  | { offset: number }
+  /** `legacy`: kept by a version before 1.5.0, whose positions didn't
+   *  count the delimiters bold, code and formulas now hold. */
+  | { pos: number; legacy?: true };
 
 interface TabEditor {
   /** Pushes an unreported edit through; the live markdown, or null when

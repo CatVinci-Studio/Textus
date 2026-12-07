@@ -1,3 +1,4 @@
+import { fromLegacyPos } from "./text-positions";
 import { useCallback, useEffect, useRef } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { EditorRunner } from "./useEditorRunner";
@@ -62,7 +63,9 @@ export function useTabJump(
         else if ("pos" in jump.at)
           placeEditorCaret(
             ctx.get(editorViewCtx),
-            jump.at.pos,
+            jump.at.legacy
+              ? fromLegacyPos(ctx.get(editorViewCtx).state.doc, jump.at.pos)
+              : jump.at.pos,
             null,
             typewriterRef.current,
             !jump.stay,

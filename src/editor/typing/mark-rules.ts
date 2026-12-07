@@ -1,9 +1,5 @@
 import type { EditorState } from "@milkdown/kit/prose/state";
-import {
-  Decoration,
-  DecorationSet,
-  type EditorView,
-} from "@milkdown/kit/prose/view";
+import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { afterComposition, isImeKey } from "../../platform/utils/ime";
 import { caretAt, stateWithLiveSelection } from "../live-selection";
@@ -37,40 +33,15 @@ import {
   upgradeRung,
 } from "../marks/md-span-runs";
 import { codeEnds, isCodeSpan } from "../marks/code-source";
-import { atSpanEnd, delimOf, isSpan, isSpanShell } from "../marks/span-source";
+import {
+  atSpanEnd,
+  delimOf,
+  intoSameSpan,
+  isSpan,
+  isSpanShell,
+} from "../marks/span-source";
+import { pendingClosers, swallowPendingCloser } from "./pending-closer";
 import { LEAVE, type Pressed, type Typed, type TypingGroup } from "./rule";
-
-/**
- * After a typed delimiter steps out of a filled span, the rest of its
- * closing run is still coming: the second "*" of a hand-typed "**bold**"
- * must be swallowed too. Remembered per view until the next keystroke.
- */
-interface PendingCloser {
-  doc: ProseNode;
-  pos: number;
-  char: string;
-  remaining: number;
-}
-const pendingClosers = new WeakMap<EditorView, PendingCloser>();
-
-function swallowPendingCloser({ view, from, text }: Typed): boolean {
-  const pending = pendingClosers.get(view);
-  if (!pending) return false;
-  pendingClosers.delete(view);
-  if (
-    pending.doc !== view.state.doc ||
-    pending.pos !== from ||
-    pending.char !== text ||
-    pending.remaining <= 0
-  )
-    return false;
-  if (pending.remaining > 1)
-    pendingClosers.set(view, { ...pending, remaining: pending.remaining - 1 });
-  // Nothing to change, but the caret may have been normalized elsewhere.
-  if (view.state.selection.from !== from)
-    view.dispatch(caretAt(view.state.tr, from));
-  return true;
-}
 
 /** The mark a typed character is the delimiter of, and where it lands.
  *  Asked only by the rules after "a character that is no mark's". */
@@ -125,6 +96,21 @@ export const MARK_RULES: TypingGroup = {
       becomes: "the character where the caret was drawn",
       run: ({ view, from, to, text }) =>
         redirectMisattributedInput(view, from, to, text),
+    },
+    {
+      name: "mark: typed between nested delimiters",
+      on: "text",
+      when: 'the caret is between the delimiters of a span and one of the same kind right inside it ("**|**bold****")',
+      becomes:
+        "the character with the inner span's words: beside them it would end the outer span early",
+      run: ({ view, from, to, text }) => {
+        const inner = from === to ? intoSameSpan(view.state.doc, from) : null;
+        if (inner === null) return false;
+        view.dispatch(
+          caretAt(view.state.tr.insertText(text, inner), inner + text.length),
+        );
+        return true;
+      },
     },
     {
       name: "mark: rest of a closing run",
