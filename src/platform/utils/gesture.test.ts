@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
-import { heldByFinger } from "./gesture";
+import { heldByFinger, releasePace } from "./gesture";
 
 function contextmenu(pointerType?: string, button = 0) {
   const e = new MouseEvent("contextmenu", { button });
@@ -30,5 +30,14 @@ describe("a contextmenu held by a finger", () => {
     // Android's double tap and handle drag come as "mouse" ones.
     expect(heldByFinger(contextmenu("mouse"))).toBe(true);
     expect(heldByFinger(contextmenu("pen"))).toBe(false);
+  });
+});
+
+describe("a swipe's release", () => {
+  it("is quick for a flick, brisk between, and the move's own time when slow", () => {
+    expect(releasePace(120, 90)).toBe("quick");
+    expect(releasePace(-120, 180)).toBe("brisk");
+    expect(releasePace(120, 600)).toBeNull();
+    expect(releasePace(120, 0)).toBeNull();
   });
 });

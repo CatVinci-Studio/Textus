@@ -26,11 +26,9 @@ export type EasingToken =
   | "--ease-out"
   | "--ease-in"
   | "--ease-in-out"
-  | "--ease-spring"
   | "--ease-spring-bouncy"
   | "--ease-settle"
-  | "--ease-land"
-  | "--ease-tuck";
+  | "--ease-land";
 
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -56,11 +54,9 @@ const CUBIC: Record<EasingToken, string> = {
   "--ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
   "--ease-in": "cubic-bezier(0.4, 0, 1, 1)",
   "--ease-in-out": "cubic-bezier(0.45, 0, 0.25, 1)",
-  "--ease-spring": "cubic-bezier(0.16, 1, 0.3, 1)",
   "--ease-spring-bouncy": "cubic-bezier(0.34, 1.3, 0.64, 1)",
   "--ease-settle": "cubic-bezier(0.16, 1, 0.3, 1)",
   "--ease-land": "cubic-bezier(0.16, 1, 0.3, 1)",
-  "--ease-tuck": "cubic-bezier(0.16, 1, 0.3, 1)",
 };
 
 /** Whether the system asks for reduced motion. Read live: the setting can

@@ -5,6 +5,9 @@ import { describe, expect, it } from "vitest";
 
 // Timing comes from motion.css's tokens and movement from its shared moves,
 // so one change there reaches everything and reduced motion reaches it too.
+// Caught: the note badge named a keyframe that was nowhere, so it never
+// animated; nine files each stopped their own loops for reduced motion, and
+// the activity rail's working mark, in none of them, never stopped.
 
 const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 
@@ -132,5 +135,17 @@ describe("motion tokens", () => {
       ),
     );
     expect(missing).toEqual([]);
+  });
+
+  it("repeats a loop by the loop switch, never `infinite`", () => {
+    const all = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
+      (file) => file.endsWith(".css"),
+    );
+    const endless = all.filter((file) =>
+      /animation[\w-]*\s*:[^;}]*\binfinite\b/.test(
+        readFileSync(join(SRC, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
+      ),
+    );
+    expect(endless).toEqual([]);
   });
 });

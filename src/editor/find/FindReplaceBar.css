@@ -24,7 +24,7 @@
   animation: motion-drop-in var(--dur-base) var(--ease-out);
 }
 
-.split-pane:has(> .format-bar) .find-replace-bar {
+.split-pane:has(> .format-bar[data-room]) .find-replace-bar {
   top: calc(var(--format-bar-top) + var(--space-2));
 }
 

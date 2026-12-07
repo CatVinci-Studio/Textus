@@ -28,7 +28,7 @@
   background: var(--ui-bg);
   box-shadow: var(--shadow-sheet);
   /* It rises with the keyboard, from the bottom edge. */
-  animation: motion-sheet-in var(--dur-slow) var(--ease-spring);
+  animation: motion-sheet-in var(--dur-slow) var(--ease-land);
 }
 
 /* The context row is the composer's, but it reads first, as the panel's header. */

@@ -223,3 +223,10 @@ export const PLAYGROUND_REVEAL_STEP_MS = 16;
 /** The playground's example answers come after this long, as a model's would:
  *  the waiting state is part of what a visitor sees. */
 export const PLAYGROUND_EXAMPLE_DELAY_MS = 900;
+
+// Pictures in the editor (src/editor/images/).
+
+/** A picture loaded this soon after it was asked for was already at hand
+ *  (the engine's cache answers within a frame or two): it shows at once,
+ *  with no fade. */
+export const PICTURE_AT_HAND_MS = 50;

@@ -99,7 +99,8 @@
   border-radius: 50%;
   corner-shape: round;
   background: currentColor;
-  animation: agent-thinking-pulse var(--dur-pulse) var(--ease-in-out) infinite;
+  animation: agent-thinking-pulse var(--dur-pulse) var(--ease-in-out)
+    var(--motion-loop);
 }
 
 .agent-thinking-dots span:nth-child(2) {
@@ -135,18 +136,13 @@
   border-radius: var(--shape-pill);
   corner-shape: round;
   background: var(--ui-accent);
-  animation: agent-caret-pulse var(--dur-blink) var(--ease-standard) infinite;
+  animation: agent-caret-pulse var(--dur-blink) var(--ease-standard)
+    var(--motion-loop);
 }
 
 @keyframes agent-caret-pulse {
   50% {
     opacity: 0.2;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .agent-streaming .agent-markdown > :last-child::after {
-    animation: none;
   }
 }
 

@@ -36,7 +36,7 @@
 }
 
 .review-bar[data-state="closing"] {
-  animation: motion-exit var(--dur-fast) var(--ease-in) both;
+  animation: motion-exit var(--dur-base) var(--ease-in) both;
 }
 
 .review-bar-top,
@@ -230,8 +230,8 @@
   font-size: var(--text-body);
   box-shadow: var(--shadow-sheet);
   transform: none;
-  animation: motion-sheet-in var(--dur-sheet, var(--dur-slow))
-    var(--ease-spring) both;
+  animation: motion-sheet-in var(--dur-sheet, var(--dur-slow)) var(--ease-land)
+    both;
 }
 
 .review-bar-phone .review-bar-label {

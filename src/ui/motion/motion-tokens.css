@@ -2,7 +2,8 @@
    Components name these, never a raw value, so the reduced-motion switch at
    the end reaches all of them. motion.ts reads the same tokens. */
 :root {
-  /* Durations. Exits run at about 70% of their entrance. */
+  /* Durations. An exit runs one step lower than its entrance: 450 in, 320
+     out; 320 in, 200 out; 200 in, 120 out; 120 in, 80 out. */
   /* Press feedback, a hover colour arriving, a menu's or select's exit. */
   --dur-instant: 80ms;
   /* Colour changes, chevrons, small fades, every exit of a small popover;
@@ -42,10 +43,12 @@
      enough to read. */
   --delay-soon: 400ms;
   --delay-pause: 1500ms;
-  --delay-read: 3s;
-  /* The exits of the last two. */
-  --dur-slow-exit: calc(var(--dur-slow) * 0.7);
-  --dur-sheet-exit: calc(var(--dur-sheet) * 0.7);
+  /* Older names for the step under each, kept for plugins that name them. */
+  --dur-slow-exit: var(--dur-base);
+  --dur-sheet-exit: var(--dur-slow);
+  /* Whether a "working" loop runs: written where `infinite` would be, so
+     reduced motion (motion-moves.css) stops every loop from one place. */
+  --motion-loop: infinite;
 
   /* Curves. */
   /* State changes in place: colour, size, toggles. */
@@ -58,26 +61,25 @@
   --ease-in-out: cubic-bezier(0.45, 0, 0.25, 1);
   /* One speed throughout: a spinner's turn. */
   --ease-constant: linear;
-  /* Springs, as cubic fallbacks where linear() is unknown; the @supports
-     block below swaps in the real curves. */
-  --ease-spring: var(--ease-out);
-  /* About 3% overshoot: only where a finger lets go (sheet snap, tab
-     drop, switch thumb). Menus and dialogs never bounce. */
+  /* The three springs, as cubic fallbacks where linear() is unknown; the
+     @supports block below swaps in the real curves.
+     Settle: islands and tabs making room, sliding to new places, a tab
+     gathering into the pill at the pointer - no overshoot. Land: what is
+     let go landing, a sheet or a panel coming to rest - a 0.3% overshoot.
+     Bouncy: about 3% overshoot, only where a finger lets go (sheet snap,
+     tab drop, switch thumb). Menus and dialogs never bounce. */
+  --ease-settle: var(--ease-out);
+  --ease-land: var(--ease-out);
   --ease-spring-bouncy: cubic-bezier(0.34, 1.3, 0.64, 1);
-
-  /* The three springs everything that moves from place to place uses
-     (design-language.md, motion table), each its curve and the time it
-     takes to come to rest; cubic stand-ins until the @supports block.
-     Settle: islands and tabs making room, sliding to new places - looks
-     done at 0.28s, no overshoot. Land: what is let go landing - 0.32s, a
-     0.3% overshoot. Tuck: a tab gathering into the pill at the pointer -
-     0.18s. */
+  /* The time each takes to come to rest where it is the whole move:
+     settle looks done at 0.28s, land at 0.32s; a tuck is settle's curve
+     over a shorter way. */
   --dur-settle: 415ms;
   --dur-land: 445ms;
   --dur-tuck: 265ms;
-  --ease-settle: var(--ease-out);
-  --ease-land: var(--ease-out);
-  --ease-tuck: var(--ease-out);
+  /* Older names for land and settle, kept for plugins that name them. */
+  --ease-spring: var(--ease-land);
+  --ease-tuck: var(--ease-settle);
 
   /* Entrance offsets and scales. */
   --motion-distance-sm: 4px;
@@ -185,72 +187,6 @@
       1.0016,
       1.0014,
       1.0012,
-      1
-    );
-    --ease-tuck: linear(
-      0,
-      0.023,
-      0.0791,
-      0.1536,
-      0.2367,
-      0.3215,
-      0.4039,
-      0.4811,
-      0.5519,
-      0.6156,
-      0.672,
-      0.7216,
-      0.7646,
-      0.8018,
-      0.8336,
-      0.8608,
-      0.8838,
-      0.9033,
-      0.9196,
-      0.9334,
-      0.9449,
-      0.9544,
-      0.9624,
-      0.969,
-      0.9745,
-      0.9791,
-      0.9828,
-      0.9859,
-      0.9885,
-      0.9906,
-      0.9923,
-      0.9937,
-      0.9949,
-      0.9958,
-      0.9966,
-      0.9972,
-      0.9977,
-      0.9982,
-      0.9985,
-      0.9988,
-      1
-    );
-    /* Spring, response 0.32s, damping 0.86 (iOS "smooth"): settles in
-       about 350ms, 0.5% overshoot. Pair with --dur-slow or --dur-sheet. */
-    --ease-spring: linear(
-      0,
-      0.06,
-      0.192,
-      0.347,
-      0.497,
-      0.628,
-      0.736,
-      0.82,
-      0.882,
-      0.927,
-      0.958,
-      0.978,
-      0.991,
-      0.999,
-      1.003,
-      1.005,
-      1.005,
-      1.005,
       1
     );
     /* Spring, response 0.38s, damping 0.74 ("snappy" release): settles in

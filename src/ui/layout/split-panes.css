@@ -20,6 +20,10 @@
      one it replaces gone at once. */
   animation: motion-fade-in var(--dur-fast) var(--ease-out);
 }
+/* Rendered and source changing places arrive the same way. */
+.split-pane[data-source-mode] {
+  animation-name: motion-fade-in-again;
+}
 /* Launching with documents to open: held back until they have (first-tab.ts),
    the sheets under them shown. Kept laid out and focusable for the caret. */
 :root[data-restoring] .split-pane {

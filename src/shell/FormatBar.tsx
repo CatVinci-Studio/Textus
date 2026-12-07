@@ -1,7 +1,7 @@
 import { focusTabEditor } from "../editor/tab-editor";
 import { tabElement } from "../ui/layout/tab-element";
 import { subscribeSplit, tabInUse } from "../ui/layout/store";
-import { useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { Strings } from "../platform/i18n/strings";
 import { NO_BLOCK, type CaretBlock } from "../editor/caret-block";
 import {
@@ -23,6 +23,9 @@ import { GROUPS, type Button } from "./format-buttons";
 import { runAppCommand } from "../ui/registry/commands";
 import { phoneGroups } from "./format-bar-phone";
 import type { FormatBarSide } from "../platform/prefs/settings-values";
+import { usePresence } from "../ui/motion/usePresence";
+import { slide } from "../ui/motion/flip";
+import { motionAllowed } from "../ui/motion/motion";
 import "./format-bar.css";
 
 /**
@@ -96,11 +99,92 @@ function focusDocument(tabId: string) {
   if (editor && !editor.contains(document.activeElement)) focusTabEditor(tabId);
 }
 
-export function FormatBar({
+/** Where the page's text is drawn in the bar's pane, and what is slid to
+ *  keep it there. */
+function pageUnder(bar: Element | null) {
+  const scroller =
+    bar?.parentElement?.querySelector<HTMLElement>(".editor-scroll");
+  const text = scroller?.querySelector(".ProseMirror");
+  return scroller && text ? { scroller, text } : null;
+}
+
+/**
+ * The bar as View › Format Bar turns it on and off under a document: it
+ * fades in and out, and the page takes its new place at once but is slid
+ * there from where it was read, so the text never jumps. A document that
+ * opens with the bar on has it from its first frame, unmoved.
+ */
+export function ToggledFormatBar({
   t,
   tabId,
   side,
 }: {
+  t: Strings;
+  tabId: string;
+  /** null while the bar is off. */
+  side: FormatBarSide | null;
+}) {
+  const on = side !== null;
+  const bar = useRef<HTMLDivElement | null>(null);
+  const was = useRef(on);
+  // Before the presence's own effect: the room is turned back and forth
+  // here to read both places, and the exit it waits on starts after.
+  useLayoutEffect(() => {
+    const before = { on: was.current };
+    was.current = on;
+    // From one side to the other the bar is one element, and the page
+    // lands at once.
+    if (before.on === on) return;
+    const el = bar.current;
+    const page = pageUnder(el);
+    if (!el || !page || !motionAllowed()) return;
+    const now = page.text.getBoundingClientRect();
+    // As it was: the room given back, or taken away. The scroll was in
+    // reach there a moment ago, so reading it moves nothing.
+    el.toggleAttribute("data-room", before.on);
+    const then = page.text.getBoundingClientRect();
+    el.toggleAttribute("data-room", on);
+    slide(page.scroller, then.left - now.left, then.top - now.top);
+  }, [on]);
+  const presence = usePresence(on);
+  // The side it leaves from.
+  const last = useRef<FormatBarSide>(side ?? "top");
+  if (side) last.current = side;
+  // Turned on under a document already shown: it arrives.
+  const arrived = useRef(false);
+  const shown = useRef(on);
+  if (on && !shown.current) arrived.current = true;
+  shown.current = on;
+  if (!presence.mounted) return null;
+  return (
+    <FormatBar
+      t={t}
+      tabId={tabId}
+      side={last.current}
+      toggled={{
+        ref: (el) => {
+          bar.current = el;
+          presence.ref(el);
+        },
+        closing: presence.state === "closing",
+        arrived: arrived.current,
+      }}
+    />
+  );
+}
+
+export function FormatBar({
+  t,
+  tabId,
+  side,
+  toggled,
+}: {
+  /** Its entrance and exit, where it can be turned off (ToggledFormatBar). */
+  toggled?: {
+    ref: (el: HTMLDivElement | null) => void;
+    closing: boolean;
+    arrived: boolean;
+  };
   t: Strings;
   /** The document's edge it sits on; a phone's is always its foot. */
   side: FormatBarSide;
@@ -142,7 +226,13 @@ export function FormatBar({
   );
   return (
     <div
+      ref={toggled?.ref}
       className="format-bar"
+      // The room the page leaves it: given up as it starts to go.
+      data-room={toggled?.closing ? undefined : ""}
+      data-state={toggled?.closing ? "closing" : undefined}
+      data-arrived={toggled?.arrived ? "" : undefined}
+      inert={toggled?.closing}
       role="toolbar"
       aria-label={t.toolbarLabel}
       aria-orientation={column ? "vertical" : undefined}

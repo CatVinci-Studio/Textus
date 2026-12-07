@@ -124,6 +124,7 @@ export function DocumentViews({
             data-pane={pane?.name}
             data-pane-id={pane?.id}
             data-frame={shown ? viewKey(tab.id) : undefined}
+            data-source-mode={tab.sourceMode ? "" : undefined}
             className={shown ? "split-pane" : undefined}
             style={
               shown

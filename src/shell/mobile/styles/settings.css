@@ -187,14 +187,14 @@
 :root[data-window-chrome="mobile"]
   .settings-layout[data-nav="push"]
   > .settings-content {
-  animation: motion-edge-in-end var(--dur-slow) var(--ease-spring);
+  animation: motion-edge-in-end var(--dur-slow) var(--ease-land);
 }
 
 :root[data-window-chrome="mobile"]
   .settings-layout[data-nav="pop"]
   > :is(.settings-content, .settings-sidebar) {
   --enter-x: calc(-30% * var(--motion-travel));
-  animation: motion-enter var(--dur-slow) var(--ease-spring);
+  animation: motion-enter var(--dur-slow) var(--ease-land);
 }
 
 /* The bar names the page; no second title under it. */

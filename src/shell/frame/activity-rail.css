@@ -168,7 +168,8 @@
   margin-top: 0;
 }
 .activity-rail-update[data-state="downloading"] {
-  animation: motion-breathe var(--dur-pulse) var(--ease-in-out) infinite;
+  animation: motion-breathe var(--dur-pulse) var(--ease-in-out)
+    var(--motion-loop);
 }
 .activity-rail-update[data-state="error"] {
   color: var(--ui-danger);

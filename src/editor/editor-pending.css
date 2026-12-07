@@ -449,7 +449,7 @@ br:is(.pending-delete, .pending-sentence-hot) {
   content: "\200b";
   border-left: 1.5px solid var(--diff-caret);
   margin-left: 1px;
-  animation: typing-caret-blink var(--dur-blink) step-end infinite;
+  animation: typing-caret-blink var(--dur-blink) step-end var(--motion-loop);
 }
 
 @keyframes typing-caret-blink {

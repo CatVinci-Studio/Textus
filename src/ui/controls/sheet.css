@@ -19,15 +19,16 @@
 
 .sheet {
   position: relative;
-  animation: motion-sheet-in var(--dur-sheet) var(--ease-spring);
+  animation: motion-sheet-in var(--dur-sheet) var(--ease-land);
 }
 
+/* Out one step lower than in: the sheet 450 to 320, its scrim with it. */
 .sheet-scrim[data-state="closing"]::before {
-  animation: motion-fade-out var(--dur-base) var(--ease-in) forwards;
+  animation: motion-fade-out var(--dur-slow) var(--ease-in) forwards;
 }
 
 .sheet-scrim[data-state="closing"] > .sheet {
-  animation: motion-sheet-out var(--dur-base) var(--ease-in) forwards;
+  animation: motion-sheet-out var(--dur-slow) var(--ease-in) forwards;
 }
 
 /* Holds the focus only to keep keys from the document behind. */

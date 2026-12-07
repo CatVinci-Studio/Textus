@@ -60,6 +60,14 @@
   cursor: pointer;
 }
 
+/* Told as the zoom leaves 100%, gone as it comes back: a fade each way. */
+.document-corner .zoom-readout {
+  animation: motion-fade-in var(--dur-fast) var(--ease-out);
+}
+.document-corner .zoom-readout[data-state="closing"] {
+  animation: motion-fade-out var(--dur-instant) var(--ease-in) forwards;
+}
+
 @media (any-hover: hover) {
   .document-corner .zoom-readout:hover {
     background: var(--ui-hover);

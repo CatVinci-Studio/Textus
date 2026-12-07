@@ -192,3 +192,46 @@ test("View › Format Bar puts the bar on a side of the sheet, the text beside i
   await emit(page, "menu-format-bar-top");
   await expect(bar(page)).not.toHaveAttribute("aria-orientation", "vertical");
 });
+
+test("turning the bar on and off moves the page without a jump", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { formatBar: false }, animations: true });
+  await doc(page).click();
+  await page.keyboard.type("words");
+  await settled(page);
+  // Where the text is drawn in the frame the bar comes or goes, against
+  // where it was just before.
+  const jumpOn = (event: string) =>
+    page.evaluate(async (event) => {
+      const top = () =>
+        document.querySelector(".ProseMirror")!.getBoundingClientRect().top;
+      const pane = document.querySelector(".split-pane")!;
+      const before = top();
+      const seen = new Promise<number>((done) => {
+        const watch = new MutationObserver(() => {
+          watch.disconnect();
+          done(top());
+        });
+        watch.observe(pane, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["data-room"],
+        });
+      });
+      void window.__devEmitTauriEvent(event);
+      return { before, first: await seen };
+    }, event);
+  const on = await jumpOn("menu-format-bar-top");
+  expect(Math.abs(on.first - on.before)).toBeLessThan(1);
+  await expect(bar(page)).toBeVisible();
+  await settled(page);
+  const under = (await doc(page).boundingBox())!.y;
+  const barBox = (await bar(page).boundingBox())!;
+  expect(under).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+  const off = await jumpOn("menu-format-bar-hidden");
+  expect(Math.abs(off.first - off.before)).toBeLessThan(1);
+  // It fades out, then is gone.
+  await expect(bar(page)).toHaveCount(0);
+});

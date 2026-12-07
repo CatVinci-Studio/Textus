@@ -15,6 +15,14 @@ export function across(
   return Math.abs(dx) > 2 * Math.abs(t.clientY - start.y) ? dx : null;
 }
 
+/** How fast a finger was going as it let go of a swipe, in the three
+ *  paces what it throws lands at: "quick" for a flick, "brisk" between,
+ *  null for a slow push (the move's own time). `dx` px over `ms`. */
+export function releasePace(dx: number, ms: number): "quick" | "brisk" | null {
+  const speed = ms > 0 ? Math.abs(dx) / ms : 0;
+  return speed >= 1 ? "quick" : speed >= 0.5 ? "brisk" : null;
+}
+
 let lastTouch = 0;
 if (typeof window !== "undefined")
   window.addEventListener(

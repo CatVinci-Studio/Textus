@@ -114,6 +114,10 @@ const ARRIVING = "drop:arriving";
  * only its room (no row), a slot in another island's row only its outline.
  * `room` and `row` say which pane each is.
  */
+/** A room comes in with a short fade where it is first shown; from one
+ *  place to the next the clock glides it (it is the island, or the slot). */
+const ROOM_IN = "animation: motion-fade-in var(--dur-instant) var(--ease-out);";
+
 export function roomMarks(
   shown: SplitLayout | null,
   tabId: string,
@@ -124,7 +128,7 @@ export function roomMarks(
     const id = CSS.escape(pane.id);
     return {
       rules: [
-        `section.island[data-pane-id="${id}"] { background: var(--drop-room-island) center / 100% 100% no-repeat !important; box-shadow: none !important; }`,
+        `section.island[data-pane-id="${id}"] { background: var(--drop-room-island) center / 100% 100% no-repeat !important; box-shadow: none !important; ${ROOM_IN} }`,
         `section.island[data-pane-id="${id}"] > * { visibility: hidden; }`,
         `.island-row[data-pane-id="${id}"] { visibility: hidden; }`,
       ],
@@ -135,7 +139,7 @@ export function roomMarks(
   const slot = `.tab-pill[data-tab="${CSS.escape(tabId)}"]`;
   return {
     rules: [
-      `${slot} { background: var(--drop-room-slot) center / 100% 100% no-repeat !important; box-shadow: none !important; }`,
+      `${slot} { background: var(--drop-room-slot) center / 100% 100% no-repeat !important; box-shadow: none !important; ${ROOM_IN} }`,
       `${slot}::before, ${slot}::after { display: none !important; }`,
       `${slot} > * { visibility: hidden; }`,
     ],

@@ -13,6 +13,14 @@
   }
 }
 
+/* The same fade under a second name: a view that changes what it shows
+   (rendered to source) names the other one, and so arrives again. */
+@keyframes motion-fade-in-again {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes motion-fade-out {
   to {
     opacity: 0;
@@ -206,23 +214,14 @@
     --scale-enter-alert: 1;
     --motion-travel: 0;
     --motion-travel-fade: 0;
-    --ease-spring: var(--ease-standard);
+    --ease-land: var(--ease-standard);
     --ease-spring-bouncy: var(--ease-standard);
+    --motion-loop: 0;
     --dur-slow: 150ms;
     --dur-sheet: 150ms;
   }
 
   html {
     scroll-behavior: auto;
-  }
-
-  /* Important: these loops are declared in later stylesheets, and a user's
-     setting outranks them. The dots then hold still at full opacity. */
-  .agent-thinking-dots span,
-  .pending-insert-typing::after,
-  .ghost-text::before,
-  .tx-progress.is-indeterminate::after,
-  .tx-progress.ring.is-indeterminate {
-    animation: none !important;
   }
 }

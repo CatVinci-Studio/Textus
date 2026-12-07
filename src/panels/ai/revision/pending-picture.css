@@ -29,8 +29,8 @@
     transparent
   );
   opacity: 0.4;
-  animation: pending-picture-drift var(--dur-drift) var(--ease-in-out) infinite
-    alternate;
+  animation: pending-picture-drift var(--dur-drift) var(--ease-in-out)
+    var(--motion-loop) alternate;
   animation-delay: var(--pending-picture-phase, 0ms);
 }
 
@@ -78,7 +78,8 @@
     transparent 70%
   );
   transform: translateX(-100%);
-  animation: pending-picture-sheen var(--dur-sheen) var(--ease-in-out) infinite;
+  animation: pending-picture-sheen var(--dur-sheen) var(--ease-in-out)
+    var(--motion-loop);
   animation-delay: var(--pending-picture-phase, 0ms);
 }
 
@@ -212,13 +213,6 @@
     transparent 70%
   );
   transform: translateX(-100%);
-  animation: pending-picture-sheen var(--dur-sheen) var(--ease-in-out) infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pending-picture-blob,
-  .pending-picture::after,
-  .pending-redraw::after {
-    animation: none;
-  }
+  animation: pending-picture-sheen var(--dur-sheen) var(--ease-in-out)
+    var(--motion-loop);
 }

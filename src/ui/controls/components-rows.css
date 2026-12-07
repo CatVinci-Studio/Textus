@@ -185,7 +185,7 @@ textarea.tx-input {
   background: var(--ui-surface);
   box-shadow: var(--shadow-raised);
   transform: translateX(calc(100% * var(--segment-at, 0)));
-  transition: transform var(--dur-base) var(--ease-spring);
+  transition: transform var(--dur-base) var(--ease-land);
 }
 .tx-segmented.is-equal > .tx-segment {
   justify-content: center;

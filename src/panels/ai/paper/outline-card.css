@@ -378,7 +378,8 @@
 .paper-card-mark[data-state="revising"] {
   border-color: var(--ui-accent, var(--ui-text));
   background: var(--ui-accent, var(--ui-text));
-  animation: motion-breathe var(--dur-pulse) var(--ease-in-out) infinite;
+  animation: motion-breathe var(--dur-pulse) var(--ease-in-out)
+    var(--motion-loop);
 }
 
 .paper-card-mark[data-state="done"],
@@ -444,7 +445,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .paper-card-mark,
   .paper-card-enter,
   .paper-card-thinking,
   .paper-card-preview {

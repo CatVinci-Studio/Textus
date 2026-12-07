@@ -22,5 +22,5 @@
 }
 
 .tooltip[data-state="closing"] {
-  animation: motion-fade-out var(--dur-fast) var(--ease-in) forwards;
+  animation: motion-fade-out var(--dur-instant) var(--ease-in) forwards;
 }

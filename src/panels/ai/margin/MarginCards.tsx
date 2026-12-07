@@ -110,7 +110,7 @@ export function useCardBox(
     if (el && last !== null && last !== top)
       glideFrom(el, 0, last - top, {
         duration: "--dur-slow",
-        easing: "--ease-spring",
+        easing: "--ease-land",
       });
   }, [top]);
   return ref;

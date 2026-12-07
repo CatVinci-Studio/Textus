@@ -13,7 +13,7 @@
 .split-pane {
   --format-bar-top: 0px;
 }
-.split-pane:has(> .format-bar) {
+.split-pane:has(> .format-bar[data-room]) {
   --format-bar-top: var(--format-bar-height);
   box-sizing: border-box;
   padding-top: var(--format-bar-top);
@@ -37,6 +37,15 @@
 }
 
 /* Its buttons; what doesn't fit folds into "⋯" (FormatBar). */
+/* Turned on under a document already shown, and turned off: a fade, the
+   exit one step lower; the page slides to its place (ToggledFormatBar). */
+.format-bar[data-arrived] {
+  animation: motion-fade-in var(--dur-base) var(--ease-out);
+}
+.format-bar[data-state="closing"] {
+  animation: motion-fade-out var(--dur-fast) var(--ease-in) forwards;
+}
+
 .format-bar-row {
   display: flex;
   align-items: center;
@@ -96,18 +105,18 @@
 
 /* Below the bar the page needn't clear the window bar a second time. */
 .main-pane
-  .split-pane:has(> .format-bar)
+  .split-pane:has(> .format-bar[data-room])
   .editor-content:not(.typewriter-active) {
   padding-top: 1.5rem;
 }
 
 /* On a side (View › Format Bar › Left or Right): a column down the
    sheet's edge, the page beside it. */
-.split-pane:has(> .format-bar[data-side="left"]) {
+.split-pane:has(> .format-bar[data-room][data-side="left"]) {
   --format-bar-top: 0px;
   padding-left: var(--format-bar-height);
 }
-.split-pane:has(> .format-bar[data-side="right"]) {
+.split-pane:has(> .format-bar[data-room][data-side="right"]) {
   --format-bar-top: 0px;
   padding-right: var(--format-bar-height);
 }
@@ -162,7 +171,7 @@
   border-radius: 0 0 var(--island-radius) var(--island-radius);
 }
 
-:root[data-window-chrome="mobile"] .split-pane:has(> .format-bar) {
+:root[data-window-chrome="mobile"] .split-pane:has(> .format-bar[data-room]) {
   --format-bar-top: 0px;
 }
 
@@ -194,7 +203,7 @@
 
 :root[data-window-chrome="mobile"]
   .main-pane
-  .split-pane:has(> .format-bar)
+  .split-pane:has(> .format-bar[data-room])
   .editor-content:not(.typewriter-active) {
   padding-top: 1.5rem;
   padding-bottom: calc(1.5rem + 48px);

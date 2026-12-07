@@ -26,7 +26,7 @@
 .tx-progress.is-indeterminate::after {
   width: 40%;
   transform: none;
-  animation: motion-sweep var(--dur-pulse) var(--ease-in-out) infinite;
+  animation: motion-sweep var(--dur-pulse) var(--ease-in-out) var(--motion-loop);
 }
 .tx-progress.ring {
   flex: none;
@@ -48,5 +48,5 @@
 }
 .tx-progress.ring.is-indeterminate {
   --value: 0.25;
-  animation: motion-spin var(--dur-spin) var(--ease-constant) infinite;
+  animation: motion-spin var(--dur-spin) var(--ease-constant) var(--motion-loop);
 }

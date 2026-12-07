@@ -39,7 +39,7 @@
    `rotate` and `translate` rather than `transform`: only the turn
    animates; the re-centring of a quarter-turned picture applies at once. */
 .milkdown .image-view img {
-  transition: rotate var(--dur-base) var(--ease-spring);
+  transition: rotate var(--dur-base) var(--ease-land);
 }
 
 .milkdown .image-view[data-rotate="180"] img {
@@ -73,6 +73,12 @@
   .milkdown .image-view img {
     transition: none;
   }
+}
+
+/* A picture that had to be fetched, as it arrives (picture-arrival.ts); its
+   room was kept, so nothing moves. */
+.milkdown .image-view img[data-arrived] {
+  animation: motion-fade-in var(--dur-base) var(--ease-standard);
 }
 
 .milkdown .image-view.ProseMirror-selectednode img {

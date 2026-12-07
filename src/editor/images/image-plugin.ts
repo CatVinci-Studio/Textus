@@ -45,6 +45,7 @@ import {
   withImageWidth,
 } from "./image-html";
 import { imageRotationView } from "./image-rotation";
+import { fadesInOnArrival } from "./picture-arrival";
 import { reserveRoom, rememberSize } from "./picture-sizes";
 import { DROP_IMAGE_FILES_EVENT } from "../../platform/utils/events";
 import { takeFileDrops } from "../file-drop/file-rooms";
@@ -263,6 +264,7 @@ function createImageView(
     dom.classList.add(MISSING_IMAGE_CLASS);
     dom.append(card);
   };
+  const arrival = fadesInOnArrival(img);
   img.addEventListener("load", clearMissing);
   img.addEventListener("load", () => rememberSize(shown(), img));
   // Its own width, for the stylesheet to grow with the document's zoom
@@ -303,6 +305,7 @@ function createImageView(
       const src = (n.attrs.src as string) ?? "";
       const stillWanted = () => shown() === want;
       reserveRoom(img, want, src, docPath(), stillWanted);
+      arrival.asked();
       showDocImage(img, src, docPath(), stillWanted);
     }
     img.alt = splitAltSize((n.attrs.alt as string) ?? "").alt;

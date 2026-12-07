@@ -29,7 +29,7 @@ import type { TourAi } from "../../platform/utils/events";
 import type { AgentMode } from "../../platform/prefs/SettingsContext";
 import { TabBar } from "../../ui/controls/tabs/TabBar";
 import { documentTabMenu } from "../tabs/tab-menu-items";
-import { FormatBar } from "../FormatBar";
+import { FormatBar, ToggledFormatBar } from "../FormatBar";
 import { useIslands } from "../../ui/layout/useIslands";
 import { panesOf, type Pane } from "../../ui/layout/tree";
 import {
@@ -306,10 +306,12 @@ export function DocumentIslands({
             // On every island's document in front; a phone's always, at its
             // foot, over the keyboard while typing (format-bar.css).
             above={(tab) =>
-              (formatBar || phone) &&
-              formatsShown(tab) && (
-                <FormatBar t={t} tabId={tab.id} side={formatBar ?? "top"} />
-              )
+              formatsShown(tab) &&
+              (phone ? (
+                <FormatBar t={t} tabId={tab.id} side="top" />
+              ) : (
+                <ToggledFormatBar t={t} tabId={tab.id} side={formatBar} />
+              ))
             }
             t={t}
           />

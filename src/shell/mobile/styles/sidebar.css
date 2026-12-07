@@ -30,6 +30,17 @@
     var(--ease-settle);
 }
 
+/* Swiped: it lands as fast as the finger let go, a flick the quickest,
+   on the same curve (usePushedSidebar). */
+:root[data-window-chrome="mobile"][data-push-pace="brisk"]
+  :is(.window-bar, .main-pane) {
+  transition-duration: calc(var(--dur-slow) * var(--motion-travel));
+}
+:root[data-window-chrome="mobile"][data-push-pace="quick"]
+  :is(.window-bar, .main-pane) {
+  transition-duration: calc(var(--dur-base) * var(--motion-travel));
+}
+
 :root[data-window-chrome="mobile"]
   .app-shell[data-sidebar="open"]
   > :is(.window-bar, .main-pane) {

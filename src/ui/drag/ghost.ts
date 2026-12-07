@@ -65,7 +65,7 @@ export function dragGhost(text: string, className: string): DragGhost {
       move(from.left + from.width / 2, from.top + from.height / 2);
       animate(ghost, [toward(ghost, from), { transform: "none" }], {
         duration: "--dur-tuck",
-        easing: "--ease-tuck",
+        easing: "--ease-settle",
       });
     },
     land(to) {
