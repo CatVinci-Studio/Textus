@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 // state table (src/ui/registry/menu/command-state.ts). The menu's and the
 // keys' code read those; an action written out in either as well would be a
 // second place to keep in step.
+// Caught: the keys with no menu item (headings, F6, F11) were lists in the
+// keys' code that the menu's table never saw.
 
 /** Every source file under `dir` that isn't a test. */
 function sources(dir: string): string[] {

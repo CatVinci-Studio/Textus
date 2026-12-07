@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 // A setting's row is its line of the settings table
 // (src/platform/prefs/settings-table), drawn by TablePage: a row written out
 // in a page as well would be a second place to keep in step with it.
+// Caught: a setting shown on Common was written out twice, its default and
+// its check in two more files.
 const PAGES = "src/panels/settings/pages";
 
 describe("the Settings pages", () => {

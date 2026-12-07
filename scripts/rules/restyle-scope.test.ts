@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 // inherited), and a selector keyed on an attribute whose value flips makes
 // the engine re-check everything it may reach. Either restyled all of a
 // long document (thousands of elements) on a toggle's first frame.
+// Caught: #847 - opening the sidebar restyled every block of a long
+// document on its first frame.
 
 const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 

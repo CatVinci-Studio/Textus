@@ -338,6 +338,12 @@ Example: `layout.panels()` and `onDidChangePanels` (commit 36709ec9), or
    what you assert on with `expect(...)` or `expect.poll(...)`, never a
    fixed pause; `settled` before measuring where something came to rest,
    `release` to stop a reply or a save half way.
+   Assert what the user did and got: what is shown, what the document
+   holds, that a thing stayed where it was or came beside another. Not a
+   number of pixels. Where controls stand is asked once for all of them:
+   `expect(await misfits(page)).toEqual([])` (`e2e/fit.ts`) fails on a
+   control drawn past the window or on top of another;
+   `toBeInViewport()` says a thing is in sight.
 4. A drag uses `swallowHtmlDrop` before `openApp` and `dragWithMouse`, so
    it passes only if it works in the app's window.
 5. Only if WebKit behaves differently there, add the file to

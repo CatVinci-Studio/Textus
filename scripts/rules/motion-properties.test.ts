@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 // Only opacity and transform move, and colours may change; anything that
 // lays out or repaints each frame drops frames in WebKitGTK. Every stylesheet
 // in src/ is read here; exceptions are listed with their reason.
+// Caught: #284 - panels, margin cards and the revision stream dropped
+// frames in WebKitGTK while a width or a height moved.
 
 const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 

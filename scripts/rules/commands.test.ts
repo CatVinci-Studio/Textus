@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+// The bindings and the handler list name the commands separately.
+// Caught: a command left out of the handler list built fine and failed only
+// when the window called it.
+
 /** The function names in a Rust list of command paths. */
 function names(source: string): Set<string> {
   return new Set(

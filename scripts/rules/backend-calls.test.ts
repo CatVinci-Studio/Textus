@@ -10,6 +10,8 @@ import { describe, expect, it } from "vitest";
 // only a phone's build has). The dev shim answers commands in the browser
 // and so names them. A plugin's calls take the same way: nothing under
 // src/panels/plugins/ reaches Tauri itself.
+// Caught: the plugins' byte calls named their commands themselves, and two
+// commands no wrapper had called since before 1.4.11.
 
 const SRC = join(__dirname, "../../src");
 

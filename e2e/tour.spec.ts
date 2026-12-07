@@ -39,8 +39,10 @@ test("the tour walks the window, moving on as each thing is done", async ({
   for (const id of ["tree", "outline", "search", "plugins"]) {
     const button = page.locator(`.activity-rail [data-rail-id="${id}"]`);
     await expect(button).toHaveAttribute("aria-pressed", "true");
+    // Round that button, not the whole rail.
     const ring = (await page.locator(".tour-ring").boundingBox())!;
-    expect(ring.height).toBeLessThan(80);
+    const rail = (await page.locator(".activity-rail").boundingBox())!;
+    expect(ring.height).toBeLessThan(rail.height / 2);
     await primary.click();
   }
   await primary.click();

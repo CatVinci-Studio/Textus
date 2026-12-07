@@ -11,6 +11,7 @@ import {
   settled,
   sourceOf,
 } from "./helpers";
+import { misfits } from "./fit";
 import { hasPlugin, openPath } from "./plugin-helpers";
 
 // Sidebar panels: the plugin list opens a plugin's page in a tab of its
@@ -165,8 +166,8 @@ test("too narrow for the islands at their least, the sidebar steps aside, then t
   await settled(page);
   await expect(sidebar).not.toHaveClass(/sidebar-collapsed/);
   // And the island it joined stays in the window.
-  const island = (await page.locator("section.island").boundingBox())!;
-  expect(island.x + island.width).toBeLessThanOrEqual(800);
+  await expect(page.locator("section.island")).toBeInViewport({ ratio: 1 });
+  expect(await misfits(page)).toEqual([]);
   // Split with the AI in front: it and the document go apart, the sidebar
   // stepping aside for them - not made, then folded straight back.
   await emit(page, "menu-split-right");

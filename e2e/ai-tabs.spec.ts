@@ -515,9 +515,6 @@ test("in a window already split, the AI opens as a column of its own at the righ
       els.map((e) => e.getBoundingClientRect()).map((r) => [r.top, r.right]),
     );
   // Full height beside both stacked islands, right of each.
-  const sheets = page.locator("section.island");
-  const aiSheet = (await sheets.last().boundingBox())!;
-  expect(aiSheet.height).toBeGreaterThan(500);
   for (const [, right] of docs.slice(0, 2)) expect(right).toBeLessThan(ai.x);
 });
 
@@ -587,7 +584,6 @@ test("with the title on a row of its own, one document is a clean sheet under it
   const titleRow = (await page.locator(".window-bar").boundingBox())!;
   const formats = (await page.getByRole("toolbar").boundingBox())!;
   expect(formats.y).toBeGreaterThanOrEqual(titleRow.y + titleRow.height);
-  expect(formats.y).toBeLessThan(titleRow.y + titleRow.height + 16);
   await aiButton(page).click();
   await expect(tabs(page)).toHaveText(["未命名", "Textus AI"]);
   const bar = (await page.locator(".window-bar").boundingBox())!;

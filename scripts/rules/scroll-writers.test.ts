@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 // pictures above it, a zoom and the pane's place restore, split view's
 // follow and its put-back). This keeps any new direct write out of the
 // code that holds or moves a document.
+// Caught: the page moved twice on one zoom, in each of the three pairs
+// above (1.4.10).
 
 const SRC = join(import.meta.dirname, "../../src");
 

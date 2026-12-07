@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { emit, openApp, pasteMarkdown, PHONE, settled } from "./helpers";
+import { misfits } from "./fit";
 
 // Where a window has no room for a margin, a note waits behind a numbered
 // mark after its passage and opens from there: a small card under the mark,
@@ -50,9 +51,8 @@ test("a narrow window keeps a note behind its mark, opened there; a wide one bes
   const card = page.locator(".review-note-popover");
   await expect(card).toContainText("Which harbour?");
   // Whole inside the window.
-  const box = (await card.boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(520);
+  await expect(card).toBeInViewport({ ratio: 1 });
+  expect(await misfits(page)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(card).toHaveCount(0);
 
@@ -91,10 +91,10 @@ test("zoomed, a note's card stays beside its passage, clear of the text and insi
   expect(zoomed.size).toBeGreaterThan(plain.size * 1.2);
   for (const at of [plain, zoomed]) {
     expect(at.card.left).toBeGreaterThanOrEqual(at.text.right);
-    expect(at.card.right).toBeLessThanOrEqual(1400);
     // Level with the paragraph it is about.
     expect(at.card.top).toBeGreaterThan(at.text.top - at.size * 2);
     expect(at.card.top).toBeLessThan(at.text.bottom + at.size);
+    await expect(card).toBeInViewport({ ratio: 1 });
   }
 });
 

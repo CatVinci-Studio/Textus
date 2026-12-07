@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { misfits } from "./fit";
 import { emit, openApp, settled } from "./helpers";
 
 // Every Settings page at every island width it can be given, in the
@@ -338,4 +339,27 @@ test.describe("on a touch screen", () => {
     expect(pills.find((p) => p.open)).toMatchObject({ whole: true });
     for (const p of pills) expect(p.marked).toBe(!p.whole);
   });
+});
+
+test("the general check finds a control past the window and one laid on another", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await openApp(page, { settings: { language: "en", menuBarShown: false } });
+  await settled(page);
+  expect(await misfits(page)).toEqual([]);
+  await page.evaluate(() => {
+    const put = (label: string, style: string) => {
+      const button = document.createElement("button");
+      button.setAttribute("aria-label", label);
+      button.style.cssText = `position: fixed; width: 60px; height: 30px; z-index: 9999; ${style}`;
+      document.body.append(button);
+    };
+    put("off the edge", "right: -30px; top: 300px;");
+    put("under", "left: 300px; top: 300px;");
+    put("over", "left: 320px; top: 310px;");
+  });
+  const found = await misfits(page);
+  expect(found).toContain('past the window: button. "off the edge"');
+  expect(found.some((p) => /^overlap: .*"under".*"over"/.test(p))).toBe(true);
 });

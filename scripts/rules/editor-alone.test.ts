@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 // src/editor/ imports nothing from a layer above, not even a type, and
 // names neither; a file above it makes no ProseMirror decoration of its
 // own.
+// Caught: the editor took its tab types from the plugin system and named
+// "ai" and "plugin" in its own list of who changes a document.
 
 const files = (dir: string, out: string[] = []): string[] => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

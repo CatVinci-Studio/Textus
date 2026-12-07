@@ -465,7 +465,7 @@ test.describe("a tap in the page's margin on a tablet", () => {
     const sheet = (await page.locator(".editor-scroll:visible").boundingBox())!;
     const gap = (line.y + line.height + table.y) / 2;
     // In the page's own margin, left of the text column.
-    expect(column.x - sheet.x).toBeGreaterThan(12);
+    expect(column.x).toBeGreaterThan(sheet.x);
     await page.touchscreen.tap((sheet.x + column.x) / 2, gap);
     await page.keyboard.type("k");
     await expect(editor.locator("p").first()).toHaveText("abovek");

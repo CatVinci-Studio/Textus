@@ -219,7 +219,9 @@ help guides in English, Chinese and Japanese, all ten languages with
 Layout and motion are checked as numbers in the engine's unit tests (the
 solver, the tab strip, the row insets, the drop zones): an e2e flow checks
 what a user sees happen - where a tab lands, which island it joins - not
-pixels or styles. There are no screenshot baselines. Every flow runs in
+pixels or styles. Whether every control is inside the window and none
+lies on another is one check any flow may call (`misfits` in `e2e/fit.ts`).
+There are no screenshot baselines. Every flow runs in
 WebKit too (`E2E_WEBKIT=1`), in CI's `e2e webkit` shards, which the `ci`
 check requires; the width sweep (`fit-sweep.spec.ts`) and the
 accessibility scan (`a11y.spec.ts`) run there only in the full suite

@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 // a current Chromium, which can't show what an old one drops, so the sources
 // are read here. Newer features are fine inside a matching @supports with a
 // fallback; color-mix() needs no guard, as the build lowers it.
+// Caught: #321 - in Chromium 107 off switches had no track, cards and
+// Settings groups no background, proposed edits no green and red.
 
 const SRC = join(__dirname, "../../src");
 const SKIPPED = ["shell/mobile", "shell/playground"];

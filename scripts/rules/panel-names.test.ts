@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 // and how it opens are the window's, the same for all. A branch on one
 // panel's name in the window's code would be that panel's own rule, kept
 // outside its registration.
+// Caught: `id === "search"` in App.tsx and the tab pages' chain of
+// `page === "…"`.
 const IDS = "tree|outline|search|plugins|settings|ai|create";
 
 function sources(dir: string): string[] {

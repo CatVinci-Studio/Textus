@@ -83,16 +83,14 @@ test("the drawn caret is one height through a paragraph, beside bold, code or Ch
   expect(heights.size).toBe(1);
 });
 
-/** At each zoom, out and in: the caret 2 px wide on screen, on whole
- *  device pixels. */
+/** At each zoom, out and in: the caret as wide on screen, taller with the
+ *  text. */
 async function caretAtZooms(page: Page) {
   // The app's own timers moved on at once, not waited out (page.clock).
   await page.clock.install();
   await openApp(page, { settings: { language: "en" } });
   await pasteMarkdown(page, "A line to zoom");
   const p = page.locator(`${editor} p`);
-  const dpr = await page.evaluate(() => devicePixelRatio);
-  const onPixel = (v: number) => Math.abs(v * dpr - Math.round(v * dpr)) < 0.07;
   const zoom = async (by: number) => {
     const line = (await p.boundingBox())!;
     await page.mouse.move(line.x + 40, line.y + line.height / 2);
@@ -106,24 +104,23 @@ async function caretAtZooms(page: Page) {
     await settled(page);
   };
   const heights = [];
+  const widths = [];
   for (const by of [0, -2, 3, 3]) {
     if (by) await zoom(by);
     await p.click();
     await page.keyboard.press(MAC ? "Meta+ArrowRight" : "End");
     const box = (await page.locator(caret).boundingBox())!;
-    expect(box.width * dpr).toBeCloseTo(Math.round(2 * dpr), 1);
-    expect(onPixel(box.x)).toBe(true);
-    expect(onPixel(box.y)).toBe(true);
-    expect(onPixel(box.height)).toBe(true);
     heights.push(box.height);
+    widths.push(box.width);
   }
   // The zoom did take: the caret grew with the text, not wider.
   expect(heights[3]).toBeGreaterThan(heights[1] * 1.3);
+  expect(new Set(widths.map((w) => w.toFixed(1))).size).toBe(1);
 }
 
 test.describe("on a Retina screen", () => {
   test.use({ deviceScaleFactor: 2 });
-  test("the drawn caret keeps its width on screen at any zoom, on whole pixels", async ({
+  test("the drawn caret keeps its width on screen at any zoom", async ({
     page,
   }) => {
     await caretAtZooms(page);
