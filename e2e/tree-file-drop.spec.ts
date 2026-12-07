@@ -158,6 +158,13 @@ test("let go on a file's row the tree copies into its folder; Don't Ask Again st
   // Settings › General › Advanced turns asking back on: the fold is opened
   // as a user would.
   await emit(page, "menu-settings");
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new CustomEvent("textus:open-settings-page", {
+        detail: { page: "system" },
+      }),
+    ),
+  );
   await page.locator(".settings-advanced > summary").click();
   const ask = page.getByRole("switch", {
     name: "Ask before copying files dropped onto the file tree",
@@ -166,7 +173,7 @@ test("let go on a file's row the tree copies into its folder; Don't Ask Again st
   await ask.click();
   await expect(ask).toBeChecked();
   // Asked again.
-  await page.getByRole("button", { name: "Files", exact: true }).click();
+  await page.locator('.activity-rail [data-rail-id="tree"]').click();
   await systemDrop(page, ["/downloads/todo.md"], await centre(page, "plan.md"));
   await expect(dialog).toContainText("Copy 1 item to “trip”?");
 });
