@@ -32,6 +32,12 @@
   user-select: none;
 }
 
+/* Arrives where the pointer came to rest; from block to block it is
+   simply there. */
+.block-handle:not([hidden]) {
+  animation: motion-fade-in var(--dur-instant) var(--ease-out);
+}
+
 .block-handle[hidden] {
   display: none;
 }
