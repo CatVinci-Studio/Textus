@@ -5,7 +5,7 @@ import { pastReadOnly, setReadOnly } from "./read-only-plugin";
 import { loadSettings } from "../platform/prefs/settings-store";
 import type { Settings } from "../platform/prefs/SettingsContext";
 import "./preview-editor.css";
-import { previewExtras } from "./preview-extras";
+import { blockTypesLoaded } from "./block-types/block-type";
 import { normalizeMathDelimiters } from "../platform/utils/markdown-math";
 import type { Ctx } from "@milkdown/kit/ctx";
 import {
@@ -41,7 +41,10 @@ export async function drawPreview(
   const docPathRef = { current: docPath };
   root.classList.add("editor-preview");
   root.classList.toggle("editor-preview-inline", !page);
-  const core = withEditorCore(
+  // What the layer above draws (plugins' blocks) is loaded with the first
+  // preview, not with the window.
+  await blockTypesLoaded();
+  const editor = withEditorCore(
     Editor.make().config((ctx) =>
       configureEditorRoot(ctx, root, normalizeMathDelimiters(markdown), label),
     ),
@@ -53,8 +56,6 @@ export async function drawPreview(
       preview: true,
     },
   );
-  const extras = await previewExtras();
-  const editor = extras ? extras(core, docPathRef) : core;
   await editor.create();
   editor.action((ctx) => setReadOnly(ctx.get(editorViewCtx), true));
   // The text as last read, block by block: the next is read only where it

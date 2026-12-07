@@ -75,6 +75,9 @@ const looseAhead: Construct = {
     // The dollars ending the line so far, after words.
     let run = 0;
     let escaped = false;
+    // The opening line closed its formula and went on: `$$x$$ and words`
+    // is inline maths with text after it.
+    let closedInline = false;
     return (code) => {
       effects.enter(DATA);
       return open(code);
@@ -95,6 +98,7 @@ const looseAhead: Construct = {
       else if (code === BACKSLASH) escaped = true;
       if (code === DOLLAR && !escaped) run++;
       else if (!isSpace(code)) {
+        if (firstLine && words && run >= size) closedInline = true;
         // Dollars followed by words were the formula's, not a fence.
         run = 0;
         words = true;
@@ -109,7 +113,7 @@ const looseAhead: Construct = {
         firstLine = false;
         // `$$x$$` is inline maths; `$$x` opens a loose formula, once a
         // closing `$$` comes (a price at a line's start, `$$5 off`, does not).
-        if (closes) return nok(code);
+        if (closes || closedInline) return nok(code);
         loose = words;
       } else if (!words && run >= size) {
         // A `$$` line of its own: the close of a loose formula, or one

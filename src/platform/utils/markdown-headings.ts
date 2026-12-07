@@ -150,14 +150,36 @@ function opensItem(
 
 /** Whether the `$$` line `rest` opens a math block as the editor reads it
  *  (remark-math and looseMathFlow): `$$x$$` alone is inline maths in a
- *  paragraph; words holding a `$` after the opener (`$$x$$ is famous`)
- *  open one only when a later line closes it. */
+ *  paragraph, and so is `$$x$$ is famous`, its formula closed with words
+ *  after it; other words holding a `$` open one only when a later line
+ *  closes it. */
 function opensMath(rest: string, closedLater: () => boolean): boolean {
   const trimmed = rest.trim();
   if (!trimmed.startsWith("$$")) return false;
-  const words = trimmed.replace(/^\$+/, "");
+  const size = /^\$+/.exec(trimmed)![0].length;
+  const words = trimmed.slice(size);
   if (words.trim() && words.endsWith("$$")) return false;
+  if (closesInline(words, size)) return false;
   return !/(?:^|[^\\])\$/.test(words) || closedLater();
+}
+
+/** Whether `words`, after an opener of `size` dollars, close the formula
+ *  and go on: as many unescaped dollars after text, then more text. */
+function closesInline(words: string, size: number): boolean {
+  let run = 0;
+  let seen = false;
+  let escaped = false;
+  for (const ch of words) {
+    const wasEscaped: boolean = escaped;
+    escaped = !wasEscaped && ch === "\\";
+    if (ch === "$" && !wasEscaped) run++;
+    else if (ch !== " " && ch !== "\t") {
+      if (seen && run >= size) return true;
+      run = 0;
+      seen = true;
+    }
+  }
+  return false;
 }
 
 /** The number of cells in a table row, outer pipes aside. */

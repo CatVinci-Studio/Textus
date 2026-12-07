@@ -27,7 +27,8 @@ const CASES: Record<string, string> = {
   "a formula in a quote": `# H1\n\n> $$\n> a\n> =\n> $$\n\n# H2`,
   "inline maths over ===": `# H1\n\n$$x$$\n===\n\n# H2`,
   "a $$ line holding inline maths, never closed": `# H1\n\n$$x$$ is famous\n\n# H2`,
-  "a $$ line holding inline maths, closed later": `# H1\n\n$$x$$ is\n=\nb$$\n\n# H2`,
+  "a $$ line holding inline maths and words, more maths later": `# H1\n\n$$x$$ is\n=\nb $$y$$\n\n# H2`,
+  "a $$ line with a lone $ in its words, closed later": `# H1\n\n$$x$ is\n=\nb$$\n\n# H2`,
   "code, front matter and a comment": `---\n# yaml\n---\n# H1\n\n\`\`\`sh\n# not a heading\n\`\`\`\n\n<!--\n# old\n-->\n\nText\n===\n\n# H2`,
   // HTML blocks end as CommonMark says: at their closing tag, or at a
   // blank line; a `# x` line inside one is HTML.

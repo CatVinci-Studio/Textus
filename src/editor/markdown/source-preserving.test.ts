@@ -320,6 +320,14 @@ describe("saving after an edit elsewhere keeps as written", () => {
     expect(out).toBe(markdown);
   });
 
+  it("leaves an empty file empty when what was typed is taken out again", async () => {
+    const out = await saveAfter("", (view) => {
+      view.dispatch(view.state.tr.insertText("word", 1));
+      view.dispatch(view.state.tr.delete(1, 5));
+    });
+    expect(out).toBe("");
+  });
+
   it("keeps a missing final newline", async () => {
     expect(await saveAfter("_a_\n\nb", typeInto(0))).toBe("_a_ edited\n\nb");
     expect(await saveAfter("_a_\n\nb", typeInto(1))).toBe("_a_\n\nb edited");

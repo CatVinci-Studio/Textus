@@ -42,10 +42,11 @@ export function eachLine(
     const bare = line.replace(CONTAINER_PREFIX, "");
     if (math && (fence === "$$" || (!fence && bare.startsWith("$$")))) {
       const rest = bare.trimEnd();
-      // Opened, closed on a line ending in $$; `$$x$$` closes itself.
+      // Opened, closed on a line ending in $$; `$$x$$` closes itself,
+      // words after it or not.
       if (fence) {
         if (rest.endsWith("$$")) fence = null;
-      } else if (!(rest.length > 2 && rest.slice(2).endsWith("$$"))) {
+      } else if (!rest.slice(2).includes("$$")) {
         fence = "$$";
       }
       return visit(line, index, true, true);

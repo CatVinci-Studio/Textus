@@ -81,9 +81,12 @@ describe("parseHeadings", () => {
   it("reads a $$ line as the editor does when it opens no block", () => {
     // `$$x$$` alone is inline maths: a paragraph a setext line can head.
     expect(texts("$$x$$\n===\n# B")).toEqual(["$$x$$", "B"]);
-    // Words with a `$` after the opener open a block only if one closes.
+    // With words after it too, whatever closes later.
     expect(texts("$$x$$ is famous\n\n# B")).toEqual(["B"]);
-    expect(texts("$$x$$ is\n=\ny$$\n\n# B")).toEqual(["B"]);
+    expect(texts("$$x$$ is\n=\ny$$\n\n# B")).toEqual(["$$x$$ is", "B"]);
+    // Words with a `$` after the opener open a block only if one closes.
+    expect(texts("$$x$ is\n=\n# B")).toEqual(["$$x$ is", "B"]);
+    expect(texts("$$x$ is\n=\ny$$\n\n# B")).toEqual(["B"]);
   });
 
   it("scans a text once for all who ask, and again once it changes", () => {

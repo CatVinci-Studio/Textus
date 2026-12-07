@@ -42,6 +42,10 @@
     {
       "text": "  \n\nIndented start.\n   \nAfter a line of spaces.",
       "expected": ["Indented start.", "After a line of spaces."]
+    },
+    {
+      "text": "$$x$$ and words.\n\nNext.\n\n$$\ny\n$$",
+      "expected": ["$$x$$ and words.", "Next.", "$$\ny\n$$"]
     }
   ]
 }

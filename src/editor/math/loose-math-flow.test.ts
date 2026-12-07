@@ -46,6 +46,20 @@ describe("display maths written loosely", () => {
     ]);
   });
 
+  it("leaves $$x$$ with words after it on its line inline, whatever closes later", async () => {
+    // Words typed right after a one-line formula: a later line ending in
+    // $$ took everything between for one formula.
+    const { blocks, saved } = await read(
+      "$$a = b,$$and words\n\nbetween\n\n$$c = d,$$\n",
+    );
+    expect(blocks).toEqual([
+      "paragraph:a = b,and words",
+      "paragraph:between",
+      "paragraph:c = d,",
+    ]);
+    expect(saved).toBe("$$a = b,$$and words\n\nbetween\n\n$$c = d,$$\n");
+  });
+
   it("reads one in a list and in a quote", async () => {
     expect((await read("- item\n\n  $$x\n  y$$\n\nafter\n")).blocks).toEqual([
       "paragraph:item",

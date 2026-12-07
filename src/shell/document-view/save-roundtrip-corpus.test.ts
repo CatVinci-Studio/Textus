@@ -61,6 +61,10 @@ function corpusFiles(): [string, string][] {
   walk("src/shell/help");
   for (const name of readdirSync(root))
     if (name.endsWith(".md")) files.push([`textus/${name}`, join(root, name)]);
+  // ROUNDTRIP_ONLY: only the files whose id has this text in it, to look
+  // at one failure.
+  const only = process.env.ROUNDTRIP_ONLY;
+  if (only) return files.filter(([id]) => id.includes(only));
   return files.filter((_, i) => i % shards === shard - 1);
 }
 
@@ -77,6 +81,8 @@ const RAGGED_TABLE =
   "a table with rows of different lengths is filled out when typed in, and undo keeps that";
 const EMAIL_LIKE =
   "text that is no email address only for the character after it, until text is glued on";
+const LIST_INDENT =
+  "a definition indented like the list above it: the pasted list joins that list, which is written from the margin, where the indent would put the definition in its last item";
 const KNOWN: Record<string, string> = {
   "commonmark-spec/0175.md insert-heading": UNCLOSED_HTML,
   "gfm-spec/0142.md insert-heading": UNCLOSED_HTML,
@@ -94,6 +100,8 @@ const KNOWN: Record<string, string> = {
   "gfm-spec/0373.md type-word": FLANKING,
   "gfm-spec/0631.md type-word": EMAIL_LIKE,
   "gfm-spec/0631.md paste-markdown": EMAIL_LIKE,
+  "hugo-docs/repo/content/en/quick-reference/glossary/token.md paste-markdown":
+    LIST_INDENT,
 };
 
 const reports: Record<string, FileReport & { known: Failure[] }> = {};

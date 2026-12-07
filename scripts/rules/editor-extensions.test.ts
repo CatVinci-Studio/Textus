@@ -13,7 +13,7 @@ const ORDER = [
   "linuxImeEnterPlugin",
   "iosEnterBeforeBlockPlugin",
   "compositionPruneGuardPlugin",
-  "tableEdgeArrowPlugin",
+  'blockParts("keys"',
   "gfmWithoutStrikethrough",
   "createGithubAlertPlugin",
   'createTypingPlugin("inline"',

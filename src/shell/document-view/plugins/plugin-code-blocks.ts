@@ -1,8 +1,8 @@
+import { registerBlockType } from "../../../editor/block-types/block-type";
 import { widgetButton } from "../../../editor/widget-button";
 import { pluginSyntax } from "./plugin-syntax";
 import { drawnBlocks } from "./plugin-block-pictures";
 import { watchPressedBlocks } from "../../../panels/plugins/views/pressed-blocks";
-import type { Editor } from "@milkdown/kit/core";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { Ctx } from "@milkdown/kit/ctx";
@@ -98,7 +98,7 @@ const touchesCode = (tr: Transaction) =>
  * keyed by language and index, not source, so typing tells the plugin the
  * new source instead of remaking the page.
  */
-export function pluginCodeBlocks(docPath: { readonly current: string | null }) {
+function pluginCodeBlocks(docPath: { readonly current: string | null }) {
   setDrawnBlocks(drawnBlocks(`.${BLOCK_CLASS}`, HIDDEN_SOURCE_CLASS));
   return $prose((ctx) => {
     const drawn = new Map<string, Drawn>();
@@ -487,9 +487,10 @@ function doneButton(view: EditorView): HTMLElement {
   );
 }
 
-/** Plugins' blocks and inline syntax drawn in another editor (the split
- *  view's preview). */
-export const withPluginBlocks = (
-  editor: Editor,
-  docPath: { readonly current: string | null },
-): Editor => editor.use(pluginCodeBlocks(docPath)).use(pluginSyntax);
+// What plugins draw in the text - their blocks and their inline syntax -
+// is one registered kind of block: every editor and read-only view made
+// after this module loads draws it.
+registerBlockType({
+  name: "plugin block",
+  draws: ({ docPath }) => [pluginCodeBlocks(docPath), pluginSyntax],
+});

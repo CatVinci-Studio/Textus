@@ -116,7 +116,8 @@ function asWritten(node: LinkSourceNode, parent: Parents | undefined): string {
   const glued =
     (before?.type === "text" && /[^\s*_~(]$/.test(before.value ?? "")) ||
     !endsAddress(textAfter(node as Phrasing, parent));
-  return glued ? `[${value}](${linkHref(value)})` : value;
+  // In <...> where a parenthesis of the address would end it.
+  return glued ? linkSource(value, linkHref(value) ?? value) : value;
 }
 
 /** Written as it is: in a table cell, with its `|`s escaped. */

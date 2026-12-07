@@ -1,3 +1,4 @@
+import { blockParts } from "./block-types/block-type";
 import { createTypingPlugin } from "./typing/typing-plugin";
 import type { Editor } from "@milkdown/kit/core";
 import { historyOpened, openedFromCtx } from "./opened-from";
@@ -55,7 +56,8 @@ export function withEditorInput(editor: Editor, env: CoreEnv): Editor {
       .use(editing(env.disk ? createUndoFilePlugin(() => docPath.current) : []))
       .use(editing(ownUndoStepPlugin))
       .use(editing(changeSourcePlugin))
-      .use(env.images)
+      // What a registered kind of block takes of a paste (pictures).
+      .use(blockParts("takes", env))
       .use(editing(linkInputRule))
       .use(createLinkRevealPlugin(() => docPath.current))
       .use(editing(linkNormalizePlugin))

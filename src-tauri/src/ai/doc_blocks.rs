@@ -267,9 +267,9 @@ pub fn paragraphs(text: &str) -> Vec<(usize, usize)> {
             }
             end = line_end;
             if let Some(close) = fence_opening(line) {
-                // A one-line `$$x$$` closes itself.
+                // A one-line `$$x$$` closes itself, words after it or not.
                 let rest = &line.trim_start()[close.len()..];
-                if !(close == "$$" && rest.trim_end().ends_with("$$")) {
+                if !(close == "$$" && rest.contains("$$")) {
                     fence = Some(close);
                 }
             }

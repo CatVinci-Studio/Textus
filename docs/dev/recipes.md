@@ -139,6 +139,34 @@ in a list) is one row of the typing table, `src/editor/typing/typing-rules.ts`.
 No new plugin, no new handler: the runner (`typing-plugin.ts`) is the only
 one that reads these keys.
 
+## Add a kind of block
+
+A table, a formula, code, a picture, a diagram, raw HTML and what a plugin
+draws are each one registration (`src/editor/block-types/block-type.ts`).
+The editor reads the registered kinds and knows none by name.
+
+1. Write the parts the kind has, each a list of Milkdown plugins:
+   - `markdown`: what reads it out of the text (a remark plugin).
+   - `node`: what it is in the document, reading it from the Markdown tree
+     and writing it back.
+   - `draws`: node views and decorations.
+   - `keys`: its own keys and typed shortcuts, asked before the editor's.
+   - `takes`: what it takes of a paste or a drop.
+2. Call `registerBlockType({ name, ... })`: in `block-types/built-in.ts` for
+   a kind of the editor's own, in its own module for one from above the
+   editor (`shell/document-view/plugins/plugin-code-blocks.ts`). A module
+   that isn't loaded with the window is named to
+   `registerBlockTypesLater`.
+3. Each part gets the editor's `CoreEnv`: settings, the document's path, and
+   `editing(plugin)`, which leaves a plugin out of a read-only preview.
+4. Kinds load in the order they registered, a slot at a time: `keys`, then
+   `markdown` and `node`, then `draws`, then `takes`.
+5. Run `npm run test:roundtrip`: a kind's Markdown must save back byte for
+   byte.
+
+`block-type.test.ts` registers a block in the test alone and reads, draws
+and saves it: the pattern to copy.
+
 ## Add a backend command
 
 Example: the draft commands (`src-tauri/src/commands/drafts.rs`,

@@ -33,15 +33,13 @@ import {
   PluginTabPane,
   WebPagePane,
 } from "../../panels/plugins/views/plugin-views";
-import { setPreviewExtras } from "../../editor/preview-extras";
+import { registerBlockTypesLater } from "../../editor/block-types/block-type";
 import { textFileOf } from "../../editor/document/document-name";
 
 // Every preview draws what plugins draw (a chart, a board, their inline
 // syntax), as documents do.
-setPreviewExtras(() =>
-  import("../document-view/plugins/plugin-code-blocks").then(
-    (m) => m.withPluginBlocks,
-  ),
+registerBlockTypesLater(
+  () => import("../document-view/plugins/plugin-code-blocks"),
 );
 
 const StartPage = lazyComponent(startPageModule, (m) => m.StartPage);

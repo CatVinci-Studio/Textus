@@ -195,7 +195,9 @@ export function compose(
     before = p;
   });
   return {
-    text: head + body + tail,
+    // An empty file with nothing written stays empty: the line end is for
+    // text.
+    text: text === "" && body === "" ? "" : head + body + tail,
     pieceTexts,
     definitions: definitionsFrom(definitions),
   };

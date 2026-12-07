@@ -643,6 +643,14 @@ describe("an edited block is saved so it reads back the same", () => {
     expect(
       await savedAfter("www.example.org/he<lp end\n", deleting(" end")),
     ).toBe("[www.example.org/he](http://www.example.org/he)\\<lp\n");
+    // A parenthesis in the address would end it: in <...>, as any link's.
+    const gluedToOk = (view: EditorView) => {
+      const { tr, schema, doc } = view.state;
+      view.dispatch(tr.insert(find(doc, " end"), schema.text("Next")));
+    };
+    expect(await savedAfter("www.example.org/q=(a))+ok end\n", gluedToOk)).toBe(
+      "[www.example.org/q=(a))+ok](<http://www.example.org/q=(a))+ok>)Next end\n",
+    );
   });
 
   it("keeps a heading's closing hashes in its text", async () => {
