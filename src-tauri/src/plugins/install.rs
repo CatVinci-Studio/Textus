@@ -93,9 +93,9 @@ pub(crate) fn installed(id: String, dir: &Path, text: String, dev: bool) -> Inst
 /// `state.json`. Unreadable manifests are left out; a developer folder wins.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn plugins_installed(app: tauri::AppHandle) -> Result<Vec<InstalledPlugin>, String> {
+pub fn plugins_installed() -> Result<Vec<InstalledPlugin>, String> {
     let mut out: Vec<InstalledPlugin> = Vec::new();
-    for (id, entry) in state::read(&app).plugins {
+    for (id, entry) in state::read().plugins {
         if let Some(path) = entry.dev_path {
             // Checked again each time: its author may have changed it.
             if let Ok((head, text)) = read_checked_manifest(Path::new(&path)) {
@@ -105,7 +105,7 @@ pub fn plugins_installed(app: tauri::AppHandle) -> Result<Vec<InstalledPlugin>, 
             }
         }
     }
-    let root = plugins_root(&app)?;
+    let root = plugins_root()?;
     if let Ok(entries) = std::fs::read_dir(&root) {
         for entry in entries.flatten() {
             let dir = entry.path();
@@ -122,7 +122,7 @@ pub fn plugins_installed(app: tauri::AppHandle) -> Result<Vec<InstalledPlugin>, 
             }
         }
     }
-    for script in super::scripts::scripts(&app) {
+    for script in super::scripts::scripts() {
         if !out.iter().any(|p| p.id == script.id) {
             out.push(script);
         }
@@ -156,7 +156,7 @@ pub(super) fn install_sync(
     source: &Path,
     origin: Origin,
 ) -> Result<InstalledPlugin, String> {
-    let root = plugins_root(app)?;
+    let root = plugins_root()?;
     std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
     // Unpacked beside where it goes, then renamed into place, so a failed install
     // leaves the earlier version.
@@ -189,7 +189,7 @@ pub(super) fn install_sync(
             })
         })?;
         if other_code {
-            super::files::forget_secrets(app, &head.id)?;
+            super::files::forget_secrets(&head.id)?;
         }
         Ok(installed(head.id, &target, text, false))
     })();
@@ -294,7 +294,7 @@ pub(super) fn install_written(
     files: &[PluginFile],
     origin: Origin,
 ) -> Result<InstalledPlugin, String> {
-    let root = plugins_root(app)?;
+    let root = plugins_root()?;
     std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
     let folder = root.join(format!(
         ".written-{}",
@@ -415,18 +415,18 @@ pub fn plugin_uninstall(app: tauri::AppHandle, id: String) -> Result<(), String>
     })?;
     #[cfg(desktop)]
     crate::schedule::forget_plugin(&app, &id);
-    let target = plugins_root(&app)?.join(&id);
+    let target = plugins_root()?.join(&id);
     if target.is_dir() {
         std::fs::remove_dir_all(&target).map_err(|e| e.to_string())?;
     }
     // Its data may be the user's: to the Trash.
-    crate::atomic::to_trash(&data_dir(&app, &id)?)?;
-    super::store::forget_global(&app, &id)?;
+    crate::atomic::to_trash(&data_dir(&id)?)?;
+    super::store::forget_global(&id)?;
     // A script's file goes to the Trash, or it would be found again.
-    if let Some(file) = super::scripts::script_file(&app, &id) {
+    if let Some(file) = super::scripts::script_file(&id) {
         crate::atomic::to_trash(&file)?;
     }
-    super::files::forget_secrets(&app, &id)
+    super::files::forget_secrets(&id)
 }
 
 /// The picker for Install from file… (`.textusplugin`s or zips, several at

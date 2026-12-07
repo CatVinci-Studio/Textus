@@ -9,7 +9,7 @@ fn run() -> ImageRun {
 fn run_at(base_url: &str) -> ImageRun {
     ImageRun {
         job: ImageJob {
-            app: None,
+            signed_in: false,
             api: ImageApi::OpenAi,
             base_url: base_url.into(),
             api_key: "sk".into(),

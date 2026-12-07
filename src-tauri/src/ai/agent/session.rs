@@ -44,9 +44,8 @@ pub struct AgentRequest {
 impl AgentRequest {
     /// The request's session: refused while Textus AI is off, or for a
     /// provider the catalog doesn't have.
-    pub(crate) fn session<'a>(&'a self, app: &'a tauri::AppHandle) -> Result<Session<'a>, String> {
+    pub(crate) fn session<'a>(&'a self) -> Result<Session<'a>, String> {
         Session::open(
-            app,
             &self.provider,
             self.model.clone(),
             self.doc_path.as_deref(),
@@ -56,21 +55,13 @@ impl AgentRequest {
 
     /// The search service web_search uses when the model can't search by
     /// itself; None when none is set up.
-    pub(crate) fn search_service(
-        &self,
-        app: &tauri::AppHandle,
-    ) -> Option<crate::ai::web::search::Service> {
-        crate::ai::web::resolve_service(
-            app,
-            self.search_service.as_deref(),
-            self.searxng_url.as_deref(),
-        )
+    pub(crate) fn search_service(&self) -> Option<crate::ai::web::search::Service> {
+        crate::ai::web::resolve_service(self.search_service.as_deref(), self.searxng_url.as_deref())
     }
 }
 
 /// The provider and the project a request names.
 pub(crate) struct Session<'a> {
-    pub app: &'a tauri::AppHandle,
     /// The id the request named: a custom endpoint's own, where `entry` is
     /// the one they share.
     pub provider: String,
@@ -84,7 +75,6 @@ impl<'a> Session<'a> {
     /// Refused while Textus AI is off, or for a provider the catalog
     /// doesn't have.
     pub(crate) fn open(
-        app: &'a tauri::AppHandle,
         provider: &str,
         model: Option<String>,
         doc_path: Option<&'a str>,
@@ -94,7 +84,6 @@ impl<'a> Session<'a> {
         let entry = crate::ai::catalog::find(provider)
             .ok_or_else(|| format!("unknown provider: {provider}"))?;
         Ok(Self {
-            app,
             provider: provider.to_string(),
             entry,
             model,
@@ -111,10 +100,7 @@ impl<'a> Session<'a> {
             .as_deref()
             .filter(|m| !m.is_empty())
             .or(self.entry.agent_default_model);
-        super::room::Room::for_model(
-            &crate::ai::route::profile_of(self.app, &self.provider),
-            model,
-        )
+        super::room::Room::for_model(&crate::ai::route::profile_of(&self.provider), model)
     }
 
     /// The model's own web search, if it has one.
@@ -131,7 +117,6 @@ impl<'a> Session<'a> {
         native: Option<NativeSearch>,
     ) -> Result<Option<AgentProvider>, String> {
         crate::ai::route::agent_provider(
-            self.app,
             &self.provider,
             self.entry,
             self.model.clone(),
@@ -160,7 +145,7 @@ impl<'a> Session<'a> {
     /// The user's workspace: their instructions, memories, skills and
     /// style, and the project's.
     pub(crate) fn workspace(&self) -> AgentWorkspace {
-        crate::ai::workspace::load(self.app, self.doc_path, self.workspace_root)
+        crate::ai::workspace::load(self.doc_path, self.workspace_root)
     }
 
     /// What the user asks of all the writing done for them - their
@@ -172,7 +157,7 @@ impl<'a> Session<'a> {
     /// The pictures' run with the request's model, made beside the
     /// document and stopped with the request; None without one.
     pub(crate) fn pictures(&self, request: &AgentRequest) -> Option<ImageRun> {
-        ImageRun::resolve(self.app, request.image_model.as_ref(), self.entry.id).map(|run| {
+        ImageRun::resolve(request.image_model.as_ref(), self.entry.id).map(|run| {
             run.in_folder(self.doc_path)
                 .for_request(&request.request_id)
         })

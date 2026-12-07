@@ -77,16 +77,11 @@ impl SideBudget {
 
     /// For `provider`'s `model` (else its default), as the capability table
     /// lists its window.
-    pub(crate) fn for_model(
-        app: &tauri::AppHandle,
-        side: Side,
-        provider: &str,
-        model: Option<&str>,
-    ) -> SideBudget {
+    pub(crate) fn for_model(side: Side, provider: &str, model: Option<&str>) -> SideBudget {
         let model = model
             .filter(|m| !m.is_empty())
             .or_else(|| crate::ai::catalog::find(provider).and_then(|e| e.agent_default_model));
-        let profile = crate::ai::route::profile_of(app, provider);
+        let profile = crate::ai::route::profile_of(provider);
         let window = model
             .and_then(|m| aicompat::capabilities::context_window(&profile, m))
             .unwrap_or(UNKNOWN_WINDOW);

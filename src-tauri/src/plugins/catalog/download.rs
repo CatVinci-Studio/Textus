@@ -126,12 +126,11 @@ pub(super) async fn download(url: &str, what: &str) -> Result<Vec<u8>, String> {
 
 /// Downloads a package, through the counting endpoint when counts are on.
 pub(super) async fn download_counted(
-    app: &tauri::AppHandle,
     package: ext_stats::Download<'_>,
     what: &str,
 ) -> Result<Vec<u8>, String> {
     let direct = package.direct;
-    let counted = ext_stats::counted_url(app, &package);
+    let counted = ext_stats::counted_url(&package);
     let client = client_with(ext_stats::redirects(direct, download_host))?;
     ext_stats::counted_or_direct(counted, direct, |url| {
         let client = client.clone();

@@ -325,12 +325,11 @@ pub struct MetadataAll {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_metadata_all(
-    app: tauri::AppHandle,
     id: String,
     root: String,
     after: Option<u64>,
 ) -> Result<MetadataAll, String> {
-    checked_root(&app, &id, &root)?;
+    checked_root(&id, &root)?;
     let root_path = std::path::PathBuf::from(&root);
     // The walk and the reads are blocking file work.
     tauri::async_runtime::spawn_blocking(move || refresh(&SHARED, &root_path, after))
@@ -342,12 +341,11 @@ pub async fn plugin_metadata_all(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_metadata_get(
-    app: tauri::AppHandle,
     id: String,
     root: String,
     path: String,
 ) -> Result<Option<DocumentMeta>, String> {
-    checked_root(&app, &id, &root)?;
+    checked_root(&id, &root)?;
     let file = in_folder(Path::new(&root), Path::new(&path))?;
     let Ok(text) = tokio::fs::read_to_string(&file).await else {
         return Ok(None);

@@ -2,7 +2,6 @@ use crate::ai::catalog;
 use crate::ai::route::{self, OpenaiAuth};
 use aicompat::providers::{anthropic, custom, openai_api_key, openai_codex};
 use serde::{Deserialize, Serialize};
-use tauri::AppHandle;
 
 mod completion;
 mod grammar;
@@ -12,7 +11,6 @@ pub(crate) use grammar::*;
 /// `model` overrides the provider's default model; inline completion always
 /// passes `None`. Dispatches by dialect.
 pub(crate) async fn call(
-    app: &AppHandle,
     provider: &str,
     instructions: String,
     user_text: String,
@@ -20,7 +18,7 @@ pub(crate) async fn call(
 ) -> Result<String, String> {
     let entry = catalog::find(provider).ok_or_else(|| format!("unknown provider: {provider}"))?;
     match entry.dialect {
-        "openai-responses" => match route::resolve_openai_auth(app).await? {
+        "openai-responses" => match route::resolve_openai_auth().await? {
             OpenaiAuth::Codex {
                 access_token,
                 account_id,
@@ -40,11 +38,11 @@ pub(crate) async fn call(
             }
         },
         "anthropic-messages" => {
-            let auth = route::resolve_anthropic_auth(app).await?;
+            let auth = route::resolve_anthropic_auth().await?;
             anthropic::call_completion(&auth, instructions, user_text, model).await
         }
         "openai-chat-completions" => {
-            let server = route::resolve_chat_completions(app, provider, entry).await?;
+            let server = route::resolve_chat_completions(provider, entry).await?;
             let model = model
                 .map(str::to_string)
                 .or(server.default_model.clone())
@@ -66,7 +64,6 @@ pub(crate) async fn call(
 /// [`call`], its answer streamed: each piece of text to `on_text` as it
 /// comes, the whole returned. The agent's one step, without tools.
 pub(crate) async fn stream(
-    app: &AppHandle,
     provider: &str,
     instructions: String,
     user_text: String,
@@ -76,7 +73,6 @@ pub(crate) async fn stream(
     use aicompat::agent::{AgentTurn, ProviderEvent, StepResult};
     let entry = catalog::find(provider).ok_or_else(|| format!("unknown provider: {provider}"))?;
     let agent = route::agent_provider(
-        app,
         provider,
         entry,
         model.map(str::to_string),
@@ -103,23 +99,23 @@ pub(crate) async fn stream(
 /// endpoint has fetch_custom_models instead.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn fetch_agent_models(app: AppHandle, provider: String) -> Result<Vec<String>, String> {
+pub async fn fetch_agent_models(provider: String) -> Result<Vec<String>, String> {
     crate::ai::ensure_on()?;
     let entry = catalog::find(&provider).ok_or_else(|| format!("unknown provider: {provider}"))?;
     match entry.dialect {
         "anthropic-messages" => {
-            let auth = route::resolve_anthropic_auth(&app).await?;
+            let auth = route::resolve_anthropic_auth().await?;
             anthropic::list_models(&auth).await
         }
         // OAuth (Codex) tokens 403 on GET /v1/models (missing api.model.read):
         // only the API-key path can list.
         "openai-responses" => {
-            let key = crate::auth::keys::load_provider_key(&app, "openai")?
+            let key = crate::auth::keys::load_provider_key("openai")?
                 .ok_or_else(route::not_configured)?;
             custom::list_models("https://api.openai.com/v1", Some(&key)).await
         }
         "openai-chat-completions" if entry.base_url.is_some() => {
-            let key = crate::auth::keys::load_provider_key(&app, &provider)?;
+            let key = crate::auth::keys::load_provider_key(&provider)?;
             let base_url = route::address(&provider, entry.base_url.unwrap_or_default());
             custom::list_models(&base_url, key.as_deref()).await
         }

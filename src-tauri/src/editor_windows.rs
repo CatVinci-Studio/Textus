@@ -377,7 +377,7 @@ pub(crate) fn reopen_without_windows(app: &tauri::AppHandle) {
         return;
     }
     let windows = if commands::prefs::read_restore_session_on_startup() {
-        commands::session::read_session_windows(app)
+        commands::session::read_session_windows()
     } else {
         Vec::new()
     };

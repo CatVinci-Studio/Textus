@@ -86,7 +86,7 @@ pub async fn ai_agent_message(
         // Revisions unless told otherwise: the app's own default.
         ask_before_file_changes: ask_before_file_changes.unwrap_or(true),
     };
-    let web_service = web_search.then(|| request.search_service(&app)).flatten();
+    let web_service = web_search.then(|| request.search_service()).flatten();
     let ui_language = ui_language.unwrap_or_else(|| "en".to_string());
     let paced = events::Paced::new(&on_event);
     cancel::cancellable(

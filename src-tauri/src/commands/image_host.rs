@@ -6,7 +6,6 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::time::Duration;
-use tauri::AppHandle;
 
 use crate::atomic::TempDir;
 use crate::auth::keys::load_provider_key;
@@ -307,7 +306,6 @@ pub fn image_host_key_id(host: ImageHost) -> &'static str {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn upload_image(
-    app: AppHandle,
     host: ImageHost,
     data_base64: String,
     mime: String,
@@ -325,7 +323,7 @@ pub async fn upload_image(
     if bytes.is_empty() || bytes.len() > MAX_IMAGE_BYTES {
         return Err(crate::errors::error("imageTooBig"));
     }
-    let token = load_provider_key(&app, host.credential_id())?;
+    let token = load_provider_key(host.credential_id())?;
 
     // PicGo reads the image from a file named as it will be uploaded, in a
     // private folder removed when `folder` drops.

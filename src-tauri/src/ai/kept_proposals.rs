@@ -3,9 +3,7 @@
 //! opaque JSON; made pictures go beside it in `<file>.pictures/`.
 
 use crate::ai::workspace::project_dir;
-use crate::app_dirs::AppDirs;
 use std::path::{Component, Path, PathBuf};
-use tauri::Manager;
 
 const PENDING_FOLDER: &str = "pending";
 
@@ -118,8 +116,8 @@ fn restore_pictures(dir: &Path) {
     }
 }
 
-fn app_data(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let dir = app.path().own_data_dir().map_err(|e| e.to_string())?;
+fn app_data() -> Result<PathBuf, String> {
+    let dir = ::files::own::data()?;
     let _ = KNOWN_APP_DATA.set(dir.clone());
     Ok(dir)
 }
@@ -134,8 +132,8 @@ pub(crate) fn app_data_dir() -> Option<PathBuf> {
 }
 
 /// Remembers the app's data folder for the agent's tools.
-pub(crate) fn know_app_data(app: &tauri::AppHandle) {
-    let _ = app_data(app);
+pub(crate) fn know_app_data() {
+    let _ = app_data();
 }
 
 /// A store kept for `file` (`suffix` marks the frontend's store of its
@@ -231,11 +229,10 @@ pub(crate) fn waiting_note(file: &Path) -> Option<String> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn kept_proposals_read(
-    app: tauri::AppHandle,
     doc_path: String,
     workspace_root: Option<String>,
 ) -> Option<serde_json::Value> {
-    let file = kept_file(&doc_path, workspace_root.as_deref(), &app_data(&app).ok()?)?;
+    let file = kept_file(&doc_path, workspace_root.as_deref(), &app_data().ok()?)?;
     let bytes = tokio::fs::read(&file).await.ok()?;
     let dir = pictures_dir(&file);
     tauri::async_runtime::spawn_blocking(move || restore_pictures(&dir))
@@ -249,13 +246,12 @@ pub async fn kept_proposals_read(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn kept_proposals_write(
-    app: tauri::AppHandle,
     doc_path: String,
     workspace_root: Option<String>,
     kept: Option<serde_json::Value>,
     pictures: Vec<String>,
 ) -> Result<(), String> {
-    let file = kept_file(&doc_path, workspace_root.as_deref(), &app_data(&app)?)
+    let file = kept_file(&doc_path, workspace_root.as_deref(), &app_data()?)
         .ok_or_else(|| "not a document path".to_string())?;
     let dir = pictures_dir(&file);
     let ids = if kept.is_some() { pictures } else { Vec::new() };

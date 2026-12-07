@@ -222,10 +222,7 @@ pub(crate) fn quit(app_handle: &tauri::AppHandle) {
     // Capture every editor before destruction order can progressively
     // shrink the session. A cancelled dirty-window prompt resets this
     // through cancel_session_quit.
-    commands::session::begin_app_quit(
-        app_handle,
-        &app_handle.state::<commands::session::SessionTabsState>(),
-    );
+    commands::session::begin_app_quit(&app_handle.state::<commands::session::SessionTabsState>());
     // close() (not destroy()) so each frontend gets its close-requested
     // prompt.
     let windows = app_handle.windows();

@@ -159,14 +159,9 @@ pub(crate) fn export_to(source: &Path, publisher: &str, folder: &Path) -> Result
 /// Export for publishing: plugin `id` laid out in `folder` as `publisher`'s.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_export(
-    app: tauri::AppHandle,
-    id: String,
-    publisher: String,
-    folder: String,
-) -> Result<String, String> {
+pub fn plugin_export(id: String, publisher: String, folder: String) -> Result<String, String> {
     require_id(&id)?;
-    let source = plugin_home(&app, &state::read(&app), &id)?;
+    let source = plugin_home(&state::read(), &id)?;
     export_to(&source, &publisher, Path::new(&folder)).map(|p| p.to_string_lossy().into_owned())
 }
 

@@ -56,7 +56,7 @@ pub fn settings_patch(
     // MCP servers' secrets go to the key store before any window hears them.
     #[cfg(desktop)]
     if let Some(servers) = patch.get_mut(crate::mcp::SERVERS_KEY) {
-        crate::mcp::secrets::seal(&app, servers);
+        crate::mcp::secrets::seal(servers);
     }
     let rev = stores.patch_settings(&patch);
     settings_took(&app, stores, &patch);
@@ -205,9 +205,9 @@ pub fn history_upsert(
 /// Every conversation and memory, for a settings file.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn ai_records_export(app: AppHandle) -> Result<ai_records::AiRecords, String> {
+pub fn ai_records_export() -> Result<ai_records::AiRecords, String> {
     let stores = live();
-    let global = crate::ai::workspace::global_agent_dir(&app)?;
+    let global = crate::ai::workspace::global_agent_dir()?;
     Ok(ai_records::collect(&stores.chat, &global))
 }
 
@@ -220,7 +220,7 @@ pub fn ai_records_import(
     records: ai_records::AiRecords,
 ) -> Result<ai_records::Imported, String> {
     let stores = live();
-    let global = crate::ai::workspace::global_agent_dir(&app)?;
+    let global = crate::ai::workspace::global_agent_dir()?;
     let (imported, saved) = ai_records::merge(&stores.chat, &global, records);
     for entry in saved {
         emit_to_all(

@@ -9,12 +9,8 @@ use std::time::Instant;
 /// Every Markdown document in the folder, in the sidebar's order, with its text.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn plugin_fs_documents(
-    app: tauri::AppHandle,
-    id: String,
-    root: String,
-) -> Result<WorkspaceDocuments, String> {
-    checked_root(&app, &id, &root)?;
+pub async fn plugin_fs_documents(id: String, root: String) -> Result<WorkspaceDocuments, String> {
+    checked_root(&id, &root)?;
     tokio::task::spawn_blocking(move || documents_in(Path::new(&root)))
         .await
         .map_err(|e| e.to_string())
@@ -24,13 +20,12 @@ pub async fn plugin_fs_documents(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_fs_search(
-    app: tauri::AppHandle,
     id: String,
     root: String,
     query: String,
     limit: Option<u32>,
 ) -> Result<SearchResult, String> {
-    checked_root(&app, &id, &root)?;
+    checked_root(&id, &root)?;
     let limit = limit.map_or(200, |n| n as usize).clamp(1, MAX_SEARCH_HITS);
     tokio::task::spawn_blocking(move || {
         search_in(

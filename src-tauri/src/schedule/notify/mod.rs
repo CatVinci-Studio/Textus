@@ -11,7 +11,6 @@ mod macos;
 #[cfg(windows)]
 mod windows;
 
-use crate::app_dirs::AppDirs;
 #[cfg(target_os = "linux")]
 use linux as backend;
 #[cfg(target_os = "macos")]
@@ -53,10 +52,9 @@ pub struct Notifications {
     fallback: Mutex<Option<(NotificationOpen, i64)>>,
 }
 
-fn targets_file(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+fn targets_file() -> Option<std::path::PathBuf> {
     Some(
-        app.path()
-            .own_data_dir()
+        ::files::own::data()
             .ok()?
             .join("plugins")
             .join("notification-clicks.json"),
@@ -68,7 +66,7 @@ fn with_targets<T>(app: &tauri::AppHandle, f: impl FnOnce(&mut VecDeque<Target>)
     let state = app.state::<Notifications>();
     let mut targets = state.targets.lock().unwrap_or_else(|e| e.into_inner());
     let list = targets.get_or_insert_with(|| {
-        targets_file(app)
+        targets_file()
             .and_then(|p| std::fs::read(p).ok())
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default()
@@ -76,8 +74,8 @@ fn with_targets<T>(app: &tauri::AppHandle, f: impl FnOnce(&mut VecDeque<Target>)
     f(list)
 }
 
-fn save_targets(app: &tauri::AppHandle, list: &VecDeque<Target>) {
-    let Some(path) = targets_file(app) else {
+fn save_targets(list: &VecDeque<Target>) {
+    let Some(path) = targets_file() else {
         return;
     };
     let _ = crate::json_file::save(&path, list);
@@ -111,7 +109,7 @@ pub fn show(
     spec: &NotificationSpec,
     root: Option<&str>,
 ) -> Result<(), String> {
-    let plugins = state::read(app);
+    let plugins = state::read();
     if !plugins.allows(plugin, "notifications") {
         return Err(crate::plugins::access::refused(plugin, "notifications"));
     }
@@ -135,7 +133,7 @@ pub fn show(
             while list.len() > KEPT {
                 list.pop_front();
             }
-            save_targets(app, list);
+            save_targets(list);
         });
     }
     let clicks_return = backend::show(app, &id, spec.title.trim(), &spec.body)?;

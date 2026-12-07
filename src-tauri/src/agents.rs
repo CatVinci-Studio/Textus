@@ -97,11 +97,11 @@ pub async fn agent_start(
     on_output: Channel<AgentOutput>,
 ) -> Result<u64, String> {
     crate::ai::ensure_on()?;
-    let plugins = state::read(&app);
+    let plugins = state::read();
     if !plugins.allows(&plugin, "agents") {
         return Err(crate::plugins::access::refused(&plugin, "agents"));
     }
-    let home = plugin_home(&app, &plugins, &plugin)?;
+    let home = plugin_home(&plugins, &plugin)?;
     let manifest: Value = serde_json::from_slice(
         &std::fs::read(home.join("textus-plugin.json")).map_err(|e| e.to_string())?,
     )

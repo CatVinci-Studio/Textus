@@ -51,17 +51,17 @@ pub async fn claude_login(
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn claude_auth_status(app: AppHandle) -> Result<super::AuthStatus, String> {
-    oauth::status::<Claude>(&app)
+pub fn claude_auth_status() -> Result<super::AuthStatus, String> {
+    oauth::status::<Claude>()
 }
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn claude_logout(app: AppHandle) -> Result<(), String> {
-    oauth::logout::<Claude>(&app)
+pub fn claude_logout() -> Result<(), String> {
+    oauth::logout::<Claude>()
 }
 
 /// A valid access token, refreshed first when it is about to lapse.
-pub async fn get_valid_credential(app: &AppHandle) -> Result<String, String> {
-    Ok(oauth::valid::<Claude>(app).await?.access)
+pub async fn get_valid_credential() -> Result<String, String> {
+    Ok(oauth::valid::<Claude>().await?.access)
 }

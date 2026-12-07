@@ -3,7 +3,6 @@
 //! package's SHA-256, so "Official" is decided here, not by the window.
 
 use super::{install, state};
-use crate::app_dirs::AppDirs;
 use crate::ext_stats;
 
 mod download;
@@ -204,24 +203,19 @@ fn parse(text: &str) -> Result<Vec<CatalogEntry>, String> {
 
 /// The catalog as last fetched, kept in the cache folder so Get plugins can
 /// list it at once, even offline.
-fn cache_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
-    use tauri::Manager;
-    Ok(app
-        .path()
-        .own_cache_dir()
-        .map_err(|e| e.to_string())?
-        .join("plugin-catalog.json"))
+fn cache_file() -> Result<std::path::PathBuf, String> {
+    Ok(::files::own::cache()?.join("plugin-catalog.json"))
 }
 
 /// The catalog, fetched now and kept for next time.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn plugin_catalog(app: tauri::AppHandle) -> Result<Vec<CatalogEntry>, String> {
+pub async fn plugin_catalog() -> Result<Vec<CatalogEntry>, String> {
     let text = fetch().await?;
     let entries = parse(&text)?;
     *FETCHED.lock().unwrap_or_else(|e| e.into_inner()) = entries.clone();
     // Only a cache: a catalog that can't be kept is fetched again next time.
-    if let Ok(path) = cache_file(&app) {
+    if let Ok(path) = cache_file() {
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
@@ -234,8 +228,8 @@ pub async fn plugin_catalog(app: tauri::AppHandle) -> Result<Vec<CatalogEntry>, 
 /// it is safe: a version's package never changes, so its checksum holds.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_catalog_cached(app: tauri::AppHandle) -> Option<Vec<CatalogEntry>> {
-    let text = std::fs::read_to_string(cache_file(&app).ok()?).ok()?;
+pub fn plugin_catalog_cached() -> Option<Vec<CatalogEntry>> {
+    let text = std::fs::read_to_string(cache_file().ok()?).ok()?;
     let entries = parse(&text).ok()?;
     let mut fetched = FETCHED.lock().unwrap_or_else(|e| e.into_inner());
     if fetched.is_empty() {
@@ -263,7 +257,7 @@ pub async fn plugin_install_catalog(
     if entry.size > MAX_PACKAGE {
         return Err(format!("{id}'s package is too large to install."));
     }
-    let root = super::plugins_root(&app)?;
+    let root = super::plugins_root()?;
     let present = installed_version(&root, &id);
     let package = ext_stats::Download {
         kind: ext_stats::Kind::Plugin,
@@ -275,7 +269,7 @@ pub async fn plugin_install_catalog(
         present: present.is_some(),
         direct: &entry.url,
     };
-    let bytes = download_counted(&app, package, &id).await?;
+    let bytes = download_counted(package, &id).await?;
     checked(&entry, &bytes)?;
     std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
     let package = root.join(format!(".download-{id}.zip"));
@@ -300,7 +294,7 @@ pub async fn plugin_install_catalog(
     state::update(&app, |state| {
         state.plugins.entry(id.clone()).or_default().official = entry.official;
     })?;
-    ext_stats::installed(&app, ext_stats::Kind::Plugin, &id);
+    ext_stats::installed(ext_stats::Kind::Plugin, &id);
     Ok(installed)
 }
 

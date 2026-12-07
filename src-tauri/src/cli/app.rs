@@ -162,7 +162,7 @@ async fn handle(app: AppHandle, request: Request) -> Answer {
         return plugin_tool(&app, word, &request.args).await;
     }
     match request.command.as_str() {
-        "skill" => skills(&app, &request).await,
+        "skill" => skills(&request).await,
         "export" => export(&app, request).await,
         "commands" | "plugin" | "theme" => in_window(&app, request).await,
         other => Answer::fail(format!("'{other}' is not a textus command."), 2),
@@ -252,11 +252,11 @@ async fn plugin_tool(app: &AppHandle, word: &str, args: &[String]) -> Answer {
     }
 }
 
-async fn skills(app: &AppHandle, request: &Request) -> Answer {
+async fn skills(request: &Request) -> Answer {
     if request.args.iter().map(String::as_str).ne(["list"]) {
         return Answer::fail("Usage: textus skill list", 2);
     }
-    let skills = crate::ai::workspace::list_skills(app.clone(), None, None).await;
+    let skills = crate::ai::workspace::list_skills(None, None).await;
     if request.json {
         let list: Vec<_> = skills
             .iter()

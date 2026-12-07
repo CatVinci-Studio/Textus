@@ -30,7 +30,6 @@ pub struct DraftRequest {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn ai_paper_draft(
-    app: tauri::AppHandle,
     request: DraftRequest,
     channel: Channel<PaperEvent>,
 ) -> Result<(), String> {
@@ -39,7 +38,7 @@ pub async fn ai_paper_draft(
         id,
         check_claims,
     } = request;
-    let session = request.session(&app)?;
+    let session = request.session()?;
     let root = super::session_root(&session, Some(&id))?;
     let files = load(&root, &id)?;
     let outline = files

@@ -271,7 +271,6 @@ pub async fn theme_gallery_catalog() -> Result<Vec<GalleryTheme>, String> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn theme_gallery_css(
-    app: tauri::AppHandle,
     path: String,
     install: Option<GalleryInstall>,
 ) -> Result<String, String> {
@@ -288,7 +287,7 @@ pub async fn theme_gallery_css(
             present: i.update,
             direct: &url,
         };
-        ext_stats::counted_url(&app, &theme)
+        ext_stats::counted_url(&theme)
     });
     let direct = &url;
     // From the endpoint, only to this stylesheet; nowhere further.
@@ -302,7 +301,7 @@ pub async fn theme_gallery_css(
     })
     .await?;
     if install.is_some() {
-        ext_stats::installed(&app, ext_stats::Kind::Theme, id);
+        ext_stats::installed(ext_stats::Kind::Theme, id);
     }
     let css = String::from_utf8(bytes).map_err(|_| "the theme is not UTF-8 text")?;
     check_self_contained(&css)?;

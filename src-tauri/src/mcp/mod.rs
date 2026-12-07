@@ -49,8 +49,8 @@ struct ServerConfig {
 
 impl ServerConfig {
     /// Its secrets as kept, where the settings say MASK.
-    fn unmask(&mut self, app: &AppHandle) {
-        secrets::unmask(app, &self.id, &mut self.env, &mut self.headers);
+    fn unmask(&mut self) {
+        secrets::unmask(&self.id, &mut self.env, &mut self.headers);
     }
 
     fn endpoint(&self) -> Option<Endpoint> {
@@ -105,12 +105,12 @@ pub struct McpHub {
     running: tokio::sync::Mutex<HashMap<String, Running>>,
 }
 
-fn configs(app: &AppHandle) -> Vec<ServerConfig> {
+fn configs() -> Vec<ServerConfig> {
     let mut configs: Vec<ServerConfig> = crate::settings::read_setting(SERVERS_KEY)
         .and_then(|v| serde_json::from_value(v).ok())
         .unwrap_or_default();
     for config in &mut configs {
-        config.unmask(app);
+        config.unmask();
     }
     configs
 }
@@ -118,8 +118,8 @@ fn configs(app: &AppHandle) -> Vec<ServerConfig> {
 impl McpHub {
     /// Brings the running servers in line with the settings: each one on is
     /// started (again, if changed or stopped), each one off or gone is stopped.
-    async fn sync(&self, app: &AppHandle) {
-        let wanted: Vec<(ServerConfig, Endpoint)> = configs(app)
+    async fn sync(&self) {
+        let wanted: Vec<(ServerConfig, Endpoint)> = configs()
             .into_iter()
             .filter(|c| c.enabled)
             .filter_map(|c| c.endpoint().map(|e| (c, e)))
@@ -142,9 +142,9 @@ impl McpHub {
     }
 
     /// Stops a server and starts it again.
-    async fn restart(&self, app: &AppHandle, id: &str) {
+    async fn restart(&self, id: &str) {
         self.running.lock().await.remove(id);
-        self.sync(app).await;
+        self.sync().await;
     }
 }
 
@@ -217,7 +217,7 @@ fn status_of(id: &str, server: &Running) -> ServerStatus {
 #[cfg_attr(test, specta::specta)]
 pub async fn mcp_status(app: AppHandle) -> Vec<ServerStatus> {
     let hub = app.state::<McpHub>();
-    hub.sync(&app).await;
+    hub.sync().await;
     let running = hub.running.lock().await;
     let mut list: Vec<ServerStatus> = running.iter().map(|(id, s)| status_of(id, s)).collect();
     list.sort_by(|a, b| a.id.cmp(&b.id));
@@ -227,7 +227,7 @@ pub async fn mcp_status(app: AppHandle) -> Vec<ServerStatus> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn mcp_restart(app: AppHandle, id: String) -> Vec<ServerStatus> {
-    app.state::<McpHub>().restart(&app, &id).await;
+    app.state::<McpHub>().restart(&id).await;
     mcp_status(app).await
 }
 
@@ -242,9 +242,9 @@ pub struct Tried {
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn mcp_try(app: AppHandle, server: Value) -> Result<Tried, String> {
+pub async fn mcp_try(server: Value) -> Result<Tried, String> {
     let mut config: ServerConfig = serde_json::from_value(server).map_err(|e| e.to_string())?;
-    config.unmask(&app);
+    config.unmask();
     let endpoint = config.endpoint().ok_or("Give a command or a URL.")?;
     let connection = Connection::open(&endpoint).await?;
     let tools = connection.list_tools().await?;
@@ -302,7 +302,7 @@ fn unique_name(name: String, taken: &[String]) -> String {
 /// one still starting.
 pub async fn tools_for_request<'a>(app: &AppHandle) -> Vec<Tool<'a>> {
     let hub = app.state::<McpHub>();
-    hub.sync(app).await;
+    hub.sync().await;
     let servers: Vec<(String, watch::Receiver<Option<Started>>)> = hub
         .running
         .lock()

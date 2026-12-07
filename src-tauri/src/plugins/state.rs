@@ -85,8 +85,8 @@ impl PluginsState {
 
 /// The state on disk; the default (every plugin off, the switch on) when
 /// there is none yet, or when it is broken - kept aside for recovery.
-pub fn read(app: &tauri::AppHandle) -> PluginsState {
-    plugins_root(app)
+pub fn read() -> PluginsState {
+    plugins_root()
         .ok()
         .and_then(|root| crate::json_file::read_or_set_aside(&root.join("state.json")))
         .unwrap_or_default()
@@ -98,12 +98,12 @@ pub fn update<T>(
     change: impl FnOnce(&mut PluginsState) -> T,
 ) -> Result<T, String> {
     let _guard = WRITING.lock().unwrap_or_else(|e| e.into_inner());
-    let mut state = read(app);
+    let mut state = read();
     let out = change(&mut state);
-    let root = plugins_root(app)?;
+    let root = plugins_root()?;
     crate::json_file::save_pretty(&root.join("state.json"), &state).map_err(|e| e.to_string())?;
     // What it opens as a document is searched and listed as one.
-    super::document_types::refresh(app);
+    super::document_types::refresh();
     // A plugin switched on again: its paused jobs may be due.
     #[cfg(desktop)]
     crate::schedule::rearm(app);
@@ -115,8 +115,8 @@ pub fn update<T>(
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn plugins_state(app: tauri::AppHandle) -> PluginsState {
-    read(&app)
+pub fn plugins_state() -> PluginsState {
+    read()
 }
 
 /// Settings › Plugins › Plugins, the switch for all of them.
@@ -138,7 +138,7 @@ pub fn plugin_set(
 ) -> Result<(), String> {
     require_id(&id)?;
     // Only what its manifest asks for can be granted, whoever calls.
-    let manifest = super::install::plugins_installed(app.clone())?
+    let manifest = super::install::plugins_installed()?
         .into_iter()
         .find(|p| p.id == id)
         .map(|p| p.text)

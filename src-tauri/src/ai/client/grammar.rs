@@ -276,10 +276,7 @@ pub struct GrammarRequest {
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn ai_grammar_check(
-    app: AppHandle,
-    request: GrammarRequest,
-) -> Result<Vec<GrammarIssue>, String> {
+pub async fn ai_grammar_check(request: GrammarRequest) -> Result<Vec<GrammarIssue>, String> {
     let GrammarRequest {
         provider,
         paragraph,
@@ -290,11 +287,10 @@ pub async fn ai_grammar_check(
         ui_language,
     } = request;
     crate::ai::ensure_on()?;
-    let workspace = cached_workspace(&app, doc_path, workspace_root);
+    let workspace = cached_workspace(doc_path, workspace_root);
     let conventions = crate::ai::conventions::for_workspace(&workspace);
     let library = crate::ai::conventions::library_names(&workspace);
     let answer = crate::ai::structured::ask_provider(
-        &app,
         &provider,
         model.as_deref(),
         &grammar_instructions(strictness.as_deref(), ui_language.as_deref()),

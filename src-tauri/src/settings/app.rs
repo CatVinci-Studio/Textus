@@ -3,14 +3,13 @@
 //! settings the backend reads or sets.
 
 use super::*;
-use crate::app_dirs::AppDirs;
 use aicompat::http::Route;
 
 /// Loads every store into app state, before any window is built (their boot
 /// scripts are made from it).
 pub fn init(app: &AppHandle) {
-    let config_dir = app.path().own_config_dir().unwrap_or_default();
-    let data_dir = app.path().own_data_dir().unwrap_or_default();
+    let config_dir = ::files::own::config().unwrap_or_default();
+    let data_dir = ::files::own::data().unwrap_or_default();
     let stores = files::settings::load(&config_dir, &data_dir);
     proxy_changed(&stores.settings.snapshot().0);
     #[cfg(desktop)]
@@ -193,7 +192,7 @@ pub fn boot_script(app: &AppHandle, label: &str) -> (String, Option<tauri::windo
     };
     let (settings, rev) = stores.settings.snapshot();
     let (ui_state, _) = stores.ui_state.snapshot();
-    let theme_css = user_theme_css(app, &settings);
+    let theme_css = user_theme_css(&settings);
     let background = window_background(&settings, &ui_state, &theme_css, system_dark());
     let boot = json!({
         "settings": settings,
@@ -253,7 +252,7 @@ pub(crate) const MAX_BOOT_TEXT: usize = 2 * 1024 * 1024;
 
 /// The selected imported theme's stylesheets, as `{light, dark}` JSON (or
 /// `null` for a built-in theme).
-pub(crate) fn user_theme_css(app: &AppHandle, settings: &Value) -> Value {
+pub(crate) fn user_theme_css(settings: &Value) -> Value {
     let Some(id) = settings.get("themeId").and_then(Value::as_str) else {
         return Value::Null;
     };
@@ -273,7 +272,7 @@ pub(crate) fn user_theme_css(app: &AppHandle, settings: &Value) -> Value {
         && id
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-    let Ok(config_dir) = app.path().own_config_dir() else {
+    let Ok(config_dir) = ::files::own::config() else {
         return Value::Null;
     };
     if !safe {

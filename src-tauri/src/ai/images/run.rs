@@ -3,14 +3,14 @@
 
 use super::*;
 
-/// Where a picture is asked for: an address and key, or for the ChatGPT
-/// sign-in, the app holding its credential. Owned, so a picture can be made
-/// after the call that asked for it has returned.
+/// Where a picture is asked for: an address and key, or the ChatGPT
+/// sign-in. Owned, so a picture can be made after the call that asked for
+/// it has returned.
 #[derive(Clone)]
 pub(crate) struct ImageJob {
     /// For the ChatGPT sign-in, whose credential is fetched (and refreshed)
     /// per picture.
-    pub(crate) app: Option<AppHandle>,
+    pub(crate) signed_in: bool,
     pub(crate) api: ImageApi,
     pub(crate) base_url: String,
     pub(crate) api_key: String,
@@ -32,25 +32,21 @@ pub struct ImageRun {
 impl ImageRun {
     /// None - and no generate_image tool - without an image model, or
     /// without the key it needs.
-    pub fn resolve(
-        app: &AppHandle,
-        choice: Option<&ImageModel>,
-        chat_provider: &str,
-    ) -> Option<Self> {
+    pub fn resolve(choice: Option<&ImageModel>, chat_provider: &str) -> Option<Self> {
         let choice = choice?;
         let entry = if choice.provider == FOLLOW_CHAT {
             find(following_chat(
                 chat_provider,
-                crate::auth::openai_codex::signed_in(app),
+                crate::auth::openai_codex::signed_in(),
             )?)?
         } else {
             find(&choice.provider)?
         };
         if entry.api == ImageApi::ChatGpt {
             // Signed in with ChatGPT, or no generate_image at all.
-            return crate::auth::openai_codex::signed_in(app).then(|| Self {
+            return crate::auth::openai_codex::signed_in().then(|| Self {
                 job: ImageJob {
-                    app: Some(app.clone()),
+                    signed_in: true,
                     api: entry.api,
                     base_url: String::new(),
                     api_key: String::new(),
@@ -75,7 +71,7 @@ impl ImageRun {
         if base_url.is_empty() {
             return None;
         }
-        let api_key = crate::auth::keys::load_provider_key(app, entry.key_id)
+        let api_key = crate::auth::keys::load_provider_key(entry.key_id)
             .ok()
             .flatten()
             .unwrap_or_default();
@@ -85,7 +81,7 @@ impl ImageRun {
         }
         Some(Self {
             job: ImageJob {
-                app: None,
+                signed_in: false,
                 api: entry.api,
                 base_url,
                 api_key,
@@ -106,7 +102,7 @@ impl ImageRun {
     pub(crate) fn offline(limit: usize) -> Self {
         Self {
             job: ImageJob {
-                app: None,
+                signed_in: false,
                 api: ImageApi::OpenAi,
                 base_url: "https://127.0.0.1:1".into(),
                 api_key: "sk".into(),
@@ -144,10 +140,10 @@ impl ImageJob {
         aspect: Aspect,
         reference: Option<&ImageAttachment>,
     ) -> Result<GeneratedImage, gen::ImageError> {
-        let Some(app) = self.app.as_ref().filter(|_| self.api == ImageApi::ChatGpt) else {
+        if !self.signed_in || self.api != ImageApi::ChatGpt {
             return gen::generate(&self.target(), prompt, aspect, reference).await;
-        };
-        let (access_token, account_id) = crate::auth::openai_codex::get_valid_credential(app)
+        }
+        let (access_token, account_id) = crate::auth::openai_codex::get_valid_credential()
             .await
             .map_err(|e| {
                 gen::ImageError::Failed(format!(

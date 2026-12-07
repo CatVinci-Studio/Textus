@@ -20,7 +20,6 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::AppHandle;
 
 pub(crate) use budget::{WebBudget, WebUse};
 pub(crate) use scholar::{doi_title, SEARCH_PAPERS_TOOL};
@@ -53,14 +52,10 @@ pub(crate) fn native_search_for(provider: &str, model: Option<&str>) -> Option<N
 /// The search service Textus's own web_search uses: the one chosen in Settings
 /// ("auto": the first of DeepSeek, Zhipu and Kimi whose key is saved). A
 /// chosen service without its key is None, not a substitute.
-pub(crate) fn resolve_service(
-    app: &AppHandle,
-    choice: Option<&str>,
-    searxng_url: Option<&str>,
-) -> Option<Service> {
+pub(crate) fn resolve_service(choice: Option<&str>, searxng_url: Option<&str>) -> Option<Service> {
     let key = |backend: Backend| {
         let id = backend.key_id()?;
-        crate::auth::keys::load_provider_key(app, id)
+        crate::auth::keys::load_provider_key(id)
             .ok()
             .flatten()
             .filter(|k| !k.trim().is_empty())
@@ -314,7 +309,6 @@ pub struct WebSearchStatus {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn web_search_status(
-    app: AppHandle,
     provider: String,
     model: Option<String>,
     search_service: Option<String>,
@@ -326,8 +320,7 @@ pub fn web_search_status(
         service: if native {
             None
         } else {
-            resolve_service(&app, search_service.as_deref(), searxng_url.as_deref())
-                .map(|s| s.backend)
+            resolve_service(search_service.as_deref(), searxng_url.as_deref()).map(|s| s.backend)
         },
     }
 }

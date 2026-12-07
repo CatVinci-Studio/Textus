@@ -97,12 +97,8 @@ fn client_for(id: &str, granted: &[String]) -> Result<reqwest::Client, String> {
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn plugin_http(
-    app: tauri::AppHandle,
-    id: String,
-    request: HttpRequest,
-) -> Result<HttpResponse, String> {
-    let state = state::read(&app);
+pub async fn plugin_http(id: String, request: HttpRequest) -> Result<HttpResponse, String> {
+    let state = state::read();
     running(&state, &id)?;
     let granted = state
         .plugins
@@ -118,11 +114,11 @@ pub async fn plugin_http(
 /// others. The window asks here rather than keep a copy of the rule.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_url_allowed(app: tauri::AppHandle, id: String, url: String) -> bool {
+pub fn plugin_url_allowed(id: String, url: String) -> bool {
     let Ok(url) = reqwest::Url::parse(&url) else {
         return false;
     };
-    let state = state::read(&app);
+    let state = state::read();
     state
         .plugins
         .get(&id)

@@ -29,21 +29,21 @@ struct Allowed {
     plugins: BTreeMap<String, BTreeSet<String>>,
 }
 
-fn allowed_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
-    Ok(plugins_root(app)?.join("ssh.json"))
+fn allowed_file() -> Result<std::path::PathBuf, String> {
+    Ok(plugins_root()?.join("ssh.json"))
 }
 
-fn allowed(app: &tauri::AppHandle) -> Allowed {
-    allowed_file(app)
+fn allowed() -> Allowed {
+    allowed_file()
         .ok()
         .and_then(|f| std::fs::read_to_string(f).ok())
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default()
 }
 
-fn granted(app: &tauri::AppHandle, id: &str) -> Result<(), String> {
+fn granted(id: &str) -> Result<(), String> {
     require_id(id)?;
-    if super::state::read(app).allows(id, "ssh") {
+    if super::state::read().allows(id, "ssh") {
         Ok(())
     } else {
         Err(super::access::refused(id, "ssh"))
@@ -84,8 +84,8 @@ pub struct RemoteEntry {
 /// The hosts named in the user's `~/.ssh/config`.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_ssh_hosts(app: tauri::AppHandle, id: String) -> Result<Vec<String>, String> {
-    granted(&app, &id)?;
+pub fn plugin_ssh_hosts(id: String) -> Result<Vec<String>, String> {
+    granted(&id)?;
     let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) else {
         return Ok(vec![]);
     };
@@ -96,29 +96,25 @@ pub fn plugin_ssh_hosts(app: tauri::AppHandle, id: String) -> Result<Vec<String>
 /// The user's yes to `id` reaching `host`.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_ssh_allow(app: tauri::AppHandle, id: String, host: String) -> Result<(), String> {
-    granted(&app, &id)?;
+pub fn plugin_ssh_allow(id: String, host: String) -> Result<(), String> {
+    granted(&id)?;
     if !link::valid_host(&host) {
         return Err(format!("{host} isn't a host name."));
     }
-    let mut all = allowed(&app);
+    let mut all = allowed();
     all.plugins.entry(id).or_default().insert(host);
-    crate::json_file::save_pretty(&allowed_file(&app)?, &all).map_err(|e| e.to_string())
+    crate::json_file::save_pretty(&allowed_file()?, &all).map_err(|e| e.to_string())
 }
 
 /// A link to `host`; refused with NOT_ALLOWED until the user said yes.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn plugin_ssh_connect(
-    app: tauri::AppHandle,
-    id: String,
-    host: String,
-) -> Result<u32, String> {
-    granted(&app, &id)?;
+pub async fn plugin_ssh_connect(id: String, host: String) -> Result<u32, String> {
+    granted(&id)?;
     if !cfg!(desktop) {
         return Err("SSH is on the desktop only.".into());
     }
-    if !allowed(&app)
+    if !allowed()
         .plugins
         .get(&id)
         .is_some_and(|h| h.contains(&host))

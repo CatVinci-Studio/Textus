@@ -20,8 +20,8 @@ const START: &str = "==TextusScript==";
 const END: &str = "==/TextusScript==";
 
 /// `scripts/` in the global config folder.
-pub(super) fn scripts_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(crate::ai::workspace::global_agent_dir(app)?.join("scripts"))
+pub(super) fn scripts_dir() -> Result<PathBuf, String> {
+    Ok(crate::ai::workspace::global_agent_dir()?.join("scripts"))
 }
 
 /// The `// @key value` lines between the markers, in order.
@@ -110,8 +110,8 @@ pub(super) fn script_manifest(file: &Path, text: &str) -> Option<(String, String
 }
 
 /// Every script in the folder that has a header, by id.
-pub(super) fn scripts(app: &tauri::AppHandle) -> Vec<InstalledPlugin> {
-    let Ok(dir) = scripts_dir(app) else {
+pub(super) fn scripts() -> Vec<InstalledPlugin> {
+    let Ok(dir) = scripts_dir() else {
         return Vec::new();
     };
     let Ok(entries) = std::fs::read_dir(&dir) else {
@@ -136,8 +136,8 @@ pub(super) fn scripts(app: &tauri::AppHandle) -> Vec<InstalledPlugin> {
 }
 
 /// The script file with id `id`, if there is one.
-pub(super) fn script_file(app: &tauri::AppHandle, id: &str) -> Option<PathBuf> {
-    let dir = scripts_dir(app).ok()?;
+pub(super) fn script_file(id: &str) -> Option<PathBuf> {
+    let dir = scripts_dir().ok()?;
     std::fs::read_dir(&dir).ok()?.flatten().find_map(|entry| {
         let path = entry.path();
         let text = std::fs::read_to_string(&path).ok()?;
@@ -151,7 +151,7 @@ pub(super) fn script_file(app: &tauri::AppHandle, id: &str) -> Option<PathBuf> {
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_open_scripts_dir(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
-    let dir = scripts_dir(&app)?;
+    let dir = scripts_dir()?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)

@@ -51,7 +51,7 @@ use tauri::ipc::Channel;
 /// The folder paper `id` is kept in, in the session's project; None for a
 /// new id.
 fn session_root(session: &Session, id: Option<&str>) -> Result<std::path::PathBuf, String> {
-    paper_root(session.app, session.doc_path, session.workspace_root, id)
+    paper_root(session.doc_path, session.workspace_root, id)
 }
 
 /// One paper being written. Kept as `.textus/papers/<id>/paper.json`.
@@ -272,7 +272,7 @@ pub async fn ai_paper_run(
         target_chars,
         sub_helpers,
     } = request;
-    let session = request.session(&app)?;
+    let session = request.session()?;
     let root = session_root(&session, id.as_deref())?;
     let project = crate::ai::workspace::project_root(session.doc_path, session.workspace_root);
     let entry = session.entry;
@@ -289,7 +289,7 @@ pub async fn ai_paper_run(
     research_budget.limits.images = images.min(image_cap);
     let budget = std::sync::Arc::new(SharedBudget::new(research_budget));
     let native = session.native_search();
-    let service = request.search_service(&app);
+    let service = request.search_service();
     let can_search = native.is_some() || service.is_some();
     let web = crate::ai::web::WebPlan::new(true, native, service, &[])
         .with_budget(budget.clone())

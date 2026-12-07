@@ -4,7 +4,6 @@
 //! as data the page can use. Fonts and stylesheets are kept in the cache
 //! folder, so a theme keeps its fonts offline once they have come.
 
-use crate::app_dirs::AppDirs;
 use base64::Engine;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -32,14 +31,10 @@ pub enum WebAssetKind {
 /// as a data URL. Only http(s) addresses on the public internet.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn web_asset(
-    app: tauri::AppHandle,
-    url: String,
-    kind: WebAssetKind,
-) -> Result<String, String> {
+pub async fn web_asset(url: String, kind: WebAssetKind) -> Result<String, String> {
     let parsed = public_url(&url).ok_or("not a web address")?;
     let cached = (kind != WebAssetKind::Image)
-        .then(|| cache_path(&app, &url))
+        .then(|| cache_path(&url))
         .flatten();
     if let Some(text) = cached
         .as_ref()
@@ -73,16 +68,9 @@ fn public_url(url: &str) -> Option<reqwest::Url> {
     (!local).then_some(parsed)
 }
 
-fn cache_path(app: &tauri::AppHandle, url: &str) -> Option<PathBuf> {
-    use tauri::Manager;
+fn cache_path(url: &str) -> Option<PathBuf> {
     let key = format!("{:x}", Sha256::digest(url.as_bytes()));
-    Some(
-        app.path()
-            .own_cache_dir()
-            .ok()?
-            .join("web-assets")
-            .join(key),
-    )
+    Some(::files::own::cache().ok()?.join("web-assets").join(key))
 }
 
 /// Only a public host, its addresses checked and pinned, no redirect

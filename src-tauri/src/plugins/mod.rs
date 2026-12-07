@@ -116,31 +116,20 @@ macro_rules! with_plugin_commands {
     };
 }
 
-use crate::app_dirs::AppDirs;
 use std::path::PathBuf;
-use tauri::Manager;
 
 /// The manifest's file name in a plugin's folder.
 pub const MANIFEST: &str = "textus-plugin.json";
 
 /// `plugins/` in the app's data folder.
-fn plugins_root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(app
-        .path()
-        .own_data_dir()
-        .map_err(|e| e.to_string())?
-        .join("plugins"))
+fn plugins_root() -> Result<PathBuf, String> {
+    Ok(::files::own::data()?.join("plugins"))
 }
 
 /// `plugin-data/<id>/` in the app's data folder.
-fn data_dir(app: &tauri::AppHandle, id: &str) -> Result<PathBuf, String> {
+fn data_dir(id: &str) -> Result<PathBuf, String> {
     require_id(id)?;
-    Ok(app
-        .path()
-        .own_data_dir()
-        .map_err(|e| e.to_string())?
-        .join("plugin-data")
-        .join(id))
+    Ok(::files::own::data()?.join("plugin-data").join(id))
 }
 
 /// A plugin id is `publisher.name`, lowercase letters, digits and dashes:

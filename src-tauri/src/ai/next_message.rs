@@ -76,7 +76,6 @@ pub(crate) fn suggestions(answer: &str) -> Vec<String> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn suggest_next_message(
-    app: tauri::AppHandle,
     provider: String,
     model: Option<String>,
     exchange: Exchange,
@@ -85,9 +84,8 @@ pub async fn suggest_next_message(
     if exchange.messages.is_empty() || exchange.reply.trim().is_empty() {
         return Ok(Vec::new());
     }
-    let budget = SideBudget::for_model(&app, Side::NextMessage, &provider, model.as_deref());
+    let budget = SideBudget::for_model(Side::NextMessage, &provider, model.as_deref());
     let answer = crate::ai::client::call(
-        &app,
         &provider,
         INSTRUCTIONS.to_string(),
         input(&exchange, budget),

@@ -19,8 +19,8 @@ type Kept = HashMap<String, HashMap<String, HashMap<String, String>>>;
 #[derive(Serialize, Deserialize)]
 struct Store(Kept);
 
-fn load(app: &AppHandle) -> Kept {
-    crate::auth::keys::load_provider_key(app, STORE_ID)
+fn load() -> Kept {
+    crate::auth::keys::load_provider_key(STORE_ID)
         .ok()
         .flatten()
         .and_then(|text| serde_json::from_str::<Store>(&text).ok())
@@ -31,14 +31,14 @@ fn load(app: &AppHandle) -> Kept {
 /// `servers` (the settings' list) with every value typed in moved to the
 /// store and MASK left in its place; the store keeps only the secrets still
 /// named. Whether the store changed.
-pub(crate) fn seal(app: &AppHandle, servers: &mut Value) -> bool {
-    let was = load(app);
+pub(crate) fn seal(servers: &mut Value) -> bool {
+    let was = load();
     let kept = sealed(&was, servers);
     if kept == was {
         return false;
     }
     let text = serde_json::to_string(&Store(kept)).unwrap_or_default();
-    crate::auth::keys::set_provider_api_key(app.clone(), STORE_ID.into(), text).is_ok()
+    crate::auth::keys::set_provider_api_key(STORE_ID.into(), text).is_ok()
 }
 
 /// What the store keeps after `servers` is sealed against what it kept.
@@ -83,12 +83,11 @@ fn sealed(was: &Kept, servers: &mut Value) -> Kept {
 
 /// The server's MASK values as kept, for starting or trying it.
 pub(crate) fn unmask(
-    app: &AppHandle,
     id: &str,
     env: &mut HashMap<String, String>,
     headers: &mut HashMap<String, String>,
 ) {
-    let kept = load(app);
+    let kept = load();
     let Some(server) = kept.get(id) else {
         return;
     };
@@ -110,7 +109,7 @@ pub(crate) fn seal_saved(app: &AppHandle) {
         return;
     };
     let before = servers.clone();
-    seal(app, &mut servers);
+    seal(&mut servers);
     if servers != before {
         let mut patch = serde_json::Map::new();
         patch.insert(super::SERVERS_KEY.to_string(), servers);

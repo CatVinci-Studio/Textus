@@ -209,7 +209,6 @@ pub async fn import_references_picked(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn learn_style(
-    app: tauri::AppHandle,
     provider: String,
     model: Option<String>,
     doc_path: Option<String>,
@@ -226,14 +225,8 @@ pub async fn learn_style(
         .await
         .map_err(|e| e.to_string())??
     };
-    let profile = crate::ai::client::call(
-        &app,
-        &provider,
-        style_instructions(),
-        samples,
-        model.as_deref(),
-    )
-    .await?;
+    let profile =
+        crate::ai::client::call(&provider, style_instructions(), samples, model.as_deref()).await?;
     let profile = profile.trim();
     if profile.is_empty() {
         return Err("The model returned an empty profile.".to_string());

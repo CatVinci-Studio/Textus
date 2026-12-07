@@ -141,7 +141,7 @@ const WINDOW_GONE: &[fn(&tauri::AppHandle, &str)] = &[
     // The last editor window keeps its documents in the session file.
     |app, label| {
         if let Some(state) = app.try_state::<SessionTabsState>() {
-            commands::session::forget_window(app, label, &state);
+            commands::session::forget_window(label, &state);
         }
     },
     |app, label| {
@@ -177,7 +177,7 @@ fn remember_editor_frame(
             let frame = commands::prefs::closing_frame(window);
             commands::prefs::remember_editor_window(frame);
             if let Some(state) = app.try_state::<SessionTabsState>() {
-                commands::session::keep_frame(app, window.label(), frame, &state);
+                commands::session::keep_frame(window.label(), frame, &state);
             }
         }
         tauri::WindowEvent::Destroyed => commands::prefs::forget_bounds(window.label()),
@@ -262,7 +262,7 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol(
             plugins::scheme::SCHEME,
             |ctx, request, responder| {
-                plugins::scheme::handle(ctx.app_handle(), ctx.webview_label(), request, responder)
+                plugins::scheme::handle(ctx.webview_label(), request, responder)
             },
         )
         .manage(plugins::uri::PendingUris::default())
@@ -282,7 +282,7 @@ pub fn run() {
             settings::init(app.handle());
             disk::start(app.handle());
             // Where the AI's file changes and revisions are kept, known at once.
-            crate::ai::kept_proposals::know_app_data(app.handle());
+            crate::ai::kept_proposals::know_app_data();
             if let Some(data) = crate::ai::kept_proposals::app_data_dir() {
                 tauri::async_runtime::spawn_blocking(move || {
                     crate::ai::file_changes::forget_old_records(&data)
@@ -290,14 +290,14 @@ pub fn run() {
             }
             // Before any window lists the plugins.
             plugins::builtin::seed(app.handle());
-            plugins::document_types::refresh(app.handle());
+            plugins::document_types::refresh();
             memory_level::watch(app.handle().clone());
             // Windows/Linux pass an associated file as argv; macOS parks its
             // launch files in LAUNCH_OPENED. With none, last session's documents
             // (also what an update relaunch relies on). Decided before the main
             // window, whose boot snapshot says whether it has any coming.
             #[cfg(desktop)]
-            let opens = launch::launch_opens(app.handle());
+            let opens = launch::launch_opens();
             #[cfg(desktop)]
             crate::editor_windows::build_main_window(app, opens.as_ref())?;
             #[cfg(not(desktop))]

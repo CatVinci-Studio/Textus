@@ -1,13 +1,12 @@
 //! The user's own OpenAI-compatible endpoints: relays, proxies, services the
 //! catalog doesn't list. Each is a provider of its own, by id.
 
-use crate::app_dirs::AppDirs;
 use aicompat::providers::custom;
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 mod store;
 pub use store::{is_custom_id, CustomEndpoint, FIRST_ID};
@@ -20,8 +19,8 @@ const CHANGED_EVENT: &str = "custom-endpoints-changed";
 /// This file, in the app's config folder.
 pub(crate) const FILE: &str = "custom_endpoint.json";
 
-fn config_file_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app.path().own_config_dir().map_err(|e| e.to_string())?;
+fn config_file_path() -> Result<PathBuf, String> {
+    let dir = ::files::own::config()?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir.join(FILE))
 }
@@ -41,8 +40,8 @@ pub struct CustomEndpointStatus {
     behaves_like: String,
 }
 
-pub fn load_custom_endpoints(app: &AppHandle) -> Result<Vec<CustomEndpoint>, String> {
-    Ok(read_file(&config_file_path(app)?))
+pub fn load_custom_endpoints() -> Result<Vec<CustomEndpoint>, String> {
+    Ok(read_file(&config_file_path()?))
 }
 
 fn read_file(path: &Path) -> Vec<CustomEndpoint> {
@@ -56,8 +55,8 @@ fn read_file(path: &Path) -> Vec<CustomEndpoint> {
 }
 
 /// The endpoint a provider id names.
-pub fn load_custom_endpoint(app: &AppHandle, id: &str) -> Result<Option<CustomEndpoint>, String> {
-    Ok(load_custom_endpoints(app)?.into_iter().find(|e| e.id == id))
+pub fn load_custom_endpoint(id: &str) -> Result<Option<CustomEndpoint>, String> {
+    Ok(load_custom_endpoints()?.into_iter().find(|e| e.id == id))
 }
 
 fn write_file(path: &Path, endpoints: Vec<CustomEndpoint>) -> Result<(), String> {
@@ -88,8 +87,8 @@ fn update_file<T>(
 
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn custom_endpoints_status(app: AppHandle) -> Result<Vec<CustomEndpointStatus>, String> {
-    Ok(load_custom_endpoints(&app)?
+pub fn custom_endpoints_status() -> Result<Vec<CustomEndpointStatus>, String> {
+    Ok(load_custom_endpoints()?
         .into_iter()
         .map(|c| CustomEndpointStatus {
             has_api_key: c.api_key.as_deref().is_some_and(|k| !k.is_empty()),
@@ -124,7 +123,7 @@ pub fn set_custom_endpoint(
         model,
         behaves_like,
     };
-    let id = update_file(&config_file_path(&app)?, |endpoints| {
+    let id = update_file(&config_file_path()?, |endpoints| {
         store::save(endpoints, edit, store::new_id)
     })?;
     crate::settings::emit_to_all(&app, CHANGED_EVENT, ());
@@ -134,7 +133,7 @@ pub fn set_custom_endpoint(
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn clear_custom_endpoint(app: AppHandle, id: String) -> Result<(), String> {
-    update_file(&config_file_path(&app)?, |mut endpoints| {
+    update_file(&config_file_path()?, |mut endpoints| {
         endpoints.retain(|e| e.id != id);
         (endpoints, ())
     })?;
@@ -147,14 +146,13 @@ pub fn clear_custom_endpoint(app: AppHandle, id: String) -> Result<(), String> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn fetch_custom_models(
-    app: AppHandle,
     id: Option<String>,
     base_url: String,
     api_key: Option<String>,
 ) -> Result<Vec<String>, String> {
     crate::ai::ensure_on()?;
     let stored = match id {
-        Some(id) => load_custom_endpoint(&app, &id).ok().flatten(),
+        Some(id) => load_custom_endpoint(&id).ok().flatten(),
         None => None,
     };
     let api_key = store::resolve_key(stored.as_ref(), &base_url, api_key);

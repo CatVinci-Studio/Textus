@@ -344,10 +344,8 @@ pub(super) fn commit(
 }
 
 /// The repositories the writer trusts (safety.rs), in the app's data.
-fn trusted_list(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    use crate::app_dirs::AppDirs;
-    use tauri::Manager;
-    let data = app.path().own_data_dir().map_err(|e| e.to_string())?;
+fn trusted_list() -> Result<PathBuf, String> {
+    let data = ::files::own::data()?;
     Ok(data.join("git-trusted.json"))
 }
 
@@ -355,8 +353,8 @@ fn trusted_list(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 /// hooks included. Asked by the app itself, never on a plugin's word.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn git_trust_repository(app: tauri::AppHandle, root: String) -> Result<(), String> {
-    let list = trusted_list(&app)?;
+pub async fn git_trust_repository(root: String) -> Result<(), String> {
+    let list = trusted_list()?;
     tauri::async_runtime::spawn_blocking(move || {
         let top = top(Path::new(&root)).ok_or("The folder isn't in a Git repository.")?;
         safety::trust(&list, &top, &safety::risks(&sources(&top), true))
@@ -367,14 +365,13 @@ pub async fn git_trust_repository(app: tauri::AppHandle, root: String) -> Result
 
 /// A plugin's git call: the folder checked, then the work off the main thread.
 async fn checked<T: Send + 'static>(
-    app: &tauri::AppHandle,
     id: &str,
     root: &str,
     work: impl FnOnce(PluginsState, PathBuf) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
-    checked_root(app, id, root)?;
-    let state = state::read(app);
-    let trusted = trusted_list(app)?;
+    checked_root(id, root)?;
+    let state = state::read();
+    let trusted = trusted_list()?;
     tauri::async_runtime::spawn_blocking(move || work(state, trusted))
         .await
         .map_err(|e| e.to_string())?
@@ -382,12 +379,8 @@ async fn checked<T: Send + 'static>(
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn plugin_git_status(
-    app: tauri::AppHandle,
-    id: String,
-    root: String,
-) -> Result<Option<GitStatus>, String> {
-    checked(&app, &id.clone(), &root.clone(), move |s, t| {
+pub async fn plugin_git_status(id: String, root: String) -> Result<Option<GitStatus>, String> {
+    checked(&id.clone(), &root.clone(), move |s, t| {
         status(&s, &t, &id, &root)
     })
     .await
@@ -396,13 +389,12 @@ pub async fn plugin_git_status(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_git_log(
-    app: tauri::AppHandle,
     id: String,
     root: String,
     path: String,
     limit: Option<u32>,
 ) -> Result<Vec<GitCommit>, String> {
-    checked(&app, &id.clone(), &root.clone(), move |s, t| {
+    checked(&id.clone(), &root.clone(), move |s, t| {
         log(&s, &t, &id, &root, &path, limit)
     })
     .await
@@ -411,13 +403,12 @@ pub async fn plugin_git_log(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_git_show(
-    app: tauri::AppHandle,
     id: String,
     root: String,
     hash: String,
     path: String,
 ) -> Result<Option<String>, String> {
-    checked(&app, &id.clone(), &root.clone(), move |s, t| {
+    checked(&id.clone(), &root.clone(), move |s, t| {
         show(&s, &t, &id, &root, &hash, &path)
     })
     .await
@@ -426,13 +417,12 @@ pub async fn plugin_git_show(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_git_commit(
-    app: tauri::AppHandle,
     id: String,
     root: String,
     message: String,
     paths: Vec<String>,
 ) -> Result<String, String> {
-    checked(&app, &id.clone(), &root.clone(), move |s, t| {
+    checked(&id.clone(), &root.clone(), move |s, t| {
         commit(&s, &t, &id, &root, &message, &paths)
     })
     .await
@@ -441,12 +431,8 @@ pub async fn plugin_git_commit(
 /// Takes the remote's branches (git.sync).
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn plugin_git_fetch(
-    app: tauri::AppHandle,
-    id: String,
-    root: String,
-) -> Result<(), String> {
-    checked(&app, &id.clone(), &root.clone(), move |s, t| {
+pub async fn plugin_git_fetch(id: String, root: String) -> Result<(), String> {
+    checked(&id.clone(), &root.clone(), move |s, t| {
         remote::fetch(&s, &t, &id, &root)
     })
     .await
@@ -455,12 +441,8 @@ pub async fn plugin_git_fetch(
 /// Sends the branch to its remote branch (git.sync).
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn plugin_git_push(
-    app: tauri::AppHandle,
-    id: String,
-    root: String,
-) -> Result<(), String> {
-    checked(&app, &id.clone(), &root.clone(), move |s, t| {
+pub async fn plugin_git_push(id: String, root: String) -> Result<(), String> {
+    checked(&id.clone(), &root.clone(), move |s, t| {
         remote::push(&s, &t, &id, &root)
     })
     .await
@@ -469,12 +451,8 @@ pub async fn plugin_git_push(
 /// Takes the remote branch's commits in, undone on a conflict (git.sync).
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn plugin_git_pull(
-    app: tauri::AppHandle,
-    id: String,
-    root: String,
-) -> Result<(), String> {
-    checked(&app, &id.clone(), &root.clone(), move |s, t| {
+pub async fn plugin_git_pull(id: String, root: String) -> Result<(), String> {
+    checked(&id.clone(), &root.clone(), move |s, t| {
         remote::pull(&s, &t, &id, &root)
     })
     .await

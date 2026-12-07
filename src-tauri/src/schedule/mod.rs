@@ -42,25 +42,23 @@ mod desktop {
         wake: tokio::sync::Notify,
     }
 
-    fn file(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
-        use crate::app_dirs::AppDirs;
+    fn file() -> Option<std::path::PathBuf> {
         Some(
-            app.path()
-                .own_data_dir()
+            ::files::own::data()
                 .ok()?
                 .join("plugins")
                 .join("schedule.json"),
         )
     }
 
-    fn load(app: &tauri::AppHandle) -> Store {
-        file(app)
+    fn load() -> Store {
+        file()
             .map(|p| crate::json_file::load_or_default(&p))
             .unwrap_or_default()
     }
 
-    fn save(app: &tauri::AppHandle, store: &Store) {
-        let Some(path) = file(app) else {
+    fn save(store: &Store) {
+        let Some(path) = file() else {
             return;
         };
         if let Err(err) = crate::json_file::save_pretty(&path, store) {
@@ -78,7 +76,7 @@ mod desktop {
         let out = {
             let mut store = scheduler.store.lock().unwrap_or_else(|e| e.into_inner());
             let out = f(&mut store);
-            save(app, &store);
+            save(&store);
             out
         };
         scheduler.wake.notify_one();
@@ -89,7 +87,7 @@ mod desktop {
     /// running come due on its first look.
     pub fn start(app: &tauri::AppHandle) {
         app.manage(Scheduler {
-            store: Mutex::new(load(app)),
+            store: Mutex::new(load()),
             wake: tokio::sync::Notify::new(),
         });
         app.manage(host::PendingRuns::default());
@@ -101,7 +99,7 @@ mod desktop {
             loop {
                 fire_due(&app);
                 let wait = {
-                    let plugins = state::read(&app);
+                    let plugins = state::read();
                     let scheduler = app.state::<Scheduler>();
                     let store = scheduler.store.lock().unwrap_or_else(|e| e.into_inner());
                     store
@@ -139,14 +137,14 @@ mod desktop {
     }
 
     fn fire_due(app: &tauri::AppHandle) {
-        let plugins = state::read(app);
+        let plugins = state::read();
         let firings = {
             let scheduler = app.state::<Scheduler>();
             let mut store = scheduler.store.lock().unwrap_or_else(|e| e.into_inner());
             let before = store.clone();
             let firings = store.take_due(now_ms(), |p| plugins.runs(p), &chrono::Local);
             if *store != before {
-                save(app, &store);
+                save(&store);
             }
             firings
         };
@@ -208,7 +206,7 @@ mod desktop {
         job: JobSpec,
         root: Option<String>,
     ) -> Result<ScheduledJob, String> {
-        let plugins = state::read(&app);
+        let plugins = state::read();
         // Checked with the folder as it is, so a missing files.read is
         // named as such rather than as no folder open.
         require_grants(&plugins, &id, &job, root.as_deref())?;

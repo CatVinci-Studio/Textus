@@ -33,7 +33,7 @@ pub(crate) enum LaunchOpens {
 static OPENING_AT_LAUNCH: AtomicBool = AtomicBool::new(false);
 
 #[cfg(desktop)]
-pub(crate) fn launch_opens(app: &tauri::AppHandle) -> Option<LaunchOpens> {
+pub(crate) fn launch_opens() -> Option<LaunchOpens> {
     #[allow(unused_mut)]
     let mut paths = paths_from_argv(
         std::env::args(),
@@ -48,7 +48,7 @@ pub(crate) fn launch_opens(app: &tauri::AppHandle) -> Option<LaunchOpens> {
     let opens = if !paths.is_empty() {
         Some(LaunchOpens::Paths(paths))
     } else if crate::commands::prefs::read_restore_session_on_startup() {
-        let windows = crate::commands::session::read_session_windows(app);
+        let windows = crate::commands::session::read_session_windows();
         (!windows.is_empty()).then_some(LaunchOpens::Windows(windows))
     } else {
         None
@@ -211,7 +211,7 @@ pub(crate) fn queue_paths_to_open(app: &tauri::AppHandle, paths: Vec<String>) {
         && (!ui_ready || crate::editor_windows::last_editor(app).is_none())
         && crate::commands::prefs::read_restore_session_on_startup()
     {
-        let saved = crate::commands::session::read_session_windows(app);
+        let saved = crate::commands::session::read_session_windows();
         if !saved.is_empty() {
             return queue_windows_to_open(
                 app,

@@ -4,11 +4,10 @@
 //! only its endpoints and its credential (claude.rs, openai_codex.rs).
 
 use super::pkce_login::{run_pkce_login, PkceLoginRequest};
-use crate::app_dirs::AppDirs;
 use serde::{de::DeserializeOwned, Serialize};
 use std::future::Future;
 use std::path::PathBuf;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 const LOGIN_TIMEOUT_SECS: u64 = 5 * 60;
 
@@ -41,19 +40,19 @@ fn expires_soon(expires: i64) -> bool {
     expires - aicompat::pkce::now_ms() < 60_000
 }
 
-fn file<P: OAuthProvider>(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app.path().own_config_dir().map_err(|e| e.to_string())?;
+fn file<P: OAuthProvider>() -> Result<PathBuf, String> {
+    let dir = ::files::own::config()?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir.join(P::FILE))
 }
 
-fn save<P: OAuthProvider>(app: &AppHandle, cred: &P::Cred) -> Result<(), String> {
+fn save<P: OAuthProvider>(cred: &P::Cred) -> Result<(), String> {
     let json = serde_json::to_string_pretty(cred).map_err(|e| e.to_string())?;
-    crate::atomic::write_secret_sync(&file::<P>(app)?, json).map_err(|e| e.to_string())
+    crate::atomic::write_secret_sync(&file::<P>()?, json).map_err(|e| e.to_string())
 }
 
-fn load<P: OAuthProvider>(app: &AppHandle) -> Result<Option<P::Cred>, String> {
-    Ok(crate::json_file::read_or_set_aside(&file::<P>(app)?))
+fn load<P: OAuthProvider>() -> Result<Option<P::Cred>, String> {
+    Ok(crate::json_file::read_or_set_aside(&file::<P>()?))
 }
 
 /// Signs in through the browser; `on_url` gets the page to open.
@@ -77,23 +76,23 @@ pub(crate) async fn login<P: OAuthProvider>(
     )
     .await?;
     let credential = P::exchange(code, state, verifier).await?;
-    save::<P>(app, &credential)?;
+    save::<P>(&credential)?;
     Ok(super::AuthStatus { configured: true })
 }
 
-pub(crate) fn status<P: OAuthProvider>(app: &AppHandle) -> Result<super::AuthStatus, String> {
+pub(crate) fn status<P: OAuthProvider>() -> Result<super::AuthStatus, String> {
     Ok(super::AuthStatus {
-        configured: load::<P>(app)?.is_some(),
+        configured: load::<P>()?.is_some(),
     })
 }
 
 /// Whether a sign-in is kept (it may still need refreshing).
-pub(crate) fn signed_in<P: OAuthProvider>(app: &AppHandle) -> bool {
-    matches!(load::<P>(app), Ok(Some(_)))
+pub(crate) fn signed_in<P: OAuthProvider>() -> bool {
+    matches!(load::<P>(), Ok(Some(_)))
 }
 
-pub(crate) fn logout<P: OAuthProvider>(app: &AppHandle) -> Result<(), String> {
-    match std::fs::remove_file(file::<P>(app)?) {
+pub(crate) fn logout<P: OAuthProvider>() -> Result<(), String> {
+    match std::fs::remove_file(file::<P>()?) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
         _ => Ok(()),
     }
@@ -101,13 +100,13 @@ pub(crate) fn logout<P: OAuthProvider>(app: &AppHandle) -> Result<(), String> {
 
 /// A credential good for a request, refreshed first when it is about to
 /// lapse; a waiter on another's refresh reads the one it stored.
-pub(crate) async fn valid<P: OAuthProvider>(app: &AppHandle) -> Result<P::Cred, String> {
-    let cred = load::<P>(app)?.ok_or_else(|| "not logged in".to_string())?;
+pub(crate) async fn valid<P: OAuthProvider>() -> Result<P::Cred, String> {
+    let cred = load::<P>()?.ok_or_else(|| "not logged in".to_string())?;
     if !expires_soon(P::expires(&cred)) {
         return Ok(cred);
     }
     let _refreshing = P::refreshing().lock().await;
-    let cred = load::<P>(app)?.ok_or_else(|| "not logged in".to_string())?;
+    let cred = load::<P>()?.ok_or_else(|| "not logged in".to_string())?;
     if !expires_soon(P::expires(&cred)) {
         return Ok(cred);
     }
@@ -115,11 +114,11 @@ pub(crate) async fn valid<P: OAuthProvider>(app: &AppHandle) -> Result<P::Cred, 
     let refreshed = P::refresh(used.clone()).await?;
     // Signed out while it refreshed: stay signed out. Signed in again: the
     // new sign-in stands.
-    match load::<P>(app)? {
+    match load::<P>()? {
         None => return Err("not logged in".to_string()),
         Some(now) if P::refresh_token(&now) != used => return Ok(now),
         Some(_) => {}
     }
-    save::<P>(app, &refreshed)?;
+    save::<P>(&refreshed)?;
     Ok(refreshed)
 }

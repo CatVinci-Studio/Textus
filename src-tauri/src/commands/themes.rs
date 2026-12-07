@@ -1,14 +1,9 @@
-use crate::app_dirs::AppDirs;
-use tauri::{AppHandle, Manager};
 use tokio::fs;
 
 /// Where imported theme CSS lives: one subfolder per theme id, with `light.css`
 /// and optionally `dark.css`, already self-contained.
-fn themes_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
-    app.path()
-        .own_config_dir()
-        .map_err(|e| e.to_string())
-        .map(|p| p.join("themes"))
+fn themes_dir() -> Result<std::path::PathBuf, String> {
+    ::files::own::config().map(|p| p.join("themes"))
 }
 
 /// Theme ids become path components, so only alphanumerics, `-` and `_` pass.
@@ -28,17 +23,12 @@ fn variant_filename(variant: &str) -> Result<&'static str, String> {
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn save_theme_css(
-    app: AppHandle,
-    id: String,
-    variant: String,
-    css: String,
-) -> Result<(), String> {
+pub async fn save_theme_css(id: String, variant: String, css: String) -> Result<(), String> {
     if !valid_component(&id) {
         return Err("invalid theme id".to_string());
     }
     let filename = variant_filename(&variant)?;
-    let dir = themes_dir(&app)?.join(&id);
+    let dir = themes_dir()?.join(&id);
     fs::create_dir_all(&dir).await.map_err(|e| e.to_string())?;
     crate::atomic::write(&dir.join(filename), css)
         .await
@@ -47,16 +37,12 @@ pub async fn save_theme_css(
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn load_theme_css(
-    app: AppHandle,
-    id: String,
-    variant: String,
-) -> Result<Option<String>, String> {
+pub async fn load_theme_css(id: String, variant: String) -> Result<Option<String>, String> {
     if !valid_component(&id) {
         return Err("invalid theme id".to_string());
     }
     let filename = variant_filename(&variant)?;
-    let path = themes_dir(&app)?.join(&id).join(filename);
+    let path = themes_dir()?.join(&id).join(filename);
     if !path.exists() {
         return Ok(None);
     }
@@ -68,11 +54,11 @@ pub async fn load_theme_css(
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn delete_theme(app: AppHandle, id: String) -> Result<(), String> {
+pub async fn delete_theme(id: String) -> Result<(), String> {
     if !valid_component(&id) {
         return Err("invalid theme id".to_string());
     }
-    let dir = themes_dir(&app)?.join(&id);
+    let dir = themes_dir()?.join(&id);
     // A theme the user imported or wrote: to the Trash.
     tauri::async_runtime::spawn_blocking(move || crate::atomic::to_trash(&dir))
         .await

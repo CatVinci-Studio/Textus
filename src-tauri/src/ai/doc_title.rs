@@ -46,7 +46,6 @@ pub(crate) fn title(answer: &str) -> Option<String> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn suggest_doc_title(
-    app: tauri::AppHandle,
     provider: String,
     model: Option<String>,
     excerpt: String,
@@ -56,12 +55,11 @@ pub async fn suggest_doc_title(
         return Ok(None);
     }
     let answer = crate::ai::client::call(
-        &app,
         &provider,
         INSTRUCTIONS.to_string(),
         input(
             &excerpt,
-            SideBudget::for_model(&app, Side::Title, &provider, model.as_deref()),
+            SideBudget::for_model(Side::Title, &provider, model.as_deref()),
         ),
         model.as_deref(),
     )

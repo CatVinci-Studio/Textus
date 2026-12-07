@@ -21,7 +21,7 @@ pub const SKILL_EXISTS: &str = "skillExists";
 /// folder, after checking it. Returns its path.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn skill_install_catalog(app: tauri::AppHandle, name: String) -> Result<String, String> {
+pub async fn skill_install_catalog(name: String) -> Result<String, String> {
     let entry = FETCHED_SKILLS
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -29,7 +29,7 @@ pub async fn skill_install_catalog(app: tauri::AppHandle, name: String) -> Resul
         .find(|s| s.name == name)
         .cloned()
         .ok_or_else(|| format!("{name} isn't in the catalog."))?;
-    let skills = crate::ai::workspace::global_agent_dir(&app)?.join("skills");
+    let skills = crate::ai::workspace::global_agent_dir()?.join("skills");
     let present = installed_skill_version(&skills, &entry.name);
     let package = ext_stats::Download {
         kind: ext_stats::Kind::Skill,
@@ -41,7 +41,7 @@ pub async fn skill_install_catalog(app: tauri::AppHandle, name: String) -> Resul
         present: present.is_some(),
         direct: &entry.url,
     };
-    let bytes = download_counted(&app, package, &name).await?;
+    let bytes = download_counted(package, &name).await?;
     if bytes.len() as u64 != entry.size
         || !hex(&Sha256::digest(&bytes)).eq_ignore_ascii_case(&entry.sha256)
     {
@@ -51,7 +51,7 @@ pub async fn skill_install_catalog(app: tauri::AppHandle, name: String) -> Resul
     }
     let text = String::from_utf8(bytes).map_err(|_| format!("{name} isn't a skill file."))?;
     let path = install_skill_in(&skills, &entry.name, &text)?;
-    ext_stats::installed(&app, ext_stats::Kind::Skill, &entry.name);
+    ext_stats::installed(ext_stats::Kind::Skill, &entry.name);
     Ok(path.to_string_lossy().into_owned())
 }
 

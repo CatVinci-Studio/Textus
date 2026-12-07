@@ -40,12 +40,12 @@ fn seed_one(app: &tauri::AppHandle, id: &str, files: &[BuiltinFile]) -> Result<(
         .and_then(|(_, bytes)| std::str::from_utf8(bytes).ok())
         .ok_or("no manifest")?;
     let bundled = version_of(manifest).ok_or("no version")?;
-    let before = state::read(app);
+    let before = state::read();
     // A developer's folder of it is the one that runs.
     if before.plugins.get(id).is_some_and(|p| p.dev_path.is_some()) {
         return Ok(());
     }
-    let root = plugins_root(app)?;
+    let root = plugins_root()?;
     let have = catalog::installed_version(&root, id);
     let seeded = before.seeded.iter().any(|s| s == id);
     if !due(have.as_deref(), &bundled, seeded) {

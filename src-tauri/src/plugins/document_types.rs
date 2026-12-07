@@ -24,9 +24,9 @@ fn extensions_in(manifest: &str) -> Vec<String> {
 
 /// Reads the list again from the plugins that are on: at startup and after
 /// any plugin is turned on or off, installed or removed.
-pub(crate) fn refresh(app: &tauri::AppHandle) {
-    let state = super::state::read(app);
-    let mut found: Vec<String> = super::install::plugins_installed(app.clone())
+pub(crate) fn refresh() {
+    let state = super::state::read();
+    let mut found: Vec<String> = super::install::plugins_installed()
         .unwrap_or_default()
         .into_iter()
         .filter(|p| state.runs(&p.id))

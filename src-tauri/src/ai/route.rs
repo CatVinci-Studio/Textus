@@ -5,7 +5,6 @@ use crate::ai::catalog::ProviderCatalogEntry;
 use aicompat::capabilities::{NativeSearch, ThinkingLevel};
 use aicompat::providers::anthropic::{self, AnthropicAuth};
 use aicompat::providers::{openai_api_key, openai_codex, AgentProvider, Endpoint};
-use tauri::AppHandle;
 
 /// What a request to a provider with no key or sign-in says.
 pub(crate) fn not_configured() -> String {
@@ -30,8 +29,8 @@ const NOT_LOGGED_IN: &str = "not logged in";
 
 /// OAuth (ChatGPT sign-in) is preferred when both are configured: it's the
 /// richer entitlement, and what a user who did both probably wants.
-pub async fn resolve_openai_auth(app: &AppHandle) -> Result<OpenaiAuth, String> {
-    match crate::auth::openai_codex::get_valid_credential(app).await {
+pub async fn resolve_openai_auth() -> Result<OpenaiAuth, String> {
+    match crate::auth::openai_codex::get_valid_credential().await {
         Ok((access_token, account_id)) => {
             return Ok(OpenaiAuth::Codex {
                 access_token,
@@ -43,19 +42,19 @@ pub async fn resolve_openai_auth(app: &AppHandle) -> Result<OpenaiAuth, String> 
         Err(e) if e != NOT_LOGGED_IN => return Err(format!("ChatGPT sign-in: {e}")),
         Err(_) => {}
     }
-    let key = crate::auth::keys::load_provider_key(app, "openai")?.ok_or_else(not_configured)?;
+    let key = crate::auth::keys::load_provider_key("openai")?.ok_or_else(not_configured)?;
     Ok(OpenaiAuth::ApiKey(key))
 }
 
 /// Same preference order as `resolve_openai_auth`: OAuth (Claude Pro/Max
 /// sign-in) first, falling back to a pasted API key.
-pub async fn resolve_anthropic_auth(app: &AppHandle) -> Result<AnthropicAuth, String> {
-    match crate::auth::claude::get_valid_credential(app).await {
+pub async fn resolve_anthropic_auth() -> Result<AnthropicAuth, String> {
+    match crate::auth::claude::get_valid_credential().await {
         Ok(access_token) => return Ok(AnthropicAuth::Oauth(access_token)),
         Err(e) if e != NOT_LOGGED_IN => return Err(format!("Claude sign-in: {e}")),
         Err(_) => {}
     }
-    let key = crate::auth::keys::load_provider_key(app, "anthropic")?.ok_or_else(not_configured)?;
+    let key = crate::auth::keys::load_provider_key("anthropic")?.ok_or_else(not_configured)?;
     Ok(AnthropicAuth::ApiKey(key))
 }
 
@@ -107,11 +106,11 @@ pub fn custom_profile(chosen: Option<&str>) -> String {
 
 /// The capability row `provider` is read by: its own, or for a custom
 /// endpoint the one it was set up as behaving like.
-pub fn profile_of(app: &AppHandle, provider: &str) -> String {
+pub fn profile_of(provider: &str) -> String {
     if !crate::auth::custom_endpoint::is_custom_id(provider) {
         return provider.to_string();
     }
-    let chosen = crate::auth::custom_endpoint::load_custom_endpoint(app, provider)
+    let chosen = crate::auth::custom_endpoint::load_custom_endpoint(provider)
         .ok()
         .flatten()
         .and_then(|config| config.behaves_like);
@@ -121,12 +120,11 @@ pub fn profile_of(app: &AppHandle, provider: &str) -> String {
 /// Resolves an `openai-chat-completions` provider. A custom endpoint is
 /// entirely user-supplied, found by `provider`, its own id.
 pub async fn resolve_chat_completions(
-    app: &AppHandle,
     provider: &str,
     entry: &ProviderCatalogEntry,
 ) -> Result<ChatServer, String> {
     let Some(base_url) = entry.base_url else {
-        let config = crate::auth::custom_endpoint::load_custom_endpoint(app, provider)?
+        let config = crate::auth::custom_endpoint::load_custom_endpoint(provider)?
             .ok_or_else(not_configured)?;
         return Ok(ChatServer {
             profile: custom_profile(config.behaves_like.as_deref()),
@@ -136,7 +134,7 @@ pub async fn resolve_chat_completions(
         });
     };
     let base_url = address(entry.id, base_url);
-    let api_key = crate::auth::keys::load_provider_key(app, entry.id)?;
+    let api_key = crate::auth::keys::load_provider_key(entry.id)?;
     if api_key.is_none() && !entry.key_optional {
         return Err(not_configured());
     }
@@ -151,7 +149,6 @@ pub async fn resolve_chat_completions(
 /// The provider, credentials and model an agent request runs on; None for a
 /// dialect without tool calling. `model` None is the provider's agent default.
 pub async fn agent_provider(
-    app: &AppHandle,
     provider: &str,
     entry: &ProviderCatalogEntry,
     model: Option<String>,
@@ -160,7 +157,7 @@ pub async fn agent_provider(
 ) -> Result<Option<AgentProvider>, String> {
     let mut profile = entry.id.to_string();
     let (model, endpoint) = match entry.dialect {
-        "openai-responses" => match resolve_openai_auth(app).await? {
+        "openai-responses" => match resolve_openai_auth().await? {
             OpenaiAuth::Codex {
                 access_token,
                 account_id,
@@ -191,7 +188,7 @@ pub async fn agent_provider(
             ),
         },
         "anthropic-messages" => {
-            let auth = resolve_anthropic_auth(app).await?;
+            let auth = resolve_anthropic_auth().await?;
             (
                 model.unwrap_or_else(|| {
                     entry
@@ -203,7 +200,7 @@ pub async fn agent_provider(
             )
         }
         "openai-chat-completions" => {
-            let server = resolve_chat_completions(app, provider, entry).await?;
+            let server = resolve_chat_completions(provider, entry).await?;
             let model = model
                 .or_else(|| entry.agent_default_model.map(str::to_string))
                 .or(server.default_model.clone())

@@ -1,10 +1,8 @@
 use aicompat::agent::AgentTurn;
-use tauri::AppHandle;
 
 /// Providers without tool calling get the conversation flattened into one
 /// plain-text turn and a single completion.
 pub(super) async fn flattened_chat_turn(
-    app: &AppHandle,
     provider: &str,
     instructions: &str,
     history: Vec<AgentTurn>,
@@ -28,7 +26,6 @@ pub(super) async fn flattened_chat_turn(
     }
 
     let text = crate::ai::client::call(
-        app,
         provider,
         instructions.to_string(),
         transcript.join("\n\n"),

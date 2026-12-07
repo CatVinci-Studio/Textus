@@ -76,8 +76,8 @@ fn this_month() -> String {
     chrono::Local::now().format("%Y-%m").to_string()
 }
 
-fn read(app: &tauri::AppHandle) -> Usage {
-    let usage: Usage = plugins_root(app)
+fn read() -> Usage {
+    let usage: Usage = plugins_root()
         .ok()
         .and_then(|root| crate::json_file::read_or_set_aside(&root.join("ai.json")))
         .unwrap_or_default();
@@ -97,11 +97,11 @@ fn fresh(mut usage: Usage, month: &str) -> Usage {
     usage
 }
 
-fn update<T>(app: &tauri::AppHandle, change: impl FnOnce(&mut Usage) -> T) -> Result<T, String> {
+fn update<T>(change: impl FnOnce(&mut Usage) -> T) -> Result<T, String> {
     let _guard = WRITING.lock().unwrap_or_else(|e| e.into_inner());
-    let mut usage = read(app);
+    let mut usage = read();
     let out = change(&mut usage);
-    let root = plugins_root(app)?;
+    let root = plugins_root()?;
     crate::json_file::save_pretty(&root.join("ai.json"), &usage).map_err(|e| e.to_string())?;
     Ok(out)
 }
@@ -128,19 +128,19 @@ fn refusal(entry: Option<&PluginUsage>) -> Option<&'static str> {
 /// Whether Textus AI is on, and the plugin's yes and tokens this month.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_ai_status(app: tauri::AppHandle, plugin: String) -> Result<PluginAiStatus, String> {
+pub fn plugin_ai_status(plugin: String) -> Result<PluginAiStatus, String> {
     require_id(&plugin)?;
     let on = crate::ai::ensure_on().is_ok();
-    Ok(status_of(read(&app).plugins.get(&plugin), on))
+    Ok(status_of(read().plugins.get(&plugin), on))
 }
 
 /// The user's yes to a plugin's first call; `more` also allows another
 /// month's allowance, for this month.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_ai_allow(app: tauri::AppHandle, plugin: String, more: bool) -> Result<(), String> {
+pub fn plugin_ai_allow(plugin: String, more: bool) -> Result<(), String> {
     require_id(&plugin)?;
-    update(&app, |usage| {
+    update(|usage| {
         let entry = usage.plugins.entry(plugin).or_default();
         entry.allowed = true;
         if more {
@@ -153,14 +153,13 @@ pub fn plugin_ai_allow(app: tauri::AppHandle, plugin: String, more: bool) -> Res
 /// `ai.model` granted, the user's yes, tokens left this month, and an
 /// input within bounds.
 async fn checked_model(
-    app: &tauri::AppHandle,
     plugin: &str,
     system: &str,
     prompt: &str,
 ) -> Result<(String, Option<String>), String> {
     require_id(plugin)?;
     crate::ai::ensure_on()?;
-    let state = super::state::read(app);
+    let state = super::state::read();
     let granted = state
         .plugins
         .get(plugin)
@@ -168,7 +167,7 @@ async fn checked_model(
     if !state.all_on || !granted {
         return Err("This plugin may not use your AI model (ai.model).".into());
     }
-    if let Some(no) = refusal(read(app).plugins.get(plugin)) {
+    if let Some(no) = refusal(read().plugins.get(plugin)) {
         return Err(no.into());
     }
     if system.chars().count() + prompt.chars().count() > LONGEST_INPUT {
@@ -191,14 +190,9 @@ async fn checked_model(
 }
 
 /// Counts a call's tokens against the plugin's month.
-fn spend(
-    app: &tauri::AppHandle,
-    plugin: String,
-    sent: &[&str],
-    answer: &str,
-) -> Result<(), String> {
+fn spend(plugin: String, sent: &[&str], answer: &str) -> Result<(), String> {
     let spent = sent.iter().map(|text| tokens(text)).sum::<u64>() + tokens(answer);
-    update(app, |usage| {
+    update(|usage| {
         usage.plugins.entry(plugin).or_default().used += spent;
     })
 }
@@ -209,18 +203,17 @@ fn spend(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_ai_complete(
-    app: tauri::AppHandle,
     plugin: String,
     system: String,
     prompt: String,
     cancel_id: Option<String>,
 ) -> Result<String, String> {
-    let (provider, model) = checked_model(&app, &plugin, &system, &prompt).await?;
+    let (provider, model) = checked_model(&plugin, &system, &prompt).await?;
     let (sent_system, sent_prompt) = (system.clone(), prompt.clone());
-    let call = crate::ai::client::call(&app, &provider, system, prompt, model.as_deref());
+    let call = crate::ai::client::call(&provider, system, prompt, model.as_deref());
     let answer = super::http::cancellable(&plugin, cancel_id, call).await;
     if let Some(written) = counted(&answer, String::new()) {
-        spend(&app, plugin, &[&sent_system, &sent_prompt], &written)?;
+        spend(plugin, &[&sent_system, &sent_prompt], &written)?;
     }
     answer
 }
@@ -240,14 +233,13 @@ fn counted(answer: &Result<String, String>, so_far: String) -> Option<String> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_ai_stream(
-    app: tauri::AppHandle,
     plugin: String,
     system: String,
     prompt: String,
     on_text: tauri::ipc::Channel<String>,
     cancel_id: Option<String>,
 ) -> Result<String, String> {
-    let (provider, model) = checked_model(&app, &plugin, &system, &prompt).await?;
+    let (provider, model) = checked_model(&plugin, &system, &prompt).await?;
     let (sent_system, sent_prompt) = (system.clone(), prompt.clone());
     let written = Mutex::new(String::new());
     let send = |text: &str| {
@@ -256,12 +248,11 @@ pub async fn plugin_ai_stream(
         }
         let _ = on_text.send(text.to_string());
     };
-    let stream =
-        crate::ai::client::stream(&app, &provider, system, prompt, model.as_deref(), &send);
+    let stream = crate::ai::client::stream(&provider, system, prompt, model.as_deref(), &send);
     let answer = super::http::cancellable(&plugin, cancel_id, stream).await;
     let so_far = written.lock().map(|s| s.clone()).unwrap_or_default();
     if let Some(written) = counted(&answer, so_far) {
-        spend(&app, plugin, &[&sent_system, &sent_prompt], &written)?;
+        spend(plugin, &[&sent_system, &sent_prompt], &written)?;
     }
     answer
 }

@@ -13,13 +13,7 @@ pub const SCHEME: &str = "textus-plugin";
 
 /// Answers one request off the main thread. A web page in a tab
 /// (`crate::commands::web_page`) gets nothing: plugins' files are the app's.
-pub fn handle(
-    app: &tauri::AppHandle,
-    webview: &str,
-    request: Request<Vec<u8>>,
-    responder: UriSchemeResponder,
-) {
-    let app = app.clone();
+pub fn handle(webview: &str, request: Request<Vec<u8>>, responder: UriSchemeResponder) {
     let path = request.uri().path().to_string();
     // Web page tabs are desktop-only.
     #[cfg(desktop)]
@@ -33,7 +27,7 @@ pub fn handle(
         let found = if from_page {
             Err("Not for web pages.".to_string())
         } else {
-            file(&app, &path).await
+            file(&path).await
         };
         let response = match found {
             Ok((bytes, mime)) => Response::builder()
@@ -59,7 +53,7 @@ pub fn handle(
 }
 
 /// The file `path` (`/<id>/<rel>`) names, inside that plugin's own folder.
-async fn file(app: &tauri::AppHandle, path: &str) -> Result<(Vec<u8>, &'static str), String> {
+async fn file(path: &str) -> Result<(Vec<u8>, &'static str), String> {
     let path = percent_decode_str(path.trim_start_matches('/'))
         .decode_utf8()
         .map_err(|e| e.to_string())?;
@@ -68,7 +62,7 @@ async fn file(app: &tauri::AppHandle, path: &str) -> Result<(Vec<u8>, &'static s
     if super::access::hidden_part(Path::new(rel)) {
         return Err("Hidden files aren't served.".to_string());
     }
-    let home = plugin_home(app, &state::read(app), id)?;
+    let home = plugin_home(&state::read(), id)?;
     let file = inside(&home, Path::new(rel))?;
     let bytes = tokio::fs::read(&file).await.map_err(|e| e.to_string())?;
     Ok((bytes, mime(rel)))

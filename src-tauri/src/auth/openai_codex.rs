@@ -51,24 +51,24 @@ pub async fn codex_login(
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn codex_auth_status(app: AppHandle) -> Result<super::AuthStatus, String> {
-    oauth::status::<ChatGpt>(&app)
+pub fn codex_auth_status() -> Result<super::AuthStatus, String> {
+    oauth::status::<ChatGpt>()
 }
 
 /// Whether a ChatGPT sign-in is stored (it may still need refreshing).
-pub fn signed_in(app: &AppHandle) -> bool {
-    oauth::signed_in::<ChatGpt>(app)
+pub fn signed_in() -> bool {
+    oauth::signed_in::<ChatGpt>()
 }
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn codex_logout(app: AppHandle) -> Result<(), String> {
-    oauth::logout::<ChatGpt>(&app)
+pub fn codex_logout() -> Result<(), String> {
+    oauth::logout::<ChatGpt>()
 }
 
 /// A valid (access token, account id) pair, refreshed first when it is
 /// about to lapse.
-pub async fn get_valid_credential(app: &AppHandle) -> Result<(String, String), String> {
-    let cred = oauth::valid::<ChatGpt>(app).await?;
+pub async fn get_valid_credential() -> Result<(String, String), String> {
+    let cred = oauth::valid::<ChatGpt>().await?;
     Ok((cred.access, cred.account_id))
 }

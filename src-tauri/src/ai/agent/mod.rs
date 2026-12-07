@@ -68,7 +68,7 @@ pub(super) async fn ai_agent_message_inner(
     ui_language: String,
     on_event: &dyn EventSink,
 ) -> Result<Vec<AgentTurn>, String> {
-    let session = request.session(&app)?;
+    let session = request.session()?;
     let (entry, model, doc_path) = (session.entry, session.model.as_deref(), session.doc_path);
     let mut workspace = session.workspace();
     let scratch = crate::ai::scratch::with_attachments(request.conversation.as_deref());
@@ -140,8 +140,8 @@ pub(super) async fn ai_agent_message_inner(
     // One request without tools: for a dialect or model that takes none.
     // No tools, so no web_search: the user's message is searched up front.
     let plain_chat = |model: Option<&str>| {
-        let (app, workspace, document, focus, ui_language) =
-            (&app, &workspace, &document, &focus, &ui_language);
+        let (workspace, document, focus, ui_language) =
+            (&workspace, &document, &focus, &ui_language);
         let (history, message) = (history.clone(), message.clone());
         let provider = request.provider.clone();
         let model = model.map(str::to_string);
@@ -152,15 +152,7 @@ pub(super) async fn ai_agent_message_inner(
                 Some(results) => format!("{instructions}\n\n{results}"),
                 None => instructions,
             };
-            flattened_chat_turn(
-                app,
-                &provider,
-                &instructions,
-                history,
-                message,
-                model.as_deref(),
-            )
-            .await
+            flattened_chat_turn(&provider, &instructions, history, message, model.as_deref()).await
         }
     };
     let agent = session.provider(thinking, web.native).await?;
@@ -196,7 +188,7 @@ pub(super) async fn ai_agent_message_inner(
             let helper_tools = ToolRegistry::builtin(false, false, mode, entry.supports_vision)
                 .only(tools::PROPOSE_EDIT_TOOL_NAME);
             let helpers = HelperTurns::default();
-            crate::ai::kept_proposals::know_app_data(&app);
+            crate::ai::kept_proposals::know_app_data();
             let file_edits = crate::ai::file_changes::FileEdits::new(
                 workspace.root.as_deref().map(Path::new),
                 request.conversation.as_deref(),
@@ -275,7 +267,7 @@ pub(super) async fn ai_agent_message_inner(
                 }
             }
             // Create mode reads the plugins installed, to change one.
-            if let Some(tool) = crate::plugins::read_tool::read_plugin_tool(&app) {
+            if let Some(tool) = crate::plugins::read_tool::read_plugin_tool() {
                 tools.add(tool);
             }
             // Pictures written into the text, begun as their lines stream in.

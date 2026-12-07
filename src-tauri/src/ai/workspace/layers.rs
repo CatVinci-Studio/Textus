@@ -3,13 +3,9 @@
 //! in skills.
 
 use super::*;
-use crate::app_dirs::AppDirs;
 
-pub(crate) fn global_agent_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path()
-        .own_config_dir()
-        .map_err(|e| e.to_string())
-        .map(|config| config.join(GLOBAL_DIR))
+pub(crate) fn global_agent_dir() -> Result<PathBuf, String> {
+    ::files::own::config().map(|config| config.join(GLOBAL_DIR))
 }
 
 /// The global layer's folder in the app's config folder: `textus/`, laid out
@@ -63,18 +59,10 @@ pub(crate) fn project_root(doc_path: Option<&str>, root_override: Option<&str>) 
 /// Loads the merged agent workspace for a document: the built-in skills,
 /// then the global config folder, then the project folder's `.textus/`
 /// layer on top.
-pub fn load(
-    app: &AppHandle,
-    doc_path: Option<&str>,
-    root_override: Option<&str>,
-) -> AgentWorkspace {
+pub fn load(doc_path: Option<&str>, root_override: Option<&str>) -> AgentWorkspace {
     AgentWorkspace {
         remember: crate::ai::memory::remember_enabled(),
-        ..load_layers(
-            global_agent_dir(app).ok().as_deref(),
-            doc_path,
-            root_override,
-        )
+        ..load_layers(global_agent_dir().ok().as_deref(), doc_path, root_override)
     }
 }
 
@@ -148,8 +136,8 @@ pub(crate) fn listed(skills: Vec<AgentSkill>) -> Vec<AgentSkill> {
 /// Guarantees the global config folder exists with its starter files; returns
 /// it. `template` is the starter agent.md, written only when there is none:
 /// all HTML comments, which never reach the model.
-pub(crate) fn ensure_global_layer(app: &AppHandle, template: &str) -> Result<PathBuf, String> {
-    let dir = global_agent_dir(app)?;
+pub(crate) fn ensure_global_layer(template: &str) -> Result<PathBuf, String> {
+    let dir = global_agent_dir()?;
     std::fs::create_dir_all(dir.join("skills")).map_err(|e| e.to_string())?;
     let agent_md = dir.join("agent.md");
     if !agent_md.exists() {

@@ -3,7 +3,7 @@ use crate::ai::builtin;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 mod frontmatter;
 pub(crate) use frontmatter::*;
@@ -218,12 +218,11 @@ pub enum RootSource {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn load_agent_workspace(
-    app: AppHandle,
     doc_path: Option<String>,
     root_override: Option<String>,
 ) -> AgentWorkspace {
     tauri::async_runtime::spawn_blocking(move || {
-        load(&app, doc_path.as_deref(), root_override.as_deref())
+        load(doc_path.as_deref(), root_override.as_deref())
     })
     .await
     .unwrap_or_default()
@@ -234,12 +233,11 @@ pub async fn load_agent_workspace(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn list_skills(
-    app: AppHandle,
     doc_path: Option<String>,
     workspace_root: Option<String>,
 ) -> Vec<AgentSkill> {
     tauri::async_runtime::spawn_blocking(move || {
-        listed(load(&app, doc_path.as_deref(), workspace_root.as_deref()).skills)
+        listed(load(doc_path.as_deref(), workspace_root.as_deref()).skills)
     })
     .await
     .unwrap_or_default()
@@ -253,7 +251,7 @@ pub async fn list_skills(
 pub async fn open_global_agent_dir(app: AppHandle, template: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
 
-    let dir = ensure_global_layer(&app, &template)?;
+    let dir = ensure_global_layer(&template)?;
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(|e| e.to_string())
@@ -263,8 +261,8 @@ pub async fn open_global_agent_dir(app: AppHandle, template: String) -> Result<(
 /// which the frontend opens in the editor itself.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn ensure_global_agent_md(app: AppHandle, template: String) -> Result<String, String> {
-    Ok(ensure_global_layer(&app, &template)?
+pub fn ensure_global_agent_md(template: String) -> Result<String, String> {
+    Ok(ensure_global_layer(&template)?
         .join("agent.md")
         .to_string_lossy()
         .to_string())
@@ -276,7 +274,6 @@ pub fn ensure_global_agent_md(app: AppHandle, template: String) -> Result<String
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn import_agent_skill(
-    app: AppHandle,
     window: tauri::WebviewWindow,
 ) -> Result<Option<Vec<AgentSkill>>, String> {
     let picked = {
@@ -303,7 +300,7 @@ pub async fn import_agent_skill(
         return Err("That file has no skill content.".to_string());
     }
 
-    let global_dir = global_agent_dir(&app)?;
+    let global_dir = global_agent_dir()?;
     let skills_dir = global_dir.join("skills");
     write_skill_file(&skills_dir, &skill.name, OnTaken::Replace, |_| content)?;
 
@@ -316,8 +313,8 @@ pub async fn import_agent_skill(
 /// existing skill of that name is never overwritten: its path is returned.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn customize_builtin_skill(app: AppHandle, name: String) -> Result<String, String> {
-    let skills_dir = global_agent_dir(&app)?.join("skills");
+pub async fn customize_builtin_skill(name: String) -> Result<String, String> {
+    let skills_dir = global_agent_dir()?.join("skills");
     tauri::async_runtime::spawn_blocking(move || customize_in(&skills_dir, &name))
         .await
         .map_err(|e| e.to_string())?
@@ -329,8 +326,8 @@ pub async fn customize_builtin_skill(app: AppHandle, name: String) -> Result<Str
 /// the deleted paths, so the frontend can close tabs that would write them back.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn reset_builtin_skill(app: AppHandle, name: String) -> Result<Vec<String>, String> {
-    let skills_dir = global_agent_dir(&app)?.join("skills");
+pub async fn reset_builtin_skill(name: String) -> Result<Vec<String>, String> {
+    let skills_dir = global_agent_dir()?.join("skills");
     tauri::async_runtime::spawn_blocking(move || reset_in(&skills_dir, &name))
         .await
         .map_err(|e| e.to_string())?
@@ -339,14 +336,13 @@ pub async fn reset_builtin_skill(app: AppHandle, name: String) -> Result<Vec<Str
 /// The skills folder of a user's skills from `source`: every document's, or
 /// the project's of the document or open folder. A built-in has none.
 pub(crate) fn skills_dir(
-    app: &AppHandle,
     source: SkillSource,
     doc_path: Option<&str>,
     workspace_root: Option<&str>,
 ) -> Result<std::path::PathBuf, String> {
     let dir = match source {
         SkillSource::Builtin => return Err(crate::errors::error(UNKNOWN_BUILTIN)),
-        SkillSource::Global => global_agent_dir(app)?,
+        SkillSource::Global => global_agent_dir()?,
         SkillSource::Project => project_dir(
             &project_root(doc_path, workspace_root)
                 .ok_or("This document has no project folder.")?,
@@ -360,14 +356,13 @@ pub(crate) fn skills_dir(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn set_skill_modes(
-    app: AppHandle,
     name: String,
     source: SkillSource,
     doc_path: Option<String>,
     workspace_root: Option<String>,
     modes: Vec<AgentMode>,
 ) -> Result<(), String> {
-    let dir = skills_dir(&app, source, doc_path.as_deref(), workspace_root.as_deref())?;
+    let dir = skills_dir(source, doc_path.as_deref(), workspace_root.as_deref())?;
     tauri::async_runtime::spawn_blocking(move || set_modes_in(&dir, &name, &modes))
         .await
         .map_err(|e| e.to_string())?
@@ -378,14 +373,13 @@ pub async fn set_skill_modes(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn set_skill_off(
-    app: AppHandle,
     name: String,
     source: SkillSource,
     doc_path: Option<String>,
     workspace_root: Option<String>,
     off: bool,
 ) -> Result<(), String> {
-    let dir = skills_dir(&app, source, doc_path.as_deref(), workspace_root.as_deref())?;
+    let dir = skills_dir(source, doc_path.as_deref(), workspace_root.as_deref())?;
     tauri::async_runtime::spawn_blocking(move || set_off_in(&dir, &name, off))
         .await
         .map_err(|e| e.to_string())?
@@ -398,12 +392,11 @@ pub async fn set_skill_off(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn save_written_skill(
-    app: AppHandle,
     text: String,
     modes: Vec<AgentMode>,
     confirmed: bool,
 ) -> Result<String, String> {
-    let dir = global_agent_dir(&app)?.join("skills");
+    let dir = global_agent_dir()?.join("skills");
     tauri::async_runtime::spawn_blocking(move || save_written_in(&dir, &text, &modes, confirmed))
         .await
         .map_err(|e| e.to_string())?
@@ -415,8 +408,8 @@ pub async fn save_written_skill(
 /// frontend can close tabs that would write them back.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn delete_global_skill(app: AppHandle, name: String) -> Result<Vec<String>, String> {
-    let dir = global_agent_dir(&app)?.join("skills");
+pub async fn delete_global_skill(name: String) -> Result<Vec<String>, String> {
+    let dir = global_agent_dir()?.join("skills");
     tauri::async_runtime::spawn_blocking(move || {
         let files = skill_files_named(&dir, &name)?;
         for file in &files {

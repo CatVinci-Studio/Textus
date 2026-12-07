@@ -25,19 +25,14 @@ pub enum StoreScope {
 /// The folder of `id`'s `scope`: `root` is the folder the window has open,
 /// for the project's. With none open the project's is a hidden folder of the
 /// app's, so a plugin works without asking the user to open one.
-fn place(
-    app: &tauri::AppHandle,
-    id: &str,
-    scope: StoreScope,
-    root: Option<&str>,
-) -> Result<PathBuf, String> {
+fn place(id: &str, scope: StoreScope, root: Option<&str>) -> Result<PathBuf, String> {
     require_id(id)?;
-    let state = state::read(app);
+    let state = state::read();
     if !state.runs(id) {
         return Err(format!("{id} is turned off."));
     }
     match scope {
-        StoreScope::Global => Ok(crate::ai::workspace::global_agent_dir(app)?
+        StoreScope::Global => Ok(crate::ai::workspace::global_agent_dir()?
             .join("plugins")
             .join(id)),
         StoreScope::Project => {
@@ -50,7 +45,7 @@ fn place(
                     unlinked(Path::new(root), &place)?;
                     Ok(place)
                 }
-                None => loose_place(app, id),
+                None => loose_place(id),
             }
         }
     }
@@ -58,8 +53,8 @@ fn place(
 
 /// The project place of a window with no folder open: hidden beside the
 /// plugins' global places, under a name no plugin id can take.
-fn loose_place(app: &tauri::AppHandle, id: &str) -> Result<PathBuf, String> {
-    Ok(loose_dir(&crate::ai::workspace::global_agent_dir(app)?, id))
+fn loose_place(id: &str) -> Result<PathBuf, String> {
+    Ok(loose_dir(&crate::ai::workspace::global_agent_dir()?, id))
 }
 
 fn loose_dir(global: &Path, id: &str) -> PathBuf {
@@ -69,9 +64,9 @@ fn loose_dir(global: &Path, id: &str) -> PathBuf {
 /// An uninstalled plugin's global storage, and what it kept with no folder
 /// open, goes to the Trash where there is one, since it may hold the user's
 /// notes. A project's copy stays with that folder.
-pub(super) fn forget_global(app: &tauri::AppHandle, id: &str) -> Result<(), String> {
+pub(super) fn forget_global(id: &str) -> Result<(), String> {
     require_id(id)?;
-    let global = crate::ai::workspace::global_agent_dir(app)?;
+    let global = crate::ai::workspace::global_agent_dir()?;
     for place in [global.join("plugins").join(id), loose_dir(&global, id)] {
         if !place.is_dir() {
             continue;
@@ -231,52 +226,48 @@ fn list_files(dir: &Path, base: &Path, out: &mut Vec<String>) {
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_store_get(
-    app: tauri::AppHandle,
     id: String,
     scope: StoreScope,
     root: Option<String>,
     key: String,
 ) -> Result<Option<serde_json::Value>, String> {
-    get(&place(&app, &id, scope, root.as_deref())?, &key)
+    get(&place(&id, scope, root.as_deref())?, &key)
 }
 
 /// Keeps `value` under `key`; null takes the key away.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_store_set(
-    app: tauri::AppHandle,
     id: String,
     scope: StoreScope,
     root: Option<String>,
     key: String,
     value: serde_json::Value,
 ) -> Result<(), String> {
-    set(&place(&app, &id, scope, root.as_deref())?, &key, &value)
+    set(&place(&id, scope, root.as_deref())?, &key, &value)
 }
 
 /// Every key the plugin keeps there, in order.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_store_keys(
-    app: tauri::AppHandle,
     id: String,
     scope: StoreScope,
     root: Option<String>,
 ) -> Result<Vec<String>, String> {
-    Ok(keys(&place(&app, &id, scope, root.as_deref())?))
+    Ok(keys(&place(&id, scope, root.as_deref())?))
 }
 
 /// One of the plugin's own files there, as text.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_store_read(
-    app: tauri::AppHandle,
     id: String,
     scope: StoreScope,
     root: Option<String>,
     path: String,
 ) -> Result<String, String> {
-    let place = place(&app, &id, scope, root.as_deref())?;
+    let place = place(&id, scope, root.as_deref())?;
     std::fs::read_to_string(file_in(&place, &path)?).map_err(|e| e.to_string())
 }
 
@@ -284,14 +275,13 @@ pub fn plugin_store_read(
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_store_write(
-    app: tauri::AppHandle,
     id: String,
     scope: StoreScope,
     root: Option<String>,
     path: String,
     text: String,
 ) -> Result<(), String> {
-    let place = place(&app, &id, scope, root.as_deref())?;
+    let place = place(&id, scope, root.as_deref())?;
     let file = file_in(&place, &path)?;
     write_within(&place, &file, text.as_bytes())
 }
@@ -300,12 +290,11 @@ pub fn plugin_store_write(
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_store_files(
-    app: tauri::AppHandle,
     id: String,
     scope: StoreScope,
     root: Option<String>,
 ) -> Result<Vec<String>, String> {
-    let files = place(&app, &id, scope, root.as_deref())?.join("files");
+    let files = place(&id, scope, root.as_deref())?.join("files");
     let mut out = Vec::new();
     list_files(&files, &files, &mut out);
     out.sort();
@@ -316,13 +305,12 @@ pub fn plugin_store_files(
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_store_delete(
-    app: tauri::AppHandle,
     id: String,
     scope: StoreScope,
     root: Option<String>,
     path: String,
 ) -> Result<(), String> {
-    let place = place(&app, &id, scope, root.as_deref())?;
+    let place = place(&id, scope, root.as_deref())?;
     match std::fs::remove_file(file_in(&place, &path)?) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
         _ => Ok(()),
@@ -333,14 +321,10 @@ pub fn plugin_store_delete(
 /// folder, for the project's.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_store_usage(
-    app: tauri::AppHandle,
-    id: String,
-    root: Option<String>,
-) -> Result<(u64, u64), String> {
+pub fn plugin_store_usage(id: String, root: Option<String>) -> Result<(u64, u64), String> {
     require_id(&id)?;
     let global = size_of(
-        &crate::ai::workspace::global_agent_dir(&app)?
+        &crate::ai::workspace::global_agent_dir()?
             .join("plugins")
             .join(&id),
     );
@@ -348,7 +332,7 @@ pub fn plugin_store_usage(
     // data for every document: it isn't any project's.
     Ok(match root.filter(|r| !r.is_empty()) {
         Some(r) => (global, size_of(&project_place(Path::new(&r), &id))),
-        None => (global + size_of(&loose_place(&app, &id)?), 0),
+        None => (global + size_of(&loose_place(&id)?), 0),
     })
 }
 
@@ -357,19 +341,18 @@ pub fn plugin_store_usage(
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
 pub fn plugin_store_clear(
-    app: tauri::AppHandle,
     id: String,
     scope: StoreScope,
     root: Option<String>,
 ) -> Result<(), String> {
     require_id(&id)?;
     let dir = match scope {
-        StoreScope::Global => crate::ai::workspace::global_agent_dir(&app)?
+        StoreScope::Global => crate::ai::workspace::global_agent_dir()?
             .join("plugins")
             .join(&id),
         StoreScope::Project => match root.filter(|r| !r.is_empty()) {
             Some(root) => project_place(Path::new(&root), &id),
-            None => loose_place(&app, &id)?,
+            None => loose_place(&id)?,
         },
     };
     // It may hold the user's notes.

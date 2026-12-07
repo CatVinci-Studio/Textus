@@ -9,7 +9,6 @@ use crate::ai::agent::{Model, Watch};
 use aicompat::agent::{AgentTurn, StepResult, ToolSpec};
 use aicompat::capabilities::{self, Feature, ThinkingLevel};
 use serde_json::Value;
-use tauri::AppHandle;
 
 /// An answer's shape: the tool it is given through.
 pub(crate) struct Shape {
@@ -101,7 +100,6 @@ pub(crate) async fn ask(
 /// tool support isn't known and refuses the call as made is asked in plain
 /// text, and that is remembered.
 pub(crate) async fn ask_provider(
-    app: &AppHandle,
     provider: &str,
     model: Option<&str>,
     instructions: &str,
@@ -114,18 +112,11 @@ pub(crate) async fn ask_provider(
         .filter(|m| !m.is_empty())
         .or(entry.default_model)
         .map(str::to_string);
-    let agent = crate::ai::route::agent_provider(
-        app,
-        provider,
-        entry,
-        model.clone(),
-        ThinkingLevel::Fast,
-        None,
-    )
-    .await?;
+    let agent =
+        crate::ai::route::agent_provider(provider, entry, model.clone(), ThinkingLevel::Fast, None)
+            .await?;
     let in_text = || async {
         crate::ai::client::call(
-            app,
             provider,
             instructions.to_string(),
             message.clone(),

@@ -14,13 +14,9 @@ impl MemoryDirs {
     }
 
     /// The memory folders of a document, as the commands resolve them.
-    pub fn for_document(
-        app: &tauri::AppHandle,
-        doc_path: Option<&str>,
-        workspace_root: Option<&str>,
-    ) -> Self {
+    pub fn for_document(doc_path: Option<&str>, workspace_root: Option<&str>) -> Self {
         Self {
-            personal: global_agent_dir(app).ok(),
+            personal: global_agent_dir().ok(),
             project: project_root(doc_path, workspace_root),
         }
     }

@@ -23,10 +23,7 @@ pub struct PassRequest {
 /// while Remember automatically is off.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn memory_pass(
-    app: tauri::AppHandle,
-    request: PassRequest,
-) -> Result<Vec<Remembering>, String> {
+pub async fn memory_pass(request: PassRequest) -> Result<Vec<Remembering>, String> {
     let PassRequest {
         provider,
         model,
@@ -39,23 +36,16 @@ pub async fn memory_pass(
     if !remember_enabled() {
         return Ok(Vec::new());
     }
-    let dirs = MemoryDirs::for_document(&app, doc_path.as_deref(), workspace_root.as_deref());
+    let dirs = MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref());
     let source = Source {
         document: doc_path,
         ..conversation.unwrap_or_default()
     };
     let shape = changes_shape();
     let call = |instructions: String, input| {
-        answer_as_json(
-            &app,
-            &provider,
-            model.as_deref(),
-            instructions,
-            input,
-            &shape,
-        )
+        answer_as_json(&provider, model.as_deref(), instructions, input, &shape)
     };
-    let budget = SideBudget::for_model(&app, Side::Memory, &provider, model.as_deref());
+    let budget = SideBudget::for_model(Side::Memory, &provider, model.as_deref());
     let mut made = run_pass(&dirs, &exchange, &source, budget, call).await?;
     // Now and then, the whole memory tidied. Its failing takes nothing from the
     // exchange's own changes.
@@ -66,14 +56,13 @@ pub async fn memory_pass(
 /// A memory request's answer in `shape` (structured.rs), as the JSON text
 /// the pass, the tidy and the offer read.
 async fn answer_as_json(
-    app: &tauri::AppHandle,
     provider: &str,
     model: Option<&str>,
     instructions: String,
     input: String,
     shape: &crate::ai::structured::Shape,
 ) -> Result<String, String> {
-    crate::ai::structured::ask_provider(app, provider, model, &instructions, input, shape)
+    crate::ai::structured::ask_provider(provider, model, &instructions, input, shape)
         .await
         .map(|answer| answer.to_string())
 }
@@ -94,10 +83,7 @@ pub struct OfferRequest {
 /// procedure of its own.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn ai_offer_skill(
-    app: tauri::AppHandle,
-    request: OfferRequest,
-) -> Result<Option<SkillOffer>, String> {
+pub async fn ai_offer_skill(request: OfferRequest) -> Result<Option<SkillOffer>, String> {
     let OfferRequest {
         provider,
         model,
@@ -109,18 +95,10 @@ pub async fn ai_offer_skill(
     if !may_offer(&exchange) {
         return Ok(None);
     }
-    let skills =
-        crate::ai::workspace::load(&app, doc_path.as_deref(), workspace_root.as_deref()).skills;
+    let skills = crate::ai::workspace::load(doc_path.as_deref(), workspace_root.as_deref()).skills;
     let shape = offer_shape();
     offer_skill(&exchange, &skills, |instructions: String, input| {
-        answer_as_json(
-            &app,
-            &provider,
-            model.as_deref(),
-            instructions,
-            input,
-            &shape,
-        )
+        answer_as_json(&provider, model.as_deref(), instructions, input, &shape)
     })
     .await
 }
@@ -130,7 +108,6 @@ pub async fn ai_offer_skill(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn save_offered_skill(
-    app: tauri::AppHandle,
     offer: SkillOffer,
     // "personal" or "project".
     scope: String,
@@ -145,12 +122,8 @@ pub async fn save_offered_skill(
         Scope::Personal => crate::ai::workspace::SkillSource::Global,
         Scope::Project => crate::ai::workspace::SkillSource::Project,
     };
-    let dir = crate::ai::workspace::skills_dir(
-        &app,
-        source,
-        doc_path.as_deref(),
-        workspace_root.as_deref(),
-    )?;
+    let dir =
+        crate::ai::workspace::skills_dir(source, doc_path.as_deref(), workspace_root.as_deref())?;
     tauri::async_runtime::spawn_blocking(move || save_offer_in(&dir, &offer, &modes, confirmed))
         .await
         .map_err(|e| e.to_string())?
@@ -162,13 +135,12 @@ pub async fn save_offered_skill(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn memory_restore(
-    app: tauri::AppHandle,
     doc_path: Option<String>,
     workspace_root: Option<String>,
     id: String,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        MemoryDirs::for_document(&app, doc_path.as_deref(), workspace_root.as_deref()).restore(&id)
+        MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref()).restore(&id)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -179,14 +151,13 @@ pub async fn memory_restore(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn memory_undo(
-    app: tauri::AppHandle,
     doc_path: Option<String>,
     workspace_root: Option<String>,
     id: String,
     previous: Option<String>,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        MemoryDirs::for_document(&app, doc_path.as_deref(), workspace_root.as_deref())
+        MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref())
             .undo(&id, previous.as_deref())
     })
     .await
@@ -198,7 +169,6 @@ pub async fn memory_undo(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn memory_move(
-    app: tauri::AppHandle,
     doc_path: Option<String>,
     workspace_root: Option<String>,
     id: String,
@@ -206,8 +176,7 @@ pub async fn memory_move(
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let scope = Scope::parse(&scope).ok_or("Unknown scope.")?;
-        MemoryDirs::for_document(&app, doc_path.as_deref(), workspace_root.as_deref())
-            .move_to(&id, scope)
+        MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref()).move_to(&id, scope)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -217,13 +186,12 @@ pub async fn memory_move(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn memory_delete(
-    app: tauri::AppHandle,
     doc_path: Option<String>,
     workspace_root: Option<String>,
     id: String,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        MemoryDirs::for_document(&app, doc_path.as_deref(), workspace_root.as_deref()).delete(&id)
+        MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref()).delete(&id)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -235,7 +203,6 @@ pub async fn memory_delete(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn memory_remember(
-    app: tauri::AppHandle,
     doc_path: Option<String>,
     workspace_root: Option<String>,
     kind: String,
@@ -243,7 +210,7 @@ pub async fn memory_remember(
     text: String,
 ) -> Result<Remembering, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let dirs = MemoryDirs::for_document(&app, doc_path.as_deref(), workspace_root.as_deref());
+        let dirs = MemoryDirs::for_document(doc_path.as_deref(), workspace_root.as_deref());
         let source = Source {
             document: doc_path,
             ..Source::default()
@@ -256,9 +223,9 @@ pub async fn memory_remember(
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn revision_choices_read(app: tauri::AppHandle) -> Option<serde_json::Value> {
+pub async fn revision_choices_read() -> Option<serde_json::Value> {
     tauri::async_runtime::spawn_blocking(move || {
-        MemoryDirs::for_document(&app, None, None).read_choices()
+        MemoryDirs::for_document(None, None).read_choices()
     })
     .await
     .ok()
@@ -267,12 +234,9 @@ pub async fn revision_choices_read(app: tauri::AppHandle) -> Option<serde_json::
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn revision_choices_write(
-    app: tauri::AppHandle,
-    log: serde_json::Value,
-) -> Result<(), String> {
+pub async fn revision_choices_write(log: serde_json::Value) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        MemoryDirs::for_document(&app, None, None).write_choices(&log)
+        MemoryDirs::for_document(None, None).write_choices(&log)
     })
     .await
     .map_err(|e| e.to_string())?

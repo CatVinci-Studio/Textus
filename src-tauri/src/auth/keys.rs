@@ -1,56 +1,51 @@
 //! Per-provider API keys, stored together in one 0600 JSON file
 //! (`provider_keys.json`, provider id -> key).
 
-use crate::app_dirs::AppDirs;
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
-use tauri::{AppHandle, Manager};
 
 /// This file, in the app's config folder.
 pub(crate) const FILE: &str = "provider_keys.json";
 
-fn keys_file_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app.path().own_config_dir().map_err(|e| e.to_string())?;
+fn keys_file_path() -> Result<PathBuf, String> {
+    let dir = ::files::own::config()?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir.join(FILE))
 }
 
-fn read_keys(app: &AppHandle) -> Result<HashMap<String, String>, String> {
-    crate::json_file::read_store(&keys_file_path(app)?)
+fn read_keys() -> Result<HashMap<String, String>, String> {
+    crate::json_file::read_store(&keys_file_path()?)
 }
 
 /// One change at a time: two saves at once would each drop the other's key.
 static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// Reads the keys, changes them and writes them back, as one step.
-fn update_keys(
-    app: &AppHandle,
-    change: impl FnOnce(&mut HashMap<String, String>) -> bool,
-) -> Result<(), String> {
+fn update_keys(change: impl FnOnce(&mut HashMap<String, String>) -> bool) -> Result<(), String> {
     let _guard = WRITING.lock().unwrap_or_else(|e| e.into_inner());
-    let mut keys = read_keys(app)?;
+    let mut keys = read_keys()?;
     if change(&mut keys) {
-        write_keys(app, &keys)?;
+        write_keys(&keys)?;
     }
     Ok(())
 }
 
-fn write_keys(app: &AppHandle, keys: &HashMap<String, String>) -> Result<(), String> {
-    let path = keys_file_path(app)?;
+fn write_keys(keys: &HashMap<String, String>) -> Result<(), String> {
+    let path = keys_file_path()?;
     let json = serde_json::to_string(keys).map_err(|e| e.to_string())?;
     crate::atomic::write_secret_sync(&path, json).map_err(|e| e.to_string())?;
     Ok(())
 }
 
-pub fn load_provider_key(app: &AppHandle, provider: &str) -> Result<Option<String>, String> {
-    Ok(read_keys(app)?.get(provider).cloned())
+pub fn load_provider_key(provider: &str) -> Result<Option<String>, String> {
+    Ok(read_keys()?.get(provider).cloned())
 }
 
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn set_provider_api_key(app: AppHandle, provider: String, key: String) -> Result<(), String> {
-    update_keys(&app, |keys| {
+pub fn set_provider_api_key(provider: String, key: String) -> Result<(), String> {
+    update_keys(|keys| {
         keys.insert(provider, key);
         true
     })
@@ -58,14 +53,14 @@ pub fn set_provider_api_key(app: AppHandle, provider: String, key: String) -> Re
 
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn provider_api_key_status(app: AppHandle, provider: String) -> Result<bool, String> {
-    Ok(read_keys(&app)?.contains_key(&provider))
+pub fn provider_api_key_status(provider: String) -> Result<bool, String> {
+    Ok(read_keys()?.contains_key(&provider))
 }
 
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn clear_provider_api_key(app: AppHandle, provider: String) -> Result<(), String> {
-    update_keys(&app, |keys| keys.remove(&provider).is_some())
+pub fn clear_provider_api_key(provider: String) -> Result<(), String> {
+    update_keys(|keys| keys.remove(&provider).is_some())
 }
 
 #[cfg(test)]

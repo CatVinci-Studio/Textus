@@ -4,21 +4,18 @@
 
 use super::access::{granted_path, FsEntry};
 use super::{require_id, state};
-use crate::app_dirs::AppDirs;
 use serde::Serialize;
 use std::collections::BTreeMap;
-use tauri::Manager;
 
 /// The file at `path`, or None when nothing is there.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_fs_stat(
-    app: tauri::AppHandle,
     id: String,
     root: String,
     path: String,
 ) -> Result<Option<FsEntry>, String> {
-    let path = granted_path(&app, &id, "files.read", &root, &path)?;
+    let path = granted_path(&id, "files.read", &root, &path)?;
     let Ok(meta) = tokio::fs::metadata(&path).await else {
         return Ok(None);
     };
@@ -34,13 +31,12 @@ pub async fn plugin_fs_stat(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_fs_create(
-    app: tauri::AppHandle,
     id: String,
     root: String,
     path: String,
     text: String,
 ) -> Result<(), String> {
-    let path = granted_path(&app, &id, "files.write", &root, &path)?;
+    let path = granted_path(&id, "files.write", &root, &path)?;
     if let Some(parent) = path.parent() {
         tokio::fs::create_dir_all(parent)
             .await
@@ -87,12 +83,11 @@ const ABSENT: &str = "absent";
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_fs_read_versioned(
-    app: tauri::AppHandle,
     id: String,
     root: String,
     path: String,
 ) -> Result<VersionedText, String> {
-    let path = granted_path(&app, &id, "files.read", &root, &path)?;
+    let path = granted_path(&id, "files.read", &root, &path)?;
     if tokio::fs::metadata(&path)
         .await
         .is_ok_and(|m| m.len() > super::access::MAX_READ_BYTES)
@@ -125,14 +120,13 @@ fn read_versioned(path: &std::path::Path) -> Result<VersionedText, String> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_fs_write_if(
-    app: tauri::AppHandle,
     id: String,
     root: String,
     path: String,
     text: String,
     token: String,
 ) -> Result<bool, String> {
-    let path = granted_path(&app, &id, "files.write", &root, &path)?;
+    let path = granted_path(&id, "files.write", &root, &path)?;
     tokio::task::spawn_blocking(move || write_if(&path, &text, &token))
         .await
         .map_err(|e| e.to_string())?
@@ -184,38 +178,31 @@ pub(crate) const SECRETS_FILE: &str = "plugin_secrets.json";
 type Secrets = BTreeMap<String, BTreeMap<String, String>>;
 
 /// Every plugin's secrets, in one owner-only file apart from settings and storage.
-fn secrets_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
-    let dir = app.path().own_config_dir().map_err(|e| e.to_string())?;
+fn secrets_path() -> Result<std::path::PathBuf, String> {
+    let dir = ::files::own::config()?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir.join(SECRETS_FILE))
 }
 
-fn read_secrets(app: &tauri::AppHandle) -> Result<Secrets, String> {
-    crate::json_file::read_store(&secrets_path(app)?)
+fn read_secrets() -> Result<Secrets, String> {
+    crate::json_file::read_store(&secrets_path()?)
 }
 
-fn write_secrets(app: &tauri::AppHandle, secrets: &Secrets) -> Result<(), String> {
+fn write_secrets(secrets: &Secrets) -> Result<(), String> {
     let json = serde_json::to_string(secrets).map_err(|e| e.to_string())?;
-    crate::atomic::write_secret_sync(&secrets_path(app)?, json).map_err(|e| e.to_string())
+    crate::atomic::write_secret_sync(&secrets_path()?, json).map_err(|e| e.to_string())
 }
 
 /// One of the plugin's own secrets; it needs no permission, and reaches no
 /// other plugin's.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_secret_get(
-    app: tauri::AppHandle,
-    id: String,
-    key: String,
-) -> Result<Option<String>, String> {
+pub fn plugin_secret_get(id: String, key: String) -> Result<Option<String>, String> {
     require_id(&id)?;
-    if !state::read(&app).runs(&id) {
+    if !state::read().runs(&id) {
         return Err(format!("{id} is turned off."));
     }
-    Ok(read_secrets(&app)?
-        .get(&id)
-        .and_then(|s| s.get(&key))
-        .cloned())
+    Ok(read_secrets()?.get(&id).and_then(|s| s.get(&key)).cloned())
 }
 
 /// One read-change-write of the secrets file at a time: two saves at once
@@ -225,21 +212,16 @@ static SECRETS_WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// Keeps a secret of the plugin's; `None` forgets it.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_secret_set(
-    app: tauri::AppHandle,
-    id: String,
-    key: String,
-    value: Option<String>,
-) -> Result<(), String> {
+pub fn plugin_secret_set(id: String, key: String, value: Option<String>) -> Result<(), String> {
     require_id(&id)?;
-    if !state::read(&app).runs(&id) {
+    if !state::read().runs(&id) {
         return Err(format!("{id} is turned off."));
     }
     if key.is_empty() || key.len() > 200 {
         return Err("A secret's key is 1 to 200 characters.".into());
     }
     let _one = SECRETS_WRITING.lock().unwrap_or_else(|e| e.into_inner());
-    let mut secrets = read_secrets(&app)?;
+    let mut secrets = read_secrets()?;
     match value {
         Some(value) => {
             secrets.entry(id).or_default().insert(key, value);
@@ -253,15 +235,15 @@ pub fn plugin_secret_set(
             }
         }
     }
-    write_secrets(&app, &secrets)
+    write_secrets(&secrets)
 }
 
 /// An uninstalled plugin's secrets go with it.
-pub fn forget_secrets(app: &tauri::AppHandle, id: &str) -> Result<(), String> {
+pub fn forget_secrets(id: &str) -> Result<(), String> {
     let _one = SECRETS_WRITING.lock().unwrap_or_else(|e| e.into_inner());
-    let mut secrets = read_secrets(app)?;
+    let mut secrets = read_secrets()?;
     if secrets.remove(id).is_some() {
-        write_secrets(app, &secrets)?;
+        write_secrets(&secrets)?;
     }
     Ok(())
 }
@@ -273,12 +255,11 @@ pub fn forget_secrets(app: &tauri::AppHandle, id: &str) -> Result<(), String> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn plugin_app_settings(
-    app: tauri::AppHandle,
     id: String,
     vault: String,
     name: String,
 ) -> Result<Option<String>, String> {
-    if !super::state::read(&app).allows(&id, "files.read") {
+    if !super::state::read().allows(&id, "files.read") {
         return Err(super::access::refused(&id, "files.read"));
     }
     if !settings_file_name(&name) {
@@ -288,7 +269,7 @@ pub async fn plugin_app_settings(
         std::path::Path::new(&vault),
         &std::path::Path::new(".obsidian").join(&name),
     )?;
-    super::access::require_not_app_data(&app, &path)?;
+    super::access::require_not_app_data(&path)?;
     match tokio::fs::read(&path).await {
         Ok(bytes) if bytes.len() as u64 <= super::access::MAX_READ_BYTES => {
             Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))

@@ -151,7 +151,7 @@ pub struct CompletionRequest {
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn ai_complete(app: AppHandle, request: CompletionRequest) -> Result<String, String> {
+pub async fn ai_complete(request: CompletionRequest) -> Result<String, String> {
     let CompletionRequest {
         provider,
         before,
@@ -166,15 +166,15 @@ pub async fn ai_complete(app: AppHandle, request: CompletionRequest) -> Result<S
     let hints = hints.unwrap_or_default();
     // As much of the text around the caret as the model has room for
     // (side_budget.rs); the frontend sends no more than the table's most.
-    let budget = SideBudget::for_model(&app, Side::Completion, &provider, model.as_deref());
+    let budget = SideBudget::for_model(Side::Completion, &provider, model.as_deref());
     let before = tail(&before, budget.chars("before"));
     let after = head(&after, budget.chars("after"));
     let (mut instructions, user_text) = completion_prompt(before, after, &hints, style.as_deref());
     // The project's style profile and the library entries the text mentions,
     // as the agent gets them.
-    let workspace = cached_workspace(&app, doc_path, workspace_root);
+    let workspace = cached_workspace(doc_path, workspace_root);
     add_writing_context(&mut instructions, &workspace, before, after);
-    let raw = call(&app, &provider, instructions, user_text, model.as_deref()).await?;
+    let raw = call(&provider, instructions, user_text, model.as_deref()).await?;
     Ok(finish_suggestion(before, after, &raw, &hints))
 }
 
@@ -209,7 +209,6 @@ pub(crate) fn add_writing_context(
 /// The workspace for a completion, re-read at most every few seconds:
 /// completions fire on every typing pause. One entry: one document at a time.
 pub(super) fn cached_workspace(
-    app: &AppHandle,
     doc_path: Option<String>,
     workspace_root: Option<String>,
 ) -> crate::ai::workspace::AgentWorkspace {
@@ -225,7 +224,7 @@ pub(super) fn cached_workspace(
             return ws.clone();
         }
     }
-    let ws = crate::ai::workspace::load(app, key.0.as_deref(), key.1.as_deref());
+    let ws = crate::ai::workspace::load(key.0.as_deref(), key.1.as_deref());
     *cache = Some((key, Instant::now(), ws.clone()));
     ws
 }

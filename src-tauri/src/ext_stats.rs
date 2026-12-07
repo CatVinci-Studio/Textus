@@ -4,13 +4,11 @@
 //! first install, a reinstall or an update - nothing about the device. When
 //! the address fails, the package is downloaded straight from its own.
 
-use crate::app_dirs::AppDirs;
 use reqwest::redirect::Policy;
 use reqwest::Url;
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
 
 const ENDPOINT: &str = "https://textus.md/api/ext/";
 /// Which extensions were ever installed on this device, so a second install
@@ -104,11 +102,11 @@ pub(crate) fn download_url(base: &str, d: &Download, event: Event) -> Option<Str
 
 /// Where to download `d` from to count it; None for a package that isn't on
 /// the web (a test catalog's file:// one).
-pub fn counted_url(app: &AppHandle, d: &Download) -> Option<String> {
+pub fn counted_url(d: &Download) -> Option<String> {
     if !d.direct.starts_with("https://") {
         return None;
     }
-    let before = d.present || record_file(app).is_some_and(|f| seen_in(&f, d.kind, d.id));
+    let before = d.present || record_file().is_some_and(|f| seen_in(&f, d.kind, d.id));
     download_url(&endpoint()?, d, event_for(d.update, before))
 }
 
@@ -189,14 +187,14 @@ pub fn redirects(direct: &str, then: fn(&Url) -> bool) -> Policy {
 }
 
 /// Notes `id` as installed on this device; it never leaves the device.
-pub fn installed(app: &AppHandle, kind: Kind, id: &str) {
-    if let Some(file) = record_file(app) {
+pub fn installed(kind: Kind, id: &str) {
+    if let Some(file) = record_file() {
         remember_in(&file, kind, id);
     }
 }
 
-fn record_file(app: &AppHandle) -> Option<PathBuf> {
-    Some(app.path().own_data_dir().ok()?.join(RECORD))
+fn record_file() -> Option<PathBuf> {
+    Some(::files::own::data().ok()?.join(RECORD))
 }
 
 type Record = BTreeMap<String, BTreeSet<String>>;

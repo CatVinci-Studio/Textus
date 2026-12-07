@@ -58,13 +58,12 @@ pub(crate) fn paper_dir(base: &Path, id: &str) -> Result<PathBuf, String> {
 /// moves to the project the first time it is asked for there, and one an
 /// older Textus kept in the project's `.textus/papers/` moves out of it.
 pub(crate) fn paper_root(
-    app: &tauri::AppHandle,
     doc_path: Option<&str>,
     workspace_root: Option<&str>,
     id: Option<&str>,
 ) -> Result<PathBuf, String> {
     let project = crate::ai::workspace::project_root(doc_path, workspace_root);
-    let base = project.map(|root| match crate::ai::workspace::global_agent_dir(app) {
+    let base = project.map(|root| match crate::ai::workspace::global_agent_dir() {
         Ok(global) => {
             crate::ai::project_data::adopt(&global, &root, PAPERS_FOLDER);
             crate::ai::project_data::dir(&global, &root)

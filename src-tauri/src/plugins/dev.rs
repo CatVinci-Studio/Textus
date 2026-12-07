@@ -34,7 +34,7 @@ pub fn plugin_load_dev(app: tauri::AppHandle, path: String) -> Result<InstalledP
         other
     })?;
     if other_code {
-        super::files::forget_secrets(&app, &id)?;
+        super::files::forget_secrets(&id)?;
     }
     Ok(installed(head.id, &dir, text, true))
 }
@@ -43,16 +43,16 @@ pub fn plugin_load_dev(app: tauri::AppHandle, path: String) -> Result<InstalledP
 /// node_modules and .git), so the window reloads it. None for other plugins.
 #[tauri::command(async)]
 #[cfg_attr(test, specta::specta)]
-pub fn plugin_dev_stamp(app: tauri::AppHandle, id: String) -> Result<Option<f64>, String> {
+pub fn plugin_dev_stamp(id: String) -> Result<Option<f64>, String> {
     require_id(&id)?;
-    let state = state::read(&app);
+    let state = state::read();
     if let Some(path) = state.plugins.get(&id).and_then(|p| p.dev_path.clone()) {
         return Ok(newest_change(&PathBuf::from(path), 0));
     }
     // A script runs from the scripts folder: a change to one of them
     // reloads it.
-    Ok(super::scripts::script_file(&app, &id)
-        .and_then(|_| super::scripts::scripts_dir(&app).ok())
+    Ok(super::scripts::script_file(&id)
+        .and_then(|_| super::scripts::scripts_dir().ok())
         .and_then(|dir| newest_change(&dir, 0)))
 }
 

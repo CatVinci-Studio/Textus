@@ -34,8 +34,8 @@ fn spec() -> ToolSpec {
 
 /// The tool over the plugins installed when the request starts; None when
 /// they can't be listed.
-pub(crate) fn read_plugin_tool<'a>(app: &tauri::AppHandle) -> Option<Tool<'a>> {
-    Some(read_plugin_tool_over(plugins_installed(app.clone()).ok()?))
+pub(crate) fn read_plugin_tool<'a>() -> Option<Tool<'a>> {
+    Some(read_plugin_tool_over(plugins_installed().ok()?))
 }
 
 /// The tool over `installed`.

@@ -369,8 +369,8 @@ pub fn find(id: &str) -> Option<&'static ProviderCatalogEntry> {
 /// Agent model (None: the provider's agent default).
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn ai_can_think_deeper(app: tauri::AppHandle, provider: String, model: Option<String>) -> bool {
-    can_think_deeper(&crate::ai::route::profile_of(&app, &provider), model)
+pub fn ai_can_think_deeper(provider: String, model: Option<String>) -> bool {
+    can_think_deeper(&crate::ai::route::profile_of(&provider), model)
 }
 
 fn can_think_deeper(provider: &str, model: Option<String>) -> bool {
