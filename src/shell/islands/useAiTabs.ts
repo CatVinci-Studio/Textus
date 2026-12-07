@@ -263,12 +263,17 @@ export function useAiTabs({
       // Beside the AI's other tabs; the first in an island of its own at
       // the right of everything, not beside whichever island came last.
       // The tab in use stays in front where the AI opens beside it.
+      // Several at once (the AI shown again with more than one
+      // conversation open) share that island: the rest join the first.
+      const first = made[0].id;
       for (const tab of made)
-        placeOnArrival(tab.id, (now) =>
-          home
-            ? (moveTab(now, tab.id, home.id) ?? now)
-            : (ifFits(splitOff(now, tab.id, null, "right")) ?? now),
-        );
+        placeOnArrival(tab.id, (now) => {
+          const to =
+            home ?? (tab.id === first ? null : paneWithTab(now.root, first));
+          return to
+            ? (moveTab(now, tab.id, to.id) ?? now)
+            : (ifFits(splitOff(now, tab.id, null, "right")) ?? now);
+        });
     }
     if (gone.length || made.length)
       setTabs((prev) => {

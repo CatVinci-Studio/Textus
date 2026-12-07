@@ -891,3 +891,40 @@ test("the composer grows with its text and scrolls only past its most", async ({
     .poll(async () => (await box()).height)
     .toBeCloseTo(empty.height, 0);
 });
+
+// Shown again with two conversations open, each used to open an island of
+// its own: three islands where there had been two.
+test("hidden and shown again with two conversations open, they come back in one island", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1300, height: 800 });
+  await page.addInitScript(() => {
+    window.__devFs = { "/proj/a.md": "# A\n" };
+    window.__devPickFolder = "/proj";
+  });
+  await openApp(page);
+  await emit(page, "menu-open-folder");
+  await page.locator(".tree-row", { hasText: "a.md" }).dblclick();
+  const send = async (text: string) => {
+    const box = page.locator(".ai-tab:visible textarea").first();
+    await box.fill(text);
+    await box.press("Enter");
+    await expect(
+      page.locator(".ai-tab:visible .inline-chat-messages"),
+    ).toContainText("Canned dev-shim reply to:");
+  };
+  await aiButton(page).click();
+  await send("第一段");
+  await page.locator(".tab-bar-add:visible").last().click();
+  await expect(tabs(page)).toHaveCount(3);
+  await send("第二段");
+  await expect(islands(page)).toHaveCount(2);
+  for (let round = 0; round < 2; round++) {
+    await aiButton(page).click();
+    await expect(islands(page)).toHaveCount(1);
+    await expect(tabs(page)).toHaveCount(1);
+    await aiButton(page).click();
+    await expect(tabs(page)).toHaveCount(3);
+    await expect(islands(page)).toHaveCount(2);
+  }
+});
