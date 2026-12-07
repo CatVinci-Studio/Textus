@@ -66,6 +66,8 @@ window.__textusBoot = function (boot, themeCss) {
     if (settings.plainFrame === true) root.setAttribute("data-plain-frame", "");
     if (settings.corners === "small" || settings.corners === "square")
       root.setAttribute("data-corners", settings.corners);
+    if (settings.glass !== false && !boot.cpuPaint)
+      root.setAttribute("data-glass", "");
     if ((tables.contentWidths || []).indexOf(settings.contentWidth) >= 0)
       root.setAttribute("data-content-width", settings.contentWidth);
     // But 1, the stylesheet's own default, and its preset (ui-sizes.css);

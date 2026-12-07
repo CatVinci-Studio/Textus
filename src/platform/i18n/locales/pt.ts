@@ -1325,6 +1325,7 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   cornersRound: "Redondos",
   cornersSmall: "Pequenos",
   cornersSquare: "Retos",
+  glassLabel: "Menus e balões em vidro",
   classicLookLabel: "Usar a aparência de versões anteriores",
   layoutIslands: "Ilhas flutuantes",
   layoutClassic: "Clássico",

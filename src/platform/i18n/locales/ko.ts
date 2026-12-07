@@ -1210,6 +1210,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   cornersRound: "둥글게",
   cornersSmall: "작게",
   cornersSquare: "각지게",
+  glassLabel: "메뉴와 팝오버에 유리 효과",
   classicLookLabel: "이전 버전 스타일 사용",
   layoutIslands: "떠 있는 섬",
   layoutClassic: "클래식",

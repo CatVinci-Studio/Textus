@@ -92,6 +92,11 @@ export function AppearancePage({
           </Select>
         </SettingRow>
         <ToggleRow
+          label={t.glassLabel}
+          checked={settings.glass}
+          onChange={(on) => setSettings({ glass: on })}
+        />
+        <ToggleRow
           label={t.activityRailLabel}
           checked={settings.activityRail}
           onChange={(on) => setSettings({ activityRail: on })}

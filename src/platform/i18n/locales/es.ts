@@ -1341,6 +1341,7 @@ para usar una.
   cornersRound: "Redondas",
   cornersSmall: "Pequeñas",
   cornersSquare: "Rectas",
+  glassLabel: "Menús y ventanas flotantes de cristal",
   classicLookLabel: "Usar el aspecto de versiones anteriores",
   layoutIslands: "Islas flotantes",
   layoutClassic: "Clásico",

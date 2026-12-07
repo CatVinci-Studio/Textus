@@ -1224,6 +1224,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   cornersRound: "丸い",
   cornersSmall: "小さい",
   cornersSquare: "四角",
+  glassLabel: "メニューとポップオーバーをガラス調にする",
   classicLookLabel: "以前の見た目を使う",
   layoutIslands: "フローティング",
   layoutClassic: "クラシック",

@@ -1150,6 +1150,7 @@ export default {
   cornersRound: "圓",
   cornersSmall: "小",
   cornersSquare: "方",
+  glassLabel: "選單和浮層使用玻璃效果",
   classicLookLabel: "使用舊版樣式",
   layoutIslands: "浮動島",
   layoutClassic: "經典",

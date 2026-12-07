@@ -1,3 +1,4 @@
+import { paintsOnCpu } from "../../platform/cpu-paint";
 import { columnContainerFor } from "./column-container";
 import { nativeFiles } from "../../platform/native-files";
 import { useEffect, useLayoutEffect } from "react";
@@ -90,6 +91,15 @@ function usePageAttributes(settings: Settings): void {
     if (settings.corners === "round") root.removeAttribute("data-corners");
     else root.setAttribute("data-corners", settings.corners);
   }, [settings.corners]);
+
+  // Glass on what floats over the document (base.css); solid where the
+  // window is painted through the CPU, which blurs slowly.
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute(
+      "data-glass",
+      settings.glass && !paintsOnCpu(),
+    );
+  }, [settings.glass]);
 
   // The sidebar's text at the interface's own size (ui-sizes.css); the
   // boot script sets the same before the first paint.

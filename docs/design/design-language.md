@@ -288,7 +288,7 @@ document's own actions; nothing is in both.
 
 - Shadows MUST appear only on overlays, each paired with its surface.
 - In dark, a menu, popover or dialog also has a 1px light line along its top edge (`--ui-edge-light`, laid first in its `box-shadow` so the cast shadow stays); in light it is transparent. Islands do not have it. A long menu or list fades out at the edge it goes on past (`.tx-scroll-veil`, `useScrollFade`): a veil of the surface colour, since a mask would cut the border and shadow.
-- No blur materials anywhere: every surface is solid, the frame, menus and popovers alike. Overlays only darken what is under them; they never blur it.
+- One blur material: glass on what floats over the document (`.floating-surface`: menus, popovers, cards), which lets the page show through, blurred (Settings > Appearance, on by default; `base.css`). The page, the islands and the frame are solid. It is solid too where more contrast or less transparency is asked for, where the window is painted through the CPU, and on an engine without `color-mix()`. A scrim under a dialog only darkens; it never blurs.
 
 ## 8. Icons - In force
 

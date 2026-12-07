@@ -1264,6 +1264,7 @@ type /name in a conversation to use one.
   cornersRound: "Round",
   cornersSmall: "Small",
   cornersSquare: "Square",
+  glassLabel: "Glass menus and popovers",
   classicLookLabel: "Use the look of earlier versions",
   layoutIslands: "Floating islands",
   layoutClassic: "Classic",

@@ -218,6 +218,9 @@ export interface Settings {
   plainFrame: boolean;
   /// How round the interface's corners are.
   corners: Corners;
+  /// What floats over the document (menus, popovers) lets it show
+  /// through, blurred.
+  glass: boolean;
   /// The column of icons at the window's left edge (Files, Outline, plugins'
   /// pages). Off, the sidebar shows its tabs along its own top again.
   activityRail: boolean;
@@ -429,6 +432,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fileIconTheme: "",
   plainFrame: false,
   corners: "round",
+  glass: true,
   activityRail: true,
   layout: "islands",
   lookBeforeClassic: null,

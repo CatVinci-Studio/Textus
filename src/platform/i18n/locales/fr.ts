@@ -1353,6 +1353,7 @@ utiliser une.
   cornersRound: "Arrondis",
   cornersSmall: "Petits",
   cornersSquare: "Droits",
+  glassLabel: "Menus et bulles en verre",
   classicLookLabel: "Utiliser l’apparence des versions précédentes",
   layoutIslands: "Îlots flottants",
   layoutClassic: "Classique",

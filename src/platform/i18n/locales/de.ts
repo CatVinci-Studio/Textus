@@ -1300,6 +1300,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   cornersRound: "Rund",
   cornersSmall: "Klein",
   cornersSquare: "Eckig",
+  glassLabel: "Menüs und Popover als Glas",
   classicLookLabel: "Aussehen früherer Versionen verwenden",
   layoutIslands: "Schwebende Inseln",
   layoutClassic: "Klassisch",

@@ -301,6 +301,10 @@ function readSettings(parsed: Raw | null): Settings {
       corners: CORNERS.includes(parsed.corners as Corners)
         ? (parsed.corners as Corners)
         : DEFAULT_SETTINGS.corners,
+      glass:
+        typeof parsed.glass === "boolean"
+          ? parsed.glass
+          : DEFAULT_SETTINGS.glass,
       // Saved before the frame had a setting: on where the classic look is,
       // which now includes it, so its switch still shows on.
       plainFrame:

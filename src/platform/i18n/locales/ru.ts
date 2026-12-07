@@ -1355,6 +1355,7 @@ export default {
   cornersRound: "Круглые",
   cornersSmall: "Малые",
   cornersSquare: "Прямые",
+  glassLabel: "Стеклянные меню и всплывающие окна",
   classicLookLabel: "Использовать вид прежних версий",
   layoutIslands: "Плавающие острова",
   layoutClassic: "Классический",

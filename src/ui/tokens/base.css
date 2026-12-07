@@ -244,6 +244,26 @@
     var(--shadow-popover);
 }
 
+/* Settings > Appearance > Glass: what floats over the document lets it
+   show through, blurred. The page and the islands stay solid. An engine
+   without color-mix() gets the solid colour (vite.color-mix-fallback.ts). */
+:root[data-glass] .floating-surface {
+  background: color-mix(in srgb, var(--ui-bg) 70%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+}
+
+/* Asked for more contrast or less transparency: solid, as without it. */
+@media (prefers-contrast: more),
+  (forced-colors: active),
+  (prefers-reduced-transparency: reduce) {
+  :root[data-glass] .floating-surface {
+    background: var(--ui-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* Tones: the categorical colours (tags, board lists, chart series, graph
    groups), in the order plugins assign them. Fixed hues, lightness and
    chroma per appearance; a theme with a palette of its own sets them. Each

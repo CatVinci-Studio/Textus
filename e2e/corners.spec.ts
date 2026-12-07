@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { emit, openApp } from "./helpers";
+import { emit, openApp, pasteMarkdown } from "./helpers";
 
 // Settings > Appearance > Corners: the interface's shapes in three steps.
 
@@ -42,4 +42,39 @@ test("the setting changes them at once, and Round is the look as it was", async 
   await page.getByRole("option", { name: "Round" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-corners");
   await expect.poll(read).toBe(round);
+});
+
+test("glass is on for what floats over the document, and the setting makes it solid", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await openApp(page, { settings: { language: "en", menuBarShown: false } });
+  await expect(page.locator("html")).toHaveAttribute("data-glass", "");
+  await pasteMarkdown(page, "The harbour was quiet at dawn.");
+  const look = async () => {
+    await page.locator(".ProseMirror p").first().click({ button: "right" });
+    const menu = page.locator(".floating-surface").first();
+    await expect(menu).toBeVisible();
+    const style = await menu.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { blur: s.backdropFilter, background: s.backgroundColor };
+    });
+    await page.keyboard.press("Escape");
+    return style;
+  };
+  const glass = await look();
+  expect(glass.blur).toContain("blur");
+  // Not opaque: the page shows through.
+  expect(glass.background).toMatch(/\/ 0\.7\)|, 0\.7\)/);
+
+  await page.evaluate(() =>
+    document.documentElement.removeAttribute("data-glass"),
+  );
+  const solid = await look();
+  expect(solid.blur).toBe("none");
+});
+
+test("glass off in Settings is off from the first frame", async ({ page }) => {
+  await openApp(page, { settings: { glass: false } });
+  await expect(page.locator("html")).not.toHaveAttribute("data-glass");
 });
