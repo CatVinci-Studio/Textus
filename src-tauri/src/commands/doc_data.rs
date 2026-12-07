@@ -2,7 +2,6 @@
 //! notes and tracked changes, the AI's undecided proposals, the undo
 //! history - follows it when it, or its folder, moves in Textus.
 
-use crate::app_dirs::AppDirs;
 use crate::commands::own_notes::{adopt_old_notes, kept_file_in, part_file_in, OwnPart};
 use crate::commands::undo_files;
 use std::path::{Path, PathBuf};
@@ -86,7 +85,7 @@ pub async fn document_data_move(
     to: String,
     folder: Option<String>,
 ) -> Result<(), String> {
-    let data = app.path().own_data_dir().map_err(|e| e.to_string())?;
+    let data = files::own::data()?;
     tauri::async_runtime::spawn_blocking(move || {
         move_in(&data, &from, &to, folder.as_deref())?;
         // Its conversations too, every document of a moved folder's.

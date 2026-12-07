@@ -2,7 +2,6 @@
 //! and files dragged from a file manager onto a folder. Never over anything.
 
 use super::dropped::{copy_file_new, into_free_name};
-use super::secrets::{not_a_secret, own_config_dir};
 use super::*;
 use crate::ids::Numbered;
 
@@ -27,15 +26,14 @@ pub enum CopyNaming {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn tree_copy_entry(
-    app: tauri::AppHandle,
     path: String,
     into: String,
     naming: CopyNaming,
 ) -> Result<String, String> {
     require_non_empty(&path)?;
     require_non_empty(&into)?;
-    not_a_secret(&app, &path)?;
-    let config = own_config_dir(&app);
+    files::own::not_a_secret(&path)?;
+    let config = files::own::real_config();
     let (from, dir) = (PathBuf::from(&path), PathBuf::from(&into));
     let name = tokio::task::spawn_blocking(move || {
         copy_entry(&from, &dir, &naming, &|p: &Path| {

@@ -6,12 +6,10 @@
 //! is kept to a share of that (UNDO_FILE_BYTES, which the window trims it to
 //! before it sends it): one long history never pushes out every other.
 
-use crate::app_dirs::AppDirs;
 use serde::{Deserialize, Serialize};
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
-use tauri::{AppHandle, Manager};
 
 const KEPT_FOR: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 const KEPT_BYTES: u64 = 50 * 1024 * 1024;
@@ -28,11 +26,8 @@ struct UndoFile {
     history: String,
 }
 
-pub(crate) fn undo_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path()
-        .own_data_dir()
-        .map_err(|e| e.to_string())
-        .map(|p| p.join("undo"))
+pub(crate) fn undo_dir() -> Result<PathBuf, String> {
+    files::own::data().map(|p| p.join("undo"))
 }
 
 fn file_for(dir: &Path, path: &str) -> PathBuf {
@@ -122,13 +117,8 @@ fn sweep_to(dir: &Path, now: SystemTime, kept: u64) {
 /// Keeps `history` for the document at `path` whose text hashes to `hash`.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn undo_file_save(
-    app: AppHandle,
-    path: String,
-    hash: String,
-    history: String,
-) -> Result<(), String> {
-    let dir = undo_dir(&app)?;
+pub async fn undo_file_save(path: String, hash: String, history: String) -> Result<(), String> {
+    let dir = undo_dir()?;
     tauri::async_runtime::spawn_blocking(move || save_in(&dir, &path, &hash, &history))
         .await
         .map_err(|e| e.to_string())?
@@ -137,12 +127,8 @@ pub async fn undo_file_save(
 /// The history kept for `path`, if it ends at the text hashing to `hash`.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn undo_file_load(
-    app: AppHandle,
-    path: String,
-    hash: String,
-) -> Result<Option<String>, String> {
-    let dir = undo_dir(&app)?;
+pub async fn undo_file_load(path: String, hash: String) -> Result<Option<String>, String> {
+    let dir = undo_dir()?;
     tauri::async_runtime::spawn_blocking(move || load_in(&dir, &path, &hash))
         .await
         .map_err(|e| e.to_string())

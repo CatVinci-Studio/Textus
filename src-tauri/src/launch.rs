@@ -83,7 +83,7 @@ pub(crate) fn window_restores(app: &tauri::AppHandle, label: &str) -> bool {
         .iter()
         .any(|(window, _)| window == label);
     let help = crate::locks::locked(&PENDING_SHOW_HELP).is_some();
-    let drafts = label == "main" && crate::commands::drafts::drafts_waiting(app);
+    let drafts = label == "main" && crate::commands::drafts::drafts_waiting();
     queued || own || launching || detached || help || drafts
 }
 

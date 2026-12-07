@@ -11,14 +11,13 @@ use super::*;
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn save_dropped_file(
-    app: tauri::AppHandle,
     doc_path: String,
     source: String,
     folder: String,
 ) -> Result<SavedImage, String> {
     require_non_empty(&doc_path)?;
     require_non_empty(&source)?;
-    not_a_secret(&app, &source)?;
+    files::own::not_a_secret(&source)?;
     let doc = PathBuf::from(&doc_path);
     let (folder, conventions) = match crate::conventions::attachment_folder(&doc) {
         Some((folder, conventions)) => (folder, Some(conventions)),

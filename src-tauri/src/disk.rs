@@ -64,9 +64,9 @@ pub(crate) fn start(app: &tauri::AppHandle) {
 /// runtime: a read can wait on a slow share.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn read_document(app: tauri::AppHandle, path: String) -> Result<DocumentRead, String> {
+pub async fn read_document(path: String) -> Result<DocumentRead, String> {
     crate::commands::fs::require_non_empty(&path)?;
-    crate::commands::fs::not_a_secret(&app, &path)?;
+    files::own::not_a_secret(&path)?;
     blocking(move || documents::read_now(Path::new(&path)).map_err(|e| e.to_string())).await
 }
 
@@ -83,13 +83,12 @@ pub async fn disk_state(path: String) -> Result<DiskState, String> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn write_document(
-    app: tauri::AppHandle,
     path: String,
     text: String,
     expected: Option<Version>,
 ) -> Result<Written, String> {
     crate::commands::fs::require_non_empty(&path)?;
-    crate::commands::fs::not_a_secret(&app, &path)?;
+    files::own::not_a_secret(&path)?;
     let path = PathBuf::from(path);
     blocking(move || {
         documents::write_now(&path, text.as_bytes(), expected.as_ref()).map_err(|e| e.to_string())

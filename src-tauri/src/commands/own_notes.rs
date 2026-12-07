@@ -5,9 +5,7 @@
 //! the app's data folder, named by a hash of the path. They follow a move
 //! made in Textus (doc_data); one made outside loses them.
 
-use crate::app_dirs::AppDirs;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
 
 /// What is kept for a document: its own notes (a list), or its tracked changes
 /// (an object).
@@ -19,13 +17,8 @@ pub enum OwnPart {
     Revisions,
 }
 
-fn part_file(
-    app: &AppHandle,
-    path: &str,
-    part: OwnPart,
-    folder: Option<&str>,
-) -> Result<PathBuf, String> {
-    let data = app.path().own_data_dir().map_err(|e| e.to_string())?;
+fn part_file(path: &str, part: OwnPart, folder: Option<&str>) -> Result<PathBuf, String> {
+    let data = files::own::data()?;
     Ok(kept_file_in(&data, path, part, folder))
 }
 
@@ -124,8 +117,8 @@ pub(crate) fn adopt_folder_in(data: &Path, folder: &str) {
 /// Brings the notes of the documents under `folder`, just opened, into it.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn own_notes_adopt(app: AppHandle, folder: String) -> Result<(), String> {
-    let data = app.path().own_data_dir().map_err(|e| e.to_string())?;
+pub async fn own_notes_adopt(folder: String) -> Result<(), String> {
+    let data = files::own::data()?;
     tauri::async_runtime::spawn_blocking(move || adopt_folder_in(&data, &folder))
         .await
         .map_err(|e| e.to_string())
@@ -146,14 +139,13 @@ pub(crate) fn part_file_in(data: &std::path::Path, path: &str, part: OwnPart) ->
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn own_notes_read(
-    app: AppHandle,
     path: String,
     part: OwnPart,
     folder: Option<String>,
 ) -> Result<Option<String>, String> {
-    let file = part_file(&app, &path, part, folder.as_deref())?;
+    let file = part_file(&path, part, folder.as_deref())?;
     if part == OwnPart::Notes {
-        let data = app.path().own_data_dir().map_err(|e| e.to_string())?;
+        let data = files::own::data()?;
         let (path, file) = (path.clone(), file.clone());
         let _ = tauri::async_runtime::spawn_blocking(move || adopt_old_notes(&data, &path, &file))
             .await;
@@ -170,14 +162,13 @@ pub async fn own_notes_read(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn own_notes_write(
-    app: AppHandle,
     path: String,
     part: OwnPart,
     value: String,
     folder: Option<String>,
 ) -> Result<(), String> {
     let parsed: serde_json::Value = serde_json::from_str(&value).map_err(|e| e.to_string())?;
-    let file = part_file(&app, &path, part, folder.as_deref())?;
+    let file = part_file(&path, part, folder.as_deref())?;
     let empty = match (&parsed, part) {
         (serde_json::Value::Array(a), OwnPart::Notes) => a.is_empty(),
         (serde_json::Value::Object(o), OwnPart::Revisions) => o.is_empty(),

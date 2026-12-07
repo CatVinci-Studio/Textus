@@ -2,11 +2,9 @@
 //! survives a crash. Snapshots are cleared once content is safe, so anything
 //! found at launch is unresolved.
 
-use crate::app_dirs::AppDirs;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::{AppHandle, Manager};
 use tokio::fs;
 
 /// Tab ids become a path component, so only ASCII letters, digits and '-' pass.
@@ -14,11 +12,8 @@ fn valid_component(s: &str) -> bool {
     !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
-fn drafts_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path()
-        .own_data_dir()
-        .map_err(|e| e.to_string())
-        .map(|p| p.join(crate::settings::dir_name("drafts")))
+fn drafts_dir() -> Result<PathBuf, String> {
+    files::own::data().map(|p| p.join(crate::settings::dir_name("drafts")))
 }
 
 #[derive(Serialize, Deserialize)]
@@ -38,7 +33,6 @@ pub struct DraftSnapshot {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn save_draft_snapshot(
-    app: AppHandle,
     tab_id: String,
     path: Option<String>,
     content: String,
@@ -47,7 +41,7 @@ pub async fn save_draft_snapshot(
     if !valid_component(&tab_id) {
         return Err("invalid tab id".to_string());
     }
-    let dir = drafts_dir(&app)?;
+    let dir = drafts_dir()?;
     fs::create_dir_all(&dir).await.map_err(|e| e.to_string())?;
     let json = serde_json::to_vec(&DraftSnapshot {
         tab_id: tab_id.clone(),
@@ -74,17 +68,14 @@ static DRAFTS_CLAIMED: AtomicBool = AtomicBool::new(false);
 /// on a phone, every page's.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn take_draft_snapshots(
-    app: AppHandle,
-    window: tauri::Window,
-) -> Result<Vec<DraftSnapshot>, String> {
+pub async fn take_draft_snapshots(window: tauri::Window) -> Result<Vec<DraftSnapshot>, String> {
     // A phone has one window, and a new page there (Android recreating its
     // activity) has lost the tabs those drafts belong to: offered again.
     let claimed = cfg!(desktop) && DRAFTS_CLAIMED.swap(true, Ordering::SeqCst);
     if window.label() != "main" || claimed {
         return Ok(Vec::new());
     }
-    let dir = drafts_dir(&app)?;
+    let dir = drafts_dir()?;
     let restoring = dir.join(RESTORING);
     let mut snapshots = Vec::new();
     for (from, aside) in [(restoring.clone(), false), (dir.clone(), true)] {
@@ -143,11 +134,11 @@ const RESTORING: &str = "restoring";
 /// Whether take_draft_snapshots still has drafts to give: read as the main
 /// window is built, before it can ask.
 #[cfg(desktop)]
-pub(crate) fn drafts_waiting(app: &AppHandle) -> bool {
+pub(crate) fn drafts_waiting() -> bool {
     if DRAFTS_CLAIMED.load(Ordering::SeqCst) {
         return false;
     }
-    let Ok(dir) = drafts_dir(app) else {
+    let Ok(dir) = drafts_dir() else {
         return true;
     };
     [dir.join(RESTORING), dir].iter().any(|dir| has_json(dir))
@@ -166,23 +157,23 @@ fn has_json(dir: &std::path::Path) -> bool {
 /// new tab: the copies set aside go.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn finish_draft_restore(app: AppHandle) -> Result<(), String> {
-    gone(fs::remove_dir_all(drafts_dir(&app)?.join(RESTORING)).await)
+pub async fn finish_draft_restore() -> Result<(), String> {
+    gone(fs::remove_dir_all(drafts_dir()?.join(RESTORING)).await)
 }
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn clear_draft_snapshot(app: AppHandle, tab_id: String) -> Result<(), String> {
+pub async fn clear_draft_snapshot(tab_id: String) -> Result<(), String> {
     if !valid_component(&tab_id) {
         return Err("invalid tab id".to_string());
     }
-    gone(fs::remove_file(drafts_dir(&app)?.join(format!("{tab_id}.json"))).await)
+    gone(fs::remove_file(drafts_dir()?.join(format!("{tab_id}.json"))).await)
 }
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn clear_all_drafts(app: AppHandle) -> Result<(), String> {
-    gone(fs::remove_dir_all(drafts_dir(&app)?).await)
+pub async fn clear_all_drafts() -> Result<(), String> {
+    gone(fs::remove_dir_all(drafts_dir()?).await)
 }
 
 /// The page's tabs as it last wrote them down, for as long as the process

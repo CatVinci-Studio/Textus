@@ -16,12 +16,9 @@ pub struct WordDocument {
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn open_word_document(
-    app: tauri::AppHandle,
-    path: String,
-) -> Result<WordDocument, String> {
+pub async fn open_word_document(path: String) -> Result<WordDocument, String> {
     require_non_empty(&path)?;
-    let assets = draft_assets_dir(&app)?;
+    let assets = draft_assets_dir()?;
     tauri::async_runtime::spawn_blocking(move || convert(Path::new(&path), &assets))
         .await
         .map_err(|e| e.to_string())?

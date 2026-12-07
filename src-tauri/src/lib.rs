@@ -279,6 +279,7 @@ pub fn run() {
     builder
         .setup(|app| {
             // Before any window: every window's boot script is made from it.
+            app_dirs::tell(app.handle());
             settings::init(app.handle());
             disk::start(app.handle());
             // Where the AI's file changes and revisions are kept, known at once.

@@ -9,7 +9,7 @@ pub(crate) mod listing;
 mod pictures;
 mod secrets;
 pub(crate) use pictures::*;
-pub(crate) use secrets::not_a_secret;
+pub(crate) use secrets::SECRET_FILES;
 
 /// The file types File > Open offers: Markdown first, then text, Word and any
 /// file. None on macOS, where NSOpenPanel has no type menu, so no filter means
@@ -148,9 +148,9 @@ pub async fn file_mtime_ms(path: String) -> Result<Option<f64>, String> {
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn read_text_file(app: tauri::AppHandle, path: String) -> Result<String, String> {
+pub async fn read_text_file(path: String) -> Result<String, String> {
     require_non_empty(&path)?;
-    not_a_secret(&app, &path)?;
+    files::own::not_a_secret(&path)?;
     fs::read_to_string(&path).await.map_err(|e| e.to_string())
 }
 
@@ -158,13 +158,10 @@ pub async fn read_text_file(app: tauri::AppHandle, path: String) -> Result<Strin
 /// runtime `<style>` tag has no base to resolve relative paths against.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn read_binary_file_base64(
-    app: tauri::AppHandle,
-    path: String,
-) -> Result<String, String> {
+pub async fn read_binary_file_base64(path: String) -> Result<String, String> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     require_non_empty(&path)?;
-    not_a_secret(&app, &path)?;
+    files::own::not_a_secret(&path)?;
     let bytes = fs::read(&path).await.map_err(|e| e.to_string())?;
     Ok(STANDARD.encode(bytes))
 }
@@ -178,10 +175,7 @@ pub async fn read_binary_file_base64(
 /// draft; `ext`; `folder`; `stem`, the name asked for, if one is). Not generated (specta can't type a raw body):
 /// its TypeScript side is `fs.savePastedImage`.
 #[tauri::command]
-pub async fn save_pasted_image(
-    app: tauri::AppHandle,
-    request: tauri::ipc::Request<'_>,
-) -> Result<SavedImage, String> {
+pub async fn save_pasted_image(request: tauri::ipc::Request<'_>) -> Result<SavedImage, String> {
     let bytes = body_bytes(request.body())?;
     let header = |name: &str| -> Option<String> {
         let value = request.headers().get(name)?.to_str().ok()?;
@@ -194,7 +188,7 @@ pub async fn save_pasted_image(
     let ext = header("ext").unwrap_or_default();
     let folder = header("folder").unwrap_or_default();
     let stem = header("stem").filter(|s| !s.is_empty());
-    save_new_image(&app, doc_path, &ext, &folder, stem, move |dir, name| {
+    save_new_image(doc_path, &ext, &folder, stem, move |dir, name| {
         write_new_file_sync(dir, name, &bytes, false)
     })
     .await
@@ -218,7 +212,6 @@ fn body_bytes(body: &tauri::ipc::InvokeBody) -> Result<Vec<u8>, String> {
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn save_image_file(
-    app: tauri::AppHandle,
     doc_path: Option<String>,
     source: String,
     ext: String,
@@ -226,8 +219,8 @@ pub async fn save_image_file(
     stem: Option<String>,
 ) -> Result<SavedImage, String> {
     require_non_empty(&source)?;
-    not_a_secret(&app, &source)?;
-    save_new_image(&app, doc_path, &ext, &folder, stem, move |dir, name| {
+    files::own::not_a_secret(&source)?;
+    save_new_image(doc_path, &ext, &folder, stem, move |dir, name| {
         copy_new_file_sync(dir, name, Path::new(&source))
     })
     .await
@@ -246,7 +239,6 @@ fn new_image_name(stem: Option<&str>, stamp: u128, ext: &str) -> String {
 /// blocking pool) under `stem` or a fresh `image-<time>.<ext>` (numbered when
 /// the name is taken), and the src to link it by.
 async fn save_new_image(
-    app: &tauri::AppHandle,
     doc_path: Option<String>,
     ext: &str,
     folder: &str,
@@ -265,7 +257,7 @@ async fn save_new_image(
     };
     let dir = match &folder {
         Some(folder) => folder.dir.clone(),
-        None => draft_assets_dir(app)?,
+        None => draft_assets_dir()?,
     };
     fs::create_dir_all(&dir).await.map_err(|e| e.to_string())?;
 
@@ -297,14 +289,13 @@ async fn save_new_image(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn migrate_draft_images(
-    app: tauri::AppHandle,
     doc_path: String,
     srcs: Vec<String>,
     folder: String,
     source_doc_path: Option<String>,
 ) -> Result<Vec<ImageMigration>, String> {
     require_non_empty(&doc_path)?;
-    let draft_assets_dir = draft_assets_dir(&app)?;
+    let draft_assets_dir = draft_assets_dir()?;
     migrate_images(
         Path::new(&doc_path),
         srcs,
@@ -363,13 +354,9 @@ pub(super) async fn migrate_images(
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn write_text_file(
-    app: tauri::AppHandle,
-    path: String,
-    contents: String,
-) -> Result<(), String> {
+pub async fn write_text_file(path: String, contents: String) -> Result<(), String> {
     require_non_empty(&path)?;
-    not_a_secret(&app, &path)?;
+    files::own::not_a_secret(&path)?;
     if let Some(parent) = Path::new(&path).parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)
@@ -388,13 +375,9 @@ pub async fn write_text_file(
 /// could replace a file the check couldn't see or another app made between.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn create_text_file(
-    app: tauri::AppHandle,
-    path: String,
-    contents: String,
-) -> Result<(), String> {
+pub async fn create_text_file(path: String, contents: String) -> Result<(), String> {
     require_non_empty(&path)?;
-    not_a_secret(&app, &path)?;
+    files::own::not_a_secret(&path)?;
     create_new_text(Path::new(&path), contents.as_bytes()).await
 }
 
@@ -425,14 +408,10 @@ async fn create_new_text(path: &Path, contents: &[u8]) -> Result<(), String> {
 /// the place the user picked in the save dialog.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn write_base64_file(
-    app: tauri::AppHandle,
-    path: String,
-    data: String,
-) -> Result<(), String> {
+pub async fn write_base64_file(path: String, data: String) -> Result<(), String> {
     use base64::Engine;
     require_non_empty(&path)?;
-    not_a_secret(&app, &path)?;
+    files::own::not_a_secret(&path)?;
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(data.as_bytes())
         .map_err(|e| e.to_string())?;
@@ -446,12 +425,8 @@ pub async fn write_base64_file(
 #[cfg(desktop)]
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub async fn move_picture_to_trash(
-    app: tauri::AppHandle,
-    doc_path: Option<String>,
-    path: String,
-) -> Result<(), String> {
-    let assets = draft_assets_dir(&app).ok();
+pub async fn move_picture_to_trash(doc_path: Option<String>, path: String) -> Result<(), String> {
+    let assets = draft_assets_dir().ok();
     let file = may_trash_picture(
         assets.as_deref(),
         doc_path.as_deref().map(Path::new),

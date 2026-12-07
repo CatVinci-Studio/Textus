@@ -2,7 +2,6 @@
 //! file's place, moving a draft's pictures, and which may go to the Trash.
 
 use super::*;
-use crate::app_dirs::AppDirs;
 
 /// Where a saved document's images go (Settings > Images > Folder), worked out
 /// for one document. Keep in step with image-folder.ts, which previews the rules.
@@ -94,10 +93,8 @@ pub struct SavedImage {
 
 /// Where the images of a document with no file yet are kept. They move into
 /// its image folder when it is first saved.
-pub(crate) fn draft_assets_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    use tauri::Manager;
-    app.path()
-        .own_data_dir()
+pub(crate) fn draft_assets_dir() -> Result<PathBuf, String> {
+    files::own::data()
         .map(|dir| dir.join("assets"))
         .map_err(|e| e.to_string())
 }
