@@ -107,7 +107,7 @@ export const commands = {
 	 *  file manager), copied there by the backend: its bytes never cross to the
 	 *  webview and back as base64. Its TypeScript side is `fs.saveImageFile`.
 	 */
-	save_image_file: (docPath: string | null, source: string, ext: string, folder: string) => __TAURI_INVOKE<SavedImage_Serialize>("save_image_file", { docPath, source, ext, folder }),
+	save_image_file: (docPath: string | null, source: string, ext: string, folder: string, stem: string | null) => __TAURI_INVOKE<SavedImage_Serialize>("save_image_file", { docPath, source, ext, folder, stem }),
 	/**
 	 *  Copies `source` into the folder a pasted picture of `doc_path` would go
 	 *  to (a vault's attachment folder, else Settings > Images > Folder), under

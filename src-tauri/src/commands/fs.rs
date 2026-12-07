@@ -175,7 +175,7 @@ pub async fn read_binary_file_base64(
 /// are where the webview sends a body (desktop, iOS), base64 where its IPC
 /// carries only JSON (Android, whose webview can't read a request's body).
 /// Where it goes is in the headers (`doc-path`, percent-encoded, none for a
-/// draft; `ext`; `folder`). Not generated (specta can't type a raw body):
+/// draft; `ext`; `folder`; `stem`, the name asked for, if one is). Not generated (specta can't type a raw body):
 /// its TypeScript side is `fs.savePastedImage`.
 #[tauri::command]
 pub async fn save_pasted_image(
@@ -193,7 +193,8 @@ pub async fn save_pasted_image(
     let doc_path = header("doc-path").filter(|p| !p.is_empty());
     let ext = header("ext").unwrap_or_default();
     let folder = header("folder").unwrap_or_default();
-    save_new_image(&app, doc_path, &ext, &folder, move |dir, name| {
+    let stem = header("stem").filter(|s| !s.is_empty());
+    save_new_image(&app, doc_path, &ext, &folder, stem, move |dir, name| {
         write_new_file_sync(dir, name, &bytes, false)
     })
     .await
@@ -222,22 +223,34 @@ pub async fn save_image_file(
     source: String,
     ext: String,
     folder: String,
+    stem: Option<String>,
 ) -> Result<SavedImage, String> {
     require_non_empty(&source)?;
     not_a_secret(&app, &source)?;
-    save_new_image(&app, doc_path, &ext, &folder, move |dir, name| {
+    save_new_image(&app, doc_path, &ext, &folder, stem, move |dir, name| {
         copy_new_file_sync(dir, name, Path::new(&source))
     })
     .await
 }
 
+/// The name a new picture is first tried under: the stem asked for, made
+/// safe as a file's, else `image-<time>`.
+fn new_image_name(stem: Option<&str>, stamp: u128, ext: &str) -> String {
+    match stem {
+        Some(stem) => format!("{}.{ext}", crate::ids::safe_file_stem(stem, "image", 120)),
+        None => format!("image-{stamp}.{ext}"),
+    }
+}
+
 /// Where a new picture of `doc_path` goes, written there by `write` (on the
-/// blocking pool) under a fresh `image-<time>.<ext>`, and the src to link it by.
+/// blocking pool) under `stem` or a fresh `image-<time>.<ext>` (numbered when
+/// the name is taken), and the src to link it by.
 async fn save_new_image(
     app: &tauri::AppHandle,
     doc_path: Option<String>,
     ext: &str,
     folder: &str,
+    stem: Option<String>,
     write: impl FnOnce(&Path, &str) -> std::io::Result<String> + Send + 'static,
 ) -> Result<SavedImage, String> {
     if !ext.chars().all(|c| c.is_ascii_alphanumeric()) || ext.is_empty() {
@@ -260,7 +273,7 @@ async fn save_new_image(
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|e| e.to_string())?
         .as_millis();
-    let first = format!("image-{stamp}.{ext}");
+    let first = new_image_name(stem.as_deref(), stamp, ext);
     let into = dir.clone();
     let name = tokio::task::spawn_blocking(move || write(&into, &first))
         .await
@@ -453,7 +466,7 @@ mod tests;
 
 #[cfg(test)]
 mod picture_body_tests {
-    use super::body_bytes;
+    use super::{body_bytes, new_image_name};
     use tauri::ipc::InvokeBody;
 
     #[test]
@@ -463,5 +476,16 @@ mod picture_body_tests {
         let android = InvokeBody::Json(serde_json::Value::String("iVBORw==".into()));
         assert_eq!(body_bytes(&android).unwrap(), vec![137, 80, 78, 71]);
         assert!(body_bytes(&InvokeBody::Json(serde_json::json!([1, 2]))).is_err());
+    }
+
+    #[test]
+    fn a_new_picture_takes_the_name_asked_for_and_never_a_path() {
+        assert_eq!(new_image_name(None, 17, "png"), "image-17.png");
+        assert_eq!(
+            new_image_name(Some("夏天 photo"), 17, "jpg"),
+            "夏天-photo.jpg"
+        );
+        assert_eq!(new_image_name(Some("../../x"), 17, "png"), "x.png");
+        assert_eq!(new_image_name(Some("//"), 17, "png"), "image.png");
     }
 }

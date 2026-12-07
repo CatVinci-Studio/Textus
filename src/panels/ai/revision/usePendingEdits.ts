@@ -38,12 +38,13 @@ export interface PendingEditOptions {
   /** The writer decided a proposal, change by change. No changes: an undo
    *  brought it back undecided. */
   onDecided?: (callId: string, changes: DecidedChange[]) => void;
-  /** Saves an accepted picture and returns the src to write; null when the
-   *  user cancelled. Throws when it can't be saved. */
+  /** Saves an accepted picture and returns the src to write (and the embed
+   *  a vault writes instead); null when the user cancelled. Throws when it
+   *  can't be saved. */
   storeImage?: (
     image: GeneratedImageData,
     alt: string,
-  ) => Promise<string | null>;
+  ) => Promise<{ src: string; embed?: string | null } | null>;
   /** Tells the user an accepted picture couldn't be saved. */
   onImageError?: (err: unknown) => void;
   /** An accepted picture replaced one in the document: the old one's src. */

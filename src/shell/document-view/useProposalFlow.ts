@@ -21,10 +21,12 @@ import { prefersReducedMotion } from "../../ui/motion/motion";
 import { cachedDocument } from "../../editor/markdown/doc-markdown";
 import {
   generatedIdsIn,
-  noteBegunPicture,
   claimGeneratedImages,
-  withBegunPictures,
 } from "../../panels/ai/revision/generated-images";
+import {
+  noteBegunPicture,
+  withBegunPictures,
+} from "../../panels/ai/revision/begun-pictures";
 import { useLatest } from "../../platform/utils/hooks/useLatest";
 
 type Proposed = { callId: string; proposal: EditProposal; streaming?: boolean };

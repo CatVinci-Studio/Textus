@@ -47,3 +47,11 @@ files, and almost none of it dead.
 | ------------------------------ | ---------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A tab's zoom and its steps     | `old/src/engine/zoom/`, now `src/ui/zoom/`           | Each tab keeps its own zoom; a pinch lands on a step | CSS `zoom` on the column: engines disagree on what a zoomed box measures. The zoom is now the type's size and every document length times it (`vite.doc-zoom.ts`) |
 | Holding the text under a pinch | `old/src/app/useZoom.ts`, now `src/shell/useZoom.ts` | The line under the fingers stays there               | The drawn pinch picture (`live-pinch`, `pinch-picture`) and the zoomed-rect probe (`zoomed-rects`): every step is laid out, so nothing is drawn ahead of it       |
+
+## Pictures
+
+| What                     | From                                                               | Why it was so                                         | Left behind                                                                                             |
+| ------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Storing a new picture    | `src/editor/images/image-store.ts`, `src-tauri/src/commands/fs.rs` | Paste, drop, a picked file and an AI picture all save | A name rule that only held for uploads: the name is now asked for in one place, for a folder or a host. |
+| What a stored one writes | `storedMarkdown` in `src/editor/images/image-store.ts`             | A vault that writes wiki links gets `![[…]]`          | The AI's own writing of the link, which dropped the vault's embed.                                      |
+| Insert > Image…          | `src/editor/images/insert-image.ts`                                | A picture could only be pasted or dragged in          | Nothing: it is new.                                                                                     |

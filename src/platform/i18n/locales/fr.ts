@@ -1416,6 +1416,7 @@ utiliser une.
   menuBlockquote: "Citation",
   menuCodeBlock: "Bloc de code",
   menuTable: "Tableau",
+  menuImage: "Image…",
   menuFootnote: "Note de bas de page",
   menuToggleSourceMode: "Mode source",
   menuFormatBar: "Barre de mise en forme",
@@ -1779,7 +1780,7 @@ utiliser une.
   imageUploadTokenHint:
     "Facultatif. Stocké de façon privée et envoyé dans l'en-tête Authorization.",
   imageUploadTokenPlaceholder: "Jeton facultatif",
-  imageNamingLabel: "Nom du fichier envoyé",
+  imageNamingLabel: "Nom du fichier",
   imageNamingAuto: "Renommer automatiquement",
   imageNamingOriginal: "Garder le nom d'origine",
   imageNamingAsk: "Demander à chaque fois",

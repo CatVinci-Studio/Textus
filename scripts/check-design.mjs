@@ -119,6 +119,8 @@ const RULES = [
       "src/panels/export/diagram-images.ts:MAX_WIDTH": "an exported picture",
       "src/panels/plugins/views/PluginWebview.tsx:MAX_CODE_BLOCK_HEIGHT":
         "a cap on a block in the document",
+      "src/editor/drawn-caret-box.ts:CARET_PX":
+        "the document's caret, in device pixels",
       "src/editor/images/image-plugin.ts:BADGE_HEIGHT_PX":
         "the picture's own pixels",
       "src/editor/lazy/estimate-height.ts:FIGURE_HEIGHT":

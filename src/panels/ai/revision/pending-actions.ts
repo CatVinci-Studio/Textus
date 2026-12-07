@@ -23,6 +23,7 @@ import {
   pictureState,
   loadGeneratedImage,
   rememberSaved,
+  savedEmbed,
   savedSrc,
   withSavedSrc,
   withoutPicture,
@@ -165,7 +166,7 @@ export function makePendingActions(env: PendingEnv) {
     };
     const withSaved = (markdown: string) =>
       generatedIdsIn(markdown).reduce(
-        (t, id) => withSavedSrc(t, id, savedSrc(id)!),
+        (t, id) => withSavedSrc(t, id, savedSrc(id)!, savedEmbed(id)),
         markdown,
       );
     if (unsaved.length === 0) return write(withSaved(text));
@@ -182,7 +183,7 @@ export function makePendingActions(env: PendingEnv) {
           const stored = await storeImage(data, generatedAlt(text, id));
           // Cancelled (naming it): nothing is written.
           if (stored === null) return;
-          rememberSaved(id, stored);
+          rememberSaved(id, stored.src, stored.embed);
         }
         write(withSaved(text));
       } catch (err) {

@@ -21,7 +21,8 @@ import { RowHelp, SecretInput, SettingRow, VERBATIM_INPUT } from "./controls";
 import { explainError } from "../../../platform/utils/error-explain";
 
 /** Settings > Images: one choice - this computer or an image host - and
- *  then only what that choice needs. */
+ *  then only what that choice needs; how a picture is named, wherever it
+ *  goes. */
 export function ImageStorageSection({
   t,
   docPath,
@@ -54,6 +55,7 @@ export function ImageStorageSection({
       ) : (
         <ImageFolderRow t={t} docPath={docPath} />
       )}
+      <ImageNamingRow t={t} />
     </>
   );
 }
@@ -156,6 +158,30 @@ function ImageFolderRow({
   );
 }
 
+/** What a stored picture is called: the same rule for a file beside the
+ *  document and for an upload. */
+function ImageNamingRow({ t }: { t: Strings }) {
+  const { settings, setSettings } = useSettings();
+  return (
+    <SettingRow label={t.imageNamingLabel}>
+      <Select
+        className="settings-select"
+        aria-label={t.imageNamingLabel}
+        value={settings.imageNamingMode}
+        onChange={(e) =>
+          setSettings({
+            imageNamingMode: e.target.value as ImageNamingMode,
+          })
+        }
+      >
+        <option value="auto">{t.imageNamingAuto}</option>
+        <option value="original">{t.imageNamingOriginal}</option>
+        <option value="ask">{t.imageNamingAsk}</option>
+      </Select>
+    </SettingRow>
+  );
+}
+
 const HOST_NAMES: Record<Exclude<ImageHost, "custom">, string> = {
   picgo: "PicGo / PicList",
   smms: "SM.MS",
@@ -215,22 +241,6 @@ function ImageHostRows({ t }: { t: Strings }) {
       )}
       {/* Keyed: each host keeps its own token. */}
       <ImageHostTokenRow key={host} host={host} t={t} />
-      <SettingRow label={t.imageNamingLabel}>
-        <Select
-          className="settings-select"
-          aria-label={t.imageNamingLabel}
-          value={settings.imageNamingMode}
-          onChange={(e) =>
-            setSettings({
-              imageNamingMode: e.target.value as ImageNamingMode,
-            })
-          }
-        >
-          <option value="auto">{t.imageNamingAuto}</option>
-          <option value="original">{t.imageNamingOriginal}</option>
-          <option value="ask">{t.imageNamingAsk}</option>
-        </Select>
-      </SettingRow>
     </>
   );
 }

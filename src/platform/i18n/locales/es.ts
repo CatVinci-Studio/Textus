@@ -1404,6 +1404,7 @@ para usar una.
   menuBlockquote: "Cita",
   menuCodeBlock: "Bloque de código",
   menuTable: "Tabla",
+  menuImage: "Imagen…",
   menuFootnote: "Nota al pie",
   menuToggleSourceMode: "Modo código fuente",
   menuFormatBar: "Barra de formato",
@@ -1762,7 +1763,7 @@ para usar una.
   imageUploadTokenHint:
     "Opcional. Se guarda de forma privada y se envía en el encabezado Authorization.",
   imageUploadTokenPlaceholder: "Token opcional",
-  imageNamingLabel: "Nombre del archivo subido",
+  imageNamingLabel: "Nombre del archivo",
   imageNamingAuto: "Renombrar automáticamente",
   imageNamingOriginal: "Mantener el nombre original",
   imageNamingAsk: "Preguntar cada vez",

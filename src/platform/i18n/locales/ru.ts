@@ -1418,6 +1418,7 @@ export default {
   menuBlockquote: "Цитата",
   menuCodeBlock: "Блок кода",
   menuTable: "Таблица",
+  menuImage: "Изображение…",
   menuFootnote: "Сноска",
   menuToggleSourceMode: "Режим исходного кода",
   menuFormatBar: "Панель форматирования",
@@ -1770,7 +1771,7 @@ export default {
   imageUploadTokenHint:
     "Необязательно. Хранится конфиденциально и отправляется в заголовке Authorization.",
   imageUploadTokenPlaceholder: "Необязательный токен",
-  imageNamingLabel: "Имя загружаемого файла",
+  imageNamingLabel: "Имя файла",
   imageNamingAuto: "Переименовывать автоматически",
   imageNamingOriginal: "Сохранять исходное имя",
   imageNamingAsk: "Спрашивать каждый раз",

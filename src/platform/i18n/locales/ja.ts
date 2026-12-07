@@ -1287,6 +1287,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   menuBlockquote: "引用",
   menuCodeBlock: "コードブロック",
   menuTable: "表",
+  menuImage: "画像…",
   menuFootnote: "脚注",
   menuToggleSourceMode: "ソースモード",
   menuFormatBar: "書式バー",
@@ -1630,7 +1631,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   imageUploadTokenHint:
     "任意。安全に保存し、Authorization ヘッダーで送信します。",
   imageUploadTokenPlaceholder: "任意のトークン",
-  imageNamingLabel: "アップロード名",
+  imageNamingLabel: "ファイル名",
   imageNamingAuto: "自動で変更",
   imageNamingOriginal: "元の名前を保持",
   imageNamingAsk: "毎回確認",

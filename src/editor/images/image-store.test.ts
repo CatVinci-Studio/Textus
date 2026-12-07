@@ -62,8 +62,35 @@ it("copies a picture file on disk in the backend, its bytes never read into the 
     "/photos/big.jpg",
     "jpg",
     DEFAULT_SETTINGS.imageFolder,
+    null,
   );
   expect(read).not.toHaveBeenCalled();
   expect(pasted).not.toHaveBeenCalled();
   expect(t.markdown()).toContain("![](assets/image-1.jpg)");
+});
+
+it("names a picture saved beside the document as Settings > Images says: its own name, or the one asked for", async () => {
+  const pasted = vi
+    .spyOn(fs, "savePastedImage")
+    .mockResolvedValue({ src: "assets/x.png", embed: null, path: null });
+  const copied = vi
+    .spyOn(fs, "saveImageFile")
+    .mockResolvedValue({ src: "assets/x.jpg", embed: null, path: null });
+  const named = (imageNamingMode: "auto" | "original" | "ask") => ({
+    ...store,
+    settings: () => ({ ...DEFAULT_SETTINGS, imageNamingMode }),
+    requestName: async () => "Summer trip",
+  });
+  const t = await openView("Text ");
+  // Automatic: the backend's own image-<time>.
+  await saveAndInsertImages(t.view, [image], named("auto"));
+  expect(pasted.mock.calls.at(-1)?.[4]).toBeNull();
+  await saveAndInsertImages(
+    t.view,
+    [fileImage("/photos/big day.jpg")],
+    named("original"),
+  );
+  expect(copied.mock.calls.at(-1)?.[4]).toBe("big day");
+  await saveAndInsertImages(t.view, [image], named("ask"));
+  expect(pasted.mock.calls.at(-1)?.[4]).toBe("Summer trip");
 });

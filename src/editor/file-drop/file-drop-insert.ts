@@ -4,9 +4,13 @@ import { closeHistory } from "@milkdown/kit/prose/history";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import type { FileDropTarget } from "../../ui/controls/document-drop";
 import { pulledLanding, showPulled } from "../blocks/block-handles-plugin";
-import { fileImage, reportFailure, storeImageAs } from "../images/image-store";
+import {
+  fileImage,
+  reportFailure,
+  storeImageAs,
+  storedMarkdown,
+} from "../images/image-store";
 import type { ImageStore } from "../images/image-store";
-import { linkSource } from "../markdown/link-syntax";
 
 /** An editor that takes dropped files: where its pictures are stored, and
  *  how it reads Markdown into its own content. */
@@ -21,8 +25,7 @@ export const dropEditors = new Map<EditorView, DropEditor>();
 async function storeImage(path: string, store: ImageStore) {
   try {
     const stored = await storeImageAs(fileImage(path), store);
-    if (!stored) return null;
-    return stored.embed ?? `!${linkSource("", stored.src)}`;
+    return stored && storedMarkdown(stored);
   } catch (err) {
     reportFailure(err, store);
     return null;

@@ -18,7 +18,7 @@ import { pendingEditKey } from "../../panels/ai/revision/pending-types";
 import type { EditProposal } from "../../panels/ai/types";
 import type { GeneratedImageData } from "../../platform/ipc";
 import type { Settings } from "../../platform/prefs/SettingsContext";
-import { storeImage } from "../../editor/images/image-store";
+import { storeImageAs } from "../../editor/images/image-store";
 import { showMessage } from "../../ui/controls/app-dialog";
 import { cachedDocumentMarkdown } from "../../editor/markdown/doc-markdown";
 import { offerOldPictureTrash } from "../../panels/ai/revision/old-picture";
@@ -69,8 +69,8 @@ function usePending(
   const filePathRef = useLatest(filePath);
   /** A generated picture saved beside the document; its src, or null when
    *  naming it was cancelled. */
-  const storePicture = (image: GeneratedImageData, alt: string) =>
-    storeImage(
+  const storeGenerated = (image: GeneratedImageData, alt: string) =>
+    storeImageAs(
       {
         name: alt || "image",
         type: image.mime,
@@ -84,9 +84,12 @@ function usePending(
           resolveStrings(settingsRef.current.language).imageSaveFailed,
       },
     );
+  /** Its src alone: a paper's pictures are placed by it. */
+  const storePicture = async (image: GeneratedImageData, alt: string) =>
+    (await storeGenerated(image, alt))?.src ?? null;
   const pendingEdits = usePendingEdits(run, {
     onDecided,
-    storeImage: storePicture,
+    storeImage: storeGenerated,
     onImageError: (err) => {
       const t = resolveStrings(settingsRef.current.language);
       void showMessage(`${t.imageSaveFailed}\n${explainError(err, t)}`, {

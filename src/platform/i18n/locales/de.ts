@@ -1363,6 +1363,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   menuBlockquote: "Zitat",
   menuCodeBlock: "Codeblock",
   menuTable: "Tabelle",
+  menuImage: "Bild…",
   menuFootnote: "Fußnote",
   menuToggleSourceMode: "Quellcodemodus",
   menuFormatBar: "Formatleiste",
@@ -1721,7 +1722,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   imageUploadTokenHint:
     "Optional. Wird privat gespeichert und im Authorization-Header gesendet.",
   imageUploadTokenPlaceholder: "Optionales Token",
-  imageNamingLabel: "Dateiname beim Upload",
+  imageNamingLabel: "Dateiname",
   imageNamingAuto: "Automatisch umbenennen",
   imageNamingOriginal: "Originalnamen behalten",
   imageNamingAsk: "Jedes Mal fragen",

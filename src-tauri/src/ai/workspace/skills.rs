@@ -3,6 +3,7 @@
 //! saved under.
 
 use super::*;
+pub(crate) use crate::ids::safe_file_stem;
 
 /// The prefix of the app's own keys under a skill's `metadata:`.
 pub(crate) const META_PREFIX: &str = "textus";
@@ -178,42 +179,10 @@ pub(crate) fn push_layer_skill(skills: &mut Vec<AgentSkill>, skill: AgentSkill) 
     skills.push(skill);
 }
 
-/// Windows refuses these as file names whatever the extension ("con.md").
-pub(crate) const WINDOWS_RESERVED_NAMES: &[&str] = &[
-    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
-    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
-];
-
 /// A file stem for a skill named `name`, which comes from whoever wrote the
 /// file: `name: ../../x` must not become a path.
 pub(crate) fn skill_file_stem(name: &str) -> String {
     safe_file_stem(name, "skill", 120)
-}
-
-/// A file stem from text someone else chose: letters, digits, `-` and `_` kept,
-/// all else `-`, capped at `max_bytes` (filesystems count bytes, CJK takes 3).
-/// `fallback` stands in for an empty stem, and is appended to a name Windows refuses.
-pub(crate) fn safe_file_stem(name: &str, fallback: &str, max_bytes: usize) -> String {
-    let mut stem = String::new();
-    for c in name.chars() {
-        let c = if c.is_alphanumeric() || c == '-' || c == '_' {
-            c
-        } else {
-            '-'
-        };
-        if stem.len() + c.len_utf8() > max_bytes {
-            break;
-        }
-        stem.push(c);
-    }
-    let stem = stem.trim_matches('-');
-    if stem.is_empty() {
-        fallback.to_string()
-    } else if WINDOWS_RESERVED_NAMES.contains(&stem.to_lowercase().as_str()) {
-        format!("{stem}-{fallback}")
-    } else {
-        stem.to_string()
-    }
 }
 
 /// Where the skill `name` is stored in `skills_dir`, checked to be a file

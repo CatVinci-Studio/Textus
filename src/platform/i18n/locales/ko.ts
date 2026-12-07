@@ -1273,6 +1273,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   menuBlockquote: "인용",
   menuCodeBlock: "코드 블록",
   menuTable: "표",
+  menuImage: "이미지…",
   menuFootnote: "각주",
   menuToggleSourceMode: "소스 모드",
   menuFormatBar: "서식 막대",
@@ -1614,7 +1615,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   imageUploadTokenHint:
     "선택 사항입니다. 안전하게 따로 저장되며 Authorization 헤더로 전송됩니다.",
   imageUploadTokenPlaceholder: "토큰(선택 사항)",
-  imageNamingLabel: "업로드 파일 이름",
+  imageNamingLabel: "파일 이름",
   imageNamingAuto: "자동으로 이름 변경",
   imageNamingOriginal: "원래 이름 유지",
   imageNamingAsk: "매번 묻기",

@@ -5,12 +5,6 @@ import { ImageNameDialog } from "../images/ImageNameDialog";
 import type { ImageStore } from "../images/image-store";
 import { clipboardImageSources } from "../images/pasted-files";
 import { useImageNameRequest } from "../images/useImageNameRequest";
-import { linkDestination } from "../markdown/link-syntax";
-
-/** `![](src)`, the src in angle brackets where it has a space or a bracket. */
-export function imageMarkdown(src: string): string {
-  return `![](${linkDestination(src)})`;
-}
 
 /** Where a stored picture's `![](src)` goes: the source editor's caret. */
 type InsertImageMarkdown = (markdown: string) => void;
@@ -52,13 +46,12 @@ export function useSourceImagePaste(
     event.preventDefault();
     void (async () => {
       // Not at startup: the store brings the Markdown writer along.
-      const { pastedImages, reportFailure, storeImageAs } =
+      const { pastedImages, reportFailure, storeImageAs, storedMarkdown } =
         await import("../images/image-store");
       for (const image of pastedImages(sources)) {
         try {
           const stored = await storeImageAs(image, store);
-          if (stored)
-            latest.current.insert(stored.embed ?? imageMarkdown(stored.src));
+          if (stored) latest.current.insert(storedMarkdown(stored));
         } catch (err) {
           reportFailure(err, store);
         }

@@ -372,6 +372,28 @@ test("a picture from a file manager goes in where it is let go, stored as a past
   expect(copied.map((call) => call.source)).toEqual(["/downloads/boat 1.png"]);
 });
 
+test("Insert > Image… picks a file and puts it in at the caret, stored as a dropped one is", async ({
+  page,
+}) => {
+  await openFolder(page);
+  await mockInvoke(page, {
+    open_image_file_dialog: "/downloads/boat 1.png",
+    save_image_file: {
+      src: "assets/boat%201.png",
+      embed: null,
+      path: "/trip/assets/boat 1.png",
+    },
+  });
+  await paragraph(page, "First day.").click();
+  await emit(page, "menu-insert-block", "image");
+  // At the caret, as a pasted one goes in.
+  await expect
+    .poll(() => sourceOf(page))
+    .toMatch(
+      /^# Trip\n\nFirst day\.!\[\]\(<?assets\/boat(%20| )1\.png>?\)\n\nSecond day\.$/,
+    );
+});
+
 test("a note from a file manager let go on another island opens there, the draft in front left be", async ({
   page,
 }) => {

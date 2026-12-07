@@ -118,6 +118,38 @@ pub(crate) fn typed_name(name: &str) -> Result<&str, String> {
     one_name(name).ok_or_else(|| crate::errors::error("badName"))
 }
 
+/// Windows refuses these as file names whatever the extension ("con.md").
+pub(crate) const WINDOWS_RESERVED_NAMES: &[&str] = &[
+    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
+    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+];
+
+/// A file stem from text someone else chose: letters, digits, `-` and `_` kept,
+/// all else `-`, capped at `max_bytes` (filesystems count bytes, CJK takes 3).
+/// `fallback` stands in for an empty stem, and is appended to a name Windows refuses.
+pub(crate) fn safe_file_stem(name: &str, fallback: &str, max_bytes: usize) -> String {
+    let mut stem = String::new();
+    for c in name.chars() {
+        let c = if c.is_alphanumeric() || c == '-' || c == '_' {
+            c
+        } else {
+            '-'
+        };
+        if stem.len() + c.len_utf8() > max_bytes {
+            break;
+        }
+        stem.push(c);
+    }
+    let stem = stem.trim_matches('-');
+    if stem.is_empty() {
+        fallback.to_string()
+    } else if WINDOWS_RESERVED_NAMES.contains(&stem.to_lowercase().as_str()) {
+        format!("{stem}-{fallback}")
+    } else {
+        stem.to_string()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

@@ -1328,6 +1328,7 @@ type /name in a conversation to use one.
   menuBlockquote: "Blockquote",
   menuCodeBlock: "Code Block",
   menuTable: "Table",
+  menuImage: "Image…",
   menuFootnote: "Footnote",
   menuToggleSourceMode: "Source Mode",
   menuFormatBar: "Format Bar",
@@ -1677,7 +1678,7 @@ type /name in a conversation to use one.
   imageUploadTokenHint:
     "Optional. Stored privately and sent in the Authorization header.",
   imageUploadTokenPlaceholder: "Optional token",
-  imageNamingLabel: "Uploaded filename",
+  imageNamingLabel: "File name",
   imageNamingAuto: "Rename automatically",
   imageNamingOriginal: "Keep original name",
   imageNamingAsk: "Ask every time",

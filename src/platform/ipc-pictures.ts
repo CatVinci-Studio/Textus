@@ -19,13 +19,14 @@ export const pictureCommands = {
   /** A picture pasted or dropped as bytes, saved where the document's
    *  pictures go: sent as its bytes, or as base64 where the platform's IPC
    *  carries only text (`rawRequestBody`) or base64 is all it has. Where
-   *  it goes rides in the headers, as `save_pasted_image` in
+   *  it goes, and the name asked for it (`stem`), ride in the headers, as `save_pasted_image` in
    *  src-tauri/src/commands/fs.rs reads them. */
   savePastedImage: async (
     docPath: string | null,
     data: Blob | string,
     ext: string,
     folder: string,
+    stem: string | null = null,
   ): Promise<Generated.SavedImage> => {
     const refused = picturesBeside(docPath);
     if (refused) return refused;
@@ -40,6 +41,7 @@ export const pictureCommands = {
         "doc-path": encodeURIComponent(docPath ?? ""),
         ext: encodeURIComponent(ext),
         folder: encodeURIComponent(folder),
+        ...(stem ? { stem: encodeURIComponent(stem) } : {}),
       },
     });
   },
@@ -50,9 +52,10 @@ export const pictureCommands = {
     source: string,
     ext: string,
     folder: string,
+    stem: string | null = null,
   ) =>
     picturesBeside(docPath) ??
-    command("save_image_file", docPath, source, ext, folder),
+    command("save_image_file", docPath, source, ext, folder, stem),
   /** A file dropped from a file manager, copied where the document's
    *  pictures go, to link to. */
   saveDroppedFile: (docPath: string, source: string, folder: string) =>

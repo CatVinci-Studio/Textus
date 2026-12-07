@@ -38,7 +38,7 @@ function blobUrl(data: GeneratedImageData): string {
 }
 
 /** An image on its own as alt text, without what would end it early. */
-function cleanAlt(alt: string): string {
+export function cleanAlt(alt: string): string {
   return alt.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim();
 }
 
@@ -147,6 +147,14 @@ const loading = new Map<string, Promise<boolean>>();
 const failed = new Map<string, string>();
 /** The size each picture was asked for: its frame's shape meanwhile. */
 const sizes = new Map<string, { width: number; height: number }>();
+
+/** Picture `id` will be this large, known before it is drawn. */
+export function notePictureSize(
+  id: string,
+  size: { width: number; height: number },
+): void {
+  sizes.set(id, size);
+}
 holdsMemory("AI pictures: loaded", () =>
   mapSize(loaded, (picture) => picture.dataBase64?.length ?? 0),
 );
@@ -363,23 +371,44 @@ export function hasGeneratedImage(markdown: string): boolean {
   return markdown.includes(PREFIX);
 }
 
-/** The proposal's text with the picture's placeholder as its saved src. */
-export function withSavedSrc(text: string, id: string, src: string): string {
-  return text.split(generatedImageSrc(id)).join(linkDestination(src));
+/** The proposal's text with the picture's placeholder as its saved src;
+ *  with `embed` (a vault that writes wiki links), the whole picture as it. */
+export function withSavedSrc(
+  text: string,
+  id: string,
+  src: string,
+  embed?: string | null,
+): string {
+  const placeholder = generatedImageSrc(id);
+  if (!embed) return text.split(placeholder).join(linkDestination(src));
+  const at = placeholder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(
+    new RegExp(`!\\[[^\\]]*\\]\\(${at}\\)`, "g"),
+    () => embed,
+  );
 }
 
 /** Where each accepted picture was saved, so accepting again after an undo
  *  reuses the file instead of saving a copy. */
-const saved = new Map<string, string>();
+const saved = new Map<string, { src: string; embed?: string | null }>();
 
 export function savedSrc(id: string): string | undefined {
-  return saved.get(id);
+  return saved.get(id)?.src;
+}
+
+/** The embed its vault writes for it, where there is one. */
+export function savedEmbed(id: string): string | null | undefined {
+  return saved.get(id)?.embed;
 }
 
 /** A picture is saved: the backend lets its copy go, and so do its bytes
  *  here. Its blob: URL stays, for its card and an undo to show it. */
-export function rememberSaved(id: string, src: string): void {
-  saved.set(id, src);
+export function rememberSaved(
+  id: string,
+  src: string,
+  embed?: string | null,
+): void {
+  saved.set(id, { src, embed });
   const data = loaded.get(id);
   if (data) data.dataBase64 = null;
   void ai.discardGeneratedImage(id).catch(() => {});
@@ -445,56 +474,4 @@ export function joinedText(
   const start = text.lastIndexOf("\n\n", at);
   if (start < 0) return `${picture}\n\n${text}`;
   return `${text.slice(0, start)}\n\n${picture}${text.slice(start)}`;
-}
-
-/** The src of a picture line the model writes into new text, as in
- *  `![alt](textus-picture:16:9 what it shows)`. Keep in step with the backend. */
-const PICTURE_LINE = "textus-picture:";
-
-/** The picture begun for each picture line, by call, announced before the
- *  line arrives. Only the latest calls are kept. */
-const begun = new Map<string, Map<string, string>>();
-const BEGUN_CALLS = 32;
-
-/** A picture line of a streaming propose_edit stands for picture `id`. */
-export function noteBegunPicture(
-  callId: string,
-  line: string,
-  id: string,
-  size: { width: number; height: number },
-): void {
-  sizes.set(id, size);
-  let lines = begun.get(callId);
-  if (!lines) {
-    lines = new Map();
-    begun.set(callId, lines);
-    for (const old of begun.keys()) {
-      if (begun.size <= BEGUN_CALLS) break;
-      begun.delete(old);
-    }
-  }
-  lines.set(line, id);
-}
-
-/** A streaming propose_edit's text so far, each picture line as its
- *  picture; a line not begun or still being written is left out. */
-export function withBegunPictures(callId: string, text: string): string {
-  if (!text.includes("!")) return text;
-  const ids = begun.get(callId);
-  const lines = text.split("\n");
-  return lines
-    .flatMap((line, i) => {
-      const trimmed = line.trim();
-      if (trimmed.startsWith("![") && trimmed.includes(`](${PICTURE_LINE}`)) {
-        const id = ids?.get(trimmed);
-        if (!id) return [];
-        const alt = cleanAlt(trimmed.slice(2, trimmed.indexOf("](")));
-        return [`![${alt}](${generatedImageSrc(id)})`];
-      }
-      // The last line may be a picture line still being written.
-      const last = i === lines.length - 1;
-      if (last && trimmed.startsWith("!") && !trimmed.endsWith(")")) return [];
-      return [line];
-    })
-    .join("\n");
 }

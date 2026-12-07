@@ -15,14 +15,13 @@ import {
   generatedImageSrc,
   hasGeneratedImage,
   joinedText,
-  noteBegunPicture,
   parseImageProposal,
   picturesState,
   showGeneratedImages,
-  withBegunPictures,
   withSavedSrc,
   withoutPicture,
 } from "./generated-images";
+import { noteBegunPicture, withBegunPictures } from "./begun-pictures";
 
 const backend = vi.hoisted(() => ({
   generatedImage: vi.fn(),
@@ -98,6 +97,13 @@ describe("the placeholder src", () => {
     );
     expect(withSavedSrc(text, "ab2", "assets/my boats.png")).toBe(
       "![Boats](<assets/my boats.png>)",
+    );
+  });
+
+  it("becomes the vault's embed, the whole picture, where it writes wiki links", () => {
+    const text = `Before\n\n![Boats](${generatedImageSrc("ab2")})\n\nAfter`;
+    expect(withSavedSrc(text, "ab2", "../boats.png", "![[boats.png]]")).toBe(
+      "Before\n\n![[boats.png]]\n\nAfter",
     );
   });
 

@@ -7,7 +7,7 @@ import { resolveStrings } from "../../platform/i18n/strings";
 import { fs } from "../../platform/ipc";
 import { DocSourceEditor } from "./DocSourceEditor";
 import { sourceViewAt } from "./source-view-registry";
-import { imageMarkdown } from "./useSourceImagePaste";
+import { storedMarkdown } from "../images/image-store";
 import { undo } from "@codemirror/commands";
 import { registerPathCompletion } from "../../panels/files/path-completion";
 import { setWindowFolderSource } from "../../platform/window-folder";
@@ -84,6 +84,7 @@ it("stores a pasted picture and writes it at the caret", async () => {
     expect.any(Blob),
     "png",
     DEFAULT_SETTINGS.imageFolder,
+    null,
   );
 });
 
@@ -125,9 +126,17 @@ it("leaves a paste without pictures to CodeMirror", () => {
 });
 
 it("writes a src with a space or a bracket in angle brackets", () => {
-  expect(imageMarkdown("assets/a.png")).toBe("![](assets/a.png)");
-  expect(imageMarkdown("assets/a b.png")).toBe("![](<assets/a b.png>)");
-  expect(imageMarkdown("assets/a(1).png")).toBe("![](<assets/a(1).png>)");
+  expect(storedMarkdown({ src: "assets/a.png" })).toBe("![](assets/a.png)");
+  expect(storedMarkdown({ src: "assets/a b.png" })).toBe(
+    "![](<assets/a b.png>)",
+  );
+  expect(storedMarkdown({ src: "assets/a(1).png" })).toBe(
+    "![](<assets/a(1).png>)",
+  );
+  // A vault that writes wiki links has its own.
+  expect(storedMarkdown({ src: "a.png", embed: "![[a.png]]" })).toBe(
+    "![[a.png]]",
+  );
 });
 
 it("completes a picture's path from the folder, the pick one undo step", async () => {
