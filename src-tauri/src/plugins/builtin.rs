@@ -98,7 +98,11 @@ mod tests {
 
     #[test]
     fn every_plugin_that_comes_with_the_app_is_whole() {
-        for id in ["catvinci.backlinks", "catvinci.tags"] {
+        for id in [
+            "catvinci.backlinks",
+            "catvinci.clipboard-history",
+            "catvinci.tags",
+        ] {
             assert!(BUILTIN.iter().any(|(have, _)| *have == id), "{id}");
         }
         for (id, files) in BUILTIN {
