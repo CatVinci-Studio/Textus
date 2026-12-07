@@ -166,6 +166,22 @@
   );
 }
 
+/* Settings > Appearance > Corners: the same shapes a step less round, or
+   square. Circles stay circles; the document's corners are its theme's. */
+:root[data-corners="small"] {
+  --shape-m: 8px;
+  --shape-s: 6px;
+  --shape-xs: 3px;
+  --shape-pill: 8px;
+}
+
+:root[data-corners="square"] {
+  --shape-m: 0px;
+  --shape-s: 0px;
+  --shape-xs: 0px;
+  --shape-pill: 3px;
+}
+
 /* The phone's control sizes. Hit areas reach 44 on their own
    (mobile/styles). */
 :root[data-window-chrome="mobile"] {

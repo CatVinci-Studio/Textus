@@ -248,3 +248,8 @@ export function storedAgentMode(value: unknown): AgentMode | null {
   if (value === "revise") return "write";
   return AGENT_MODES.includes(value as AgentMode) ? (value as AgentMode) : null;
 }
+
+/** How round the interface's corners are: the shape tokens' three steps
+ *  (ds-base.css). The document's own corners are its theme's. */
+export const CORNERS = ["round", "small", "square"] as const;
+export type Corners = (typeof CORNERS)[number];

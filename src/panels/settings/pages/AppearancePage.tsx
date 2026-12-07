@@ -77,6 +77,20 @@ export function AppearancePage({
             <option value="classic">{t.layoutClassic}</option>
           </Select>
         </SettingRow>
+        <SettingRow label={t.cornersLabel}>
+          <Select
+            className="settings-select"
+            aria-label={t.cornersLabel}
+            value={settings.corners}
+            onChange={(e) =>
+              setSettings({ corners: e.target.value as Settings["corners"] })
+            }
+          >
+            <option value="round">{t.cornersRound}</option>
+            <option value="small">{t.cornersSmall}</option>
+            <option value="square">{t.cornersSquare}</option>
+          </Select>
+        </SettingRow>
         <ToggleRow
           label={t.activityRailLabel}
           checked={settings.activityRail}

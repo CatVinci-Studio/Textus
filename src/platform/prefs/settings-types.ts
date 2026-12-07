@@ -25,6 +25,7 @@ import {
   type PandocArgsFormat,
   type ColorSwatchMode,
   type SingleTildeMode,
+  type Corners,
   type SingleNewlineMode,
   type RevisionDisplay,
   type AiChangeMode,
@@ -215,6 +216,8 @@ export interface Settings {
   /// The frame (title bar, rail, sidebar) in the document's background
   /// rather than a colour of its own.
   plainFrame: boolean;
+  /// How round the interface's corners are.
+  corners: Corners;
   /// The column of icons at the window's left edge (Files, Outline, plugins'
   /// pages). Off, the sidebar shows its tabs along its own top again.
   activityRail: boolean;
@@ -425,6 +428,7 @@ export const DEFAULT_SETTINGS: Settings = {
   titleRowShown: false,
   fileIconTheme: "",
   plainFrame: false,
+  corners: "round",
   activityRail: true,
   layout: "islands",
   lookBeforeClassic: null,

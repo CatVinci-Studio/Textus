@@ -18,6 +18,8 @@ import {
   type ColorSwatchMode,
   SINGLE_TILDE_MODES,
   type SingleTildeMode,
+  CORNERS,
+  type Corners,
   SINGLE_NEWLINE_MODES,
   SIDEBAR_TEXT_SIZES,
   type SidebarTextSize,
@@ -296,6 +298,9 @@ function readSettings(parsed: Raw | null): Settings {
         typeof parsed.fileIconTheme === "string"
           ? parsed.fileIconTheme
           : DEFAULT_SETTINGS.fileIconTheme,
+      corners: CORNERS.includes(parsed.corners as Corners)
+        ? (parsed.corners as Corners)
+        : DEFAULT_SETTINGS.corners,
       // Saved before the frame had a setting: on where the classic look is,
       // which now includes it, so its switch still shows on.
       plainFrame:

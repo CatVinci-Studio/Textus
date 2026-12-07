@@ -83,6 +83,14 @@ function usePageAttributes(settings: Settings): void {
     );
   }, [settings.plainFrame]);
 
+  // The corners' step, for the shape tokens (ds-base.css); the boot
+  // script sets the same before the first paint.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (settings.corners === "round") root.removeAttribute("data-corners");
+    else root.setAttribute("data-corners", settings.corners);
+  }, [settings.corners]);
+
   // The sidebar's text at the interface's own size (ui-sizes.css); the
   // boot script sets the same before the first paint.
   useLayoutEffect(() => {
