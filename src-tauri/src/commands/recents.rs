@@ -59,6 +59,7 @@ pub fn still_there(list: Vec<String>) -> Vec<String> {
 
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
+#[cfg_attr(mobile, allow(unused_variables))]
 pub fn add_recent_file(app: tauri::AppHandle, path: String) {
     let list = push_front(read_recent_files(), path, MAX_RECENT_FILES);
     write_list(FILES_LIST, &list);

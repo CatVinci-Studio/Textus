@@ -7,6 +7,7 @@ use aicompat::http::Route;
 
 /// Loads every store into app state, before any window is built (their boot
 /// scripts are made from it).
+#[cfg_attr(mobile, allow(unused_variables))]
 pub fn init(app: &AppHandle) {
     let config_dir = ::files::own::config().unwrap_or_default();
     let data_dir = ::files::own::data().unwrap_or_default();

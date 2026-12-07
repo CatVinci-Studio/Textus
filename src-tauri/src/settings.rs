@@ -4,8 +4,11 @@
 
 use serde::Serialize;
 use serde_json::{json, Map, Value};
+#[cfg_attr(mobile, allow(unused_imports))]
 use std::path::Path;
+#[cfg_attr(mobile, allow(unused_imports))]
 use std::sync::Arc;
+#[cfg_attr(mobile, allow(unused_imports))]
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 

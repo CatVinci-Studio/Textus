@@ -8,6 +8,7 @@ use tauri_plugin_opener::OpenerExt;
 static APP: OnceLock<AppHandle> = OnceLock::new();
 
 /// The app, once it has started; none in a test.
+#[cfg_attr(mobile, allow(dead_code))]
 pub(crate) fn get() -> Option<&'static AppHandle> {
     APP.get()
 }

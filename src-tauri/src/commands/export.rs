@@ -2,7 +2,9 @@
 //! needs processes, desktop webviews or a file manager. Pandoc itself is
 //! the `export` crate's: the commands here hand it what the window gave.
 
+#[cfg_attr(mobile, allow(unused_imports))]
 pub(crate) use export::pandoc_options;
+#[cfg_attr(mobile, allow(unused_imports))]
 pub(crate) use export::pdf_page_numbers;
 
 /// Returns the path of a working pandoc binary, or None. GUI apps launched

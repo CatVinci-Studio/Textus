@@ -2,6 +2,7 @@
 //! and gives back the answer.
 
 pub(crate) use files::folder::*;
+#[cfg_attr(mobile, allow(unused_imports))]
 use std::path::Path;
 
 /// The files under `root`, for the sidebar's file-name search. Refuses the home

@@ -2,7 +2,9 @@
 //! desktop and iOS apps; everything about OS windows is `#[cfg(desktop)]`.
 
 mod ai;
+#[cfg_attr(mobile, allow(unused_imports))]
 pub(crate) use ::ai::app_identity;
+#[cfg_attr(mobile, allow(unused_imports))]
 pub(crate) use files::{atomic, errors, extract, ids, json_file, locks, media, walk};
 mod auth;
 #[cfg(desktop)]
@@ -309,48 +311,50 @@ pub fn run() {
         .invoke_handler(invoke_handler::handler())
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
-        .run(|app_handle, event| {
-            // Flush whatever is still waiting on its debounce.
-            if let tauri::RunEvent::Exit = event {
-                // Quit from outside the menu (the Dock, logging out) closes no window first.
-                #[cfg(desktop)]
-                if !commands::session::app_quitting() {
-                    commands::prefs::remember_open_windows(app_handle);
+        .run(
+            |#[cfg_attr(mobile, allow(unused_variables))] app_handle, event| {
+                // Flush whatever is still waiting on its debounce.
+                if let tauri::RunEvent::Exit = event {
+                    // Quit from outside the menu (the Dock, logging out) closes no window first.
+                    #[cfg(desktop)]
+                    if !commands::session::app_quitting() {
+                        commands::prefs::remember_open_windows(app_handle);
+                    }
+                    settings::flush_all();
+                    #[cfg(desktop)]
+                    agents::stop_all(app_handle);
                 }
-                settings::flush_all();
+                // Closing the last window leaves the app running on macOS, and elsewhere in
+                // background mode. Tauri's codeless request after the last window is turned
+                // down per `keeps_running`; exits with a code go ahead.
                 #[cfg(desktop)]
-                agents::stop_all(app_handle);
-            }
-            // Closing the last window leaves the app running on macOS, and elsewhere in
-            // background mode. Tauri's codeless request after the last window is turned
-            // down per `keeps_running`; exits with a code go ahead.
-            #[cfg(desktop)]
-            if let tauri::RunEvent::ExitRequested { code, api, .. } = &event {
-                if background::keeps_running(
-                    *code,
-                    background::Os::current(),
-                    background::enabled(),
-                ) {
-                    api.prevent_exit();
+                if let tauri::RunEvent::ExitRequested { code, api, .. } = &event {
+                    if background::keeps_running(
+                        *code,
+                        background::Os::current(),
+                        background::enabled(),
+                    ) {
+                        api.prevent_exit();
+                    }
                 }
-            }
-            // macOS: the Dock icon clicked (or the app opened again from
-            // Finder) while it shows no window.
-            #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Reopen {
-                has_visible_windows: false,
-                ..
-            } = event
-            {
-                crate::editor_windows::reopen_without_windows(app_handle);
-            }
-            // Finder "Open With" arrives as an Apple open-documents event (never argv);
-            // iOS delivers "Open in Textus" the same way.
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
-            if let tauri::RunEvent::Opened { urls } = event {
-                open_urls(app_handle, urls);
-            }
-            #[cfg(not(any(target_os = "macos", target_os = "ios")))]
-            let _ = event;
-        });
+                // macOS: the Dock icon clicked (or the app opened again from
+                // Finder) while it shows no window.
+                #[cfg(target_os = "macos")]
+                if let tauri::RunEvent::Reopen {
+                    has_visible_windows: false,
+                    ..
+                } = event
+                {
+                    crate::editor_windows::reopen_without_windows(app_handle);
+                }
+                // Finder "Open With" arrives as an Apple open-documents event (never argv);
+                // iOS delivers "Open in Textus" the same way.
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                if let tauri::RunEvent::Opened { urls } = event {
+                    open_urls(app_handle, urls);
+                }
+                #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+                let _ = event;
+            },
+        );
 }

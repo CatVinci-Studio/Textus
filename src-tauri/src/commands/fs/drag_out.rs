@@ -28,6 +28,7 @@ fn outgoing(paths: &[String], may: impl Fn(&Path) -> bool) -> Vec<PathBuf> {
 /// src/platform/ipc-files.ts.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
+#[cfg_attr(mobile, allow(unused_variables))]
 pub async fn start_file_drag_out(
     app: tauri::AppHandle,
     window: tauri::WebviewWindow,
