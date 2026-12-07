@@ -53,7 +53,7 @@ function pageTrailOf(id: string, t: Strings): string {
  * result goes to its page and row in the tab.
  */
 /** Plugins' own settings are in their panel: the way there, before
- *  Shortcuts. A phone manages plugins in Settings itself. */
+ *  Advanced. A phone manages plugins in Settings itself. */
 function PluginsNavItem({ label }: { label: string }) {
   const phone = usePhoneLayout();
   if (phone) return null;
@@ -107,9 +107,7 @@ export function SettingsNavPanel() {
     (p) => p.label(t),
     () => indexProps,
   );
-  const pluginsItem = (
-    <PluginsNavItem key="plugins" label={t.extensionsTabPlugins} />
-  );
+  const pluginsItem = <PluginsNavItem label={t.extensionsTabPlugins} />;
   return (
     <div className="settings-nav-panel">
       <div className="tx-pane-row">
@@ -176,13 +174,13 @@ export function SettingsNavPanel() {
                 <span className="tx-truncate">{p.label(t)}</span>
               </button>
             );
-            if (!p.group)
-              return p.id === "shortcuts" ? [pluginsItem, item] : item;
+            if (!p.group) return item;
             const first = pages[i - 1]?.group !== p.group;
             const isOpen = open.has(p.group);
             const group = SETTINGS_GROUPS[p.group];
             return (
               <Fragment key={p.id}>
+                {first && p.group === "advanced" && pluginsItem}
                 {first && (
                   <button
                     type="button"

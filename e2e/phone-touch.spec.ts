@@ -367,7 +367,7 @@ test.describe("a phone's menu from a page over the window", () => {
     await openApp(page, { settings: { language: "en" } });
     await page.getByRole("button", { name: "Menu", exact: true }).tap();
     await page.getByRole("menuitem", { name: /Settings/ }).tap();
-    await page.getByRole("button", { name: "General" }).tap();
+    await page.getByRole("button", { name: "Common" }).tap();
     await page.locator(".ui-select:visible").first().tap();
     const menu = page.locator(".context-menu");
     await expect(menu).toBeVisible();

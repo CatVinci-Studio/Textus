@@ -699,6 +699,8 @@ export default {
     "所見即所得顯示排好版的文件；源碼模式顯示 Markdown 原文；源碼與預覽把兩者並排。",
   settingsHelpGroup: "說明",
   navGeneral: "一般",
+  navCommon: "常用",
+  navAdvanced: "進階",
   navTheme: "主題",
   navMarkdown: "Markdown",
   navAi: AI_NAME,

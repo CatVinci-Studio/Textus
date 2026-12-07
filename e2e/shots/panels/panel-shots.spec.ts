@@ -29,7 +29,9 @@ const THEMES = ["light", "dark"] as const;
 
 /** Every Settings page the desktop and the phone both have. */
 const SETTINGS_PAGES = [
+  "common",
   "general",
+  "system",
   "look-basic",
   "look-themes",
   "edit-text",
@@ -232,11 +234,11 @@ for (const [width, device] of Object.entries(WIDTHS))
                 .first(),
             ).toBeVisible({ timeout: 1500 });
           }).toPass({ timeout: 8000 });
-          // A phone's request for General lands on the list: open the row.
-          if (width === "phone" && id === "general") {
+          // A phone's request for Common lands on the list: open the row.
+          if (width === "phone" && id === "common") {
             await page
               .locator(".settings-layout")
-              .getByText("General", { exact: true })
+              .getByText("Common", { exact: true })
               .click();
             await expect(page.locator(".settings-group").first()).toBeVisible();
           }
@@ -313,7 +315,7 @@ for (const [width, device] of Object.entries(WIDTHS))
             ).toBeVisible();
           });
           await surface("select-open", async () => {
-            await settingsPage(page, "general");
+            await settingsPage(page, "common");
             await page.locator(".ui-select").first().click();
             // A phone's Select is the app's menu (Select.tsx), the others' a list.
             await expect(

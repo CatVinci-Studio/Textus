@@ -55,7 +55,7 @@ export function SettingsPanel({
   docPath = null,
   fixedShortcuts = [],
   pluginCommands = [],
-  initialCategory = "general",
+  initialCategory = "common",
 }: SettingsPanelProps) {
   const { settings, setSettings, t } = useSettings();
   // A phone never has a margin, so there is nothing to explain there.
@@ -281,7 +281,7 @@ export function SettingsPanel({
 }
 
 /** Which page Settings shows. A picked search result sets `jump` to go to
- *  its row. `home` is the phone's list of categories, which General is opened
+ *  its row. `home` is the phone's list of categories, which Common is opened
  *  from; `direction` says whether the last move went in or back. */
 function useSettingsNav(initialCategory: Category) {
   // "updates" is About, checking.
@@ -289,7 +289,7 @@ function useSettingsNav(initialCategory: Category) {
     initialCategory === "updates" ? "about" : initialCategory,
   );
   const [jump, setJump] = useState<SearchEntry | null>(null);
-  const [home, setHome] = useState(initialCategory === "general");
+  const [home, setHome] = useState(initialCategory === "common");
   const [direction, setDirection] = useState<"push" | "pop" | null>(null);
   const content = useRef<HTMLDivElement>(null);
 

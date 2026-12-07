@@ -39,7 +39,7 @@ export interface SettingsTabProps {
  * says which it is, so the page doesn't: only its sections.
  */
 export function SettingsTab({
-  page = "general",
+  page = "common",
   jump,
   onOpenFile,
   onFilesDeleted,

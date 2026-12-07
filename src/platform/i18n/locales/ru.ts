@@ -844,6 +844,8 @@ export default {
     "Форматированный текст показывает документ как он читается, режим исходного кода — его Markdown, исходник и просмотр — оба рядом.",
   settingsHelpGroup: "Справка",
   navGeneral: "Основные",
+  navCommon: "Частые",
+  navAdvanced: "Дополнительно",
   navTheme: "Тема",
   navMarkdown: "Markdown",
   navAi: AI_NAME,

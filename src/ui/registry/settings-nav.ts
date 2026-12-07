@@ -13,7 +13,7 @@ import { askProviders } from "./provider-target";
  * what ties the two: the page the tab shows, for the list to mark; and a
  * request to show one, for the window to bring the tab to it.
  */
-let shown = "general";
+let shown = "common";
 const subscribers = createSubscribers();
 
 export function settingsPageShown(): string {

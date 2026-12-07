@@ -800,6 +800,8 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
     "Formatierter Text zeigt das Dokument, wie es sich liest; der Quellcodemodus sein Markdown; Quelltext und Vorschau beides nebeneinander.",
   settingsHelpGroup: "Hilfe",
   navGeneral: "Allgemein",
+  navCommon: "Häufig",
+  navAdvanced: "Erweitert",
   navTheme: "Design",
   navMarkdown: "Markdown",
   navAi: AI_NAME,

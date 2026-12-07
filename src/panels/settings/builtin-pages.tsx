@@ -8,7 +8,9 @@ import {
   EditTextPage,
 } from "./pages/EditorPage";
 import { ExtensionsPage } from "./pages/ExtensionsPage";
+import { CommonPage } from "./pages/CommonPage";
 import { GeneralPage } from "./pages/GeneralPage";
+import { SystemPage } from "./pages/SystemPage";
 import { ModelsPage } from "./pages/ModelsPage";
 import { AiOffFence } from "./pages/AiOffFence";
 import { MemoryPage } from "./pages/MemoryPage";
@@ -24,7 +26,9 @@ import type { SettingsPageProps } from "./pages/types";
 /** The built-in Settings pages' components, by page id: loaded with
  *  Settings (its tab, its sheet, its list's search), never at startup. */
 const BUILT_IN: Record<string, ComponentType<SettingsPageProps>> = {
+  common: CommonPage,
   general: GeneralPage,
+  system: SystemPage,
   "look-basic": AppearancePage,
   // The theme store: installed, available, import and export.
   "look-themes": ThemeStorePage,
@@ -85,7 +89,9 @@ export function searchablePages(
   name: (page: SettingsPageDef) => string,
   props: (page: SettingsPageDef) => SettingsPageProps,
 ): SearchablePage[] {
-  return settingsPages().map((page) => {
+  // Common repeats rows of the other pages: a row is found where it lives.
+  const pages = settingsPages().filter((page) => page.id !== "common");
+  return pages.map((page) => {
     const Page = pageComponent(page);
     return {
       key: page.id,

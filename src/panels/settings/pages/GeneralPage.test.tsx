@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import en from "../../../platform/i18n/locales/en";
 import { GeneralPage } from "./GeneralPage";
+import { SystemPage } from "./SystemPage";
 import type { SettingsPageProps } from "./types";
 import {
   findEntryElement,
@@ -22,7 +23,8 @@ vi.mock("../../../platform/capabilities", async (importOriginal) => ({
 }));
 // Their own checks of the system (a tray, the default editor, the CLI) are
 // not under test here.
-vi.mock("../sections/general", () => ({
+vi.mock("../sections/general", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   CliCommandSection: () => <div className="settings-row">Install CLI</div>,
   DefaultEditorSection: () => (
     <div className="settings-row">Default editor</div>
@@ -38,9 +40,9 @@ vi.mock("../../../platform/prefs/SettingsContext", () => ({
 
 afterEach(cleanup);
 
-function draw(settings: Record<string, unknown> = {}) {
+function draw(settings: Record<string, unknown> = {}, Page = GeneralPage) {
   render(
-    <GeneralPage
+    <Page
       {...standIn<SettingsPageProps>({
         t: en,
         settings: {
@@ -59,20 +61,19 @@ function draw(settings: Record<string, unknown> = {}) {
 const group = (title: string) =>
   within(screen.getByRole("region", { name: title }));
 
-it("orders its groups Basics, Startup and closing, Files, System, then Advanced", () => {
-  draw();
-  const titles = [
+const titles = () =>
+  [
     ...document.querySelectorAll(
       ".settings-group-title, .settings-advanced > summary",
     ),
   ].map((el) => el.textContent);
-  expect(titles).toEqual([
-    en.generalBasicsLabel,
-    en.generalOpenCloseLabel,
-    en.settingsFilesGroup,
-    en.generalSystemLabel,
-    en.agentAdvancedGroupLabel,
-  ]);
+
+it("orders its groups Startup and closing, then Files; System's are System, then Advanced", () => {
+  draw();
+  expect(titles()).toEqual([en.generalOpenCloseLabel, en.settingsFilesGroup]);
+  cleanup();
+  draw({}, SystemPage);
+  expect(titles()).toEqual([en.generalSystemLabel, en.agentAdvancedGroupLabel]);
   expect(en.generalOpenCloseLabel).toBe("Startup and closing");
   expect(en.generalSystemLabel).toBe("System");
 });
@@ -89,22 +90,19 @@ it("holds the two draft-recovery switches in Files, the second only while the fi
 });
 
 it("folds the proxy and the file tree's two questions into one Advanced fold, one level deep", () => {
-  draw();
+  draw({}, SystemPage);
   const fold = document.querySelector<HTMLElement>(".settings-advanced")!;
   const inFold = within(fold);
   expect(inFold.getByText(en.proxyLabel)).toBeTruthy();
   expect(inFold.getByText(en.confirmTreeCopyLabel)).toBeTruthy();
   expect(inFold.getByText(en.confirmTreeTrashLabel)).toBeTruthy();
   expect(fold.querySelector("details")).toBeNull();
-  // The Files group no longer holds them, and the fold ends the page.
-  expect(
-    group(en.settingsFilesGroup).queryByText(en.confirmTreeCopyLabel),
-  ).toBeNull();
+  // The fold ends the page.
   expect(fold.nextElementSibling).toBeNull();
 });
 
 it("keeps the system's three rows together, the default editor first", () => {
-  draw();
+  draw({}, SystemPage);
   const rows = [
     ...document
       .querySelector('[aria-label="System"]')!

@@ -6,7 +6,7 @@ says so; the list is here so you don't have to find out that way.
 
 ## Add a setting
 
-Example: `autosave` (**Settings › General › Save automatically**).
+Example: `autosave` (**Settings › Files › General › Save automatically**).
 
 1. **The field and its default**: add it to the `Settings` interface and
    to `DEFAULT_SETTINGS` in `src/platform/prefs/settings-types.ts`, with a doc
@@ -67,7 +67,7 @@ the same menu in HTML, and the phone has its own.
    its defaults per platform in `src/platform/prefs/shortcut-defaults.ts`, bind
    it in `windowBindings` (`src/shell/useGlobalShortcuts.ts`, the key
    router's table: its order is the precedence), show it on the item (`accel`),
-   and give it a row in **Settings › Shortcuts**
+   and give it a row in **Settings › Editing › Shortcuts**
    (`src/panels/settings/pages/ShortcutsPage.tsx`).
 6. **The key table**: `src/shell/key-table.test.ts` lists every shortcut with
    who answers it on each platform (the native menu on macOS; the page's

@@ -1,71 +1,19 @@
 import type { SettingsPageProps } from "./types";
 import { SettingsGroup } from "./SettingsGroup";
-import { LANGS, LANG_NAMES, type Lang } from "../../../platform/i18n/strings";
-import { AdvancedFold, SettingRow, ToggleRow } from "../sections/controls";
-import { CliCommandSection, DefaultEditorSection } from "../sections/general";
-import { BackgroundSection } from "../sections/background";
-import { ProxySection } from "../sections/proxy";
+import { SettingRow, ToggleRow } from "../sections/controls";
+import { AutosaveRow, StartupOpenRow } from "../sections/general";
 import { Select } from "../../../ui/controls/Select";
-import {
-  canDropFilesIntoTree,
-  canTrashFiles,
-  canInstallCliCommand,
-  canSetDefaultEditor,
-  canUseWindows,
-} from "../../../platform/capabilities";
+import { canUseWindows } from "../../../platform/capabilities";
 
-/** General: language, what opens and closes, documents and disk, the
- *  system's integrations, then the network proxy and the file tree's two
- *  confirmations folded at the end. */
+/** Files › General: what opens and closes, then documents and disk. */
 export function GeneralPage({ t, settings, setSettings }: SettingsPageProps) {
   return (
     <>
-      <SettingsGroup title={t.generalBasicsLabel}>
-        <SettingRow label={t.languageLabel}>
-          <Select
-            className="settings-select"
-            aria-label={t.languageLabel}
-            value={settings.language}
-            onChange={(e) => setSettings({ language: e.target.value as Lang })}
-          >
-            {/* Each in its own language, so a user who can't read the
-                  current one still finds theirs. */}
-            {LANGS.map((lang) => (
-              <option key={lang} value={lang}>
-                {LANG_NAMES[lang]}
-              </option>
-            ))}
-          </Select>
-        </SettingRow>
-      </SettingsGroup>
-
       {/* What opens: at launch, after the last document, from the tab
           row's +. */}
       {canUseWindows && (
         <SettingsGroup title={t.generalOpenCloseLabel}>
-          <SettingRow label={t.startupOpenLabel}>
-            <Select
-              className="settings-select"
-              aria-label={t.startupOpenLabel}
-              value={
-                settings.restoreSessionOnStartup
-                  ? "session"
-                  : settings.startPageOnLaunch
-                    ? "start"
-                    : "blank"
-              }
-              onChange={(e) =>
-                setSettings({
-                  restoreSessionOnStartup: e.target.value === "session",
-                  startPageOnLaunch: e.target.value === "start",
-                })
-              }
-            >
-              <option value="session">{t.startupOpenSession}</option>
-              <option value="start">{t.startupOpenStartPage}</option>
-              <option value="blank">{t.startupOpenBlank}</option>
-            </Select>
-          </SettingRow>
+          <StartupOpenRow t={t} settings={settings} setSettings={setSettings} />
           <SettingRow label={t.closeLastLabel}>
             <Select
               className="settings-select"
@@ -103,11 +51,7 @@ export function GeneralPage({ t, settings, setSettings }: SettingsPageProps) {
           groups. The two draft switches are here, not under Privacy: they
           decide what survives a crash or a close. */}
       <SettingsGroup title={t.settingsFilesGroup}>
-        <ToggleRow
-          label={t.autosaveLabel}
-          checked={settings.autosave}
-          onChange={(v) => setSettings({ autosave: v })}
-        />
+        <AutosaveRow t={t} settings={settings} setSettings={setSettings} />
         <ToggleRow
           label={t.openInReadingModeLabel}
           checked={settings.openInReadingMode}
@@ -139,36 +83,6 @@ export function GeneralPage({ t, settings, setSettings }: SettingsPageProps) {
           onChange={(v) => setSettings({ showHiddenFiles: v })}
         />
       </SettingsGroup>
-
-      {/* A desktop's own: the phone has no windows to close, no default
-          editor and no terminal. */}
-      {(canUseWindows || canSetDefaultEditor || canInstallCliCommand) && (
-        <SettingsGroup title={t.generalSystemLabel}>
-          {canSetDefaultEditor && <DefaultEditorSection t={t} />}
-          {canUseWindows && <BackgroundSection t={t} />}
-          {canInstallCliCommand && <CliCommandSection t={t} />}
-        </SettingsGroup>
-      )}
-
-      {/* Rarely changed, and for those who know their network: one fold,
-          one level deep. */}
-      <AdvancedFold t={t}>
-        <ProxySection t={t} settings={settings} setSettings={setSettings} />
-        {canDropFilesIntoTree && (
-          <ToggleRow
-            label={t.confirmTreeCopyLabel}
-            checked={settings.confirmTreeCopy}
-            onChange={(v) => setSettings({ confirmTreeCopy: v })}
-          />
-        )}
-        {canTrashFiles && (
-          <ToggleRow
-            label={t.confirmTreeTrashLabel}
-            checked={settings.confirmTreeTrash}
-            onChange={(v) => setSettings({ confirmTreeTrash: v })}
-          />
-        )}
-      </AdvancedFold>
     </>
   );
 }

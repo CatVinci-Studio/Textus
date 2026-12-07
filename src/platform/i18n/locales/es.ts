@@ -836,6 +836,8 @@ para usar una.
     "El texto enriquecido muestra el documento tal como se lee; el modo fuente, su Markdown; fuente y vista previa, ambos lado a lado.",
   settingsHelpGroup: "Ayuda",
   navGeneral: "General",
+  navCommon: "Habituales",
+  navAdvanced: "Avanzado",
   navTheme: "Tema",
   navMarkdown: "Markdown",
   navAi: AI_NAME,

@@ -837,6 +837,8 @@ utiliser une.
     "Le texte enrichi montre le document tel qu’il se lit ; le mode source, son Markdown ; source et aperçu, les deux côte à côte.",
   settingsHelpGroup: "Aide",
   navGeneral: "Général",
+  navCommon: "Courants",
+  navAdvanced: "Avancé",
   navTheme: "Thème",
   navMarkdown: "Markdown",
   navAi: AI_NAME,

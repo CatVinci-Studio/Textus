@@ -3,7 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { appVersion } from "../../../platform/app-info";
 import { showConfirm } from "../../../ui/controls/app-dialog";
 import type { Update } from "../../../platform/app-info";
-import type { Strings } from "../../../platform/i18n/strings";
+import {
+  LANGS,
+  LANG_NAMES,
+  type Lang,
+  type Strings,
+} from "../../../platform/i18n/strings";
+import type { SettingsPageProps } from "../pages/types";
 import {
   cli,
   defaultEditor,
@@ -21,7 +27,7 @@ import {
 import { canAutoUpdate } from "../../../platform/capabilities";
 import { useSettings } from "../../../platform/prefs/SettingsContext";
 import { Select } from "../../../ui/controls/Select";
-import { SettingRow } from "./controls";
+import { SettingRow, ToggleRow } from "./controls";
 import { explainError } from "../../../platform/utils/error-explain";
 
 /**
@@ -348,5 +354,68 @@ export function DefaultEditorSection({ t }: { t: Strings }) {
         </button>
       )}
     </SettingRow>
+  );
+}
+
+type RowProps = Pick<SettingsPageProps, "t" | "settings" | "setSettings">;
+
+/** The interface's language; each named in itself, so a user who can't
+ *  read the current one still finds theirs. */
+export function LanguageRow({ t, settings, setSettings }: RowProps) {
+  return (
+    <SettingRow label={t.languageLabel}>
+      <Select
+        className="settings-select"
+        aria-label={t.languageLabel}
+        value={settings.language}
+        onChange={(e) => setSettings({ language: e.target.value as Lang })}
+      >
+        {LANGS.map((lang) => (
+          <option key={lang} value={lang}>
+            {LANG_NAMES[lang]}
+          </option>
+        ))}
+      </Select>
+    </SettingRow>
+  );
+}
+
+/** What a launch opens: the last session, the start page or a blank one. */
+export function StartupOpenRow({ t, settings, setSettings }: RowProps) {
+  return (
+    <SettingRow label={t.startupOpenLabel}>
+      <Select
+        className="settings-select"
+        aria-label={t.startupOpenLabel}
+        value={
+          settings.restoreSessionOnStartup
+            ? "session"
+            : settings.startPageOnLaunch
+              ? "start"
+              : "blank"
+        }
+        onChange={(e) =>
+          setSettings({
+            restoreSessionOnStartup: e.target.value === "session",
+            startPageOnLaunch: e.target.value === "start",
+          })
+        }
+      >
+        <option value="session">{t.startupOpenSession}</option>
+        <option value="start">{t.startupOpenStartPage}</option>
+        <option value="blank">{t.startupOpenBlank}</option>
+      </Select>
+    </SettingRow>
+  );
+}
+
+/** Save as the writer types. */
+export function AutosaveRow({ t, settings, setSettings }: RowProps) {
+  return (
+    <ToggleRow
+      label={t.autosaveLabel}
+      checked={settings.autosave}
+      onChange={(v) => setSettings({ autosave: v })}
+    />
   );
 }

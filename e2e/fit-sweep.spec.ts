@@ -7,10 +7,12 @@ import { emit, openApp, settled } from "./helpers";
 // name does.
 
 const PAGES = [
-  "general",
+  "common",
   "look-basic",
   "look-themes",
   "edit-text",
+  "shortcuts",
+  "general",
   "edit-img",
   "edit-export",
   "models",
@@ -18,7 +20,7 @@ const PAGES = [
   "memory",
   "skills",
   "mcp",
-  "shortcuts",
+  "system",
   "privacy",
   "about",
 ];

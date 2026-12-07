@@ -752,6 +752,8 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
     "リッチテキストは仕上がりのまま、ソースモードは Markdown のまま、ソースとプレビューは両方を並べて表示します。",
   settingsHelpGroup: "ヘルプ",
   navGeneral: "一般",
+  navCommon: "よく使う設定",
+  navAdvanced: "詳細",
   navTheme: "テーマ",
   navMarkdown: "Markdown",
   navAi: AI_NAME,

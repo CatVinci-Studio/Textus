@@ -59,7 +59,7 @@ allowed values are Rust's `rules::profile::LANGUAGE_PROFILES`, mirrored by
 `WRITING_CONVENTIONS` in `platform/ipc-ai-types.ts` (a Rust test keeps the two
 in step).
 
-`settings.json`'s `runInBackground` is **Settings › General › System
+`settings.json`'s `runInBackground` is **Settings › Advanced › System
 › Keep running in the background**, off by default, and Rust reads it
 (`src-tauri/src/background/`). [lifecycle.md](lifecycle.md) has the rest.
 
@@ -68,7 +68,7 @@ the `quickNote*` and `openAtLogin` fields an rc.1 settings file may still
 have are read by nothing, and neither is the data directory's `quick-note/`
 folder.
 
-`settings.json`'s `updateChannel` is **Settings › About › Update
+`settings.json`'s `updateChannel` is **Settings › Advanced › About › Update
 channel**: `"stable"` (the default; a missing or unknown value means
 the same) or `"beta"`. Rust doesn't read the file for it: the frontend sends
 the channel with each update check (`check_for_update` in

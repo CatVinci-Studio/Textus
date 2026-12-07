@@ -36,6 +36,9 @@ function smallTaps(page: Page, within = "body"): Promise<string[]> {
       const box = el.getBoundingClientRect();
       const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
       if (cx < 0 || cy < 0 || cx >= innerWidth || cy >= innerHeight) continue;
+      // A row the screen's end cuts: a scroll brings the rest of it.
+      if (box.bottom > innerHeight && el.closest(".settings-phone-list"))
+        continue;
       // Under something else (a sheet over it): not tappable now.
       const top = document.elementFromPoint(cx, cy);
       if (!top || !el.contains(top)) continue;
@@ -212,6 +215,19 @@ for (const { name, device } of DEVICES)
           .toEqual([]);
         await page.getByRole("menuitem", { name: /Settings/ }).tap();
         await expect(page.getByLabel("Search settings")).toBeVisible();
+        // A tablet shows a page beside the list: General, switches and menus.
+        if (!phone) {
+          await page.evaluate(() =>
+            window.dispatchEvent(
+              new CustomEvent("textus:open-settings-page", {
+                detail: { page: "general" },
+              }),
+            ),
+          );
+          await expect(
+            page.getByRole("tab", { name: /General/ }),
+          ).toBeVisible();
+        }
         await expect.soft
           .poll(() => smallTaps(page), { message: `${where}: Settings` })
           .toEqual([]);

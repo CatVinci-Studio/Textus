@@ -821,6 +821,8 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
     "O texto formatado mostra o documento como se lê; o modo fonte, o seu Markdown; fonte e pré-visualização, os dois lado a lado.",
   settingsHelpGroup: "Ajuda",
   navGeneral: "Geral",
+  navCommon: "Comuns",
+  navAdvanced: "Avançado",
   navTheme: "Tema",
   navMarkdown: "Markdown",
   navAi: AI_NAME,

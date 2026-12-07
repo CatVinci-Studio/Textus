@@ -27,6 +27,36 @@ import {
 } from "../../../platform/capabilities";
 import { platformName } from "../../../platform/window-chrome";
 
+/** Where the format bar is, or that it is hidden. */
+export function FormatBarRow({
+  t,
+  settings,
+  setSettings,
+}: Pick<SettingsPageProps, "t" | "settings" | "setSettings">) {
+  return (
+    <SettingRow label={t.menuFormatBar}>
+      <Select
+        className="settings-select"
+        aria-label={t.menuFormatBar}
+        value={settings.formatBar ? settings.formatBarSide : "hidden"}
+        onChange={(e) => {
+          const side = e.target.value;
+          setSettings(
+            side === "hidden"
+              ? { formatBar: false }
+              : { formatBar: true, formatBarSide: side as FormatBarSide },
+          );
+        }}
+      >
+        <option value="top">{t.menuFormatBarTop}</option>
+        <option value="left">{t.menuFormatBarLeft}</option>
+        <option value="right">{t.menuFormatBarRight}</option>
+        <option value="hidden">{t.menuFormatBarHidden}</option>
+      </Select>
+    </SettingRow>
+  );
+}
+
 /** Editing › Document: how typing helps, what the document draws, the
  *  tools around it, and the rare Markdown details under Advanced. The view a
  *  window is in (rich, source, split) and Typewriter Mode are a window's
@@ -107,26 +137,7 @@ export function EditTextPage({ t, settings, setSettings }: SettingsPageProps) {
         </SettingRow>
       </SettingsGroup>
       <SettingsGroup title={t.settingsToolsGroup}>
-        <SettingRow label={t.menuFormatBar}>
-          <Select
-            className="settings-select"
-            aria-label={t.menuFormatBar}
-            value={settings.formatBar ? settings.formatBarSide : "hidden"}
-            onChange={(e) => {
-              const side = e.target.value;
-              setSettings(
-                side === "hidden"
-                  ? { formatBar: false }
-                  : { formatBar: true, formatBarSide: side as FormatBarSide },
-              );
-            }}
-          >
-            <option value="top">{t.menuFormatBarTop}</option>
-            <option value="left">{t.menuFormatBarLeft}</option>
-            <option value="right">{t.menuFormatBarRight}</option>
-            <option value="hidden">{t.menuFormatBarHidden}</option>
-          </Select>
-        </SettingRow>
+        <FormatBarRow t={t} settings={settings} setSettings={setSettings} />
         <ToggleRow
           label={t.zoomTogetherLabel}
           help={t.zoomTogetherHint}

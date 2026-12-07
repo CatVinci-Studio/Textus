@@ -102,7 +102,7 @@ const SettingsPanel = lazyComponent(
 
 /** The page Settings opens at: General, or Plugins from that menu. */
 /** Where Settings opens: a page, or "updates" - About, checking. */
-type SettingsStart = "general" | "extensions" | "updates" | (string & {});
+type SettingsStart = "common" | "extensions" | "updates" | (string & {});
 
 /** Whether Settings is open, and at which page. Each request counts, so
  *  one made while Settings is open goes to its page from wherever it was.
@@ -145,13 +145,13 @@ export function useSettingsOpening(tabs: TabState) {
     open: state.open,
     request: state.request,
     openSettings: () => {
-      if (!inTabs()) return request("general");
+      if (!inTabs()) return request("common");
       showSettingsList();
       // Not open: at General. Open: brought forward where it was.
       const open = tabs.tabsRef.current.some(
         (tab) => pageOf(tab) === "settings",
       );
-      showSettings(tabs, open ? undefined : "general");
+      showSettings(tabs, open ? undefined : "common");
     },
     openUpdates: () => {
       if (!inTabs()) return request("updates");

@@ -11,13 +11,14 @@ import {
 import { LinkRow, SettingRow, ToggleRow } from "../sections/controls";
 import { DocTextFold } from "../sections/text-font";
 import { InterfaceSizeRow, SidebarTextRow } from "../sections/interface-size";
+import { LanguageRow } from "../sections/general";
 import { ThemeSection, ThemesTab } from "../sections/theme";
 import { Select } from "../../../ui/controls/Select";
 import { appDrawsWindowFrame } from "../../../platform/window-chrome";
 import { canUseWindows } from "../../../platform/capabilities";
 import { useFileIconThemes } from "../../plugins/contributions/file-icon-themes";
 
-/** Appearance › Basics: light or dark, the editor's theme (and a link to the Themes
+/** Appearance › Basics: the language, light or dark, the editor's theme (and a link to the Themes
  *  page), the interface's size, file icons; the document's text; then the
  *  window's layout, its rail, title row and menu bar, and the switch back to
  *  the look from before 1.4. */
@@ -30,6 +31,7 @@ export function AppearancePage({
   return (
     <>
       <SettingsGroup title={t.appearanceThemeSizeGroup}>
+        <LanguageRow t={t} settings={settings} setSettings={setSettings} />
         <ThemeSection t={t} />
         {/* The store has a page of its own; the picker above only chooses. */}
         <LinkRow
@@ -43,20 +45,7 @@ export function AppearancePage({
       {/* How a document's text is set: its own, whatever the theme. */}
       <SettingsGroup title={t.appearanceTextGroup}>
         <DocTextFold t={t} settings={settings} setSettings={setSettings} />
-        <SettingRow label={t.contentWidthLabel}>
-          <Select
-            className="settings-select"
-            aria-label={t.contentWidthLabel}
-            value={settings.contentWidth}
-            onChange={(e) =>
-              setSettings({ contentWidth: e.target.value as ContentWidth })
-            }
-          >
-            <option value="auto">{t.contentWidthAuto}</option>
-            <option value="standard">{t.contentWidthStandard}</option>
-            <option value="full">{t.contentWidthFull}</option>
-          </Select>
-        </SettingRow>
+        <ContentWidthRow t={t} settings={settings} setSettings={setSettings} />
         <ToggleRow
           label={t.firstLineIndentLabel}
           checked={settings.firstLineIndent}
@@ -129,6 +118,30 @@ export function AppearancePage({
         )}
       </SettingsGroup>
     </>
+  );
+}
+
+/** How wide the column of text is. */
+export function ContentWidthRow({
+  t,
+  settings,
+  setSettings,
+}: Pick<SettingsPageProps, "t" | "settings" | "setSettings">) {
+  return (
+    <SettingRow label={t.contentWidthLabel}>
+      <Select
+        className="settings-select"
+        aria-label={t.contentWidthLabel}
+        value={settings.contentWidth}
+        onChange={(e) =>
+          setSettings({ contentWidth: e.target.value as ContentWidth })
+        }
+      >
+        <option value="auto">{t.contentWidthAuto}</option>
+        <option value="standard">{t.contentWidthStandard}</option>
+        <option value="full">{t.contentWidthFull}</option>
+      </Select>
+    </SettingRow>
   );
 }
 

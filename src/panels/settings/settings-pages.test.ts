@@ -42,14 +42,14 @@ describe("settings pages", () => {
     expect(look.map((p) => p.id)).toEqual(["look-basic", "look-themes"]);
     expect(look.map((p) => p.label(en))).toEqual(["Basics", "Themes"]);
     expect(SETTINGS_GROUPS.look.label(en)).toBe("Appearance");
-    // Right after General, before Editing; Appearance has no page of its own.
+    // Right after Common, before Editing; Appearance has no page of its own.
     const ids = pages.map((p) => p.id);
     expect(ids.slice(0, 5)).toEqual([
-      "general",
+      "common",
       "look-basic",
       "look-themes",
       "edit-text",
-      "edit-img",
+      "shortcuts",
     ]);
     expect(pages.every((p) => p.label(en) !== "Appearance")).toBe(true);
     // One way to nest: the group; nothing is "under" another page.
@@ -63,7 +63,8 @@ describe("settings pages", () => {
     expect(pageTrail(settingsPage("look-themes")!, en)).toBe(
       "Appearance › Themes",
     );
-    expect(pageTrail(settingsPage("general")!, en)).toBe("General");
+    expect(pageTrail(settingsPage("general")!, en)).toBe("Files › General");
+    expect(pageTrail(settingsPage("common")!, en)).toBe("Common");
   });
 
   it("lists a phone's pages in runs: each group's together, the pages between them in theirs", () => {
@@ -72,11 +73,12 @@ describe("settings pages", () => {
       ids: s.pages.map((p) => p.id),
     }));
     expect(sections).toEqual([
-      { group: undefined, ids: ["general"] },
+      { group: undefined, ids: ["common"] },
       { group: "look", ids: ["look-basic", "look-themes"] },
-      { group: "edit", ids: ["edit-text", "edit-img", "edit-export"] },
+      { group: "edit", ids: ["edit-text", "shortcuts"] },
+      { group: "files", ids: ["general", "edit-img", "edit-export"] },
       { group: "ai", ids: ["models", "chat", "memory", "skills", "mcp"] },
-      { group: undefined, ids: ["shortcuts", "privacy", "about"] },
+      { group: "advanced", ids: ["system", "privacy", "about"] },
     ]);
   });
 

@@ -698,6 +698,8 @@ export default {
     "所见即所得显示排好版的文档；源码模式显示 Markdown 原文；源码与预览把两者并排。",
   settingsHelpGroup: "帮助",
   navGeneral: "通用",
+  navCommon: "常用",
+  navAdvanced: "高级",
   navTheme: "主题",
   navMarkdown: "Markdown",
   navAi: AI_NAME,

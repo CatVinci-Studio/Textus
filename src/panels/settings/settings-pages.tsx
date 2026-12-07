@@ -9,14 +9,13 @@ import {
 } from "../../platform/capabilities";
 import { lucide } from "../../ui/controls/icons";
 import {
-  Info,
-  Keyboard,
+  Folder,
   Palette,
   PenLine,
   Puzzle,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Star,
 } from "lucide-react";
 import type { SettingsPageProps } from "./pages/types";
 import { isPhoneLayout } from "../../platform/phone-layout";
@@ -24,8 +23,8 @@ import { isPhoneLayout } from "../../platform/phone-layout";
 const NAV_ICON = 15;
 
 /** A Settings page: its id, its name in the list, its icon (a page of its
- *  own's), the group it is listed under (Appearance's, Editing's, Textus
- *  AI's), whether this platform shows it, and its component. Plugins add
+ *  own's), the group it is listed under (Appearance's, Editing's, Files',
+ *  Textus AI's, Advanced's), whether this platform shows it, and its component. Plugins add
  *  theirs the same way. */
 export interface SettingsPageDef {
   id: string;
@@ -39,7 +38,7 @@ export interface SettingsPageDef {
   Page?: ComponentType<SettingsPageProps>;
 }
 
-export type SettingsGroupId = "look" | "edit" | "ai";
+export type SettingsGroupId = "look" | "edit" | "files" | "ai" | "advanced";
 
 /** The groups pages are listed under: a name and an icon, folded until
  *  opened. */
@@ -49,21 +48,26 @@ export const SETTINGS_GROUPS: Record<
 > = {
   look: { label: (t) => t.navAppearance, Icon: lucide(Palette, NAV_ICON) },
   edit: { label: (t) => t.navEditing, Icon: lucide(PenLine, NAV_ICON) },
+  files: { label: (t) => t.settingsFilesGroup, Icon: lucide(Folder, NAV_ICON) },
   ai: { label: (t) => t.navAi, Icon: lucide(Sparkles, NAV_ICON) },
+  advanced: {
+    label: (t) => t.navAdvanced,
+    Icon: lucide(SlidersHorizontal, NAV_ICON),
+  },
 };
 
 const ai = () => hasTextusAi;
 
 const BUILT_IN: SettingsPageDef[] = [
+  // The dozen most changed, each row its own page's too.
   {
-    id: "general",
-    label: (t) => t.navGeneral,
-    Icon: lucide(SlidersHorizontal, NAV_ICON),
+    id: "common",
+    label: (t) => t.navCommon,
+    Icon: lucide(Star, NAV_ICON),
   },
   {
     id: "look-basic",
     group: "look",
-    // The word General's own first group uses: one name for it everywhere.
     label: (t) => t.generalBasicsLabel,
   },
   {
@@ -77,13 +81,25 @@ const BUILT_IN: SettingsPageDef[] = [
     label: (t) => t.navEditText,
   },
   {
-    id: "edit-img",
+    id: "shortcuts",
     group: "edit",
+    label: (t) => t.navShortcuts,
+    // A phone has no keyboard to bind shortcuts on; a tablet may.
+    available: () => !isPhoneLayout(),
+  },
+  {
+    id: "general",
+    group: "files",
+    label: (t) => t.navGeneral,
+  },
+  {
+    id: "edit-img",
+    group: "files",
     label: (t) => t.navEditImages,
   },
   {
     id: "edit-export",
-    group: "edit",
+    group: "files",
     // Its PDF and Pandoc exports are the desktop's.
     available: () => canExportPdf || canExportWithPandoc,
     label: (t) => t.menuExport,
@@ -128,21 +144,19 @@ const BUILT_IN: SettingsPageDef[] = [
     available: () => isPhoneLayout(),
   },
   {
-    id: "shortcuts",
-    label: (t) => t.navShortcuts,
-    Icon: lucide(Keyboard, NAV_ICON),
-    // A phone has no keyboard to bind shortcuts on; a tablet may.
-    available: () => !isPhoneLayout(),
+    id: "system",
+    group: "advanced",
+    label: (t) => t.generalSystemLabel,
   },
   {
     id: "privacy",
+    group: "advanced",
     label: (t) => t.navPrivacyData,
-    Icon: lucide(ShieldCheck, NAV_ICON),
   },
   {
     id: "about",
+    group: "advanced",
     label: (t) => t.navAbout,
-    Icon: lucide(Info, NAV_ICON),
   },
 ];
 

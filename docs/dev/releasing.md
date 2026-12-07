@@ -243,8 +243,8 @@ the tag check compares the whole version, and release notes are only
 required for stable tags. Linux (x64 and ARM64) gets the `.deb` and AppImage but no `.rpm`
 (RPM versions can't contain `-`).
 
-A pre-release reaches only the users who chose **Settings › General ›
-About Textus › Update channel › Beta**. It skips the download mirror and
+A pre-release reaches only the users who chose **Settings › Advanced ›
+About › Update channel › Beta**. It skips the download mirror and
 the `[catvinci]` pacman repository, and the stable channel never sees it: that channel reads
 `releases/latest/download/textus-latest.json`, and `releases/latest`
 excludes pre-releases. To check a pre-release before tagging the

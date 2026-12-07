@@ -30,15 +30,17 @@ for (const [device, use, ai] of [
       await openSettings(page);
       const list = page.locator(".settings-phone-list");
       await expect(list.getByRole("heading")).toHaveText(
-        ai ? ["外观", "编辑", "Textus AI"] : ["外观", "编辑"],
+        ai
+          ? ["外观", "编辑", "文件", "Textus AI", "高级"]
+          : ["外观", "编辑", "文件", "高级"],
       );
       // A group's rows are the pages' own names, without the group's.
       const look = list.getByRole("region", { name: "外观" });
       await expect(look.getByRole("button")).toHaveText(["基础", "主题"]);
       await expect(list.getByText("›")).toHaveCount(0);
-      // General leads, in a card of its own; About closes the list.
+      // Common leads, in a card of its own; About closes the list.
       const rows = list.getByRole("button");
-      await expect(rows.first()).toHaveText("通用");
+      await expect(rows.first()).toHaveText("常用");
       await expect(rows.last()).toHaveText("关于");
 
       // Searching, the results take the list's place.

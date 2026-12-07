@@ -72,7 +72,7 @@ tab, once, in this order: the tabs the page had before a reload (kept in
 sessionStorage by `editor/document/reload-tabs.ts`), a tab dragged out of another
 window, recovered drafts (as extra tabs), a guide the window was opened
 for, files given on the command line or by the OS, this window's documents
-from the last session (`session.json`, when **Settings › General › On
+from the last session (`session.json`, when **Settings › Files › General › On
 launch, open** is **Last documents**), and on iOS the last document.
 
 ## Saving
@@ -113,7 +113,7 @@ when the document reached disk.
 
 ### Save Automatically
 
-**Settings › General › Save automatically** (`autosave`, off by default;
+**Settings › Files › General › Save automatically** (`autosave`, off by default;
 `src/editor/document/autosave.ts`). With
 it on, a dirty tab is written 2 seconds after typing rests, and at once on
 blur, when the window hides and on a tab switch. An untitled draft gets a

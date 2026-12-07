@@ -741,6 +741,8 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
     "서식 있는 텍스트는 완성된 모습으로, 소스 모드는 Markdown 원문으로, 소스와 미리보기는 둘을 나란히 보여 줍니다.",
   settingsHelpGroup: "도움말",
   navGeneral: "일반",
+  navCommon: "자주 쓰는 설정",
+  navAdvanced: "고급",
   navTheme: "테마",
   navMarkdown: "Markdown",
   navAi: AI_NAME,

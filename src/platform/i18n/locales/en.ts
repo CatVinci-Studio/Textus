@@ -780,6 +780,8 @@ type /name in a conversation to use one.
     "Rich text shows the document as it reads; Source Mode, its Markdown; Source and Preview, both side by side.",
   settingsHelpGroup: "Help",
   navGeneral: "General",
+  navCommon: "Common",
+  navAdvanced: "Advanced",
   navTheme: "Theme",
   navMarkdown: "Markdown",
   navAi: AI_NAME,
