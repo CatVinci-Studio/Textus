@@ -38,20 +38,33 @@ async function toggleTracking(page: Page) {
   await expect(tracking).toHaveCount(was ? 0 : 1);
 }
 
-/** Replaces `word` in the first paragraph by typing over it. */
+/** Replaces `word` in the first paragraph by typing over it. The word is
+ *  picked until the pick holds: tracking, just turned on, may still place
+ *  the caret once more. */
 async function retype(page: Page, word: string, by: string) {
-  await page.locator(editor).evaluate((root, word) => {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let text = walker.nextNode()!;
-    while (!text.textContent!.includes(word)) text = walker.nextNode()!;
-    const at = text.textContent!.indexOf(word);
-    const range = document.createRange();
-    range.setStart(text, at);
-    range.setEnd(text, at + word.length);
-    const selection = window.getSelection()!;
-    selection.removeAllRanges();
-    selection.addRange(range);
-  }, word);
+  await expect(async () => {
+    await page.locator(editor).evaluate((root, word) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let text = walker.nextNode()!;
+      while (!text.textContent!.includes(word)) text = walker.nextNode()!;
+      const at = text.textContent!.indexOf(word);
+      const range = document.createRange();
+      range.setStart(text, at);
+      range.setEnd(text, at + word.length);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }, word);
+    const held = await page.evaluate(
+      () =>
+        new Promise<string>((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => done(String(getSelection()))),
+          ),
+        ),
+    );
+    expect(held).toBe(word);
+  }).toPass();
   await page.keyboard.type(by);
 }
 
