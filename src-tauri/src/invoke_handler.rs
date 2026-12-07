@@ -214,9 +214,9 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         #[cfg(desktop)]
         commands::folder::pick_open_folder,
         #[cfg(desktop)]
-        plugins::install::plugin_pick_package,
+        crate::plugins::install::plugin_pick_package,
         #[cfg(desktop)]
-        plugins::scripts::plugin_open_scripts_dir,
+        crate::plugins::scripts::plugin_open_scripts_dir,
         #[cfg(desktop)]
         crate::agents::agent_start,
         #[cfg(desktop)]

@@ -6,7 +6,7 @@ authors = ["CatVinci Studio"]
 edition = "2021"
 
 [workspace]
-members = ["crates/ai", "crates/aicompat", "crates/export", "crates/files", "plugins/textus-files"]
+members = ["crates/ai", "crates/aicompat", "crates/export", "crates/files", "crates/plugins", "plugins/textus-files"]
 resolver = "2"
 
 # Shipped builds (tauri build, tauri ios build) are sized for download:
@@ -89,6 +89,7 @@ reqwest13 = { package = "reqwest", version = "0.13", default-features = false, f
 aicompat = { path = "crates/aicompat" }
 files = { path = "crates/files" }
 ai = { path = "crates/ai" }
+plugins = { path = "crates/plugins" }
 export = { path = "crates/export" }
 
 # Markdown extraction (src/extract/), for chat attachments (commands/
@@ -337,6 +338,7 @@ aicompat = { path = "crates/aicompat", features = ["specta"] }
 files = { path = "crates/files", features = ["specta", "test-kit"] }
 export = { path = "crates/export", features = ["specta", "test-kit"] }
 ai = { path = "crates/ai", features = ["specta", "test-kit"] }
+plugins = { path = "crates/plugins", features = ["specta", "test-kit"] }
 
 # wry with its open PR #1924, one commit on the release tauri resolves: on
 # Windows, Chinese/Japanese input could break for good after switching

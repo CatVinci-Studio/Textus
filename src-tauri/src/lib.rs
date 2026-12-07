@@ -3,9 +3,7 @@
 
 mod ai;
 pub(crate) use ::ai::app_identity;
-pub(crate) use files::{
-    atomic, errors, extract, frontmatter, ids, json_file, locks, media, spawn, walk,
-};
+pub(crate) use files::{atomic, errors, extract, ids, json_file, locks, media, walk};
 mod auth;
 #[cfg(desktop)]
 mod background;
@@ -25,9 +23,9 @@ mod conventions;
 mod distribution;
 #[cfg(desktop)]
 mod drag_modifiers;
+pub(crate) use ::plugins::ext_stats;
 #[cfg(desktop)]
 pub(crate) use export::formats as export_formats;
-mod ext_stats;
 pub mod linux_renderer;
 #[cfg(desktop)]
 mod mcp;

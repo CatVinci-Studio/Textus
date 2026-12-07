@@ -3693,6 +3693,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "plugins"
+version = "0.1.0"
+dependencies = [
+ "ai",
+ "aicompat",
+ "base64 0.22.1",
+ "chrono",
+ "files",
+ "futures-util",
+ "ignore",
+ "libc",
+ "percent-encoding",
+ "pulldown-cmark",
+ "regex",
+ "regress",
+ "reqwest 0.12.28",
+ "russh-sftp",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "tempfile",
+ "tokio",
+ "uuid",
+ "zip",
+]
+
+[[package]]
 name = "png"
 version = "0.18.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5632,6 +5661,7 @@ dependencies = [
  "objc2-web-kit",
  "pdf-extract",
  "percent-encoding",
+ "plugins",
  "pulldown-cmark",
  "quick-xml 0.41.0",
  "regex",

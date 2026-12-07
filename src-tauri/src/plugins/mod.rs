@@ -1,32 +1,29 @@
-//! Plugins: which are installed, which are on and what each was granted, and
-//! the calls their sandboxed code makes through the app window. Each check is
-//! made again here, so a window bug can't grant more than the user did.
+//! The window's calls into `plugins`, each handing over what it was given
+//! and giving back the answer; the `textus-plugin://` scheme; and what the
+//! plugins and the AI are told of the app at launch.
 
-pub mod access;
-pub mod ai;
-pub mod ai_tools;
-pub mod app_tools;
-pub mod approval;
-pub mod builtin;
-pub mod catalog;
-pub mod dev;
-pub mod document_types;
-pub mod export;
-pub mod files;
-pub mod git;
-pub mod host;
-pub mod http;
-pub mod install;
-pub mod manifest;
-pub mod metadata;
-pub mod read_tool;
+pub(crate) mod access;
+pub(crate) mod ai;
+pub(crate) mod ai_tools;
+pub(crate) mod catalog;
+pub(crate) mod dev;
+pub(crate) mod export;
+pub(crate) mod files;
+pub(crate) mod git;
+pub(crate) mod http;
+pub(crate) mod install;
+pub(crate) mod manifest;
+pub(crate) mod metadata;
 pub mod scheme;
-pub mod scripts;
-pub mod ssh;
-pub mod state;
-pub mod store;
-pub mod uri;
-pub mod workspace;
+pub(crate) mod scripts;
+pub(crate) mod ssh;
+pub(crate) mod state;
+pub(crate) mod store;
+pub(crate) mod uri;
+pub(crate) mod workspace;
+
+#[allow(unused_imports)]
+pub(crate) use ::plugins::*;
 
 /// The app's invoke handler with every plugin command in front of the commands
 /// invoke_handler.rs lists.
@@ -117,39 +114,6 @@ macro_rules! with_plugin_commands {
     };
 }
 
-use std::path::PathBuf;
-
-/// The manifest's file name in a plugin's folder.
-pub const MANIFEST: &str = "textus-plugin.json";
-
-/// `plugins/` in the app's data folder.
-fn plugins_root() -> Result<PathBuf, String> {
-    Ok(::files::own::data()?.join("plugins"))
-}
-
-/// `plugin-data/<id>/` in the app's data folder.
-fn data_dir(id: &str) -> Result<PathBuf, String> {
-    require_id(id)?;
-    Ok(::files::own::data()?.join("plugin-data").join(id))
-}
-
-/// A plugin id is `publisher.name`, lowercase letters, digits and dashes:
-/// safe as a folder name on every system, never `..` or a separator.
-pub fn require_id(id: &str) -> Result<(), String> {
-    let valid = |part: &str| {
-        !part.is_empty()
-            && part.len() <= 64
-            && part
-                .chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-            && !part.starts_with('-')
-    };
-    match id.split_once('.') {
-        Some((publisher, name)) if valid(publisher) && valid(name) => Ok(()),
-        _ => Err(format!("\"{id}\" is not a plugin id (publisher.name).")),
-    }
-}
-
 /// Hands the AI the tools plugins give a request, and the plugins what
 /// they ask of the app. Once, at launch.
 pub(crate) fn tell_ai() {
@@ -190,27 +154,4 @@ pub(crate) fn tell_ai() {
         },
         tell_caches: crate::disk::tell_caches,
     });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::require_id;
-
-    #[test]
-    fn an_id_is_publisher_dot_name() {
-        assert!(require_id("catvinci.pdf-viewer").is_ok());
-        assert!(require_id("a1.b2").is_ok());
-        for bad in [
-            "pdf",
-            "Catvinci.pdf",
-            "catvinci.",
-            ".pdf",
-            "catvinci.pdf.viewer",
-            "../x.y",
-            "a.b/c",
-            "a.-b",
-        ] {
-            assert!(require_id(bad).is_err(), "{bad}");
-        }
-    }
 }
