@@ -21,7 +21,8 @@
 :root[data-window-chrome="mobile"] .settings-header {
   position: relative;
   justify-content: center;
-  min-height: 48px;
+  /* A finger's at the smallest step too, where 48 is drawn smaller. */
+  min-height: max(var(--touch-target), 48px);
   padding: 0 16px;
   font-size: var(--text-body);
   font-weight: 600;
@@ -47,8 +48,8 @@
   position: absolute;
   top: 0;
   left: 4px;
-  width: 48px;
-  height: 48px;
+  width: max(var(--touch-target), 48px);
+  height: max(var(--touch-target), 48px);
   margin: 0;
 }
 

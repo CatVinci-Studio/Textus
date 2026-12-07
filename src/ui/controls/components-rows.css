@@ -314,3 +314,19 @@ textarea.tx-input {
   > :first-child {
   flex-basis: 100%;
 }
+
+/* Under a finger, a segment, a menu's button and a field in a row take a
+   fingertip's height: the first two past the box they are drawn in. */
+:root[data-touch] :is(.tx-segment, .settings-select) {
+  position: relative;
+}
+:root[data-touch] :is(.tx-segment, .settings-select)::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: var(--touch-target);
+  translate: 0 -50%;
+}
+:root[data-touch] .settings-text-input {
+  min-height: var(--touch-target);
+}

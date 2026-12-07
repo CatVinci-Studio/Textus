@@ -36,8 +36,20 @@ function smallTaps(page: Page, within = "body"): Promise<string[]> {
       const box = el.getBoundingClientRect();
       const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
       if (cx < 0 || cy < 0 || cx >= innerWidth || cy >= innerHeight) continue;
-      // A row the screen's end cuts: a scroll brings the rest of it.
-      if (box.bottom > innerHeight && el.closest(".settings-phone-list"))
+      // Cut by the end of the list it scrolls in: a scroll brings the rest.
+      let scroller = el.parentElement;
+      while (
+        scroller &&
+        !/auto|scroll/.test(getComputedStyle(scroller).overflowY)
+      )
+        scroller = scroller.parentElement;
+      const room = scroller?.getBoundingClientRect();
+      // A tap's room past the drawn box (a segment's, a menu button's).
+      const past = el.matches(".settings-select, .tx-segment") ? 8 : 0;
+      if (
+        room &&
+        (box.bottom > room.bottom - past + 1 || box.top < room.top + past - 1)
+      )
         continue;
       // Under something else (a sheet over it): not tappable now.
       const top = document.elementFromPoint(cx, cy);
@@ -243,6 +255,22 @@ for (const { name, device } of DEVICES)
             .tap();
         await expect.soft
           .poll(() => layoutFaults(page), { message: `${where}: General` })
+          .toEqual([]);
+        // Common: the light-or-dark segments and the image folder's field.
+        if (phone) {
+          await page.locator(".settings-bar-back").tap();
+          await page.getByRole("button", { name: "Common" }).tap();
+        } else
+          await page.evaluate(() =>
+            window.dispatchEvent(
+              new CustomEvent("textus:open-settings-page", {
+                detail: { page: "common" },
+              }),
+            ),
+          );
+        await expect(page.getByRole("radio", { name: "Dark" })).toBeVisible();
+        await expect.soft
+          .poll(() => smallTaps(page), { message: `${where}: Common` })
           .toEqual([]);
       });
   });
