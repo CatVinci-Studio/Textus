@@ -2,7 +2,7 @@
 import { localeOf } from "../i18n/strings";
 import TABLES from "./appearance-tables.json";
 import { BUILTIN_CONTENT_THEMES } from "./builtin-themes";
-import { DEFAULT_SETTINGS } from "./settings-types";
+import { DEFAULT_SETTINGS } from "./settings-table";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { useEffect, useLayoutEffect } from "react";
 import {

@@ -4,7 +4,8 @@ import type { Settings } from "../../../platform/prefs/settings-types";
 import type { Strings } from "../../../platform/i18n/strings";
 import { SettingRow } from "./controls";
 
-type FileSetting = "docxReferenceDoc" | "exportBibliography" | "exportCsl";
+export type FileSetting =
+  "docxReferenceDoc" | "exportBibliography" | "exportCsl";
 
 /** A file an export reads, by its setting: which kinds it takes, and the
  *  row's words. */

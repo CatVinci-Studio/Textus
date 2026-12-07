@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { closeViews, openView } from "../editor/editor-view-kit";
 import { defaultShortcuts } from "../platform/prefs/shortcut-defaults";
-import { DEFAULT_SETTINGS } from "../platform/prefs/settings-types";
+import { DEFAULT_SETTINGS } from "../platform/prefs/settings-table";
 import {
   MENU_TABLE,
   isMenu,

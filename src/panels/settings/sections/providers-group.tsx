@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { SettingsPageProps } from "./types";
+import type { SettingsPageProps } from "../pages/types";
 import { orderProviders } from "../../ai/provider-order";
 import { scrollBehavior } from "../../../ui/motion/motion";
 import type { ProviderCatalogEntry } from "../../ai/provider-catalog";
@@ -10,19 +10,19 @@ import {
   localizedLabel,
   type ConnectedState,
 } from "../../ai/provider-connection";
-import { useSettingsConnected } from "../sections/provider-connection";
-import { ProviderAuthPanel } from "../sections/provider-auth";
-import { CustomProviderPanel } from "../sections/custom-provider";
-import { ModelListRow, useModelListShown } from "../sections/agent";
-import { SettingsGroup } from "./SettingsGroup";
-import { SettingRow } from "../sections/controls";
+import { useSettingsConnected } from "./provider-connection";
+import { ProviderAuthPanel } from "./provider-auth";
+import { CustomProviderPanel } from "./custom-provider";
+import { ModelListRow, useModelListShown } from "./agent";
+import { SettingsGroup } from "../pages/SettingsGroup";
+import { SettingRow } from "./controls";
 import "./providers-page.css";
 import { useProviderAsk } from "../../../ui/registry/provider-target";
 import { ChevronIcon } from "../../../ui/controls/icons";
 import { PlusIcon } from "../../../ui/controls/icons";
 import { isCustomEntry, useCustomEndpoints } from "../../ai/custom-endpoints";
 import { canSignInToProviders } from "../../../platform/capabilities";
-import { InAppProviders } from "../sections/in-app-providers";
+import { InAppProviders } from "./in-app-providers";
 
 /** What the list has picked to add a custom endpoint, in place of an id. */
 const NEW_ENDPOINT = "";

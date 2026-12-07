@@ -2,8 +2,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import en from "../../../platform/i18n/locales/en";
-import { AppearancePage } from "./AppearancePage";
+import { TablePage } from "./TablePage";
 import type { SettingsPageProps } from "./types";
+
+const AppearancePage = (props: SettingsPageProps) => (
+  <TablePage {...props} page="look-basic" />
+);
+
 import { standIn } from "../../../platform/utils/stand-in";
 
 vi.mock("../../../platform/capabilities", async (importOriginal) => ({

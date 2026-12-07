@@ -231,7 +231,6 @@ interface GalleryOrigin {
 
 export type ImageStorageMode = "local" | "image-host";
 export type { ImageHost };
-export const IMAGE_HOSTS: ImageHost[] = ["picgo", "smms", "imgur", "custom"];
 export type ImageNamingMode = "auto" | "original" | "ask";
 /** The AI conversation's mode: Write adds and changes text, Review only
  *  reads and comments, Create makes a theme, plugin or skill. In composer order. */

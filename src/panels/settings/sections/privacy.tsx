@@ -1,15 +1,11 @@
-import { SettingsGroup } from "../pages/SettingsGroup";
 import { explainError } from "../../../platform/utils/error-explain";
 import { useState } from "react";
-import { useSettings } from "../../../platform/prefs/SettingsContext";
 import type { Strings } from "../../../platform/i18n/strings";
-import { SettingRow, ToggleRow } from "./controls";
+import { SettingRow } from "./controls";
 import { showConfirm, showMessage } from "../../../ui/controls/app-dialog";
 import { CheckIcon } from "../../../ui/controls/icons";
 import { clearAllConversations } from "../../ai/chat/chat-history";
 import { drafts } from "../../../platform/ipc";
-import { hasTextusAi, isDesktopApp } from "../../../platform/capabilities";
-import { SettingsFileSection } from "./settings-file";
 
 // Settings > Privacy & Data: the chat history's switch and clear, then the
 // data the app keeps: recovery drafts, and the settings file that can carry
@@ -63,38 +59,28 @@ function ClearRow({
   );
 }
 
-export function PrivacySection({ t }: { t: Strings }) {
-  const { settings, setSettings } = useSettings();
-
+/** Clears every kept conversation. */
+export function ClearChatHistoryRow({ t }: { t: Strings }) {
   return (
-    <>
-      {hasTextusAi && (
-        <SettingsGroup title={t.privacyChatHistoryLabel}>
-          <ToggleRow
-            label={t.privacyChatHistoryToggle}
-            checked={settings.enableChatHistory}
-            onChange={(v) => setSettings({ enableChatHistory: v })}
-          />
-          <ClearRow
-            label={t.privacyClearChatHistory}
-            action={t.privacyClearButton}
-            warning={t.privacyChatHistoryClearHint}
-            t={t}
-            onClear={clearAllConversations}
-          />
-        </SettingsGroup>
-      )}
+    <ClearRow
+      label={t.privacyClearChatHistory}
+      action={t.privacyClearButton}
+      warning={t.privacyChatHistoryClearHint}
+      t={t}
+      onClear={clearAllConversations}
+    />
+  );
+}
 
-      <SettingsGroup title={t.privacyDataLabel}>
-        <ClearRow
-          label={t.privacyClearDrafts}
-          action={t.privacyClearButton}
-          warning={t.privacyDraftRecoveryClearHint}
-          t={t}
-          onClear={() => drafts.clearAllDrafts()}
-        />
-        {isDesktopApp && <SettingsFileSection t={t} />}
-      </SettingsGroup>
-    </>
+/** Deletes every recovery draft. */
+export function ClearDraftsRow({ t }: { t: Strings }) {
+  return (
+    <ClearRow
+      label={t.privacyClearDrafts}
+      action={t.privacyClearButton}
+      warning={t.privacyDraftRecoveryClearHint}
+      t={t}
+      onClear={() => drafts.clearAllDrafts()}
+    />
   );
 }

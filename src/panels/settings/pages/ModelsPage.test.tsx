@@ -8,14 +8,15 @@ import {
   useSettings,
 } from "../../../platform/prefs/SettingsContext";
 import { useTextusAi } from "../../ai/TextusAiSwitch";
-import { ModelsPage } from "./ModelsPage";
+import { TablePage } from "./TablePage";
 import { AiOffFence } from "./AiOffFence";
 import { pageProps } from "./types";
 
 vi.mock("../sections/image-model", () => ({
   ImageModelSection: () => <div className="settings-row">Images row</div>,
 }));
-vi.mock("../sections/agent", () => ({
+vi.mock("../sections/agent", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   AgentModelSection: ({
     rowLabel,
     lead,
@@ -50,7 +51,7 @@ vi.mock("../../ai/provider-catalog", () => ({
     { id: "b", label: "B", local: false, auth: ["api_key"] },
   ],
 }));
-vi.mock("./ProvidersGroup", () => ({
+vi.mock("../sections/providers-group", () => ({
   ProvidersGroup: () => <section className="providers-stub">Providers</section>,
 }));
 
@@ -66,7 +67,9 @@ function WindowBarButton() {
 
 function Page() {
   const { settings, setSettings } = useSettings();
-  return <ModelsPage {...pageProps({ t: en, settings, setSettings })} />;
+  return (
+    <TablePage {...pageProps({ t: en, settings, setSettings })} page="models" />
+  );
 }
 
 it("the master switch is Textus AI's setting, in step with the window bar button", () => {

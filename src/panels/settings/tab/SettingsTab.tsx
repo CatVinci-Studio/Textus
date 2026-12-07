@@ -15,7 +15,7 @@ import {
   settingsListShown,
   showSettingsList,
 } from "../../../ui/registry/settings-nav";
-import { AboutPage } from "../pages/AboutPage";
+import { TablePage } from "../pages/TablePage";
 import { pageProps, type ShortcutCommand } from "../pages/types";
 import type { FixedShortcutGroup } from "../../../ui/registry/fixed-shortcuts";
 import "../SettingsPanel.css";
@@ -94,7 +94,11 @@ export function SettingsTab({
           </button>
         )}
         {shown.id === "about" ? (
-          <AboutPage {...props} checkUpdates={page === "updates"} />
+          <TablePage
+            {...props}
+            page="about"
+            checkUpdates={page === "updates"}
+          />
         ) : (
           <Page {...props} />
         )}

@@ -2,9 +2,16 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import en from "../../../platform/i18n/locales/en";
-import { GeneralPage } from "./GeneralPage";
-import { SystemPage } from "./SystemPage";
+import { TablePage } from "./TablePage";
 import type { SettingsPageProps } from "./types";
+
+const GeneralPage = (props: SettingsPageProps) => (
+  <TablePage {...props} page="general" />
+);
+const SystemPage = (props: SettingsPageProps) => (
+  <TablePage {...props} page="system" />
+);
+
 import {
   findEntryElement,
   harvestPage,

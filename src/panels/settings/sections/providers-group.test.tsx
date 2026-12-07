@@ -8,12 +8,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../platform/i18n/locales/en";
-import { ProvidersGroup } from "./ProvidersGroup";
+import { ProvidersGroup } from "./providers-group";
 import {
   resolveSettingsPage,
   showProvider,
 } from "../../../ui/registry/settings-nav";
-import { pageProps, type SettingsPageProps } from "./types";
+import { pageProps, type SettingsPageProps } from "../pages/types";
 
 const entry = (id: string) => ({
   id,
@@ -43,21 +43,21 @@ vi.mock("../../ai/provider-catalog", () => ({
 vi.mock("../../ai/provider-logos/ProviderLogo", () => ({
   ProviderLogo: () => null,
 }));
-vi.mock("../sections/provider-connection", () => ({
+vi.mock("./provider-connection", () => ({
   useSettingsConnected: () => ({
     connected: state.connected,
     refreshConnected: () => {},
   }),
 }));
-vi.mock("../sections/provider-auth", () => ({
+vi.mock("./provider-auth", () => ({
   ProviderAuthPanel: ({ entry }: { entry: { id: string } }) => (
     <div>detail of {entry.id}</div>
   ),
 }));
-vi.mock("../sections/custom-provider", () => ({
+vi.mock("./custom-provider", () => ({
   CustomProviderPanel: () => <div>custom form</div>,
 }));
-vi.mock("../sections/agent", () => ({
+vi.mock("./agent", () => ({
   ModelListRow: () => null,
   useModelListShown: () => false,
 }));

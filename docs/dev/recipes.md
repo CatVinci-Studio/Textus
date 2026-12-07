@@ -8,22 +8,27 @@ says so; the list is here so you don't have to find out that way.
 
 Example: `autosave` (**Settings › Files › General › Save automatically**).
 
-1. **The field and its default**: add it to the `Settings` interface and
-   to `DEFAULT_SETTINGS` in `src/platform/prefs/settings-types.ts`, with a doc
-   comment saying what it means.
-2. **Reading it back**: `normaliseSettings` in
-   `src/platform/prefs/settings-normalise.ts` starts from the defaults and keeps
-   what was stored. A value that can be wrong in a way that matters (one of
-   a list, a number in a range, a map) gets a line in `readSettings` that
-   checks it: a rejected value takes its default and never drops the rest.
-   Add a case to `settings-store.test.tsx` or `settings-file.test.ts` if
-   you add a check.
-3. **The row**: in the page that holds it, `src/panels/settings/pages/*Page.tsx`
-   or a section in `src/panels/settings/sections/`, using `ToggleRow` or
-   `SettingRow` from `src/panels/settings/sections/controls.tsx`. Read it with
-   `useSettings()` and change it with `setSettings({ field: value })`; the
-   change reaches every window and `settings.json` by itself
-   ([storage.md](storage.md#how-the-files-are-written)). Settings search
+1. **The field**: add it to the `Settings` interface in
+   `src/platform/prefs/settings-types.ts`, with a doc comment saying what it
+   means.
+2. **Its line of the table**: `src/platform/prefs/settings-table/` holds
+   one line per setting, in the file of the page group it belongs to
+   (`look.ts`, `edit.ts`, `files.ts`, `ai.ts`, `advanced.ts`). The line is
+   the key, the default, and the row: its page and group
+   (`page-groups.ts`), its strings, `common` to repeat it on the Common
+   page, `when` for the platforms or state that show it. `toggle` is a
+   switch, `choice` a list (its choices are also what a stored value is
+   checked against), `text` a text field, `derived` a list or switch over
+   more than one key, `stored` a setting with no row. The type check fails
+   until every key of `Settings` has a line.
+3. **A row the table can't describe** (a picker with previews, a status
+   from the system): `custom(key, default, "name", …)` in the table, and a
+   component under that name in
+   `src/panels/settings/sections/custom-rows.tsx`. A stored value that
+   needs more than a list to check gets a line in `readSettings`
+   (`settings-normalise.ts`). The change reaches every window and
+   `settings.json` by itself
+   ([storage.md](storage.md#how-the-files-are-written)); Settings search
    reads the rows from the page, so the label is found without more work.
 4. **Its label** in all ten locales ([below](#add-a-ui-string)).
 5. **Rust**, only if the backend needs it: `read_setting(app, "field")` in
@@ -68,7 +73,7 @@ the same menu in HTML, and the phone has its own.
    it in `windowBindings` (`src/shell/useGlobalShortcuts.ts`, the key
    router's table: its order is the precedence), show it on the item (`accel`),
    and give it a row in **Settings › Editing › Shortcuts**
-   (`src/panels/settings/pages/ShortcutsPage.tsx`).
+   (`src/panels/settings/sections/shortcuts-page.tsx`).
 6. **The key table**: `src/shell/key-table.test.ts` lists every shortcut with
    who answers it on each platform (the native menu on macOS; the page's
    key router elsewhere). Add a row; the test fails when two features claim

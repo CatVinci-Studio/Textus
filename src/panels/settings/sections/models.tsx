@@ -1,47 +1,48 @@
-import type { SettingsPageProps } from "./types";
-import { SettingsGroup } from "./SettingsGroup";
-import { AiOffFence } from "./AiOffFence";
-import { ToggleRow } from "../sections/controls";
+import type { SettingsPageProps } from "../pages/types";
+import { SettingsGroup } from "../pages/SettingsGroup";
+import { AiOffFence } from "../pages/AiOffFence";
+import { ToggleRow } from "./controls";
 import { useProviderCatalog } from "../../ai/provider-catalog";
 import { useSettings } from "../../../platform/prefs/SettingsContext";
 import type { Strings } from "../../../platform/i18n/strings";
 import { AI_NAME } from "../../../platform/i18n/names";
 import { localizedLabel } from "../../ai/provider-connection";
 import { writingProviderOf } from "../../../platform/prefs/settings-types";
-import { ImageModelSection } from "../sections/image-model";
-import { AgentModelSection, WritingModelSection } from "../sections/agent";
+import { ImageModelSection } from "./image-model";
+import { AgentModelSection, WritingModelSection } from "./agent";
 import { Select } from "../../../ui/controls/Select";
 import { useTextusAi } from "../../ai/TextusAiSwitch";
-import { Connect } from "../sections/connect";
-import { ProvidersGroup } from "./ProvidersGroup";
+import { Connect } from "./connect";
+import { ProvidersGroup } from "./providers-group";
 import { orderProviders } from "../../ai/provider-order";
 import { canGenerateImages } from "../../../platform/capabilities";
 
-/**
- * Settings › Textus AI › Models: the master switch, then the model each use
- * takes - chat, writing help, images - on one row each: its provider and its
- * model together; then the providers, to sign in to one. A provider not
- * connected yet has a Connect… beside its row that selects it in the list
- * below. With Textus AI off the rest shows dimmed.
- */
-export function ModelsPage(props: SettingsPageProps) {
-  const { t, settings } = props;
+/** Textus AI's own switch: in reach while the rest of its pages is off. */
+export function TextusAiRow({ t }: SettingsPageProps) {
   const ai = useTextusAi();
   return (
-    <>
-      <SettingsGroup>
-        <ToggleRow
-          label={AI_NAME}
-          help={t.textusAiSwitchHelp}
-          checked={ai.on}
-          onChange={ai.set}
-        />
-      </SettingsGroup>
-      <AiOffFence off={!settings.textusAi} t={t} note={false}>
-        <ModelChoices t={t} />
-        <ProvidersGroup {...props} />
-      </AiOffFence>
-    </>
+    <ToggleRow
+      label={AI_NAME}
+      help={t.textusAiSwitchHelp}
+      checked={ai.on}
+      onChange={ai.set}
+    />
+  );
+}
+
+/**
+ * The model each use takes - chat, writing help, images - on one row each:
+ * its provider and its model together; then the providers, to sign in to
+ * one. A provider not connected yet has a Connect… beside its row that
+ * selects it in the list below. With Textus AI off it shows dimmed.
+ */
+export function ModelsRows(props: SettingsPageProps) {
+  const { t, settings } = props;
+  return (
+    <AiOffFence off={!settings.textusAi} t={t} note={false}>
+      <ModelChoices t={t} />
+      <ProvidersGroup {...props} />
+    </AiOffFence>
   );
 }
 

@@ -1,19 +1,15 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { SettingsPageProps } from "./types";
-import { SettingsGroup } from "./SettingsGroup";
-import {
-  BuiltinSkillsSection,
-  OwnSkillsList,
-  importSkill,
-} from "../sections/skills";
-import { AvailableSkills } from "../sections/market-skills";
+import type { SettingsPageProps } from "../pages/types";
+import { SettingsGroup } from "../pages/SettingsGroup";
+import { BuiltinSkillsSection, OwnSkillsList, importSkill } from "./skills";
+import { AvailableSkills } from "./market-skills";
 import {
   catalogSnapshot,
   loadCatalog,
   subscribeCatalog,
 } from "../../plugins/store/catalog";
 import { explainError } from "../../../platform/utils/error-explain";
-import { AiButtonsGroup } from "../sections/ai-button-switch";
+import { AiButtonsGroup } from "./ai-button-switch";
 import { canInstallFromMarket } from "../../../platform/capabilities";
 
 /**
@@ -21,7 +17,7 @@ import { canInstallFromMarket } from "../../../platform/capabilities";
  * built-in skills, then one's own (import at that group's end), then the
  * catalog's to install.
  */
-export function SkillsPage({
+export function SkillsRows({
   t,
   onOpenFile,
   onFilesDeleted,

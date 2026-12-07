@@ -5,10 +5,8 @@ import { EditorState, type Transaction } from "@milkdown/kit/prose/state";
 import { Schema } from "@milkdown/kit/prose/model";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { Ctx } from "@milkdown/kit/ctx";
-import {
-  DEFAULT_SETTINGS,
-  type Settings,
-} from "../../platform/prefs/settings-types";
+import { DEFAULT_SETTINGS } from "../../platform/prefs/settings-table";
+import type { Settings } from "../../platform/prefs/settings-types";
 import { configChanged } from "../../editor/config-channel";
 import { useSettingsRedraw } from "./useSettingsRedraw";
 import { standIn } from "../../platform/utils/stand-in";

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import type { SettingsPageProps, ShortcutCommand } from "./types";
-import { SettingsGroup } from "./SettingsGroup";
+import type { SettingsPageProps, ShortcutCommand } from "../pages/types";
+import { SettingsGroup } from "../pages/SettingsGroup";
 import {
   type HeadingAction,
   type ShortcutAction,
@@ -9,7 +9,7 @@ import {
   CommandShortcutRow,
   ShortcutRow,
   FixedShortcutList,
-} from "../sections/shortcut-rows";
+} from "./shortcut-rows";
 import { actionLabels, headingLabels } from "../../../platform/prefs/key-owner";
 import { SearchField } from "../../../ui/controls/SearchField";
 import { keepInList, uiList } from "../../../platform/storage/ui-state";

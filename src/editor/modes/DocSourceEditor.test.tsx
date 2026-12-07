@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
-import { DEFAULT_SETTINGS } from "../../platform/prefs/settings-types";
+import { DEFAULT_SETTINGS } from "../../platform/prefs/settings-table";
 import { resolveStrings } from "../../platform/i18n/strings";
 import { fs } from "../../platform/ipc";
 import { DocSourceEditor } from "./DocSourceEditor";

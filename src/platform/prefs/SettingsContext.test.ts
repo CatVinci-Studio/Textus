@@ -2,7 +2,7 @@
 
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadSettings } from "./SettingsContext";
-import { DEFAULT_SETTINGS } from "./settings-types";
+import { DEFAULT_SETTINGS } from "./settings-table";
 import { installTestLocalStorage } from "../../shell/dev/test-local-storage";
 
 const SETTINGS_KEY = "catvinci-settings";

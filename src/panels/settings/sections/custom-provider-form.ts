@@ -1,9 +1,7 @@
 import { useState } from "react";
 import type { CustomEndpointConfig } from "../../../platform/ipc";
-import {
-  DEFAULT_SETTINGS,
-  type Settings,
-} from "../../../platform/prefs/settings-types";
+import { DEFAULT_SETTINGS } from "../../../platform/prefs/settings-table";
+import type { Settings } from "../../../platform/prefs/settings-types";
 import { useFetchedModels } from "../../ai/model-info";
 import type { ProviderCatalogEntry } from "../../ai/provider-catalog";
 

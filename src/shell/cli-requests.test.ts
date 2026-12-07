@@ -8,7 +8,7 @@ import {
 } from "../ui/layout/store";
 import { registerTabEditor } from "../editor/tab-editor";
 import { emitToWindow } from "../platform/events";
-import { DEFAULT_SETTINGS } from "../platform/prefs/settings-types";
+import { DEFAULT_SETTINGS } from "../platform/prefs/settings-table";
 import {
   answerCliRequest,
   entryId,

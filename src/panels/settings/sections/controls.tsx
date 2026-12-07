@@ -157,6 +157,45 @@ export function ToggleRow({
   );
 }
 
+/** A row with a text field for a machine-read value (an address, a field
+ *  name), written as it is typed. */
+export function TextRow({
+  label,
+  help,
+  type = "text",
+  placeholder,
+  value,
+  onChange,
+}: {
+  label: string;
+  help?: ReactNode;
+  type?: "text" | "url";
+  placeholder?: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  // Named by the label alone: the "?" sits inside the <label>.
+  const id = useId();
+  return (
+    <label className="settings-row image-settings-row" htmlFor={id}>
+      <div className="settings-row-label">
+        <span id={`${id}-label`}>{label}</span>
+        {help && <RowHelp label={label}>{help}</RowHelp>}
+      </div>
+      <input
+        id={id}
+        aria-labelledby={`${id}-label`}
+        {...VERBATIM_INPUT}
+        className="tx-input settings-text-input image-settings-input"
+        type={type}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  );
+}
+
 /** How a key reads in its field: its first six and last four characters
  *  around ***; a short one, still being typed, as dots. */
 function maskKey(key: string): string {

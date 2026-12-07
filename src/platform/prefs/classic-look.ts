@@ -1,4 +1,5 @@
-import { DEFAULT_SETTINGS, type Settings } from "./settings-types";
+import { DEFAULT_SETTINGS } from "./settings-table";
+import type { Settings } from "./settings-types";
 
 /** What "Use the look of earlier versions" sets: how Textus looked before 1.4. */
 type Look = NonNullable<Settings["lookBeforeClassic"]>;

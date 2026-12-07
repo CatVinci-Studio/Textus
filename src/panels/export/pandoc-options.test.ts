@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS } from "../../platform/prefs/settings-types";
+import { DEFAULT_SETTINGS } from "../../platform/prefs/settings-table";
 import { pandocOptions } from "./pandoc-options";
 
 describe("pandocOptions", () => {

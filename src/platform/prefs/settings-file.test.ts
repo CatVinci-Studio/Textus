@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { settingsFileText, settingsFromFile } from "./settings-file";
-import { DEFAULT_SETTINGS, type Settings } from "./settings-types";
+import { DEFAULT_SETTINGS } from "./settings-table";
+import type { Settings } from "./settings-types";
 
 const server = {
   id: "gh",

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { closeViews, openView } from "../editor-view-kit";
-import { DEFAULT_SETTINGS } from "../../platform/prefs/settings-types";
+import { DEFAULT_SETTINGS } from "../../platform/prefs/settings-table";
 import { fs } from "../../platform/ipc";
 import { fileImage, saveAndInsertImages } from "./image-store";
 import { FILE_CREATED_EVENT } from "../../platform/utils/events";

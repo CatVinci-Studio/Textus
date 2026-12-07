@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, type Settings } from "./settings-types";
+import { DEFAULT_SETTINGS } from "./settings-table";
+import type { Settings } from "./settings-types";
 import { normaliseSettings } from "./settings-normalise";
 import {
   CLASSIC_LOOK,

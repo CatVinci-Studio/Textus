@@ -2,12 +2,21 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import en from "../../../platform/i18n/locales/en";
-import { EditExportPage, EditTextPage } from "./EditorPage";
+import { TablePage } from "./TablePage";
 import type { SettingsPageProps } from "./types";
+
+const EditTextPage = (props: SettingsPageProps) => (
+  <TablePage {...props} page="edit-text" />
+);
+const EditExportPage = (props: SettingsPageProps) => (
+  <TablePage {...props} page="edit-export" />
+);
+
 import { standIn } from "../../../platform/utils/stand-in";
 
 const platform = vi.hoisted(() => ({ name: "macos" }));
-vi.mock("../../../platform/window-chrome", () => ({
+vi.mock("../../../platform/window-chrome", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   platformName: () => platform.name,
 }));
 vi.mock("../../../platform/capabilities", async (importOriginal) => ({

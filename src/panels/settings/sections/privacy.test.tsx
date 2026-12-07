@@ -2,24 +2,21 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import en from "../../../platform/i18n/locales/en";
-import { PrivacySection } from "./privacy";
+import { TablePage } from "../pages/TablePage";
+import { pageProps } from "../pages/types";
+import { DEFAULT_SETTINGS } from "../../../platform/prefs/settings-table";
 
 vi.mock("../../../platform/capabilities", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   hasTextusAi: true,
   isDesktopApp: true,
 }));
-vi.mock("../../../platform/prefs/SettingsContext", () => ({
+vi.mock("../../../platform/prefs/SettingsContext", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useSettings: () => ({
     settings: { enableChatHistory: true },
     setSettings: () => {},
   }),
-}));
-vi.mock("../../../platform/ipc", () => ({
-  drafts: {},
-  fs: {},
-  storage: {},
-  themes: {},
 }));
 vi.mock("../../ai/chat/chat-history", () => ({
   clearAllConversations: vi.fn(),
@@ -31,7 +28,16 @@ vi.mock("./settings-file", () => ({
 afterEach(cleanup);
 
 it("has two groups: Chat History (switch, clear) and Data (drafts, settings file), and no draft switches", () => {
-  const { container } = render(<PrivacySection t={en} />);
+  const { container } = render(
+    <TablePage
+      {...pageProps({
+        t: en,
+        settings: DEFAULT_SETTINGS,
+        setSettings: () => {},
+      })}
+      page="privacy"
+    />,
+  );
   const groups = [...container.querySelectorAll(".settings-group")].map((g) => [
     g.getAttribute("aria-label"),
     [...g.querySelectorAll(".settings-row")].map((r) =>

@@ -4,10 +4,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../platform/i18n/locales/en";
 import { DEFAULT_SHORTCUTS } from "../../../platform/prefs/shortcut-defaults";
 import { uiList } from "../../../platform/storage/ui-state";
-import { ShortcutsPage } from "./ShortcutsPage";
-import { pageProps } from "./types";
+import { ShortcutsPage } from "./shortcuts-page";
+import { pageProps } from "../pages/types";
 
-vi.mock("../sections/shortcut-rows", () => ({
+vi.mock("./shortcut-rows", () => ({
   ShortcutRow: ({ label }: { label: string }) => (
     <div className="settings-row">{label}</div>
   ),
