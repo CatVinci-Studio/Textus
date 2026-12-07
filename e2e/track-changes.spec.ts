@@ -110,6 +110,24 @@ test("the writer's own changes look as the AI's do", async ({ page }) => {
   );
 });
 
+test("without room for a margin, a change is whole in the text with its ✓ / ✕", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 520, height: 760 });
+  await openDraft(page);
+  await toggleTracking(page);
+  await page.keyboard.press("End");
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.type("!");
+  // Result is the view chosen; its original would be in the margin.
+  await expect(page.locator(".own-delete")).toBeVisible();
+  await expect(page.locator(".own-insert")).toBeVisible();
+  await expect(page.locator(".revision-note")).toHaveCount(0);
+  await page.locator(".own-pick .pending-pick-keep").click();
+  await expect(page.locator(".own-insert, .own-delete")).toHaveCount(0);
+  await expect(page.locator(editor)).toContainText("at dawn.");
+});
+
 test("tracked edits show struck and marked, each to accept or reject", async ({
   page,
 }) => {
