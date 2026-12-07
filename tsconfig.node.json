@@ -29,6 +29,9 @@
     "vite.third-party-notices.test.ts",
     "playwright.webview.config.ts",
     "playwright.config.ts",
+    "playwright.shots.config.ts",
+    "playwright.bench.config.ts",
+    "bench",
     "e2e",
     "src/shell/dev/dev-window.d.ts"
   ]

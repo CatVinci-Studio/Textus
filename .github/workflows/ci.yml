@@ -1,25 +1,60 @@
 name: CI
 
-# One job: `npm run check`, the same command as on a developer's machine
-# (scripts/check.mjs). The flows in both engines join it with step 1, when
-# there is something to drive.
+# Jobs:
+#   check       `npm run check`, the same command as on a developer's
+#               machine (scripts/check.mjs), then the playground's build
+#   e2e         the flows in Chromium and WebKit
+#   native      the unit tests and Rust on macOS and Windows   (full only)
+#   linux-app   the debug app built and driven under xvfb      (full only)
+#   ios         the simulator build, started                   (full only)
+#   android     the debug APK                                  (full only)
+#   ci          the one required check: every job above passed or was
+#               skipped
+#
+# A pull request and a push run check and e2e. The full suite runs each
+# night, by hand, and from release.yml on the tagged commit.
 
 on:
   pull_request:
   push:
     branches: [main, next/**]
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  ci:
+  # Whether this run is the full suite. A called workflow sees its
+  # caller's event, so the input is asked first.
+  scope:
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      full: ${{ inputs.full || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - run: "true"
+
+  check:
+    needs: scope
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      # Debug info is most of what the dev and test profiles write and link,
+      # and CI never opens a debugger.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      # The round trip over docs/ runs in the full suite.
+      TEXTUS_SKIP_DOCS_ROUNDTRIP: ${{ needs.scope.outputs.full != 'true' && '1' || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -37,5 +72,334 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: "./src-tauri -> target"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       - run: npm run check
+      # The browser playground (src/shell/playground/) is the app in a web
+      # page.
+      - name: Build the playground
+        run: |
+          set -o pipefail
+          npx vite build --config vite.playground.config.ts 2>&1 | tee build-playground.log
+          ! grep -q 'css-syntax-error' build-playground.log
+      # The Android target, checked (not built): a dependency or module
+      # given to the desktop alone fails here. Clippy rather than check: its
+      # -D warnings reaches only our crates. A few crates build C, so the
+      # runner image's NDK supplies the compiler.
+      - name: Check the Android target
+        working-directory: src-tauri
+        run: |
+          bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          if [ ! -x "$bin/aarch64-linux-android24-clang" ]; then
+            echo "::error::no Android NDK on this runner image (ANDROID_NDK_HOME)"
+            exit 1
+          fi
+          rustup target add aarch64-linux-android
+          export CC_aarch64_linux_android="$bin/aarch64-linux-android24-clang"
+          export AR_aarch64_linux_android="$bin/llvm-ar"
+          cargo clippy --target aarch64-linux-android --lib -- -D warnings
+
+  # The flows, split by test, two workers per machine (playwright.config.ts):
+  # Chromium in 2 shards, WebKit (the engine macOS, iOS and Linux users meet)
+  # in 3.
+  e2e:
+    needs: scope
+    name: e2e ${{ matrix.engine }} (${{ matrix.shard }}/${{ matrix.of }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { engine: chromium, cache: playwright, shard: 1, of: 2 }
+          - { engine: chromium, cache: playwright, shard: 2, of: 2 }
+          - { engine: webkit, cache: playwright-webkit, shard: 1, of: 3 }
+          - { engine: webkit, cache: playwright-webkit, shard: 2, of: 3 }
+          - { engine: webkit, cache: playwright-webkit, shard: 3, of: 3 }
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The official plugins, which no longer ship with the app: the dev
+      # server serves them from this checkout (vite.dev-plugins.ts).
+      # Pinned: a plugin release moving to a new API broke the flows once.
+      # Bump it on purpose, with the app change that needs it.
+      - uses: actions/checkout@v7
+        with:
+          repository: CatVinci-Studio/textus-plugins
+          ref: 839b4f615ee569d8756caf3be9703c938d3f9b02
+          path: textus-plugins
+      - run: npm ci --prefix textus-plugins
+      # The browser from main's cache when this Playwright version's is
+      # there; its system libraries are installed either way.
+      - id: playwright
+        run: echo "version=$(node -p 'require("./package-lock.json").packages["node_modules/@playwright/test"].version')" >> "$GITHUB_OUTPUT"
+      - id: browser
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ matrix.cache }}-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browser.outputs.cache-hit == 'true'
+        run: npx playwright install-deps ${{ matrix.engine }}
+      - if: steps.browser.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npx playwright test --project=${{ matrix.engine }} --shard=${{ matrix.shard }}/${{ matrix.of }}
+        env:
+          E2E_WEBKIT: ${{ matrix.engine == 'webkit' && '1' || '' }}
+          # WebKit's width sweep and a11y scan: the full suite only.
+          E2E_FULL: ${{ needs.scope.outputs.full == 'true' && '1' || '' }}
+      # Every failure's error context (the page as it was) and trace.
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ matrix.engine }}-test-results-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The browsers' cache, written from main only (pull requests read it):
+  # each engine fetched once per Playwright version, when it is missing.
+  browser-cache:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    name: browser cache (${{ matrix.engine }})
+    strategy:
+      matrix:
+        include:
+          - engine: chromium
+            key: playwright
+          - engine: webkit
+            key: playwright-webkit
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - id: playwright
+        run: echo "version=$(node -p 'require("./package-lock.json").packages["node_modules/@playwright/test"].version')" >> "$GITHUB_OUTPUT"
+      - id: browser
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ matrix.key }}-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          lookup-only: true
+      - if: steps.browser.outputs.cache-hit != 'true'
+        run: npm ci && npx playwright install ${{ matrix.engine }}
+      - if: steps.browser.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.browser.outputs.cache-primary-key }}
+
+  # The other desktops: the unit tests (path handling and line endings
+  # differ) and Rust on each.
+  native:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    name: native (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-26: what macos-latest points at today, pinned (as in the
+        # release workflows) so an image switch is a deliberate change.
+        os: [macos-26, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      # The save round trip is the same on every system: check runs it.
+      TEXTUS_SKIP_ROUNDTRIP: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm run check -- --rust
+
+  # The debug app built and driven like a user under xvfb
+  # (scripts/drive-linux.mjs).
+  linux-app:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf webkit2gtk-driver xvfb
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo install tauri-driver --locked
+      - name: Build the app
+        run: npm run tauri build -- --debug --no-bundle
+      - name: Drive it
+        run: |
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/config" XDG_DATA_HOME="$RUNNER_TEMP/data" XDG_CACHE_HOME="$RUNNER_TEMP/cache"
+          mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+          xvfb-run -a bash -c 'tauri-driver & for i in $(seq 50); do (echo > /dev/tcp/127.0.0.1/4444) 2>/dev/null && break; sleep 0.2; done; node scripts/drive-linux.mjs src-tauri/target/debug/textus'
+
+  # iOS: proves the shared code and the #[cfg(desktop)] gating compile for
+  # the iOS simulator (docs/dev/ios-code-map.md). No secrets and no signing: the
+  # Xcode project is generated fresh (gen/apple is not committed) and the
+  # simulator build is unsigned (--no-sign). The App Store ships iOS now,
+  # so a failure here fails the run and the release that calls it.
+  ios:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      # As in `native`: no debug info for a build nothing debugs.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v7
+      # The same Xcode the TestFlight upload uses (ios-release.yml has why
+      # it is picked this way).
+      - name: Select Xcode
+        run: |
+          xcode=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' \
+            | grep -E '/Xcode_[0-9.]+\.app$' | sort -V | tail -n1)
+          if [ -z "$xcode" ]; then
+            echo "::error::no released Xcode 27 on this runner image"
+            exit 1
+          fi
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios, aarch64-apple-ios-sim
+          # Xcode 27's SwiftPM hides the Swift plugins' @_cdecl exports;
+          # swift-rs makes them global again with rustup's llvm-objcopy.
+          components: llvm-tools
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: ios
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install XcodeGen (used by tauri ios init)
+        run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - run: npm ci
+      - run: npm run build
+      - name: Generate the Xcode project (src-tauri/gen/apple)
+        run: npx tauri ios init --ci && sh scripts/ios-prepare.sh
+      - name: Build for the iOS simulator, unsigned
+        run: npx tauri ios build --ci --debug --target aarch64-sim --no-sign
+      # Built is not started: a command whose state only the desktop
+      # manages aborts the app once its page calls it.
+      - name: Start it in the simulator
+        run: scripts/smoke-ios-sim.sh src-tauri/gen/apple/build/arm64-sim/Textus.app --screenshot ios-sim.png
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-sim
+          path: |
+            ios-sim.png
+            ~/Library/Logs/DiagnosticReports/Textus*.ips
+          if-no-files-found: ignore
+
+  # Android: the same proof for the APK (scripts/android-prepare.sh): the
+  # project is generated fresh (gen/android is not committed) and built for
+  # arm64, debug and unsigned by our key.
+  android:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: android
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm ci
+      # Gradle's downloads: Maven Central has refused a cold run (429).
+      # android-cache.yml saves them on main under the same key.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock', 'package-lock.json', 'scripts/android-prepare.sh') }}
+          restore-keys: gradle-${{ runner.os }}-
+      # Retries that wait seconds and grow, not 125 ms, when Central says 429.
+      - name: Gradle retries downloads with a back-off
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'PROPS'
+          systemProp.org.gradle.internal.repository.max.retries=6
+          systemProp.org.gradle.internal.repository.initial.backoff=2000
+          PROPS
+      # The runner image's SDK and newest NDK.
+      - name: Generate the Android project (src-tauri/gen/android)
+        run: |
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          NDK_HOME=$ANDROID_NDK_LATEST_HOME npx tauri android init --ci
+          sh scripts/android-prepare.sh
+      - name: Build the APK for arm64, debug
+        run: npx tauri android build --ci --debug --target aarch64 --apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: textus-android-debug
+          path: src-tauri/gen/android/app/build/outputs/apk/universal/debug/*.apk
+          if-no-files-found: error
+
+  # The one required check: every job passed, or was skipped because this
+  # run isn't the full suite. A failure in a scheduled run mails the
+  # workflow's last editor (GitHub's own notice for scheduled runs).
+  ci:
+    needs: [scope, check, e2e, native, linux-app, ios, android]
+    if: always()
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every job
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -e 'to_entries | map(.value.result) | all(. == "success" or . == "skipped")'
+          echo "$RESULTS" | jq -e '.check.result == "success" and .e2e.result == "success"'

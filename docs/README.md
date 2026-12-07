@@ -17,7 +17,7 @@ Start here:
 | [triage.md](dev/triage.md)               | Sorting issues and pull requests, and how a newcomer issue is written                                  |
 | [reuse.md](dev/reuse.md)                 | The one place in the code for each common need                                                         |
 | [testing.md](dev/testing.md)             | Which test layer, running each suite, the e2e helpers, CI's jobs, flaky tests, what isn't covered      |
-| [local-builds.md](dev/local-builds.md)   | Faster builds across many worktrees, `npm run check:quick`, installers, the browser playground         |
+| [local-builds.md](dev/local-builds.md)   | Faster builds across many worktrees, installers, the browser playground         |
 
 How the app works:
 

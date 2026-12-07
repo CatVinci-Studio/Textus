@@ -1,0 +1,168 @@
+name: Weekly
+
+# What changes under us though our code doesn't: the models the providers
+# offer, then the advisories against our dependencies. Mondays, and by hand.
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Mondays 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Refreshes src/panels/ai/models-snapshot.json and the aicompat crate's
+  # data/model-capabilities.json from models.dev. Opens (or updates) one PR
+  # on the chore/sync-models branch; the report in its body says what
+  # changed upstream and whether any pinned model needs re-picking. Nothing
+  # merges on its own - which models the app offers stays a reviewed
+  # decision.
+  #
+  # Needs Settings > Actions > General > "Allow GitHub Actions to create and
+  # approve pull requests". A PR opened with the workflow token doesn't start
+  # CI by itself; the sync script runs the pin check here instead, and CI runs
+  # once a maintainer pushes to the branch or merges.
+  sync:
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: sync-models
+      cancel-in-progress: false
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      BRANCH: chore/sync-models
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Refresh snapshot and check pinned models
+        id: sync
+        run: |
+          set +e
+          node scripts/sync-models.mjs --report "$RUNNER_TEMP/report.md"
+          status=$?
+          set -e
+          # 2 = models.dev unreachable or unreadable: fail the run, no PR.
+          if [ "$status" -ge 2 ]; then exit "$status"; fi
+          # In the repository's own format, which CI checks: the script
+          # writes JSON.stringify's.
+          npx --yes "prettier@$(node -p "require('./package.json').devDependencies.prettier")" \
+            --write --log-level warn src/panels/ai/models-snapshot.json \
+            src-tauri/crates/aicompat/data/model-capabilities.json
+          echo "pins_ok=$([ "$status" -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if git diff --quiet -- src/panels/ai/models-snapshot.json \
+            src-tauri/crates/aicompat/data/model-capabilities.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the pull request
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          date=$(node -p "require('./src/panels/ai/models-snapshot.json').updated")
+          title="chore(models): sync models.dev snapshot $date"
+          if [ "${{ steps.sync.outputs.pins_ok }}" != "true" ]; then
+            title="⚠️ $title - pinned models need attention"
+          fi
+          {
+            echo
+            echo "---"
+            echo "_Opened by the weekly [Sync model list](../actions/workflows/sync-models.yml) workflow. CI hasn't run on this PR yet: push a commit to the branch (or close and reopen it) to start it._"
+          } >> "$RUNNER_TEMP/report.md"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          open_pr=$(gh pr list --head "$BRANCH" --state open --json number -q '.[0].number')
+          if [ -n "$open_pr" ]; then
+            # Someone already pushed fixes to the open PR: don't force-push
+            # over their work, just leave this week's report as a comment.
+            humans=$(git log --format='%ae' "origin/main..origin/$BRANCH" \
+              | grep -v 'github-actions\[bot\]' || true)
+            if [ -n "$humans" ]; then
+              gh pr comment "$open_pr" --body-file "$RUNNER_TEMP/report.md"
+              exit 0
+            fi
+          fi
+
+          git switch -C "$BRANCH"
+          git add src/panels/ai/models-snapshot.json \
+            src-tauri/crates/aicompat/data/model-capabilities.json
+          git commit -m "$title"
+          git push --force origin "$BRANCH"
+
+          if [ -n "$open_pr" ]; then
+            gh pr edit "$open_pr" --title "$title" --body-file "$RUNNER_TEMP/report.md"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" \
+              --body-file "$RUNNER_TEMP/report.md"
+          fi
+
+  # Checks the app's dependencies against the public advisory databases.
+  # Dependencies change under us even when our code doesn't. A high or
+  # critical advisory opens an issue - or comments on the open one. Rust
+  # advisories that can't reach Textus are listed, with the reason, in
+  # src-tauri/.cargo/audit.toml.
+  audit:
+    # After the model sync, whatever became of it.
+    needs: sync
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Each audit fails the job; the Rust one runs after a failed npm one
+      # too, and the report then files what both found.
+      - name: npm advisories (what ships in the app)
+        run: |
+          set -o pipefail
+          npm ci --ignore-scripts
+          npm audit --omit=dev --audit-level=high | tee npm-audit.txt
+
+      - name: Rust advisories
+        if: ${{ !cancelled() }}
+        working-directory: src-tauri
+        run: |
+          set -o pipefail
+          cargo install cargo-audit --locked --quiet
+          cargo audit | tee ../cargo-audit.txt
+
+      - name: Report
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="Security advisories in dependencies (main)"
+          {
+            echo "The weekly audit found advisories ([run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))."
+            echo
+            [ -s npm-audit.txt ] && { echo '<details><summary>npm audit</summary>'; echo; echo '```'; tail -n 60 npm-audit.txt; echo '```'; echo '</details>'; }
+            [ -s cargo-audit.txt ] && { echo '<details><summary>cargo audit</summary>'; echo; echo '```'; tail -n 60 cargo-audit.txt; echo '```'; echo '</details>'; }
+          } > body.md
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file body.md
+          else
+            gh issue create --title "$title" --body-file body.md
+          fi

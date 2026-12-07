@@ -37,6 +37,8 @@ import {
   onWriteFailed,
 } from "./platform/storage/pending-writes";
 import { currentStrings } from "./platform/i18n/current";
+import { askAccessWith } from "./platform/native-files";
+import { showConfirm } from "./ui/controls/app-dialog";
 import { exposePluginApiForDevelopment } from "./plugin-api";
 import "./shell/mobile/styles/index.css";
 import { watchErrors } from "./shell/report/recent-errors";
@@ -103,6 +105,7 @@ const FloatingWindowApp = lazyComponent(
 // For Help > Report a Problem, from the first moment.
 watchErrors();
 watchInput();
+askAccessWith(showConfirm);
 
 if (view === "background") {
   // The hidden window Rust opens to run plugins' background code draws

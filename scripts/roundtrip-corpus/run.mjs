@@ -40,7 +40,7 @@ const runShard = (shard) =>
       [
         join(root, "node_modules/vitest/vitest.mjs"),
         "run",
-        "src/editor/document-view/save-roundtrip-corpus.test.ts",
+        "src/shell/document-view/save-roundtrip-corpus.test.ts",
         "--reporter=dot",
       ],
       {

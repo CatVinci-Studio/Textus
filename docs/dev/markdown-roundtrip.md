@@ -5,7 +5,7 @@ the file comes back exactly as it was. When a save happens - autosave,
 drafts, outside changes, the close prompt - is in
 [documents.md](documents.md). The code is in
 `src/editor/markdown/source-preserving.ts`; the tab gets the text from
-`src/editor/document-view/useDocumentReporting.ts`.
+`src/shell/document-view/useDocumentReporting.ts`.
 
 ## The rule
 
@@ -90,7 +90,7 @@ saved byte for byte even in an edited block. MDX (`.mdx`) keeps its
 `import`/`export` lines, `{expressions}`, JSX tags and `:::` blocks; a
 plugin's `documentTypes` declare their own, as data (line starts, braces,
 JSX). The rules are taken from the document type when the editor opens
-(`files/document-name.ts`) and kept for its life.
+(`editor/document/document-name.ts`) and kept for its life.
 
 ## What is still rewritten
 
@@ -109,9 +109,9 @@ JSX). The rules are taken from the document type when the editor opens
 A save that writes the wrong thing destroys someone's file, so saving is
 tested on real documents, in the same editor the app runs: the full
 extension chain (`createTestEditor`,
-`src/editor/document-view/editor-test-harness.ts`), the real parse, ProseMirror document
+`src/shell/document-view/editor-test-harness.ts`), the real parse, ProseMirror document
 and serializer, and the save the tab makes (`useDocumentReporting.ts`).
-The harness is `src/editor/document-view/save-roundtrip.ts`. For each file it:
+The harness is `src/shell/document-view/save-roundtrip.ts`. For each file it:
 
 - opens it and saves it without an edit: the output must be the file, byte
   for byte;
@@ -149,7 +149,7 @@ the whole-document serializer shares is reported as the serializer's
 ### Running it
 
 ```sh
-npx vitest run src/editor/document-view/save-roundtrip           # CI's subset, under a minute
+npx vitest run src/shell/document-view/save-roundtrip           # CI's subset, under a minute
 node scripts/roundtrip-corpus/fetch.mjs                   # download the corpus, once
 npm run test:roundtrip                                     # the whole corpus, about 2 minutes
 npm run test:roundtrip -- --rounds 3                       # each edit kind three times per file

@@ -31,9 +31,9 @@ is dropped; ask before leaving one out.
   [releasing.md](docs/dev/releasing.md#pull-requests-and-commits): work goes
   to `main` from a branch, never pushed directly; plain English commit
   messages; don't merge a pull request yourself unless asked.
-- **Run the checks** before you say a change is done: `npm run check:quick`
-  while you work (only your files), and `npm run check` before a pull
-  request ([CONTRIBUTING.md](CONTRIBUTING.md#before-you-push)).
+- **Run the checks** before you say a change is done: `npm run check`
+  (`-- --web` skips Rust), the same command CI runs
+  ([CONTRIBUTING.md](CONTRIBUTING.md#before-you-push)).
 - **Don't change CI or the test setup to make a check pass**: `.github/`,
   `playwright*.config.ts`, `vite*.config.ts`, `eslint.config.js`,
   `tsconfig*.json`, `scripts/check-*.mjs`, `scripts/rules/`, `e2e/helpers.ts`, or a test's

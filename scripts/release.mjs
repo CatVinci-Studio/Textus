@@ -286,22 +286,6 @@ async function waitForCi(c, sha, event) {
 async function mergePr(c, pr) {
   c.step(`Waiting for CI on ${pr.url}`);
   await waitForCi(c, pr.headRefOid, "pull_request");
-  // The tag skips the full suite only when the merge's tree is the one it
-  // tested, which a main that moved on breaks.
-  if (
-    !c.dryRun &&
-    c.sh.tryRead(
-      "git",
-      "merge-base",
-      "--is-ancestor",
-      "origin/main",
-      pr.headRefOid,
-    ) === undefined
-  )
-    c.say(
-      `Note: main moved on since ${c.branch} was cut, so the tag will run the full suite again. ` +
-        "To avoid that, merge origin/main into the branch, push it and --resume.",
-    );
   c.step("Merging");
   c.sh.write(
     "gh",

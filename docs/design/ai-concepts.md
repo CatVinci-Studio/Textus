@@ -49,7 +49,7 @@ there, and the project's own settings live in its `.textus/` folder.**
   it too, but only while the AI has no folder of its own (none chosen, or
   the one an earlier Open Folder set); **Close Folder** then puts the
   default back. A folder chosen for the AI is never replaced by the
-  sidebar's (`files/tree-root.ts`'s `agentRootOnOpen`).
+  sidebar's (`panels/files/tree-root.ts`'s `agentRootOnOpen`).
 - **Textus AI uses it:** conversations find, list, read and search its
   text files and the text of its PDF, Word, PowerPoint, spreadsheet, EPUB
   and RTF files (`find_files`, which lists them all without a name,
@@ -303,18 +303,18 @@ only reads, answers and comments.**
 
 - **Where:** the mode picker beside the composer (a segmented control on a
   phone). The panel, the detached chat window and Quick Ask offer Write
-  and Review, in that order (`COMPOSER_MODES` in `ai/chat/last-mode.ts`).
+  and Review, in that order (`COMPOSER_MODES` in `panels/ai/chat/last-mode.ts`).
   The panel starts in the mode last picked (Review at first; it is
   remembered, not a setting); Quick Ask, for a
   quick change to the passage it was opened on, starts in Write. The
-  empty AI panel shows the chosen mode's icon (`ai/chat/mode-icons.tsx`: a
+  empty AI panel shows the chosen mode's icon (`panels/ai/chat/mode-icons.tsx`: a
   pen nib, a speech bubble) and a line on what it will do; the picker
   itself is words only.
 - **Textus AI uses it:** the `---interaction mode---` section at the top
   of each message, and the tools: Review gets no `propose_edit`, Write
   gets every action. Every proposal is decided by the user either way
   ([ai-proposals.md](ai-proposals.md)).
-- In code: `AgentMode` (`prefs/SettingsContext.tsx`,
+- In code: `AgentMode` (`platform/prefs/SettingsContext.tsx`,
   `ai/agent/prompt.rs`) with the values `write` and `review`. 1.2.0's
   third mode, Revise (修订), folded into Write in 1.2.1: a stored or sent
   `revise` reads as `write`, any other unknown value as the default
@@ -430,5 +430,5 @@ names above.
 | Writing instructions   | `AgentWorkspace.instructions` (global) and `AgentWorkspace.project_instructions`; `agentSystemPrompt*` strings                                                                                                                                                                                      |
 | AI remembered          | `ai::memory`, `AgentWorkspace.memories`, the memory pass (`memory_pass`, `memory/pass.rs`), `memory_undo`, `memory_move`, `memory_delete` (into `.forgotten/`), `memory_restore`, `memory_remember`, `Memories::select_for`, `settings.rememberAutomatically`, `MemoryChip`, `revision-learning.ts` |
 | Skills                 | `AgentWorkspace.skills`, the `use_skill` tool, `import_agent_skill`, `ai::builtin`, `customize_builtin_skill`, `reset_builtin_skill`, `set_builtin_skill_enabled`                                                                                                                                   |
-| Suggested next message | `suggest_next_message` (`ai/next_message.rs`), `useNextMessage` (`ai/chat/next-message.ts`), `FollowUpChips`, `settings.suggestNextMessage`                                                                                                                                                         |
+| Suggested next message | `suggest_next_message` (`ai/next_message.rs`), `useNextMessage` (`panels/ai/chat/next-message.ts`), `FollowUpChips`, `settings.suggestNextMessage`                                                                                                                                                  |
 | Global config folder   | `GLOBAL_DIR` (`textus/`), `global_agent_dir`, `agentWorkspaceLabel`                                                                                                                                                                                                                                 |

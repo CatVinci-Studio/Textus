@@ -101,9 +101,9 @@ takes each step in turn, printing every command that changes something:
 1. **Bump.** On a new branch `release/X.Y.Z`, it sets the version in
    `package.json`, `package-lock.json` (both fields), `src-tauri/Cargo.toml`,
    `src-tauri/Cargo.lock` and `src-tauri/tauri.conf.json`, the five files
-   `scripts/check-versions.mjs` compares. Only the version lines change, so
-   CI takes the pull request as a bump and runs the full suite on every
-   platform.
+   `scripts/check-versions.mjs` compares. Only the version lines change; the full
+   suite on every platform runs on the tagged commit (step 1 of the
+   workflow below).
 2. **Notes (a release only).** It runs
    `node scripts/release-notes.mjs build X.Y.Z`, which adds every fragment in
    `docs/releases/next/` to `docs/releases/X.Y.Z.md` (creating it in the
@@ -150,14 +150,9 @@ stops it.
 ### What the workflow does
 
 1. `release.yml` checks that the tag matches the version files and, for a
-   release, that its notes are written. Then it asks GitHub whether the
-   tagged commit was already tested (`scripts/ci-tested.mjs`): `main`'s own
-   CI run on the commit passed, and a full-suite run (the version bump's
-   pull request) passed on exactly the commit's tree. If so, the builds
-   start at once; if not - `main` moved on before the merge, the run isn't
-   found, GitHub didn't answer - it runs the full CI suite on the tagged
-   commit (`ci.yml`, every job on every platform) and the builds wait for
-   it. A flaky job there is rerun alone (`gh run rerun <run> --failed`); a
+   release, that its notes are written. Then it runs the full CI suite on the
+   tagged commit (`ci.yml`, every job on every platform) and the builds
+   wait for it. A flaky job there is rerun alone (`gh run rerun <run> --failed`); a
    real failure is fixed on `main` and the unpublished tag moved to the new
    commit. Run `npm run test:perf` once and compare its numbers with the
    last release's: a reference, not a gate. Then it builds,

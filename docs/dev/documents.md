@@ -11,18 +11,18 @@ are is [storage.md](storage.md).
 Every tab is a `DocTab` (`src/editor/document/doc-tabs.ts`), held by
 `src/shell/tabs/useTabState.ts`:
 
-| Field                                   | Means                                                                                                       |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `path`                                  | The file, or `null` for an untitled draft.                                                                  |
-| `content`, `savedContent`               | What the editor holds, and what is on disk. A tab is dirty while they differ (`tabIsDirty`).                |
-| `disk`                                  | The file's version and line endings as last read or written (`document/tab-disk.ts`); `null` for a draft.   |
-| `sourceMode`, `splitView`               | **View › Mode**: rich, source, or source with a preview beside it (`src/editor/modes/view-mode.ts`).        |
-| `reloadKey`                             | Raised to remount the editor on new text (a reload, a file replacing a draft).                              |
-| `preview`                               | Opened by a single click, to look. Its title is in italics; it is kept once written in or double-clicked.   |
-| `readOnly`                              | **View › Mode › Read Only**, remembered by path (`document/read-only.ts`).                                  |
-| `view`                                  | A plugin's view or file editor (a PDF, a board) shown instead of a document; the plugin saves its own file. |
-| `helpDoc`, `importedFrom`, `draftTitle` | A bundled guide; the Word file a new document was made from (never written); a draft's own name.            |
-| `start`                                 | The start page, shown until something opens in the tab.                                                     |
+| Field                                   | Means                                                                                                            |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `path`                                  | The file, or `null` for an untitled draft.                                                                       |
+| `content`, `savedContent`               | What the editor holds, and what is on disk. A tab is dirty while they differ (`tabIsDirty`).                     |
+| `disk`                                  | The file's version and line endings as last read or written (`editor/document/tab-disk.ts`); `null` for a draft. |
+| `sourceMode`, `splitView`               | **View › Mode**: rich, source, or source with a preview beside it (`src/editor/modes/view-mode.ts`).             |
+| `reloadKey`                             | Raised to remount the editor on new text (a reload, a file replacing a draft).                                   |
+| `preview`                               | Opened by a single click, to look. Its title is in italics; it is kept once written in or double-clicked.        |
+| `readOnly`                              | **View › Mode › Read Only**, remembered by path (`editor/document/read-only.ts`).                                |
+| `view`                                  | A plugin's view or file editor (a PDF, a board) shown instead of a document; the plugin saves its own file.      |
+| `helpDoc`, `importedFrom`, `draftTitle` | A bundled guide; the Word file a new document was made from (never written); a draft's own name.                 |
+| `start`                                 | The start page, shown until something opens in the tab.                                                          |
 
 A tab with no path, no guide, no view and no text is an untouched draft
 (`tabIsUntouchedDraft`): opening something there loses nothing, so it
@@ -51,11 +51,11 @@ on the documents (`drop`) opens on that side of a split.
 Before a file is read as a document, `readDocument` asks whether it is
 something else: a file type a plugin opens, or a Markdown file a plugin
 claims by its front matter, opens in that plugin's tab; a Word document
-becomes a new, unsaved document (`document/word-import.ts`); a file that
+becomes a new, unsaved document (`editor/document/word-import.ts`); a file that
 isn't text offers a market plugin that opens it, or the system's app.
 `asDocument` skips all of this. Reopening (Open Recent, the last session)
 goes back to the last caret, kept by path and modification time
-(`document/last-places.ts`); a followed link's `#heading` or a plugin's
+(`editor/document/last-places.ts`); a followed link's `#heading` or a plugin's
 place is gone to once the tab shows (`editor/tab-jump.ts`).
 
 Other ways in: **File › Open** and Open Recent (`openFileDialog`,
@@ -69,7 +69,7 @@ links and project-bar entries, which always get a tab of their own.
 
 `src/shell/startup-restore.ts` decides what fills a new window's blank
 tab, once, in this order: the tabs the page had before a reload (kept in
-sessionStorage by `document/reload-tabs.ts`), a tab dragged out of another
+sessionStorage by `editor/document/reload-tabs.ts`), a tab dragged out of another
 window, recovered drafts (as extra tabs), a guide the window was opened
 for, files given on the command line or by the OS, this window's documents
 from the last session (`session.json`, when **Settings › General › On
@@ -95,19 +95,19 @@ when the document reached disk.
   into the editor as one undo step, so what is saved is what shows. After
   the write, plugins hear `didSave`.
 - **The write** keeps the file's line endings and byte-order mark, kept
-  on the tab since it was read (`document/tab-disk.ts`,
-  `document/file-format.ts`; nothing is read to save) and goes through Rust's
+  on the tab since it was read (`editor/document/tab-disk.ts`,
+  `editor/document/file-format.ts`; nothing is read to save) and goes through Rust's
   write-then-rename, which keeps the replaced file's tags, extended
   attributes, ACL and creation date (`atomic/keep_meta.rs`). Android's
   picked files are written over in place, cut after, and read back. A tracked document's file gets its original, the
-  changes going beside it (`document/tracked-file.ts`). A failed write says
+  changes going beside it (`editor/document/tracked-file.ts`). A failed write says
   why, and the tab stays dirty.
 - **A first save** (Save As, or an untitled draft's autosave) moves
   pictures pasted into the draft from the app's `assets/` folder into the
   document's picture folder, and takes the draft's conversations along to
   the new path.
 - **Save As** suggests the first heading or line as the name
-  (`document/save-default-name.ts`, or the AI's title for the draft), in
+  (`editor/document/save-default-name.ts`, or the AI's title for the draft), in
   the document's folder, else the open folder, else the last one used. It
   refuses to write Markdown into a `.docx`.
 
@@ -118,7 +118,7 @@ when the document reached disk.
 it on, a dirty tab is written 2 seconds after typing rests, and at once on
 blur, when the window hides and on a tab switch. An untitled draft gets a
 file of its own in the folder open in the window, named after its title
-(`document/autosave-untitled.ts`, numbered rather than overwriting: each
+(`editor/document/autosave-untitled.ts`, numbered rather than overwriting: each
 name is claimed by `fs.createTextFile`, which never writes over a file); it
 waits 30 seconds while only its first line is written, and its file
 follows the title until the user names it. With no folder open, an
@@ -163,8 +163,8 @@ a changed file's version with its tab's:
 - A deleted file leaves the tab as it is; saving asks before recreating it.
 
 When the app itself renames, moves or deletes a file (the file tree, the
-iPhone's document list), the open tabs follow (`app/useDocumentActions.ts`),
-and links to a moved note are rewritten (`files/move-links.ts`).
+iPhone's document list), the open tabs follow (`shell/useDocumentActions.ts`),
+and links to a moved note are rewritten (`panels/files/move-links.ts`).
 
 ## Closing
 
@@ -182,7 +182,7 @@ and links to a moved note are rewritten (`files/move-links.ts`).
   window in turn ([lifecycle.md](lifecycle.md#quitting)).
 - Changes still to decide (Textus AI's proposals, the writer's tracked
   changes) are kept with the document when it closes, and come back when
-  it opens again (`document/undecided.ts`).
+  it opens again (`editor/document/undecided.ts`).
 
 ## Tabs out of sight
 
@@ -204,7 +204,7 @@ the app gives an editor the keys only while the keyboard is up
 
 An editor's undo history is held to a size in bytes, not a count of
 events (`editor/history-budget.ts`, `historyBytes` in
-`utils/memory-policy.ts`): past it the oldest events go, the newest always
+`platform/utils/memory-policy.ts`): past it the oldest events go, the newest always
 stays. Replace All's step keeps its replacements packed - positions, one
 string of their text and their mark sets (`editor/find/packed-replacements.ts`) -
 so a Replace All of a long document weighs some 36 bytes a match.
@@ -215,14 +215,14 @@ window goes, or the tab's kept state no longer fits - and only when it
 changed since it was read (`editor/undo-file.ts`, `onLetGo` in
 `editor/tab-left.ts`); merely leaving the front sends nothing. The editor's
 state is taken once as it goes, from the editor itself (`liveRef` in
-`document-view/useDocumentReporting.ts`), and read back for a
+`shell/document-view/useDocumentReporting.ts`), and read back for a
 document opened afresh. Tracked changes, notes and proposals left in a tab
-are carried the same way (`document/tracked-file.ts`,
-`ai/revision/kept-proposals.ts`). An editor Textus AI is still working in
-stays mounted out of sight until it is done (`document-view/useHeldWhileBusy.ts`).
+are carried the same way (`editor/document/tracked-file.ts`,
+`panels/ai/revision/kept-proposals.ts`). An editor Textus AI is still working in
+stays mounted out of sight until it is done (`shell/document-view/useHeldWhileBusy.ts`).
 Plugin views, source views and web pages out of sight are let go after a
 while that follows the machine's memory, a few of a kind at most kept
-(`utils/kept-loaded.ts`, `utils/memory-policy.ts`).
+(`platform/utils/kept-loaded.ts`, `platform/utils/memory-policy.ts`).
 
 ## Drawn near the screen
 
@@ -247,7 +247,7 @@ how much of the rule applies. The rule has two parts:
 
 Either part, drawing or letting go, is a change asked of the page's scroll
 owner, which keeps what the reader sees where it is
-(`engine/scroll/scroll-owner.ts`): WebKit has no CSS scroll anchoring.
+(`ui/scroll/scroll-owner.ts`): WebKit has no CSS scroll anchoring.
 
 Whatever copies the page or measures a place in it draws first, through
 the same two calls:

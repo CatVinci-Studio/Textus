@@ -196,7 +196,7 @@ it, lazily loaded. Each stage and helper is one run of
   diagrams and charts are then drawn (`paper/figures.rs`): the run sends
   them as `drawFigures`, the window draws each with Mermaid itself - which
   Pele falls back to and exports use - and the chart renderer
-  (`ai/paper/figure-check.ts`), and answers with `ai_paper_figures_drawn`;
+  (`panels/ai/paper/figure-check.ts`), and answers with `ai_paper_figures_drawn`;
   one that doesn't draw goes back to its writer with the renderer's error,
   a hard problem. The chart check holds every rule of the renderer's
   (`src/editor/chart/chart-cases.json` is read by both test suites). No
@@ -274,7 +274,7 @@ it, lazily loaded. Each stage and helper is one run of
   asks how far its paper came: its outline to approve, Continue, or
   written.
 
-- **In the app** (`document-view/usePaperWriter.ts`, `ai/paper/paper-store.ts`,
+- **In the app** (`shell/document-view/usePaperWriter.ts`, `panels/ai/paper/paper-store.ts`,
   the lazy `paper` module): the AI panel's fourth mode, **Research**, takes
   the message as the paper's topic, of the kind picked beside the mode - **Choose for me** (the default) lets the model choose it and its length, a genre picked is written at the middle of its lengths -
   under the message box; it never reaches the chat agent, so it is no skill's mode and

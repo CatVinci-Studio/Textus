@@ -35,28 +35,15 @@ const told = () => {
 /** Runs `change` (zoom set, the page held by it) and tells those who read
  *  the zoom only after: none of them sees the page half laid out. */
 export function zoomChange(change: () => void): void {
-  const release = quietZoom();
+  changing++;
   try {
     change();
   } finally {
-    release();
-  }
-}
-
-/** Readers told nothing until the returned release: a pinch laid out live
- *  frame by frame is heard once, as it lands. What lays the page out by
- *  the zoom still runs at each change. */
-export function quietZoom(): () => void {
-  changing++;
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
     if (--changing === 0 && owed) {
       owed = false;
       publish();
     }
-  };
+  }
 }
 
 /** How far a document zooms out and in. */
