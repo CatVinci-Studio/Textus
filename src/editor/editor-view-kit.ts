@@ -1,3 +1,4 @@
+import { mathDelims } from "./math/math-source";
 import { codeEnds, isCodeSpan } from "./marks/code-source";
 import { innerRange, isSpan } from "./marks/span-source";
 import { textWithPositions } from "./text-positions";
@@ -290,6 +291,16 @@ export function wordsOf(el: Element | null | undefined): string {
   ))
     source.remove();
   return copy.textContent ?? "";
+}
+
+/** The TeX of an inline formula's element: its text without the
+ *  delimiters it was written with. */
+export function texOf(el: Element): string {
+  const { open, close } = mathDelims((el as HTMLElement).dataset.delimiter);
+  const text = el.textContent ?? "";
+  return text.startsWith(open) && text.endsWith(close)
+    ? text.slice(open.length, text.length - close.length)
+    : text;
 }
 
 /**

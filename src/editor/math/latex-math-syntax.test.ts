@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { isInlineMath, makeMath, mathValue } from "./math-source";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
 import { TextSelection } from "@milkdown/kit/prose/state";
@@ -19,7 +20,9 @@ async function open(markdown: string) {
     const math: string[] = [];
     view.state.doc.descendants((node) => {
       if (node.type.name === "math_inline" || node.type.name === "math_block")
-        math.push(`${node.type.name}:${node.textContent}`);
+        math.push(
+          `${node.type.name}:${isInlineMath(node) ? mathValue(node) : node.textContent}`,
+        );
     });
     return {
       view,
@@ -114,7 +117,7 @@ describe("LaTeX math delimiters in a file", () => {
     view.dispatch(
       view.state.tr.setSelection(TextSelection.create(view.state.doc, 5)),
     );
-    const shown = [...view.dom.querySelectorAll(".enclosure-delimiter")].map(
+    const shown = [...view.dom.querySelectorAll(".link-source-syntax")].map(
       (el) => el.textContent,
     );
     expect(shown).toEqual(["\\(", "\\)"]);
@@ -136,7 +139,7 @@ describe("LaTeX math delimiters in a file", () => {
     view.dispatch(
       view.state.tr.insert(
         view.state.doc.content.size - 1,
-        type.create({}, view.state.schema.text("b")),
+        makeMath(type, "b"),
       ),
     );
     expect(save()).toBe("\\(a\\)$b$\n");
@@ -149,7 +152,7 @@ describe("LaTeX math delimiters in a file", () => {
       if (node.type.name === "math_inline") pos = p + 1;
     });
     // A closer typed inside would end the formula early.
-    view.dispatch(view.state.tr.insertText("\\)", pos + 1));
+    view.dispatch(view.state.tr.insertText("\\)", pos + 3));
     expect(save()).toBe("a $x\\)$ b\n");
   });
 });

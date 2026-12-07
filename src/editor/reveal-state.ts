@@ -14,7 +14,7 @@ import {
   replaceDrawn,
   touchedBlocks,
 } from "./changed-ranges";
-import { cursorTouches } from "./marks/enclosure-runs";
+import { cursorTouches } from "./cursor-touches";
 import { revealMoved, revealSelection } from "./pointer-hold";
 
 /**

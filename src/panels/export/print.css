@@ -30,7 +30,7 @@
   /* Editing affordances, not content. Keep in step with
      EDITOR_CHROME_SELECTOR. */
   .heading-marker,
-  .enclosure-delimiter,
+  .link-source-syntax,
   .code-block-header,
   .block-toolbar,
   .table-grip,

@@ -90,14 +90,16 @@ async function editorHeadings(markdown: string): Promise<string[]> {
   const out: string[] = [];
   editor.ctx.get(editorViewCtx).state.doc.forEach((node) => {
     if (node.type.name === "heading")
-      out.push(`${node.attrs.level as number} ${node.textContent}`);
+      out.push(
+        `${node.attrs.level as number} ${node.textContent.replace(/\$/g, "")}`,
+      );
   });
   return out;
 }
 
 describe("the Outline's headings are the editor's", () => {
   it.each(Object.entries(CASES))("%s", async (_name, markdown) => {
-    // A formula's source as the outline has it, its text as the editor does.
+    // A formula without its dollars, in the outline's text and the editor's.
     const outline = parseHeadings(markdown).map(
       (h) => `${h.level} ${h.text.replace(/\$/g, "")}`,
     );

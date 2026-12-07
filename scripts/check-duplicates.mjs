@@ -27,7 +27,6 @@ const IGNORE = [
 /** Copies there today, as "a | b" (sorted, from src/ or src-tauri/src/):
  *  how many each pair of files has. */
 const COPIES_NOW = {
-  "editor/marks/enclosure-moves.ts | editor/marks/enclosure-moves.ts": 1,
   // aicompat's, found when the crates came under this check (1.5.0).
   "aicompat/src/agent/run.rs | aicompat/src/agent/run.rs": 1,
   "aicompat/src/images/openai.rs | aicompat/src/images/seedream.rs": 1,

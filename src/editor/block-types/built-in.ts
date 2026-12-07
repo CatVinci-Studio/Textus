@@ -9,6 +9,7 @@ import { remarkHtmlImages } from "../images/image-html";
 import { tableEdgeArrowPlugin } from "../markdown/escape-trailing-block-plugin";
 import { unalignedTableCells } from "../markdown/reduced-presets";
 import { createMathPreviewPlugin } from "../math/math-preview-plugin";
+import { mathNormalizePlugin } from "../math/math-normalize";
 import {
   mathBlockSchema,
   mathInlineInputRule,
@@ -51,7 +52,10 @@ registerBlockType({
   name: "formula",
   markdown: () => [remarkMathPlugin],
   node: () => [mathInlineSchema, mathBlockSchema],
-  keys: ({ editing }) => [editing(mathInlineInputRule)],
+  keys: ({ editing }) => [
+    editing(mathInlineInputRule),
+    editing(mathNormalizePlugin),
+  ],
   draws: ({ settings }) => [
     createMathPreviewPlugin({ enabled: () => settings.current.enableMath }),
   ],

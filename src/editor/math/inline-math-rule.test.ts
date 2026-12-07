@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { texOf } from "../editor-view-kit";
 import { spawnSync } from "node:child_process";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { closeViews, openView } from "../editor-view-kit";
@@ -51,7 +52,7 @@ describe("which dollar opens inline math", () => {
     const t = await openView(source);
     const found = [
       ...t.view.dom.querySelectorAll('[data-type="math_inline"]'),
-    ].map((el) => el.textContent);
+    ].map(texOf);
     expect(found).toEqual(expected);
     expect(t.markdown()).toBe(source);
   });

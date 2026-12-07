@@ -1,3 +1,4 @@
+import { isInlineMath, mathValue } from "../math/math-source";
 import type { Fragment, Node as ProseNode } from "@milkdown/kit/prose/model";
 import { labelText } from "../markdown/link-label";
 import { LINK } from "../markdown/link-source";
@@ -135,6 +136,8 @@ function inlineText(nodes: ProseNode[], defs: Definitions): string {
       );
     } else if (isCodeSpan(node)) {
       runs.push({ text: codeText(node), href: null });
+    } else if (isInlineMath(node)) {
+      runs.push({ text: mathValue(node), href: null });
     } else if (node.type.name === "hardbreak") {
       runs.push({ text: "\n", href: null });
     } else if (node.type.name === "image") {

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import { closeViews, openView } from "../editor-view-kit";
-import { redirectMisattributedInput } from "./enclosure";
+import { redirectMisattributedInput } from "./misread-input";
 
 afterEach(closeViews);
 

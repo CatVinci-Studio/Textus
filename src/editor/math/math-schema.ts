@@ -1,5 +1,13 @@
 import { $nodeSchema, $remark, $inputRule } from "@milkdown/kit/utils";
 import { InputRule } from "@milkdown/kit/prose/inputrules";
+import { Fragment } from "@milkdown/kit/prose/model";
+import {
+  isInlineMath,
+  makeMath,
+  mathDelims,
+  mathSource,
+  mathValue,
+} from "./math-source";
 import type { RemarkPluginRaw } from "@milkdown/kit/transformer";
 import type { Root } from "mdast";
 import remarkMath from "remark-math";
@@ -100,6 +108,20 @@ export const mathInlineSchema = $nodeSchema("math_inline", () => ({
       getAttrs: (dom) => ({
         delimiter: (dom as HTMLElement).dataset.delimiter || "$",
       }),
+      // Its source; a formula copied from a version that kept the TeX
+      // alone is given its delimiters.
+      getContent: (dom, schema) => {
+        const el = dom as HTMLElement;
+        const { open, close } = mathDelims(el.dataset.delimiter);
+        const text = el.textContent ?? "";
+        const whole =
+          text.length >= open.length + close.length &&
+          text.startsWith(open) &&
+          text.endsWith(close);
+        return Fragment.from(
+          schema.text(whole ? text : `${open}${text}${close}`),
+        );
+      },
     },
   ],
   toDOM: (node) => [
@@ -120,11 +142,9 @@ export const mathInlineSchema = $nodeSchema("math_inline", () => ({
     runner: (state, node, type) => {
       const value = node.value as string | undefined;
       const delimiter = delimiterOf(node);
-      state.addNode(
-        type,
-        delimiter ? { delimiter } : undefined,
-        value ? [state.schema.text(value)] : [],
-      );
+      state.addNode(type, delimiter ? { delimiter } : undefined, [
+        state.schema.text(mathSource(value ?? "", delimiter ?? undefined)),
+      ]);
     },
   },
   toMarkdown: {
@@ -134,7 +154,7 @@ export const mathInlineSchema = $nodeSchema("math_inline", () => ({
       state.addNode(
         "inlineMath",
         undefined,
-        node.content.firstChild?.text || "",
+        mathValue(node),
         delimiter === "$" ? undefined : { data: { mathDelimiter: delimiter } },
       );
     },
@@ -230,13 +250,11 @@ export const mathInlineInputRule = $inputRule(
       /(?<!\$)\$([^$\s](?:[^$]*[^$\s])?)\$$/,
       (state, match, start, end) => {
         const value = match[1];
-        if (!value) return null;
+        // In a formula the dollars are its own source.
+        if (!value || isInlineMath(state.doc.resolve(start).parent))
+          return null;
         const type = mathInlineSchema.type(ctx);
-        return state.tr.replaceWith(
-          start,
-          end,
-          type.create({}, state.schema.text(value)),
-        );
+        return state.tr.replaceWith(start, end, makeMath(type, value));
       },
     ),
 );

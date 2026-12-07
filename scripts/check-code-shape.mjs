@@ -254,7 +254,6 @@ const TIMINGS_ELSEWHERE = {
   "src/editor/markdown/heading-id-plugin.ts": 1,
   "src/editor/markdown/missing-links.ts": 1,
   "src/editor/markdown/toc-plugin.ts": 1,
-  "src/editor/marks/enclosure.ts": 1,
   "src/editor/mermaid-plugin.ts": 4,
   "src/editor/modes/SourceEditor.tsx": 1,
   "src/editor/pending-diagram.ts": 1,

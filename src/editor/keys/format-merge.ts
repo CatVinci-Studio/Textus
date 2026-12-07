@@ -5,7 +5,7 @@ import {
   type Transaction,
 } from "@milkdown/kit/prose/state";
 import { LINK } from "../markdown/link-source";
-import { isEnclosureName } from "../marks/enclosure-runs";
+import { isInlineMath } from "../math/math-source";
 import {
   atSpanEnd,
   atSpanStart,
@@ -33,7 +33,8 @@ export const holdsSpans = (node: ProseNode) =>
   node.inlineContent &&
   !node.type.spec.code &&
   !isScript(node) &&
-  (isSpan(node) || !isEnclosureName(node.type.name));
+  !isInlineMath(node) &&
+  node.type.name !== "math_block";
 
 /** A subscript or superscript, `H~2~O` or `x^2^`: read as its text, so
  *  nothing is nested inside. */
@@ -138,8 +139,8 @@ export function spanCovering(
 }
 
 /** What of each textblock a selection over several holds, trimmed of edge
- *  whitespace: the ranges a shortcut wraps or unwraps. Code, maths and
- *  enclosure blocks are left out. */
+ *  whitespace: the ranges a shortcut wraps or unwraps. Code and formula
+ *  blocks are left out. */
 export function blockRanges(
   state: EditorState,
 ): { from: number; to: number }[] {
@@ -147,7 +148,7 @@ export function blockRanges(
   const ranges: { from: number; to: number }[] = [];
   state.doc.nodesBetween(from, to, (node, pos) => {
     if (!node.isTextblock) return true;
-    if (node.type.spec.code || isEnclosureName(node.type.name)) return false;
+    if (node.type.spec.code || node.type.name === "math_block") return false;
     // Never half a delimiter of a span an end is in.
     const start = clampToInner(state.doc, Math.max(from, pos + 1));
     const end = clampToInner(

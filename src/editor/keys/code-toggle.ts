@@ -5,7 +5,6 @@ import {
   type Transaction,
 } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { isEnclosureName } from "../marks/enclosure-runs";
 import { caretAt, stateWithLiveSelection } from "../live-selection";
 import { blockRanges } from "./format-merge";
 import { atSpanEnd, atSpanStart } from "../marks/span-source";
@@ -75,7 +74,7 @@ function wrapCode(
   let block = $from.parent;
   for (let d = $from.depth; !block.isTextblock && d > 0;)
     block = $from.node(--d);
-  if (block.type.spec.code || isEnclosureName(block.type.name)) return null;
+  if (block.type.spec.code || block.type.name === "math_block") return null;
   let takes = true;
   state.doc.nodesBetween(from, to, (node) => {
     if (node.isInline && !TAKES.has(node.type.name)) takes = false;
@@ -158,7 +157,7 @@ export function toggleCodeSpan(view: EditorView): boolean {
   const parent = $from.parent;
   if (empty) {
     if (!parent.isTextblock || parent.type.spec.code) return false;
-    if (isEnclosureName(parent.type.name)) return false;
+    if (parent.type.name === "math_block") return false;
     const shell = code.create({}, state.schema.text("``"));
     view.dispatch(caretAt(state.tr.insert(from, shell), from + 2));
     return true;

@@ -2,53 +2,9 @@ import type { Node as ProseNode, ResolvedPos } from "@milkdown/kit/prose/model";
 import { LINK } from "../markdown/link-source";
 
 /**
- * What an enclosure is (a node shown with its delimiters, `**bold**`), and
- * the literal text runs beside the caret a typed delimiter may open or close.
+ * The literal text runs beside the caret that a typed delimiter may open
+ * or close.
  */
-
-const ENCLOSURE_NODES = new Set(["math_inline", "math_block"]);
-
-export function isEnclosureName(name: string): boolean {
-  return ENCLOSURE_NODES.has(name);
-}
-
-export function isEnclosure(node: ProseNode): boolean {
-  return ENCLOSURE_NODES.has(node.type.name);
-}
-
-/** Closers that differ from their opener. */
-const CLOSERS: Record<string, string> = {
-  "\\(": "\\)",
-  "\\[": "\\]",
-  "$`": "`$",
-};
-
-/** The literal delimiters an enclosure node is rendered with, opening and
- *  closing: the same but for LaTeX's `\(...\)` and `\[...\]` and GitHub's
- *  $`...`$. */
-export function enclosureDelims(node: ProseNode): {
-  open: string;
-  close: string;
-} {
-  const open =
-    node.type.name === "math_block"
-      ? "$$"
-      : ((node.attrs.delimiter as string | undefined) ?? "$");
-  return { open, close: CLOSERS[open] ?? open };
-}
-
-/**
- * Whether the selection is inside or right beside the node's bounds, so the
- * delimiters stay revealed (and deletable) with the cursor just outside.
- * The math preview must use this same predicate, or the two would overlap.
- */
-export function cursorTouches(
-  selection: { from: number; to: number },
-  from: number,
-  to: number,
-): boolean {
-  return selection.from <= to && selection.to >= from;
-}
 
 /**
  * Inline nodes a bold, italic, strikethrough or highlight run can hold

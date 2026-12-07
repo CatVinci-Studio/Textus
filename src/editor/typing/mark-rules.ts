@@ -8,8 +8,8 @@ import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { afterComposition, isImeKey } from "../../platform/utils/ime";
 import { caretAt, stateWithLiveSelection } from "../live-selection";
 import { fenceLineToBlock } from "../markdown/fence-line";
-import { redirectMisattributedInput } from "../marks/enclosure";
-import { hasPendingRunOpen, literalTextBefore } from "../marks/enclosure-runs";
+import { redirectMisattributedInput } from "../marks/misread-input";
+import { hasPendingRunOpen, literalTextBefore } from "../marks/delimiter-runs";
 import {
   codeFenceLanguage,
   convertRunClosedBeforeCaret,

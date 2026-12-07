@@ -2,7 +2,7 @@ import { Fragment, type Node as ProseNode } from "@milkdown/kit/prose/model";
 import { TextSelection, type EditorState } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import { sourceNormalizePlugin } from "../markdown/source-normalize";
-import { cursorTouches } from "./enclosure-runs";
+import { cursorTouches } from "../cursor-touches";
 import { delimOf, isSpan, isSpanShell, spanEnds } from "./span-source";
 
 /**

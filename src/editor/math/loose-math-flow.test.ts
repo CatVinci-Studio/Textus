@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { textWithoutCodeFences } from "../marks/code-source";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
 import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
@@ -18,7 +19,7 @@ async function read(markdown: string) {
     const blocks: string[] = [];
     view.state.doc.descendants((node) => {
       if (node.isTextblock)
-        blocks.push(`${node.type.name}:${node.textContent}`);
+        blocks.push(`${node.type.name}:${textWithoutCodeFences(node)}`);
       return !node.isTextblock;
     });
     return { blocks, saved: ctx.get(serializerCtx)(view.state.doc) };

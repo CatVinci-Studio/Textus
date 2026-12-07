@@ -131,8 +131,6 @@ const RULES = [
         "the document's content: its zoom",
       "src/panels/plugins/contributions/editor-scroll.ts:SCROLL_MARGIN":
         "the document's scrolling: its zoom",
-      "src/editor/marks/enclosure.ts:DOUBLE_CLICK_PX":
-        "a pointer's slop, not a size drawn",
       "src/editor/mermaid-plugin.ts:RESIZE_REDRAW_PX":
         "a threshold for redrawing, not a size drawn",
       "src/platform/utils/gesture.ts:DRAG_START_PX":

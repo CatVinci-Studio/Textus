@@ -46,7 +46,9 @@ import { createColorSwatchPlugin } from "./marks/color-swatch-plugin";
 import { emojiShortcodePlugin } from "./emoji/emoji-shortcode-plugin";
 import { formatShortcutPlugin } from "./keys/format-shortcut-plugin";
 import { selectAllKeyPlugin } from "./keys/select-all";
-import { enclosurePlugin } from "./marks/enclosure";
+import { devViewHandlePlugin } from "./dev-view-handle";
+import { doubleClickWordPlugin } from "./marks/double-click-word";
+import { mathBlockSourcePlugin } from "./math/math-block-source";
 import {
   linkDefinitionSchema,
   remarkReferenceLinksPlugin,
@@ -215,7 +217,9 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
       .use(createTypingPlugin("inline", env.typing))
       .use(editing(formatShortcutPlugin))
       .use(editing(selectAllKeyPlugin))
-      .use(editing(enclosurePlugin))
+      .use(editing(devViewHandlePlugin))
+      .use(editing(doubleClickWordPlugin))
+      .use(editing(mathBlockSourcePlugin))
       .use(
         createColorSwatchPlugin({
           mode: () => settings.current.colorSwatches,

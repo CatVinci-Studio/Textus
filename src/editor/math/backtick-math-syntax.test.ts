@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { closeViews, openView, type TestView } from "../editor-view-kit";
+import { closeViews, openView, texOf, type TestView } from "../editor-view-kit";
 import { renderMarkdownHtml } from "../markdown/render-html";
 import { toPandocMarkdown } from "../../panels/export/pandoc-markdown";
 import { loadKatex } from "./katex-loader";
@@ -11,7 +11,7 @@ beforeAll(() => loadKatex());
 const formulas = (t: TestView) =>
   [
     ...t.view.dom.querySelectorAll<HTMLElement>('[data-type="math_inline"]'),
-  ].map((el) => `${el.dataset.delimiter ?? "$"} ${el.textContent}`);
+  ].map((el) => `${el.dataset.delimiter ?? "$"} ${texOf(el)}`);
 const codes = (t: TestView) =>
   [...t.view.dom.querySelectorAll("code")].map((el) => el.textContent);
 
@@ -26,7 +26,7 @@ describe("GitHub's $`math`$", () => {
 
   it("is written in its own form again once the formula is edited", async () => {
     const t = await openView("a $`x^2`$ b");
-    t.view.dispatch(t.view.state.tr.insertText("3", 6, 7));
+    t.view.dispatch(t.view.state.tr.insertText("3", 8, 9));
     expect(formulas(t)).toEqual(["$` x^3"]);
     expect(t.markdown()).toBe("a $`x^3`$ b");
   });
@@ -43,7 +43,7 @@ describe("GitHub's $`math`$", () => {
   it("shows its own delimiters while the caret is inside", async () => {
     const t = await openView("a $`x`$ b");
     t.select(5);
-    const shown = [...t.view.dom.querySelectorAll(".enclosure-delimiter")].map(
+    const shown = [...t.view.dom.querySelectorAll(".link-source-syntax")].map(
       (el) => el.textContent,
     );
     expect(shown).toEqual(["$`", "`$"]);

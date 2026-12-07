@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { mathValue } from "./math/math-source";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
 import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
@@ -95,7 +96,7 @@ describe("formulas in a Markdown table", () => {
     const view = await open(table);
     let math = "";
     view.state.doc.descendants((n) => {
-      if (n.type.name === "math_inline") math = n.textContent;
+      if (n.type.name === "math_inline") math = mathValue(n);
     });
     expect(math).toBe("x | y");
     expect(saved(view)).toContain("| $x \\| y$ |");
@@ -120,7 +121,7 @@ describe("formulas in a Markdown table", () => {
     const view = await open("| a |\n| - |\n| $x$ |");
     let at = -1;
     view.state.doc.descendants((n, pos) => {
-      if (n.type.name === "math_inline") at = pos + 2;
+      if (n.type.name === "math_inline") at = pos + 3;
     });
     view.dispatch(view.state.tr.insertText(" | z", at));
     expect(saved(view)).toContain("$x | z$".replace("|", "\\|"));

@@ -8,7 +8,15 @@ import {
   findRunOpen,
   literalTextAfter,
   literalTextBefore,
-} from "../marks/enclosure-runs";
+} from "../marks/delimiter-runs";
+import {
+  isInlineMath,
+  isMathShell,
+  makeMath,
+  mathDelims,
+  mathEnds,
+  mathValue,
+} from "../math/math-source";
 import { LEAVE, type Pressed, type Typed, type TypingGroup } from "./rule";
 
 const DOLLAR = "$";
@@ -20,8 +28,7 @@ function isMathFenceLine(paragraph: ProseNode): boolean {
   if (paragraph.childCount < 1 || paragraph.childCount > 2) return false;
   for (let i = 0; i < paragraph.childCount; i++) {
     const child = paragraph.child(i);
-    if (child.type.name !== "math_inline" || child.content.size !== 0)
-      return false;
+    if (!isMathShell(child)) return false;
   }
   return true;
 }
@@ -38,7 +45,8 @@ function unwrapInlineMath(
   caretOffset?: number,
 ) {
   const node = state.doc.nodeAt(nodeStart)!;
-  const literal = DOLLAR + node.textContent + suffix;
+  const { open } = mathDelims(node.attrs.delimiter as string);
+  const literal = open + mathValue(node) + suffix;
   const tr = state.tr.replaceWith(
     nodeStart,
     nodeStart + node.nodeSize,
@@ -46,7 +54,10 @@ function unwrapInlineMath(
   );
   return caretAt(
     tr,
-    nodeStart + (caretOffset === undefined ? literal.length : 1 + caretOffset),
+    nodeStart +
+      (caretOffset === undefined
+        ? literal.length
+        : Math.min(caretOffset, literal.length)),
   );
 }
 
@@ -60,7 +71,11 @@ function at({ view, from }: Typed) {
   const parent = $pos.parent;
   const inMath =
     parent.type.name === "math_inline" || parent.type.name === "math_block";
-  return { state, $pos, parent, inMath };
+  // In an inline formula, where what it holds ends: before its closer.
+  const ends = isInlineMath(parent) ? mathEnds(parent) : null;
+  const atEnd =
+    $pos.parentOffset === parent.content.size - (ends ? ends.close : 0);
+  return { state, $pos, parent, inMath, atEnd };
 }
 
 /** The caret alone, as Enter finds it; null for an input method's Enter or
@@ -97,13 +112,13 @@ export const MATH_RULES: TypingGroup = {
       when: 'a space right after "$5" (digits, the caret at the formula\'s end)',
       becomes: 'the "$" back as text: a price, not a formula',
       run: (typed) => {
-        const { state, $pos, parent } = at(typed);
+        const { state, $pos, parent, atEnd } = at(typed);
         if (
           typed.text === DOLLAR ||
           parent.type.name !== "math_inline" ||
           !/^\s+$/.test(typed.text) ||
-          $pos.parentOffset !== parent.content.size ||
-          !PRICE.test(parent.textContent)
+          !atEnd ||
+          !PRICE.test(mathValue(parent))
         )
           return false;
         typed.view.dispatch(
@@ -126,7 +141,8 @@ export const MATH_RULES: TypingGroup = {
           !parent.isTextblock ||
           parent.type.spec.code ||
           before?.type.name !== "math_inline" ||
-          before.content.size === 0
+          !mathEnds(before) ||
+          isMathShell(before)
         )
           return false;
         typed.view.dispatch(
@@ -152,10 +168,8 @@ export const MATH_RULES: TypingGroup = {
       when: 'a "$" typed in a formula, not at its end',
       becomes: "the dollar as the formula's own text",
       run: (typed) => {
-        const { $pos, parent, inMath } = at(typed);
-        return inMath && $pos.parentOffset !== parent.content.size
-          ? LEAVE
-          : false;
+        const { inMath, atEnd } = at(typed);
+        return inMath && !atEnd ? LEAVE : false;
       },
     },
     {
@@ -168,7 +182,7 @@ export const MATH_RULES: TypingGroup = {
         if (
           !inMath ||
           parent.type.name !== "math_inline" ||
-          !/^\s|\s$/.test(parent.textContent)
+          !/^\s|\s$/.test(mathValue(parent))
         )
           return false;
         typed.view.dispatch(
@@ -188,7 +202,7 @@ export const MATH_RULES: TypingGroup = {
         if (!inMath) return false;
         const nodeStart = $pos.before($pos.depth);
         const nodeEnd = nodeStart + parent.nodeSize;
-        if (parent.content.size === 0) {
+        if (parent.content.size === 0 || isMathShell(parent)) {
           const tr = state.tr.replaceWith(
             nodeStart,
             nodeEnd,
@@ -209,13 +223,8 @@ export const MATH_RULES: TypingGroup = {
       run: (typed) => {
         const { state, $pos } = at(typed);
         const before = $pos.nodeBefore;
-        if (
-          !before ||
-          before.type.name !== "math_inline" ||
-          before.content.size !== 0
-        )
-          return false;
-        const nodeStart = typed.from - before.nodeSize;
+        if (!isMathShell(before)) return false;
+        const nodeStart = typed.from - before!.nodeSize;
         const tr = state.tr.replaceWith(
           nodeStart,
           typed.from,
@@ -245,10 +254,7 @@ export const MATH_RULES: TypingGroup = {
         const { text: textBefore, from: runStart } = literalTextBefore($pos);
         const open = findRunOpen(textBefore, DOLLAR, 1);
         if (!open) return false;
-        const node = state.schema.nodes.math_inline.create(
-          {},
-          state.schema.text(open.value),
-        );
+        const node = makeMath(state.schema.nodes.math_inline, open.value);
         const absOpen = runStart + open.openIdx;
         const tr = state.tr.replaceWith(absOpen, typed.to, node);
         typed.view.dispatch(caretAt(tr, absOpen + node.nodeSize));
@@ -266,16 +272,16 @@ export const MATH_RULES: TypingGroup = {
         const { text: textAfter } = literalTextAfter($pos);
         const close = findRunClose(textBefore, textAfter, DOLLAR, 1);
         if (!close) return false;
-        const node = state.schema.nodes.math_inline.create(
-          {},
-          state.schema.text(textAfter.slice(0, close.valueLen)),
+        const node = makeMath(
+          state.schema.nodes.math_inline,
+          textAfter.slice(0, close.valueLen),
         );
         const tr = state.tr.replaceWith(
           typed.from,
           typed.to + close.valueLen + 1,
           node,
         );
-        typed.view.dispatch(caretAt(tr, typed.from + 1));
+        typed.view.dispatch(caretAt(tr, typed.from + 2));
         return true;
       },
     },
@@ -291,9 +297,9 @@ export const MATH_RULES: TypingGroup = {
         const tr = state.tr.replaceWith(
           typed.from,
           typed.to,
-          state.schema.nodes.math_inline.create(),
+          makeMath(state.schema.nodes.math_inline),
         );
-        typed.view.dispatch(caretAt(tr, typed.from + 1));
+        typed.view.dispatch(caretAt(tr, typed.from + 2));
         return true;
       },
     },
@@ -335,7 +341,7 @@ export const MATH_RULES: TypingGroup = {
         const { $from } = state.selection;
         const parent = $from.parent;
         if (parent.type.name !== "math_inline") return LEAVE;
-        if (parent.content.size === 0) return false;
+        if (isMathShell(parent)) return false;
         pressed.view.dispatch(
           unwrapInlineMath(
             state,

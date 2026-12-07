@@ -308,7 +308,8 @@ export const RULE_CASES: TypingCase[] = [
   {
     rule: "formula: dollar after an empty pair",
     from: "",
-    keys: "${right}$",
+    // Past the pair's closing dollar, then out of it.
+    keys: "${right}{right}$",
     to: "\\$\\$",
     caret: "$$|",
   },

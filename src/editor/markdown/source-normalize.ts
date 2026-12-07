@@ -8,7 +8,7 @@ import {
 } from "@milkdown/kit/prose/state";
 import { afterComposition } from "../../platform/utils/ime";
 import { changedRanges } from "../changed-ranges";
-import { cursorTouches } from "../marks/enclosure-runs";
+import { cursorTouches } from "../cursor-touches";
 import { nodesBetween } from "../top-level-blocks";
 
 /**

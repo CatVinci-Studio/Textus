@@ -1,3 +1,4 @@
+import { isInlineMath, mathValue } from "../math/math-source";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { isSpan, spanInner } from "./span-source";
 
@@ -102,6 +103,7 @@ export function splitAroundCode(
  *  backticks, and bold and the other spans without their delimiters. */
 export function textWithoutCodeFences(node: ProseNode): string {
   if (isCodeSpan(node)) return codeText(node);
+  if (isInlineMath(node)) return mathValue(node);
   if (node.isText) return node.text ?? "";
   let text = "";
   (isSpan(node) ? spanInner(node) : node.content).forEach((child) => {

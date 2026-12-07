@@ -7,7 +7,6 @@ import {
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
-import { isEnclosureName } from "../marks/enclosure-runs";
 import { wrapInLinkSource } from "../marks/span-commands";
 import {
   atSpanEnd,
@@ -272,7 +271,7 @@ function plainSelection(state: EditorState) {
     !$from.sameParent($to) ||
     !parent.isTextblock ||
     parent.type.spec.code ||
-    isEnclosureName(parent.type.name)
+    parent.type.name === "math_block"
   )
     return null;
   const part = parent.content.cut($from.parentOffset, $to.parentOffset);

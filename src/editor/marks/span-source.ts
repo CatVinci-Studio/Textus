@@ -1,3 +1,4 @@
+import { isInlineMath, mathEnds } from "../math/math-source";
 import { Fragment, type Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { Transform } from "@milkdown/kit/prose/transform";
 
@@ -123,9 +124,12 @@ export function clampToInner(doc: ProseNode, pos: number): number {
 }
 
 /** The part of the text node `child` of `parent` that is words: all of it,
- *  but a span's delimiters. Offsets in its text. */
+ *  but a span's or an inline formula's delimiters. Offsets in its text. */
 export function wordsIn(parent: ProseNode, child: ProseNode): [number, number] {
   const length = child.text?.length ?? 0;
+  // A formula's TeX, without its dollars.
+  const math = isInlineMath(parent) ? mathEnds(parent) : null;
+  if (math) return [math.open, length - math.close];
   if (!isSpan(parent) || spanEnds(parent) === null) return [0, length];
   const size = delimOf(parent.attrs as SpanAttrs).length;
   return [

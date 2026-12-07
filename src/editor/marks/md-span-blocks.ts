@@ -2,7 +2,7 @@ import { canJoin, findWrapping } from "@milkdown/kit/prose/transform";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { literalTextAfter, literalTextBefore } from "./enclosure-runs";
+import { literalTextAfter, literalTextBefore } from "./delimiter-runs";
 import { caretAt } from "../live-selection";
 import { isSpanShell } from "./span-source";
 import {

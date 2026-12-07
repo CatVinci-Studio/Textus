@@ -10,7 +10,7 @@ import type {
 } from "@milkdown/kit/prose/model";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { findRunClose, findRunOpen, literalTextAfter } from "./enclosure-runs";
+import { findRunClose, findRunOpen, literalTextAfter } from "./delimiter-runs";
 import { caretAt } from "../live-selection";
 import { codeEnds, codeParts, codeSource, isCodeSpan } from "./code-source";
 import {

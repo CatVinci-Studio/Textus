@@ -19,6 +19,8 @@ import { viewsWaitForScreen } from "../lazy/lazy-rules";
 import { katexNow, mathSourceHtml, onKatexReady } from "./katex-loader";
 import { renderFormula } from "./matrix-rows";
 import { revealSelection } from "../pointer-hold";
+import { sourceArrows } from "../source-reveal";
+import { isInlineMath, mathEnds, mathValue } from "./math-source";
 
 const mathPreviewKey = new PluginKey("math-preview");
 const KATEX_READY = "katex-ready";
@@ -84,16 +86,25 @@ function decorateMath(
 ): Decoration[] {
   const from = pos;
   const to = pos + node.nodeSize;
-  // While the cursor touches the node, enclosure reveals the source; the
-  // KaTeX swap stays out of the way for exactly that range.
+  // While the cursor touches the node its source shows; the KaTeX swap
+  // stays out of the way for exactly that range.
   const fence = isMathFence(node);
   if (touches(from, to)) {
     if (fence) return [];
     // The preview's place: there whenever the source is revealed, because
     // this set is only redrawn when cursorTouches flips.
     const block = node.type.name === "math_block";
+    // An inline formula's delimiters, muted as a link's syntax is.
+    const ends = block ? null : mathEnds(node);
+    const syntax = { class: "link-source-syntax", spellcheck: "false" };
     // Under a block; from an inline formula's start, as its line reads.
     return [
+      ...(ends
+        ? [
+            Decoration.inline(from + 1, from + 1 + ends.open, syntax),
+            Decoration.inline(to - 1 - ends.close, to - 1, syntax),
+          ]
+        : []),
       Decoration.widget(block ? to : from, () => previewBox(block), {
         side: block ? 1 : -1,
         key: block ? "math-preview-block" : "math-preview-inline",
@@ -105,7 +116,7 @@ function decorateMath(
   // KaTeX still loading: the source stays in view until it is drawn.
   if (!katexNow()) return [];
   const displayMode = fence || node.type.name === "math_block";
-  const source = node.textContent;
+  const source = isInlineMath(node) ? mathValue(node) : node.textContent;
   return [
     fence
       ? Decoration.node(from, to, { class: "math-fence-hidden" })
@@ -144,7 +155,7 @@ function decorateMath(
       // replaced only when the source changes.
       {
         side: -1,
-        key: `math:${displayMode ? "B" : "I"}:${node.textContent}`,
+        key: `math:${displayMode ? "B" : "I"}:${source}`,
       },
     ),
   ];
@@ -160,15 +171,12 @@ function mathReveal(enabled: () => boolean): Reveal {
 }
 
 function findMathNodeAtSelection(state: EditorState): {
-  node: { type: { name: string }; textContent: string; nodeSize: number };
+  node: ProseNode;
   from: number;
 } | null {
   // The reveal's selection, so the preview opens only over a source shown.
   const selection = revealSelection(state);
-  let found: {
-    node: { type: { name: string }; textContent: string; nodeSize: number };
-    from: number;
-  } | null = null;
+  let found: { node: ProseNode; from: number } | null = null;
   // Only nodes the selection lies in can contain it.
   state.doc.nodesBetween(selection.from, selection.to, (node, pos) => {
     if (found) return false;
@@ -186,8 +194,8 @@ function findMathNodeAtSelection(state: EditorState): {
 }
 
 /**
- * Math extras on the shared enclosure model: while the cursor is away a
- * formula's source hides behind its KaTeX render; while inside, a live
+ * A formula's source hides behind its KaTeX render while the cursor is
+ * away; while inside, an inline one's delimiters are muted and a live
  * preview shows under it, in the document.
  */
 export function createMathPreviewPlugin(options: { enabled: () => boolean }) {
@@ -208,6 +216,11 @@ export function createMathPreviewPlugin(options: { enabled: () => boolean }) {
           decorations(state) {
             return mathPreviewKey.getState(state)?.set;
           },
+          // Left and Right pass an inline formula's delimiter in one step.
+          handleKeyDown: sourceArrows(isInlineMath, (node) => {
+            const ends = mathEnds(node);
+            return ends ? [ends.open, ends.close] : [1, 1];
+          }),
         },
         view(editorView) {
           const stopWaiting = onKatexReady(() => {
@@ -248,7 +261,9 @@ export function createMathPreviewPlugin(options: { enabled: () => boolean }) {
             if (shown && shown !== box) shown.hidden = true;
             shown = box;
             if (!found || !box) return;
-            const source = found.node.textContent;
+            const source = isInlineMath(found.node)
+              ? mathValue(found.node)
+              : found.node.textContent;
             // Nothing to preview until there's source: an empty box would
             // show bare.
             box.hidden = !options.enabled() || !source.trim();

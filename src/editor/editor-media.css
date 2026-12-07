@@ -150,15 +150,6 @@
   display: none;
 }
 
-/* Synthesized delimiters revealed while the cursor touches an enclosure node. */
-.enclosure-delimiter {
-  color: var(--doc-muted);
-  font-weight: 400;
-  font-style: normal;
-  text-decoration: none;
-  user-select: none;
-}
-
 /* A colour code's swatch, not a caret stop. Painted over a checkerboard so
    translucency shows; the hairline keeps white-on-white visible. */
 .color-swatch,

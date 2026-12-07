@@ -58,7 +58,6 @@ function collectInlinedCss(): string {
 export const EDITOR_CHROME_SELECTOR = [
   ".heading-marker",
   `.${EMOJI_SOURCE_CLASS}`,
-  ".enclosure-delimiter",
   ".code-block-header",
   ".block-toolbar",
   ".mermaid-zoom",

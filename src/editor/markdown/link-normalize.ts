@@ -8,7 +8,7 @@ import {
 } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import { sourceNormalizePlugin } from "./source-normalize";
-import { cursorTouches } from "../marks/enclosure-runs";
+import { cursorTouches } from "../cursor-touches";
 import { definedLabels, definitionsIn } from "./link-reveal";
 import { LINK } from "./link-source";
 import {

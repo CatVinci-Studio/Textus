@@ -9,7 +9,7 @@ import {
   sourceNormalizePlugin,
   type Crossed,
 } from "../markdown/source-normalize";
-import { cursorTouches } from "./enclosure-runs";
+import { cursorTouches } from "../cursor-touches";
 import {
   codeEnds,
   codeParts,
