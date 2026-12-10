@@ -23,7 +23,8 @@ const files = (dir: string, out: string[] = []): string[] => {
   }
   return out;
 };
-const rel = (path: string) => path.slice(SRC.length + 1);
+// With "/" on Windows too, as the patterns below are written.
+const rel = (path: string) => path.slice(SRC.length + 1).replaceAll("\\", "/");
 const isTest = (path: string) =>
   /\.test\.tsx?$/.test(path) || /test-kit\.ts$/.test(path);
 
