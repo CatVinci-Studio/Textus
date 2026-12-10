@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leadClearLength, rowInsets } from "./row-insets";
+import { rowInsets } from "./row-insets";
 
 describe("rowInsets", () => {
   const row = { left: 100, right: 700 };
@@ -73,19 +73,5 @@ describe("the bar's row, swept", () => {
             expect(start).toBeGreaterThanOrEqual(0);
             expect(end).toBeGreaterThanOrEqual(corner);
           }
-  });
-});
-
-describe("leadClearLength", () => {
-  it("starts a name past the bar's leading controls and the room after them", () => {
-    expect(leadClearLength(118.2, 16)).toBe("135px");
-    for (let lead = 1; lead < 400; lead += 7)
-      expect(parseFloat(leadClearLength(lead, 16))).toBeGreaterThanOrEqual(
-        lead + 16,
-      );
-  });
-
-  it("is zero with no leading controls", () => {
-    expect(leadClearLength(-Infinity, 16)).toBe("0px");
   });
 });

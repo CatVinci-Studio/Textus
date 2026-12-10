@@ -351,6 +351,9 @@
    input method's text into an empty block's <pre>, outside the editable code. */
 #write pre > code {
   display: block;
+  /* Four columns, as source mode (CodeMirror's default) shows a tab; the
+     browser's own is eight. */
+  tab-size: 4;
   background: none;
   padding: 0;
   margin: 0;

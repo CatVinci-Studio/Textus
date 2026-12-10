@@ -12,15 +12,21 @@ const schema = new Schema({
   nodes: {
     doc: { content: "block+" },
     code_block: { group: "block", content: "text*", code: true },
+    frontmatter: { group: "block", content: "text*", code: true },
     text: {},
   },
 });
 
 /** A code block holding `text`, selected from `from` to `to` (offsets in
  *  the text). */
-function codeState(text: string, from: number, to = from): EditorState {
+function codeState(
+  text: string,
+  from: number,
+  to = from,
+  block = "code_block",
+): EditorState {
   const doc = schema.node("doc", null, [
-    schema.node("code_block", null, text ? schema.text(text) : undefined),
+    schema.node(block, null, text ? schema.text(text) : undefined),
   ]);
   const state = EditorState.create({ schema, doc });
   return state.apply(
@@ -32,16 +38,20 @@ const textAfter = (state: EditorState, direction: 1 | -1) =>
   state.apply(indentCodeLines(state, direction)!).doc.textContent;
 
 describe("indentCodeLines", () => {
-  it("puts an indent in at the caret", () => {
-    expect(textAfter(codeState("ab", 1), 1)).toBe("a  b");
+  it("puts a tab in at the caret in code, as source mode does", () => {
+    expect(textAfter(codeState("ab", 1), 1)).toBe("a\tb");
+  });
+
+  it("indents YAML with two spaces, which forbids tabs", () => {
+    expect(textAfter(codeState("ab", 1, 1, "frontmatter"), 1)).toBe("a  b");
   });
 
   it("indents every selected line instead of replacing them", () => {
-    expect(textAfter(codeState("ab\ncd\nef", 1, 4), 1)).toBe("  ab\n  cd\nef");
+    expect(textAfter(codeState("ab\ncd\nef", 1, 4), 1)).toBe("\tab\n\tcd\nef");
   });
 
   it("leaves a line the selection ends at the start of", () => {
-    expect(textAfter(codeState("ab\ncd", 0, 3), 1)).toBe("  ab\ncd");
+    expect(textAfter(codeState("ab\ncd", 0, 3), 1)).toBe("\tab\ncd");
   });
 
   it("takes one indent off each line touched: two spaces, one, or a tab", () => {

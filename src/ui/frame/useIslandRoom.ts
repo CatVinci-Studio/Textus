@@ -12,6 +12,8 @@ export interface IslandRoom {
   h: number;
   origin: { x: number; y: number };
   inset: number;
+  /** The inset on the window's far side. */
+  end: number;
   /** Under the islands: the inset, or none where they run to the foot. */
   foot: number;
   gap: number;
@@ -32,6 +34,7 @@ const same = (a: IslandRoom | null, b: IslandRoom) =>
   a.origin.x === b.origin.x &&
   a.origin.y === b.origin.y &&
   a.inset === b.inset &&
+  a.end === b.end &&
   a.foot === b.foot &&
   a.gap === b.gap &&
   a.bar === b.bar &&
@@ -115,6 +118,7 @@ function measure(el: HTMLElement | null, again: boolean): IslandRoom | null {
     h: el.clientHeight,
     origin: { x: el.offsetLeft, y: el.offsetTop },
     inset: tokenPx("--island-inset", fresh),
+    end: tokenPx("--island-end", fresh),
     foot: tokenPx("--island-foot", fresh),
     gap: tokenPx("--island-gap", fresh),
     bar: tokenPx("--window-bar-height", fresh),

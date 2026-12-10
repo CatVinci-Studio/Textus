@@ -112,6 +112,23 @@ describe("the HTML policy keeps", () => {
     );
   });
 
+  it.each([
+    ['<font color="red">x</font>', '<span style="color: red">x</span>'],
+    [
+      '<font color=#f00 size="5">x</font>',
+      '<span style="color: #f00; font-size: 1.5em">x</span>',
+    ],
+    ['<font size="+1">x</font>', '<span style="font-size: 1.125em">x</span>'],
+    [
+      "<font face=\"Georgia, 'Times New Roman', serif\">x</font>",
+      "<span style=\"font-family: Georgia, 'Times New Roman', serif\">x</span>",
+    ],
+    // What isn't a plain value drops; the text stays.
+    ['<font color="url(x)" size="9" face="x;y">x</font>', "<span>x</span>"],
+  ])("a Typora-style %s, as a styled span", (input, output) => {
+    expect(clean(input)).toBe(output);
+  });
+
   it("only the allowed declarations of a style, normalized", () => {
     expect(
       sanitizeStyle(

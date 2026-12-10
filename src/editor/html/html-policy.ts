@@ -86,6 +86,8 @@ export const INLINE_TAGS = new Set([
   "rp",
   // Drawn as its images, below.
   "picture",
+  // Typora's coloured text; becomes a styled <span>, below.
+  "font",
 ]);
 export const ALLOWED_TAGS = new Set([...BLOCK_TAGS, ...INLINE_TAGS, "svg"]);
 
@@ -225,8 +227,10 @@ function cleanNode(
     return;
   }
 
-  const clean = doc.createElement(tag);
-  const styles: string[] = [];
+  // <font> is obsolete HTML but what Typora writes for coloured text: its
+  // color, size and face become a span's style.
+  const clean = doc.createElement(tag === "font" ? "span" : tag);
+  const styles: string[] = tag === "font" ? fontStyles(el) : [];
   if (ALIGN_TAGS.has(tag)) {
     const align = sanitizeAlign(el.getAttribute("align") ?? "");
     if (align) {
@@ -265,3 +269,24 @@ function cleanNode(
 }
 
 const HTML_NS = "http://www.w3.org/1999/xhtml";
+
+// <font size>'s seven steps, as the browser's own sizes relative to step 3.
+const FONT_SIZES = [0.625, 0.8125, 1, 1.125, 1.5, 2, 3];
+// Family names: letters, digits, spaces, quotes, commas and hyphens.
+const FACE_RE = /^[\p{L}\p{N} ,'"-]{1,200}$/u;
+
+function fontStyles(el: Element): string[] {
+  const styles: string[] = [];
+  const color = sanitizeStyle(`color: ${el.getAttribute("color") ?? ""}`);
+  if (color) styles.push(color);
+  const size = /^([+-]?)([1-7])$/.exec((el.getAttribute("size") ?? "").trim());
+  if (size) {
+    const n = Number(size[2]);
+    const step = size[1] === "+" ? 3 + n : size[1] === "-" ? 3 - n : n;
+    if (step >= 1 && step <= 7)
+      styles.push(`font-size: ${FONT_SIZES[step - 1]}em`);
+  }
+  const face = (el.getAttribute("face") ?? "").trim();
+  if (FACE_RE.test(face)) styles.push(`font-family: ${face}`);
+  return styles;
+}

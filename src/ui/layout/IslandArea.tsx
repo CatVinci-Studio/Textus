@@ -56,6 +56,10 @@ interface IslandPlace {
   plain: boolean;
   /** Its key in the window's frame: its parts' data-frame. */
   frame: string;
+  /** Its sheet runs to the window's far side, or to its foot: those
+   *  corners go square against the window's edge (island.css). */
+  atEnd: boolean;
+  atFoot: boolean;
 }
 
 /** The islands' content: given where each goes and the key each is drawn
@@ -115,6 +119,7 @@ export function IslandArea({
         inner: rects?.inner ?? false,
         plain,
         frame: keys[i],
+        ...edgesOf(rects?.sheet, area, room),
       },
     };
   });
@@ -129,7 +134,7 @@ export function IslandArea({
   const shape = places
     .map(
       ({ pane, key, place }) =>
-        `${key}:${pane.id}:${pane.front ?? ""}:${pane.tabs.join(",")}:${place.inner}:${place.plain}:${!!place.sheet}`,
+        `${key}:${pane.id}:${pane.front ?? ""}:${pane.tabs.join(",")}:${place.inner}:${place.plain}:${!!place.sheet}:${place.atEnd}:${place.atFoot}`,
     )
     .join(" ");
   const drawn = useDrawnByShape(content, places, shape);
@@ -143,7 +148,8 @@ export function IslandArea({
       endRoom: rows ? barEndRoom() : 0,
       rule: ruleFor(panel, isPanel),
     }) +
-      2 * room.inset;
+      room.inset +
+      room.end;
   // What a layout lacks with its islands at their least, and what its
   // panels' islands would give folding (frame-store's RoomCheck).
   const fits = (root: LayoutNode, keep: ReadonlySet<string>): RoomCheck => {
@@ -212,7 +218,21 @@ export function IslandArea({
   );
 }
 
-/** The islands' box in the area: inset from its sides and foot; without
+/** Whether `sheet` reaches the window's far side and foot: the area's
+ *  edges, with no inset left there. */
+function edgesOf(
+  sheet: Rect | undefined,
+  area: Rect | null | undefined,
+  room: IslandRoom | null,
+): { atEnd: boolean; atFoot: boolean } {
+  if (!sheet || !area || !room) return { atEnd: false, atFoot: false };
+  return {
+    atEnd: room.end === 0 && sheet.x + sheet.w >= area.x + area.w - 0.5,
+    atFoot: room.foot === 0 && sheet.y + sheet.h >= area.y + area.h - 0.5,
+  };
+}
+
+/** The islands' box in the area: inset from its start, far side and foot; without
  *  rows, under the window bar. */
 function boxOf(room: IslandRoom, rows: boolean): Rect {
   // With no row of tabs the sheet clears what of the window bar lies over
@@ -222,7 +242,7 @@ function boxOf(room: IslandRoom, rows: boolean): Rect {
   return {
     x: room.inset,
     y: top,
-    w: Math.max(0, room.w - 2 * room.inset),
+    w: Math.max(0, room.w - room.inset - room.end),
     h: Math.max(0, room.h - top - room.foot),
   };
 }

@@ -37,10 +37,10 @@ it("Tab and Shift+Tab indent and outdent the selected lines of a code block, and
   // From the start of "one" to the start of "three", which stays as it is.
   t.caretAt("one", 0, "one\ntwo\n".length);
   expect(t.press("Tab")).toBe(true);
-  expect(t.markdown()).toBe("Before\n\n```\n  one\n  two\nthree\n```");
-  t.caretAt("one", -2);
+  expect(t.markdown()).toBe("Before\n\n```\n\tone\n\ttwo\nthree\n```");
+  t.caretAt("one", -1);
   expect(t.press("Shift+Tab")).toBe(true);
-  expect(t.markdown()).toBe("Before\n\n```\none\n  two\nthree\n```");
+  expect(t.markdown()).toBe("Before\n\n```\none\n\ttwo\nthree\n```");
 });
 
 it("Backspace at a heading's start makes it text; at a callout's first line it keeps the callout, then makes a plain quote", async () => {

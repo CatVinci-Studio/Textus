@@ -265,6 +265,8 @@ export function DocumentIslands({
                 key={key}
                 frame={place.frame}
                 paneId={pane.id}
+                atEnd={place.atEnd}
+                atFoot={place.atFoot}
                 row={
                   tabsInBar
                     ? tabBar(

@@ -22,6 +22,9 @@ interface IslandPlace {
   plain?: boolean;
   /** Its key in the window's frame (frame/island-parts.ts). */
   frame?: string;
+  /** Against the window's far side, its foot (IslandArea's edgesOf). */
+  atEnd?: boolean;
+  atFoot?: boolean;
 }
 
 /**
@@ -97,6 +100,8 @@ export function IslandSheet({
   className,
   children,
   rowless,
+  atEnd,
+  atFoot,
   ...rest
 }: IslandPlace &
   HTMLAttributes<HTMLElement> & {
@@ -117,6 +122,8 @@ export function IslandSheet({
       data-pane-id={paneId}
       data-plain={plain || undefined}
       data-corner-joined={joined || undefined}
+      data-at-end={atEnd || undefined}
+      data-at-foot={atFoot || undefined}
       aria-hidden={children ? rest["aria-hidden"] : true}
     >
       {children}

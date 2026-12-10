@@ -85,32 +85,28 @@
 }
 
 /* With the rail holding the tabs, the sidebar's header is the panel's
-   name on the bar's line: the frame is one surface - bar, rail, sidebar -
-   with no line inside it, and the panel's first row (its search) starts
-   under it, level with the islands' tops. */
+   name inside the sidebar, under the window bar on the tabs' line (every
+   column's top row ends on one line, window-bar.css), starting where the
+   panel's rows do; the frame is one surface - bar, rail, sidebar - with no
+   line inside it. A plugin's buttons for its panel end that line. */
 :root:not([data-window-chrome="mobile"])
   .app-shell:has(> .activity-rail)
   .sidebar-header {
   display: flex;
   align-items: center;
-  height: var(--window-bar-height);
-  padding: 0 var(--pane-inset);
+  height: var(--header-height);
+  padding: var(--window-bar-height) var(--pane-inset) 4px;
   border-bottom: 0;
 }
 
-/* On the bar's one row, its leading controls (a Mac's lights, the app
-   menu, the sidebar's toggle) reach over the rail into the sidebar's
-   start: the name begins past them and the room after them, as the bar
-   measured them (row-insets.ts), at every size. */
-:root:not([data-window-chrome="mobile"]):not([data-bar-rows="2"]):not(
-    [data-side-to-top]
-  )
+/* The name says which panel this is, quietly: the panel's rows are what
+   is read. */
+:root:not([data-window-chrome="mobile"])
   .app-shell:has(> .activity-rail)
-  .sidebar-header {
-  padding-left: max(
-    var(--pane-inset),
-    var(--bar-lead-clear, 0px) - var(--rail-width)
-  );
+  .sidebar-header
+  > .sidebar-title {
+  font-weight: 400;
+  color: var(--ui-muted);
 }
 
 /* Where the bar leaves the sidebar's column free (barLayout: the app menu

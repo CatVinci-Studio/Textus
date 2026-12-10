@@ -129,23 +129,10 @@ const subscribers = createSubscribers(() => {
   return stop;
 });
 
-/** Room between the bar's leading controls and the sidebar's name. */
-const TITLE_GAP = 16;
-
-/** Where a name beside the bar's leading controls may start, as a length
- *  for stylesheets (activity-rail.css): past them by `gap`; 0 with none. */
-export function leadClearLength(leadEnd: number, gap: number): string {
-  return `${Number.isFinite(leadEnd) && leadEnd > 0 ? Math.ceil(leadEnd + gap) : 0}px`;
-}
-
 function remeasure() {
   const next = measure();
   if (JSON.stringify(next) === JSON.stringify(obstacles)) return;
   obstacles = next;
-  document.documentElement.style.setProperty(
-    "--bar-lead-clear",
-    leadClearLength(next.leadEnd, scaledPx(TITLE_GAP)),
-  );
   subscribers.publish();
 }
 

@@ -44,8 +44,8 @@
   min-width: calc(62px * var(--chrome-scale));
   max-width: 220px;
   padding: 4px 8px;
-  /* The bar's text grows with a wide window, as its icons do. */
-  font-size: var(--text-secondary);
+  /* The file tree's size: a tab names a file, as a row there does. */
+  font-size: var(--text-list);
   white-space: nowrap;
   overflow: hidden;
 }

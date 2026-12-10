@@ -23,7 +23,7 @@ static TRANSIT: Mutex<Option<std::collections::HashSet<usize>>> = Mutex::new(Non
 /// `src/ui/tokens/ui-sizes.css` sets `--window-bar-row`: a window's
 /// lights go in place as it opens, before its page can say.
 #[cfg(any(target_os = "macos", test))]
-const BAR_ROWS: [f64; 5] = [36.0, 40.0, 48.0, 48.0, 48.0];
+const BAR_ROWS: [f64; 5] = [40.0, 44.0, 52.0, 52.0, 52.0];
 
 /// The bar row Interface Size gives, from the settings as saved: the page's
 /// own steps (src/platform/prefs/appearance-tables.json), old scales mapped on.
@@ -355,12 +355,12 @@ mod tests {
     #[test]
     fn a_new_window_takes_the_bar_row_its_interface_size_gives() {
         let at = |scale: f64| bar_row(&serde_json::json!({ "uiTextScale": scale }));
-        assert_eq!(at(0.85), 36.0);
-        assert_eq!(at(1.0), 40.0);
-        assert_eq!(at(1.25), 48.0);
+        assert_eq!(at(0.85), 40.0);
+        assert_eq!(at(1.0), 44.0);
+        assert_eq!(at(1.25), 52.0);
         // A scale from before the three steps, mapped as the page maps it.
-        assert_eq!(at(0.9), 36.0);
-        assert_eq!(bar_row(&serde_json::json!({})), 40.0);
+        assert_eq!(at(0.9), 40.0);
+        assert_eq!(bar_row(&serde_json::json!({})), 44.0);
     }
 
     #[test]

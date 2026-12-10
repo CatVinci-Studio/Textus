@@ -44,6 +44,19 @@
   border-top-left-radius: 0;
 }
 
+/* Against the window's edge (the far side and the foot have no inset):
+   square there, a rounded corner would leave a notch at the window's edge.
+   The corners facing the frame stay round. */
+[data-island][data-at-end] {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+[data-island][data-at-foot] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 /* Plain - beside a clean sheet, and in Zen: no island but the page's own
    side, the same paper, a hairline between. */
 [data-island][data-plain] {

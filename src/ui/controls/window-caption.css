@@ -16,6 +16,12 @@
   pointer-events: auto;
 }
 
+/* Clear of the status group's last button (Textus AI's): flush against the
+   minimise button the two read as one row. */
+.window-bar-status + .window-caption {
+  margin-left: var(--space-3);
+}
+
 .window-caption-button {
   display: flex;
   align-items: center;

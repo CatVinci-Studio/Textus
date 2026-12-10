@@ -11,10 +11,10 @@
   --margin-scale: min(var(--chrome-scale, 1), 1.25);
   /* The bar's own row; on a phone or tablet the status bar sits above it,
      inside the bar (--safe-top, mobile/styles/base.css). */
-  --window-bar-row: 40px;
+  --window-bar-row: 44px;
   --window-bar-height: calc(var(--safe-top, 0px) + var(--window-bar-row));
   /* Room above a tab in the bar: the tab is the bar less it. */
-  --ui-tab-lift: 8px;
+  --ui-tab-lift: 10px;
   --island-space: 10px;
   --control-height-sm: 26px;
   --control-height: 30px;
@@ -54,8 +54,8 @@
 }
 
 :root[data-ui-size="small"]:not([data-window-chrome="mobile"]) {
-  --window-bar-row: 36px;
-  --ui-tab-lift: 6px;
+  --window-bar-row: 40px;
+  --ui-tab-lift: 8px;
   --island-space: 8px;
   --control-height-sm: 22px;
   --control-height: 26px;
@@ -96,8 +96,8 @@
   --text-lg: 20px;
   --text-xl: 24px;
   --text-2xl: 32px;
-  --window-bar-row: 48px;
-  --ui-tab-lift: 10px;
+  --window-bar-row: 52px;
+  --ui-tab-lift: 12px;
   --island-space: 12px;
   --control-height-sm: 32px;
   --control-height: 36px;
@@ -122,8 +122,8 @@
 /* An iPad's Extra Large and Largest: what is read grows on, its bars stay
    at Large's (below). */
 :root[data-ui-size="xlarge"]:not([data-window-chrome="mobile"]) {
-  --window-bar-row: 48px;
-  --ui-tab-lift: 10px;
+  --window-bar-row: 52px;
+  --ui-tab-lift: 12px;
   --island-space: 14px;
   --control-height-sm: 38px;
   --control-height: 42px;
@@ -146,8 +146,8 @@
 }
 
 :root[data-ui-size="xxlarge"]:not([data-window-chrome="mobile"]) {
-  --window-bar-row: 48px;
-  --ui-tab-lift: 10px;
+  --window-bar-row: 52px;
+  --ui-tab-lift: 12px;
   --island-space: 16px;
   --control-height-sm: 44px;
   --control-height: 48px;
