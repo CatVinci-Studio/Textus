@@ -84,29 +84,35 @@
   color: var(--ui-accent-text);
 }
 
-/* With the rail holding the tabs, the sidebar's header is the panel's
-   name inside the sidebar, under the window bar on the tabs' line (every
-   column's top row ends on one line, window-bar.css), starting where the
-   panel's rows do; the frame is one surface - bar, rail, sidebar - with no
-   line inside it. A plugin's buttons for its panel end that line. */
+/* With the rail holding the tabs, the pressed rail icon says which panel
+   this is, so the sidebar draws no name: its header is only the window
+   bar's row (it moves the window), and the panel's own first row starts
+   right under it, on the tabs' line. The frame is one surface - bar, rail,
+   sidebar - with no line inside it. A plugin's buttons for its panel, when
+   the sidebar owns the window's top, sit on that row. */
 :root:not([data-window-chrome="mobile"])
   .app-shell:has(> .activity-rail)
   .sidebar-header {
   display: flex;
   align-items: center;
-  height: var(--header-height);
-  padding: var(--window-bar-height) var(--pane-inset) 4px;
+  height: var(--window-bar-height);
+  padding: 0 var(--pane-inset);
   border-bottom: 0;
 }
 
-/* The name says which panel this is, quietly: the panel's rows are what
-   is read. */
+/* The name stays for a screen reader, not drawn (as .visually-hidden). */
 :root:not([data-window-chrome="mobile"])
   .app-shell:has(> .activity-rail)
   .sidebar-header
   > .sidebar-title {
-  font-weight: 400;
-  color: var(--ui-muted);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Where the bar leaves the sidebar's column free (barLayout: the app menu
