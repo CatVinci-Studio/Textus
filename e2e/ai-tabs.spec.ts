@@ -644,8 +644,9 @@ test("however many tabs, the bar keeps bare room before its controls to move the
       [x, y],
     );
   expect(await moves(title.x + 4, title.y + title.height / 2)).toBe(true);
+  // Its middle too (its right edge is the sidebar's resize handle).
   expect(
-    await moves(title.x + title.width - 6, title.y + title.height / 2),
+    await moves(title.x + title.width / 2, title.y + title.height / 2),
   ).toBe(true);
 });
 
