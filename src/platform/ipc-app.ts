@@ -448,8 +448,8 @@ export const updater = {
   /** Every window closes as at Quit, then the installed version starts. */
   quitAndRelaunch: () =>
     desktopQueryCommand(backend.app.quit_and_relaunch, null),
-  /** Windows: downloads the update, then every window closes as at Quit
-   *  before it installs. */
+  /** Windows and macOS: downloads the update, then every window closes as
+   *  at Quit before it installs. */
   installAfterQuit: (rid: number) =>
     desktopQueryCommand(backend.app.install_after_quit, null, rid),
 };

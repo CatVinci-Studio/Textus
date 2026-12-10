@@ -68,8 +68,9 @@ export const commands = {
 	 */
 	quit_and_relaunch: () => __TAURI_INVOKE<void>("quit_and_relaunch"),
 	/**
-	 *  Windows: downloads `rid`'s update, then every window closes as at Quit
-	 *  (an unsaved document asks, or is kept as a draft) before it installs.
+	 *  Windows and macOS: downloads `rid`'s update, then every window closes as
+	 *  at Quit (an unsaved document asks, or is kept as a draft) before it
+	 *  installs. On macOS into the bundle in place (mac_update.rs).
 	 */
 	install_after_quit: (rid: number) => __TAURI_INVOKE<null>("install_after_quit", { rid }),
 };

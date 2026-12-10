@@ -28,6 +28,9 @@ pub mod link_root;
 pub mod linked_file;
 pub mod links;
 #[cfg(desktop)]
+#[cfg(target_os = "macos")]
+pub mod mac_update;
+#[cfg(desktop)]
 pub mod native_edit;
 pub mod own_notes;
 pub mod picture_size;
@@ -42,7 +45,6 @@ pub mod traffic_lights;
 pub mod tree_create;
 pub mod tree_ops;
 pub mod undo_files;
-#[cfg(desktop)]
 pub mod update;
 pub mod vault;
 pub mod web_asset;

@@ -194,6 +194,11 @@ notify = "9"
 # Versions and most of the objc2 ecosystem are already in the tree via wry;
 # features here switch on the WebKit bits wry doesn't itself use.
 [target.'cfg(target_os = "macos")'.dependencies]
+# An update unpacked into the installed bundle's Contents, so the bundle
+# folder the Dock knows stays (commands/mac_update.rs). Both already in the
+# tree through tauri-plugin-updater.
+flate2 = "1"
+tar = "0.4"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = [
     "NSString",

@@ -196,7 +196,11 @@ pub fn exit_app(app: &tauri::AppHandle) {
         if let Some((update, bytes)) = pending {
             note_exit(app, "installing the downloaded update");
             // The installer ends this process and starts the new version.
-            if let Err(e) = update.install(bytes) {
+            #[cfg(target_os = "macos")]
+            let installed = super::mac_update::install(&update, &bytes);
+            #[cfg(not(target_os = "macos"))]
+            let installed = update.install(bytes).map_err(|e| e.to_string());
+            if let Err(e) = installed {
                 note_exit(app, &format!("update install failed: {e}"));
             }
         }
@@ -265,8 +269,9 @@ fn record_panics_in(dir: std::path::PathBuf, version: String) {
     }));
 }
 
-/// Windows: downloads `rid`'s update, then every window closes as at Quit
-/// (an unsaved document asks, or is kept as a draft) before it installs.
+/// Windows and macOS: downloads `rid`'s update, then every window closes as
+/// at Quit (an unsaved document asks, or is kept as a draft) before it
+/// installs. On macOS into the bundle in place (mac_update.rs).
 #[cfg(desktop)]
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
