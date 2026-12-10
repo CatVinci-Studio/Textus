@@ -45,6 +45,7 @@ pub mod traffic_lights;
 pub mod tree_create;
 pub mod tree_ops;
 pub mod undo_files;
+#[cfg(desktop)]
 pub mod update;
 pub mod vault;
 pub mod web_asset;
