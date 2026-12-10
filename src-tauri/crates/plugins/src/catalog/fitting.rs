@@ -74,7 +74,7 @@ pub fn engine_of(manifest: &serde_json::Value) -> &str {
 }
 
 /// The Textus this build is.
-pub const APP: &str = env!("CARGO_PKG_VERSION");
+pub const APP: &str = ::files::APP_VERSION;
 
 /// `entry` as the version that runs on Textus `app`: the newest, or the
 /// newest earlier one that does. When none does, the newest stays, and

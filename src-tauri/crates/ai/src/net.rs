@@ -11,7 +11,7 @@ pub fn client(connect: Duration, total: Duration) -> reqwest::ClientBuilder {
     aicompat::trust::trusted(reqwest::Client::builder())
         .connect_timeout(connect)
         .timeout(total)
-        .user_agent(concat!("Textus/", env!("CARGO_PKG_VERSION")))
+        .user_agent(format!("Textus/{}", ::files::APP_VERSION))
 }
 
 /// [`client`] for servers elsewhere: through the app's network proxy when
