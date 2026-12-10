@@ -629,11 +629,10 @@ test("however many tabs, the bar keeps bare room before its controls to move the
   await aiButton(page).click();
   await expect(tabs(page).last()).toHaveText("Textus AI");
   expect(await grabbed()).toBe(true);
-  // The sidebar's name row at the window's top moves it too: its name, and
-  // the bare room before it.
+  // The sidebar's row at the window's top moves it too, all of it.
   await page.locator(".activity-rail-item").first().click();
   await expect(page.locator(".sidebar-header")).toBeVisible();
-  const title = (await page.locator(".sidebar-title").boundingBox())!;
+  const title = (await page.locator(".sidebar-header").boundingBox())!;
   const moves = (x: number, y: number) =>
     page.evaluate(
       ([x, y]) => {
@@ -645,7 +644,10 @@ test("however many tabs, the bar keeps bare room before its controls to move the
       [x, y],
     );
   expect(await moves(title.x + 4, title.y + title.height / 2)).toBe(true);
-  expect(await moves(title.x - 6, title.y + title.height / 2)).toBe(true);
+  // Its middle too (its right edge is the sidebar's resize handle).
+  expect(
+    await moves(title.x + title.width / 2, title.y + title.height / 2),
+  ).toBe(true);
 });
 
 test("with no AI signed in, the conversation asks for a sign-in, not a message", async ({

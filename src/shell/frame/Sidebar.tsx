@@ -134,10 +134,10 @@ export function Sidebar({
               inert={closing || undefined}
               data-tauri-drag-region={dragRow || undefined}
             >
-              {/* With the rail holding the tabs, the header is the panel's
-                  name, on the window bar's line; the panel's own first row
-                  (its search, its tools) starts under it, level with the
-                  islands' tops. Without the rail its tabs are here. */}
+              {/* With the rail holding the tabs, the pressed rail icon names
+                  the panel: the name is kept for a screen reader only, and
+                  the header is just the window bar's row (activity-rail.css).
+                  Without the rail its tabs are here. */}
               {/* A plugin's buttons for its panel (menus "view/title")
                   end the name's line: no row of their own. */}
               <h2
