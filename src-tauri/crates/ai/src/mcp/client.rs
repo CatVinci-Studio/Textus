@@ -108,7 +108,7 @@ impl Connection {
                 json!({
                     "protocolVersion": PROTOCOL_VERSION,
                     "capabilities": {},
-                    "clientInfo": {"name": "Textus", "version": env!("CARGO_PKG_VERSION")},
+                    "clientInfo": {"name": "Textus", "version": ::files::APP_VERSION},
                 }),
                 START_TIMEOUT,
             ),

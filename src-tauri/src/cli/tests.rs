@@ -113,6 +113,15 @@ fn version_is_printed_three_ways() {
     }
 }
 
+/// The libraries' idea of the app's version is the app's: plugins check
+/// their `engines.textus` against it (1.5.0-rc.2 read 0.1.0, the plugins
+/// library's own, and turned every plugin off).
+#[test]
+fn the_libraries_know_the_apps_version() {
+    assert_eq!(files::APP_VERSION, env!("CARGO_PKG_VERSION"));
+    assert_eq!(::plugins::catalog::fitting::APP, env!("CARGO_PKG_VERSION"));
+}
+
 #[test]
 fn an_unknown_command_is_a_usage_error_on_stderr() {
     let (code, out, err) = run_line(&["serch", "x"]);

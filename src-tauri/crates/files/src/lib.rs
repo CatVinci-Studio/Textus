@@ -5,6 +5,10 @@
 //! here knows Tauri: the app says how its windows are reached when it
 //! starts the hub (`disk::hub::start`).
 
+/// The app's version (build.rs reads it from the app's Cargo.toml), for
+/// every library: their own CARGO_PKG_VERSION is the library's.
+pub const APP_VERSION: &str = env!("TEXTUS_VERSION");
+
 pub mod atomic;
 pub mod conventions;
 pub mod disk;
