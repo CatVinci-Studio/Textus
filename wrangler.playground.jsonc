@@ -1,5 +1,5 @@
 // The browser playground's Worker: textus.md/playground/.
-// Static assets only, no script. Deployed by .github/workflows/deploy-playground.yml
+// Static assets only, no script. Deployed by release.yml's deploy-playground job
 // after `npm run build:playground`; docs/dev/infrastructure.md#playground.
 //
 // Reproduces the Worker as it was first uploaded by hand (version 1,

@@ -1,7 +1,6 @@
 //! Rows of the file tree dragged out of the window: handed to the system as
 //! a real file drag, so a file manager, a mail or any other app takes them.
 
-use super::secrets::{not_a_secret, own_config_dir};
 use std::path::{Path, PathBuf};
 
 /// What goes out of `paths`: each one absolute and there, once, never one
@@ -29,14 +28,15 @@ fn outgoing(paths: &[String], may: impl Fn(&Path) -> bool) -> Vec<PathBuf> {
 /// src/platform/ipc-files.ts.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
+#[cfg_attr(mobile, allow(unused_variables))]
 pub async fn start_file_drag_out(
     app: tauri::AppHandle,
     window: tauri::WebviewWindow,
     paths: Vec<String>,
 ) -> Result<bool, String> {
-    let config = own_config_dir(&app);
+    let config = files::own::real_config();
     let items = outgoing(&paths, |path| {
-        not_a_secret(&app, &path.to_string_lossy()).is_ok()
+        files::own::not_a_secret(&path.to_string_lossy()).is_ok()
             && !config.as_deref().is_some_and(|c| c.starts_with(path))
     });
     if items.is_empty() {

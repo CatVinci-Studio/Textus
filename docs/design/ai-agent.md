@@ -7,13 +7,13 @@ The names the user sees are in [ai-concepts.md](ai-concepts.md).
 
 ## Layers
 
-| Layer     | Owns                                                             | Code                                                                 |
-| --------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Providers | How each service is reached and what it differs in               | `crates/aicompat` (`capabilities.rs`, `providers/`), `ai/catalog.rs` |
-| Agent     | One request: the prompt, the steps, the tools run between them   | `ai/agent/`, `aicompat::agent::run_agent_loop`                       |
-| Edits     | Text for the document, as `propose_edit` calls                   | `ai/tools/edits.rs`, `ai/agent/settle.rs`                            |
-| Tools     | Reading, searching, comments, memory, skills, pictures (and MCP) | `ai/tools/`, `ai/images.rs`, `ai/web/`                               |
-| Proposals | A proposed change from its first character to Accept or Reject   | `src/ai/revision/` ([ai-proposals.md](ai-proposals.md))              |
+| Layer     | Owns                                                             | Code                                                                            |
+| --------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Providers | How each service is reached and what it differs in               | `crates/aicompat` (`capabilities.rs`, `providers/`), `crates/ai/src/catalog.rs` |
+| Agent     | One request: the prompt, the steps, the tools run between them   | `ai/agent/`, `aicompat::agent::run_agent_loop`                                  |
+| Edits     | Text for the document, as `propose_edit` calls                   | `crates/ai/src/tools/edits.rs`, `crates/ai/src/agent/settle.rs`                 |
+| Tools     | Reading, searching, comments, memory, skills, pictures (and MCP) | `ai/tools/`, `crates/ai/src/images.rs`, `ai/web/`                               |
+| Proposals | A proposed change from its first character to Accept or Reject   | `src/panels/ai/revision/` ([ai-proposals.md](ai-proposals.md))                  |
 
 Pure logic sits inside each layer; side effects - the network, files, the
 editor, the frontend channel - only at its edge (`agent/mod.rs`'s step and
@@ -107,7 +107,7 @@ agent matrix's core set runs on it
   against the writing instructions and the style profile:
   [ai-concepts.md](ai-concepts.md#precedence).
 - **Memory** is decided after each exchange, apart from it
-  (`ai/memory/pass.rs`, the way mem0 keeps a chat's memory): one small
+  (`crates/ai/src/memory/pass.rs`, the way mem0 keeps a chat's memory): one small
   request to the conversation's model sees the user's messages, the reply
   and what is already remembered, and answers with changes - add, update,
   forget - written by the same code as before. The request itself has no

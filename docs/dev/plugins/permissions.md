@@ -13,7 +13,7 @@ none (see [Without a permission](#without-a-permission)).
 Before install, Textus reads a plugin's code and names a call whose
 permission the manifest leaves out; Create mode's `check_plugin` does the
 same for a plugin Textus AI wrote. The table it reads is
-[api-permissions.ts](../../../src/plugins/api-permissions.ts); a test
+[api-permissions.ts](../../../src/panels/plugins/api-permissions.ts); a test
 checks this page names every permission there.
 
 | Permission       | What it allows                                                                                           | Calls that need it                                                                                                                                                                                                                                                                                                      |

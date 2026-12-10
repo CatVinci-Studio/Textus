@@ -3,10 +3,10 @@
 // boot_script appends the call with the snapshot). Two jobs:
 //
 // 1. Publish the snapshot as `window.__BOOT__`, which the frontend reads
-//    synchronously (src/storage/boot.ts) instead of localStorage.
+//    synchronously (src/platform/storage/boot.ts) instead of localStorage.
 // 2. Put the appearance settings on the document NOW, so the first frame is
 //    already in the right theme. React applies the same things again once
-//    it mounts (src/theme/apply-appearance.ts) - the element ids and attributes here
+//    it mounts (src/ui/theme/apply-appearance.ts) - the element ids and attributes here
 //    must stay the ones it uses, so it takes these over instead of adding
 //    second copies.
 //
@@ -40,7 +40,7 @@ window.__textusBoot = function (boot, themeCss) {
   }
 
   function apply(root) {
-    // As localeOf() in src/i18n/langs.ts: a UI language, with Chinese given
+    // As localeOf() in src/platform/i18n/langs.ts: a UI language, with Chinese given
     // the region that picks its glyphs.
     var langs = tables.langs || [];
     if (langs.indexOf(settings.language) >= 0)
@@ -64,6 +64,10 @@ window.__textusBoot = function (boot, themeCss) {
       );
     // The frame in the page's own colour (base.css), from the first frame.
     if (settings.plainFrame === true) root.setAttribute("data-plain-frame", "");
+    if (settings.corners === "small" || settings.corners === "square")
+      root.setAttribute("data-corners", settings.corners);
+    if (settings.glass !== false && !boot.cpuPaint)
+      root.setAttribute("data-glass", "");
     if ((tables.contentWidths || []).indexOf(settings.contentWidth) >= 0)
       root.setAttribute("data-content-width", settings.contentWidth);
     // But 1, the stylesheet's own default, and its preset (ui-sizes.css);
@@ -132,7 +136,7 @@ window.__textusBoot = function (boot, themeCss) {
     document.head.appendChild(style);
   }
 
-  // isEffectiveDark() in src/theme/imported-theme.ts.
+  // isEffectiveDark() in src/ui/theme/imported-theme.ts.
   function effectiveDark() {
     return (
       settings.theme === "dark" ||
@@ -152,15 +156,15 @@ window.__textusBoot = function (boot, themeCss) {
       var dark = effectiveDark();
       var source = dark && themeCss.dark ? themeCss.dark : themeCss.light;
       // A one-design theme keeps its light page in the dark appearance
-      // (applyImportedTheme() in src/theme/imported-theme.ts).
+      // (applyImportedTheme() in src/ui/theme/imported-theme.ts).
       if (dark && !themeCss.dark)
         document.documentElement.setAttribute("data-light-page", "");
-      // adaptTyporaCss() in src/theme/typora-compat.ts.
+      // adaptTyporaCss() in src/ui/theme/typora-compat.ts.
       var css = source.replace(
         /\bthead\b(?:\s*>?\s*tr\b)?/g,
         "tr[data-is-header]",
       );
-      // namedSystemFonts() in src/theme/typora-compat.ts, on iOS.
+      // namedSystemFonts() in src/ui/theme/typora-compat.ts, on iOS.
       var ios =
         /^(iPhone|iPad|iPod)/.test(navigator.platform) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -183,9 +187,9 @@ window.__textusBoot = function (boot, themeCss) {
       addStyle("textus-custom-theme", css);
       // The app's own colours (sidebar, background, accents) as the
       // frontend last derived them from this stylesheet in this appearance
-      // - applyThemeChrome() in src/engine/tokens/palette.ts, which needs a
+      // - applyThemeChrome() in src/ui/tokens/palette.ts, which needs a
       // CSS engine to work them out, so they're remembered in ui-state.json
-      // (ThemeChromeCache in src/storage/ui-state-types.ts) rather than computed
+      // (ThemeChromeCache in src/platform/storage/ui-state-types.ts) rather than computed
       // here. Anything else: none, and the frontend applies them a moment
       // later as before.
       var chrome = (boot.uiState || {}).themeChrome;
@@ -200,7 +204,7 @@ window.__textusBoot = function (boot, themeCss) {
     }
     if (settings.customCss && String(settings.customCss).trim()) {
       addStyle("textus-user-css", String(settings.customCss));
-      // promoteCustomProperties() in src/theme/imported-theme.ts: the user's `--*`
+      // promoteCustomProperties() in src/ui/theme/imported-theme.ts: the user's `--*`
       // beat the imported chrome's !important ones.
       var userSheet = document.getElementById("textus-user-css").sheet;
       if (userSheet) promote(userSheet.cssRules);

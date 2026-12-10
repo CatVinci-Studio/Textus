@@ -2,7 +2,7 @@
 
 How the AI features are checked against real providers: what the suites
 cover, how a case is judged, and how to run them. The suites live in
-`src-tauri/src/ai/live_eval.rs` and `src-tauri/src/ai/live_eval/`. The
+`src-tauri/crates/eval/src/live_eval.rs` and `src-tauri/crates/eval/src/live_eval/`. The
 record of earlier rounds (what each found and what changed because of it)
 is in [archive/2026-10-ai-eval-rounds.md](../archive/2026-10-ai-eval-rounds.md).
 
@@ -70,7 +70,7 @@ US$1 budget and the keys from `.env.local`, and writes to
 ```sh
 node scripts/live-eval.mjs run --provider deepseek --suite matrix --set core
 node scripts/live-eval.mjs run --provider chatgpt --suite continuing --model gpt-6-sol
-node scripts/live-eval.mjs compare src-tauri/src/ai/live_eval/baselines/deepseek.json tmp/live-eval/deepseek-matrix-…
+node scripts/live-eval.mjs compare src-tauri/crates/eval/src/live_eval/baselines/deepseek.json tmp/live-eval/deepseek-matrix-…
 node scripts/live-eval.mjs baseline tmp/live-eval/deepseek-matrix-… deepseek
 ```
 
@@ -85,7 +85,7 @@ node scripts/live-eval.mjs baseline tmp/live-eval/deepseek-matrix-… deepseek
 By hand, from `src-tauri/`:
 
 ```sh
-cargo test --lib live_eval -- --ignored --nocapture --test-threads=1
+cargo test -p eval --lib live_eval -- --ignored --nocapture --test-threads=1
 ```
 
 Keys come from the environment or `.env.local` at the repository root, one

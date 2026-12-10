@@ -1,4 +1,4 @@
-import IMAGE_TYPES from "./image-types.json";
+import IMAGE_TYPES from "../../platform/utils/image-types.json";
 /**
  * Image files copied in a file manager: the clipboard holds their locations
  * (`text/uri-list`, GNOME's `x-special/gnome-copied-files`, or HTML that

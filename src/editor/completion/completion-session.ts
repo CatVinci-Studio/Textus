@@ -1,10 +1,10 @@
-import { COMPLETION_ANSWER_MS } from "../../utils/timing";
+import { COMPLETION_ANSWER_MS } from "../../platform/utils/timing";
 import { CompletionPanel } from "./completion-panel";
 import {
   pinyinInSlices,
   prepareList,
   type PreparedList,
-} from "../../utils/list-filter";
+} from "../../platform/utils/list-filter";
 import {
   appendLate,
   firstItem,

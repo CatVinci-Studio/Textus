@@ -3,7 +3,7 @@ import type { Node as ProseNode, ResolvedPos } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKey } from "../../utils/ime";
+import { isImeKey } from "../../platform/utils/ime";
 import { isMacPlatform } from "../../platform/os";
 
 /** The displayed line's boundary. Native WebKit navigation can stop at the

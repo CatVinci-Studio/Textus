@@ -1,15 +1,15 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { trackDrag } from "../../engine/drag/pointer-drag";
-import { holdToDrag } from "../../engine/drag/hold-drag";
-import { MAKE_ROOM, passedCount, shiftsOf } from "../../engine/drag/row";
+import { trackDrag } from "../../ui/drag/pointer-drag";
+import { holdToDrag } from "../../ui/drag/hold-drag";
+import { MAKE_ROOM, passedCount, shiftsOf } from "../../ui/drag/row";
 import {
   CellSelection,
   moveTableColumn,
   moveTableRow,
   TableMap,
 } from "@milkdown/kit/prose/tables";
-import { flip, play, stopFlips } from "../../engine/motion/flip";
-import { edgeScroll } from "../../engine/drag/edge-scroll";
+import { flip, play, stopFlips } from "../../ui/motion/flip";
+import { edgeScroll } from "../../ui/drag/edge-scroll";
 
 /** How far the pulled row or column is drawn off its place. */
 const LIFT = "--table-lift";
@@ -190,13 +190,6 @@ export function attachGrips(options: {
         ? rows().slice(1)
         : ([...(rows()[0]?.children ?? [])] as HTMLElement[]);
     const from = axis === "row" ? index - 1 : index;
-    // Laid-out boxes, not screen ones: the lift and the slides are drawn
-    // inside the document's zoom, which scales them; the pointer's moves
-    // are taken back into it.
-    const zoom =
-      parseFloat(
-        getComputedStyle(wrapper).getPropertyValue("--content-zoom"),
-      ) || 1;
     const along = (el: HTMLElement) => {
       const b = box(el);
       return axis === "row"
@@ -222,8 +215,6 @@ export function attachGrips(options: {
     const scrolledFrom = scroller?.[key] ?? 0;
     /** How far it scrolled since the press, in the table's own units. */
     const scrolledIn = () => (scroller?.[key] ?? 0) - scrolledFrom;
-    // The page scrolls outside the document's zoom, the table inside it.
-    const scrolled = () => scrolledIn() * (axis === "row" ? 1 : zoom);
     // Where it will land: the others' dashed room, as a pulled block's.
     const room = document.createElement("div");
     room.className = "table-drop-room";
@@ -299,7 +290,7 @@ export function attachGrips(options: {
      *  the others aside, the room where it lands. */
     const aim = (x: number, y: number) => {
       // Where it lands goes by the pointer; where it is drawn stays inside.
-      const pulled = ((axis === "row" ? y : x) - start + scrolled()) / zoom;
+      const pulled = (axis === "row" ? y : x) - start + scrolledIn();
       to = passedCount(centers, mine.mid + pulled);
       const shift = Math.min(most, Math.max(least, pulled));
       const others = shiftsOf(items.length - 1, from, to, mine.size);

@@ -16,7 +16,7 @@ export function hasPlugin(id: string): boolean {
  *  Textus is set aside until the version bump. */
 export async function pluginRuns(page: Page, id: string): Promise<boolean> {
   const status = await page.waitForFunction(async (id) => {
-    const path = "/src/plugins/store/plugin-records.ts";
+    const path = "/src/panels/plugins/store/plugin-records.ts";
     const records = await import(/* @vite-ignore */ path);
     return records.pluginRecord(id)?.status ?? false;
   }, id);

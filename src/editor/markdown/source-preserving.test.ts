@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { mathValue } from "../math/math-source";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
 import {
@@ -14,7 +15,7 @@ import {
   detectFormat,
   toEditorText,
   toFileText,
-} from "../../document/file-format";
+} from "../document/file-format";
 import { readSourceBlocks, writePreservingSource } from "./source-preserving";
 
 const editors: Editor[] = [];
@@ -206,8 +207,8 @@ describe("saving after an edit elsewhere keeps as written", () => {
     const out = await saveAfter(markdown, (view) => {
       view.state.doc.descendants((node, pos) => {
         if (node.type.name !== "math_inline") return;
-        formula = node.textContent;
-        view.dispatch(view.state.tr.insertText("|c", pos + node.nodeSize - 1));
+        formula = mathValue(node);
+        view.dispatch(view.state.tr.insertText("|c", pos + node.nodeSize - 2));
       });
     });
     expect(formula).toBe("a | b");
@@ -221,7 +222,7 @@ describe("saving after an edit elsewhere keeps as written", () => {
       view.state.doc.descendants((node, pos) => {
         if (node.type.name !== "math_inline") return;
         view.dispatch(
-          view.state.tr.insertText("\\\\|c", pos + node.nodeSize - 1),
+          view.state.tr.insertText("\\\\|c", pos + node.nodeSize - 2),
         );
       });
     });
@@ -318,6 +319,14 @@ describe("saving after an edit elsewhere keeps as written", () => {
       );
     });
     expect(out).toBe(markdown);
+  });
+
+  it("leaves an empty file empty when what was typed is taken out again", async () => {
+    const out = await saveAfter("", (view) => {
+      view.dispatch(view.state.tr.insertText("word", 1));
+      view.dispatch(view.state.tr.delete(1, 5));
+    });
+    expect(out).toBe("");
   });
 
   it("keeps a missing final newline", async () => {

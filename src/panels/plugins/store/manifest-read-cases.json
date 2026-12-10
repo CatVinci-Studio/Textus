@@ -1,0 +1,321 @@
+{
+  "_": "Manifests the browser's stand-in reads (manifest-as-read.ts) and the backend reads (src-tauri/crates/plugins/src/manifest): `read` is the backend's reading of each, written by `npm run bindings`; the stand-in's test checks it gives the same.",
+  "cases": [
+    {
+      "engines": {
+        "textus": ">=1.4.0"
+      },
+      "id": "acme.min",
+      "name": "Min",
+      "publisher": "acme",
+      "version": "1.0.0"
+    },
+    {
+      "background": "bg.js",
+      "engines": {
+        "textus": ">=1.4.0"
+      },
+      "id": "acme.bg",
+      "main": "main.js",
+      "name": "Bg",
+      "publisher": "acme",
+      "version": "1.2.0"
+    },
+    {
+      "engines": {
+        "textus": ">=1.4.0"
+      },
+      "id": "acme.agent",
+      "name": "Agent",
+      "permissions": ["agents"],
+      "publisher": "acme",
+      "version": "1.0.0"
+    },
+    {
+      "engines": {
+        "textus": ">=1.4.0"
+      },
+      "id": "acme.tray",
+      "name": "Tray",
+      "publisher": "acme",
+      "requires": [
+        {
+          "setting": "runInBackground"
+        }
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "contributes": {
+        "commands": [
+          {
+            "command": "acme.files.go",
+            "title": "Go"
+          }
+        ],
+        "documentTypes": [
+          {
+            "extensions": [".FTN", "ftn2"]
+          }
+        ],
+        "keybindings": [
+          {
+            "command": "acme.files.go",
+            "key": "Cmd+K"
+          }
+        ],
+        "textFiles": [
+          {
+            "extensions": [".Log"],
+            "language": "INI"
+          }
+        ]
+      },
+      "engines": {
+        "textus": ">=1.4.0"
+      },
+      "id": "acme.files",
+      "name": "Files",
+      "publisher": "acme",
+      "version": "1.0.0"
+    }
+  ],
+  "read": [
+    {
+      "activationEvents": [],
+      "contributes": {
+        "agents": [],
+        "aiTools": [],
+        "blockMenu": false,
+        "codeBlocks": [],
+        "codeLanguages": [],
+        "commands": [],
+        "completions": [],
+        "customEditors": [],
+        "documentTypes": [],
+        "embeds": [],
+        "fileIconThemes": [],
+        "floatingViews": [],
+        "folderDocuments": [],
+        "hovers": [],
+        "keybindings": [],
+        "links": [],
+        "menus": {},
+        "settings": [],
+        "settingsPage": null,
+        "sidebarTabs": [],
+        "snippets": [],
+        "statusItems": [],
+        "suggestFor": [],
+        "textFiles": [],
+        "views": [],
+        "walkthroughs": []
+      },
+      "description": "",
+      "engine": ">=1.4.0",
+      "id": "acme.min",
+      "l10n": {},
+      "name": "Min",
+      "needsTextusAi": false,
+      "permissions": [],
+      "platforms": ["desktop", "ios"],
+      "publisher": "acme",
+      "requires": [],
+      "version": "1.0.0"
+    },
+    {
+      "activationEvents": [],
+      "background": "bg.js",
+      "contributes": {
+        "agents": [],
+        "aiTools": [],
+        "blockMenu": false,
+        "codeBlocks": [],
+        "codeLanguages": [],
+        "commands": [],
+        "completions": [],
+        "customEditors": [],
+        "documentTypes": [],
+        "embeds": [],
+        "fileIconThemes": [],
+        "floatingViews": [],
+        "folderDocuments": [],
+        "hovers": [],
+        "keybindings": [],
+        "links": [],
+        "menus": {},
+        "settings": [],
+        "settingsPage": null,
+        "sidebarTabs": [],
+        "snippets": [],
+        "statusItems": [],
+        "suggestFor": [],
+        "textFiles": [],
+        "views": [],
+        "walkthroughs": []
+      },
+      "description": "",
+      "engine": ">=1.4.0",
+      "id": "acme.bg",
+      "l10n": {},
+      "main": ["main.js"],
+      "name": "Bg",
+      "needsTextusAi": false,
+      "permissions": [],
+      "platforms": ["desktop"],
+      "publisher": "acme",
+      "requires": [],
+      "version": "1.2.0"
+    },
+    {
+      "activationEvents": [],
+      "contributes": {
+        "agents": [],
+        "aiTools": [],
+        "blockMenu": false,
+        "codeBlocks": [],
+        "codeLanguages": [],
+        "commands": [],
+        "completions": [],
+        "customEditors": [],
+        "documentTypes": [],
+        "embeds": [],
+        "fileIconThemes": [],
+        "floatingViews": [],
+        "folderDocuments": [],
+        "hovers": [],
+        "keybindings": [],
+        "links": [],
+        "menus": {},
+        "settings": [],
+        "settingsPage": null,
+        "sidebarTabs": [],
+        "snippets": [],
+        "statusItems": [],
+        "suggestFor": [],
+        "textFiles": [],
+        "views": [],
+        "walkthroughs": []
+      },
+      "description": "",
+      "engine": ">=1.4.0",
+      "id": "acme.agent",
+      "l10n": {},
+      "name": "Agent",
+      "needsTextusAi": false,
+      "permissions": ["agents"],
+      "platforms": ["desktop"],
+      "publisher": "acme",
+      "requires": [],
+      "version": "1.0.0"
+    },
+    {
+      "activationEvents": [],
+      "contributes": {
+        "agents": [],
+        "aiTools": [],
+        "blockMenu": false,
+        "codeBlocks": [],
+        "codeLanguages": [],
+        "commands": [],
+        "completions": [],
+        "customEditors": [],
+        "documentTypes": [],
+        "embeds": [],
+        "fileIconThemes": [],
+        "floatingViews": [],
+        "folderDocuments": [],
+        "hovers": [],
+        "keybindings": [],
+        "links": [],
+        "menus": {},
+        "settings": [],
+        "settingsPage": null,
+        "sidebarTabs": [],
+        "snippets": [],
+        "statusItems": [],
+        "suggestFor": [],
+        "textFiles": [],
+        "views": [],
+        "walkthroughs": []
+      },
+      "description": "",
+      "engine": ">=1.4.0",
+      "id": "acme.tray",
+      "l10n": {},
+      "name": "Tray",
+      "needsTextusAi": false,
+      "permissions": [],
+      "platforms": ["desktop"],
+      "publisher": "acme",
+      "requires": [
+        {
+          "setting": "runInBackground"
+        }
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "activationEvents": [],
+      "contributes": {
+        "agents": [],
+        "aiTools": [],
+        "blockMenu": false,
+        "codeBlocks": [],
+        "codeLanguages": [],
+        "commands": [
+          {
+            "command": "acme.files.go",
+            "title": "Go"
+          }
+        ],
+        "completions": [],
+        "customEditors": [],
+        "documentTypes": [
+          {
+            "extensions": ["ftn", "ftn2"],
+            "keep": null
+          }
+        ],
+        "embeds": [],
+        "fileIconThemes": [],
+        "floatingViews": [],
+        "folderDocuments": [],
+        "hovers": [],
+        "keybindings": [
+          {
+            "command": "acme.files.go",
+            "key": "cmd+k"
+          }
+        ],
+        "links": [],
+        "menus": {},
+        "settings": [],
+        "settingsPage": null,
+        "sidebarTabs": [],
+        "snippets": [],
+        "statusItems": [],
+        "suggestFor": [],
+        "textFiles": [
+          {
+            "extensions": ["log"],
+            "language": "ini"
+          }
+        ],
+        "views": [],
+        "walkthroughs": []
+      },
+      "description": "",
+      "engine": ">=1.4.0",
+      "id": "acme.files",
+      "l10n": {},
+      "name": "Files",
+      "needsTextusAi": false,
+      "permissions": [],
+      "platforms": ["desktop", "ios"],
+      "publisher": "acme",
+      "requires": [],
+      "version": "1.0.0"
+    }
+  ]
+}

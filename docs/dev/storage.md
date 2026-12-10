@@ -38,14 +38,14 @@ an identifier, hence the directories).
 
 | File                                                                                | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `settings.json` †                                                                   | Every setting in Settings, plus zoom and the onboarding flags: `{"schemaVersion": 1, "settings": {...}}`. Field names and meanings are the `Settings` interface in `src/prefs/settings-types.ts` (defaults `DEFAULT_SETTINGS`; read back by `settings-normalise.ts`).                                                                                                                                                                                                        |
+| `settings.json` †                                                                   | Every setting in Settings, plus zoom and the onboarding flags: `{"schemaVersion": 1, "settings": {...}}`. Field names and meanings are the `Settings` interface in `src/platform/prefs/settings-types.ts` (defaults and choices in `src/platform/prefs/settings-table/`; read back by `settings-normalise.ts`).                                                                                                                                                              |
 | `session.json`                                                                      | The documents each window had open, and where the window was (`frame`: its normal size and place and whether it was maximized or full screen, kept by Rust as it closes), for session restore (desktop). Closing the last window leaves it as it was: the next launch reopens those documents, and so does the Dock icon on macOS, where the app keeps running windowless. Where the caret was in each is in `ui-state.json` (`lastCarets`, the last 50 documents, by path). |
 | `themes/<id>/light.css`, `dark.css`                                                 | Imported themes, and themes installed from the theme gallery (**Settings › Appearance › Themes**). `settings.userThemes` lists them; a gallery theme's entry also has `gallery: {id, updated, source}`, the version installed, which is how an update is noticed.                                                                                                                                                                                                            |
 | `textus/agent.md`, `textus/skills/`                                                 | The global config folder: global writing instructions and skills ([AI-CONCEPTS.md](../design/ai-concepts.md)), including copies of built-in skills made with Customize… (marked `textus-based-on`) and the skills installed from the market.                                                                                                                                                                                                                                 |
 | `textus/memory/<slug>.md`                                                           | What Textus AI remembered about the user for every project, one memory per file (`ai::memory`). Off with `settings.rememberAutomatically`.                                                                                                                                                                                                                                                                                                                                   |
 | `textus/projects/<key>/`                                                            | What Textus AI keeps for one project folder, out of the user's folder (`ai::project_data`; the key is the folder's path made a file name, with a short hash): `memory/<slug>.md`, the project's memories, and `papers/<id>/`, the paper writer's runs. A `.textus/memory/` left by an older version is moved here when first read.                                                                                                                                           |
-| `textus/scripts/`                                                                   | Script plugins, one `.js` file each (`src-tauri/src/plugins/scripts.rs`; desktop).                                                                                                                                                                                                                                                                                                                                                                                           |
-| `plugin_secrets.json`                                                               | Every plugin's secrets, apart from its settings and storage; owner-only (`plugins/files.rs`).                                                                                                                                                                                                                                                                                                                                                                                |
+| `textus/scripts/`                                                                   | Script plugins, one `.js` file each (`src-tauri/crates/plugins/src/scripts.rs`; desktop).                                                                                                                                                                                                                                                                                                                                                                                    |
+| `plugin_secrets.json`                                                               | Every plugin's secrets, apart from its settings and storage; owner-only (`crates/plugins/src/files.rs`).                                                                                                                                                                                                                                                                                                                                                                     |
 | `provider_keys.json`, `custom_endpoint.json`, `auth-codex.json`, `auth-claude.json` | AI credentials, and in `provider_keys.json` also the image hosts' tokens under ids starting `__image_host` (`credential_id` in `src-tauri/src/commands/image_host.rs`); owner-only on Unix.                                                                                                                                                                                                                                                                                  |
 
 `settings.json`'s `writingConventions` is also read by Rust
@@ -59,7 +59,7 @@ allowed values are Rust's `rules::profile::LANGUAGE_PROFILES`, mirrored by
 `WRITING_CONVENTIONS` in `platform/ipc-ai-types.ts` (a Rust test keeps the two
 in step).
 
-`settings.json`'s `runInBackground` is **Settings › General › System
+`settings.json`'s `runInBackground` is **Settings › Advanced › System
 › Keep running in the background**, off by default, and Rust reads it
 (`src-tauri/src/background/`). [lifecycle.md](lifecycle.md) has the rest.
 
@@ -68,7 +68,7 @@ the `quickNote*` and `openAtLogin` fields an rc.1 settings file may still
 have are read by nothing, and neither is the data directory's `quick-note/`
 folder.
 
-`settings.json`'s `updateChannel` is **Settings › About › Update
+`settings.json`'s `updateChannel` is **Settings › Advanced › About › Update
 channel**: `"stable"` (the default; a missing or unknown value means
 the same) or `"beta"`. Rust doesn't read the file for it: the frontend sends
 the channel with each update check (`check_for_update` in
@@ -76,21 +76,21 @@ the channel with each update check (`check_for_update` in
 
 ### Data directory
 
-| File                       | What                                                                                                                                                                                                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui-state.json` †          | Where the UI was left: `{"schemaVersion": 1, "state": {...}}` with the fields of `UiState` in `src/storage/ui-state-types.ts`; Rust keeps the last window's size and place and File > Open Recent's lists there too (once in `prefs.json` and `recent_*.json` beside the settings, moved in at launch). |
-| `chat-history/`            | Saved Agent conversations, one file each - see [Chat history](#chat-history) below.                                                                                                                                                                                                                     |
-| `clipboard-history.json` † | The clipboard history of versions before the Clipboard History plugin (1.3.10), newest first. Nothing in the app reads or writes it now.                                                                                                                                                                |
-| `drafts/`                  | Crash recovery for unsaved documents, one snapshot per tab ([documents.md](documents.md#drafts-unsaved-writing-survives-a-crash)).                                                                                                                                                                      |
-| `undo/`                    | A document's undo history once its editor is let go or closed, used when it opens at the same text again; old ones go after 30 days, the oldest first past 50 MB.                                                                                                                                       |
-| `own-notes/`               | The writer's own notes and tracked changes per document, named by a hash of its path, never in the Markdown. A file renamed outside Textus loses them.                                                                                                                                                  |
-| `pending/`                 | Textus AI's undecided proposals per document, named by a hash of its path, with the pictures it made beside them.                                                                                                                                                                                       |
-| `plugins/<id>/`            | Installed plugins, each a folder with its `textus-plugin.json`.                                                                                                                                                                                                                                         |
-| `plugins/state.json`       | Whether plugins are on, each one's switch and the permissions granted, with a digest of what each grant approved and where the code came from (`src-tauri/src/plugins/approval.rs`): a new version keeps only the grants it still matches.                                                              |
-| `plugins/schedule.json`    | Plugins' scheduled jobs (desktop; `src-tauri/src/schedule/`); `plugins/notification-clicks.json` for their notifications.                                                                                                                                                                               |
-| `plugin-data/<id>/`        | Each plugin's own storage.                                                                                                                                                                                                                                                                              |
-| `ext-installed.json`       | Which extensions were installed here, so a download counts as a first install, a reinstall or an update (`ext_stats.rs`).                                                                                                                                                                               |
-| `assets/`                  | Images pasted into a document that has not been saved yet, referenced by absolute path until its first save moves them into the folder chosen by the `imageFolder` setting: a subfolder of the document's folder (`assets` by default), or `./` for that folder itself.                                 |
+| File                       | What                                                                                                                                                                                                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui-state.json` †          | Where the UI was left: `{"schemaVersion": 1, "state": {...}}` with the fields of `UiState` in `src/platform/storage/ui-state-types.ts`; Rust keeps the last window's size and place and File > Open Recent's lists there too (once in `prefs.json` and `recent_*.json` beside the settings, moved in at launch). |
+| `chat-history/`            | Saved Agent conversations, one file each - see [Chat history](#chat-history) below.                                                                                                                                                                                                                              |
+| `clipboard-history.json` † | The clipboard history of versions before the Clipboard History plugin (1.3.10), newest first. Nothing in the app reads or writes it now.                                                                                                                                                                         |
+| `drafts/`                  | Crash recovery for unsaved documents, one snapshot per tab ([documents.md](documents.md#drafts-unsaved-writing-survives-a-crash)).                                                                                                                                                                               |
+| `undo/`                    | A document's undo history once its editor is let go or closed, used when it opens at the same text again; old ones go after 30 days, the oldest first past 50 MB.                                                                                                                                                |
+| `own-notes/`               | The writer's own notes and tracked changes per document, named by a hash of its path, never in the Markdown. A file renamed outside Textus loses them.                                                                                                                                                           |
+| `pending/`                 | Textus AI's undecided proposals per document, named by a hash of its path, with the pictures it made beside them.                                                                                                                                                                                                |
+| `plugins/<id>/`            | Installed plugins, each a folder with its `textus-plugin.json`.                                                                                                                                                                                                                                                  |
+| `plugins/state.json`       | Whether plugins are on, each one's switch and the permissions granted, with a digest of what each grant approved and where the code came from (`src-tauri/crates/plugins/src/approval.rs`): a new version keeps only the grants it still matches.                                                                |
+| `plugins/schedule.json`    | Plugins' scheduled jobs (desktop; `src-tauri/src/schedule/`); `plugins/notification-clicks.json` for their notifications.                                                                                                                                                                                        |
+| `plugin-data/<id>/`        | Each plugin's own storage.                                                                                                                                                                                                                                                                                       |
+| `ext-installed.json`       | Which extensions were installed here, so a download counts as a first install, a reinstall or an update (`ext_stats.rs`).                                                                                                                                                                                        |
+| `assets/`                  | Images pasted into a document that has not been saved yet, referenced by absolute path until its first save moves them into the folder chosen by the `imageFolder` setting: a subfolder of the document's folder (`assets` by default), or `./` for that folder itself.                                          |
 
 On iOS a document path inside the app's Documents folder is stored as
 `documents:<path inside Documents>` - a conversation's `docPath`, like the
@@ -101,14 +101,14 @@ earlier version is rewritten that way when the history loads.
 
 ### Chat history
 
-`src-tauri/src/settings/chat_history.rs`. A folder, so a saved turn
+`src-tauri/crates/files/src/settings/chat_history.rs`. A folder, so a saved turn
 rewrites only its own conversation and the index:
 
-| File                            | What                                                                                                                                                                                    |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chat-history/<id>.json`        | One conversation: `{"schemaVersion": 1, "entry": {id, docPath, title, updatedAt, turns}}`. Attached images are kept as their name and type only.                                        |
-| `chat-history/index.json`       | What the AI panel's history shows, most recent first: `{"schemaVersion": 1, "entries": [{id, docPath, title, updatedAt, turnCount}]}` (`ChatSummary` in `src/ai/chat/chat-history.ts`). |
-| `chat-history/.trash/<id>.json` | Conversations moved out of the list by the cap, as they were.                                                                                                                           |
+| File                            | What                                                                                                                                                                                           |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chat-history/<id>.json`        | One conversation: `{"schemaVersion": 1, "entry": {id, docPath, title, updatedAt, turns}}`. Attached images are kept as their name and type only.                                               |
+| `chat-history/index.json`       | What the AI panel's history shows, most recent first: `{"schemaVersion": 1, "entries": [{id, docPath, title, updatedAt, turnCount}]}` (`ChatSummary` in `src/panels/ai/chat/chat-history.ts`). |
+| `chat-history/.trash/<id>.json` | Conversations moved out of the list by the cap, as they were.                                                                                                                                  |
 
 - Saving a turn rewrites only that conversation's file and the index, each
   debounced and written like every other file here. The windows hold only
@@ -138,7 +138,7 @@ and so on; `EBWebView\` under `%LOCALAPPDATA%` on Windows). The app
 keeps only small things there that nothing is lost without: each
 provider's fetched model list (fetched again when missing), the composer's
 Deep thinking and last Agent mode. Every key, and every read and write, is
-in `src/storage/local.ts`.
+in `src/platform/storage/local.ts`.
 
 ## How the files are written
 
@@ -161,7 +161,7 @@ in `src/storage/local.ts`.
   unsaved-changes prompt, closing the last tab, the detached chat, an
   update's install - first sends what's held back (the resting zoom) and
   waits for Rust to answer every settings, UI-state and history write
-  (`src/storage/pending-writes.ts`, at most 2 s). On iOS, going to the
+  (`src/platform/storage/pending-writes.ts`, at most 2 s). On iOS, going to the
   background sends what's held back too.
 - A file that can't be parsed (or isn't UTF-8) is renamed to
   `<name>.corrupt-<unix time>` and the app starts from defaults rather than
@@ -177,10 +177,10 @@ in `src/storage/local.ts`.
   Adding a field never needs it: readers fill in defaults for missing fields.
 - Before a window loads, Rust injects the current settings and UI state as
   `window.__BOOT__` and applies the theme, so the first frame is already
-  right (`src-tauri/src/boot.js`, `src/storage/boot.ts`). For an imported
+  right (`src-tauri/src/boot.js`, `src/platform/storage/boot.ts`). For an imported
   theme that includes the app's chrome colours derived from it: working
   them out takes a CSS engine (`applyThemeChrome` in
-  `src/engine/tokens/palette.ts`), so the frontend remembers the result in
+  `src/ui/tokens/palette.ts`), so the frontend remembers the result in
   `ui-state.json` (`themeChrome`, per theme and appearance) and the boot
   script applies it when it matches.
 - Until its page first paints, a window shows the platform's own
@@ -194,13 +194,13 @@ in `src/storage/local.ts`.
 A project's own settings live in its `.textus/` folder
 ([AI-CONCEPTS.md](../design/ai-concepts.md)):
 
-| Path                            | What                                                                                                                                                 |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agent.md`                      | The project's writing instructions.                                                                                                                  |
-| `settings.json`                 | Settings that go with the folder: plugins' values under `plugins`, the folder's conventions under `conventions` (`src/storage/project-settings.ts`). |
-| `style.md`, `style.previous.md` | The style profile, and the one "Learn my style" replaced.                                                                                            |
-| `library/<name>.md`             | The library, one entry per file; an entry Textus AI wrote has `remembered-by: textus-ai` in its front matter.                                        |
-| `skills/<name>.md`              | The project's skills.                                                                                                                                |
+| Path                            | What                                                                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agent.md`                      | The project's writing instructions.                                                                                                                           |
+| `settings.json`                 | Settings that go with the folder: plugins' values under `plugins`, the folder's conventions under `conventions` (`src/platform/storage/project-settings.ts`). |
+| `style.md`, `style.previous.md` | The style profile, and the one "Learn my style" replaced.                                                                                                     |
+| `library/<name>.md`             | The library, one entry per file; an entry Textus AI wrote has `remembered-by: textus-ai` in its front matter.                                                 |
+| `skills/<name>.md`              | The project's skills.                                                                                                                                         |
 
 The project folder is the nearest folder holding the document that has a
 `.textus/` (up to, never including, the home folder or a drive root), else

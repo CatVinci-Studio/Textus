@@ -1,17 +1,13 @@
 import { useEffect, useRef } from "react";
-import type { Strings } from "../../i18n/strings";
+import type { Strings } from "../../platform/i18n/strings";
 import type { FindReplace } from "./useFindReplace";
-import {
-  ArrowUpIcon,
-  ChevronIcon,
-  CloseIcon,
-} from "../../engine/controls/icons";
-import { usePresenceProps } from "../../engine/motion/usePresence";
-import { useClipReveal } from "../../engine/motion/clip-reveal";
+import { ArrowUpIcon, ChevronIcon, CloseIcon } from "../../ui/controls/icons";
+import { usePresenceProps } from "../../ui/motion/usePresence";
+import { useClipReveal } from "../../ui/motion/clip-reveal";
 import { useFindBarWrap } from "./useFindBarWrap";
-import { Tooltip } from "../../engine/controls/Tooltip";
+import { Tooltip } from "../../ui/controls/Tooltip";
 import "./FindReplaceBar.css";
-import { isImeKey } from "../../utils/ime";
+import { isImeKey } from "../../platform/utils/ime";
 
 type FindReplaceBarLabels = Pick<
   Strings,

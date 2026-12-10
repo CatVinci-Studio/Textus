@@ -1,5 +1,5 @@
 //! The native menu bar: construction, the id -> frontend-event dispatch, and
-//! File > Open Recent. Its items are src/registry/menu/menu.json, which
+//! File > Open Recent. Its items are src/platform/commands/commands.json, which
 //! Windows and Linux draw in HTML from the same table.
 
 use std::collections::HashMap;
@@ -204,15 +204,15 @@ pub fn trigger_menu_item(app: tauri::AppHandle, window: tauri::WebviewWindow, id
 /// The recent-file list behind File > Open Recent, for the app-drawn menu.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn list_recent_files(app: tauri::AppHandle) -> Vec<String> {
-    commands::recents::still_there(commands::recents::read_recent_files(&app))
+pub fn list_recent_files() -> Vec<String> {
+    commands::recents::still_there(commands::recents::read_recent_files())
 }
 
 /// The recent folders, listed above the files there.
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
-pub fn list_recent_folders(app: tauri::AppHandle) -> Vec<String> {
-    commands::recents::still_there(commands::recents::read_recent_folders(&app))
+pub fn list_recent_folders() -> Vec<String> {
+    commands::recents::still_there(commands::recents::read_recent_folders())
 }
 
 /// Quit: every window is asked to close, so each unsaved document gets its
@@ -222,10 +222,7 @@ pub(crate) fn quit(app_handle: &tauri::AppHandle) {
     // Capture every editor before destruction order can progressively
     // shrink the session. A cancelled dirty-window prompt resets this
     // through cancel_session_quit.
-    commands::session::begin_app_quit(
-        app_handle,
-        &app_handle.state::<commands::session::SessionTabsState>(),
-    );
+    commands::session::begin_app_quit(&app_handle.state::<commands::session::SessionTabsState>());
     // close() (not destroy()) so each frontend gets its close-requested
     // prompt.
     let windows = app_handle.windows();
@@ -280,7 +277,7 @@ pub(crate) fn dispatch(app_handle: &tauri::AppHandle, id: &str, origin: Origin) 
     } else if id == MANAGE_PLUGINS_ID {
         emit_or_open_window(app_handle, origin, MANAGE_PLUGINS_ID);
     } else if id == RECENT_CLEAR_ID {
-        commands::recents::clear_recent_files(app_handle);
+        files::recents::clear();
     } else if let Some(path) = id.strip_prefix(RECENT_FOLDER_PREFIX) {
         open_folder_in_sidebar(app_handle, origin, path);
     } else if let Some(path) = id.strip_prefix(RECENT_PREFIX) {
@@ -311,9 +308,9 @@ pub(crate) fn dispatch(app_handle: &tauri::AppHandle, id: &str, origin: Origin) 
         if target_editor_window(app_handle, origin).is_some() {
             emit_to_target(app_handle, origin, &format!("menu-{id}"));
         } else if id == "help-community" {
-            let _ = commands::links::open_community(app_handle, None);
+            let _ = commands::links::open_community(None);
         } else {
-            let _ = commands::links::open_tutorials(app_handle, None, None);
+            let _ = commands::links::open_tutorials(None, None);
         }
     } else if let Some(doc) = id.strip_prefix(HELP_DOC_PREFIX) {
         // A help doc opens as a tab in the focused window; with none, a fresh

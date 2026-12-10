@@ -12,7 +12,7 @@ import type { FindBackend } from "./find-backend";
 import { NO_FIND, type FindState } from "./find-query";
 import { pmFind } from "./pm-find";
 import { useFindReplace } from "./useFindReplace";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
 let editor: Editor | null = null;
 afterEach(() => {

@@ -16,7 +16,7 @@ import { $ctx, $prose } from "@milkdown/kit/utils";
 import { historyFrom } from "./left-history";
 import { budgeted, historyListed } from "./history-budget";
 import type { TabLeft } from "./tab-left";
-import type { SingleTildeMode } from "../prefs/settings-values";
+import type { SingleTildeMode } from "../platform/prefs/settings-values";
 
 // The editor's side of tab-left.ts: built from what the tab's last editor
 // left. Apart from it, so the store loads without the editor.

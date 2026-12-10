@@ -1,9 +1,9 @@
 import { addBlockFoldMarkup, showBlockFold } from "../fold/block-fold";
 import { fs } from "../../platform/ipc";
 import { embedFolded } from "./embed-folds";
-import { currentStrings } from "../../i18n/current";
-import { parseNoteLink, type NoteLink } from "../../utils/note-link";
-import { basename, isNoteFile, noteStem } from "../../utils/path";
+import { currentStrings } from "../../platform/i18n/current";
+import { parseNoteLink, type NoteLink } from "../../platform/utils/note-link";
+import { basename, isNoteFile, noteStem } from "../../platform/utils/path";
 import { drawPreview, type PreviewHandle } from "../preview-editor";
 import { embedProvider, type EmbedKind } from "./embed-sources";
 

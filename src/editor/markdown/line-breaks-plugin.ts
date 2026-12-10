@@ -1,7 +1,7 @@
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import { fs } from "../../platform/ipc";
-import type { SingleNewlineMode } from "../../prefs/settings-values";
+import type { SingleNewlineMode } from "../../platform/prefs/settings-values";
 
 /** On the editor while one newline in a paragraph breaks the line: the
  *  newline's node is drawn as a break (editor-inline.css), the text is

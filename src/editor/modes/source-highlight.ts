@@ -1,4 +1,4 @@
-import { docVar } from "../../engine/tokens/doc-defaults";
+import { docVar } from "../../ui/tokens/doc-defaults";
 import type { Extension } from "@codemirror/state";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";

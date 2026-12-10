@@ -8,16 +8,16 @@ that owns each one is named so this document can be checked against reality.
 ## The surfaces, and the one path into the document
 
 Chat has three surfaces and two conversations, all owned by the editor
-(`document-view/MilkdownEditor.tsx`):
+(`shell/document-view/MilkdownEditor.tsx`):
 
-- **The AI panel** — docked on the right (`ai/chat/panel/agent-panel.tsx`,
+- **The AI panel** — docked on the right (`panels/ai/chat/panel/agent-panel.tsx`,
   `AgentPanelView.tsx`). Shows the editor's main conversation, the one saved
   to History.
 - **The detached chat window** — the same main conversation popped out into
   its own OS window, one per editor window (desktop only). It owns no
   document state: proposals and accept/reject travel over
-  `ai/chat/window/chat-bridge.ts` back to the editor window.
-- **Quick Ask** — the in-document bar (`ai/chat/quick-ask/useInlineChat.ts`). It has its
+  `panels/ai/chat/window/chat-bridge.ts` back to the editor window.
+- **Quick Ask** — the in-document bar (`panels/ai/chat/quick-ask/useInlineChat.ts`). It has its
   own short conversation, kept out of History and independent of the
   panel; "Continue in the full conversation" hands its turns to the main
   conversation (`expandQuickAsk`).
@@ -55,7 +55,7 @@ With an image model set (Settings › Textus AI › Models › Models in use ›
 the chat's provider by default), Write also gets `generate_image`, whose call is a
 proposal too: an insertion of one Markdown image, or the `replace` of a
 picture already in the document. The tool starts the picture in the
-background (`ai/images.rs`'s `ImageRun::run_call`) and returns at once with
+background (`crates/ai/src/images.rs`'s `ImageRun::run_call`) and returns at once with
 its id recorded in the call's arguments, so the reply goes on while the
 picture is made; the frontend waits for it (`ai_generated_image`, up to 200
 seconds) and shows the picture's frame in its place and shape meanwhile.
@@ -79,7 +79,7 @@ frontend (`StreamEvent::Picture`), which draws the line as its frame
 The blocks are the editor's own top-level nodes: the request carries them,
 each with its id and kind (`editor/markdown/doc-blocks.ts`, made by `doc-markdown.ts`'s
 `serializeBlocks`), and the backend shows the model each after its id
-(`[#k3f9] `, `ai/doc_blocks.rs`) without splitting the document itself - a
+(`[#k3f9] `, `crates/ai/src/doc_blocks.rs`) without splitting the document itself - a
 list or a quote is one block, as it is one node. Every call that points
 into the document names its block instead of quoting it - `propose_edit`
 (`block`, `last_block` for a run), `add_comment` and `generate_image`
@@ -119,13 +119,13 @@ flowchart LR
 
 Who owns each move:
 
-| Move                                                                      | Owner                                                                                                                                           |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| drafting → streaming, its text growing, stop / failure endings, a refusal | `ai/revision/proposal-stream.ts` (`ProposalStream`): pure, no editor                                                                            |
-| how a draft is shown - typed in, or drawn again as it grows               | `ai/revision/proposal-display.ts` (`typewriter`, `drawn`, chosen per call)                                                                      |
-| streaming → pending                                                       | the completed call's add (`ChatBody`'s completed turns) and, for a typed-in draft, the reveal settling (`pending-edit-plugin`'s `settle`)       |
-| pending → accepted / rejected / replaced / joined / invalid, undo         | the table in `ai/revision/proposal-lifecycle.ts` (`recordStatus`); `usePendingEdits.ts` + `pending-edit-plugin.ts` run what goes with each move |
-| what the model is told of each, next request                              | `ai/revision/proposal-status.ts`                                                                                                                |
+| Move                                                                      | Owner                                                                                                                                                  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| drafting → streaming, its text growing, stop / failure endings, a refusal | `panels/ai/revision/proposal-stream.ts` (`ProposalStream`): pure, no editor                                                                            |
+| how a draft is shown - typed in, or drawn again as it grows               | `panels/ai/revision/proposal-display.ts` (`typewriter`, `drawn`, chosen per call)                                                                      |
+| streaming → pending                                                       | the completed call's add (`ChatBody`'s completed turns) and, for a typed-in draft, the reveal settling (`pending-edit-plugin`'s `settle`)              |
+| pending → accepted / rejected / replaced / joined / invalid, undo         | the table in `panels/ai/revision/proposal-lifecycle.ts` (`recordStatus`); `usePendingEdits.ts` + `pending-edit-plugin.ts` run what goes with each move |
+| what the model is told of each, next request                              | `panels/ai/revision/proposal-status.ts`                                                                                                                |
 
 ### One call, a list of items
 
@@ -254,7 +254,7 @@ can't be (a heading or list turned into something else) is shown whole,
 and the views apply to it as one change with one card.
 A rewrite never changes what a picture shows: a picture is the same by its
 address (`keepPictures` / `keep_pictures`, cases in
-`ai/keep-pictures-cases.json`), so a new description is taken with the
+`panels/ai/keep-pictures-cases.json`), so a new description is taken with the
 writer's address and title, a picture written on a line of its own next to
 its caption is set apart in its own paragraph rather than kept twice, a new
 address where a picture was is taken out, and one left out goes back.
@@ -397,9 +397,9 @@ fetch-fresh-document signal that precedes every detached send.
 
 ## Conversation layer
 
-`ai/chat/conversation/`, `ai/chat/cancelled-turns.ts`,
-`ai/revision/proposal-status.ts`, `ai/chat/useRevealedText.ts`; Rust side
-`src-tauri/src/ai/agent/` / `tools/`.
+`panels/ai/chat/conversation/`, `panels/ai/chat/cancelled-turns.ts`,
+`panels/ai/revision/proposal-status.ts`, `panels/ai/chat/useRevealedText.ts`; Rust side
+`src-tauri/crates/ai/src/agent/` / `tools/`.
 
 **Every send.** History travels to the backend in full; the document goes
 into the system prompt as markdown source (long documents truncate to an
@@ -431,8 +431,8 @@ update re-renders the editor that owns the conversation, so a delta only
 marks the streaming state dirty and one render per animation frame picks
 them all up (`setStreaming` with `textOnly`). Everything else - a landed
 turn, the end of the exchange - renders at once. What the chat shows is
-paced separately: `ai/chat/useRevealedText.ts` draws the reply through
-`engine/motion/stream-reveal.ts`'s `StreamReveal`, a steady pace a little behind the
+paced separately: `panels/ai/chat/useRevealedText.ts` draws the reply through
+`ui/motion/stream-reveal.ts`'s `StreamReveal`, a steady pace a little behind the
 network, the same pacing the typewriter uses for a proposal in the
 document. The end of a stream (finished, stopped or failed) shows the whole
 text at once; with reduced motion the reply shows in the steps it arrived.
@@ -441,7 +441,7 @@ text at once; with reduced motion the reply shows in the steps it arrived.
 
 The revision views "original" and "new" put one side of each change in the
 margin, and review notes are margin cards. Whether there is room is
-measured, not assumed (`ai/margin/margin-room.ts`): the text column first
+measured, not assumed (`panels/ai/margin/margin-room.ts`): the text column first
 moves left to open a margin, and when even that leaves too little - a
 narrow window, both side panels open, a large zoom - there is no margin.
 The active document's `ReviewMargin` measures on every resize and writes
@@ -483,7 +483,7 @@ the answer to a per-window store (`useMarginAvailable`).
 
 ## Undecided proposals outlive closing
 
-`kept-proposals.ts`, `useKeptProposals.ts`, `ai/kept_proposals.rs`.
+`kept-proposals.ts`, `useKeptProposals.ts`, `crates/ai/src/kept_proposals.rs`.
 
 A saved document's proposals that are neither accepted nor rejected are
 written down 0.4 s after they settle, and offered again when the document
@@ -500,7 +500,7 @@ file goes once the last of them is decided.
   `insert_at_cursor`) keeps where it wrote, and comes back only to the
   document it was made for, unchanged (a hash of its markdown).
 - **Pictures** made and waiting for Accept live only in the backend's
-  memory (`ai/images/pending.rs`); the backend keeps each one a kept
+  memory (`crates/ai/src/images/pending.rs`); the backend keeps each one a kept
   proposal shows as a file beside its JSON, in `<that file>.pictures/`,
   and puts them back under their ids when the document opens. A proposal
   whose picture is still being made is kept once it is made. Only picture
@@ -513,28 +513,28 @@ file goes once the last of them is decided.
 
 ## File index
 
-| File                                                                | Owns                                                                                                 |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `ai/revision/proposal-stream.ts`                                    | Writing-phase machine: place/feed/finalize/discard, a call's result                                  |
-| `ai/revision/proposal-display.ts`                                   | How a draft is shown: typed in, or drawn again as it grows                                           |
-| `editor/markdown/doc-blocks.ts`, `src-tauri/src/ai/doc_blocks.rs`   | The editor's blocks with their ids and kinds, and what a call naming them stands for                 |
-| `ai/revision/sentence-diff.ts`                                      | A rewrite's changes, and how finely each is decided (`regroup`)                                      |
-| `ai/revision/usePendingEdits.ts`                                    | Anchor resolution, accept/reject/rejectAll, status map, review navigation                            |
-| `ai/revision/pending-edit-plugin.ts`                                | Decorations, hover tint, typewriter + settle, the progress cursor, staleness and `rebase`, shortcuts |
-| `ai/revision/sentence-stream.ts`                                    | A rewrite's sentence layout while it streams in                                                      |
-| `ai/revision/proposal-status.ts`                                    | Status notes annotated onto history at send time                                                     |
-| `ai/chat/cancelled-turns.ts`                                        | What a stop keeps; dangling tool-call closure                                                        |
-| `ai/chat/conversation/conversation-model.ts`                        | Conversation state outside React: stop/retry/restore, history persistence                            |
-| `ai/chat/conversation/conversation-send.ts`                         | One exchange: the request, the reply streaming in, what it leaves                                    |
-| `ai/chat/conversation/conversation-registry.ts`                     | The window's conversations, one model each (`conversationFor`)                                       |
-| `ai/chat/conversation/document-port.ts`                             | The document in front as the conversations reach it                                                  |
-| `engine/motion/stream-reveal.ts`                                    | The pace streamed text is revealed at (the reveal move): the typewriter and chat replies             |
-| `ai/chat/useRevealedText.ts`                                        | A chat reply as drawn while it streams, paced by `StreamReveal`                                      |
-| `ai/chat/ChatBody.tsx`                                              | Shared conversation UI; streamed-turn → proposal                                                     |
-| `ai/chat/useChatSend.ts`                                            | Sending from it: send now or queue, Stop, Retry, Continue; idempotent afterSend                      |
-| `ai/chat/window/ChatWindowApp.tsx`, `ai/chat/window/chat-bridge.ts` | Detached window and its bridge: context/status pushes, proposal forwarding                           |
-| `ai/margin/margin-room.ts`                                          | Whether there is room for a margin; the per-window store both menus read                             |
-| `ai/revision/revision-display.ts`                                   | The view drawn without a margin; which margin views can't be picked                                  |
-| `document-view/useEditorProposals.ts`                               | Wiring: the machine and its displays, supersede flag, exchange boundaries                            |
-| `draft-autosave.ts`, `startup-restore.ts`, `App.tsx`                | Draft snapshots, startup restore, close-time cleanup                                                 |
-| `src-tauri/src/ai/tools/`, `agent/`                                 | `propose_edit` validation, system prompt, the status-note contract                                   |
+| File                                                                              | Owns                                                                                                 |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `panels/ai/revision/proposal-stream.ts`                                           | Writing-phase machine: place/feed/finalize/discard, a call's result                                  |
+| `panels/ai/revision/proposal-display.ts`                                          | How a draft is shown: typed in, or drawn again as it grows                                           |
+| `editor/markdown/doc-blocks.ts`, `src-tauri/crates/ai/src/doc_blocks.rs`          | The editor's blocks with their ids and kinds, and what a call naming them stands for                 |
+| `panels/ai/revision/sentence-diff.ts`                                             | A rewrite's changes, and how finely each is decided (`regroup`)                                      |
+| `panels/ai/revision/usePendingEdits.ts`                                           | Anchor resolution, accept/reject/rejectAll, status map, review navigation                            |
+| `panels/ai/revision/pending-edit-plugin.ts`                                       | Decorations, hover tint, typewriter + settle, the progress cursor, staleness and `rebase`, shortcuts |
+| `panels/ai/revision/sentence-stream.ts`                                           | A rewrite's sentence layout while it streams in                                                      |
+| `panels/ai/revision/proposal-status.ts`                                           | Status notes annotated onto history at send time                                                     |
+| `panels/ai/chat/cancelled-turns.ts`                                               | What a stop keeps; dangling tool-call closure                                                        |
+| `panels/ai/chat/conversation/conversation-model.ts`                               | Conversation state outside React: stop/retry/restore, history persistence                            |
+| `panels/ai/chat/conversation/conversation-send.ts`                                | One exchange: the request, the reply streaming in, what it leaves                                    |
+| `panels/ai/chat/conversation/conversation-registry.ts`                            | The window's conversations, one model each (`conversationFor`)                                       |
+| `panels/ai/chat/conversation/document-port.ts`                                    | The document in front as the conversations reach it                                                  |
+| `ui/motion/stream-reveal.ts`                                                      | The pace streamed text is revealed at (the reveal move): the typewriter and chat replies             |
+| `panels/ai/chat/useRevealedText.ts`                                               | A chat reply as drawn while it streams, paced by `StreamReveal`                                      |
+| `panels/ai/chat/ChatBody.tsx`                                                     | Shared conversation UI; streamed-turn → proposal                                                     |
+| `panels/ai/chat/useChatSend.ts`                                                   | Sending from it: send now or queue, Stop, Retry, Continue; idempotent afterSend                      |
+| `panels/ai/chat/window/ChatWindowApp.tsx`, `panels/ai/chat/window/chat-bridge.ts` | Detached window and its bridge: context/status pushes, proposal forwarding                           |
+| `panels/ai/margin/margin-room.ts`                                                 | Whether there is room for a margin; the per-window store both menus read                             |
+| `panels/ai/revision/revision-display.ts`                                          | The view drawn without a margin; which margin views can't be picked                                  |
+| `shell/document-view/useEditorProposals.ts`                                       | Wiring: the machine and its displays, supersede flag, exchange boundaries                            |
+| `draft-autosave.ts`, `startup-restore.ts`, `App.tsx`                              | Draft snapshots, startup restore, close-time cleanup                                                 |
+| `src-tauri/crates/ai/src/tools/`, `agent/`                                        | `propose_edit` validation, system prompt, the status-note contract                                   |

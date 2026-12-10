@@ -1,4 +1,4 @@
-import { splitFrontmatter } from "../../utils/frontmatter";
+import { splitFrontmatter } from "../../platform/utils/frontmatter";
 import {
   Marked,
   Renderer,
@@ -7,13 +7,13 @@ import {
 } from "marked";
 import markedCjkFriendly from "marked-cjk-friendly";
 import createDOMPurify from "dompurify";
-import { escapeHtml } from "../../utils/html";
-import { loadSettings } from "../../prefs/settings-store";
-import { WIKILINK_SOURCE } from "../../utils/note-link";
+import { escapeHtml } from "../../platform/utils/html";
+import { loadSettings } from "../../platform/prefs/settings-store";
+import { WIKILINK_SOURCE } from "../../platform/utils/note-link";
 import {
   displayMathApart,
   normalizeMathDelimiters,
-} from "../../utils/markdown-math";
+} from "../../platform/utils/markdown-math";
 import { sanitizeNodes } from "../html/html-policy";
 import { readImagePresentation } from "../images/image-html";
 import { katexNow, mathSourceHtml } from "../math/katex-loader";
@@ -145,7 +145,7 @@ const chatMarked = new Marked(cjkFriendly, singleTilde, {
 });
 
 /**
- * The cleaner for what Textus AI and plugins write (chat replies, hover
+ * The cleaner for what others write (chat replies, hover
  * cards): no styles or forms, and nothing that loads from the web as it
  * shows - a remote picture is a link to it, a style naming a URL goes - so
  * text an injected prompt puts in an address never leaves on its own.

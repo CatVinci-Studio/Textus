@@ -1,4 +1,4 @@
-import { onZoomLayout } from "../engine/zoom/tab-zoom";
+import { onZoomLayout } from "../ui/zoom/tab-zoom";
 
 /**
  * The document's text size follows its column's width. It was a container

@@ -8,9 +8,9 @@ import { revealNearest, type ImageLocation } from "./images/missing-image";
 import { EDIT_IMAGE_PATH_EVENT } from "./images/image-path-field";
 import { canRevealInFileManager } from "../platform/capabilities";
 import type { EditorRunner } from "./useEditorRunner";
-import type { Strings } from "../i18n/strings";
+import type { Strings } from "../platform/i18n/strings";
 
-import type { ContextMenuEntry } from "../engine/controls/ContextMenu";
+import type { ContextMenuEntry } from "../ui/controls/ContextMenu";
 
 /** Pictures in the editor's menus. */
 
@@ -28,7 +28,7 @@ export function selectedImagePos(run: EditorRunner): number | null {
   );
 }
 
-/** Selects the image at `pos` as a whole, so Quick Ask sends it. */
+/** Selects the image at `pos` as a whole, so whoever reads the selection has it. */
 export function selectImage(run: EditorRunner, pos: number) {
   run((ctx) => {
     const view = ctx.get(editorViewCtx);

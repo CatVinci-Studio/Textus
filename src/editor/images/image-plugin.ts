@@ -1,13 +1,17 @@
 import { editorInUse } from "../editor-in-use";
-import { islandAt } from "../../engine/frame/frame-store";
+import { islandAt } from "../../ui/frame/frame-store";
 import { Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { fileSrc } from "../../platform/file-src";
-import { resolveStrings } from "../../i18n/strings";
-import { decodeUrlPath, dirname, hasUrlScheme } from "../../utils/path";
+import { resolveStrings } from "../../platform/i18n/strings";
+import {
+  decodeUrlPath,
+  dirname,
+  hasUrlScheme,
+} from "../../platform/utils/path";
 import {
   canPickImageFile,
   canRevealInFileManager,
@@ -41,8 +45,9 @@ import {
   withImageWidth,
 } from "./image-html";
 import { imageRotationView } from "./image-rotation";
+import { fadesInOnArrival } from "./picture-arrival";
 import { reserveRoom, rememberSize } from "./picture-sizes";
-import { DROP_IMAGE_FILES_EVENT } from "../../utils/events";
+import { DROP_IMAGE_FILES_EVENT } from "../../platform/utils/events";
 import { takeFileDrops } from "../file-drop/file-rooms";
 import { takeDropsIn } from "../file-drop/file-drop-insert";
 import { parseMarkdownSource } from "../markdown/parse-markdown-source";
@@ -63,8 +68,8 @@ import {
   swapStoredBlobs,
 } from "./image-store";
 import { openDiagramViewer, zoomButton } from "../diagram-zoom";
-import { trackDrag } from "../../engine/drag/pointer-drag";
-import { watchSize } from "../../engine/scroll/scroll-owner";
+import { trackDrag } from "../../ui/drag/pointer-drag";
+import { watchSize } from "../../ui/scroll/scroll-owner";
 /**
  * Image paste (stored in the document's image folder, relative src) and
  * render (local srcs rewritten to asset: URLs; the document keeps the original).
@@ -128,8 +133,12 @@ export function showDocImage(
 }
 
 /** The width as CSS: a bare number is pixels, as in HTML. */
+/** A width in px is the picture's at 100%: it grows with the document's
+ *  zoom, as the text beside it does. */
 function cssWidth(width: string): string {
-  return /^\d+$/.test(width) ? `${width}px` : width;
+  return /^\d+$/.test(width)
+    ? `calc(${width}px * var(--content-zoom, 1))`
+    : width;
 }
 
 /** A link whose label is one image, `[![alt](src)](url)`: a badge. */
@@ -255,8 +264,16 @@ function createImageView(
     dom.classList.add(MISSING_IMAGE_CLASS);
     dom.append(card);
   };
+  const arrival = fadesInOnArrival(img);
   img.addEventListener("load", clearMissing);
   img.addEventListener("load", () => rememberSize(shown(), img));
+  // Its own width, for the stylesheet to grow with the document's zoom
+  // (editor-media.css).
+  img.addEventListener("load", () => {
+    if (img.naturalWidth > 0)
+      img.style.setProperty("--natural-w", `${img.naturalWidth}px`);
+    else img.style.removeProperty("--natural-w");
+  });
   // A picture resized by hand moves the page as the hand does.
   const stopHold = watchSize(dom, {
     byHand: () => dom.matches(".image-view-resizing"),
@@ -288,6 +305,7 @@ function createImageView(
       const src = (n.attrs.src as string) ?? "";
       const stillWanted = () => shown() === want;
       reserveRoom(img, want, src, docPath(), stillWanted);
+      arrival.asked();
       showDocImage(img, src, docPath(), stillWanted);
     }
     img.alt = splitAltSize((n.attrs.alt as string) ?? "").alt;
@@ -310,9 +328,7 @@ function createImageView(
     // A centred image grows from both sides, so the edge under the pointer
     // moves half as far as the width changes.
     const factor = getComputedStyle(paragraph).textAlign === "center" ? 2 : 1;
-    // Rendered px -> layout px: the editor content is zoomed with CSS zoom.
-    const scale = startWidth / Math.max(1, dom.offsetWidth);
-    let percent = (startWidth / scale / available) * 100;
+    let percent = (startWidth / available) * 100;
     const was = dom.style.width;
     dom.classList.add("image-view-resizing");
     // Esc puts it back as it was.
@@ -321,10 +337,7 @@ function createImageView(
       {
         move: (x) => {
           const width = startWidth + (x - startX) * factor;
-          percent = Math.min(
-            100,
-            Math.max(5, (width / scale / available) * 100),
-          );
+          percent = Math.min(100, Math.max(5, (width / available) * 100));
           dom.style.width = `${percent}%`;
         },
         end: (_x, _y, dropped) => {

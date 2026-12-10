@@ -3,7 +3,7 @@
 //! request that never got an answer, Textus's own "not set up" - and carried
 //! at the end of the error's text as ` [ai:<kind>]`, the way Textus's own
 //! errors carry their code (src-tauri/src/errors.rs). Readers ([`of`] here,
-//! `aiErrorKind` in src/ai/error-messages.ts) read the mark, never the words.
+//! `aiErrorKind` in src/panels/ai/error-messages.ts) read the mark, never the words.
 //!
 //! The provider's words are read in one place only, [`from_text`]: for a
 //! failure that comes with neither a status nor a code the table knows.
@@ -13,7 +13,7 @@ use serde_json::Value;
 use std::sync::LazyLock;
 
 /// The kinds the user is told what to do about. Same names as `AiErrorKind`
-/// in src/ai/error-messages.ts.
+/// in src/panels/ai/error-messages.ts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ErrorKind {
     NotConfigured,

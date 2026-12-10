@@ -1,8 +1,8 @@
 import type { MutableRefObject } from "react";
 import { EditorPreview } from "../EditorPreview";
 import type { PreviewHandle } from "../preview-editor";
-import { useSettings } from "../../prefs/SettingsContext";
-import { useLatest } from "../../utils/hooks/useLatest";
+import { useSettings } from "../../platform/prefs/SettingsContext";
+import { useLatest } from "../../platform/utils/hooks/useLatest";
 
 /** The editor itself, read-only, with every syntax drawn: the preview
  *  shows exactly what the editor reads, by the live settings. */

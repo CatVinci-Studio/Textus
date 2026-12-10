@@ -344,12 +344,12 @@ test.describe("a pinch on an Android phone", () => {
     await fingers("touchStart", 60);
     for (let apart = 70; apart <= 120; apart += 10)
       await fingers("touchMove", apart);
-    // Drawn scaled while the fingers move; the zoom is the landing's.
-    await expect(page.locator(".editor-content").first()).not.toHaveCSS(
+    // Laid out at each step while the fingers move, never drawn scaled.
+    await expect(page.locator(".editor-content").first()).toHaveCSS(
       "transform",
       AS_LAID,
     );
-    expect(await zoomOf(page, 0)).toBe(1);
+    expect(await zoomOf(page, 0)).toBeGreaterThan(1.5);
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
@@ -404,10 +404,14 @@ test.describe("a pinch on an Android phone", () => {
     const now = await page.evaluate(() =>
       window.__held!.getBoundingClientRect(),
     );
-    // Grown about the line the fingers came down on, and no pan with it.
+    // Grown about the line the fingers came down on, and no pan with it
+    // (the fingers went 160px up). Each step holds the character nearest
+    // the line, so the gap between two paragraphs may add a few px.
     const grown = now.height / was.height;
     expect(grown).toBeGreaterThan(1.5);
-    expect(Math.abs(now.top - (400 - (400 - was.top) * grown))).toBeLessThan(2);
+    expect(Math.abs(now.top - (400 - (400 - was.top) * grown))).toBeLessThan(
+      12,
+    );
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
@@ -416,7 +420,7 @@ test.describe("a pinch on an Android phone", () => {
   });
 });
 
-test("a trackpad's pinch over text as wide as the pane lands where the pinch drew it, across too and at the same size", async ({
+test("a trackpad's pinch over text as wide as the pane lands where its last step laid it, across too and at the same size", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 800 });
@@ -426,9 +430,8 @@ test("a trackpad's pinch over text as wide as the pane lands where the pinch dre
   const editor = page.locator(".ProseMirror:visible");
   await editor.click();
   await pasteMarkdown(page, Array(30).fill("Words ".repeat(60)).join("\n\n"));
-  // The column can't grow past the pane: its text starts at its gutter,
-  // so a preview grown from the column's middle went off to the left and
-  // jumped back as it landed.
+  // The column can't grow past the pane: its text starts at its gutter
+  // at every step, and the landing moves nothing.
   const edges = await editor.evaluate(async (pm) => {
     const at = {
       clientX: pm.getBoundingClientRect().left + 40,
@@ -442,14 +445,11 @@ test("a trackpad's pinch over text as wide as the pane lands where the pinch dre
     for (let step = 1; step <= 5; step++)
       pinch("gesturechange", 1 + (step * 0.3) / 5);
     await new Promise((r) => requestAnimationFrame(r));
-    // The type's size on screen: its size over the zoom (column-type.ts)
-    // is drawn as it will land, not shrunk a little as it does.
+    // The type's size on screen mid pinch is the size it lands at.
     const type = pm.closest<HTMLElement>(".milkdown")!;
-    const column = pm.closest<HTMLElement>(".editor-content")!;
     const size = () => parseFloat(getComputedStyle(type).fontSize);
     const drawn = pm.getBoundingClientRect().left;
-    const scale = new DOMMatrix(getComputedStyle(column).transform).a;
-    const tall = size() * scale;
+    const tall = size();
     pinch("gestureend", 1.3);
     // The landing is a frame of its own.
     for (let i = 0; i < 2; i++)
@@ -457,13 +457,11 @@ test("a trackpad's pinch over text as wide as the pane lands where the pinch dre
     return {
       drawn,
       landed: pm.getBoundingClientRect().left,
-      scale,
       tall,
-      landedTall: size() * 1.3,
+      landedTall: size(),
     };
   });
   expect(await zoomOf(page, 0)).toBeCloseTo(1.3, 2);
-  expect(edges.scale).toBeGreaterThan(1.2);
   expect(Math.abs(edges.landed - edges.drawn)).toBeLessThan(2);
   expect(Math.abs(edges.landedTall - edges.tall)).toBeLessThan(0.1);
 });
@@ -502,7 +500,7 @@ test("in split view, a zoom over the source keeps the line under the pointer", a
   expect(await lineAt()).toBe(before);
 });
 
-test("zoomed together, a pinch begun just after another keeps the zoom the first landed at until it lands itself", async ({
+test("zoomed together, a pinch begun just after another grows from the zoom the first landed at", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1200, height: 760 });
@@ -539,10 +537,10 @@ test("zoomed together, a pinch begun just after another keeps the zoom the first
   await page.clock.fastForward((await timing(page, "ZOOM_REST_MS")) + 100);
   const midPinch = await pinch([]);
   const zooms = { landed, midPinch, end: await pinch([["gestureend", 1.2]]) };
-  // The second pinch grows from what the first landed at, which stays the
-  // zoom until it lands: the first one's save doesn't land it early.
+  // The second pinch grows from what the first landed at: the first one's
+  // save, falling mid pinch, doesn't put its zoom back.
   expect(zooms.landed).toBe("1.5");
-  expect(zooms.midPinch).toBe("1.5");
+  expect(parseFloat(zooms.midPinch)).toBeCloseTo(1.8, 2);
   expect(parseFloat(zooms.end)).toBeCloseTo(1.8, 2);
 });
 
@@ -895,10 +893,5 @@ test("a pinch closes the menu open over the text as it begins", async ({
         Object.assign(new Event(type, { cancelable: true }), at, { scale }),
       );
   });
-  // Still mid pinch: nothing has landed, so no scroll closed it.
   await expect(menu).toHaveCount(0);
-  await expect(page.locator(".editor-content:visible").first()).not.toHaveCSS(
-    "transform",
-    "none",
-  );
 });

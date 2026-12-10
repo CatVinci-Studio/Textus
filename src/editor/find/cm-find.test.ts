@@ -10,7 +10,7 @@ import {
   detectFormat,
   toEditorText,
   toFileText,
-} from "../../document/file-format";
+} from "../document/file-format";
 
 function source(doc: string) {
   const view = new EditorView({

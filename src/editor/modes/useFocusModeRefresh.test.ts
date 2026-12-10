@@ -3,7 +3,7 @@ import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { EditorRunner } from "../useEditorRunner";
 import { useFocusModeRefresh } from "./useFocusModeRefresh";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
 afterEach(() => {
   cleanup();

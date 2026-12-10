@@ -11,7 +11,7 @@ import type { Node, ResolvedPos } from "@milkdown/kit/prose/model";
 import { inTableCell } from "../tables/table-pos";
 import { $prose } from "@milkdown/kit/utils";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKey } from "../../utils/ime";
+import { isImeKey } from "../../platform/utils/ime";
 import { alertMarker } from "../markdown/github-alert-plugin";
 
 /** Code, maths, front matter: text kept as written. */

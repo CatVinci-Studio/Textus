@@ -21,14 +21,14 @@ import { copyTable, tableCopy } from "./clipboard/table-clipboard";
 import { caretColumns } from "./tables/table-caret";
 import { alignColumns } from "./tables/table-edits";
 import type { EditorRunner } from "./useEditorRunner";
-import type { Strings, TextKey } from "../i18n/strings";
+import type { Strings, TextKey } from "../platform/i18n/strings";
 import { parseMarkdownSource } from "./markdown/parse-markdown-source";
 import {
   htmlTableToMarkdown,
   type TableRefusal,
 } from "./tables/html-table-markdown";
 
-import type { ContextMenuEntry } from "../engine/controls/ContextMenu";
+import type { ContextMenuEntry } from "../ui/controls/ContextMenu";
 
 /** Tables in the editor's menus. */
 

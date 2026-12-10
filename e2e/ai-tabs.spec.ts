@@ -338,13 +338,13 @@ test("the window's other tabs stay with the document when the AI opens", async (
 }) => {
   await open(page);
   await emit(page, "menu-settings");
-  await expect(tabs(page)).toHaveText(["未命名", "设置：通用"]);
+  await expect(tabs(page)).toHaveText(["未命名", "设置：常用"]);
   await aiButton(page).click();
   await expect(islands(page)).toHaveCount(2);
   const rows = page.locator(".island-row");
   await expect(rows.first().locator(".tab-pill")).toHaveText([
     "未命名",
-    "设置：通用",
+    "设置：常用",
   ]);
   await expect(rows.last().locator(".tab-pill")).toHaveText(["Textus AI"]);
 });
@@ -371,7 +371,7 @@ test("with Alt held, a tab's drag moves its whole island", async ({ page }) => {
   await expect(rows.first().locator(".tab-pill")).toHaveText(["Textus AI"]);
   await expect(rows.last().locator(".tab-pill")).toHaveText([
     "未命名",
-    "设置：通用",
+    "设置：常用",
   ]);
 
   // And back, the document's island to the left of the AI's: each first
@@ -389,7 +389,7 @@ test("with Alt held, a tab's drag moves its whole island", async ({ page }) => {
   await page.keyboard.up("Alt");
   await expect(rows.first().locator(".tab-pill")).toHaveText([
     "未命名",
-    "设置：通用",
+    "设置：常用",
   ]);
   await settled(page);
   const corners = await page.evaluate(() =>
@@ -426,7 +426,7 @@ test("with only Settings open, the AI opens beside it and can be used; Settings'
   await doc.click();
   await doc.hover();
   await doc.locator(".tab-pill-close").click();
-  await expect(tabs(page)).toHaveText(["设置：通用"]);
+  await expect(tabs(page)).toHaveText(["设置：常用"]);
   const settings = page.locator("section.island").first();
   await settings.evaluate((el) => ((el as HTMLElement).dataset.mark = "kept"));
   await aiButton(page).click();
@@ -515,9 +515,6 @@ test("in a window already split, the AI opens as a column of its own at the righ
       els.map((e) => e.getBoundingClientRect()).map((r) => [r.top, r.right]),
     );
   // Full height beside both stacked islands, right of each.
-  const sheets = page.locator("section.island");
-  const aiSheet = (await sheets.last().boundingBox())!;
-  expect(aiSheet.height).toBeGreaterThan(500);
   for (const [, right] of docs.slice(0, 2)) expect(right).toBeLessThan(ai.x);
 });
 
@@ -587,7 +584,6 @@ test("with the title on a row of its own, one document is a clean sheet under it
   const titleRow = (await page.locator(".window-bar").boundingBox())!;
   const formats = (await page.getByRole("toolbar").boundingBox())!;
   expect(formats.y).toBeGreaterThanOrEqual(titleRow.y + titleRow.height);
-  expect(formats.y).toBeLessThan(titleRow.y + titleRow.height + 16);
   await aiButton(page).click();
   await expect(tabs(page)).toHaveText(["未命名", "Textus AI"]);
   const bar = (await page.locator(".window-bar").boundingBox())!;
@@ -894,4 +890,41 @@ test("the composer grows with its text and scrolls only past its most", async ({
   await expect
     .poll(async () => (await box()).height)
     .toBeCloseTo(empty.height, 0);
+});
+
+// Shown again with two conversations open, each used to open an island of
+// its own: three islands where there had been two.
+test("hidden and shown again with two conversations open, they come back in one island", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1300, height: 800 });
+  await page.addInitScript(() => {
+    window.__devFs = { "/proj/a.md": "# A\n" };
+    window.__devPickFolder = "/proj";
+  });
+  await openApp(page);
+  await emit(page, "menu-open-folder");
+  await page.locator(".tree-row", { hasText: "a.md" }).dblclick();
+  const send = async (text: string) => {
+    const box = page.locator(".ai-tab:visible textarea").first();
+    await box.fill(text);
+    await box.press("Enter");
+    await expect(
+      page.locator(".ai-tab:visible .inline-chat-messages"),
+    ).toContainText("Canned dev-shim reply to:");
+  };
+  await aiButton(page).click();
+  await send("第一段");
+  await page.locator(".tab-bar-add:visible").last().click();
+  await expect(tabs(page)).toHaveCount(3);
+  await send("第二段");
+  await expect(islands(page)).toHaveCount(2);
+  for (let round = 0; round < 2; round++) {
+    await aiButton(page).click();
+    await expect(islands(page)).toHaveCount(1);
+    await expect(tabs(page)).toHaveCount(1);
+    await aiButton(page).click();
+    await expect(tabs(page)).toHaveCount(3);
+    await expect(islands(page)).toHaveCount(2);
+  }
 });

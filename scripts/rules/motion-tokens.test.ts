@@ -5,23 +5,29 @@ import { describe, expect, it } from "vitest";
 
 // Timing comes from motion.css's tokens and movement from its shared moves,
 // so one change there reaches everything and reduced motion reaches it too.
+// Caught: the note badge named a keyframe that was nowhere, so it never
+// animated; nine files each stopped their own loops for reduced motion, and
+// the activity rail's working mark, in none of them, never stopped.
 
 const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 
 /** Keyframes of their own, and why the shared moves don't cover them. */
 const OWN_KEYFRAMES: Record<string, string> = {
   // "Working" loops.
-  "ai/chat/chat-progress.css agent-thinking-pulse": "thinking dots",
-  "ai/chat/chat-progress.css agent-caret-pulse": "caret while writing",
+  "panels/ai/chat/chat-progress.css agent-thinking-pulse": "thinking dots",
+  "panels/ai/chat/chat-progress.css agent-caret-pulse": "caret while writing",
   "editor/editor-pending.css typing-caret-blink": "caret where AI types",
   // Two names, so each move starts the blink over.
   "editor/drawn-caret.css drawn-caret-blink-a": "the caret",
   "editor/drawn-caret.css drawn-caret-blink-b": "the caret",
-  "ai/revision/pending-picture.css pending-picture-drift": "picture being made",
-  "ai/revision/pending-picture.css pending-picture-sheen": "picture being made",
+  "panels/ai/revision/pending-picture.css pending-picture-drift":
+    "picture being made",
+  "panels/ai/revision/pending-picture.css pending-picture-sheen":
+    "picture being made",
   // A state shown by colour or a stroke, not a part arriving.
-  "settings/settings-frame.css settings-search-hit": "tint fading as read",
-  "ai/margin/margin-cards.css review-link-draw": "connector drawn",
+  "panels/settings/settings-frame.css settings-search-hit":
+    "tint fading as read",
+  "panels/ai/margin/margin-cards.css review-link-draw": "connector drawn",
   "editor/editor-pending.css pending-strike-in": "strike arriving",
   "editor/editor-pending.css pending-landed": "tint after landing",
   "editor/editor-pending.css pending-fade-kept": "kept text settling",
@@ -40,7 +46,7 @@ function stylesheets(): string[] {
     .filter(
       (file) =>
         file.endsWith(".css") &&
-        !file.startsWith(join("engine", "motion", "motion")),
+        !file.startsWith(join("ui", "motion", "motion")),
     )
     .map((file) => relative(SRC, join(SRC, file)).split(sep).join("/"));
 }
@@ -98,5 +104,48 @@ describe("motion tokens", () => {
     expect(Object.keys(OWN_KEYFRAMES).filter((k) => !declared.has(k))).toEqual(
       [],
     );
+  });
+
+  it("names no keyframes that aren't there", () => {
+    const all = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
+      (file) => file.endsWith(".css"),
+    );
+    const sheets = all.map((file) =>
+      readFileSync(join(SRC, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
+    );
+    const there = new Set(
+      sheets.flatMap((css) =>
+        [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]),
+      ),
+    );
+    const WORDS =
+      /^(ease-in|ease-out|ease-in-out|step-start|step-end|alternate-reverse)$/;
+    const missing = sheets.flatMap((css, at) =>
+      [...css.matchAll(/animation(?:-name)?\s*:\s*([^;}]+)/g)].flatMap((m) =>
+        m[1]
+          .replace(/[\w-]+\([^()]*(\([^()]*\)[^()]*)*\)/g, " ")
+          .split(/[\s,]+/)
+          .filter(
+            (word) =>
+              /^[a-z][\w]*-[\w-]+$/.test(word) &&
+              !WORDS.test(word) &&
+              !there.has(word),
+          )
+          .map((word) => `${all[at]} ${word}`),
+      ),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it("repeats a loop by the loop switch, never `infinite`", () => {
+    const all = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter(
+      (file) => file.endsWith(".css"),
+    );
+    const endless = all.filter((file) =>
+      /animation[\w-]*\s*:[^;}]*\binfinite\b/.test(
+        readFileSync(join(SRC, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
+      ),
+    );
+    expect(endless).toEqual([]);
   });
 });

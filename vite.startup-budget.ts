@@ -28,7 +28,7 @@ export function startupBudget(): Plugin {
           `The startup chunk is ${(size / 1e6).toFixed(2)} MB, over its ` +
             `${(BUDGET_BYTES / 1e6).toFixed(2)} MB budget: something heavy ` +
             `is imported at startup - load it on first use ` +
-            `(src/lazy/lazy-module.ts). Largest parts:\n${largest.join("\n")}`,
+            `(src/platform/lazy/lazy-module.ts). Largest parts:\n${largest.join("\n")}`,
         );
       }
     },

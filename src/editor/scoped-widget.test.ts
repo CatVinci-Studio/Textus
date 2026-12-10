@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import type { Scope } from "../utils/scope";
+import type { Scope } from "../platform/utils/scope";
 import { scopedWidget } from "./scoped-view";
-import { standIn } from "../utils/stand-in";
+import { standIn } from "../platform/utils/stand-in";
 
 it("takes a widget's scope down as ProseMirror destroys the widget", () => {
   let made: Scope | null = null;

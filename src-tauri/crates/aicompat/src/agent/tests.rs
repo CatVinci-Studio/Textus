@@ -218,7 +218,7 @@ fn running_out_of_steps_still_ends_with_a_reply() {
 
 #[test]
 fn the_chat_knows_the_out_of_steps_reply() {
-    let ts = include_str!("../../../../../src/ai/chat/out-of-steps.ts");
+    let ts = include_str!("../../../../../src/panels/ai/chat/out-of-steps.ts");
     assert!(ts.contains(&format!("\"{OUT_OF_STEPS}\"")));
 }
 

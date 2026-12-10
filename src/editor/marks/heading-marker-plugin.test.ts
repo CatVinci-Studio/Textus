@@ -2,8 +2,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 const stages: (string | undefined)[] = [];
-vi.mock("../../utils/ime", async (real) => {
-  const ime = await real<typeof import("../../utils/ime")>();
+vi.mock("../../platform/utils/ime", async (real) => {
+  const ime = await real<typeof import("../../platform/utils/ime")>();
   return {
     ...ime,
     afterComposition: (then: () => void, stage?: "repair" | "react") => {

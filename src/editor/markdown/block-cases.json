@@ -1,5 +1,5 @@
 {
-  "_": "Block ids and paragraphs, as the editor (doc-blocks.ts) and the backend (src-tauri/src/ai/doc_blocks.rs) both make them: each side's tests read these cases, so the two never drift.",
+  "_": "Block ids and paragraphs, as the editor (doc-blocks.ts) and the backend (src-tauri/crates/ai/src/doc_blocks.rs) both make them: each side's tests read these cases, so the two never drift.",
   "ids": {
     "markdowns": [
       "# Notes",
@@ -42,6 +42,10 @@
     {
       "text": "  \n\nIndented start.\n   \nAfter a line of spaces.",
       "expected": ["Indented start.", "After a line of spaces."]
+    },
+    {
+      "text": "$$x$$ and words.\n\nNext.\n\n$$\ny\n$$",
+      "expected": ["$$x$$ and words.", "Next.", "$$\ny\n$$"]
     }
   ]
 }

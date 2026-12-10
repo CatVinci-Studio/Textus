@@ -1,4 +1,4 @@
-import { eachLine } from "../../utils/markdown-lines";
+import { eachLine } from "../../platform/utils/markdown-lines";
 import {
   defaultHandlers,
   type Handle,

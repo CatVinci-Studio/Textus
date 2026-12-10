@@ -1,0 +1,124 @@
+/* A document's readouts at its page's bottom right (DocumentCorner): laid
+   over its island's sheet, over its editor, quiet - the page's own paper
+   behind them so text scrolling under stays clear of them. */
+.document-corner {
+  z-index: 3;
+  display: flex;
+  /* Short of room the badge goes over the count, not past the island. */
+  flex-wrap: wrap;
+  align-content: flex-end;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-2) 0;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.document-corner > * {
+  pointer-events: auto;
+}
+
+/* Under a finger, room below for a fingertip's reach (::after, below): the
+   page runs to the window's foot, which would cut it short. */
+:root[data-touch] .document-corner {
+  padding-bottom: var(--space-4);
+}
+
+.document-corner .word-count {
+  padding: 2px 8px;
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+  background: color-mix(in srgb, var(--doc-bg) 88%, transparent);
+}
+
+/* The count is a button: pressed, how the document reads (its text size,
+   the column's width, the theme). It looks like the count it is. */
+.count-button {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.doc-end .count-button {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+@media (any-hover: hover) {
+  .document-corner .count-button:hover {
+    background: var(--ui-hover);
+  }
+}
+
+/* The zoom, pressed to undo it: the count's capsule, as a button. */
+.document-corner .zoom-readout {
+  padding: 2px 8px;
+  border: none;
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+  background: color-mix(in srgb, var(--doc-bg) 88%, transparent);
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+/* Told as the zoom leaves 100%, gone as it comes back: a fade each way. */
+.document-corner .zoom-readout {
+  animation: motion-fade-in var(--dur-fast) var(--ease-out);
+}
+.document-corner .zoom-readout[data-state="closing"] {
+  animation: motion-fade-out var(--dur-instant) var(--ease-in) forwards;
+}
+
+@media (any-hover: hover) {
+  .document-corner .zoom-readout:hover {
+    background: var(--ui-hover);
+  }
+}
+
+/* Slips plugins found: a quiet capsule in the warning's colour, its list
+   a menu. */
+.document-corner .slip-count {
+  padding: 2px 8px;
+  border: none;
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+  background: color-mix(in srgb, var(--ui-warning) 14%, var(--doc-bg));
+  color: var(--ui-warning);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* A phone's format strip is the sheet's foot: the readouts sit over it. */
+:root[data-window-chrome="mobile"] .document-corner {
+  padding-bottom: calc(48px + var(--space-2));
+}
+
+/* A phone's count: under the document's last block, in its flow. */
+.doc-end .word-count {
+  margin: var(--space-4) 0 0;
+  text-align: end;
+  font-family: var(--font-ui);
+  font-size: var(--text-footnote);
+  color: var(--doc-muted);
+  user-select: none;
+}
+
+/* Under a finger the corner's buttons take a fingertip, past the capsule
+   they are drawn as. */
+:root[data-touch] :is(.count-button, .zoom-readout, .slip-count) {
+  position: relative;
+}
+:root[data-touch] :is(.count-button, .zoom-readout, .slip-count)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--touch-target));
+  height: var(--touch-target);
+  transform: translate(-50%, -50%);
+}

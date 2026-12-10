@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
 import { createTestEditor } from "./editor-test-kit";
-import { ownScroller } from "../engine/scroll/scroll-owner";
-import { standIn } from "../utils/stand-in";
+import { ownScroller } from "../ui/scroll/scroll-owner";
+import { standIn } from "../platform/utils/stand-in";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { configChange } from "./config-channel";
 

@@ -1,15 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { closeViews, openView } from "./editor-view-kit";
-import { standIn } from "../utils/stand-in";
-
-// How the engine reports boxes inside the document's zoom (zoomed-rects.ts):
-// 1 as drawn, else the zoom they are to be scaled by.
-const engine = vi.hoisted(() => ({ scale: 1 }));
-vi.mock("../engine/zoom/zoomed-rects", async (real) => ({
-  ...(await real<object>()),
-  zoomedRectScale: () => engine.scale,
-}));
+import { standIn } from "../platform/utils/stand-in";
 
 afterEach(closeViews);
 
@@ -148,33 +140,5 @@ describe("the drawn caret", () => {
     Range.prototype.getClientRects = function () {
       return standIn<DOMRectList>([box()]);
     };
-  });
-
-  it("is placed by the box as drawn where the engine reports one laid out inside the zoom", async () => {
-    const t = await openView("one two");
-    vi.spyOn(t.view, "hasFocus").mockReturnValue(true);
-    vi.spyOn(t.view, "coordsAtPos").mockReturnValue({
-      left: 40,
-      right: 40,
-      top: 0,
-      bottom: 16,
-    });
-    const caret = () =>
-      t.view.dom.parentElement!.querySelector<HTMLElement>(".drawn-caret")!;
-    const x = () =>
-      Number(/translate\(([-\d.]+)px/.exec(caret().style.transform)![1]);
-    t.select(3);
-    t.view.dom.dispatchEvent(new Event("focus"));
-    await frame();
-    const drawnByEngine = x();
-    // An older WebKit: the same place reported before the zoom of 2.
-    engine.scale = 2;
-    try {
-      t.view.dom.dispatchEvent(new Event("focus"));
-      await frame();
-      expect(x()).toBeCloseTo(drawnByEngine * 2, 0);
-    } finally {
-      engine.scale = 1;
-    }
   });
 });

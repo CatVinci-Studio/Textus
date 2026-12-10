@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { mathValue } from "./math/math-source";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
 import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
@@ -40,7 +41,7 @@ describe("Obsidian image sizes", () => {
   it("draws ![alt|300](url) 300 px wide and saves it as written", async () => {
     const view = await open("![cat|300](cat.png)");
     const box = view.dom.querySelector<HTMLElement>(".image-view")!;
-    expect(box.style.width).toBe("300px");
+    expect(box.style.width).toBe("calc(300px * var(--content-zoom, 1))");
     expect(box.querySelector("img")?.alt).toBe("cat");
     expect(saved(view)).toBe("![cat|300](cat.png)\n\nend\n");
     // A new size keeps the picture as it is shown: no second load.
@@ -59,7 +60,7 @@ describe("Obsidian image sizes", () => {
       if (n.type.name === "image") at = pos;
     });
     view.dispatch(view.state.tr.setNodeAttribute(at, "alt", "cat|200"));
-    expect(box.style.width).toBe("200px");
+    expect(box.style.width).toBe("calc(200px * var(--content-zoom, 1))");
     expect(loads).toBe(0);
     view.dispatch(view.state.tr.setNodeAttribute(at, "src", "dog.png"));
     expect(loads).toBe(1);
@@ -95,7 +96,7 @@ describe("formulas in a Markdown table", () => {
     const view = await open(table);
     let math = "";
     view.state.doc.descendants((n) => {
-      if (n.type.name === "math_inline") math = n.textContent;
+      if (n.type.name === "math_inline") math = mathValue(n);
     });
     expect(math).toBe("x | y");
     expect(saved(view)).toContain("| $x \\| y$ |");
@@ -120,7 +121,7 @@ describe("formulas in a Markdown table", () => {
     const view = await open("| a |\n| - |\n| $x$ |");
     let at = -1;
     view.state.doc.descendants((n, pos) => {
-      if (n.type.name === "math_inline") at = pos + 2;
+      if (n.type.name === "math_inline") at = pos + 3;
     });
     view.dispatch(view.state.tr.insertText(" | z", at));
     expect(saved(view)).toContain("$x | z$".replace("|", "\\|"));

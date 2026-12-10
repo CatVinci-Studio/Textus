@@ -56,7 +56,7 @@
 }
 
 /* One newline in a paragraph, drawn as a space, breaks the line where the
-   setting or the folder says so (line-breaks-plugin). Pending AI blocks,
+   setting or the folder says so (line-breaks-plugin). Pending blocks,
    rendered with the newline kept, do the same. */
 [data-line-breaks] [data-type="hardbreak"][data-is-inline="true"]::after {
   content: "\A";

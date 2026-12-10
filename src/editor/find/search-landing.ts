@@ -1,11 +1,10 @@
+import { Marks, textMark, drawsLayer } from "../layers/layers";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
-import {
-  Decoration,
-  DecorationSet,
-  type EditorView,
-} from "@milkdown/kit/prose/view";
+import { type EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
+import { codeEnds, isCodeSpan } from "../marks/code-source";
+import { innerStart, isSpan } from "../marks/span-source";
 import { textWithPositions } from "../text-positions";
 import { takeKeys } from "../take-keys";
 import { revealPosition } from "../reveal-position";
@@ -15,7 +14,7 @@ interface Landing {
   to: number;
 }
 
-const landingKey = new PluginKey<DecorationSet>("search-landing");
+const landingKey = new PluginKey<Marks>("search-landing");
 
 /**
  * The words a folder search found, where its hit opened the document: in
@@ -63,34 +62,43 @@ export function foundNear(
  */
 export const searchLandingPlugin = $prose(
   () =>
-    new Plugin<DecorationSet>({
+    new Plugin<Marks>({
       key: landingKey,
       state: {
-        init: () => DecorationSet.empty,
+        init: () => Marks.empty,
         apply(tr, prev, before) {
           const landing = tr.getMeta(landingKey) as Landing | undefined;
           if (landing)
-            return DecorationSet.create(tr.doc, [
-              Decoration.inline(landing.from, landing.to, {
+            return Marks.of(tr.doc, [
+              textMark(landing.from, landing.to, {
                 class: "find-match find-match-active",
               }),
             ]);
           // Gone with the next edit, or once the caret moves on.
           const stays = !tr.docChanged && tr.selection.eq(before.selection);
-          return stays ? prev : DecorationSet.empty;
+          return stays ? prev : Marks.empty;
         },
       },
       props: {
-        decorations: (state) => landingKey.getState(state),
+        ...drawsLayer("search landing", (state) => landingKey.getState(state)),
       },
     }),
 );
+
+/** How many characters open an inline node: a span's delimiter, code's
+ *  backticks. */
+const opening = (node: ProseNode) =>
+  isSpan(node)
+    ? innerStart(node) - 1
+    : isCodeSpan(node)
+      ? codeEnds(node.textContent).open
+      : 0;
 
 /** `pos`, or before the bold or link it opens: typing there goes on
  *  in the plain text, not into the enclosure. */
 function outside(doc: ProseNode, pos: number): number {
   let $pos = doc.resolve(pos);
-  while ($pos.parent.isInline && $pos.parentOffset === 0)
+  while ($pos.parent.isInline && $pos.parentOffset <= opening($pos.parent))
     $pos = doc.resolve($pos.before());
   return $pos.pos;
 }

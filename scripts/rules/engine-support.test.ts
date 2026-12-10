@@ -7,9 +7,11 @@ import { describe, expect, it } from "vitest";
 // a current Chromium, which can't show what an old one drops, so the sources
 // are read here. Newer features are fine inside a matching @supports with a
 // fallback; color-mix() needs no guard, as the build lowers it.
+// Caught: #321 - in Chromium 107 off switches had no track, cards and
+// Settings groups no background, proposed edits no green and red.
 
 const SRC = join(__dirname, "../../src");
-const SKIPPED = ["mobile", "playground"];
+const SKIPPED = ["shell/mobile", "shell/playground"];
 
 /** Newer than Chromium 105, with the version that brought each in. */
 const CSS_FEATURES: { name: string; since: number; pattern: RegExp }[] = [
@@ -163,25 +165,28 @@ const DOM_APIS: { name: string; since: number; pattern: RegExp }[] = [
 const DOM_ALLOWED: Record<string, string> = {
   // Asked whether it is there first: an old engine changes the theme in one
   // frame instead of cross-fading.
-  "engine/motion/look-fade.ts": "document.startViewTransition",
+  "ui/motion/look-fade.ts": "document.startViewTransition",
 };
+
+function rel(path: string): string {
+  return relative(SRC, path).split("\\").join("/");
+}
 
 function files(dir: string, test: (name: string) => boolean): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
-      return dir === SRC && SKIPPED.includes(name) ? [] : files(path, test);
+      return SKIPPED.includes(rel(path)) ? [] : files(path, test);
     }
     return test(name) ? [path] : [];
   });
 }
 
-const rel = (path: string) => relative(SRC, path).split("\\").join("/");
 const cssFiles = files(SRC, (name) => name.endsWith(".css"));
 const scriptFiles = files(
   SRC,
   (name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name),
-).filter((path) => !rel(path).startsWith("dev/"));
+).filter((path) => !rel(path).startsWith("shell/dev/"));
 
 /** Whether `node` sits inside an @supports whose condition matches. */
 function guarded(node: Node, pattern: RegExp): boolean {

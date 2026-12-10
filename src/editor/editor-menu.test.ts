@@ -20,9 +20,9 @@ import {
 } from "./editor-menu-images";
 import { runTableAction } from "./editor-menu-tables";
 import type { EditorRunner } from "./useEditorRunner";
-import type { ContextMenuItem } from "../engine/controls/ContextMenu";
-import { resolveStrings } from "../i18n/strings";
-import { standIn } from "../utils/stand-in";
+import type { ContextMenuItem } from "../ui/controls/ContextMenu";
+import { resolveStrings } from "../platform/i18n/strings";
+import { standIn } from "../platform/utils/stand-in";
 
 // The node names commonmark/gfm register, with just enough spec for the
 // table and image commands.
@@ -100,7 +100,8 @@ const t = resolveStrings("en");
 const options = (pos: number | null): ContextMenuOptions => ({
   t,
   imagePos: pos,
-  aiItems: [],
+  addedItems: [],
+  addedLabel: t.menuTextusAi,
   copyOrCut: () => {},
   copyAsPlainText: () => {},
   copyAsHtml: () => {},
@@ -162,7 +163,7 @@ describe("the editor menu", () => {
       onSelect: () => {},
     }));
     expect(
-      labels(buildContextMenuItems(run, { ...options(null), aiItems: ai })),
+      labels(buildContextMenuItems(run, { ...options(null), addedItems: ai })),
     ).toEqual([
       t.cut,
       t.copy,
@@ -173,7 +174,7 @@ describe("the editor menu", () => {
       // Obsidian's three: inline styles, the block, and what goes in.
       `${t.menuFormat} › ${t.toolbarBold} | ${t.toolbarItalic} | ${t.menuStrikethrough} | ${t.toolbarHighlight} | ${t.menuInlineCode} | - | ${t.menuClearFormatting}`,
       `${t.menuParagraph} › ${t.blockText} | ${[1, 2, 3].map((n) => t.menuHeadingTemplate.replace("{n}", String(n))).join(" | ")} | - | ${t.menuBulletList} | ${t.menuOrderedList} | ${t.menuTaskList} | ${t.menuBlockquote} | ${t.blockCallout} | ${t.menuCodeBlock}`,
-      `${t.menuInsertGroup} › ${t.menuMathBlock} | ${t.menuTable} | ${t.menuFootnote} | ${t.menuDivider}`,
+      `${t.menuInsertGroup} › ${t.menuMathBlock} | ${t.menuTable} | ${t.menuImage} | ${t.menuFootnote} | ${t.menuDivider}`,
       `${t.menuTextusAi} › Ask | Continue`,
     ]);
   });

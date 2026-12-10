@@ -1,0 +1,362 @@
+import { ownError } from "../../../platform/utils/error-text";
+import { commentHandlers } from "./broker-comments";
+import type { QuickPickItem } from "../../../ui/controls/quick-pick-queue";
+import { logPluginError, logPluginMessage } from "../store/plugin-log";
+import type { Strings } from "../../../platform/i18n/strings";
+import {
+  getWindowAccess,
+  onPluginEvent,
+  type PluginEventMap,
+} from "../app-bridge";
+import { FrameHost } from "./frame-host";
+import { hostDocument } from "./host-document";
+import { readPluginFile, type PluginOrigin } from "../store/files";
+import { localize, type Permission } from "../store/manifest";
+import { type PluginManifest } from "../store/manifest-types";
+import { databaseViewHandlers } from "./broker-database-views";
+import { conventionReaderHandlers } from "./broker-conventions";
+import { fileHandlers } from "./broker-files";
+import { aiModelHandlers } from "./broker-ai";
+import { exportFormatHandlers } from "./broker-export";
+import { providerHandlers } from "./broker-providers";
+import { sshHandlers } from "./broker-ssh";
+import { layoutHandlers } from "./broker-layout";
+import { editorHandlers } from "./broker-editor";
+import { historyHandlers } from "./broker-history";
+import { uiHandlers } from "./broker-ui";
+import { watchMetadata } from "../workspace/metadata-cache";
+import { ENV_EVENTS, eventNeeds, listenFor } from "./broker-events";
+import { forgetPlugin } from "./broker-stop";
+import { metadataHandlers } from "./broker-metadata";
+import { gitHandlers } from "./broker-git";
+import { viewHandlers } from "./broker-views";
+import { scheduleHandlers } from "./broker-schedule";
+import { appearanceHandlers } from "./broker-appearance";
+import { textHandlers } from "./broker-text";
+import { currentAppState } from "../background/app-state";
+import { type PluginScope } from "./broker-scope";
+import { withParams } from "./api-params";
+import {
+  isDeadline,
+  type CallOptions,
+  type Endpoint,
+  type Handlers,
+} from "./rpc";
+import { within } from "../deadlines";
+import { guarded } from "../api-permissions";
+import { grants } from "../grants";
+import {
+  lazyModule,
+  type LazyModule,
+} from "../../../platform/lazy/lazy-module";
+import { webview } from "../views/webviews";
+
+/**
+ * The window's side of one running plugin: its host frame, and every call its
+ * code makes, checked against what the user granted before anything is done.
+ * Privileged calls are checked again in Rust.
+ */
+
+/** A running plugin as the broker knows it. */
+export interface PluginRuntimeInfo {
+  manifest: PluginManifest;
+  origin: PluginOrigin;
+  granted: readonly Permission[];
+}
+
+/** What the broker needs of the plugin manager. */
+export interface BrokerDeps {
+  strings(): Strings;
+  language(): string;
+  appVersion: string;
+  platform: string;
+  dark(): boolean;
+  /** A setting's value: the project's, the user's, or the default. */
+  setting(id: string, key: string): Promise<unknown>;
+  /** Sets one of the plugin's own settings, for every folder. */
+  setSetting(id: string, key: string, value: unknown): Promise<void>;
+  /** Runs any command - the app's, or a plugin's. */
+  /** `caller`: the plugin that asks. */
+  runCommand(
+    command: string,
+    args: unknown[],
+    caller?: string,
+  ): Promise<unknown>;
+  /** textus.offerPlugin, from the plugin `caller`: whether it is on. */
+  offerPlugin(
+    caller: { id: string; name: string },
+    request: unknown,
+  ): Promise<boolean>;
+  /** The command palette with the plugin's items first (ui.pick's
+   *  `commands`): the item's value, `{ typed }`, or null. */
+  pickWithCommands(
+    items: QuickPickItem[],
+    query: string,
+    placeholder?: string,
+  ): Promise<unknown>;
+  /** The plugin's code registered a command (`editor`: only with a
+   *  document open). */
+  commandRegistered(id: string, command: string, editor: boolean): void;
+  commandUnregistered(id: string, command: string): void;
+  /** What another plugin's activate returned: its function names, or
+   *  null when it isn't on. */
+  exportsOf(id: string): Promise<string[] | null>;
+  callExport(id: string, name: string, args: unknown[]): Promise<unknown>;
+  /** The plugin failed: stop it, turn it off, say why. */
+  failed(id: string, reason: string): void;
+}
+
+/** Errors in a minute past which a plugin is turned off. */
+const MAX_ERRORS_PER_MINUTE = 10;
+
+export class PluginHost {
+  private frameHost: FrameHost | null = null;
+  private code: LazyModule<void> | null = null;
+  private subscriptions = new Map<string, () => void>();
+  private errors: number[] = [];
+  private stopped = false;
+  /** What its activate returned: the functions other plugins may call. */
+  exports: string[] = [];
+
+  constructor(
+    readonly info: PluginRuntimeInfo,
+    private readonly deps: BrokerDeps,
+  ) {
+    // What `textus.env` holds follows the window whether or not the plugin
+    // listens: it is told these as they change, from the start.
+    for (const name of ENV_EVENTS)
+      this.subscriptions.set(
+        name,
+        onPluginEvent(name, (data) => this.event(name, data)),
+      );
+  }
+
+  private get endpoint(): Endpoint | null {
+    return this.frameHost?.endpoint ?? null;
+  }
+
+  get id(): string {
+    return this.info.manifest.id;
+  }
+
+  private get name(): string {
+    return localize(
+      this.info.manifest,
+      this.info.manifest.name,
+      this.deps.language(),
+    );
+  }
+
+  /** Starts the host and activates the plugin, once, on first use. A failed
+   *  start turns the plugin off, which stops this broker. */
+  start(): Promise<void> {
+    this.code ??= lazyModule(`plugin:${this.id}`, () =>
+      this.load().catch((err) => {
+        // Stopped while starting (a reload, an update): its replacement is
+        // the plugin now, and must not be turned off for this one.
+        if (!this.stopped)
+          this.deps.failed(this.id, String((err as Error)?.message ?? err));
+        throw err;
+      }),
+    );
+    return this.code.load();
+  }
+
+  /** A call to the plugin's code, starting it first. */
+  async request<T = unknown>(
+    method: string,
+    params?: unknown,
+    options?: CallOptions,
+  ): Promise<T> {
+    await this.start();
+    if (!this.endpoint) throw new Error(`${this.name} is not running.`);
+    return this.endpoint.call<T>(method, params, options);
+  }
+
+  /** Tells the plugin something, if it is running and listening. */
+  event<K extends keyof PluginEventMap>(
+    name: K,
+    data: PluginEventMap[K],
+  ): void {
+    if (this.subscriptions.has(name))
+      this.endpoint?.notify("$event", { name, data });
+  }
+
+  /** A message to the plugin's code that expects no answer, if it is running. */
+  notify(method: string, params?: unknown): void {
+    this.endpoint?.notify(method, params);
+  }
+
+  stop(): void {
+    if (this.stopped) return;
+    this.stopped = true;
+    this.code?.drop();
+    for (const stop of this.subscriptions.values()) stop();
+    this.subscriptions.clear();
+    forgetPlugin(this.id);
+    // Its frame goes once the code has tidied up (or its time for that ran
+    // out); nothing waits for that.
+    void this.frameHost?.stop();
+  }
+
+  private async load(): Promise<void> {
+    const { manifest, origin } = this.info;
+    const files = await Promise.all(
+      (manifest.main ?? []).map((file) =>
+        readPluginFile(manifest.id, origin, file),
+      ),
+    );
+    const code = files
+      .map((bytes) => new TextDecoder().decode(bytes))
+      .join("\n;\n");
+    if (this.stopped) throw new Error("Stopped");
+    const host = new FrameHost(
+      hostDocument(code),
+      manifest.id,
+      this.handlers(),
+      () => ({
+        env: {
+          pluginId: manifest.id,
+          pluginVersion: manifest.version,
+          language: this.deps.language(),
+          appVersion: this.deps.appVersion,
+          platform: this.deps.platform,
+          theme: this.deps.dark() ? "dark" : "light",
+          appState: currentAppState(),
+          l10n: manifest.l10n,
+        },
+      }),
+    );
+    this.frameHost = host;
+    const endpoint = await host.ready;
+    if (this.stopped) throw new Error("Stopped");
+    const exported = await endpoint
+      .call<unknown>("$activate", undefined, within("activate"))
+      .catch((err: unknown) => {
+        throw isDeadline(err)
+          ? new Error(`Activating ${this.name} took too long`)
+          : err;
+      });
+    if (this.stopped) throw new Error("Stopped");
+    this.exports = Array.isArray(exported) ? exported.map(String) : [];
+  }
+
+  private need(permission: Permission): void {
+    if (!grants(this.info.granted, permission))
+      throw new Error(`${this.id} was not granted ${permission}.`);
+  }
+
+  /** What the broker-*.ts handlers need of this plugin. */
+  private scope(): PluginScope {
+    return {
+      id: this.id,
+      info: this.info,
+      deps: this.deps,
+      name: () => this.name,
+      t: () => this.deps.strings(),
+      manifest: () => this.info.manifest,
+      need: (permission) => this.need(permission),
+      folder: () => getWindowAccess()?.rootPath() ?? null,
+      root: () => {
+        this.need("files.read");
+        const root = getWindowAccess()?.rootPath();
+        if (!root) throw new Error(ownError("noFolder"));
+        return root;
+      },
+      ownWebview: (id) => {
+        const record = webview(id);
+        if (!record || record.plugin !== this.id)
+          throw new Error(`No webview ${id}.`);
+        return record;
+      },
+      readOwnFile: (rel) => readPluginFile(this.id, this.info.origin, rel),
+      request: (method, params, options) =>
+        this.request(method, params, options),
+      event: (name, data) => this.event(name, data),
+    };
+  }
+
+  /** The methods the plugin's code calls, each checked against the
+   *  permission it always needs (api-permissions.ts) before it runs. */
+  private handlers(): Handlers {
+    return guarded(this.methods(), (permission) => this.need(permission));
+  }
+
+  private methods() {
+    const scope = this.scope();
+    return {
+      "host.error": withParams({ message: "unknown" }, ({ message }) => {
+        logPluginError(this.id, String(message ?? "error"));
+        const now = Date.now();
+        this.errors = [...this.errors.filter((at) => now - at < 60_000), now];
+        if (this.errors.length > MAX_ERRORS_PER_MINUTE)
+          this.deps.failed(this.id, this.deps.strings().pluginTooManyErrors);
+      }),
+      log: withParams(
+        { level: "unknown", message: "unknown" },
+        ({ level, message }) => {
+          const kind = level === "error" || level === "warn" ? level : "info";
+          logPluginMessage(this.id, kind, String(message ?? ""));
+        },
+      ),
+      "events.subscribe": withParams({ name: "string" }, ({ name }) => {
+        const event = name as keyof PluginEventMap;
+        const needs = eventNeeds(event);
+        if (needs) this.need(needs);
+        if (this.subscriptions.has(event)) return;
+        if (event === "metadata") watchMetadata(this.id);
+        this.subscriptions.set(
+          event,
+          listenFor(event, {
+            id: this.id,
+            granted: this.info.granted,
+            tell: (n, data) => this.event(n, data),
+          }),
+        );
+      }),
+      "plugin.readFile": withParams({ path: "string" }, ({ path }) =>
+        scope.readOwnFile(path),
+      ),
+      "settings.get": withParams({ key: "string" }, ({ key }) =>
+        this.deps.setting(this.id, key),
+      ),
+      "settings.set": withParams(
+        { key: "string", value: "unknown" },
+        ({ key, value }) => {
+          const setting = this.info.manifest.contributes.settings.find(
+            (s) => s.key === key,
+          );
+          if (!setting || setting.type === "button")
+            throw new Error(`No setting ${key} in the manifest.`);
+          return this.deps.setSetting(this.id, key, value);
+        },
+      ),
+      "plugins.exports": withParams({ id: "string" }, ({ id }) =>
+        this.deps.exportsOf(id),
+      ),
+      "plugins.call": withParams(
+        { id: "string", name: "string", args: "unknown" },
+        ({ id, name, args }) =>
+          this.deps.callExport(id, name, Array.isArray(args) ? args : []),
+      ),
+      ...uiHandlers(scope),
+      ...layoutHandlers(scope),
+      ...viewHandlers(scope),
+      ...editorHandlers(scope),
+      ...fileHandlers(scope),
+      ...metadataHandlers(scope),
+      ...gitHandlers(scope),
+      ...scheduleHandlers(scope),
+      ...appearanceHandlers(scope),
+      ...textHandlers(),
+      ...historyHandlers(scope),
+      ...aiModelHandlers(scope),
+      ...commentHandlers(scope),
+      ...exportFormatHandlers(scope),
+      ...databaseViewHandlers(scope),
+      ...conventionReaderHandlers(scope),
+      ...providerHandlers(scope),
+      ...sshHandlers(scope),
+    };
+  }
+}

@@ -30,8 +30,6 @@ pub mod links;
 #[cfg(desktop)]
 pub mod native_edit;
 pub mod own_notes;
-#[cfg(any(desktop, target_os = "ios"))]
-pub mod pdf_page_numbers;
 pub mod picture_size;
 #[cfg(desktop)]
 pub mod prefs;
@@ -41,7 +39,6 @@ pub mod system_info;
 pub mod theme_gallery;
 pub mod themes;
 pub mod traffic_lights;
-pub mod trash_place;
 pub mod tree_create;
 pub mod tree_ops;
 pub mod undo_files;

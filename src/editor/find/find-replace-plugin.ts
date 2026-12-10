@@ -1,7 +1,7 @@
+import { Marks, textMark, drawsLayer } from "../layers/layers";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
 import { Mapping, StepMap } from "@milkdown/kit/prose/transform";
-import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import {
   capturing,
@@ -19,9 +19,9 @@ import { tellFind } from "./find-follow";
 interface FindReplaceState extends FindState {
   /** Every match drawn alike, kept through edits: rebuilt whole, a long
    *  document's thousands of matches cost a keystroke a fifth of a second. */
-  plain: DecorationSet;
+  plain: Marks;
   /** `plain` with the current match drawn as current. */
-  decorations: DecorationSet;
+  decorations: Marks;
 }
 
 export const findReplaceKey = new PluginKey<FindReplaceState>("find-replace");
@@ -73,7 +73,7 @@ function matchesBetween(
 }
 
 const drawn = (match: FindReplaceMatch, active = false) =>
-  Decoration.inline(match.from, match.to, {
+  textMark(match.from, match.to, {
     class: active ? "find-match find-match-active" : "find-match",
   });
 
@@ -96,9 +96,9 @@ const blockEdge = (doc: ProseNode, pos: number, end: boolean) => {
 function followEdit(
   prev: FindReplaceState,
   tr: Transaction,
-): { matches: FindReplaceMatch[]; error: boolean; plain: DecorationSet } {
+): { matches: FindReplaceMatch[]; error: boolean; plain: Marks } {
   const regex = compileQuery(prev.query, prev.caseSensitive, prev.useRegex);
-  if (!regex) return { matches: [], error: true, plain: DecorationSet.empty };
+  if (!regex) return { matches: [], error: true, plain: Marks.empty };
   const { before, doc } = tr;
   const start = before.content.findDiffStart(doc.content);
   if (start === null) return { ...prev, error: false };
@@ -127,7 +127,7 @@ function followEdit(
     return {
       matches,
       error: false,
-      plain: DecorationSet.create(
+      plain: Marks.of(
         doc,
         matches.map((m) => drawn(m)),
       ),
@@ -144,11 +144,7 @@ function followEdit(
 }
 
 /** `plain` with the current match drawn over its own highlight. */
-function withActive(
-  plain: DecorationSet,
-  doc: ProseNode,
-  find: FindState,
-): DecorationSet {
+function withActive(plain: Marks, doc: ProseNode, find: FindState): Marks {
   const match = find.matches[find.activeIndex];
   if (!match) return plain;
   const own = plain
@@ -164,12 +160,12 @@ export function findReplace(): Plugin<FindReplaceState> {
     state: {
       init: () => ({
         ...NO_FIND,
-        plain: DecorationSet.empty,
-        decorations: DecorationSet.empty,
+        plain: Marks.empty,
+        decorations: Marks.empty,
       }),
       apply(tr, prev) {
         const meta = tr.getMeta(findReplaceKey) as FindMeta | undefined;
-        let plain: DecorationSet | null = null;
+        let plain: Marks | null = null;
         const next = nextFind(
           prev,
           meta,
@@ -189,7 +185,7 @@ export function findReplace(): Plugin<FindReplaceState> {
             ? tr.docChanged
               ? prev.plain.map(tr.mapping, tr.doc)
               : prev.plain
-            : DecorationSet.create(
+            : Marks.of(
                 tr.doc,
                 next.matches.map((m) => drawn(m)),
               );
@@ -201,9 +197,10 @@ export function findReplace(): Plugin<FindReplaceState> {
       },
     },
     props: {
-      decorations(state) {
-        return findReplaceKey.getState(state)?.decorations;
-      },
+      ...drawsLayer(
+        "find",
+        (state) => findReplaceKey.getState(state)?.decorations,
+      ),
     },
     view: () => ({
       update(view, before) {

@@ -1,0 +1,6 @@
+# The headings of a style profile written in French, on one line and
+# separated by " / ": the title, then the seven sections in this order.
+# "Learn my style" is told to head a French profile with them (project.rs's
+# style_instructions); the starter profile's headings (projectStyleTemplate
+# in src/platform/i18n/locales/) must be among them.
+Profil de style / Voix et ton / Phrases et rythme / Choix des mots / Ponctuation et mise en forme / Structure / À proscrire / Exemples

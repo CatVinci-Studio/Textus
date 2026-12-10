@@ -1,6 +1,0 @@
-# The headings of a style profile written in Korean, on one line and
-# separated by " / ": the title, then the seven sections in this order.
-# "Learn my style" is told to head a Korean profile with them (project.rs's
-# style_instructions); the starter profile's headings (projectStyleTemplate
-# in src/i18n/locales/) must be among them.
-문체 프로필 / 어조 / 문장과 리듬 / 어휘 / 문장 부호와 서식 / 구성 / 금지 사항 / 예시

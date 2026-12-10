@@ -8,6 +8,12 @@ import { editorViewCtx, parserCtx, serializerCtx } from "@milkdown/kit/core";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { createTestEditor } from "../editor-test-kit";
+import {
+  codeEnds,
+  isCodeSpan,
+  textWithoutCodeFences,
+} from "../marks/code-source";
+import { wordsIn } from "../marks/span-source";
 
 const DOCS = [
   "a **bc** de\n",
@@ -80,7 +86,14 @@ function chars(doc: ProseNode) {
       )
         verbatim = true;
     }
-    for (let i = 0; i < node.text!.length; i++)
+    // Its words: not a span's delimiters or code's backticks.
+    const [first, last] = isCodeSpan($p.parent)
+      ? [
+          codeEnds(node.text!).open,
+          node.text!.length - codeEnds(node.text!).close,
+        ]
+      : wordsIn($p.parent, node);
+    for (let i = first; i < last; i++)
       out.push({ pos: pos + i, ch: node.text![i], styles, verbatim });
     return false;
   });
@@ -125,7 +138,10 @@ describe("formatting toggled over every selection", () => {
               const doc = view.state.doc;
               const saved = serialize(doc);
               const tag = `${JSON.stringify(md)} ${from}-${to} "${initial.doc.textBetween(from, to, "|")}" ${k.name}`;
-              if (doc.textContent !== initial.doc.textContent) {
+              if (
+                textWithoutCodeFences(doc) !==
+                textWithoutCodeFences(initial.doc)
+              ) {
                 problems.push(
                   `${tag}: text changed -> ${JSON.stringify(saved)}`,
                 );

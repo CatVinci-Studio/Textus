@@ -1,4 +1,4 @@
-import { eachLine } from "../../utils/markdown-lines";
+import { eachLine } from "../../platform/utils/markdown-lines";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 
 /**
@@ -228,7 +228,7 @@ function unbracket(src: string): string {
 /** A picture's address: what makes it the same picture whatever its
  *  description says. `![alt](<a b.png> "title")` is `a b.png`; an `<img>`'s
  *  src may be unquoted, and one with none is known by its text. Must match
- *  the backend's picture_src (src-tauri/src/ai/doc_blocks/pictures.rs). */
+ *  the backend's picture_src (src-tauri/crates/ai/src/doc_blocks/pictures.rs). */
 function pictureSrc(picture: string): string {
   const t = picture.trim();
   const md = /^!\[[^\]\n]*\]\(\s*(<[^>\n]*>|[^)\s]*)/.exec(t);
@@ -253,7 +253,7 @@ function withDescription(original: string, rewritten: string): string {
  *  "![a](a.png)\n*Figure 1*" would read as one paragraph, the picture
  *  beside its caption. A line in a fence or `$$` block, or in an HTML
  *  block, is that block's and stays. Must match the backend's
- *  pictures_apart (src-tauri/src/ai/doc_blocks/pictures.rs). */
+ *  pictures_apart (src-tauri/crates/ai/src/doc_blocks/pictures.rs). */
 function picturesApart(text: string, srcs: ReadonlySet<string>): string {
   let out = text;
   for (const p of textParagraphs(text).reverse()) {
@@ -291,7 +291,7 @@ function opensHtml(line: string): boolean {
  * description but never what it shows; a new picture where one was is
  * taken out, and each one left out goes back by its paragraph. While
  * streaming (`!complete`), pictures not yet reached wait. Must match the
- * backend's keep_pictures (src-tauri/src/ai/doc_blocks/pictures.rs).
+ * backend's keep_pictures (src-tauri/crates/ai/src/doc_blocks/pictures.rs).
  */
 export function keepPictures(
   run: readonly { markdown: string }[],

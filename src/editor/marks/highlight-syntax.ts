@@ -1,4 +1,4 @@
-import { isWide } from "../../utils/cjk";
+import { isWide } from "../../platform/utils/cjk";
 // Micromark + mdast support for "==highlighted==", modeled on
 // gfm-strikethrough but with a fixed 2-character delimiter.
 import { splice } from "micromark-util-chunked";

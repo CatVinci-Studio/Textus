@@ -9,97 +9,6 @@ import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 /** Commands */
 export const commands = {
 	/**
-	 *  What the window mounting now opens: a session's window (its documents,
-	 *  islands and folder), or files the system handed over.
-	 */
-	take_pending_window: () => __TAURI_INVOKE<WindowSession_Serialize | null>("take_pending_window"),
-	take_pending_show_help: () => __TAURI_INVOKE<string | null>("take_pending_show_help"),
-	take_pending_menu_event: () => __TAURI_INVOKE<string | null>("take_pending_menu_event"),
-	take_pending_open_folder: () => __TAURI_INVOKE<string | null>("take_pending_open_folder"),
-	/**
-	 *  File > Open Recent from a window that keeps what it holds: the file opens as
-	 *  a file manager's open does.
-	 */
-	open_paths: (paths: string[]) => __TAURI_INVOKE<void>("open_paths", { paths }),
-	/**  ⌘/Ctrl-click in the sidebar's file tree: the file in a window of its own. */
-	open_path_in_new_window: (path: string) => __TAURI_INVOKE<void>("open_path_in_new_window", { path }),
-	/**
-	 *  ⌘/Ctrl-click on a recent folder: the folder in a window of its own, this
-	 *  window's workspace left as it is.
-	 */
-	open_folder_in_new_window: (path: string) => __TAURI_INVOKE<void>("open_folder_in_new_window", { path }),
-	take_detached_tab: () => __TAURI_INVOKE<DetachedTab_Serialize | null>("take_detached_tab"),
-	/**
-	 *  A tab's own right-click Move to New Window: the tab handed to a fresh
-	 *  small window (build_small_window), which takes it as it opens.
-	 */
-	move_tab_to_new_window: (tab: DetachedTab_Deserialize) => __TAURI_INVOKE<null>("move_tab_to_new_window", { tab }),
-	/**
-	 *  The floating tab. Once a tab is in flight its document is handed to Rust and
-	 *  its source tab is gone. This thread polls
-	 *  the cursor until release: over a tab row the tab lands there, over a
-	 *  window's documents it opens split there, else in a new window.
-	 */
-	start_floating_tab_drag: (tab: DetachedTab_Deserialize, title: string, dirty: boolean, rowHeight: number | null, look: string) => __TAURI_INVOKE<null>("start_floating_tab_drag", { tab, title, dirty, rowHeight, look }),
-	/**  Sync, so it runs on the main thread, where GTK must be asked. */
-	drag_modifiers: () => __TAURI_INVOKE<DragModifiers>("drag_modifiers"),
-	/**
-	 *  Where a floating view can float over the desktop: the platforms whose
-	 *  windows can be transparent without a compositor to ask.
-	 */
-	floating_desktop_supported: () => __TAURI_INVOKE<boolean>("floating_desktop_supported"),
-	/**
-	 *  Opens `view`'s floating window for the calling editor window, at `x`, `y`
-	 *  (screen points), or by the bottom-right corner of its screen; an open one
-	 *  stays where it is. Answers the window's label.
-	 */
-	open_floating_window: (view: string, title: string, at: [number | null, number | null] | null, width: number | null, height: number | null) => __TAURI_INVOKE<string>("open_floating_window", { view, title, at, width, height }),
-	close_floating_window: (view: string) => __TAURI_INVOKE<void>("close_floating_window", { view }),
-	/**
-	 *  The window takes the new size. Folded or unfolded, its top-left corner
-	 *  stays; resized by the user (`keep_right` given), its bottom and its
-	 *  outer edge do.
-	 */
-	resize_floating_window: (view: string, width: number | null, height: number | null, keepRight: boolean | null) => __TAURI_INVOKE<void>("resize_floating_window", { view, width, height, keepRight }),
-	/**  Where the window is now, in screen points, to open there next time. */
-	floating_window_position: (view: string) => __TAURI_INVOKE<[number | null, number | null] | null>("floating_window_position", { view }),
-	/**
-	 *  The editor window a floating view belongs to, brought to the front: a
-	 *  view on the desktop opens Textus from its menu.
-	 */
-	show_floating_owner: (owner: string) => __TAURI_INVOKE<void>("show_floating_owner", { owner }),
-	/**
-	 *  Claimed by the chat window's frontend at mount, and again whenever
-	 *  CHAT_ADOPT_HANDOFF says another one is waiting. Destructive either way.
-	 */
-	take_chat_handoff: () => __TAURI_INVOKE<ChatHandoff | null>("take_chat_handoff"),
-	/**
-	 *  Pops this chat out of the editor into a real OS window. `command(async)` is
-	 *  required: a plain `#[command]` runs on the main thread, where WebView2 deadlocks.
-	 */
-	detach_chat_window: (request: DetachRequest_Deserialize) => __TAURI_INVOKE<string>("detach_chat_window", { request }),
-	/**
-	 *  Shows tab `id`'s page at `bounds`, making it the first time; an existing
-	 *  page is moved and shown again where it was left.
-	 */
-	web_page_show: (id: string, url: string, bounds: PageBounds) => __TAURI_INVOKE<null>("web_page_show", { id, url, bounds }),
-	/**
-	 *  Hides tab `id`'s page: its tab went out of sight, or a menu or dialog is
-	 *  over it that a native page would cover.
-	 */
-	web_page_hide: (id: string) => __TAURI_INVOKE<null>("web_page_hide", { id }),
-	/**  Lets tab `id`'s page go: its tab closed. */
-	web_page_close: (id: string) => __TAURI_INVOKE<null>("web_page_close", { id }),
-	/**  Takes tab `id`'s page to `url`, typed in its address bar. */
-	web_page_navigate: (id: string, url: string) => __TAURI_INVOKE<null>("web_page_navigate", { id, url }),
-	/**  Loads tab `id`'s page again. */
-	web_page_reload: (id: string) => __TAURI_INVOKE<null>("web_page_reload", { id }),
-	/**
-	 *  The chat window serving the calling editor window, if any. Asked on mount
-	 *  and focus, so a reloaded webview never trusts a stale label.
-	 */
-	current_chat_window: () => __TAURI_INVOKE<string | null>("current_chat_window"),
-	/**
 	 *  Sends `action` to whatever has the keyboard. False where the page acts
 	 *  itself (everywhere but macOS).
 	 */
@@ -114,56 +23,12 @@ export const commands = {
 	 *  Nothing where the input method can't be set from here (all but macOS).
 	 */
 	set_roman_input: (on: boolean) => __TAURI_INVOKE<void>("set_roman_input", { on }),
-	/**
-	 *  The window bar's height in points, from the page as Interface Size sets
-	 *  it; the lights follow it now and after each resize. Nothing off macOS.
-	 */
-	set_window_bar_height: (height: number | null) => __TAURI_INVOKE<void>("set_window_bar_height", { height }),
-	/**
-	 *  The window's title, set here so the lights go back on the bar's middle
-	 *  line in the same step: a new title puts them back in AppKit's title bar.
-	 */
-	set_window_title: (title: string) => __TAURI_INVOKE<void>("set_window_title", { title }),
 	system_info: () => __TAURI_INVOKE<SystemInfo>("system_info"),
-	system_font_families: () => __TAURI_INVOKE<FontFamily[]>("system_font_families"),
 	/**
 	 *  Files `report`. sendLimit when this computer has sent its share today;
 	 *  otherwise the connection's or the service's error.
 	 */
 	send_problem_report: (report: ProblemReport_Deserialize) => __TAURI_INVOKE<SentReport>("send_problem_report", { report }),
-	/**
-	 *  Runs a menu id exactly as clicking that native item would; the way in for
-	 *  the app-drawn menu. Unknown ids do nothing. Async because creating or
-	 *  closing windows from the calling webview's IPC callback freezes Windows.
-	 */
-	trigger_menu_item: (id: string) => __TAURI_INVOKE<void>("trigger_menu_item", { id }),
-	/**  The recent-file list behind File > Open Recent, for the app-drawn menu. */
-	list_recent_files: () => __TAURI_INVOKE<string[]>("list_recent_files"),
-	/**  The recent folders, listed above the files there. */
-	list_recent_folders: () => __TAURI_INVOKE<string[]>("list_recent_folders"),
-	/**
-	 *  The macOS menu bar in the UI's language, rebuilt only when the labels
-	 *  change. Elsewhere it does nothing. Async with a main-thread hop, as menus
-	 *  are only built there.
-	 */
-	set_menu_labels: (labels: { [key in string]: string }) => __TAURI_INVOKE<void>("set_menu_labels", { labels }),
-	/**
-	 *  The View menu's check marks, keyed by menu id, sent by the front window on
-	 *  change and focus. macOS only; elsewhere the app-drawn menu draws them.
-	 */
-	set_menu_checks: (checks: { [key in string]: boolean }) => __TAURI_INVOKE<void>("set_menu_checks", { checks }),
-	/**
-	 *  Where the keys are in the calling window, sent as they move; the bar
-	 *  shows it while that window is in front. macOS only: elsewhere the
-	 *  page's key router asks its own scopes.
-	 */
-	set_menu_key_scope: (scope: MenuKeyScope) => __TAURI_INVOKE<void>("set_menu_key_scope", { scope }),
-	/**
-	 *  The Format menu's heading keys, keyed by menu id, following Settings ›
-	 *  Shortcuts so a rebound key doesn't keep firing. macOS only: on Windows a
-	 *  native key would fire twice beside the frontend's.
-	 */
-	set_menu_accelerators: (accelerators: { [key in string]: string }) => __TAURI_INVOKE<void>("set_menu_accelerators", { accelerators }),
 	/**  Help > Join the Community, and its row in Settings. */
 	open_community_page: (language: string | null) => __TAURI_INVOKE<null>("open_community_page", { language }),
 	open_about_link: (page: string) => __TAURI_INVOKE<null>("open_about_link", { page }),
@@ -179,53 +44,12 @@ export const commands = {
 	 *  as a data URL. Only http(s) addresses on the public internet.
 	 */
 	web_asset: (url: string, kind: WebAssetKind) => __TAURI_INVOKE<string>("web_asset", { url, kind }),
-	/**  Save dialog for exports, with the target format's name and extension. */
-	export_save_dialog: (defaultName: string, filterName: string, ext: string) => __TAURI_INVOKE<string | null>("export_save_dialog", { defaultName, filterName, ext }),
-	/**
-	 *  Returns the path of a working pandoc binary, or None. GUI apps launched
-	 *  from Finder lack the shell's PATH, so the usual install locations are probed.
-	 */
-	detect_pandoc: () => __TAURI_INVOKE<string | null>("detect_pandoc"),
-	/**
-	 *  Converts the document text to `format` via a user-installed pandoc, through
-	 *  stdin; --resource-path lets relative images resolve. The user's arguments
-	 *  come first, so the export's own win; none is passed through a shell.
-	 */
-	export_via_pandoc: (pandocPath: string, markdown: string, outputPath: string, format: string, resourceDir: string | null, title: string, referenceDoc: string | null, options: PandocOptions_Deserialize) => __TAURI_INVOKE<null>("export_via_pandoc", { pandocPath, markdown, outputPath, format, resourceDir, title, referenceDoc, options }),
-	/**
-	 *  The first of the user's Pandoc arguments the export keeps for itself
-	 *  (`--output`, `--from`, `--to`, an input file), or None.
-	 */
-	check_pandoc_args: (args: string[]) => __TAURI_INVOKE<string | null>("check_pandoc_args", { args }),
-	/**
-	 *  Writes the themed, paginated document to a PDF at `output_path`, offscreen
-	 *  with no print dialog. Same text on every variant: it is the generated TS doc.
-	 */
-	export_pdf_native: (html: string, baseDir: string | null, outputPath: string, pageNumbers: boolean, sheet: PdfSheet) => __TAURI_INVOKE<null>("export_pdf_native", { html, baseDir, outputPath, pageNumbers, sheet }),
-	open_pandoc_install_page: () => __TAURI_INVOKE<null>("open_pandoc_install_page"),
-	/**  Shows the exported file in Finder, as visible feedback for the export. */
-	reveal_in_dir: (path: string) => __TAURI_INVOKE<null>("reveal_in_dir", { path }),
 	/**
 	 *  A local file a document links to, opened in the app the system picks for
 	 *  it, after the user agreed in the editor; one the system would run is only
 	 *  shown in its folder.
 	 */
 	open_linked_file: (path: string) => __TAURI_INVOKE<null>("open_linked_file", { path }),
-	save_theme_css: (id: string, variant: string, css: string) => __TAURI_INVOKE<null>("save_theme_css", { id, variant, css }),
-	load_theme_css: (id: string, variant: string) => __TAURI_INVOKE<string | null>("load_theme_css", { id, variant }),
-	delete_theme: (id: string) => __TAURI_INVOKE<null>("delete_theme", { id }),
-	/**  The gallery's catalog (index.json). */
-	theme_gallery_catalog: () => __TAURI_INVOKE<GalleryTheme_Serialize[]>("theme_gallery_catalog"),
-	/**
-	 *  A gallery theme's stylesheet, by its catalog path. With `install`, the
-	 *  download counts as that theme's install.
-	 */
-	theme_gallery_css: (path: string, install: GalleryInstall | null) => __TAURI_INVOKE<string>("theme_gallery_css", { path, install }),
-	/**
-	 *  A gallery screenshot, by its catalog path, as a `data:` URL, so the page
-	 *  never loads from the network itself.
-	 */
-	theme_gallery_preview: (path: string) => __TAURI_INVOKE<string>("theme_gallery_preview", { path }),
 	cli_command_status: () => __TAURI_INVOKE<CliStatus>("cli_command_status"),
 	install_cli_command: () => __TAURI_INVOKE<null>("install_cli_command"),
 	/**  A window's frontend starts (`on`) or stops taking requests. */
@@ -234,18 +58,10 @@ export const commands = {
 	cli_respond: (id: string, out: string, err: string, exit: number) => __TAURI_INVOKE<void>("cli_respond", { id, out, err, exit }),
 	/**  The tray now, for Settings as it opens. */
 	background_status: () => __TAURI_INVOKE<Status>("background_status"),
-	default_editor_status: () => __TAURI_INVOKE<DefaultEditorStatus>("default_editor_status"),
-	set_default_editor: () => __TAURI_INVOKE<null>("set_default_editor"),
 	app_distribution: () => __TAURI_INVOKE<string>("app_distribution"),
 	/**  The memory state now, for a window as it starts. */
 	memory_state: () => __TAURI_INVOKE<MemoryState>("memory_state"),
 	check_for_update: (channel: string, backToStable: boolean) => __TAURI_INVOKE<UpdateMetadata_Serialize | null>("check_for_update", { channel, backToStable }),
-	/**
-	 *  Just before the relaunch that applies an update: gives up the single-instance
-	 *  claim, which the plugin only drops on a clean exit, or the new process would
-	 *  hand its launch to this dying one. Windows and Linux only.
-	 */
-	release_instance: () => __TAURI_INVOKE<void>("release_instance"),
 	/**
 	 *  After an update is installed: every window closes as at Quit (an unsaved
 	 *  document asks, or is kept as a draft), then the new version starts.
@@ -261,237 +77,14 @@ export const commands = {
 /* Constants */
 export const BACKGROUND_STATUS = "background-status" as const;
 
-export const CHAT_WINDOWS_CHANGED = "chat:windows-changed" as const;
-
-export const MAX_CONVERSATIONS = 500 as const;
-
 export const TUTORIAL_CLIPS = ["wysiwyg","blocks","modes-themes","sidebar-export","ai-panel","continuation","grammar","revision","review","skills","memory"] as const;
 
 /* Types */
-/**
- *  Everything a detached chat window needs to carry on where the window's
- *  own conversation left off. `state` is opaque JSON whose shape TypeScript defines.
- */
-export type ChatHandoff = {
-	/**
-	 *  Window label of the editor this chat starts with; once running, the chat
-	 *  re-addresses itself to whichever editor last pushed it context.
-	 */
-	editorLabel: string,
-	state: Value,
-};
-
 /**
  *  What Settings shows: `Outdated` is a script an older Textus wrote,
  *  which only opens the app.
  */
 export type CliStatus = "installed" | "outdated" | "missing";
-
-/**  What Settings shows for the row. */
-export type DefaultEditorStatus = {
-	/**  False where this installation can't be made the default (an AppImage). */
-	supported: boolean,
-	isDefault: boolean,
-	/**
-	 *  The user makes the choice in the system's own settings, which
-	 *  `set_default_editor` opens (Windows); elsewhere it is made outright.
-	 */
-	chooseInSettings: boolean,
-};
-
-/**  detach_chat_window's inputs. `state` is the handoff's opaque JSON. */
-export type DetachRequest = DetachRequest_Serialize | DetachRequest_Deserialize;
-
-/**  detach_chat_window's inputs. `state` is the handoff's opaque JSON. */
-export type DetachRequest_Deserialize = {
-	state: Value,
-	position?: [number | null, number | null] | null,
-	title: string,
-	pinned: boolean,
-};
-
-/**  detach_chat_window's inputs. `state` is the handoff's opaque JSON. */
-export type DetachRequest_Serialize = {
-	state: Value,
-	position: [number | null, number | null] | null,
-	title: string,
-	pinned: boolean,
-};
-
-/**
- *  A tab dragged out of the tab bar, carrying its live content (it may be
- *  unsaved). Keyed by the one new window's label, a 1:1 handoff.
- */
-export type DetachedTab = DetachedTab_Serialize | DetachedTab_Deserialize;
-
-/**
- *  A tab dragged out of the tab bar, carrying its live content (it may be
- *  unsaved). Keyed by the one new window's label, a 1:1 handoff.
- */
-export type DetachedTab_Deserialize = {
-	path?: string | null,
-	content: string,
-	savedContent: string,
-	/**
-	 *  What the source tab knew of its file (its version and line endings),
-	 *  so the receiving window's saves write over the same version.
-	 */
-	disk?: TabDisk | null,
-	/**
-	 *  Bundled Help doc id when the dragged tab is a Help document, keeping its
-	 *  title and dedupe in the new window.
-	 */
-	helpDoc?: string | null,
-	/**  The Word document an unsaved tab was opened from. */
-	importedFrom?: string | null,
-};
-
-/**
- *  A tab dragged out of the tab bar, carrying its live content (it may be
- *  unsaved). Keyed by the one new window's label, a 1:1 handoff.
- */
-export type DetachedTab_Serialize = {
-	path: string | null,
-	content: string,
-	savedContent: string,
-	/**
-	 *  What the source tab knew of its file (its version and line endings),
-	 *  so the receiving window's saves write over the same version.
-	 */
-	disk: TabDisk | null,
-	/**
-	 *  Bundled Help doc id when the dragged tab is a Help document, keeping its
-	 *  title and dedupe in the new window.
-	 */
-	helpDoc?: string,
-	/**  The Word document an unsaved tab was opened from. */
-	importedFrom?: string,
-};
-
-/**  Read by the file drags in src/app/file-drop/finder-drag.ts. */
-export type DragModifiers = {
-	shift: boolean,
-	/**  Option on a Mac. */
-	alt: boolean,
-	ctrl: boolean,
-};
-
-/**
- *  An installed family: the name CSS knows it by, what it is called in
- *  the CJK languages that name it themselves (微软雅黑 for Microsoft YaHei),
- *  and its files. Used by src/theme/supplied-font.ts and font-choices.ts.
- */
-export type FontFamily = {
-	name: string,
-	local: LocalName[],
-	files: FontFile[],
-};
-
-/**
- *  A face's file, for an `@font-face`: WKWebView was seen not to find the
- *  fonts in ~/Library/Fonts by name.
- */
-export type FontFile = {
-	path: string,
-	weight: number,
-	italic: boolean,
-};
-
-/**  A stylesheet fetched to install the theme, which counts the install. */
-export type GalleryInstall = {
-	/**  The catalog's `updated`, which stands for a theme's version. */
-	version: string,
-	/**  It replaces the installed copy. */
-	update: boolean,
-};
-
-/**  A theme's words in one UI language; what is missing stays English. */
-export type GalleryText = GalleryText_Serialize | GalleryText_Deserialize;
-
-/**  A theme's words in one UI language; what is missing stays English. */
-export type GalleryText_Deserialize = {
-	name?: string | null,
-	description?: string | null,
-};
-
-/**  A theme's words in one UI language; what is missing stays English. */
-export type GalleryText_Serialize = {
-	name: string | null,
-	description: string | null,
-};
-
-/**  One theme of the catalog, as the frontend gets it. */
-export type GalleryTheme = GalleryTheme_Serialize | GalleryTheme_Deserialize;
-
-/**  One theme of the catalog, as the frontend gets it. */
-export type GalleryTheme_Deserialize = {
-	id: string,
-	name: string,
-	author?: string,
-	description?: string,
-	license?: string,
-	source?: string,
-	created?: string,
-	updated: string,
-	/**  Repository-relative, e.g. `themes/plain/theme.css`. */
-	css: string,
-	/**
-	 *  Its dark form, e.g. `themes/plain/theme-dark.css`; none for a theme
-	 *  with one design for both appearances.
-	 */
-	darkCss?: string | null,
-	/**  Repository-relative screenshots. */
-	previews?: string[],
-	/**
-	 *  How many devices installed it, ever and in the last 30 days (counted
-	 *  by services/ext-stats).
-	 */
-	installs?: number | null,
-	installs30?: number | null,
-	/**
-	 *  Its name and description in another UI language (`zh`), over the
-	 *  English ones.
-	 */
-	l10n?: { [key in string]: GalleryText_Deserialize },
-};
-
-/**  One theme of the catalog, as the frontend gets it. */
-export type GalleryTheme_Serialize = {
-	id: string,
-	name: string,
-	author: string,
-	description: string,
-	license: string,
-	source: string,
-	created: string,
-	updated: string,
-	/**  Repository-relative, e.g. `themes/plain/theme.css`. */
-	css: string,
-	/**
-	 *  Its dark form, e.g. `themes/plain/theme-dark.css`; none for a theme
-	 *  with one design for both appearances.
-	 */
-	darkCss: string | null,
-	/**  Repository-relative screenshots. */
-	previews: string[],
-	/**
-	 *  How many devices installed it, ever and in the last 30 days (counted
-	 *  by services/ext-stats).
-	 */
-	installs: number | null,
-	installs30: number | null,
-	/**
-	 *  Its name and description in another UI language (`zh`), over the
-	 *  English ones.
-	 */
-	l10n: { [key in string]: GalleryText_Serialize },
-};
-
-export type LocalName = {
-	/**  "zh", "zh-Hant", "ja" or "ko", as Settings › Language spells them. */
-	language: string,
-	name: string,
-};
 
 /**  The machine's memory and the system's pressure: 0 none, 1 short, 2 very. */
 export type MemoryState = {
@@ -499,88 +92,7 @@ export type MemoryState = {
 	pressure: number,
 };
 
-/**
- *  Where the keys are, as the frontend reports it (its TS type is
- *  generated from this: src/platform/bindings).
- */
-export type MenuKeyScope = 
-/**  The document, or the window's own controls. */
-"document" | 
-/**  A text field outside the document (a search box, the AI's). */
-"field" | 
-/**  A modal dialog. */
-"modal";
-
 export type NativeEdit = "paste" | "undo" | "redo" | "select-all";
-
-/**
- *  Where the page goes in its window, in CSS pixels from the window's
- *  content's top left.
- */
-export type PageBounds = {
-	x: number | null,
-	y: number | null,
-	width: number | null,
-	height: number | null,
-};
-
-/**
- *  What a Pandoc export takes from Settings besides the Word template.
- *  Shared with `PandocOptions` in `src/export/pandoc-options.ts`.
- */
-export type PandocOptions = PandocOptions_Serialize | PandocOptions_Deserialize;
-
-/**
- *  What a Pandoc export takes from Settings besides the Word template.
- *  Shared with `PandocOptions` in `src/export/pandoc-options.ts`.
- */
-export type PandocOptions_Deserialize = {
-	toc: boolean,
-	numberSections: boolean,
-	/**  A .bib (or CSL JSON/YAML) file; citeproc runs only with one. */
-	bibliography?: string | null,
-	csl?: string | null,
-	/**  The user's arguments for this format, as an argv list. */
-	extraArgs: string[],
-	/**
-	 *  One newline in a paragraph breaks the line, as the editor shows it
-	 *  (Settings › Editing, or the document's folder).
-	 */
-	hardLineBreaks?: boolean,
-};
-
-/**
- *  What a Pandoc export takes from Settings besides the Word template.
- *  Shared with `PandocOptions` in `src/export/pandoc-options.ts`.
- */
-export type PandocOptions_Serialize = {
-	toc: boolean,
-	numberSections: boolean,
-	/**  A .bib (or CSL JSON/YAML) file; citeproc runs only with one. */
-	bibliography: string | null,
-	csl: string | null,
-	/**  The user's arguments for this format, as an argv list. */
-	extraArgs: string[],
-	/**
-	 *  One newline in a paragraph breaks the line, as the editor shows it
-	 *  (Settings › Editing, or the document's folder).
-	 */
-	hardLineBreaks: boolean,
-};
-
-/**
- *  The sheet a PDF is printed on, in points: the paper, and the band left
- *  at its top and bottom (the sides are the page's own padding).
- */
-export type PdfSheet = {
-	width: number | null,
-	height: number | null,
-	/**
-	 *  Read on Linux only: elsewhere the pages are laid out with the band
-	 *  already in them.
-	 */
-	margin: number | null,
-};
 
 /**  A report as services/feedback/issue.ts reads it. */
 export type ProblemReport = ProblemReport_Serialize | ProblemReport_Deserialize;
@@ -633,16 +145,6 @@ export type SystemInfo = {
 };
 
 /**
- *  A tab's file as it last read or wrote it. Shape shared with `TabDisk`
- *  in `src/document/tab-disk.ts`.
- */
-export type TabDisk = {
-	version: Version,
-	crlf: boolean,
-	bom: boolean,
-};
-
-/**
  *  The plugin's own check answer (its `Metadata`), which the JS `Update` class
  *  is built from.
  */
@@ -676,14 +178,6 @@ export type UpdateMetadata_Serialize = {
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
 
-/**
- *  Opaque to the window (`Version` in `src/platform/bindings/files.ts`):
- *  the modification time to the nanosecond, the size and, where the system
- *  has one, the file's number (a save renaming a new file into place
- *  changes it even within the clock's resolution).
- */
-export type Version = string;
-
 export type WebAssetKind = 
 /**  A stylesheet a theme `@import`s: its text. */
 "stylesheet" | 
@@ -691,46 +185,4 @@ export type WebAssetKind =
 "font" | 
 /**  A picture: a data URL. */
 "image";
-
-/**
- *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out and each document's own zoom (the frontend's
- *  own shape, by path: app/islands/window-session.ts), and the folder it
- *  had open. Untitled tabs are not kept.
- */
-export type WindowSession = WindowSession_Serialize | WindowSession_Deserialize;
-
-/**
- *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out and each document's own zoom (the frontend's
- *  own shape, by path: app/islands/window-session.ts), and the folder it
- *  had open. Untitled tabs are not kept.
- */
-export type WindowSession_Deserialize = {
-	paths: string[],
-	layout?: Value | null,
-	folder?: string | null,
-	/**
-	 *  Documents handed over as it opens (Finder, a second launch): put
-	 *  in front. Never written to the session file.
-	 */
-	opened?: string[],
-};
-
-/**
- *  One window as the next launch brings it back: its documents' paths, how
- *  its islands were laid out and each document's own zoom (the frontend's
- *  own shape, by path: app/islands/window-session.ts), and the folder it
- *  had open. Untitled tabs are not kept.
- */
-export type WindowSession_Serialize = {
-	paths: string[],
-	layout: Value | null,
-	folder: string | null,
-	/**
-	 *  Documents handed over as it opens (Finder, a second launch): put
-	 *  in front. Never written to the session file.
-	 */
-	opened?: string[],
-};
 

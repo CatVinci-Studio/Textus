@@ -1,4 +1,4 @@
-import { flushPendingWrites } from "../storage/pending-writes";
+import { flushPendingWrites } from "./storage/pending-writes";
 import { updater } from "./ipc";
 import { isWindowsPlatform } from "./os";
 

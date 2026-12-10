@@ -1,11 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const tabs = vi.hoisted(() => ({ open: [] as { id: string }[] }));
-vi.mock("../engine/layout/store", () => ({ windowTabs: () => tabs.open }));
+vi.mock("../ui/layout/store", () => ({ windowTabs: () => tabs.open }));
 
-import { flushPendingWrites } from "../storage/pending-writes";
-import { closeTabScope } from "../utils/tab-scope";
-import { setMemoryState } from "../utils/memory-policy";
+import { flushPendingWrites } from "../platform/storage/pending-writes";
+import { closeTabScope } from "../platform/utils/tab-scope";
+import { setMemoryState } from "../platform/utils/memory-policy";
 import {
   leaveReading,
   leaveTab,

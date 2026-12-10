@@ -1,10 +1,10 @@
 /**
  * The Textus plugin API, 1.13: the `textus` object a plugin's code is given
- * (src/plugins/host/host-runtime.ts), the context its `activate` receives, and
+ * (src/panels/plugins/host/host-runtime.ts), the context its `activate` receives, and
  * `acquireTextusApi()` in its webviews (webview-runtime.ts). The one source
  * of truth: docs/dev/plugins/guide.md explains it, the reference pages are
  * made from it, Textus AI writes plugins from it, and
- * src/plugins/host/textus-types.test.ts keeps it in step with the runtime.
+ * src/panels/plugins/host/textus-types.test.ts keeps it in step with the runtime.
  *
  * In a plugin: `/// <reference path="textus.d.ts" />` at the top of
  * host.js, or `"types": ["./textus.d.ts"]` in a jsconfig.json.

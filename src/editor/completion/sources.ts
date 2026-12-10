@@ -76,7 +76,7 @@ export interface CompletionSource {
 }
 
 const core = new Set<CompletionSource>();
-let pluginSources: () => readonly CompletionSource[] = () => [];
+let addedSources: () => readonly CompletionSource[] = () => [];
 let cachedFor: readonly CompletionSource[] | null = null;
 let coreVersion = 0;
 let cachedVersion = -1;
@@ -92,20 +92,20 @@ export function addCompletionSource(source: CompletionSource): () => void {
 }
 
 /** Where the plugins' sources are read, kept current by the plugin system. */
-export function setPluginCompletionSources(
+export function setAddedCompletionSources(
   read: () => readonly CompletionSource[],
 ): void {
-  pluginSources = read;
+  addedSources = read;
   cachedFor = null;
 }
 
 /** Every source, the core's first. The same array while nothing changed. */
 export function completionSources(): readonly CompletionSource[] {
-  const plugins = pluginSources();
-  if (plugins !== cachedFor || cachedVersion !== coreVersion) {
-    cachedFor = plugins;
+  const added = addedSources();
+  if (added !== cachedFor || cachedVersion !== coreVersion) {
+    cachedFor = added;
     cachedVersion = coreVersion;
-    cached = [...core, ...plugins];
+    cached = [...core, ...added];
   }
   return cached;
 }

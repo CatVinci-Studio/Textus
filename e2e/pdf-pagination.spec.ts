@@ -35,7 +35,7 @@ async function paginated(page: Page, source: string): Promise<string> {
   await openApp(page);
   return page.evaluate(
     async ([html, sheet]) => {
-      const path = "/src/export/paginate.ts";
+      const path = "/src/panels/export/paginate.ts";
       const { paginateHtml } = await import(/* @vite-ignore */ path);
       return (await paginateHtml(html, sheet)) as string;
     },

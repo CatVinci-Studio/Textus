@@ -1,10 +1,10 @@
-// A ```mermaid (or ```chart) block in an AI proposal not yet in the document, drawn as a
+// A ```mermaid (or ```chart) block in a proposal not yet in the document, drawn as a
 // diagram that grows as the proposal streams in, new parts fading in. The
 // editor's own drawer draws it, so it matches the document's diagrams.
 
 import { renderMarkdownInlineHtml } from "./markdown/render-html";
-import { duration } from "../engine/motion/motion";
-import { glideFrom } from "../engine/controls/moves";
+import { duration } from "../ui/motion/motion";
+import { glideFrom } from "../ui/controls/moves";
 
 /** A run of Markdown text, or a ```mermaid fence in it. */
 type DiagramPart =

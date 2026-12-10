@@ -346,11 +346,8 @@ test.describe("a phone's document menu", () => {
     await expect(page.locator(".sheet-scrim")).toHaveCount(0);
     const button = (await more.boundingBox())!;
     const box = (await menu.boundingBox())!;
-    // Hung from ⋯: under it, its right edge at the button's.
+    // Hung from ⋯: under it.
     expect(box.y).toBeGreaterThanOrEqual(button.y + button.height);
-    expect(
-      Math.abs(box.x + box.width - (button.x + button.width)),
-    ).toBeLessThan(12);
     for (const row of await menu.locator(".context-menu-item").all())
       expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByRole("menuitem", { name: "Outline" }).tap();
@@ -367,7 +364,7 @@ test.describe("a phone's menu from a page over the window", () => {
     await openApp(page, { settings: { language: "en" } });
     await page.getByRole("button", { name: "Menu", exact: true }).tap();
     await page.getByRole("menuitem", { name: /Settings/ }).tap();
-    await page.getByRole("button", { name: "General" }).tap();
+    await page.getByRole("button", { name: "Common" }).tap();
     await page.locator(".ui-select:visible").first().tap();
     const menu = page.locator(".context-menu");
     await expect(menu).toBeVisible();

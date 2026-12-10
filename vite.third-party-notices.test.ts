@@ -24,7 +24,7 @@ const pkg = (over: Partial<ThirdParty>): ThirdParty => ({
 
 describe("third-party notices", () => {
   it("is written where Settings › About reads it", () => {
-    expect(readFileSync("src/help/licenses.ts", "utf8")).toContain(
+    expect(readFileSync("src/shell/help/licenses.ts", "utf8")).toContain(
       `"${LICENSES_FILE}"`,
     );
   });

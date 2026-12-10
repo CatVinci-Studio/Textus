@@ -6,7 +6,7 @@
 // anchors in the same page are not followed.
 //
 // The developer and design docs also name source files in code spans
-// (`src/app/App.tsx`, `lib.rs:42`); each must still be a file in the
+// (`src/shell/App.tsx`, `lib.rs:42`); each must still be a file in the
 // repository, so a moved or deleted file takes its docs along.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -103,9 +103,10 @@ export function missingCodePaths(files, tracked, base = root) {
 
 /** The docs whose code spans are checked: the developer and design docs.
  *  The plugin author's guide names a plugin's own files, the release notes
- *  files as they were. */
+ *  and the table of moves files as they were. */
 export const namesCode = (file) =>
-  /^(AGENTS|CONTRIBUTING)\.md$|^docs\/(dev|design)\/[^/]+\.md$/.test(file);
+  /^(AGENTS|CONTRIBUTING)\.md$|^docs\/(dev|design)\/[^/]+\.md$/.test(file) &&
+  file !== "docs/dev/moves.md";
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const listed = (...args) =>

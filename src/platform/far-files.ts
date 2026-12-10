@@ -7,7 +7,7 @@ import type {
 } from "./bindings/files";
 import { nativeFiles, isScopedUrl } from "./native-files";
 import { isIOSApp } from "./capabilities";
-import { basename, contentRelative } from "../utils/path";
+import { basename, contentRelative } from "./utils/path";
 
 /**
  * Folders the backend can't walk, read and written here instead: a phone's
@@ -94,7 +94,7 @@ async function farState(path: string): Promise<DiskState> {
     : { kind: "present", version: `far:${ms}` };
 }
 
-/** The backend's document reads and guarded writes (src-tauri/src/disk),
+/** The backend's document reads and guarded writes (src-tauri/crates/files/src/disk),
  *  for a far file. The look and the write are two calls to the provider:
  *  another device's write between them is not seen. */
 export const farDocuments = {

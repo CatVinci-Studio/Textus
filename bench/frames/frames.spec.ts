@@ -313,7 +313,7 @@ test("a note going, its copy sinks out where it stood, even the last @perf", asy
   await open(page);
   // The notes' own module, as the app loaded it (the dev server's).
   const ids = await page.evaluate(async () => {
-    const url = "/src/engine/controls/notices.tsx";
+    const url = "/src/ui/controls/notices.tsx";
     const m = (await import(/* @vite-ignore */ url)) as Notices;
     return [m.startProgress("First"), m.startProgress("Second")];
   });
@@ -326,7 +326,7 @@ test("a note going, its copy sinks out where it stood, even the last @perf", asy
       async ({ id, index }) => {
         const note = document.querySelectorAll(".notice")[index]!;
         const was = note.getBoundingClientRect();
-        const url = "/src/engine/controls/notices.tsx";
+        const url = "/src/ui/controls/notices.tsx";
         const m = (await import(/* @vite-ignore */ url)) as Notices;
         m.endProgress(id);
         await new Promise(requestAnimationFrame);

@@ -1,0 +1,23 @@
+[package]
+name = "eval"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Textus AI checked against real services: every test here is ignored by default, spends money and needs a key"
+
+# Only tests: the app never links this crate.
+[dev-dependencies]
+ai = { path = "../ai", features = ["test-kit"] }
+aicompat = { path = "../aicompat" }
+files = { path = "../files", features = ["test-kit"] }
+plugins = { path = "../plugins", features = ["test-kit"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["fs", "sync", "macros", "rt", "rt-multi-thread", "time"] }
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+base64 = "0.22"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "http2"] }
+regex = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+tempfile = "3"
+pulldown-cmark = { version = "0.13", default-features = false }

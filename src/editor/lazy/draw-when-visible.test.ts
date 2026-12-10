@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
-import { ownerOf, ownScroller } from "../../engine/scroll/scroll-owner";
+import { ownerOf, ownScroller } from "../../ui/scroll/scroll-owner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   drawEverything,
   drawWhileNear,
   registerDrawAll,
 } from "./draw-when-visible";
-import { Scope } from "../../utils/scope";
+import { Scope } from "../../platform/utils/scope";
 import { PENDING_ATTR } from "./lazy-rules";
-import { SCROLL_REST_MS } from "../../utils/timing";
-import { standIn } from "../../utils/stand-in";
+import { SCROLL_REST_MS } from "../../platform/utils/timing";
+import { standIn } from "../../platform/utils/stand-in";
 
 // A stand-in IntersectionObserver the test drives by hand.
 let observed: {

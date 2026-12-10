@@ -1,8 +1,8 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { ownerOf } from "../../engine/scroll/scroll-owner";
-import { watchContentZoom } from "../../engine/zoom/tab-zoom";
-import { heldInZoom, zoomPanesOf } from "../../engine/zoom/zoom-panes";
-import { useLatest } from "../../utils/hooks/useLatest";
+import { ownerOf } from "../../ui/scroll/scroll-owner";
+import { watchContentZoom } from "../../ui/zoom/tab-zoom";
+import { heldInZoom, zoomPanesOf } from "../../ui/zoom/zoom-panes";
+import { useLatest } from "../../platform/utils/hooks/useLatest";
 import type { PreviewHandle } from "../preview-editor";
 import {
   followTop,

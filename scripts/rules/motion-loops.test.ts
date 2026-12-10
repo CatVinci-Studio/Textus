@@ -3,7 +3,9 @@ import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-// Movement written in script goes through engine/motion (animate, tween,
+// Guards: one clock for movement - no frame loop of a component's own. No
+// recorded mistake; a standing rule.
+// Movement written in script goes through ui/motion (animate, tween,
 // the moves) or the frame clock, so timing, easing and reduced motion are
 // one thing. What steps outside is listed here with its reason.
 
@@ -11,25 +13,26 @@ const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 
 /** `file callback`: a frame callback that asks for the next frame itself. */
 const OWN_LOOPS: Record<string, string> = {
-  "engine/frame/clock.ts tick": "the frame clock",
-  "engine/motion/tween.ts tick": "the shared tween",
-  "engine/motion/reveal.ts step": "the shared reveal",
-  "engine/drag/edge-scroll.ts run": "the shared edge scroll",
-  "ai/revision/stream-follow-plugin.ts tick": "follows a growing rewrite",
+  "ui/frame/clock.ts tick": "the frame clock",
+  "ui/motion/tween.ts tick": "the shared tween",
+  "ui/motion/reveal.ts step": "the shared reveal",
+  "ui/drag/edge-scroll.ts run": "the shared edge scroll",
+  "panels/ai/revision/stream-follow-plugin.ts tick":
+    "follows a growing rewrite",
   // Waits a few frames for something to be drawn; nothing moves.
-  "settings/SettingsSearch.tsx go": "until the entry is drawn",
+  "panels/settings/SettingsSearch.tsx go": "until the entry is drawn",
   // Development builds only: numbers frames while a test counts writes.
-  "dev/scroll-writes.ts tick": "the scroll write counter's frames",
+  "shell/dev/scroll-writes.ts tick": "the scroll write counter's frames",
 };
 
 /** Files that read the system setting itself rather than motionAllowed(). */
 const OWN_REDUCED_MOTION: Record<string, string> = {
   // The streaming rewrite's sentence-by-sentence layout is a way of
   // reading, kept where only the stylesheet stops animation (the e2e).
-  "ai/editor-plugins.ts": "streaming layout",
-  "ai/revision/pending-decorations.ts": "streaming layout",
-  "ai/revision/pending-widgets.ts": "streaming layout",
-  "document-view/useProposalFlow.ts": "streaming layout",
+  "panels/ai/editor-plugins.ts": "streaming layout",
+  "panels/ai/revision/pending-decorations.ts": "streaming layout",
+  "panels/ai/revision/pending-widgets.ts": "streaming layout",
+  "shell/document-view/useProposalFlow.ts": "streaming layout",
 };
 
 /** Files that write a transition into an element's style. */
@@ -114,7 +117,7 @@ describe("motion in script", () => {
     const own = files
       .filter(
         ([file, text]) =>
-          !file.startsWith("engine/motion/") &&
+          !file.startsWith("ui/motion/") &&
           /\bprefersReducedMotion\(/.test(text),
       )
       .map(([file]) => file);

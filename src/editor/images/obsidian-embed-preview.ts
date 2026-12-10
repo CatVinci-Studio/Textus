@@ -2,15 +2,15 @@ import { Decoration } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { closeHistory } from "@milkdown/kit/prose/history";
-import { resolveStrings } from "../../i18n/strings";
+import { resolveStrings } from "../../platform/i18n/strings";
 import {
   canPickImageFile,
   canRevealInFileManager,
 } from "../../platform/capabilities";
 import { fs } from "../../platform/ipc";
-import type { Settings } from "../../prefs/SettingsContext";
-import { showMessage } from "../../engine/controls/app-dialog";
-import { basename, dirname, isInside } from "../../utils/path";
+import type { Settings } from "../../platform/prefs/SettingsContext";
+import { showMessage } from "../../ui/controls/app-dialog";
+import { basename, dirname, isInside } from "../../platform/utils/path";
 import { localPath } from "../markdown/link-target";
 import { caretToSourceOnClick } from "../reveal-state";
 import { showDocImage } from "./image-plugin";
@@ -25,7 +25,7 @@ import {
   type MissingReason,
 } from "./missing-image";
 import { embedForPicked, parseEmbed, type EmbedTarget } from "./obsidian-embed";
-import { explainError } from "../../utils/error-explain";
+import { explainError } from "../../platform/utils/error-explain";
 import { windowFolder } from "../../platform/window-folder";
 
 /**
@@ -108,8 +108,10 @@ function embedWidget(
     el.className = "image-view obsidian-embed-rendered";
     const img = document.createElement("img");
     img.alt = embed.alt;
-    if (embed.width) img.style.width = `${embed.width}px`;
-    if (embed.height) img.style.height = `${embed.height}px`;
+    if (embed.width)
+      img.style.width = `calc(${embed.width}px * var(--content-zoom, 1))`;
+    if (embed.height)
+      img.style.height = `calc(${embed.height}px * var(--content-zoom, 1))`;
     // As any picture: enlarged from its corner or a double click, and a
     // click leaves it on show; the source comes up as the caret reaches it.
     const loaded = () => (img.naturalWidth > 0 ? img : null);

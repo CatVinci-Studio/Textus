@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { FindReplaceBar } from "./FindReplaceBar";
 import type { FindReplace } from "./useFindReplace";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
 afterEach(cleanup);
 

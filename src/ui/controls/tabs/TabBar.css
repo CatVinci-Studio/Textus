@@ -1,0 +1,315 @@
+/* padding-top clears the floating window bar, or its drag region would
+   swallow clicks meant for the tabs. */
+.tab-bar {
+  /* What its strip and its + are laid out in. */
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 36px 8px 4px;
+  overflow-x: auto;
+  /* A scrollbar would make the bar taller than its neighbours' rows; it
+     scrolls by trackpad or wheel all the same. */
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--ui-border);
+  flex-shrink: 0;
+  /* Pill drags must never read as a text selection. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tab-bar::-webkit-scrollbar {
+  display: none;
+}
+
+/* The tabs' strip: as long as its tabs, each placed along it by the
+   window's clock (useTabStrip), so the row scrolls over it. */
+.tab-strip {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  /* A touch row's room to scroll to its last tabs' starts (useRevealTab). */
+  margin-inline-end: var(--tab-tail, 0px);
+}
+
+.tab-pill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Its width is set from tab-widths.ts, between min-width and max-width. */
+  box-sizing: border-box;
+  min-width: calc(62px * var(--chrome-scale));
+  max-width: 220px;
+  padding: 4px 8px;
+  /* The file tree's size: a tab names a file, as a row there does. */
+  font-size: var(--text-list);
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* Placed in a row, a tab is the width the fit gave it: below its least
+   where only that much of the row shows beside its list. The measuring
+   copy (no data-tab) keeps the least, which the fit reads. */
+.tab-pill[data-tab] {
+  min-width: 0;
+}
+
+/* Held by a finger until it lifts: it rises under it, ready to drag, and
+   no callout or selection comes up meanwhile. */
+.tab-pill {
+  -webkit-touch-callout: none;
+}
+
+.tab-pill-lifted {
+  transition:
+    scale var(--dur-fast) var(--ease-spring-bouncy),
+    background-color var(--dur-fast) var(--ease-standard);
+}
+
+/* Inside the ring: the bar scrolls, and clips what lies outside it. */
+.tab-pill:focus-visible {
+  outline-offset: -2px;
+}
+
+/* An incoming tab riding this bar mid-drag. */
+.tab-pill-preview {
+  pointer-events: none;
+}
+
+/* Where a file dragged from the sidebar or a file manager opens: an
+   outline, as a pulled tab's place (roomMarks), its pill on the pointer.
+   Over every layout's own tab look, as roomMarks' rules are. */
+.tab-pill-room {
+  background: var(--drop-room-slot) center / 100% 100% no-repeat !important;
+  box-shadow: none !important;
+}
+.tab-pill-room::before,
+.tab-pill-room::after {
+  display: none !important;
+}
+.tab-pill-room > * {
+  visibility: hidden;
+}
+
+/* The pill following the cursor is its own tiny OS window, since nothing in
+   this webview can paint beyond the window's edge. */
+
+/* A title too long for its tab fades out over its last letters, as
+   Chrome's and Arc's do, with no ellipsis; a short one is untouched. */
+.tab-pill-title {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.tab-pill-title[data-cut] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 calc(100% - 1.5em),
+    transparent
+  );
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.5em), transparent);
+}
+
+/* Opened to look: the next file looked at takes its place. Not
+   .tab-pill-preview, the pill a dragged-in tab shows, which takes no clicks. */
+.tab-pill-looking .tab-pill-title {
+  font-style: italic;
+}
+
+.tab-pill-dirty-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: currentColor;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+/* A pinned tab's pin, where its × would be, after the name. */
+.tab-pill-pin {
+  order: 1;
+}
+
+.tab-pill-pin:hover {
+  opacity: 0.7;
+}
+
+/* Reading mode's padlock before the name; a click turns it off. */
+.tab-pill-lock {
+  display: inline-flex;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.tab-pill-lock:hover {
+  opacity: 1;
+}
+
+.tab-pill-lock svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* How many of Textus AI's revisions wait in it: a small count after its
+   name, in the accent its name takes. */
+.tab-pill-waiting {
+  flex: none;
+  min-width: 1.4em;
+  padding: 0 4px;
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
+  color: var(--ui-accent-text);
+  font-size: var(--text-footnote);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* At the pill's end: a short name's tab is wider than its name, and a
+   click in its middle opens it, never closes it. */
+.tab-pill-close {
+  margin-left: auto;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+  opacity: 0.6;
+  display: flex;
+  align-items: center;
+  padding: 0 2px;
+  line-height: 1;
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+}
+
+.tab-pill-close:hover {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.tab-bar-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--ui-muted);
+  font-size: var(--text-body-large);
+  padding: 4px 8px;
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+}
+
+@media (any-hover: hover) {
+  .tab-bar-add:hover {
+    background: var(--ui-hover);
+  }
+}
+
+/* Every tab keeps its ×'s room, shown on the open tab and the one pointed
+   at: a tab never changes width as it opens or another closes. */
+.tab-pill:not(.tab-pill-active, :hover, :focus-visible) .tab-pill-close {
+  visibility: hidden;
+}
+
+/* With no pointer to bring it, an unopened tab's × only takes its name's
+   room: the name has it, the pill's width the same. */
+@media (any-hover: none) {
+  .tab-pill:not(.tab-pill-active, :focus-visible) .tab-pill-close {
+    display: none;
+  }
+}
+
+/* A touch row scrolls under a finger's drag; its + stays at the row's end
+   rather than riding after the tabs.
+   The strip fills the room, not a margin: the fit reads the +'s margin as
+   room it takes (tab-room.ts). */
+:root[data-touch] .tab-bar .tab-strip {
+  flex-grow: 1;
+}
+
+:root[data-touch] .tab-bar .tab-bar-add {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+}
+
+/* Overflowing, the + stays beside the list at the row's end as the tabs
+   scroll under them. */
+.tab-bar[data-overflow] .tab-bar-add {
+  position: sticky;
+  right: var(--icon-button-s);
+  z-index: 2;
+  background: var(--ui-frame-fill, var(--ui-bg)) fixed;
+  /* design: allow - a cover and a fade, so no stub of the next tab shows
+     beside it. */
+  box-shadow:
+    0 -4px 0 4px var(--ui-frame, var(--ui-bg)),
+    -8px 0 0 var(--ui-frame, var(--ui-bg)),
+    -12px 0 8px var(--ui-frame, var(--ui-bg));
+}
+
+/* Every tab, listed: held at the row's end as the tabs scroll under it. */
+.tab-bar-list {
+  position: sticky;
+  right: 0;
+  flex-shrink: 0;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  width: var(--icon-button-s);
+  height: var(--icon-button-s);
+  padding: 0;
+  border: none;
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+  background: var(--ui-frame-fill, var(--ui-bg)) fixed;
+  /* design: allow - a fade over the overflowing tabs, not a shadow; the
+     spread fills its round corners, or a tab shows through them. */
+  box-shadow:
+    0 -4px 0 4px var(--ui-frame, var(--ui-bg)),
+    -8px 0 8px var(--ui-frame, var(--ui-bg));
+  color: var(--ui-muted);
+  cursor: pointer;
+  z-index: 2;
+}
+
+@media (any-hover: hover) {
+  .tab-bar-list:hover {
+    background: color-mix(
+      in srgb,
+      var(--ui-text) 8%,
+      var(--ui-frame, var(--ui-bg))
+    );
+    color: var(--ui-text);
+  }
+}
+
+/* How many tabs: the shared count badge, as wide as two figures. */
+.tab-bar-list-count {
+  min-width: 1.6em;
+  text-align: center;
+}
+
+.word-count {
+  font-size: var(--text-footnote);
+  color: var(--ui-muted);
+  white-space: nowrap;
+  min-width: 1px;
+  padding: 0 4px;
+  /* Counts change in place without their digits shifting. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* A marked tab (a file Textus AI changed): its name in the accent. */
+.tab-pill[data-marked] .tab-pill-title {
+  color: var(--ui-accent-text);
+}

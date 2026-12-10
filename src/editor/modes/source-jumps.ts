@@ -1,6 +1,6 @@
 import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { headingsOf } from "../../utils/markdown-headings";
+import { headingsOf } from "../../platform/utils/markdown-headings";
 import { onTabJump, peekTabJump, takeTabJump } from "../tab-jump";
 import { mayTakeKeys } from "../take-keys";
 

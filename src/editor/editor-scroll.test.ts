@@ -4,9 +4,9 @@ import { EditorState, TextSelection } from "@milkdown/kit/prose/state";
 import { Schema } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 
-import { ownScroller, ScrollOwner } from "../engine/scroll/scroll-owner";
+import { ownScroller, ScrollOwner } from "../ui/scroll/scroll-owner";
 import { editorScrollPlugin, scrollOptions } from "./editor-scroll";
-import { standIn } from "../utils/stand-in";
+import { standIn } from "../platform/utils/stand-in";
 
 const moveTo = vi.spyOn(ScrollOwner.prototype, "moveTo");
 /** Each move asked for, where to (from a page at its top) and how. */

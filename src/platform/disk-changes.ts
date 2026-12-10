@@ -1,13 +1,13 @@
+import { backend } from "./backend";
 import { listen } from "@tauri-apps/api/event";
 import type { DiskChanged } from "./bindings/files";
 import { isFarUrl } from "./far-files";
-import { command } from "./ipc-call";
-import { createSubscribers } from "../utils/store";
-import { isWithin } from "../utils/path";
+import { createSubscribers } from "./utils/store";
+import { isWithin } from "./utils/path";
 
 /**
  * What changed on disk, from the backend's one owner of it
- * (src-tauri/src/disk/hub.rs): the window says what it follows - the
+ * (src-tauri/crates/files/src/disk/hub.rs): the window says what it follows - the
  * tree's open folders, its tabs' files - and hears what changed there, by
  * another app or by the app itself anywhere (a save, a plugin's write, a
  * move, the Trash), each file with its new version and the window whose
@@ -54,14 +54,8 @@ function send(): void {
   const near = (paths: Set<string>) => [...paths].filter((p) => !isFarUrl(p));
   const visible =
     typeof document === "undefined" || document.visibilityState !== "hidden";
-  void command(
-    "disk_follow",
-    near(dirs),
-    near(files),
-    near(trees),
-    near(shown),
-    visible,
-  )
+  void backend.files
+    .disk_follow(near(dirs), near(files), near(trees), near(shown), visible)
     .catch(() => {})
     .finally(() => {
       sending = false;
@@ -90,7 +84,7 @@ function watchWindow(): void {
   watchingWindow = true;
   document.addEventListener("visibilitychange", soon);
   window.addEventListener("focus", () => {
-    void command("disk_window_back").catch(() => {});
+    void backend.files.disk_window_back().catch(() => {});
   });
 }
 

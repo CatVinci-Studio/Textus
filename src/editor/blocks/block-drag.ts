@@ -1,8 +1,8 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { trackDrag } from "../../engine/drag/pointer-drag";
-import { liftedCopy } from "../../engine/drag/ghost";
-import { edgeScroll } from "../../engine/drag/edge-scroll";
-import { flip } from "../../engine/motion/flip";
+import { trackDrag } from "../../ui/drag/pointer-drag";
+import { liftedCopy } from "../../ui/drag/ghost";
+import { edgeScroll } from "../../ui/drag/edge-scroll";
+import { flip } from "../../ui/motion/flip";
 import { isMacPlatform } from "../../platform/os";
 import {
   deleteBlock,
@@ -22,7 +22,7 @@ import {
   roomFor,
   type Pulled,
 } from "./block-lift";
-import { inLayout } from "../../engine/zoom/zoomed-rects";
+import { pointIn } from "../../ui/point-in";
 
 const TEXT_BLOCK = /^(P|H[1-6]|LI|BLOCKQUOTE|UL|OL)$/;
 
@@ -151,7 +151,7 @@ export function dragBlock(
     const target = editorAt(x, y);
     const root = openEditors.get(target);
     if (!root) return { view: target, landing: null };
-    const at = inLayout(root, x, y);
+    const at = pointIn(root, x, y);
     // Where the room is open in it now: its own place while it stays.
     const open =
       target === view
@@ -236,7 +236,7 @@ export function dragBlock(
    *  where it starts there, or null when nothing moved. */
   const drop = (copying: boolean) => {
     const { view: target, landing } = aim;
-    // A document changed under the drag (an AI edit landing): its places
+    // A document changed under the drag (an edit landing from outside): its places
     // are gone, so nothing moves.
     if (landing === null || view.state.doc !== startState.doc) return null;
     if (target === view) {

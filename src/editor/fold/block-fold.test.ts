@@ -3,8 +3,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 const moves: { el: Element; frames: Keyframe[] }[] = [];
-vi.mock("../../engine/motion/motion", async (real) => ({
-  ...(await real<typeof import("../../engine/motion/motion")>()),
+vi.mock("../../ui/motion/motion", async (real) => ({
+  ...(await real<typeof import("../../ui/motion/motion")>()),
   motionAllowed: () => true,
   animate: (el: Element, frames: Keyframe[]) => {
     moves.push({ el, frames });

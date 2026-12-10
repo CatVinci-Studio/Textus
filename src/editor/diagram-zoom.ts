@@ -1,11 +1,11 @@
-import { layerRoot } from "../engine/tokens/layers";
-import { currentStrings } from "../i18n/current";
-import { removeWhenGone } from "../engine/motion/exit";
+import { layerRoot } from "../ui/tokens/layers";
+import { currentStrings } from "../platform/i18n/current";
+import { removeWhenGone } from "../ui/motion/exit";
 import { fingerDown, onTrackpadTouch } from "../platform/trackpad";
-import { scaledPx } from "../engine/tokens/chrome-scale";
+import { scaledPx } from "../ui/tokens/chrome-scale";
 import { isMacPlatform } from "../platform/os";
-import { listenToPinch } from "../engine/controls/pinch-input";
-import { pushKeyScope } from "../utils/keys/key-router";
+import { listenToPinch } from "../ui/controls/pinch-input";
+import { pushKeyScope } from "../platform/utils/keys/key-router";
 import "./diagram-zoom.css";
 
 /** How far a diagram can be zoomed out and in. */

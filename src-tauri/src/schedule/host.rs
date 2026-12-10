@@ -18,7 +18,7 @@ pub const RUN_EVENT: &str = "schedule-run";
 const HOST_LIFETIME: Duration = Duration::from_secs(120);
 
 /// One handler of a plugin's background code to run. Mirrors JobRun in
-/// src/plugins/background/schedule.ts.
+/// src/panels/plugins/background/schedule.ts.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[cfg_attr(test, derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -95,7 +95,7 @@ fn open_host(app: &tauri::AppHandle) {
         .fetch_add(1, Ordering::SeqCst)
         + 1;
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
+    ::files::runtime::spawn(async move {
         tokio::time::sleep(HOST_LIFETIME).await;
         if app.state::<PendingRuns>().generation.load(Ordering::SeqCst) == generation {
             close_host(&app);

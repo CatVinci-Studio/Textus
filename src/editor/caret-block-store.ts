@@ -1,4 +1,4 @@
-import { createSubscribers } from "../utils/store";
+import { createSubscribers } from "../platform/utils/store";
 import {
   caretBlockIn,
   NO_BLOCK,

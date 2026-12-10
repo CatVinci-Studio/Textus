@@ -1,7 +1,7 @@
 import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
 import type { Node } from "@milkdown/kit/prose/model";
 import { $prose } from "@milkdown/kit/utils";
-import { afterComposition } from "../utils/ime";
+import { afterComposition } from "../platform/utils/ime";
 
 /**
  * The language a document's text is written in, by its characters, for the

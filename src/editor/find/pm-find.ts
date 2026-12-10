@@ -8,7 +8,7 @@ import { insertReplacement, replaceEachTr } from "./replace-each";
 import { followFind } from "./find-follow";
 import type { FindBackend } from "./find-backend";
 import type { EditorRunner } from "../useEditorRunner";
-import { ownerOf } from "../../engine/scroll/scroll-owner";
+import { ownerOf } from "../../ui/scroll/scroll-owner";
 import { revealSideways } from "../editor-scroll";
 import { coordsOf, makeReachable } from "../reveal-position";
 

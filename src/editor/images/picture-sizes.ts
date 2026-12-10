@@ -1,6 +1,6 @@
 import { fs } from "../../platform/ipc";
 import { imageLocation } from "./missing-image";
-import { BoundedCache } from "../../utils/bounded-cache";
+import { BoundedCache } from "../../platform/utils/bounded-cache";
 
 /** Each picture's size, by document and src: known once it has loaded, or
  *  read ahead from its file's header. Drawn, a picture takes its room before

@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { closeViews, openView } from "../editor-view-kit";
 import { htmlTableToMarkdown } from "./html-table-markdown";
 import { htmlTableItems } from "../editor-menu-tables";
-import { resolveStrings } from "../../i18n/strings";
+import { resolveStrings } from "../../platform/i18n/strings";
 import type { EditorRunner } from "../useEditorRunner";
-import type { ContextMenuItem } from "../../engine/controls/ContextMenu";
+import type { ContextMenuItem } from "../../ui/controls/ContextMenu";
 
 afterEach(closeViews);
 

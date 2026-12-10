@@ -4,7 +4,7 @@ import {
   fileUrlPath,
   hasUrlScheme,
   isDrivePath,
-} from "../../utils/path";
+} from "../../platform/utils/path";
 
 /** Where a document's image points: one reading for the editor, the
  *  missing-picture card and export. */

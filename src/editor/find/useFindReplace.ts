@@ -5,9 +5,9 @@ import {
   type FindState,
 } from "./find-query";
 import type { FindBackend } from "./find-backend";
-import { scrollBehavior } from "../../engine/motion/motion";
-import { useLatest } from "../../utils/hooks/useLatest";
-import { useKeyScope } from "../../utils/keys/useKeyScope";
+import { scrollBehavior } from "../../ui/motion/motion";
+import { useLatest } from "../../platform/utils/hooks/useLatest";
+import { useKeyScope } from "../../platform/utils/keys/useKeyScope";
 import { findLeft, leaveFind } from "../tab-left";
 
 interface FindReplaceStatus {

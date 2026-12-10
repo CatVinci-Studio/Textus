@@ -2,17 +2,20 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
-import { DEFAULT_SETTINGS } from "../../prefs/settings-types";
-import { resolveStrings } from "../../i18n/strings";
+import { DEFAULT_SETTINGS } from "../../platform/prefs/settings-table";
+import { resolveStrings } from "../../platform/i18n/strings";
 import { fs } from "../../platform/ipc";
 import { DocSourceEditor } from "./DocSourceEditor";
 import { sourceViewAt } from "./source-view-registry";
-import { imageMarkdown } from "./useSourceImagePaste";
+import { storedMarkdown } from "../images/image-store";
 import { undo } from "@codemirror/commands";
-import { registerPathCompletion } from "../../files/path-completion";
+import { registerPathCompletion } from "../../panels/files/path-completion";
 import { setWindowFolderSource } from "../../platform/window-folder";
-import { INSERT_MARKDOWN_EVENT, sendAppEvent } from "../../utils/events";
-import { standIn } from "../../utils/stand-in";
+import {
+  INSERT_MARKDOWN_EVENT,
+  sendAppEvent,
+} from "../../platform/utils/events";
+import { standIn } from "../../platform/utils/stand-in";
 
 // jsdom has no layout: CodeMirror measures a line with the range's rects, and
 // a focus schedules that measure for the next frame.
@@ -31,7 +34,7 @@ vi.mock("../../platform/ipc", () => ({
 }));
 // jsdom lays nothing out, so no editor reads as the one on screen.
 vi.mock("../editor-in-use", () => ({ editorInUse: () => true }));
-vi.mock("../../prefs/SettingsContext", () => ({
+vi.mock("../../platform/prefs/SettingsContext", () => ({
   useSettings: () => ({
     settings: { ...DEFAULT_SETTINGS, imageNamingMode: "auto" },
     t: resolveStrings("en"),
@@ -81,6 +84,7 @@ it("stores a pasted picture and writes it at the caret", async () => {
     expect.any(Blob),
     "png",
     DEFAULT_SETTINGS.imageFolder,
+    null,
   );
 });
 
@@ -122,9 +126,17 @@ it("leaves a paste without pictures to CodeMirror", () => {
 });
 
 it("writes a src with a space or a bracket in angle brackets", () => {
-  expect(imageMarkdown("assets/a.png")).toBe("![](assets/a.png)");
-  expect(imageMarkdown("assets/a b.png")).toBe("![](<assets/a b.png>)");
-  expect(imageMarkdown("assets/a(1).png")).toBe("![](<assets/a(1).png>)");
+  expect(storedMarkdown({ src: "assets/a.png" })).toBe("![](assets/a.png)");
+  expect(storedMarkdown({ src: "assets/a b.png" })).toBe(
+    "![](<assets/a b.png>)",
+  );
+  expect(storedMarkdown({ src: "assets/a(1).png" })).toBe(
+    "![](<assets/a(1).png>)",
+  );
+  // A vault that writes wiki links has its own.
+  expect(storedMarkdown({ src: "a.png", embed: "![[a.png]]" })).toBe(
+    "![[a.png]]",
+  );
 });
 
 it("completes a picture's path from the folder, the pick one undo step", async () => {

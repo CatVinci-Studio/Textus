@@ -1,4 +1,4 @@
-import { onAppearance } from "../engine/tokens/appearance";
+import { onAppearance } from "../ui/tokens/appearance";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
@@ -10,21 +10,21 @@ import {
   type RevealState,
   type Touches,
 } from "./reveal-state";
-import { fnv1a } from "../utils/hash";
+import { fnv1a } from "../platform/utils/hash";
 import { pausesFeatures } from "./large-doc";
 import { registerDrawAll } from "./lazy/draw-when-visible";
 import { configChanged } from "./config-channel";
 import { scopedWidget } from "./scoped-view";
-import { appearanceIsDark } from "../engine/tokens/appearance";
+import { appearanceIsDark } from "../ui/tokens/appearance";
 import {
   diagramColours,
   diagramRenderer,
   mermaidTheme,
 } from "./diagram-engine";
 import { drawingFor, keepDrawing, lastDrawing } from "./drawn-diagrams";
-import { drawInFrame } from "../engine/scroll/owner-changes";
+import { drawInFrame } from "../ui/scroll/owner-changes";
 import { ownKind, renders } from "./render-cache";
-import { Scope } from "../utils/scope";
+import { Scope } from "../platform/utils/scope";
 import {
   collectMermaidBlocks,
   drawingKey,
@@ -41,7 +41,7 @@ import {
   redrawPendingDiagrams,
   registerPendingDrawer,
 } from "./pending-diagram";
-import type { DiagramEngine } from "../prefs/SettingsContext";
+import type { DiagramEngine } from "../platform/prefs/SettingsContext";
 
 const mermaidKey = new PluginKey("mermaid-preview");
 const DEBOUNCE_MS = 500;
@@ -93,7 +93,7 @@ export function createMermaidPreviewPlugin(options: {
     let lastRenders = new Map<string, Drawn>();
     // Why each source that couldn't be drawn wasn't, shown under it (#775).
     let failures = new Map<string, string>();
-    // What Textus AI's proposals drew, by source: an accepted diagram shows at
+    // What proposals not yet in the document drew, by source: an accepted diagram shows at
     // once, and the next pass takes the drawing over. Every streamed step of
     // one lands here too.
     const owner = new Scope("mermaid");

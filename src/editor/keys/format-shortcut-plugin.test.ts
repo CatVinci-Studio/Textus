@@ -5,6 +5,7 @@ import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
 import { AllSelection, TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { createTestEditor } from "../editor-test-kit";
+import { posAtWords } from "../editor-view-kit";
 
 const editors: Editor[] = [];
 afterEach(async () => {
@@ -12,7 +13,7 @@ afterEach(async () => {
 });
 
 /** Opens `markdown`, selects from `from` to `to` (offsets into the first
- *  paragraph) and presses Ctrl+`key`; what was saved and whether the
+ *  paragraph, each inline node its words plus two: posAtWords) and presses Ctrl+`key`; what was saved and whether the
  *  shortcut took the key. */
 async function pressOver(
   markdown: string,
@@ -26,7 +27,11 @@ async function pressOver(
     const view: EditorView = ctx.get(editorViewCtx);
     view.dispatch(
       view.state.tr.setSelection(
-        TextSelection.create(view.state.doc, 1 + from, 1 + to),
+        TextSelection.create(
+          view.state.doc,
+          posAtWords(view.state.doc, 1, from),
+          posAtWords(view.state.doc, 1, to),
+        ),
       ),
     );
     const event = new KeyboardEvent("keydown", { key, ctrlKey: true });
@@ -109,7 +114,7 @@ describe("Ctrl+B and Ctrl+I over a selection", () => {
 
   it("takes in all of a bold the selection cuts", async () => {
     // From inside the first bold (its "b") to the "c" after it.
-    expect((await pressOver("a **bb** c\n", 4, 9)).saved).toBe("a **bb c**\n");
+    expect((await pressOver("a **bb** c\n", 4, 8)).saved).toBe("a **bb c**\n");
   });
 
   // "**ab** cd": span(0-4), its text 1-3, after it 4-7.

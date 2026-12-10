@@ -1,7 +1,7 @@
 import { Plugin, TextSelection } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { edgeScroll } from "../../engine/drag/edge-scroll";
+import { edgeScroll } from "../../ui/drag/edge-scroll";
 import { gapCaret } from "../click-below-end";
 
 /**

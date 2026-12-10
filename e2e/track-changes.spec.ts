@@ -38,20 +38,33 @@ async function toggleTracking(page: Page) {
   await expect(tracking).toHaveCount(was ? 0 : 1);
 }
 
-/** Replaces `word` in the first paragraph by typing over it. */
+/** Replaces `word` in the first paragraph by typing over it. The word is
+ *  picked until the pick holds: tracking, just turned on, may still place
+ *  the caret once more. */
 async function retype(page: Page, word: string, by: string) {
-  await page.locator(editor).evaluate((root, word) => {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let text = walker.nextNode()!;
-    while (!text.textContent!.includes(word)) text = walker.nextNode()!;
-    const at = text.textContent!.indexOf(word);
-    const range = document.createRange();
-    range.setStart(text, at);
-    range.setEnd(text, at + word.length);
-    const selection = window.getSelection()!;
-    selection.removeAllRanges();
-    selection.addRange(range);
-  }, word);
+  await expect(async () => {
+    await page.locator(editor).evaluate((root, word) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let text = walker.nextNode()!;
+      while (!text.textContent!.includes(word)) text = walker.nextNode()!;
+      const at = text.textContent!.indexOf(word);
+      const range = document.createRange();
+      range.setStart(text, at);
+      range.setEnd(text, at + word.length);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }, word);
+    const held = await page.evaluate(
+      () =>
+        new Promise<string>((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => done(String(getSelection()))),
+          ),
+        ),
+    );
+    expect(held).toBe(word);
+  }).toPass();
   await page.keyboard.type(by);
 }
 
@@ -66,6 +79,68 @@ const file = (page: Page) =>
   page.evaluate((path) => window.__devFiles![path], PATH);
 
 const save = (page: Page) => emit(page, "menu-save-file");
+
+test("the writer's own changes look as the AI's do", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await openDraft(page);
+  await toggleTracking(page);
+  await retype(page, "quiet", "still");
+  await expect(page.locator(".own-insert")).toHaveText("still");
+  await page.locator(".review-bar-view-button").click();
+  await page
+    .getByRole("menuitemradio", { name: "All in the text", exact: true })
+    .click();
+  const look = (selector: string, as?: string) =>
+    page.evaluate(
+      ([selector, as]) => {
+        let el = document.querySelector<HTMLElement>(selector!);
+        if (as) {
+          // One of the AI's, beside the writer's own.
+          const probe = document.createElement("span");
+          probe.className = as;
+          probe.style.animation = "none";
+          el!.parentElement!.append(probe);
+          el = probe;
+        }
+        const style = getComputedStyle(el!);
+        const out = {
+          color: style.color,
+          background: style.backgroundColor,
+          line: style.textDecorationLine,
+          strike: style.textDecorationColor,
+          radius: style.borderRadius,
+        };
+        if (as) el!.remove();
+        return out;
+      },
+      [selector, as] as const,
+    );
+  expect(await look(".own-delete")).toEqual(
+    await look(".own-delete", "pending-delete"),
+  );
+  expect(await look(".own-insert")).toEqual(
+    await look(".own-delete", "pending-insert"),
+  );
+});
+
+test("without room for a margin, a change is whole in the text with its ✓ / ✕", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 520, height: 760 });
+  await openDraft(page);
+  await toggleTracking(page);
+  // The full stop, picked until the pick holds (retype): keys pressed
+  // right after tracking turned on lost their selection to the caret it
+  // still placed, and the "!" was typed in beside the stop.
+  await retype(page, ".", "!");
+  // Result is the view chosen; its original would be in the margin.
+  await expect(page.locator(".own-delete")).toBeVisible();
+  await expect(page.locator(".own-insert")).toBeVisible();
+  await expect(page.locator(".revision-note")).toHaveCount(0);
+  await page.locator(".own-pick .pending-pick-keep").click();
+  await expect(page.locator(".own-insert, .own-delete")).toHaveCount(0);
+  await expect(page.locator(editor)).toContainText("at dawn.");
+});
 
 test("tracked edits show struck and marked, each to accept or reject", async ({
   page,

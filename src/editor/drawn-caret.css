@@ -37,12 +37,12 @@
 /* Solid for a moment after each move, then the blink. */
 .drawn-caret[data-blink="a"] {
   animation: drawn-caret-blink-a var(--dur-blink) steps(1) var(--delay-soon)
-    infinite;
+    var(--motion-loop);
 }
 
 .drawn-caret[data-blink="b"] {
   animation: drawn-caret-blink-b var(--dur-blink) steps(1) var(--delay-soon)
-    infinite;
+    var(--motion-loop);
 }
 
 @keyframes drawn-caret-blink-a {

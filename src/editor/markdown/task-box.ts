@@ -5,7 +5,7 @@
  * high; a finger's a 44 pt square, the handle stepping further out.
  */
 
-import { scaledPx } from "../../engine/tokens/chrome-scale";
+import { scaledPx } from "../../ui/tokens/chrome-scale";
 import { GAP as HANDLE_GAP } from "../blocks/block-handle-place";
 
 /** A fingertip's target, on a touch screen. */

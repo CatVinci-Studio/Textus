@@ -1,5 +1,5 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { isImeKey } from "../../utils/ime";
+import { isImeKey } from "../../platform/utils/ime";
 
 /**
  * Editing the words of a block of raw HTML where it is drawn: a click on its

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLatest } from "../../utils/hooks/useLatest";
+import { useLatest } from "../../platform/utils/hooks/useLatest";
 import type { EditorRunner } from "../useEditorRunner";
 import { applyEditorCaret, readEditorCaret } from "./mode-switch";
 import { registerCaretReporter, takePendingCaret } from "./mode-caret";

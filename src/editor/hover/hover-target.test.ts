@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
-vi.mock("../../engine/zoom/zoomed-rects", () => ({
-  zoomedRectScale: () => 1.5,
-}));
 vi.mock("../../platform/ipc", () => ({
   fs: {
     resolveNoteLink: async () => ({ path: "/v/Note.md", exists: true }),
@@ -14,7 +11,7 @@ vi.mock("../../platform/ipc", () => ({
 const { hoverSpot } = await import("./hover-target");
 
 describe("hoverSpot", () => {
-  it("is where the link is drawn when the engine reports it unzoomed", () => {
+  it("is where the link is drawn", () => {
     const dom = document.createElement("div");
     dom.innerHTML = '<p><a href="https://x.org">x</a></p>';
     document.body.append(dom);
@@ -24,7 +21,7 @@ describe("hoverSpot", () => {
     const event = standIn<MouseEvent>({ target: link });
     const { rect } = hoverSpot(view, event, null)!;
     expect([rect.left, rect.top, rect.width, rect.height]).toEqual([
-      150, 60, 30, 15,
+      100, 40, 20, 10,
     ]);
   });
 

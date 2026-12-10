@@ -2,8 +2,9 @@ import { canJoin, findWrapping } from "@milkdown/kit/prose/transform";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { literalTextAfter, literalTextBefore } from "./enclosure-runs";
+import { literalTextAfter, literalTextBefore } from "./delimiter-runs";
 import { caretAt } from "../live-selection";
+import { isSpanShell } from "./span-source";
 import {
   SPECS,
   closeOpenRun,
@@ -18,14 +19,14 @@ import {
 
 /**
  * A paragraph's code-fence language ("" for none), or null if it isn't a
- * "```lang" line. Three typed backticks leave a code span holding one
- * backtick, so that shape counts, as do a literal "```lang" or "~~~lang".
+ * "```lang" line. Three typed backticks leave a code span holding the
+ * three, so that shape counts, as do a literal "```lang" or "~~~lang".
  */
 export function codeFenceLanguage(paragraph: ProseNode): string | null {
   if (paragraph.childCount === 0 || paragraph.childCount > 2) return null;
   const first = paragraph.child(0);
   let rest: string;
-  if (first.type.name === "md_code_span" && first.textContent === "`") {
+  if (first.type.name === "md_code_span" && first.textContent === "```") {
     if (paragraph.childCount === 2) {
       const second = paragraph.child(1);
       if (!second.isText) return null;
@@ -56,7 +57,7 @@ export function lineStartStars(
   if (
     shell.type.name !== "md_span" ||
     shell.attrs.delim !== "*" ||
-    shell.content.size !== 0 ||
+    !isSpanShell(shell) ||
     $pos.depth < 2
   )
     return null;

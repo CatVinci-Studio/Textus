@@ -5,7 +5,7 @@ import {
   hasUrlScheme,
   isDrivePath,
   isNoteFile,
-} from "../../utils/path";
+} from "../../platform/utils/path";
 
 /** Where a followed link leads. */
 export type LinkTarget =

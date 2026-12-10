@@ -1,5 +1,5 @@
-import { currentStrings } from "../../i18n/current";
-import { keepInList, uiList } from "../../storage/ui-state";
+import { currentStrings } from "../../platform/i18n/current";
+import { keepInList, uiList } from "../../platform/storage/ui-state";
 import { glideFold } from "./fold-glide";
 import "./block-fold.css";
 

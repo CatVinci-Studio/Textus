@@ -5,7 +5,7 @@ import {
 } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { writeClipboard } from "../images/picture-clipboard";
-import { tellCopied } from "../../clipboard/copied";
+import { tellCopied } from "../clipboard-note/copied";
 
 /**
  * A copied table as Word, Pages, WeChat and the spreadsheets read one: a

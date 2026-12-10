@@ -1,4 +1,4 @@
-import { createSubscribers } from "../utils/store";
+import { createSubscribers } from "./utils/store";
 import { thisWindow } from "./this-window";
 
 /**

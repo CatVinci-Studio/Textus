@@ -1,13 +1,13 @@
-import { SelectMenu } from "../../engine/controls/SelectMenu";
+import { SelectMenu } from "../../ui/controls/SelectMenu";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { isPhoneLayout } from "../../platform/phone-layout";
-import { Select } from "../../engine/controls/Select";
-import { usePresence, useMergedRef } from "../../engine/motion/usePresence";
-import { useKeyScope } from "../../utils/keys/useKeyScope";
-import { useFloatingList } from "../../engine/controls/useFloatingList";
-import { isImeKey } from "../../utils/ime";
-import { listMove } from "../../engine/controls/list-keys";
+import { Select } from "../../ui/controls/Select";
+import { usePresence, useMergedRef } from "../../ui/motion/usePresence";
+import { useKeyScope } from "../../platform/utils/keys/useKeyScope";
+import { useFloatingList } from "../../ui/controls/useFloatingList";
+import { isImeKey } from "../../platform/utils/ime";
+import { listMove } from "../../ui/controls/list-keys";
 
 interface LanguagePickerProps {
   /** "" for plain text. */

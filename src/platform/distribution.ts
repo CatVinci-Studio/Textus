@@ -1,6 +1,6 @@
 import { distribution, type UpdateChannel } from "./ipc";
 import type { Distribution } from "./ipc-app";
-import type { Strings } from "../i18n/strings";
+import type { Strings } from "./i18n/strings";
 
 let cached: Promise<boolean> | null = null;
 let known: Distribution = "direct";

@@ -1,5 +1,4 @@
 import type { EditorView } from "@codemirror/view";
-import { zoomedRectScale } from "../../engine/zoom/zoomed-rects";
 
 /**
  * Where one side of the split view goes as the other scrolls: to the same
@@ -114,7 +113,7 @@ export function previewAnchors(
     at: (i) => {
       const el = element(i);
       if (!el || !el.getClientRects().length) return null;
-      return el.getBoundingClientRect().top * zoomedRectScale(el) + origin;
+      return el.getBoundingClientRect().top + origin;
     },
     top: scroller.scrollTop,
     max: scroller.scrollHeight - scroller.clientHeight,

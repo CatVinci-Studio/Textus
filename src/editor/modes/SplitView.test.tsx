@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { DEFAULT_SETTINGS } from "../../prefs/settings-types";
-import { resolveStrings } from "../../i18n/strings";
+import { DEFAULT_SETTINGS } from "../../platform/prefs/settings-table";
+import { resolveStrings } from "../../platform/i18n/strings";
 import { fs } from "../../platform/ipc";
 import { SplitView } from "./SplitView";
 
 vi.mock("../../platform/ipc", () => ({
   fs: { folderConventions: vi.fn(), savePastedImage: vi.fn() },
 }));
-vi.mock("../../prefs/SettingsContext", () => ({
+vi.mock("../../platform/prefs/SettingsContext", () => ({
   useSettings: () => ({
     settings: DEFAULT_SETTINGS,
     t: resolveStrings("en"),

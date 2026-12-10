@@ -1,4 +1,4 @@
-import type { SkillCategory } from "../ai/skills/builtin";
+import type { SkillCategory } from "../panels/ai/skills/builtin";
 import type { WebSearchStatus_Serialize } from "./bindings/ai";
 import type {
   GeneratedImageData as GeneratedImage,

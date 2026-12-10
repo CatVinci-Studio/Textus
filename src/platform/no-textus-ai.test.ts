@@ -8,11 +8,11 @@ async function withoutAi() {
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15",
   );
   return {
-    normalise: await import("../prefs/settings-normalise"),
-    pages: await import("../settings/settings-pages"),
-    tour: await import("../onboarding/tutorial-steps"),
-    features: await import("../prefs/ai-features"),
-    permissions: await import("../plugins/store/permissions"),
+    normalise: await import("./prefs/settings-normalise"),
+    pages: await import("../panels/settings/settings-pages"),
+    tour: await import("../shell/onboarding/tutorial-steps"),
+    features: await import("./prefs/ai-features"),
+    permissions: await import("../panels/plugins/store/permissions"),
   };
 }
 
@@ -46,7 +46,7 @@ it("names no AI permission when a plugin asks for one", async () => {
 it("is offered everywhere else", async () => {
   vi.resetModules();
   const { hasTextusAi } = await import("./capabilities");
-  const { TUTORIAL_STEPS } = await import("../onboarding/tutorial-steps");
+  const { TUTORIAL_STEPS } = await import("../shell/onboarding/tutorial-steps");
   expect(hasTextusAi).toBe(true);
   expect(TUTORIAL_STEPS.map((s) => s.id)).toContain("signin");
 });

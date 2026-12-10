@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 // through it ("li:has(.x) > *"), and in the editor a sibling rule onto its
 // top-level blocks, which restyles all of them on each one added. Kept out
 // of the app's own stylesheets here.
+// Caught: #309 - Enter in a 5,000-block document took 70 ms, 6 of them
+// the editor's; a `:root:has()` rule had the whole page restyled.
 
 const root = join(__dirname, "../../src");
 

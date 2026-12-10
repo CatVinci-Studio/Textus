@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { drawPreview, type PreviewHandle } from "./preview-editor";
-import { useLatest } from "../utils/hooks/useLatest";
-import type { Settings } from "../prefs/SettingsContext";
+import { useLatest } from "../platform/utils/hooks/useLatest";
+import type { Settings } from "../platform/prefs/SettingsContext";
 
 /** Markdown drawn read-only by the editor itself (preview-editor): made
  *  once, only the blocks that change drawn again, let go as it leaves. */

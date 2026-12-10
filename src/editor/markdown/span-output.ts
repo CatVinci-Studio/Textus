@@ -1,4 +1,4 @@
-import { isSpacedWordChar } from "../../utils/cjk";
+import { isSpacedWordChar } from "../../platform/utils/cjk";
 import { type Handle } from "mdast-util-to-markdown";
 import { writeLatexMath } from "../math/latex-math-syntax";
 import {

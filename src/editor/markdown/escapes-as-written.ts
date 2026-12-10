@@ -1,5 +1,5 @@
 import { decodeNamedCharacterReference } from "decode-named-character-reference";
-import { sharedEnds } from "../../utils/lcs";
+import { sharedEnds } from "../../platform/utils/lcs";
 
 /**
  * An edited block written with the file's own escapes and entities wherever

@@ -1,41 +1,50 @@
 import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import App from "./app/App";
-import { lazyComponent } from "./lazy/lazy-component";
-import { loadSettings, SettingsProvider } from "./prefs/SettingsContext";
-import { AppearanceSync } from "./theme/apply-appearance";
-import { loadLocale } from "./i18n/strings";
-import { lazyModule, startWarming } from "./lazy/lazy-module";
-import { installDevTauriShim } from "./dev/tauri-shim";
-import { installScrollWriteCounter } from "./dev/scroll-writes";
-import * as timing from "./utils/timing";
-import { installMemoryTable } from "./utils/memory-table";
-import { installPolyfills } from "./utils/polyfills";
-import { watchMemory } from "./app/watch-memory";
+import App from "./shell/App";
+import { lazyComponent } from "./platform/lazy/lazy-component";
+import {
+  loadSettings,
+  SettingsProvider,
+} from "./platform/prefs/SettingsContext";
+import { AppearanceSync } from "./ui/theme/apply-appearance";
+import { FileIconThemeSync } from "./panels/plugins/contributions/file-icon-themes";
+import { loadLocale } from "./platform/i18n/strings";
+import { lazyModule, startWarming } from "./platform/lazy/lazy-module";
+import { installDevTauriShim } from "./shell/dev/tauri-shim";
+import { installScrollWriteCounter } from "./shell/dev/scroll-writes";
+import * as timing from "./platform/utils/timing";
+import { installMemoryTable } from "./platform/utils/memory-table";
+import { installPolyfills } from "./platform/utils/polyfills";
+import { watchMemory } from "./shell/watch-memory";
 import { publishWindowChrome } from "./platform/window-chrome";
-import { holdSheetsWhileRestoring } from "./document/first-tab";
-import { showsStartPage, type DocTab } from "./document/doc-tabs";
-import { windowTabs } from "./engine/layout/store";
-import { startPageModule } from "./app/start-page-module";
-import { WindowEdges, WindowOutline } from "./app/frame/WindowEdges";
-import { Overlay } from "./engine/controls/Overlay";
-import { installWebviewGuards } from "./engine/controls/webview-guards";
-import { installKeyRouter } from "./utils/keys/key-router";
-import { installLinkGuard } from "./app/link-guard";
-import { installTextFieldMenu } from "./engine/controls/text-field-menu";
-import { installScrollReveal } from "./engine/controls/scroll-reveal";
+import { holdSheetsWhileRestoring } from "./editor/document/first-tab";
+import { showsStartPage, type DocTab } from "./editor/document/doc-tabs";
+import { windowTabs } from "./ui/layout/store";
+import { startPageModule } from "./shell/start-page-module";
+import { WindowEdges, WindowOutline } from "./shell/frame/WindowEdges";
+import { Overlay } from "./ui/controls/Overlay";
+import { installWebviewGuards } from "./ui/controls/webview-guards";
+import { installKeyRouter } from "./platform/utils/keys/key-router";
+import { installLinkGuard } from "./shell/link-guard";
+import { installTextFieldMenu } from "./ui/controls/text-field-menu";
+import { installScrollReveal } from "./ui/controls/scroll-reveal";
 import { restoreFolderAccess } from "./platform/native-files";
 import { installMobileViewport } from "./platform/mobile-viewport";
-import { installBack } from "./mobile/back";
-import { markEngineQuirks } from "./engine/controls/engine-quirks";
-import { flushWhenHidden, onWriteFailed } from "./storage/pending-writes";
-import { currentStrings } from "./i18n/current";
+import { installBack } from "./shell/mobile/back";
+import { markEngineQuirks } from "./ui/controls/engine-quirks";
+import {
+  flushWhenHidden,
+  onWriteFailed,
+} from "./platform/storage/pending-writes";
+import { currentStrings } from "./platform/i18n/current";
+import { askAccessWith } from "./platform/native-files";
+import { showConfirm } from "./ui/controls/app-dialog";
 import { exposePluginApiForDevelopment } from "./plugin-api";
-import "./mobile/styles/index.css";
-import { watchErrors } from "./app/report/recent-errors";
-import { watchInput } from "./app/report/input-trail";
-import { AppErrorBoundary } from "./app/report/AppErrorBoundary";
-import { WebViewTooOld } from "./app/report/WebViewTooOld";
+import "./shell/mobile/styles/index.css";
+import { watchErrors } from "./shell/report/recent-errors";
+import { watchInput } from "./shell/report/input-trail";
+import { AppErrorBoundary } from "./shell/report/AppErrorBoundary";
+import { WebViewTooOld } from "./shell/report/WebViewTooOld";
 import { tooOldAndroidWebView } from "./platform/old-webview";
 
 installPolyfills();
@@ -58,7 +67,7 @@ flushWhenHidden();
 // A write that fails is said once: what changes then lasts only this session.
 const stopTelling = onWriteFailed(() => {
   stopTelling();
-  void import("./engine/controls/notices").then(({ showNotice }) =>
+  void import("./ui/controls/notices").then(({ showNotice }) =>
     showNotice(currentStrings().settingsNotSaved, { tone: "warning" }),
   );
 });
@@ -80,7 +89,7 @@ const view = new URLSearchParams(window.location.search).get("view");
 
 // The detached chat's own view, loaded only in that window.
 const ChatWindowApp = lazyComponent(
-  lazyModule("chat-window", () => import("./app/ChatWindowRoot")),
+  lazyModule("chat-window", () => import("./shell/ChatWindowRoot")),
   (m) => m.ChatWindowRoot,
 );
 
@@ -88,7 +97,7 @@ const ChatWindowApp = lazyComponent(
 const FloatingWindowApp = lazyComponent(
   lazyModule(
     "floating-window",
-    () => import("./plugins/views/FloatingWindowApp"),
+    () => import("./panels/plugins/views/FloatingWindowApp"),
   ),
   (m) => m.FloatingWindowApp,
 );
@@ -96,11 +105,12 @@ const FloatingWindowApp = lazyComponent(
 // For Help > Report a Problem, from the first moment.
 watchErrors();
 watchInput();
+askAccessWith(showConfirm);
 
 if (view === "background") {
   // The hidden window Rust opens to run plugins' background code draws
   // nothing: it runs what is waiting and is closed.
-  void import("./plugins/background/background-host-page").then((m) =>
+  void import("./panels/plugins/background/background-host-page").then((m) =>
     m.runBackgroundHost(),
   );
 } else {
@@ -130,6 +140,7 @@ if (view === "background") {
         <AppErrorBoundary>
           <SettingsProvider>
             <AppearanceSync />
+            <FileIconThemeSync />
             {view === "floating" ? (
               <Suspense fallback={null}>
                 <FloatingWindowApp />

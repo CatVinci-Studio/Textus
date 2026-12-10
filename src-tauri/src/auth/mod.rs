@@ -1,13 +1,10 @@
-pub mod claude;
-pub mod custom_endpoint;
-pub mod keys;
-pub(crate) mod oauth;
-pub mod openai_codex;
-pub mod pkce_login;
+//! The window's calls into `ai::auth`: each hands over what it was given
+//! and gives back the answer.
 
-/// Whether a provider's sign-in is kept.
-#[derive(serde::Serialize)]
-#[cfg_attr(test, derive(specta::Type))]
-pub struct AuthStatus {
-    pub(crate) configured: bool,
-}
+pub(crate) mod claude;
+pub(crate) mod custom_endpoint;
+pub(crate) mod keys;
+pub(crate) mod openai_codex;
+
+#[allow(unused_imports)]
+pub(crate) use ::ai::auth::*;

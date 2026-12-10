@@ -11,6 +11,7 @@ import {
   settled,
   sourceOf,
 } from "./helpers";
+import { misfits } from "./fit";
 import { hasPlugin, openPath } from "./plugin-helpers";
 
 // Sidebar panels: the plugin list opens a plugin's page in a tab of its
@@ -139,7 +140,7 @@ test("too narrow for the islands at their least, the sidebar steps aside, then t
   await expect(sidebar).toHaveClass(/sidebar-collapsed/);
   // Narrower still, the AI's island folds into the document's, and comes
   // back first; the sidebar after it.
-  await page.setViewportSize({ width: 660, height: 760 });
+  await page.setViewportSize({ width: 640, height: 760 });
   await expect(page.locator("section.island")).toHaveCount(1);
   await expect(page.locator(".tab-pill")).toHaveCount(2);
   await page.setViewportSize({ width: 780, height: 760 });
@@ -165,8 +166,8 @@ test("too narrow for the islands at their least, the sidebar steps aside, then t
   await settled(page);
   await expect(sidebar).not.toHaveClass(/sidebar-collapsed/);
   // And the island it joined stays in the window.
-  const island = (await page.locator("section.island").boundingBox())!;
-  expect(island.x + island.width).toBeLessThanOrEqual(800);
+  await expect(page.locator("section.island")).toBeInViewport({ ratio: 1 });
+  expect(await misfits(page)).toEqual([]);
   // Split with the AI in front: it and the document go apart, the sidebar
   // stepping aside for them - not made, then folded straight back.
   await emit(page, "menu-split-right");
@@ -689,7 +690,9 @@ test("a search hit clicked lands on its words: marked as Find marks them, a thir
   // Typing goes on before the words, outside their bold, and the mark goes.
   await page.keyboard.type("big ");
   await expect(mark).toHaveCount(0);
-  await expect(page.locator(".ProseMirror:visible strong")).toHaveText("Zebra");
+  await expect(page.locator(".ProseMirror:visible strong")).toHaveText(
+    "**Zebra**",
+  );
   await expect(page.locator(".ProseMirror:visible")).toContainText(
     /has a big (\*\*)?Zebra/,
   );
@@ -795,7 +798,9 @@ test("a divider between two documents moves both live, keeps the share on releas
   // Dragged left: both islands follow while it is held, the session not yet.
   let at = await grab();
   await page.mouse.move(at.x - 150, at.y, { steps: 6 });
-  await expect.poll(async () => (await widths())[0]).toBeLessThan(left - 100);
+  // All of the way: read a step short of it, the widths held then were not
+  // the ones it was let go at.
+  await expect.poll(async () => (await widths())[0]).toBeLessThan(left - 145);
   const [held, other] = await widths();
   expect(other).toBeGreaterThan(right + 100);
   expect(await saved()).toHaveLength(writes);

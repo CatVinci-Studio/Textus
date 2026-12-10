@@ -1,10 +1,13 @@
-import { openDocument, type OpenRequest } from "../../utils/open-document";
-import { announceFileCreated } from "../../utils/events";
+import {
+  openDocument,
+  type OpenRequest,
+} from "../../platform/utils/open-document";
+import { announceFileCreated } from "../../platform/utils/events";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { fs } from "../../platform/ipc";
 import { noteJump } from "../nav-history";
-import { basename, dirname, isNoteFile } from "../../utils/path";
-import { parseNoteLink, type NoteLink } from "../../utils/note-link";
+import { basename, dirname, isNoteFile } from "../../platform/utils/path";
+import { parseNoteLink, type NoteLink } from "../../platform/utils/note-link";
 import { revealHeading } from "./heading-jump";
 
 /** Where in a note a link points: `^id` for a block, `A#B` for nested

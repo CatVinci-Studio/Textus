@@ -5,7 +5,7 @@ import { record } from "./report";
 import { startScrollWrites, stopScrollWrites } from "../../e2e/scroll-writes";
 
 // Whole-page changes in the macOS app's own WebKit, each held by the
-// page's scroll owner (src/engine/scroll/scroll-owner.ts): the block being
+// page's scroll owner (src/ui/scroll/scroll-owner.ts): the block being
 // read stays where it was, and the page's scroller is written at most once
 // in any frame - two writers answering one change show as two.
 //   npx playwright test -c playwright.bench.config.ts --project=webkit-host scroll-owner

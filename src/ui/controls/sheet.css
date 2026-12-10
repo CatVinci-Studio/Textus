@@ -1,0 +1,46 @@
+/* A phone's sheet: the dimming is a layer of its own, so it can fade while
+   the sheet in front stays opaque; the sheet rises on a spring and goes
+   back down without lingering. */
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet-scrim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ui-overlay);
+  animation: motion-fade-in var(--dur-base) var(--ease-standard);
+}
+
+.sheet {
+  position: relative;
+  animation: motion-sheet-in var(--dur-sheet) var(--ease-land);
+}
+
+/* Out one step lower than in: the sheet 450 to 320, its scrim with it. */
+.sheet-scrim[data-state="closing"]::before {
+  animation: motion-fade-out var(--dur-slow) var(--ease-in) forwards;
+}
+
+.sheet-scrim[data-state="closing"] > .sheet {
+  animation: motion-sheet-out var(--dur-slow) var(--ease-in) forwards;
+}
+
+/* Flicked down by a finger (sheet-drag.ts): out as fast as it was thrown. */
+.sheet-scrim[data-state="closing"][data-pace="quick"]::before {
+  animation-duration: var(--dur-base);
+}
+
+.sheet-scrim[data-state="closing"][data-pace="quick"] > .sheet {
+  animation-duration: var(--dur-base);
+}
+
+/* Holds the focus only to keep keys from the document behind. */
+.sheet:focus {
+  outline: none;
+}

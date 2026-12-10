@@ -2,9 +2,9 @@ import { TextSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { zoomButton } from "./diagram-zoom";
 import { addBlockFold } from "./fold/block-fold";
-import { currentStrings } from "../i18n/current";
+import { currentStrings } from "../platform/i18n/current";
 import { drawWhileNear } from "./lazy/draw-when-visible";
-import type { Scope } from "../utils/scope";
+import type { Scope } from "../platform/utils/scope";
 import { keepReadable } from "./mermaid-blocks";
 
 /**

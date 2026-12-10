@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 // Only opacity and transform move, and colours may change; anything that
 // lays out or repaints each frame drops frames in WebKitGTK. Every stylesheet
 // in src/ is read here; exceptions are listed with their reason.
+// Caught: #284 - panels, margin cards and the revision stream dropped
+// frames in WebKitGTK while a width or a height moved.
 
 const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 
@@ -34,10 +36,10 @@ const ALLOWED = new Set([
 /** `file selector property`, and why. */
 const EXCEPTIONS: Record<string, string> = {
   // A focus ring may change its shadow.
-  "ai/chat/chat-shell.css :is(.agent-panel-body, .chat-window-body, .create-studio) .inline-chat-field box-shadow":
+  "panels/ai/chat/chat-shell.css :is(.agent-panel-body, .chat-window-body, .create-studio) .inline-chat-field box-shadow":
     "focus ring",
   // A hairline in an SVG of its own: repaints that line only.
-  "ai/margin/margin-cards.css .review-links path stroke-width":
+  "panels/ai/margin/margin-cards.css .review-links path stroke-width":
     "connector under the pointer",
 };
 

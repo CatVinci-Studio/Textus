@@ -1,10 +1,10 @@
 import { isMobileApp, isPlayground } from "./capabilities";
-import { createSubscribers } from "../utils/store";
+import { createSubscribers } from "./utils/store";
 import {
   UI_LARGE,
   UI_SIZE_NAMES,
   UI_TEXT_SCALES,
-} from "../prefs/settings-values";
+} from "./prefs/settings-values";
 
 /**
  * The window's layout class, one answer kept current for everything that

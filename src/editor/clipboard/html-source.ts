@@ -1,4 +1,4 @@
-import { escapeHtml } from "../../utils/html";
+import { escapeHtml } from "../../platform/utils/html";
 
 /**
  * A copy's HTML as source text, for a field that takes HTML code: the
@@ -92,7 +92,12 @@ function source(node: ChildNode): string {
   // Maths is copied as its TeX source: the editor's rendering is its own.
   if (el.classList.contains("math-block-wrapper")) return childrenSource(el);
   const kind = el.getAttribute("data-type");
-  if (kind === "math_inline") return `$${escapeHtml(el.textContent ?? "")}$`;
+  if (kind === "math_inline") {
+    // Its source; one from a version that kept the TeX alone gets dollars.
+    const text = el.textContent ?? "";
+    const whole = text.length > 1 && text.startsWith("$") && text.endsWith("$");
+    return escapeHtml(whole ? text : `$${text}$`);
+  }
   if (kind === "math_block")
     return `\n<p>$$${escapeHtml(el.textContent ?? "")}$$</p>\n`;
   // A span the editor drew for itself says nothing once its classes go.

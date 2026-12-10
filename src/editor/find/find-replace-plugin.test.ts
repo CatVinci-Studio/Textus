@@ -8,7 +8,7 @@ import {
   findReplaceKey,
 } from "./find-replace-plugin";
 import { compileQuery, expandReplacement } from "./find-query";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
 const schema = new Schema({
   nodes: {
@@ -131,7 +131,9 @@ describe("the search follows edits", () => {
       .getState(state)!
       .decorations.find()
       .map((d) => {
-        const { type } = standIn<{ type: { attrs: { class: string } } }>(d);
+        const { type } = standIn<{ type: { attrs: { class: string } } }>(
+          d.drawn,
+        );
         return [d.from, d.to, type.attrs.class];
       })
       .sort((x, y) => Number(x[0]) - Number(y[0]));

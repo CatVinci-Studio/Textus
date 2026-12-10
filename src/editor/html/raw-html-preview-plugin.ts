@@ -3,7 +3,7 @@ import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { drawWhileNear } from "../lazy/draw-when-visible";
 import { scopedWidget } from "../scoped-view";
-import type { Scope } from "../../utils/scope";
+import type { Scope } from "../../platform/utils/scope";
 import { showDocImage } from "../images/image-plugin";
 import { revealMoved } from "../pointer-hold";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";

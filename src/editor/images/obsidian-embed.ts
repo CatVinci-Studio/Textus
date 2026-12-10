@@ -1,4 +1,4 @@
-import IMAGE_TYPES from "./image-types.json";
+import IMAGE_TYPES from "../../platform/utils/image-types.json";
 import { $inputRule, $nodeSchema, $remark } from "@milkdown/kit/utils";
 import { InputRule } from "@milkdown/kit/prose/inputrules";
 import type { RemarkPluginRaw } from "@milkdown/kit/transformer";
@@ -13,7 +13,7 @@ import { doubleBracketSyntax } from "../markdown/double-brackets";
 /**
  * Obsidian's embeds, `![[file]]`, kept as written (the source is the node's
  * text) so saving writes them back unchanged. A Pandoc export writes its
- * own copy as a standard image (`src/export/pandoc-markdown.ts`).
+ * own copy as a standard image (`src/panels/export/pandoc-markdown.ts`).
  */
 
 declare module "micromark-util-types" {

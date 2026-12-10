@@ -12,12 +12,12 @@ Start here:
 | Document                                 | What it covers                                                                                         |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | [architecture.md](dev/architecture.md)   | The folders in `src/` and `src-tauri/`, the layers ESLint enforces, UI layering, the backend bridge, CSS, the CSP |
-| [recipes.md](dev/recipes.md)             | Step by step: a setting, a menu item and shortcut, a backend command, a UI string, a plugin API call, an e2e test, platform code |
+| [recipes.md](dev/recipes.md)             | Step by step: a setting, a command (menu item, shortcut, button), a backend command, a UI string, a plugin API call, an e2e test, platform code |
 | [code-style.md](dev/code-style.md)       | The code-shape, interface and writing rules, and the script that checks each                            |
 | [triage.md](dev/triage.md)               | Sorting issues and pull requests, and how a newcomer issue is written                                  |
 | [reuse.md](dev/reuse.md)                 | The one place in the code for each common need                                                         |
 | [testing.md](dev/testing.md)             | Which test layer, running each suite, the e2e helpers, CI's jobs, flaky tests, what isn't covered      |
-| [local-builds.md](dev/local-builds.md)   | Faster builds across many worktrees, `npm run check:quick`, installers, the browser playground         |
+| [local-builds.md](dev/local-builds.md)   | Faster builds across many worktrees, installers, the browser playground         |
 
 How the app works:
 

@@ -1,5 +1,5 @@
-import { STRETCHED_ATTR } from "../engine/controls/elastic-overscroll";
-import { ownScroller, watchSize } from "../engine/scroll/scroll-owner";
+import { STRETCHED_ATTR } from "../ui/controls/elastic-overscroll";
+import { ownScroller, watchSize } from "../ui/scroll/scroll-owner";
 import { drawingChanges } from "./reading-place";
 
 /**

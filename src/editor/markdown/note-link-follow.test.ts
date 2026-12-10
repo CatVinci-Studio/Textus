@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { setDocumentOpener, type OpenRequest } from "../../utils/open-document";
+import {
+  setDocumentOpener,
+  type OpenRequest,
+} from "../../platform/utils/open-document";
 
 const fs = vi.hoisted(() => ({
   resolveNoteLink: vi.fn(),

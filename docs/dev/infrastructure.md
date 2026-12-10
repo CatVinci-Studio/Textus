@@ -26,19 +26,12 @@ All under the [CatVinci-Studio](https://github.com/CatVinci-Studio) organization
 
 In this repository (`.github/workflows/`):
 
-| Workflow                   | Runs                                           | Does                                                                                   |
-| -------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `ci.yml`                   | every pull request, pushes to `main`           | `check` always; `e2e`, `native` on three platforms and the iOS build in the full suite |
-| `release.yml`              | a `vX.Y.Z` tag, or by hand to rebuild one      | builds, signs and publishes the desktop release ([releasing.md](releasing.md))         |
-| `android-release.yml`      | from `release.yml`                             | builds and signs the Android APK                                                       |
-| `arch-package.yml`         | from `release.yml`                             | builds and tests the `textus-bin` package                                              |
-| `mirror-downloads.yml`     | after a stable release, or by hand             | copies the installers to the website's download bucket                                 |
-| `update-beta-manifest.yml` | after every release, rc included, or by hand   | points the beta update channel's `textus-beta.json` at the newest release              |
-| `update-arch-repo.yml`     | after a stable release, or by hand             | asks `arch-repo` to serve the new `textus-bin`                                         |
-| `deploy-playground.yml`    | `release.yml`, after the newest stable release | deploys textus.md/playground/ at that tag ([below](#playground))                       |
-| `ios-release.yml`          | an `ios-vX.Y.Z` tag                            | builds the iOS app and uploads it to TestFlight ([ios-release.md](ios-release.md))     |
-| `sync-models.yml`          | Mondays 03:00 UTC                              | refreshes the AI providers' model lists and opens a pull request if they changed       |
-| `audit.yml`                | Mondays 04:00 UTC                              | checks npm and Rust dependencies for advisories; opens an issue if it finds any        |
+| Workflow        | Runs                                                                        | Does                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`        | every pull request, pushes to `main` and `next/**`, nightly                 | `check` and `e2e` always; `native` on macOS and Windows, the Linux app, the iOS and Android builds in the full suite                                                                                                                                                                                                                                                              |
+| `release.yml`   | a `vX.Y.Z` tag; an `ios-vX.Y.Z` tag; by hand for one part of a tag (`only`) | the whole release ([releasing.md](releasing.md)): preflight, the full suite, the desktop builds, the Arch package and the Android APK on the draft; publish; then the beta manifest and, for the newest stable tag, the download mirror, the [playground](#playground) and the pacman repository. The iOS tag builds and uploads to TestFlight ([ios-release.md](ios-release.md)) |
+| `weekly.yml`    | Mondays 03:00 UTC; its cache job also when a lockfile changes on `main`     | refreshes the AI providers' model lists (a pull request if they changed), checks npm and Rust dependencies for advisories, and keeps the Android build's downloads cached on `main` for the release to restore                                                                                                                                                                    |
+| `community.yml` | a first issue or pull request; `/take` and `/untake` comments; daily        | welcomes a newcomer once; assigns and releases newcomer issues                                                                                                                                                                                                                                                                                                                    |
 
 Dependabot (`.github/dependabot.yml`) opens one grouped pull request a week
 for npm and Rust updates and one a month for GitHub Actions.
@@ -71,7 +64,8 @@ repository's `main`:
 
 - **textus.md** - project `textus-homepage`. Its Functions also
   serve `/download/` from the R2 bucket `textus-downloads` (filled by
-  `mirror-downloads.yml`, and `textus-beta.json` by `update-beta-manifest.yml`),
+  `release.yml`'s `mirror-downloads` job, and `textus-beta.json` by its
+  `update-beta-manifest` job),
   and the short links `/discord`, `/qq`, `/wechat`
   and `/join`. The bucket's `manifest.json` names the newest stable
   release's installers under the keys the download page uses: `mac`,
@@ -91,7 +85,7 @@ on the route `textus.md/playground*` (zone catvinci.com). Its
 configuration is `wrangler.playground.jsonc`; `npm run build:playground`
 writes the page into `dist-playground/playground/`, and the Worker serves
 `dist-playground/` as the site root, so the files keep their `/playground/`
-paths. `deploy-playground.yml` builds it at a release tag and deploys it,
+paths. `release.yml`'s `deploy-playground` job builds it at a release tag and deploys it,
 then checks that the live page names the script it just built.
 `release.yml` calls it after publishing the newest stable release, so the
 playground follows the latest stable version, not `main`. Run it by hand

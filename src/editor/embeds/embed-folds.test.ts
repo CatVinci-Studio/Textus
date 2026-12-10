@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { installTestLocalStorage } from "../../dev/test-local-storage";
+import { installTestLocalStorage } from "../../shell/dev/test-local-storage";
 import {
   resetUiStateForTests,
   setUiState,
   uiList,
-} from "../../storage/ui-state";
+} from "../../platform/storage/ui-state";
 import { embedFolded, setEmbedFolded } from "./embed-folds";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
 describe("folded embeds", () => {
   beforeAll(installTestLocalStorage);

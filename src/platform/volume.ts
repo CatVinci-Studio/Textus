@@ -1,3 +1,4 @@
+import { backend as rust } from "./backend";
 import { Channel } from "@tauri-apps/api/core";
 import type * as Generated from "./bindings/files";
 import type { DirEntryInfo } from "./bindings/files";
@@ -10,19 +11,18 @@ import {
   farModifiedMs,
   isFarUrl,
 } from "./far-files";
-import { command } from "./ipc-call";
 import { nativeFiles } from "./native-files";
 import { scopedFolder } from "./scoped-folder";
-import { ownError } from "../utils/error-text";
-import { parentDir } from "../utils/path";
+import { ownError } from "./utils/error-text";
+import { parentDir } from "./utils/path";
 
 /**
  * One command surface for every kind of folder: what the backend reads and
  * writes (a desktop path, an iOS pick once opened), and a far folder read
  * through its provider (an Android pick, a plugin's own kind of path). A
  * file wrapper asks `volumeOf(path)` once; no wrapper asks which kind a
- * path is. The backend's commands are listed in `BACKEND_COMMANDS`, which
- * the dev shim is checked against (scripts/rules/volume.test.ts).
+ * path is. The dev shim answers every backend command
+ * (scripts/rules/shim-coverage.test.ts).
  */
 export interface Volume {
   listDir(path: string): Promise<DirEntryInfo[]>;
@@ -102,64 +102,39 @@ const NO_CONVENTIONS: Generated.Conventions_Serialize = {
   detected: null,
 };
 
-/** Every backend command a volume calls: the dev shim answers each. */
-export const BACKEND_COMMANDS = [
-  "list_dir",
-  "list_dirs",
-  "tree_create_document",
-  "tree_create_folder",
-  "tree_move_entry",
-  "tree_rename_entry",
-  "tree_trash_entries",
-  "index_folder",
-  "search_folder_text",
-  "folder_documents",
-  "picture_size",
-  "file_mtime_ms",
-  "read_text_file",
-  "read_binary_file_base64",
-  "write_text_file",
-  "create_text_file",
-  "read_document",
-  "write_document",
-  "disk_state",
-  "folder_conventions",
-  "project_settings_read",
-] as const;
-
 /** What the backend reads and writes. */
 const backend: Volume = {
-  listDir: (path) => command("list_dir", path),
+  listDir: (path) => rust.files.list_dir(path),
   createEntry: (dir, name, isDir) =>
     isDir
-      ? command("tree_create_folder", dir, name)
-      : command("tree_create_document", dir, name),
+      ? rust.files.tree_create_folder(dir, name)
+      : rust.files.tree_create_document(dir, name),
   moveEntry: (path, into, name, keepBoth) =>
-    command("tree_move_entry", path, into, name, keepBoth),
-  renameEntry: (path, name) => command("tree_rename_entry", path, name),
+    rust.files.tree_move_entry(path, into, name, keepBoth),
+  renameEntry: (path, name) => rust.files.tree_rename_entry(path, name),
   // A phone with a Trash of its own (iOS's Recently Deleted) is told.
   trash: (paths, root, forGood) =>
     trashesNatively
       ? eachInTurn(paths, (path) => nativeFiles.trash(path).then(() => null))
-      : command("tree_trash_entries", [...paths], root, forGood).then(
-          ({ places, error }) => ({ places, error: error ?? undefined }),
-        ),
-  index: (root) => command("index_folder", root),
-  search: (root, query) => command("search_folder_text", root, query),
-  documents: (root) => command("folder_documents", root),
-  pictureSize: (path) => command("picture_size", path),
-  mtime: (path) => command("file_mtime_ms", path),
-  readText: (path) => command("read_text_file", path),
-  readBase64: (path) => command("read_binary_file_base64", path),
-  writeText: (path, text) => command("write_text_file", path, text),
-  createText: (path, text) => command("create_text_file", path, text),
-  readDocument: (path) => command("read_document", path),
+      : rust.files
+          .tree_trash_entries([...paths], root, forGood)
+          .then(({ places, error }) => ({ places, error: error ?? undefined })),
+  index: (root) => rust.files.index_folder(root),
+  search: (root, query) => rust.files.search_folder_text(root, query),
+  documents: (root) => rust.files.folder_documents(root),
+  pictureSize: (path) => rust.files.picture_size(path),
+  mtime: (path) => rust.files.file_mtime_ms(path),
+  readText: (path) => rust.files.read_text_file(path),
+  readBase64: (path) => rust.files.read_binary_file_base64(path),
+  writeText: (path, text) => rust.files.write_text_file(path, text),
+  createText: (path, text) => rust.files.create_text_file(path, text),
+  readDocument: (path) => rust.files.read_document(path),
   writeDocument: (path, text, expected) =>
-    command("write_document", path, text, expected),
-  diskState: (path) => command("disk_state", path),
+    rust.files.write_document(path, text, expected),
+  diskState: (path) => rust.files.disk_state(path),
   pictures: true,
-  conventions: (path) => command("folder_conventions", path),
-  projectSettings: (root) => command("project_settings_read", root),
+  conventions: (path) => rust.files.folder_conventions(path),
+  projectSettings: (root) => rust.files.project_settings_read(root),
 };
 
 /** A far folder's file `path`, read and written through its provider;
@@ -237,7 +212,7 @@ export async function listDirs(
   const channel = new Channel<Generated.DirListing_Deserialize>();
   channel.onmessage = each;
   await Promise.all([
-    near.length ? command("list_dirs", near, times, channel) : null,
+    near.length ? rust.files.list_dirs(near, times, channel) : null,
     ...far.map((path) =>
       volumeOf(path)
         .listDir(path)

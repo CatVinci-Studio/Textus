@@ -1,5 +1,5 @@
 import type { MilkdownPlugin } from "@milkdown/kit/ctx";
-import type { Settings } from "../prefs/SettingsContext";
+import type { Settings } from "../platform/prefs/SettingsContext";
 import { createBlockHandlesPlugin } from "./blocks/block-handles-plugin";
 import { dragAutoscrollPlugin } from "./keys/drag-autoscroll-plugin";
 import { marginClickPlugin } from "./keys/margin-click-plugin";

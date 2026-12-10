@@ -5,7 +5,7 @@ import type {
   DecorationSet,
   EditorView,
 } from "@milkdown/kit/prose/view";
-import { afterComposition } from "../utils/ime";
+import { afterComposition } from "../platform/utils/ime";
 import {
   changedRanges,
   decorateAll,

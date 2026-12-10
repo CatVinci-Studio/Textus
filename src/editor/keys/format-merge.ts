@@ -5,7 +5,17 @@ import {
   type Transaction,
 } from "@milkdown/kit/prose/state";
 import { LINK } from "../markdown/link-source";
-import { isEnclosureName } from "../marks/enclosure-runs";
+import { isInlineMath } from "../math/math-source";
+import {
+  atSpanEnd,
+  atSpanStart,
+  clampToInner,
+  innerRange,
+  isSpan,
+  makeSpan,
+  respanOn,
+  spanInner,
+} from "../marks/span-source";
 
 export interface FormatSpec {
   delim: string;
@@ -16,8 +26,6 @@ export interface FormatSpec {
  *  italic: verbatim ones, with no formatting of their own to clash. */
 const WRAPPABLE = new Set(["md_code_span", "math_inline", LINK]);
 
-const isSpan = (node: ProseNode) => node.type.name === "md_span";
-
 /** Text in `node` can be wrapped in a span: a paragraph or heading, or
  *  another style's span (bold inside a highlight). Not code, maths or a
  *  link's source. */
@@ -25,7 +33,8 @@ export const holdsSpans = (node: ProseNode) =>
   node.inlineContent &&
   !node.type.spec.code &&
   !isScript(node) &&
-  (isSpan(node) || !isEnclosureName(node.type.name));
+  !isInlineMath(node) &&
+  node.type.name !== "math_block";
 
 /** A subscript or superscript, `H~2~O` or `x^2^`: read as its text, so
  *  nothing is nested inside. */
@@ -55,12 +64,12 @@ export function mergedContent(
       continue;
     }
     if (!isSpan(child)) return null;
-    const inner = mergedContent(child.content, spec);
+    const inner = mergedContent(spanInner(child), spec);
     if (!inner) return null;
-    if (!gives(child, spec)) out.push(child.copy(inner));
+    if (!gives(child, spec)) out.push(makeSpan(child.type, child.attrs, inner));
     else if (child.attrs.rung === 3)
       out.push(
-        child.type.create({ ...child.attrs, rung: 3 - spec.rung }, inner),
+        makeSpan(child.type, { ...child.attrs, rung: 3 - spec.rung }, inner),
       );
     else inner.forEach((node) => out.push(node));
   }
@@ -95,11 +104,8 @@ export function outOfSpans(
 function outAtEdges(state: EditorState, pos: number, side: -1 | 1): number {
   for (;;) {
     const $pos = state.doc.resolve(pos);
-    const at =
-      side < 0
-        ? $pos.parentOffset === 0
-        : $pos.parentOffset === $pos.parent.content.size;
-    if (!isSpan($pos.parent) || !at) return pos;
+    const at = side < 0 ? atSpanStart($pos) : atSpanEnd($pos);
+    if (!at) return pos;
     pos = side < 0 ? $pos.before() : $pos.after();
   }
 }
@@ -117,11 +123,15 @@ export function spanCovering(
   const end = outAtEdges(state, to, 1);
   let node = state.doc.nodeAt(start);
   if (!node || start + node.nodeSize !== end) return null;
-  while (!gives(node, spec) && node.childCount === 1) {
-    const inner: ProseNode = node.firstChild!;
-    if (!isSpan(inner)) return null;
+  for (;;) {
+    if (gives(node, spec)) break;
+    // A span that is all of what this one holds.
+    const held: Fragment | null = isSpan(node) ? spanInner(node) : null;
+    const inner: ProseNode | null | undefined =
+      held?.childCount === 1 ? held.firstChild : null;
+    if (!inner || !isSpan(inner)) return null;
+    start = innerRange(node, start).from;
     node = inner;
-    start += 1;
   }
   return gives(node, spec)
     ? { node, from: start, to: start + node.nodeSize }
@@ -129,8 +139,8 @@ export function spanCovering(
 }
 
 /** What of each textblock a selection over several holds, trimmed of edge
- *  whitespace: the ranges a shortcut wraps or unwraps. Code, maths and
- *  enclosure blocks are left out. */
+ *  whitespace: the ranges a shortcut wraps or unwraps. Code and formula
+ *  blocks are left out. */
 export function blockRanges(
   state: EditorState,
 ): { from: number; to: number }[] {
@@ -138,9 +148,13 @@ export function blockRanges(
   const ranges: { from: number; to: number }[] = [];
   state.doc.nodesBetween(from, to, (node, pos) => {
     if (!node.isTextblock) return true;
-    if (node.type.spec.code || isEnclosureName(node.type.name)) return false;
-    const start = Math.max(from, pos + 1);
-    const end = Math.min(to, pos + 1 + node.content.size);
+    if (node.type.spec.code || node.type.name === "math_block") return false;
+    // Never half a delimiter of a span an end is in.
+    const start = clampToInner(state.doc, Math.max(from, pos + 1));
+    const end = clampToInner(
+      state.doc,
+      Math.min(to, pos + 1 + node.content.size),
+    );
     // Only a text node's edge whitespace stays outside: spaces in code are code.
     const part = state.doc.slice(start, end).content;
     const edge = (child: ProseNode | null, pattern: RegExp) =>
@@ -171,9 +185,14 @@ export function takeOffAll(
     state.doc.nodesBetween(range.from, range.to, (node, pos) => {
       if (!allOn || WRAPPABLE.has(node.type.name)) return false;
       if (!node.isText) return true;
+      // A span's delimiters are not its words.
+      const $at = state.doc.resolve(pos);
+      const held = isSpan($at.parent)
+        ? innerRange($at.parent, $at.before())
+        : { from: pos, to: pos + node.nodeSize };
       const text = node.text!.slice(
-        Math.max(0, range.from - pos),
-        range.to - pos,
+        Math.max(0, range.from - pos, held.from - pos),
+        Math.max(0, Math.min(range.to, held.to) - pos),
       );
       if (!text.trim()) return false;
       words = true;
@@ -192,9 +211,8 @@ export function takeOffAll(
   // From the last, so the ones before keep their positions.
   for (const pos of [...spans].sort((a, b) => b - a)) {
     const node = tr.doc.nodeAt(pos)!;
-    if (node.attrs.rung === 3)
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, rung: 3 - spec.rung });
-    else tr.replaceWith(pos, pos + node.nodeSize, node.content);
+    if (node.attrs.rung === 3) respanOn(tr, pos, { rung: 3 - spec.rung });
+    else tr.replaceWith(pos, pos + node.nodeSize, spanInner(node));
   }
   const { from, to } = state.selection;
   return tr.setSelection(

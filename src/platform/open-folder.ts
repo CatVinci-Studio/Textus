@@ -1,4 +1,4 @@
-import { createSubscribers } from "../utils/store";
+import { createSubscribers } from "./utils/store";
 import { isProviderUrl } from "./far-files";
 import { followOpenFolder } from "./disk-changes";
 

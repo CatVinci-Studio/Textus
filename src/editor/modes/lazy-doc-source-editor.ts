@@ -1,5 +1,5 @@
-import { lazyComponent } from "../../lazy/lazy-component";
-import { lazyModule } from "../../lazy/lazy-module";
+import { lazyComponent } from "../../platform/lazy/lazy-component";
+import { lazyModule } from "../../platform/lazy/lazy-module";
 
 /** A document's source (CodeMirror, with picture paste): not in the
  *  window's startup chunk, but fetched once the window is idle, so the first

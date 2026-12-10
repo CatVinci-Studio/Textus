@@ -4,8 +4,8 @@ import { closeViews, openView } from "../editor-view-kit";
 import {
   buildStandaloneHtml,
   cloneEditorContent,
-} from "../../export/standalone-html";
-import type { Settings } from "../../prefs/settings-types";
+} from "../../panels/export/standalone-html";
+import type { Settings } from "../../platform/prefs/settings-types";
 import { fs } from "../../platform/ipc";
 import { Schema } from "@milkdown/kit/prose/model";
 import { EditorState } from "@milkdown/kit/prose/state";

@@ -37,7 +37,7 @@ pub struct DetachedTab {
     imported_from: Option<String>,
 }
 /// A tab's file as it last read or wrote it. Shape shared with `TabDisk`
-/// in `src/document/tab-disk.ts`.
+/// in `src/editor/document/tab-disk.ts`.
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(test, derive(specta::Type))]
 pub struct TabDisk {

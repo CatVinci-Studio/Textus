@@ -1,6 +1,6 @@
-import { forgetWithTab } from "../utils/tab-scope";
+import { forgetWithTab } from "../platform/utils/tab-scope";
 import { useSyncExternalStore } from "react";
-import { createSubscribers } from "../utils/store";
+import { createSubscribers } from "../platform/utils/store";
 /**
  * Each tab's mounted editor, as the rest of the window may ask of it: its
  * live markdown and its caret. One handle a tab, its parts given by the
@@ -13,7 +13,11 @@ import { createSubscribers } from "../utils/store";
  * position. Either holds only for the file as it was, so its modified time
  * is kept with it.
  */
-export type CaretPlace = { offset: number } | { pos: number };
+export type CaretPlace =
+  | { offset: number }
+  /** `legacy`: kept by a version before 1.5.0, whose positions didn't
+   *  count the delimiters bold, code and formulas now hold. */
+  | { pos: number; legacy?: true };
 
 interface TabEditor {
   /** Pushes an unreported edit through; the live markdown, or null when
@@ -23,8 +27,8 @@ interface TabEditor {
   /** Gives it the keys, its selection as it stands: the editor's own
    *  focus, which scrolls nothing. Given once the editor is built. */
   focus?: () => void;
-  /** It must stay loaded though out of sight: Textus AI has Quick Ask
-   *  open in it or is still writing into it. */
+  /** It must stay loaded though out of sight: something is open in
+   *  it or still writing into it. */
   held?: true;
 }
 

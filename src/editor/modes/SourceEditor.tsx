@@ -34,17 +34,17 @@ import {
   unregisterSourceView,
   type SourceEdit,
 } from "./source-view-registry";
-import { SOURCE_EDIT_EVENT } from "../../utils/events";
+import { SOURCE_EDIT_EVENT } from "../../platform/utils/events";
 import { followFormatMenu, formatSource } from "./source-format-events";
 import { sourceKeys, sourceTab } from "./source-keys";
-import { tellCopied } from "../../clipboard/copied";
+import { tellCopied } from "../clipboard-note/copied";
 import { leaveSource, sourceLeftBy } from "../tab-left";
 import { registerTabEditor } from "../tab-editor";
 import { mayTakeKeys } from "../take-keys";
 import "./source-editor.css";
-import { sharedEnds } from "../../utils/lcs";
-import { registerZoomPane } from "../../engine/zoom/zoom-panes";
-import { ownScroller } from "../../engine/scroll/scroll-owner";
+import { sharedEnds } from "../../platform/utils/lcs";
+import { registerZoomPane } from "../../ui/zoom/zoom-panes";
+import { ownScroller } from "../../ui/scroll/scroll-owner";
 import { followOutlineJumps } from "./source-jumps";
 
 /** A change the tab's markdown made, not the user. */
@@ -313,7 +313,7 @@ export function SourceEditor({
 }
 
 /** The view follows its props: the tab's markdown changed from outside
- *  (open, reload, an AI edit), and read-only switched. */
+ *  (open, reload, an edit from outside), and read-only switched. */
 function useFollowProps(
   viewRef: React.RefObject<EditorView | null>,
   readOnlyRef: React.RefObject<Compartment | null>,

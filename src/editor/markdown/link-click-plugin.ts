@@ -1,4 +1,4 @@
-import { openDocument } from "../../utils/open-document";
+import { openDocument } from "../../platform/utils/open-document";
 import { Plugin } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";

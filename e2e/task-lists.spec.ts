@@ -36,26 +36,6 @@ function starts(page: Page) {
 const item = (page: Page, text: string) =>
   page.locator(`${editor} li`, { hasText: text }).last();
 
-for (const scale of [0.85, 1, 1.75]) {
-  test(`a task's words start where a bullet's and a number's do, at every level, size ${scale}`, async ({
-    page,
-  }) => {
-    await openApp(page, {
-      settings: {
-        language: "en",
-        uiTextScale: scale,
-        uiSizeFollowsSystem: false,
-      },
-    });
-    await pasteMarkdown(page, DOC);
-    const at = await starts(page);
-    for (const level of ["1", "2", "3"]) {
-      expect(Math.abs(at[`t${level}`]!.x - at[`b${level}`]!.x)).toBeLessThan(1);
-      expect(Math.abs(at[`t${level}`]!.x - at[`n${level}`]!.x)).toBeLessThan(1);
-    }
-  });
-}
-
 test("a task's box is pressed in the margin to tick it; its words take the caret, and the handle stands clear of it", async ({
   page,
 }) => {

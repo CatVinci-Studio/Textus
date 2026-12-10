@@ -17,7 +17,7 @@ vi.mock("./capabilities", async (actual) => ({
 }));
 
 import { fs } from "./ipc";
-import { standIn } from "../utils/stand-in";
+import { standIn } from "./utils/stand-in";
 
 afterEach(() => vi.mocked(invoke).mockClear());
 

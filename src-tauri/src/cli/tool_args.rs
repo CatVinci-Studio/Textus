@@ -9,7 +9,7 @@ pub const PLUGIN_PREFIX: &str = "plugin:";
 /// The request `textus help` sends for the plugin commands' lines.
 pub const LIST_TOOLS: &str = "help:plugins";
 
-pub use crate::plugins::ai_tools::short_name;
+pub(crate) use crate::plugins::ai_tools::short_name;
 
 /// A tool's arguments from the command line: `--name value`, `--name=value`,
 /// a bare `--name` for a boolean, and `--json '{...}'` for all at once.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails on code copied instead of shared: a run of 80 tokens or more found
-// twice in src/ or src-tauri/src/ (jscpd), tests, tables and generated
+// twice in src/, src-tauri/src/ or src-tauri/crates/ (jscpd), tests, tables and generated
 // files aside. The copies there today are listed; they may go, not grow.
 // `--list` prints every copy found and exits 0.
 import { execFileSync } from "node:child_process";
@@ -18,16 +18,20 @@ const IGNORE = [
   "**/tests/**",
   "**/*_tests.rs",
   "**/live_eval/**",
-  "src/i18n/locales/**",
+  "src/platform/i18n/locales/**",
   "src/platform/bindings/**",
-  "src/dev/**",
+  "src/shell/dev/**",
   "**/node_modules/**",
 ];
 
 /** Copies there today, as "a | b" (sorted, from src/ or src-tauri/src/):
  *  how many each pair of files has. */
 const COPIES_NOW = {
-  "editor/marks/enclosure-moves.ts | editor/marks/enclosure-moves.ts": 1,
+  // aicompat's, found when the crates came under this check (1.5.0).
+  "aicompat/src/agent/run.rs | aicompat/src/agent/run.rs": 1,
+  "aicompat/src/images/openai.rs | aicompat/src/images/seedream.rs": 1,
+  "aicompat/src/providers/custom.rs | aicompat/src/providers/custom/completion.rs": 1,
+  "aicompat/src/system_proxy.rs | aicompat/src/system_proxy.rs": 1,
 };
 
 const out = mkdtempSync(join(tmpdir(), "textus-jscpd-"));
@@ -38,6 +42,7 @@ try {
     [
       "src",
       "src-tauri/src",
+      "src-tauri/crates",
       "--format",
       "typescript,tsx,rust",
       "--min-tokens",

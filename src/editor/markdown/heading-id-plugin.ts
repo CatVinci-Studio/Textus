@@ -1,4 +1,4 @@
-import { afterComposition } from "../../utils/ime";
+import { afterComposition } from "../../platform/utils/ime";
 import { numberRepeats } from "./link-target";
 import {
   ParserReady,

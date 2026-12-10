@@ -3,14 +3,21 @@ import {
   setFileRooms,
   type FileRoom,
   type FileRooms,
-} from "../../engine/controls/document-drop";
-import { flip } from "../../engine/motion/flip";
-import { inLayout } from "../../engine/zoom/zoomed-rects";
+} from "../../ui/controls/document-drop";
+import { flip } from "../../ui/motion/flip";
+import { pointIn } from "../../ui/point-in";
 import { openEditors, movingBlocks } from "../blocks/block-lift";
 import { boxIn, nearestGap, withRoom } from "../blocks/block-handle-place";
 import { showPulled } from "../blocks/block-handles-plugin";
-import { dropEditors, fillRooms, targetOf } from "./file-drop-insert";
-import { nextFrame } from "../../utils/next-frame";
+import {
+  dropEditors,
+  fillRooms,
+  targetFor,
+  targetOf,
+} from "./file-drop-insert";
+import { sourceTaking } from "../modes/source-view-registry";
+import { fillSource, showSourcePlace } from "./source-drop";
+import { nextFrame } from "../../platform/utils/next-frame";
 import "./file-rooms.css";
 
 /*
@@ -138,14 +145,19 @@ function showOpen(next: Open | null) {
 const rooms: FileRooms = {
   targetIn(tabId) {
     const view = editorOf(tabId);
-    return view && targetOf(view);
+    if (view) return targetOf(view);
+    // Its source: no rooms, the caret says where (source-drop.ts).
+    const source = sourceTaking(tabId);
+    return source && targetFor(source.store);
   },
   show(tabId, x, y, specs) {
     const view = editorOf(tabId);
     const root = view && openEditors.get(view);
     if (!view || !root) {
       rooms.clear();
-      return false;
+      const source = sourceTaking(tabId);
+      if (source) showSourcePlace(source.view, x, y);
+      return !!source;
     }
     // Not laid out yet (the islands giving back the room they made for a
     // tab): tried again next frame, unless asked something else by then.
@@ -175,7 +187,7 @@ const rooms: FileRooms = {
     // otherwise leave the pointer nearer the place before it.
     const here = open?.view === view ? open.landing : null;
     const tall = here === null ? 0 : open!.room.offsetHeight;
-    const at = inLayout(root, x, y);
+    const at = pointIn(root, x, y);
     const held = places.find((p) => p.pos === here);
     const gap =
       held && at.y >= held.y - tall / 4 && at.y <= held.y + tall
@@ -198,7 +210,13 @@ const rooms: FileRooms = {
       if (!open) await nextFrame();
     }
     const was = open;
-    if (!was) return false;
+    if (!was) {
+      const source = sourceTaking(tabId);
+      if (!source) return false;
+      showSourcePlace(source.view, x, y);
+      fillSource(source.view, await produce(targetFor(source.store)));
+      return true;
+    }
     // The rooms stay as the place holder while the files are copied.
     open = null;
     layouts.clear();

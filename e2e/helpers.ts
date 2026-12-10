@@ -187,7 +187,7 @@ export function settled(page: Page) {
   );
 }
 
-/** One of the app's product timings (src/utils/timing.ts), by name: what
+/** One of the app's product timings (src/platform/utils/timing.ts), by name: what
  *  a test moves page.clock on by. */
 export function timing(page: Page, name: string): Promise<number> {
   return page.evaluate((name) => window.__devTiming![name], name);
@@ -216,7 +216,7 @@ export const END = process.platform === "darwin" ? "Meta+ArrowRight" : "End";
 /** The raw Markdown source mode is showing, one `.cm-line` per line. Short
  *  documents are fully rendered; CodeMirror only draws lines near the viewport
  *  in a long one. */
-async function sourceValue(
+export async function sourceValue(
   page: Page,
   root = '[data-active-tab="true"]',
 ): Promise<string> {

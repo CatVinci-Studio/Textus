@@ -1,11 +1,11 @@
+import { backend } from "./backend";
 import { farChanged } from "./disk-changes";
 import { farDocuments, farFiles, farRelative } from "./far-files";
-import { command } from "./ipc-call";
 import { scopedFolder } from "./scoped-folder";
 import type { DocumentMeta_Serialize } from "./bindings/plugin-access";
 import type { DiskState } from "./bindings/files";
-import { basename, contentJoin, isWithin, parentDir } from "../utils/path";
-import { ownError } from "../utils/error-text";
+import { basename, contentJoin, isWithin, parentDir } from "./utils/path";
+import { ownError } from "./utils/error-text";
 
 /**
  * A plugin's file calls in a folder the backend can't walk (far-files.ts):
@@ -117,8 +117,7 @@ const parse = (
   documents: { path: string; rel: string; text: string }[],
   blocks: boolean,
 ) =>
-  command(
-    "plugin_metadata_of_texts",
+  backend.plugins.plugin_metadata_of_texts(
     documents.map(({ path, rel, text }) => ({ path, rel, text })),
     blocks,
   );

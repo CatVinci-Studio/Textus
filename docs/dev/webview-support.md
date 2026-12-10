@@ -19,7 +19,7 @@ Play, or with its updates turned off, can keep one from years ago (a
 crash report came from WebView 92). Below 105 the layout falls apart for
 the reasons below, so `platform/old-webview.ts` reads the version from the
 user agent at startup and, below 105, `main.tsx` shows only a page saying
-to update Android System WebView or Chrome (`app/report/WebViewTooOld.tsx`).
+to update Android System WebView or Chrome (`shell/report/WebViewTooOld.tsx`).
 
 ## Why Chromium 105 on Windows
 
@@ -71,8 +71,8 @@ current one, before and after:
   image dialogs were placed against the column, not the window; the AI
   panel's empty state is one, and its text and icon pulsed. (The column is
   a container now only while a theme or custom CSS measures by it, and on
-  paper: `theme/column-container.ts`.)
-  `engine/controls/engine-quirks.ts` measures this at startup and marks `<html>`;
+  paper: `ui/theme/column-container.ts`.)
+  `ui/controls/engine-quirks.ts` measures this at startup and marks `<html>`;
   neither is a container there. The document's type then stays at the
   standard 16.5px instead of growing with a wide column, and the empty
   state keeps its spark and hint when room is short.
@@ -88,7 +88,7 @@ current one, before and after:
 - **dvh (Chromium 108).** Settings and the dialogs ran past both edges of a
   short window (#260, fixed in #314).
 - **URL.canParse (Chromium 120).** Mermaid's link sanitizer calls it for
-  every http(s) link in a diagram; `utils/polyfills.ts` adds it.
+  every http(s) link in a diagram; `platform/utils/polyfills.ts` adds it.
 
 Left as they are, because an old engine just ignores them and loses only
 polish: `text-wrap: pretty`, `scrollbar-width` (WebView2 hides those
@@ -127,7 +127,7 @@ can't give a fallback (one inside `@keyframes`).
 
 TypeScript's `lib` (`ES2020` in `tsconfig.json`) keeps newer JavaScript
 built-ins such as `Array.prototype.toSorted` or `Object.groupBy` out of our
-own code. A dependency can still call one; `utils/polyfills.ts` is where
+own code. A dependency can still call one; `platform/utils/polyfills.ts` is where
 the fix goes, with the dependency named.
 
 When you need something newer: put it inside `@supports`, with a fallback

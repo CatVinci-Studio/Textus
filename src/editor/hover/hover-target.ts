@@ -3,9 +3,8 @@ import { fs } from "../../platform/ipc";
 import type { HoverTarget } from "../extension-points";
 import { linkHrefAt } from "../markdown/link-reveal";
 import { linkTarget } from "../markdown/link-target";
-import { parseNoteLink } from "../../utils/note-link";
+import { parseNoteLink } from "../../platform/utils/note-link";
 import { windowFolder } from "../../platform/window-folder";
-import { zoomedRectScale } from "../../engine/zoom/zoomed-rects";
 
 /** A citation as Pandoc and Zotero write it: `[@key]`, `[@key, p. 4]`,
  *  `[see @key]`, or several in one, `[@a; @b]`. */
@@ -27,15 +26,7 @@ export function hoverSpot(
   event: MouseEvent,
   docPath: string | null,
 ): HoverSpot | null {
-  const spot = spotAt(view, event, docPath);
-  if (!spot) return null;
-  const scale = zoomedRectScale(view.dom);
-  if (scale === 1) return spot;
-  const { left, top, width, height } = spot.rect;
-  return {
-    ...spot,
-    rect: new DOMRect(left * scale, top * scale, width * scale, height * scale),
-  };
+  return spotAt(view, event, docPath);
 }
 
 function spotAt(

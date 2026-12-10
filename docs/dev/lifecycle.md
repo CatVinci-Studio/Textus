@@ -50,7 +50,7 @@ held back, in background mode or not. With no window open it exits at once.
 
 ## Background mode
 
-**Settings › General › System › Keep running in the background**
+**Settings › Advanced › System › Keep running in the background**
 (`runInBackground`, off by default). Turning it on builds the tray icon
 (`background/tray.rs`); turning it off removes the icon at once and, on
 Windows and Linux with no window open, ends the process.
@@ -89,13 +89,13 @@ A plugin can schedule a job (`textus.schedule`; desktop only). Rust keeps
 the jobs in `plugins/schedule.json` and one timer for the soonest
 (`src-tauri/src/schedule/`). A due job shows its notification from Rust
 and hands its `run` to a window's plugins; with no window open, Rust opens
-the hidden `background-host` window to run it (`src/plugins/background/`,
+the hidden `background-host` window to run it (`src/panels/plugins/background/`,
 `schedule/host.rs`) and closes it once the jobs have run.
 
 ## Updates
 
 The update check runs in an editor window's frontend
-(`app/app-update.ts`): at the window's start and every 4 hours while it is
+(`shell/app-update.ts`): at the window's start and every 4 hours while it is
 open. A windowless process checks nothing, and the next window checks at
 once.
 
@@ -141,6 +141,6 @@ and after) and compare with the table above.
 While windows are open, what isn't in use is given back too: a document's
 editor out of sight for 10 minutes is let go
 ([documents.md](documents.md#tabs-out-of-sight)), a window hidden or out of
-focus for 10 minutes releases its caches (`src/utils/memory-idle.ts`), and
+focus for 10 minutes releases its caches (`src/platform/utils/memory-idle.ts`), and
 on Windows a minimized window's WebView2 is asked to use less memory
 (`src-tauri/src/webview_memory.rs`).

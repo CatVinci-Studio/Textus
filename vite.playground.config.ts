@@ -3,12 +3,13 @@ import react from "@vitejs/plugin-react";
 import { katexWoff2Only } from "./vite.katex-fonts";
 import { colorMixFallback } from "./vite.color-mix-fallback";
 import { chromeScale } from "./vite.chrome-scale";
+import { docZoom } from "./vite.doc-zoom";
 import { thirdPartyNotices } from "./vite.third-party-notices";
 
 /**
  * The playground, served at /playground/: the whole app in a plain web
  * page, its backend a stand-in that keeps the visitor's files in their
- * browser (src/playground/). Its own build and mode, so the app's build,
+ * browser (src/shell/playground/). Its own build and mode, so the app's build,
  * dist/ and the e2e server stay as they are;
  * `import.meta.env.MODE === "playground"` is what turns it on.
  */
@@ -40,7 +41,7 @@ function servedAsIndex(): Plugin {
 export default defineConfig({
   mode: "playground",
   plugins: [react(), katexWoff2Only(), servedAsIndex(), thirdPartyNotices()],
-  css: { postcss: { plugins: [chromeScale(), colorMixFallback()] } },
+  css: { postcss: { plugins: [chromeScale(), docZoom(), colorMixFallback()] } },
   base: "/playground/",
   build: {
     target: ["chrome105", "safari16"],

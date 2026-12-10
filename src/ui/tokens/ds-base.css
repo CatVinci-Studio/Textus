@@ -1,0 +1,367 @@
+/* Application UI contract. Content themes remain scoped to the document. */
+@import "../motion/motion.css";
+@import "../controls/components.css";
+@import "../controls/icon-masks.css";
+@import "../controls/controls.css";
+@import "../controls/progress.css";
+@import "../controls/bubble.css";
+
+:root {
+  /* What a phone's home indicator or navigation bar takes at the bottom:
+     the web view's safe area, or Android's, told by the app
+     (mobile-viewport.ts). */
+  --safe-bottom: var(--native-safe-bottom, env(safe-area-inset-bottom, 0px));
+  /* Shape (docs/design/design-language.md). Containers are rounded rectangles in
+     three sizes (4, 8, 12), bigger and further forward rounder; a box
+     inside another takes the outer radius less the padding between them,
+     never below --shape-xs. Controls are capsules (--shape-pill), or
+     circles. --shape-l stays for plugins, as the largest. */
+  --shape-m: 14px;
+  --shape-l: var(--shape-m);
+  --shape-s: 8px;
+  --shape-xs: 4px;
+  --shape-pill: 999px;
+  /* From a pane's edge to its text: its title's, and its rows'. A scrolling
+     body keeps --pane-edge for itself (rows' fills stop short of the edge);
+     a row's own padding is the rest, so every line starts level - a plugin's
+     sidebar page's too. */
+  --pane-row-inset: calc(var(--pane-inset) - var(--pane-edge));
+  /* Stacking inside the app, low to high. What stacks over the window
+     (dialogs, menus, notes, tooltips, sheets, its edges) is drawn in the
+     window's layers, ordered by their mount points (tokens/layers.ts), not
+     by numbers here. */
+  /* The phone's Quick Ask docked over the AI page, under its title row. */
+  --z-phone-dock: 41;
+  --z-bar: 45;
+  /* The rail and the sidebar, over the bar's edge. */
+  --z-dock: 46;
+  /* Over the frame while it moves: a lifted island, Zen's way out. */
+  --z-lift: 60;
+  /* Over the documents: floating views, a document's popovers, its find
+     and review bars. */
+  --z-floating: 200;
+  --z-popover: 250;
+  --z-toast: 300;
+  /* Layout sizes the shared controls and plugin pages take (5.6): a tab
+     view's bar, the room a document block leaves its source button, a
+     board's list, a find field, a slider, a progress ring, a bubble. */
+  --bar-height: 40px;
+  --block-source-room: 44px;
+  --board-lane-width: 286px;
+  --find-field-width: 198px;
+  --slider-width: 114px;
+  --progress-ring-size: 36px;
+  /* A document's readouts (word count) at its page's foot: their line
+     and the gap under it, which a bar over the page keeps clear of. */
+  --document-corner-room: 36px;
+  --progress-ring-line: 4px;
+  --bubble-width: 264px;
+  /* Surfaces that are what they show, whatever the theme: a sheet of
+     paper (a PDF's page), a stage (slides shown full screen). */
+  --paper-bg: #fff;
+  --stage-bg: #000;
+  /* The window's chrome (title bar, icon buttons, sidebar tabs) grows with
+     the interface text only: a bigger window shows more, not bigger.
+     --window-scale stays 1 for plugins' pages that still read it. */
+  --window-scale: 1;
+  /* Icons a quarter larger than their design size (icons.tsx iconSize):
+     Lucide's 16 draws at 20. */
+  --icon-scale: 1.25;
+  /* Medium is 1: lengths written here are what Medium draws. */
+  --chrome-scale: var(--ui-text-scale, 1);
+  /* The app's own text, by role: a component names what its text is,
+     never a size. The desktop's sizes are the presets' (ui-sizes below),
+     the phone's (iOS's text styles) its own steps there too.
+     The document's own text is the theme's, in em. */
+  --text-footnote: var(--text-caption);
+  --text-secondary: var(--text-body);
+  --text-control: var(--text-body);
+  --text-body-large: var(--text-body);
+  /* The size names plugins' webviews were given (plugins/views/theme-vars.ts). */
+  --text-xs: var(--text-caption);
+  --text-sm: var(--text-footnote);
+  --text-md: var(--text-body);
+  --text-lg: var(--text-body-large);
+  --text-xl: var(--text-title);
+  --text-2xl: var(--text-large-title);
+  /* 20 is off the scale: kept for plugins, as 24. */
+  --space-5: var(--space-6);
+  /* The accent as a fill under --ui-on-fill. */
+  --ui-accent-fill: var(--ui-accent);
+  /* A primary button is ink on the page's own colours (text colour as fill,
+     background as label), so any theme recolours it and a dark theme gets a
+     light button. */
+  --ui-primary: var(--ui-text);
+  --ui-on-primary: var(--ui-surface);
+  --ui-success: #24734d;
+  --ui-warning: #9a6212;
+  --ui-danger-fill: #be364b;
+  /* The label on a strong fill - the danger fill, the success colour, the
+     accent - in every theme. */
+  --ui-on-fill: #fff;
+  /* Find's matches, and the one it is on: a highlighter's yellow and
+     orange, translucent so they read on any page. */
+  --ui-find-match: color-mix(in srgb, var(--doc-mark) 30%, transparent);
+  --ui-find-match-active: color-mix(in srgb, var(--doc-mark) 60%, transparent);
+  --ui-overlay: rgb(20 27 40 / 30%);
+  /* Behind a picture or diagram in the viewer: darker than a dialog's veil,
+     so the document doesn't read as its surroundings. */
+  --ui-overlay-strong: rgb(0 0 0 / 60%);
+  /* Three shadows, by how far a surface stands off what is under it:
+     resting on it (1), floating over it (2), over everything (3). The
+     names below say who uses which. */
+  --shadow-1: 0 1px 3px rgb(0 0 0 / 12%);
+  --shadow-2: 0 4px 18px rgb(20 27 40 / 10%);
+  --shadow-3: 0 18px 52px rgb(20 27 40 / 16%);
+  /* The lit top edge of a menu, popover or dialog in dark (an inset 1px,
+     laid first in its box-shadow so the cast shadow stays); none in light,
+     where the shadow and border already lift it. Islands don't take it. */
+  --ui-edge-light: transparent;
+  /* A menu or popover; a card under the pointer; the review bar. */
+  --shadow-popover: var(--shadow-2);
+  --shadow-card-hover: var(--shadow-2);
+  --shadow-bar: var(--shadow-2);
+  /* A dialog; a phone's sheet, a drawer, a panel over a narrow window. */
+  --shadow-dialog: var(--shadow-3);
+  --shadow-sheet: var(--shadow-3);
+  --shadow-drawer: var(--shadow-3);
+  --shadow-edge-end: var(--shadow-3);
+  /* A selected segment, a switch's thumb, a margin card, a picture in the
+     document, a page in the phone's list. */
+  --shadow-raised: var(--shadow-1);
+  --shadow-thumb: var(--shadow-1);
+  --shadow-card: var(--shadow-1);
+  --shadow-image: var(--shadow-1);
+  --shadow-tile: var(--shadow-1);
+  /* The grey and white squares behind a colour that may be translucent:
+     the convention for "transparent", the same on every theme. */
+  --transparency-checker: repeating-conic-gradient(#c8c8c8 0 25%, #fff 0 50%);
+  /* Proposed edits, in the document and in the AI's diffs: built on the
+     success and danger colours, so the dark palette tunes them too. */
+  --diff-insert-bg: color-mix(in srgb, var(--ui-success) 16%, transparent);
+  --diff-delete-bg: color-mix(in srgb, var(--ui-danger) 12%, transparent);
+  --diff-delete-line: color-mix(in srgb, var(--ui-danger) 60%, transparent);
+  --diff-caret: var(--ui-success);
+  /* A proposed revision in the document and its margin card, what a theme sets
+     to recolour revisions. The hover tints, a shade darker, mark the pair under
+     the pointer or the review bar. */
+  --revision-insert-bg: var(--diff-insert-bg);
+  /* What a change is about to replace, marked for a moment before the new
+     text comes. */
+  --motion-mark-bg: color-mix(in srgb, var(--ui-warning) 26%, transparent);
+  --revision-reading-bg: var(--motion-mark-bg);
+  --revision-insert-text: currentColor;
+  --revision-insert-hover-bg: color-mix(
+    in srgb,
+    var(--ui-success) 34%,
+    transparent
+  );
+  --revision-delete-bg: var(--diff-delete-bg);
+  --revision-delete-strike: var(--diff-delete-line);
+  --revision-delete-text: color-mix(in srgb, currentColor 70%, transparent);
+  --revision-delete-hover-bg: color-mix(
+    in srgb,
+    var(--ui-danger) 28%,
+    transparent
+  );
+}
+
+/* Settings > Appearance > Corners: the same shapes a step less round, or
+   square. Circles stay circles; the document's corners are its theme's. */
+:root[data-corners="small"] {
+  --shape-m: 8px;
+  --shape-s: 6px;
+  --shape-xs: 3px;
+  --shape-pill: 8px;
+}
+
+:root[data-corners="square"] {
+  --shape-m: 0px;
+  --shape-s: 0px;
+  --shape-xs: 0px;
+  --shape-pill: 3px;
+}
+
+/* The phone's control sizes. Hit areas reach 44 on their own
+   (mobile/styles). */
+:root[data-window-chrome="mobile"] {
+  /* The phone's icons at their design size, under its chrome's step. */
+  --icon-scale: 1.1;
+  --text-list: var(--text-body);
+  --control-height-sm: 36px;
+  --control-height: 40px;
+  /* Its text and --chrome-scale, each step's: ui-sizes.css. */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ui-accent-fill: color-mix(in srgb, var(--ui-accent) 62%, black);
+    --ui-success: #79cba1;
+    --ui-warning: #e3b35f;
+    --ui-danger: #f18b99;
+    --ui-danger-fill: #c43d51;
+    --ui-overlay: rgb(0 0 0 / 48%);
+    --ui-overlay-strong: rgb(0 0 0 / 72%);
+    --shadow-1: 0 1px 3px rgb(0 0 0 / 32%);
+    --shadow-2: 0 4px 18px rgb(0 0 0 / 24%);
+    --shadow-3: 0 18px 52px rgb(0 0 0 / 32%);
+    --ui-edge-light: rgb(255 255 255 / 7%);
+  }
+}
+
+:root[data-theme="dark"] {
+  --ui-accent-fill: color-mix(in srgb, var(--ui-accent) 62%, black);
+  --ui-success: #79cba1;
+  --ui-warning: #e3b35f;
+  --ui-danger: #f18b99;
+  --ui-danger-fill: #c43d51;
+  --ui-overlay: rgb(0 0 0 / 48%);
+  --ui-overlay-strong: rgb(0 0 0 / 72%);
+  --shadow-1: 0 1px 3px rgb(0 0 0 / 32%);
+  --shadow-2: 0 4px 18px rgb(0 0 0 / 24%);
+  --shadow-3: 0 18px 52px rgb(0 0 0 / 32%);
+  --ui-edge-light: rgb(255 255 255 / 7%);
+}
+
+/* The window's own surfaces: the interface's type and colour. */
+:is(
+  .window-bar,
+  .sidebar,
+  .tab-bar,
+  .floating-surface,
+  .settings-panel,
+  .language-welcome,
+  .image-name-dialog,
+  .insert-table-dialog,
+  .close-prompt,
+  .corner-toast,
+  .pdf-export-card,
+  .chat-window
+) {
+  color: var(--ui-text);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+/* A control with no size of its own would take the browser's 13.33px and
+   ignore Interface Text Size. */
+:where(button, input, select, textarea) {
+  font-family: inherit;
+  font-size: var(--text-control);
+}
+
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 3px;
+}
+
+/* Read by a screen reader, not drawn. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A dialog opened by click or shortcut starts on its button without a ring;
+   the first key brings it back. Important, to outrank surfaces' own rings. */
+[data-quiet-focus]:focus-visible {
+  outline: none !important;
+}
+
+/* High contrast: a thicker ring (important, over surfaces' own), and
+   hairlines in the muted text colour. Tripled :root outranks the palettes. */
+@media (prefers-contrast: more) {
+  :where(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]
+  ):focus-visible {
+    outline-width: 3px !important;
+  }
+
+  /* Secondary text as strong as the text, and revisions marked by line as well
+     as tint: the system asked for contrast. */
+  :root:root:root {
+    --ui-border: var(--ui-muted);
+    --ui-muted: var(--ui-text);
+    --doc-muted: var(--doc-text);
+    --revision-delete-text: currentColor;
+  }
+}
+
+/* Forced colours: the system draws every colour and shadows go, so what a
+   shadow or tint showed, a border or line shows instead. */
+@media (forced-colors: active) {
+  :where(
+    .review-bar,
+    .review-note,
+    .close-prompt,
+    .bottom-card,
+    .settings-panel,
+    .tab-pill-active,
+    .tree-row-active,
+    .settings-nav-item-active
+  ) {
+    border: 1px solid CanvasText;
+  }
+
+  :where(.tree-row-active, .tab-pill-active, [aria-selected="true"]) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  :where(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]
+  ):focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* Text fields draw the ring on their own edge: 3px out, it ran over the
+   buttons right under the AI composer. */
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  textarea,
+  select
+):focus-visible {
+  outline-offset: -1px;
+}
+
+:where(button):disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+:where(
+    .settings-panel,
+    .language-welcome,
+    .image-name-dialog,
+    .insert-table-dialog,
+    .close-prompt
+  )
+  button {
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+:is(.settings-select, .settings-text-input, .image-name-input-row input) {
+  min-height: var(--control-height);
+}

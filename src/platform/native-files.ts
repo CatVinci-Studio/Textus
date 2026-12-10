@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { join, tempDir } from "@tauri-apps/api/path";
 import { type DirEntryInfo } from "./bindings/files";
 import { isIOSApp, isMobileApp } from "./capabilities";
-import { basename, nameContentUrl } from "../utils/path";
+import { basename, nameContentUrl } from "./utils/path";
 import { documentsDir, insideDocuments } from "./documents-path";
 import type { NativeViewport } from "./native-viewport";
 
@@ -161,18 +161,27 @@ export const nativeFiles = {
       ask: false,
     });
     if (!first.asks) return first.path;
-    const [{ showConfirm }, { currentStrings }] = await Promise.all([
-      import("../engine/controls/app-dialog"),
-      import("../i18n/current"),
-    ]);
+    const { currentStrings } = await import("./i18n/current");
     const t = currentStrings();
-    const go = await showConfirm(t.allFilesAccessAsk, {
+    const go = await asker(t.allFilesAccessAsk, {
       okLabel: t.allFilesAccessContinue,
       cancelLabel: t.allFilesAccessNotNow,
     });
     return go ? nativeFiles.beginAccess(url) : first.path;
   },
 };
+
+type Ask = (
+  message: string,
+  labels: { okLabel: string; cancelLabel: string },
+) => Promise<boolean>;
+// Without a dialog to ask in, the answer is "not now".
+let asker: Ask = async () => false;
+
+/** The interface's own confirm dialog, given by the layer that has one. */
+export function askAccessWith(ask: Ask): void {
+  asker = ask;
+}
 
 const IMAGE_TYPES: Record<string, string> = {
   png: "image/png",

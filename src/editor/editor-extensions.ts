@@ -20,8 +20,8 @@ import { addEmojiCompletion } from "./emoji/emoji-completion";
 import { createImagePlugin } from "./images/image-plugin";
 import { withLazyBlockViews } from "./lazy/lazy-blocks-editor";
 import { readOnlyStatePlugin } from "./read-only-plugin";
-import { resolveStrings } from "../i18n/strings";
-import type { Settings } from "../prefs/SettingsContext";
+import { resolveStrings } from "../platform/i18n/strings";
+import type { Settings } from "../platform/prefs/SettingsContext";
 import type { CoreEnv } from "./editor-core-env";
 import { withEditorSyntax } from "./editor-core-syntax";
 import { withEditorInput } from "./editor-core-input";
@@ -96,6 +96,7 @@ export function withEditorCore(
 ): Editor {
   const { settings, docPath } = options;
   const disk = !("noDiskImages" in options);
+  const singleTilde = settings.current.singleTilde;
   // Only for writing: a preview, read and drawn, goes without them.
   const editing = (plugin: MilkdownPlugin | MilkdownPlugin[]) =>
     options.preview ? [] : plugin;
@@ -103,6 +104,14 @@ export function withEditorCore(
     settings,
     docPath,
     editing,
+    typing: {
+      autoCloseMarks: () => settings.current.autoCloseMarks,
+      autoCloseBrackets: () => settings.current.autoCloseBrackets,
+      // As the document was opened: what it reads one tilde as.
+      singleTilde: () => singleTilde,
+      codeEnterTwiceLeaves: () => settings.current.codeEnterTwiceLeaves,
+      writing: !options.preview,
+    },
     disk,
     images:
       "noDiskImages" in options

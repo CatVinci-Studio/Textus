@@ -6,7 +6,7 @@ import {
 } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
-import { afterComposition, isImeKey } from "../../utils/ime";
+import { afterComposition, isImeKey } from "../../platform/utils/ime";
 import { wikilinksIn } from "../markdown/wikilink";
 import { LINK } from "../markdown/link-source";
 import {

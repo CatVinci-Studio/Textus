@@ -6,7 +6,7 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { undoFiles } from "../platform/ipc-files";
 import { UNDO_FILE_BYTES } from "../platform/bindings/files";
-import { fnv1a } from "../utils/hash";
+import { fnv1a } from "../platform/utils/hash";
 import {
   historyOf,
   readHistory,

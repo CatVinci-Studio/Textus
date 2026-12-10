@@ -1,4 +1,4 @@
-import { scaledPx } from "../../engine/tokens/chrome-scale";
+import { scaledPx } from "../../ui/tokens/chrome-scale";
 
 /** A box in the editor's own layout units (inside the document's zoom). */
 interface Box {

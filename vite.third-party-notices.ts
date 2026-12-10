@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import type { Plugin } from "vite";
 
-/** The file Settings › About opens (src/help/licenses.ts). */
+/** The file Settings › About opens (src/shell/help/licenses.ts). */
 export const LICENSES_FILE = "open-source-licenses.md";
 
 // The licenses of everything third-party that ships inside Textus, written

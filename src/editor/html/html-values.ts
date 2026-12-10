@@ -1,4 +1,4 @@
-import { isDrivePath } from "../../utils/path";
+import { isDrivePath } from "../../platform/utils/path";
 
 /**
  * Attribute values raw HTML may keep: alignment, sizes, links and picture

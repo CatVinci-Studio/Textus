@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 /// How long a window stays minimized before its web view is trimmed: the
-/// app's own idle time (src/utils/memory-idle.ts).
+/// app's own idle time (src/platform/utils/memory-idle.ts).
 #[cfg(windows)]
 const TRIM_AFTER: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 

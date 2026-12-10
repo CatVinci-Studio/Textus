@@ -1,18 +1,14 @@
 import { parserCtx } from "@milkdown/kit/core";
-import { isHistoryTransaction } from "@milkdown/kit/prose/history";
 import { Fragment } from "@milkdown/kit/prose/model";
 import type { Node as ProseNode, Schema } from "@milkdown/kit/prose/model";
 import {
-  Plugin,
-  PluginKey,
   TextSelection,
   type EditorState,
   type Transaction,
 } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
-import { changedRanges } from "../changed-ranges";
-import { nodesBetween } from "../top-level-blocks";
-import { cursorTouches } from "../marks/enclosure-runs";
+import { sourceNormalizePlugin } from "./source-normalize";
+import { cursorTouches } from "../cursor-touches";
 import { definedLabels, definitionsIn } from "./link-reveal";
 import { LINK } from "./link-source";
 import {
@@ -28,8 +24,6 @@ import {
  * else reads as what it now is once the caret leaves it. Only typing counts;
  * undo and redo restore links as they were.
  */
-
-const key = new PluginKey<number[]>("link-normalize");
 
 /** What `source` reads as on its own: the inline content of the one
  *  paragraph it makes, or else itself as text. `definitions` are the
@@ -131,34 +125,7 @@ function normalize(
     else if (!cursorTouches(tr.selection, pos, end))
       tr.replaceWith(pos, end, reparse(text, tr.doc));
   }
-  return tr.docChanged ? tr.setMeta(key, true) : null;
-}
-
-/** The links an edit typed into, carried through `tr`; one that was a
- *  whole link with the caret away is done. */
-function tracked(
-  tr: Transaction,
-  prev: number[],
-  oldState: EditorState,
-): number[] {
-  if (isHistoryTransaction(tr)) return [];
-  const found = new Set<number>();
-  for (const pos of prev) {
-    const before = oldState.doc.nodeAt(pos);
-    const done =
-      before?.type.name === LINK &&
-      !!parseLink(before.textContent) &&
-      !cursorTouches(oldState.selection, pos, pos + before.nodeSize);
-    const mapped = tr.mapping.map(pos, 1);
-    if (!done && tr.doc.nodeAt(mapped)?.type.name === LINK) found.add(mapped);
-  }
-  if (tr.docChanged && !tr.getMeta(key))
-    for (const [from, to] of changedRanges(tr))
-      nodesBetween(tr.doc, from, to, (node, pos) => {
-        if (node.type.name === LINK) found.add(pos);
-        return node.isBlock || node.type.name === LINK;
-      });
-  return [...found];
+  return tr.docChanged ? tr : null;
 }
 
 export const linkNormalizePlugin = $prose((ctx) => {
@@ -166,22 +133,10 @@ export const linkNormalizePlugin = $prose((ctx) => {
     parseLinkSource(ctx.get(parserCtx), doc.type.schema, source, () =>
       definitionsIn(doc),
     );
-  return new Plugin<number[]>({
-    key,
-    state: {
-      init: () => [],
-      apply: (tr, prev, oldState) => tracked(tr, prev, oldState),
-    },
-    appendTransaction(transactions, _old, state) {
-      const positions = key.getState(state) ?? [];
-      if (
-        positions.length === 0 ||
-        transactions.some(
-          (tr) => isHistoryTransaction(tr) || tr.getMeta("composition"),
-        )
-      )
-        return null;
-      return normalize(state, positions, reparse);
-    },
+  return sourceNormalizePlugin({
+    name: "link-normalize",
+    match: (node) => node.type.name === LINK,
+    whole: (node) => !!parseLink(node.textContent),
+    normalize: (state, positions) => normalize(state, positions, reparse),
   });
 });

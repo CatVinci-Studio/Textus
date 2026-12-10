@@ -5,6 +5,7 @@ import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
 import { DOMParser } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { createTestEditor } from "../editor-test-kit";
+import { makeSpan } from "./span-source";
 
 const editors: Editor[] = [];
 afterEach(async () => {
@@ -22,7 +23,8 @@ async function openBoldItalic(): Promise<{
   return editor.action((ctx) => {
     const view = ctx.get(editorViewCtx);
     const { schema } = view.state;
-    const span = schema.nodes.md_span.create(
+    const span = makeSpan(
+      schema.nodes.md_span,
       { delim: "*", rung: 3 },
       schema.text("both"),
     );
@@ -46,7 +48,8 @@ describe("bold+italic spans", () => {
     const { view } = await openBoldItalic();
     const span = view.dom.querySelector('[data-rung="3"]');
     expect(span?.tagName).toBe("STRONG");
-    expect(span?.children).toHaveLength(0);
+    // No <em> inside: its delimiters and its words are its own children.
+    expect(span?.querySelector("em")).toBeNull();
   });
 
   it("copy as strong>em and paste back as the same span", async () => {

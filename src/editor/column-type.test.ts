@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { typeColumn } from "./column-type";
-import { setWindowZoom } from "../engine/zoom/tab-zoom";
+import { setWindowZoom } from "../ui/zoom/tab-zoom";
 
 afterEach(() => setWindowZoom(1));
 
@@ -13,7 +13,7 @@ describe("the document's type by its column", () => {
     const script = readFileSync(join(__dirname, "column-type.ts"), "utf8");
     expect(script).not.toMatch(/clamp|rem\b|0\.80875|holdColumnShare/);
     const css = readFileSync(
-      join(__dirname, "../theme/content-base.css"),
+      join(__dirname, "../ui/theme/content-base.css"),
       "utf8",
     );
     expect(css).toMatch(/var\(--doc-col-w, 0px\) \* 0\.0046875/);

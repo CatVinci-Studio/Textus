@@ -3,7 +3,7 @@ import type { Ctx } from "@milkdown/kit/ctx";
 import { defaultValueCtx, remarkStringifyOptionsCtx } from "@milkdown/kit/core";
 import { codeBlockSchema, imageSchema } from "@milkdown/kit/preset/commonmark";
 import { remarkGFMPlugin } from "@milkdown/kit/preset/gfm";
-import type { SingleTildeMode } from "../../prefs/settings-values";
+import type { SingleTildeMode } from "../../platform/prefs/settings-values";
 import type { DOMOutputSpec } from "@milkdown/kit/prose/model";
 import type { List, ListItem, Parents } from "mdast";
 import {

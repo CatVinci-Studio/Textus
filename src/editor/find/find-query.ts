@@ -1,4 +1,4 @@
-import { escapeRegExp } from "../../utils/regexp";
+import { escapeRegExp } from "../../platform/utils/regexp";
 
 /** One match of the find bar's query, in its editor's positions. Only
  *  where it is: what a regex captured there is read again when a

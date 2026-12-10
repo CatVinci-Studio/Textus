@@ -1,4 +1,4 @@
-import { tellCopied } from "../clipboard/copied";
+import { tellCopied } from "./clipboard-note/copied";
 
 /** How long a Copy button says it copied. */
 export const COPIED_MS = 1500;

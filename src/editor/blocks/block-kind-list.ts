@@ -1,5 +1,5 @@
-import type { Strings } from "../../i18n/strings";
-import { fill } from "../../i18n/fill";
+import type { Strings } from "../../platform/i18n/strings";
+import { fill } from "../../platform/i18n/fill";
 
 /**
  * The kinds of block the app puts in: one list for the Format menu, the
@@ -29,6 +29,7 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
   { id: "code-block", label: (t) => t.menuCodeBlock, turns: true },
   { id: "math-block", label: (t) => t.menuMathBlock },
   { id: "table", label: (t) => t.menuTable },
+  { id: "image", label: (t) => t.menuImage },
   { id: "footnote", label: (t) => t.menuFootnote },
   { id: "rule", label: (t) => t.menuDivider },
 ];

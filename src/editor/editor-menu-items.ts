@@ -1,4 +1,4 @@
-import type { ContextMenuItem } from "../engine/controls/ContextMenu";
+import type { ContextMenuItem } from "../ui/controls/ContextMenu";
 
 /**
  * Items added to the editor's right-click menu from outside, kept apart

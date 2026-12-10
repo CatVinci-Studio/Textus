@@ -680,7 +680,7 @@ export const MAC_USER_AGENT =
 /** The provider catalog as the backend serves it: the dev shim answers null
  *  and the frontend's fallback names only three providers. */
 function providerCatalog() {
-  const source = readFileSync("src-tauri/src/ai/catalog.rs", "utf8");
+  const source = readFileSync("src-tauri/crates/ai/src/catalog.rs", "utf8");
   const start = source.indexOf("pub const PROVIDER_CATALOG");
   const table = source.slice(start, source.indexOf("\n];", start));
   const entries = table.split("ProviderCatalogEntry {").slice(1);

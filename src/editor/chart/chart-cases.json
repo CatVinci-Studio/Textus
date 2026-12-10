@@ -1,5 +1,5 @@
 {
-  "_": "Chart specs the renderer (chart-spec.ts) draws or refuses. The research writer's check (src-tauri/src/ai/paper/checks.rs, chart_holds) reads this file too: it must refuse every spec here the renderer refuses, so no chart reaches a paper undrawn.",
+  "_": "Chart specs the renderer (chart-spec.ts) draws or refuses. The research writer's check (src-tauri/crates/ai/src/paper/checks.rs, chart_holds) reads this file too: it must refuse every spec here the renderer refuses, so no chart reaches a paper undrawn.",
   "cases": [
     {
       "draws": true,

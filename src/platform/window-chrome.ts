@@ -11,7 +11,7 @@ import {
   layoutFollowsWidth,
   onLayoutClass,
 } from "./phone-layout";
-import { readBoot } from "../storage/boot";
+import { readBoot } from "./storage/boot";
 /**
  * How much of the window frame this app draws itself. macOS keeps its native
  * frame under an overlay title bar; Windows and Linux drop it, so the caption

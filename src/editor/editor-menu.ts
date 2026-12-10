@@ -1,10 +1,11 @@
+import { commandName } from "../platform/commands/command-table";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { NodeSelection } from "@milkdown/kit/prose/state";
 import {
   tidy,
   type ContextMenuEntry,
   type ContextMenuItem,
-} from "../engine/controls/ContextMenu";
+} from "../ui/controls/ContextMenu";
 import { contributedMenuItems } from "./editor-menu-items";
 import { linkForMenu, linkMenuItems, type MenuLink } from "./editor-menu-links";
 import { imageLocation, type ImageLocation } from "./images/missing-image";
@@ -28,7 +29,7 @@ import {
   toggleFormat,
 } from "./keys/format-shortcut-plugin";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import type { Strings } from "../i18n/strings";
+import type { Strings } from "../platform/i18n/strings";
 import {
   htmlTableItems,
   inTable,
@@ -141,10 +142,12 @@ export interface ContextMenuOptions {
   link?: MenuLink | null;
   /** From contextMenuTarget: an embed's picture right-clicked. */
   picture?: HTMLImageElement | null;
-  /** Already filtered down to the AI features that are switched on. */
-  aiItems: ContextMenuEntry[];
-  /** Textus AI's items for the image right-clicked. */
-  pictureAiItems?: ContextMenuItem[];
+  /** What the caller adds to the menu, under its own label once the menu
+   *  is long. */
+  addedItems: ContextMenuEntry[];
+  addedLabel: string;
+  /** What it adds for the image right-clicked. */
+  pictureAddedItems?: ContextMenuItem[];
   copyOrCut: (cut: boolean) => void;
   /** Copy as plain text or HTML and paste as plain text, while Settings
    *  offers them. */
@@ -175,18 +178,18 @@ export function buildContextMenuItems(
     imagePos === null
       ? pictureItems(t, options.picture)
       : imageTurnItems(run, t, imagePos),
-    imagePos === null ? [] : (options.pictureAiItems ?? []),
+    imagePos === null ? [] : (options.pictureAddedItems ?? []),
   );
   const nothingSelected =
     run((ctx) => ctx.get(editorViewCtx).state.selection.empty) ?? true;
   const clipboard: ContextMenuEntry[] = [
     {
-      label: t.cut,
+      label: commandName(t, "cut"),
       disabled: nothingSelected,
       onSelect: () => options.copyOrCut(true),
     },
     {
-      label: t.copy,
+      label: commandName(t, "copy"),
       disabled: nothingSelected && !options.picture,
       // Opened on a picture: that picture, whatever text is selected.
       onSelect: () =>
@@ -215,9 +218,14 @@ export function buildContextMenuItems(
           },
         ]
       : []),
-    { label: t.paste, onSelect: options.paste },
+    { label: commandName(t, "paste"), onSelect: options.paste },
     ...(options.pasteAsPlainText
-      ? [{ label: t.pasteAsPlainText, onSelect: options.pasteAsPlainText }]
+      ? [
+          {
+            label: commandName(t, "paste-as-plain-text"),
+            onSelect: options.pasteAsPlainText,
+          },
+        ]
       : []),
     ...(options.addNote && !nothingSelected
       ? [{ label: t.ownNoteAdd, onSelect: options.addNote }]
@@ -243,7 +251,7 @@ export function buildContextMenuItems(
     first,
     clipboard,
     ownChanges,
-    [...format, ...grouped(t.menuTextusAi, options.aiItems)],
+    [...format, ...grouped(options.addedLabel, options.addedItems)],
     grouped(
       t.menuPlugins,
       [
@@ -298,7 +306,7 @@ function grouped(
 /**
  * The iPhone's "More" sheet, standing in for the right-click menu: what it
  * offers where the caret is, less what the keyboard toolbar already carries.
- * The caller leaves Ask AI out of aiItems.
+ * The caller leaves out of addedItems what the toolbar carries.
  */
 export function buildPhoneMoreItems(
   run: EditorRunner,
@@ -311,9 +319,23 @@ export function buildPhoneMoreItems(
   const plain = options.copyAsPlainText;
   const html = options.copyAsHtml;
   const clipboard: ContextMenuEntry[] = [
-    { label: t.cut, disabled, onSelect: () => options.copyOrCut(true) },
-    ...(plain ? [{ label: t.copyAsPlainText, disabled, onSelect: plain }] : []),
-    ...(html ? [{ label: t.copyAsHtml, disabled, onSelect: html }] : []),
+    {
+      label: commandName(t, "cut"),
+      disabled,
+      onSelect: () => options.copyOrCut(true),
+    },
+    ...(plain
+      ? [
+          {
+            label: commandName(t, "copy-as-plain-text"),
+            disabled,
+            onSelect: plain,
+          },
+        ]
+      : []),
+    ...(html
+      ? [{ label: commandName(t, "copy-as-html"), disabled, onSelect: html }]
+      : []),
   ];
   if (inTable(run)) {
     return [
@@ -357,13 +379,13 @@ export function selectedText(run: EditorRunner): string {
   );
 }
 
-/** Select All and the AI items: offered wherever the caret is. */
+/** Select All and what the caller adds: offered wherever the caret is. */
 function generalItems(options: ContextMenuOptions): ContextMenuEntry[] {
-  const { t, aiItems } = options;
+  const { t, addedItems } = options;
   return [
-    { label: t.selectAll, onSelect: options.selectAll },
-    ...(aiItems.length > 0
-      ? (["separator", ...aiItems] as ContextMenuEntry[])
+    { label: commandName(t, "select-all"), onSelect: options.selectAll },
+    ...(addedItems.length > 0
+      ? (["separator", ...addedItems] as ContextMenuEntry[])
       : []),
   ];
 }
@@ -387,23 +409,29 @@ function formatGroups(
   const format: ContextMenuEntry = {
     label: t.menuFormat,
     items: [
-      { label: t.toolbarBold, onSelect: onView((v) => toggleFormat(v, BOLD)) },
       {
-        label: t.toolbarItalic,
+        label: commandName(t, "toggle-mark:bold"),
+        onSelect: onView((v) => toggleFormat(v, BOLD)),
+      },
+      {
+        label: commandName(t, "toggle-mark:italic"),
         onSelect: onView((v) => toggleFormat(v, ITALIC)),
       },
       {
-        label: t.menuStrikethrough,
+        label: commandName(t, "toggle-mark:strikethrough"),
         onSelect: onView((v) => toggleFormat(v, STRIKETHROUGH)),
       },
       {
-        label: t.toolbarHighlight,
+        label: commandName(t, "toggle-mark:highlight"),
         onSelect: onView((v) => toggleFormat(v, HIGHLIGHT)),
       },
-      { label: t.menuInlineCode, onSelect: onView(toggleCodeSpan) },
+      {
+        label: commandName(t, "toggle-mark:code"),
+        onSelect: onView(toggleCodeSpan),
+      },
       "separator",
       {
-        label: t.menuClearFormatting,
+        label: commandName(t, "toggle-mark:clear"),
         disabled: nothingSelected,
         onSelect: onView(clearSpans),
       },

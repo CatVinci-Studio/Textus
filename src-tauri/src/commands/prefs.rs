@@ -1,7 +1,6 @@
 //! The last editor window's size and place, kept in the UI state by Rust
 //! on close. Settings Rust needs early come from settings.json instead.
 
-use crate::settings::Stores;
 use crate::window_frame::{self, Kept, Live};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
@@ -9,14 +8,14 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
 /// A pair of numbers kept under `key` in the UI state.
-fn kept_pair(app: &AppHandle, key: &str) -> Option<(f64, f64)> {
-    let (state, _) = app.try_state::<Stores>()?.ui_state.snapshot();
+fn kept_pair(key: &str) -> Option<(f64, f64)> {
+    let (state, _) = files::settings::stores()?.ui_state.snapshot();
     let pair = state.get(key)?;
     Some((pair.get(0)?.as_f64()?, pair.get(1)?.as_f64()?))
 }
 
-fn keep(app: &AppHandle, key: &str, value: Value) {
-    if let Some(stores) = app.try_state::<Stores>() {
+fn keep(key: &str, value: Value) {
+    if let Some(stores) = files::settings::stores() {
         let mut patch = Map::new();
         patch.insert(key.into(), value);
         stores.ui_state.patch(&patch);
@@ -24,23 +23,22 @@ fn keep(app: &AppHandle, key: &str, value: Value) {
 }
 
 /// Whether to reopen last session's documents (default) or start blank.
-pub fn read_restore_session_on_startup(app: &AppHandle) -> bool {
-    crate::settings::read_flag(app, "restoreSessionOnStartup")
+pub fn read_restore_session_on_startup() -> bool {
+    crate::settings::read_flag("restoreSessionOnStartup")
 }
 
 /// The inner size (logical px) the last closed editor window had, for the next
 /// one. One size for all: labels after "main" are minted fresh each run.
-pub fn read_editor_window_size(app: &AppHandle) -> Option<(f64, f64)> {
-    let (width, height) = kept_pair(app, "editorWindowSize")?;
+pub fn read_editor_window_size() -> Option<(f64, f64)> {
+    let (width, height) = kept_pair("editorWindowSize")?;
     // A corrupt or hand-edited value must not open an unusable window.
     (width >= 320.0 && height >= 240.0).then_some((width, height))
 }
 
 /// The last closed editor window's frame: its normal size, its place (outer
 /// position) and whether it was left maximized or full screen.
-pub fn read_editor_frame(app: &AppHandle) -> Option<Kept> {
-    let mode = app
-        .try_state::<Stores>()?
+pub fn read_editor_frame() -> Option<Kept> {
+    let mode = files::settings::stores()?
         .ui_state
         .snapshot()
         .0
@@ -48,8 +46,8 @@ pub fn read_editor_frame(app: &AppHandle) -> Option<Kept> {
         .and_then(|mode| serde_json::from_value(mode.clone()).ok())
         .unwrap_or_default();
     Some(Kept {
-        size: read_editor_window_size(app)?,
-        position: kept_pair(app, "editorWindowPosition"),
+        size: read_editor_window_size()?,
+        position: kept_pair("editorWindowPosition"),
         mode,
     })
 }
@@ -119,22 +117,22 @@ pub fn closing_frame(window: &tauri::Window) -> Option<Kept> {
 
 /// Records a closing window's frame (`closing_frame`) for the next window
 /// a launch opens.
-pub fn remember_editor_window(app: &AppHandle, frame: Option<Kept>) {
+pub fn remember_editor_window(frame: Option<Kept>) {
     let Some(kept) = frame else {
         return;
     };
-    keep(app, "editorWindowSize", json!([kept.size.0, kept.size.1]));
+    keep("editorWindowSize", json!([kept.size.0, kept.size.1]));
     if let Some((x, y)) = kept.position {
-        keep(app, "editorWindowPosition", json!([x, y]));
+        keep("editorWindowPosition", json!([x, y]));
     }
-    keep(app, "editorWindowMode", json!(kept.mode));
+    keep("editorWindowMode", json!(kept.mode));
 }
 
 /// As the app quits, before any window closes: the window last in use for the
 /// next launch, and each window's frame with its documents.
 pub fn remember_open_windows(app: &AppHandle) {
     if let Some(window) = crate::editor_windows::last_editor(app) {
-        remember_editor_window(app, closing_frame(&window));
+        remember_editor_window(closing_frame(&window));
     }
     if let Some(state) = app.try_state::<crate::commands::session::SessionTabsState>() {
         crate::commands::session::keep_open_frames(app, &state);

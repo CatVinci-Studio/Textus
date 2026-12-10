@@ -4,7 +4,7 @@ import { liftTarget } from "@milkdown/kit/prose/transform";
 import { $prose } from "@milkdown/kit/utils";
 import { isInTable, selectedRect } from "@milkdown/kit/prose/tables";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKey } from "../../utils/ime";
+import { isImeKey } from "../../platform/utils/ime";
 import type { Node, ResolvedPos } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 

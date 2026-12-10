@@ -14,6 +14,12 @@
   font-size: var(--text-secondary);
 }
 
+/* Arrives once, as it opens; a list changing under the typing moves
+   nothing. */
+.completion-list:not([hidden]) {
+  animation: motion-fade-in var(--dur-instant) var(--ease-out);
+}
+
 .completion-list[hidden] {
   display: none;
 }

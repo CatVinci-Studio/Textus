@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { InsertTableDialog } from "./InsertTableDialog";
-import { resolveStrings } from "../../i18n/strings";
-import { lostCells, shownSize } from "../../engine/controls/SizeGrid";
+import { resolveStrings } from "../../platform/i18n/strings";
+import { lostCells, shownSize } from "../../ui/controls/SizeGrid";
 afterEach(cleanup);
 const t = resolveStrings("en");
 function setup(onInsert = vi.fn()) {

@@ -1,5 +1,5 @@
-import { BoundedCache } from "../utils/bounded-cache";
-import type { Scope } from "../utils/scope";
+import { BoundedCache } from "../platform/utils/bounded-cache";
+import type { Scope } from "../platform/utils/scope";
 
 /**
  * What the document's renderers drew - formulas, sanitized HTML, diagrams,

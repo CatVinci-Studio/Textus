@@ -2,7 +2,7 @@
 // HTML block or table too. Never in code, and only where KaTeX has loaded.
 import { katexNow } from "../math/katex-loader";
 import { renderFormula } from "../math/matrix-rows";
-import { looksLikeLatex } from "../../utils/markdown-math";
+import { looksLikeLatex } from "../../platform/utils/markdown-math";
 
 // Display first, so `$$x$$` isn't read as two inline formulas. Inline `$`
 // follows the editor's rule: no space just inside, no digit after.

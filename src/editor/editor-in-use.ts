@@ -1,4 +1,4 @@
-import { tabInUse } from "../engine/layout/store";
+import { tabInUse } from "../ui/layout/store";
 
 /** Whether `dom` (an editor's, rich or source) is the one in use: the
  *  focused editor, else the one of the tab in use; a hidden one never is. */

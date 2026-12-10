@@ -6,15 +6,17 @@ import { describe, expect, it } from "vitest";
 // An imported theme recolours the window through the colour tokens, so a
 // colour written straight into a rule is one no theme reaches. A literal is
 // allowed only where it is not a colour on screen.
+// Caught: an imported theme left the interface's literal colours and
+// shadows as they were.
 
 const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 
 /** Not part of the window a theme recolours: the document themes
  *  themselves, the browser playground's page, a printout on paper. */
-const OUTSIDE = ["theme/", "playground/", "export/print.css"];
+const OUTSIDE = ["theme/", "playground/", "panels/export/print.css"];
 /** Windows' own caption colour: its close button turns this red on every
  *  theme, as the system's does. */
-const FIXED = ["engine/controls/window-caption.css"];
+const FIXED = ["ui/controls/window-caption.css"];
 
 const LITERAL =
   /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(\s*[\d.]|(?<![-\w])(?:white|black)(?![-\w])/i;

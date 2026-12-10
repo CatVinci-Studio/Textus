@@ -20,18 +20,19 @@ static TRANSIT: Mutex<Option<std::collections::HashSet<usize>>> = Mutex::new(Non
 
 /// The window bar row for each Interface Size step (small, medium, large,
 /// and the touch screens' two larger, which keep Large's bar), as
-/// `src/engine/tokens/ui-sizes.css` sets `--window-bar-row`: a window's
+/// `src/ui/tokens/ui-sizes.css` sets `--window-bar-row`: a window's
 /// lights go in place as it opens, before its page can say.
 #[cfg(any(target_os = "macos", test))]
-const BAR_ROWS: [f64; 5] = [36.0, 40.0, 48.0, 48.0, 48.0];
+const BAR_ROWS: [f64; 5] = [40.0, 44.0, 52.0, 52.0, 52.0];
 
 /// The bar row Interface Size gives, from the settings as saved: the page's
-/// own steps (src/prefs/appearance-tables.json), old scales mapped on.
+/// own steps (src/platform/prefs/appearance-tables.json), old scales mapped on.
 #[cfg(any(target_os = "macos", test))]
 fn bar_row(settings: &serde_json::Value) -> f64 {
-    let tables: serde_json::Value =
-        serde_json::from_str(include_str!("../../../src/prefs/appearance-tables.json"))
-            .unwrap_or_default();
+    let tables: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../src/platform/prefs/appearance-tables.json"
+    ))
+    .unwrap_or_default();
     let saved = settings
         .get("uiTextScale")
         .and_then(|v| v.as_f64())
@@ -186,7 +187,7 @@ pub(crate) fn watch(app: &tauri::AppHandle) {
         )
     };
     for window in ours(app) {
-        settle(app, window);
+        settle(window);
     }
     // Other times AppKit may lay the title bar out again: a new display or
     // scale, back from the Dock. place does nothing where they already are.
@@ -211,7 +212,7 @@ pub(crate) fn watch(app: &tauri::AppHandle) {
     let opened = app.clone();
     on_window_note_later(key, move |window| {
         if ours(&opened).contains(&window) {
-            settle(&opened, window);
+            settle(window);
         }
     });
     for note in [entering, leaving] {
@@ -252,9 +253,8 @@ fn ours(app: &tauri::AppHandle) -> Vec<*mut std::ffi::c_void> {
 /// A window without a bar height yet gets its settings' one, and its lights
 /// placed. Main thread.
 #[cfg(target_os = "macos")]
-fn settle(app: &tauri::AppHandle, window: *mut std::ffi::c_void) {
-    use tauri::Manager;
-    let Some(stores) = app.try_state::<crate::settings::Stores>() else {
+fn settle(window: *mut std::ffi::c_void) {
+    let Some(stores) = files::settings::stores() else {
         return;
     };
     let fresh = {
@@ -355,17 +355,17 @@ mod tests {
     #[test]
     fn a_new_window_takes_the_bar_row_its_interface_size_gives() {
         let at = |scale: f64| bar_row(&serde_json::json!({ "uiTextScale": scale }));
-        assert_eq!(at(0.85), 36.0);
-        assert_eq!(at(1.0), 40.0);
-        assert_eq!(at(1.25), 48.0);
+        assert_eq!(at(0.85), 40.0);
+        assert_eq!(at(1.0), 44.0);
+        assert_eq!(at(1.25), 52.0);
         // A scale from before the three steps, mapped as the page maps it.
-        assert_eq!(at(0.9), 36.0);
-        assert_eq!(bar_row(&serde_json::json!({})), 40.0);
+        assert_eq!(at(0.9), 40.0);
+        assert_eq!(bar_row(&serde_json::json!({})), 44.0);
     }
 
     #[test]
     fn the_rows_are_the_pages_own() {
-        let css = include_str!("../../../src/engine/tokens/ui-sizes.css");
+        let css = include_str!("../../../src/ui/tokens/ui-sizes.css");
         let rows: Vec<f64> = css
             .lines()
             .filter_map(|l| l.trim().strip_prefix("--window-bar-row:"))

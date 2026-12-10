@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { closeViews, openView, type TestView } from "./editor-view-kit";
-import { setWindowZoom } from "../engine/zoom/tab-zoom";
-import { boxesDrawnInZoom, forgetZoomProbe } from "../engine/zoom/zoomed-rects";
 
 vi.mock("../platform/capabilities", async (real) => ({
   ...(await real<typeof import("../platform/capabilities")>()),
@@ -88,30 +86,4 @@ it("a click below a table that ends the document starts a paragraph; below a lis
   const list = await openView("- one\n- two");
   expect(click(list, 250)).toBe(false);
   expect(blocks(list)).toBe(1);
-});
-
-it("counts the click against the table as drawn, the document zoomed", async () => {
-  // As older macOS web views report inside the zoom: laid out, not drawn
-  // (the engine's probe box reads 10 px wide inside zoom: 2).
-  forgetZoomProbe();
-  const rects = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");
-  rects.mockReturnValue({ width: 10 } as DOMRect);
-  expect(boxesDrawnInZoom()).toBe(false);
-  rects.mockReturnValue({
-    top: 100,
-    bottom: 200,
-    width: 300,
-  } as DOMRect);
-  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
-  setWindowZoom(1.5);
-  try {
-    const t = await openView("| a | b |\n| - | - |\n| 1 | 2 |");
-    // Drawn, the table ends at 300: 250 is still in its last row.
-    expect(click(t, 250)).toBe(false);
-    expect(blocks(t)).toBe(1);
-    expect(click(t, 320)).toBe(true);
-  } finally {
-    setWindowZoom(1);
-    forgetZoomProbe();
-  }
 });

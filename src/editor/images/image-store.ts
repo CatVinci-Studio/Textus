@@ -2,21 +2,24 @@ import type { Transaction } from "@milkdown/kit/prose/state";
 import type { Slice } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { closeHistory } from "@milkdown/kit/prose/history";
-import { resolveStrings } from "../../i18n/strings";
-import { showMessage } from "../../engine/controls/app-dialog";
+import { resolveStrings } from "../../platform/i18n/strings";
+import { showMessage } from "../../ui/controls/app-dialog";
 import { fs } from "../../platform/ipc";
 import { nativeFiles, isScopedUrl } from "../../platform/native-files";
 import { isFarUrl } from "../../platform/far-files";
-import type { Settings, ImageNamingMode } from "../../prefs/SettingsContext";
+import type {
+  Settings,
+  ImageNamingMode,
+} from "../../platform/prefs/SettingsContext";
 import { IMAGE_FILE_EXTENSIONS, imageMimeForPath } from "./pasted-files";
 import { unwrittenImageSrcs } from "../markdown/markdown-output";
-import { linkHref } from "../markdown/link-syntax";
-import { currentStrings } from "../../i18n/current";
-import { explainError } from "../../utils/error-explain";
+import { linkHref, linkSource } from "../markdown/link-syntax";
+import { currentStrings } from "../../platform/i18n/current";
+import { explainError } from "../../platform/utils/error-explain";
 import { LINK } from "../markdown/link-source";
-import { announceFileCreated } from "../../utils/events";
-import IMAGE_TYPES from "./image-types.json";
-import { blobToBase64 } from "../../utils/blob-base64";
+import { announceFileCreated } from "../../platform/utils/events";
+import IMAGE_TYPES from "../../platform/utils/image-types.json";
+import { blobToBase64 } from "../../platform/utils/blob-base64";
 
 /** Pictures pasted, dropped or picked, saved where the writer keeps them. */
 
@@ -76,21 +79,22 @@ export interface ImageStore {
 
 /** A stored image: its src, and in a vault that writes wiki links the
  *  `![[…]]` to insert instead. */
-interface StoredImage {
+export interface StoredImage {
   src: string;
   embed?: string | null;
 }
 
-/** Saves one image as Settings > Images says and returns the src to write;
- *  null when it can't be stored or naming was cancelled. */
-export async function storeImage(
+/** The src alone, where a picture already in the document is stored. */
+async function storeImage(
   image: PastedImage,
   store: ImageStore,
 ): Promise<string | null> {
   return (await storeImageAs(image, store))?.src ?? null;
 }
 
-/** `storeImage`, with the embed a vault wants where a new image goes in. */
+/** Saves one image as Settings > Images says: its src, and the embed a vault
+ *  wants where a new image goes in. Null when it can't be stored or naming
+ *  was cancelled. */
 export async function storeImageAs(
   image: PastedImage,
   store: ImageStore,
@@ -98,16 +102,21 @@ export async function storeImageAs(
   const ext = EXT_BY_MIME[image.type];
   if (!ext) return null;
   const current = store.settings();
-  if (current.imageStorageMode === "image-host") {
-    const host = current.imageHost;
-    if (host === "custom" && !current.imageUploadEndpoint.trim())
-      throw new Error("image host upload endpoint is not configured");
-    let stem = imageStemForMode(image, current.imageNamingMode);
-    if (current.imageNamingMode === "ask") {
-      const chosen = await store.requestName(stem, ext);
-      if (chosen === null) return null;
-      stem = safeImageStem(chosen);
-    }
+  const hosted = current.imageStorageMode === "image-host";
+  const host = current.imageHost;
+  if (hosted && host === "custom" && !current.imageUploadEndpoint.trim())
+    throw new Error("image host upload endpoint is not configured");
+  // Named one way wherever it goes (Settings > Images > Naming). Beside
+  // the document, "automatic" is the backend's own `image-<time>`.
+  const naming = current.imageNamingMode;
+  let stem =
+    hosted || naming !== "auto" ? imageStemForMode(image, naming) : null;
+  if (stem !== null && naming === "ask") {
+    const chosen = await store.requestName(stem, ext);
+    if (chosen === null) return null;
+    stem = safeImageStem(chosen);
+  }
+  if (hosted && stem !== null) {
     const { src } = await fs.uploadImage(
       host,
       await image.base64(),
@@ -120,7 +129,13 @@ export async function storeImageAs(
     );
     return { src };
   }
-  return saveToImageFolder(image, ext, store);
+  return saveToImageFolder(image, ext, store, stem);
+}
+
+/** A stored picture as the Markdown to write: the vault's embed where it
+ *  has one, else `![alt](src)`. */
+export function storedMarkdown(stored: StoredImage, alt = ""): string {
+  return stored.embed ?? `!${linkSource(alt, stored.src)}`;
 }
 
 /** In the folder the document's own conventions name (a vault's attachment
@@ -129,15 +144,16 @@ function saveToImageFolder(
   image: PastedImage,
   ext: string,
   store: Pick<ImageStore, "docPath" | "settings">,
+  stem: string | null = null,
 ): Promise<StoredImage> {
   const docPath = store.docPath();
   const folder = store.settings().imageFolder;
   const { path } = image;
   return (
     path
-      ? fs.saveImageFile(docPath, path, ext, folder)
+      ? fs.saveImageFile(docPath, path, ext, folder, stem)
       : (image.blob ? Promise.resolve(image.blob) : image.base64()).then(
-          (data) => fs.savePastedImage(docPath, data, ext, folder),
+          (data) => fs.savePastedImage(docPath, data, ext, folder, stem),
         )
   ).then((saved) => {
     if (saved.path) announceFileCreated(saved.path);

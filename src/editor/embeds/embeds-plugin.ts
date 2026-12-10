@@ -1,13 +1,13 @@
 import { renders } from "../render-cache";
-import { openDocument } from "../../utils/open-document";
+import { openDocument } from "../../platform/utils/open-document";
 import { foldButtonKey, showBlockFold } from "../fold/block-fold";
-import { slashed } from "../../utils/path";
+import { slashed } from "../../platform/utils/path";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration, type EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { isFarUrl } from "../../platform/far-files";
-import type { Settings } from "../../prefs/SettingsContext";
+import type { Settings } from "../../platform/prefs/SettingsContext";
 import { imageEmbedDecorations } from "../images/obsidian-embed-preview";
 import { windowFolder } from "../../platform/window-folder";
 import {
@@ -23,7 +23,7 @@ import { embedProvider, onEmbedsChange } from "./embed-sources";
 import "./note-embed.css";
 import { drawWhileNear } from "../lazy/draw-when-visible";
 import { scopedWidget } from "../scoped-view";
-import type { Scope } from "../../utils/scope";
+import type { Scope } from "../../platform/utils/scope";
 import {
   applyReveal,
   caretToSourceOnClick,

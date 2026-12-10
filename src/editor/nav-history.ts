@@ -1,7 +1,7 @@
-import { tabElement } from "../engine/layout/tab-element";
-import { tabInUse } from "../engine/layout/store";
-import type { ScrollPlace } from "../document/last-places";
-import { ownerOf } from "../engine/scroll/scroll-owner";
+import { tabElement } from "../ui/layout/tab-element";
+import { tabInUse } from "../ui/layout/store";
+import type { ScrollPlace } from "./document/last-places";
+import { ownerOf } from "../ui/scroll/scroll-owner";
 import { placeOf } from "./reading-place";
 /**
  * Back and Forward: the places a jump left - a followed link, an outline

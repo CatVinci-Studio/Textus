@@ -62,7 +62,7 @@ pub enum AgentTurn {
         images: Vec<ImageAttachment>,
         /// For a call that proposes (an edit, a picture) or names a tool not
         /// offered: whether it was turned down, so nothing of it is shown.
-        /// None for every other call. As `refused` on the frontend's ToolResult (src/ai/types.ts).
+        /// None for every other call. As `refused` on the frontend's ToolResult (src/panels/ai/types.ts).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         refused: Option<bool>,
     },

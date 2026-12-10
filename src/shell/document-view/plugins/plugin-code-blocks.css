@@ -1,0 +1,181 @@
+/* Code blocks a plugin draws: its page below the block, the source hidden
+   while the caret is elsewhere; with its source open, its page hides (kept,
+   not remade): the source or the drawing, as a diagram shows them. */
+
+.plugin-code-source-hidden {
+  display: none;
+}
+
+/* Folded to nothing rather than taken out: out of the page, a drawing is
+   let go (drawWhileNear) and would start over. */
+.plugin-code-source-open + .plugin-code-block {
+  height: 0;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+}
+
+/* On the page as a table is, no box around it: the plugin's own drawing
+   is the block. Its edge shows faintly while pointed at or in use. */
+.plugin-code-block {
+  position: relative;
+  margin: var(--doc-gap-box) 0;
+  border: 1px solid transparent;
+  border-radius: var(--doc-radius);
+  transition: border-color var(--dur-fast) var(--ease-standard);
+}
+
+.plugin-code-block:is(:focus-within, .ProseMirror-selectednode) {
+  border-color: var(--doc-border);
+}
+
+@media (any-hover: hover) {
+  .plugin-code-block:hover {
+    border-color: var(--doc-border);
+  }
+}
+
+/* A block that reads as part of the page (the manifest's `frame: "none"`:
+   a database's table, which draws its own lines): no edge round it while
+   pointed at or clicked into, only the source button; a keyboard
+   selection of the whole block still shows. */
+.plugin-code-block-plain:is(:hover, :focus-within):not(
+    .ProseMirror-selectednode
+  ) {
+  border-color: transparent;
+}
+
+/* Folded: the line alone, no edge however pointed at. */
+.plugin-code-block[data-folded]:is(*, :hover, :focus-within) {
+  border-color: transparent;
+}
+
+/* The drawing keeps to the box's corners; the fold's caret sits outside it,
+   in the margin. */
+.plugin-code-holder {
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.plugin-code-block .plugin-code-block-frame,
+.plugin-code-block .plugin-webview-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+/* The page's last height with no limit on it (--frame-h, 120px until it
+   says), measured with the document at --frame-zoom (frame-heights.tsx):
+   grown with the zoom in the same style pass as the text round it, so a
+   zoom moves what is below once - the page's own answer at the new zoom
+   is then the same height. Never past the block's limit
+   (--code-block-max, the screen's px, block-height-limit.ts): a page
+   longer than it scrolls inside. */
+.plugin-code-block :is(.plugin-webview, .plugin-frame-room) {
+  --frame-tall: min(
+    calc(var(--frame-h, 120px) * var(--content-zoom, 1) / var(--frame-zoom, 1)),
+    var(--code-block-max, 100000px)
+  );
+}
+
+/* The page is told the document's zoom and draws at it, sharp and at the
+   column's width (frame-input.ts). */
+.plugin-code-block .plugin-webview-frame,
+.plugin-code-block .plugin-frame-room {
+  height: var(--frame-tall);
+}
+
+/* A page is told a new zoom by a message, and draws at it a frame or two
+   after the document does. Till it answers (--frame-zoom is the zoom its
+   last answer was measured at), its frame is the old zoom's - as wide and
+   tall in its own px as the new one will be in the page's - drawn grown
+   to the new: the same page, laid out the same, and the answer swaps the
+   picture for the page's own drawing with nothing moved. Sized for the
+   new zoom at once, the page showed a frame at its old size in the new
+   box, and its bar fitted itself twice. The box keeps the room. */
+.plugin-code-block .plugin-webview {
+  --frame-lag: calc(
+    var(--content-zoom, 1) / var(--frame-zoom, var(--content-zoom, 1))
+  );
+  height: var(--frame-tall);
+}
+
+.plugin-code-block .plugin-webview-frame {
+  width: calc(100% / var(--frame-lag));
+  height: calc(var(--frame-tall) / var(--frame-lag));
+  transform: scale(var(--frame-lag));
+  transform-origin: 0 0;
+}
+
+.plugin-code-edit {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  z-index: 1;
+  padding: 2px 4px;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius-sm);
+  background: var(--doc-bg);
+  color: var(--text-muted);
+  font: 12px var(--font-mono);
+  cursor: pointer;
+}
+
+/* A finger has no hover: over a drawing the button would cover it for
+   good, so it shows once the block is tapped (plugins/views/pressed-blocks.ts). */
+@media (any-hover: none) {
+  .plugin-code-block .plugin-code-edit {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .plugin-code-block:is([data-pressed], :focus-within) .plugin-code-edit {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.plugin-code-block .plugin-webview-problem {
+  padding: 0.8em 1em;
+  color: var(--text-muted);
+}
+
+/* An opened source's tools stay in sight: Done Editing is its way back,
+   beside Copy and Select All, in their look but in the text's colour. */
+.plugin-code-source-open .code-block-actions {
+  opacity: 1;
+}
+.plugin-code-source-open .code-block-actions > * {
+  pointer-events: auto;
+}
+.code-block-actions .plugin-code-done {
+  color: var(--doc-text);
+}
+
+/* Wide (the fence's `wide`): its leading edge kept on the text's, it runs
+   on to the pane's far edge less the gutter (block-layout.ts) - the column
+   is centred in the pane, so that is half the difference past it. */
+.plugin-code-block[data-wide] {
+  width: max(100%, calc((100% + var(--wide-width, 100%)) / 2));
+}
+
+/* As wide as its page's content asks (`setContentWidth`, --frame-want in
+   the page's own px, drawn at the zoom, plugin-code-blocks.ts), from the
+   text's left edge,
+   narrower than the text or on to the page's right edge, as a Markdown
+   table is (--page-room, editor-lists-tables.css): what sits at the
+   block's right end (its source button) is at its content's. A block in a
+   list or a quote keeps to its column. With review notes beside the text,
+   the margin is theirs. */
+.milkdown .ProseMirror > .plugin-code-block[data-want-width]:not([data-wide]) {
+  width: min(
+    var(--page-room),
+    calc(var(--frame-want) * var(--content-zoom, 1) + 2px)
+  );
+}
+
+.review-notes-on
+  .milkdown
+  .ProseMirror
+  > .plugin-code-block[data-want-width]:not([data-wide]) {
+  width: auto;
+}

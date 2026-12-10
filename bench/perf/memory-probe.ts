@@ -1,6 +1,6 @@
 // What the page holds, read from inside it: the DOM's size, each live
 // editor's document and undo history, the app's table of caches and kept
-// state (src/utils/memory-table.ts) and, in Chromium, the JS heap. Page
+// state (src/platform/utils/memory-table.ts) and, in Chromium, the JS heap. Page
 // functions, for `page.evaluate` (Playwright) and `host.evaluate` (the
 // WebKit runner) alike; the bench build hands the editor class over
 // (scripts/bench-engine-build.mjs).

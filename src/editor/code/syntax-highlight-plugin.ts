@@ -4,7 +4,7 @@ import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
 import { Decoration, type DecorationSet } from "@milkdown/kit/prose/view";
 import { createParser } from "prosemirror-highlight/refractor";
 import { refractor } from "refractor";
-import { afterComposition } from "../../utils/ime";
+import { afterComposition } from "../../platform/utils/ime";
 import {
   changedRanges,
   decorateAll,

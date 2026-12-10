@@ -13,7 +13,7 @@ import type { Plugin } from "postcss";
 const DOCUMENT = [
   /\/theme\/content-[^/]+\.css$/,
   /\/editor\/(milkdown-theme|editor-[a-z-]+)\.css$/,
-  /\/app\/editor-column\.css$/,
+  /\/shell\/editor-column\.css$/,
   /\/editor\/modes\/source-editor\.css$/,
   /\/editor\/embeds\/note-embed\.css$/,
   /\/editor\/diagram-zoom\.css$/,
@@ -21,11 +21,11 @@ const DOCUMENT = [
   /\/export\/print\.css$/,
   /\/playground\//,
   // Interface Size's presets, written as each size draws them.
-  /\/engine\/tokens\/ui-sizes(-phone)?\.css$/,
+  /\/ui\/tokens\/ui-sizes(-phone)?\.css$/,
 ];
 
 /** A length worth scaling: 3px and up; hairlines stay crisp. Plugin pages
- *  are scaled by src/engine/tokens/scale-lengths.ts: keep the two in step. */
+ *  are scaled by src/ui/tokens/scale-lengths.ts: keep the two in step. */
 const LENGTH = /(^|[\s(,/+*])(-?\d*\.?\d+)px\b/g;
 const SCALED = /--(chrome-scale|ui-text-scale|window-scale|margin-scale)\b/;
 

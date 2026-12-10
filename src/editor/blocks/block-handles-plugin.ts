@@ -1,4 +1,4 @@
-import { watchContentZoom } from "../../engine/zoom/tab-zoom";
+import { watchContentZoom } from "../../ui/zoom/tab-zoom";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
@@ -6,16 +6,16 @@ import {
   BLOCK_MENU_EVENT,
   type BlockMenuRequest,
   sendAppEvent,
-} from "../../utils/events";
+} from "../../platform/utils/events";
 import { blockAround, type HandledBlock } from "./block-commands";
 import { openEditors, pulledDecorations, type Pulled } from "./block-lift";
 import { dragBlock } from "./block-drag";
 import { boxIn, handlePlace } from "./block-handle-place";
-import { GRIP_ICON_HTML } from "../../engine/controls/icons";
+import { GRIP_ICON_HTML } from "../../ui/controls/icons";
 import { foldCaret, labelFoldCaret } from "../fold/block-fold";
 import { headingFold } from "../fold/heading-fold";
-import { holdStill } from "../../engine/drag/hold-drag";
-import { BLOCK_TOOLS_DWELL_MS } from "../../utils/timing";
+import { holdStill } from "../../ui/drag/hold-drag";
+import { BLOCK_TOOLS_DWELL_MS } from "../../platform/utils/timing";
 import { taskBoxReach } from "../markdown/task-box";
 import "./block-handles.css";
 

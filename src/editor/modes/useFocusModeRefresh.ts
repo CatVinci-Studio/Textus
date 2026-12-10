@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { EditorRunner } from "../useEditorRunner";
-import { useWindowEvent } from "../../utils/hooks/useWindowEvent";
-import { ZEN_MODE_EVENT } from "../../utils/events";
+import { useWindowEvent } from "../../platform/utils/hooks/useWindowEvent";
+import { ZEN_MODE_EVENT } from "../../platform/utils/events";
 
 /** The window in zen, its focus dimming all but the caret's block. */
 const zenShown = () => document.documentElement.classList.contains("zen");

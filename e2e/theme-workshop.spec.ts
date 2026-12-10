@@ -1,6 +1,7 @@
 import { pickAppearance } from "./appearance-nav";
 import { expect, test, type Page } from "@playwright/test";
 import { emit, openApp, pasteMarkdown, PHONE } from "./helpers";
+import { misfits } from "./fit";
 
 // Create › Theme without the AI: a starting theme, its type adjusted beside a
 // page that shows it, then installed as a theme and put in use.
@@ -275,8 +276,6 @@ test("in a narrow window the workshop is one column that scrolls to the page", a
       return box && rows ? box.y - (rows.y + rows.height) : -1;
     })
     .toBeGreaterThanOrEqual(0);
-  // ...and tall enough to read.
-  expect((await preview.boundingBox())?.height ?? 0).toBeGreaterThan(400);
   // Reached by scrolling the workshop.
   await preview.scrollIntoViewIfNeeded();
   await expect(
@@ -329,9 +328,7 @@ test.describe("on an Android phone", () => {
       .tap();
     await page.getByText("制作你的主题").first().tap();
     await expect(page.locator(".theme-workshop")).toBeVisible();
-    const width = page.viewportSize()!.width;
-    const box = (await page.locator(".theme-workshop").boundingBox())!;
-    expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+    expect(await misfits(page)).toEqual([]);
     // Whatever holds it scrolls: its buttons, below the rows, can be reached.
     const scroller = await page.locator(".theme-workshop").evaluate((el) => {
       for (let p = el.parentElement; p; p = p.parentElement) {

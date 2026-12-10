@@ -10,7 +10,7 @@ import {
 } from "./source-format";
 import { sourceKeys, sourceTab } from "./source-keys";
 import { modIsMeta } from "../../platform/os";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
 /** A view of `doc`, "|" marking the caret or "[…]" the selection. */
 function viewOf(doc: string) {

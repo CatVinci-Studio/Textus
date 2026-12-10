@@ -6,7 +6,7 @@ import {
   fastFindIndex,
   fastForChild,
 } from "./prosemirror-speedups";
-import { standIn } from "../utils/stand-in";
+import { standIn } from "../platform/utils/stand-in";
 
 const schema = new Schema({
   nodes: {

@@ -1,5 +1,5 @@
 import { scopedView } from "../scoped-view";
-import { openDocument } from "../../utils/open-document";
+import { openDocument } from "../../platform/utils/open-document";
 import { Plugin } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import { editorExtensions } from "../extension-points";
@@ -11,7 +11,7 @@ import {
   showHoverCard,
 } from "./hover-card";
 import { hoverSpot } from "./hover-target";
-import { onPinchBegins } from "../../engine/zoom/tab-zoom";
+import { onPinchBegins } from "../../ui/zoom/tab-zoom";
 
 /** How long the pointer rests before a card is asked for. */
 const REST_MS = 450;

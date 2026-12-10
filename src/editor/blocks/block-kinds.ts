@@ -10,6 +10,7 @@ import type { EditorRunner } from "../useEditorRunner";
 import { convertList } from "../keys/block-toggles";
 import { insertMathBlock, insertRule, makeTasks } from "../insert-blocks";
 import { insertFootnote } from "../insert-footnote";
+import { insertImageFromFile } from "../images/insert-image";
 import { flushDomSelection } from "../modes/mode-switch";
 
 /** Runs a command that takes no payload, then gives the editor focus. */
@@ -91,6 +92,9 @@ export function applyBlockKind(
       break;
     case "footnote":
       onView(insertFootnote);
+      break;
+    case "image":
+      run((ctx) => void insertImageFromFile(ctx.get(editorViewCtx)));
       break;
   }
 }

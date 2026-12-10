@@ -1,7 +1,7 @@
-import { registerCommand, runCommand } from "./registry/commands";
-import { registerSidebarTab } from "./registry/sidebar-tabs";
+import { registerCommand, runCommand } from "./ui/registry/commands";
+import { registerSidebarTab } from "./ui/registry/sidebar-tabs";
 import { registerEditorMenuItems } from "./editor/editor-menu-items";
-import { registerSettingsPage } from "./settings/settings-pages";
+import { registerSettingsPage } from "./panels/settings/settings-pages";
 
 /**
  * The places other code can add to the app: commands, editor menu items,

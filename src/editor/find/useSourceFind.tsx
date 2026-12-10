@@ -3,16 +3,16 @@ import type { EditorView } from "@codemirror/view";
 import { useFindReplace } from "./useFindReplace";
 import { cmFind } from "./cm-find";
 import { FindReplaceBar } from "./FindReplaceBar";
-import { Presence } from "../../engine/motion/usePresence";
-import { useWindowEvent } from "../../utils/hooks/useWindowEvent";
-import { currentStrings } from "../../i18n/current";
+import { Presence } from "../../ui/motion/usePresence";
+import { useWindowEvent } from "../../platform/utils/hooks/useWindowEvent";
+import { currentStrings } from "../../platform/i18n/current";
 import { editorInUse } from "../editor-in-use";
 import {
   CLOSE_FIND_REPLACE_EVENT,
   FIND_NEXT_EVENT,
   SHOW_REPLACE_EVENT,
   TOGGLE_FIND_REPLACE_EVENT,
-} from "../../utils/events";
+} from "../../platform/utils/events";
 
 /**
  * Find and replace in a document's source: the rich document's bar, keys

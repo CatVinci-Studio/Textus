@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { katexLoaded } from "./katex-loader";
-import { startWarming } from "../../lazy/lazy-module";
+import { startWarming } from "../../platform/lazy/lazy-module";
 
 vi.mock("./katex-bundle", () => ({ default: { renderToString: () => "" } }));
 

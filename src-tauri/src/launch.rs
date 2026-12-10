@@ -33,7 +33,7 @@ pub(crate) enum LaunchOpens {
 static OPENING_AT_LAUNCH: AtomicBool = AtomicBool::new(false);
 
 #[cfg(desktop)]
-pub(crate) fn launch_opens(app: &tauri::AppHandle) -> Option<LaunchOpens> {
+pub(crate) fn launch_opens() -> Option<LaunchOpens> {
     #[allow(unused_mut)]
     let mut paths = paths_from_argv(
         std::env::args(),
@@ -47,8 +47,8 @@ pub(crate) fn launch_opens(app: &tauri::AppHandle) -> Option<LaunchOpens> {
     );
     let opens = if !paths.is_empty() {
         Some(LaunchOpens::Paths(paths))
-    } else if crate::commands::prefs::read_restore_session_on_startup(app) {
-        let windows = crate::commands::session::read_session_windows(app);
+    } else if crate::commands::prefs::read_restore_session_on_startup() {
+        let windows = crate::commands::session::read_session_windows();
         (!windows.is_empty()).then_some(LaunchOpens::Windows(windows))
     } else {
         None
@@ -83,7 +83,7 @@ pub(crate) fn window_restores(app: &tauri::AppHandle, label: &str) -> bool {
         .iter()
         .any(|(window, _)| window == label);
     let help = crate::locks::locked(&PENDING_SHOW_HELP).is_some();
-    let drafts = label == "main" && crate::commands::drafts::drafts_waiting(app);
+    let drafts = label == "main" && crate::commands::drafts::drafts_waiting();
     queued || own || launching || detached || help || drafts
 }
 
@@ -91,16 +91,6 @@ pub(crate) fn window_restores(app: &tauri::AppHandle, label: &str) -> bool {
 #[cfg(not(desktop))]
 pub(crate) fn window_restores(_app: &tauri::AppHandle, _label: &str) -> bool {
     true
-}
-
-/// Park paths for the next window to drain as it mounts.
-#[cfg(desktop)]
-pub(crate) fn queue_pending(app: &tauri::AppHandle, paths: Vec<String>) {
-    crate::locks::locked(&app.state::<PendingOpenPaths>().0).extend(
-        paths
-            .into_iter()
-            .map(|path| WindowSession::of_paths(vec![path])),
-    );
 }
 
 /// The last session's windows, each with its documents as tabs: a window
@@ -219,9 +209,9 @@ pub(crate) fn queue_paths_to_open(app: &tauri::AppHandle, paths: Vec<String>) {
     let pending_empty = crate::locks::locked(&app.state::<PendingOpenPaths>().0).is_empty();
     if pending_empty
         && (!ui_ready || crate::editor_windows::last_editor(app).is_none())
-        && crate::commands::prefs::read_restore_session_on_startup(app)
+        && crate::commands::prefs::read_restore_session_on_startup()
     {
-        let saved = crate::commands::session::read_session_windows(app);
+        let saved = crate::commands::session::read_session_windows();
         if !saved.is_empty() {
             return queue_windows_to_open(
                 app,
@@ -347,15 +337,6 @@ pub(crate) fn open_folder_window(app: &tauri::AppHandle, path: &str) {
 #[cfg_attr(test, specta::specta)]
 pub(crate) async fn open_paths(app: tauri::AppHandle, paths: Vec<String>) {
     queue_paths_to_open(&app, paths);
-}
-
-/// ⌘/Ctrl-click in the sidebar's file tree: the file in a window of its own.
-#[cfg(desktop)]
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
-pub(crate) async fn open_path_in_new_window(app: tauri::AppHandle, path: String) {
-    queue_pending(&app, vec![path]);
-    let _ = crate::editor_windows::open_new_window(&app);
 }
 
 /// ⌘/Ctrl-click on a recent folder: the folder in a window of its own, this

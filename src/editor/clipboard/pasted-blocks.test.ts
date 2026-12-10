@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
-import { closeViews, openView } from "../editor-view-kit";
+import { closeViews, openView, wordsOf } from "../editor-view-kit";
 
 // Pasted text keeps its line breaks, a quote copied with its bars ("▎ ")
 // comes in as a quote, and blocks pasted into others land sensibly.
@@ -13,7 +13,7 @@ const all = (root: HTMLElement, selector: string) => [
   ...root.querySelectorAll<HTMLElement>(selector),
 ];
 const texts = (root: HTMLElement, selector: string) =>
-  all(root, selector).map((e) => e.textContent);
+  all(root, selector).map((e) => wordsOf(e));
 /** Line breaks the user put in, not ProseMirror's trailing one. */
 const breaks = (el: HTMLElement) =>
   all(el, "br").filter(
@@ -217,14 +217,14 @@ it("a table copies as other apps read one, and pastes back as itself", async () 
     );
     return t.view.serializeForClipboard(t.view.state.selection.content());
   };
-  const whole = copy("a", "2");
+  const whole = copy("a", "`2`");
   const table = whole.dom.querySelector("table")!;
   expect(table.getAttribute("border")).toBe("1");
   expect(table.querySelector("thead th")?.textContent).toBe("a");
   expect(table.querySelector("td p")).toBeNull();
   expect(table.querySelector("td")?.getAttribute("style")).toContain("border");
   // Body cells alone: a row of tab-separated cells, lined all the same.
-  const body = copy("1", "2");
+  const body = copy("1", "`2`");
   expect(body.text).toBe("1\t2");
   expect(body.dom.querySelector("td")?.getAttribute("style")).toContain(
     "border",

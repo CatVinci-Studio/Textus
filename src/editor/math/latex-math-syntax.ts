@@ -1,5 +1,5 @@
 // LaTeX's math delimiters, `\(...\)` and `\[...\]`, read as math with the
-// delimiter kept so a save writes it back. Most AI tools write maths this way.
+// delimiter kept so a save writes it back. Most chat tools write maths this way.
 import type {
   Code,
   Effects,
@@ -12,7 +12,7 @@ import type {
   CompileContext,
   Extension as FromMarkdownExtension,
 } from "mdast-util-from-markdown";
-import { looksLikeLatex } from "../../utils/markdown-math";
+import { looksLikeLatex } from "../../platform/utils/markdown-math";
 
 /** The mdast shapes this file reads and makes (remark-math's own types live
  *  in a package Textus doesn't depend on directly). */

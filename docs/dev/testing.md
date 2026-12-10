@@ -37,7 +37,7 @@ mistake:
   (`view.dom`). `src/editor/keys/markdown-keys.test.ts` is an example.
   For a test that only needs the full extension chain to parse and
   serialize, without keys, `createTestEditor`
-  (`src/document-view/editor-test-harness.ts`) mounts it with no-op
+  (`src/shell/document-view/editor-test-harness.ts`) mounts it with no-op
   callbacks.
 - **Only a browser can tell**: an e2e flow in Chromium. Arrow keys, Home
   and End, and clicks move the caret natively, which jsdom doesn't; focus
@@ -56,8 +56,8 @@ A test that only exercises editor logic doesn't need a browser, even when
 the bug was found in one: write it as an editor integration test, and
 check that it fails without the fix.
 
-`src/app/key-table.test.ts` holds one table of every shortcut, with who
-answers it on each platform: a menu item (`menu.json`, the native bar's
+`src/shell/key-table.test.ts` holds one table of every shortcut, with who
+answers it on each platform: a menu item (`commands.json`, the native bar's
 on a Mac, the key router's elsewhere), the window's bindings
 (`windowBindings` in `useGlobalShortcuts.ts`) or the editor (asked key by
 key). A new shortcut
@@ -121,7 +121,7 @@ If another copy of the suite may be running (another worktree), set
 ## Writing an e2e flow
 
 The flows run the real frontend from the Vite dev server, with the dev
-shim (`src/dev/tauri-shim.ts`) answering every backend command and event.
+shim (`src/shell/dev/tauri-shim.ts`) answering every backend command and event.
 A flow imports its helpers from `e2e/helpers.ts`, never from `src/` (the
 e2e project can't import it; `blockIds` loads a module from the dev server
 instead).
@@ -142,7 +142,7 @@ instead).
 Files on disk are in memory: `window.__devFs` (a folder, path to text) and
 `window.__devFiles` (single documents), set from an init script before
 `openApp`. Everything the app and the dev shim put on `window` is typed in
-`src/dev/dev-window.d.ts`; a value a spec leaves there for itself is typed
+`src/shell/dev/dev-window.d.ts`; a value a spec leaves there for itself is typed
 in `e2e/window.d.ts`, and a probe module types its own probe beside it.
 
 ### The official plugins
@@ -169,15 +169,16 @@ bumped on purpose, with the app change that needs it.
 ### A command the shim doesn't know
 
 The shim answers a command it doesn't know with `null`. Where the
-frontend needs more, add a case to `src/dev/tauri-shim.ts` (the plugin
-file and index commands are in `src/dev/plugin-shim-api.ts`), or answer it
+frontend needs more, add a case to `src/shell/dev/tauri-shim.ts` (the plugin
+file and index commands are in `src/shell/dev/plugin-shim-api.ts`), or answer it
 in the flow with `mockInvoke`. The shim drops an event no listener has asked for
 yet, so wait for the listener before you `emit` (as `openPath` does).
 
 ## Every suite
 
-`npm run check`, `npm run test:e2e` and `npm run check:native` are the
-three CI runs, the same commands on every platform; the rules
+`npm run check` and `npm run test:e2e` are what CI runs, the same
+commands on every platform (`npm run check -- --rust` is its Rust part
+alone, `-- --web` the rest); the rules
 `npm run check` holds are in [code-style.md](code-style.md). The rest are
 run by hand:
 
@@ -193,7 +194,7 @@ scripts/smoke-linux.sh --build         # the built Linux app and its .deb
 npm run screenshots:readme             # regenerate the README screenshots (e2e/shots/readme/)
 npm run screenshots:website            # the website's app screenshots (e2e/shots/website/)
 SHOTS_OUT=<dir> npm run screenshots:panels  # every panel, light and dark, three widths (e2e/shots/panels/): the before and after of a UI change
-cd src-tauri && cargo test --lib live_eval -- --ignored --nocapture --test-threads=1
+cd src-tauri && cargo test -p eval --lib live_eval -- --ignored --nocapture --test-threads=1
                                        # real Anthropic API (costs money - docs/design/ai-eval.md)
 ```
 
@@ -205,7 +206,7 @@ how fast. Everything under `bench/` - benchmarks, stopwatch flows, the
 real-WebKit runner - runs with `playwright.bench.config.ts`, one project
 per folder (`motion`, `engine`, `perf`, `frames`, `webkit-host`).
 
-The save round trip (`src/document-view/save-roundtrip*.test.ts`, see
+The save round trip (`src/shell/document-view/save-roundtrip*.test.ts`, see
 [markdown-roundtrip.md](markdown-roundtrip.md#the-round-trip-test)) is part
 of `npm test`. It tests platform-independent code, so CI runs it only in
 the `unit` shards; the native jobs' `npm test` skips it with
@@ -218,7 +219,9 @@ help guides in English, Chinese and Japanese, all ten languages with
 Layout and motion are checked as numbers in the engine's unit tests (the
 solver, the tab strip, the row insets, the drop zones): an e2e flow checks
 what a user sees happen - where a tab lands, which island it joins - not
-pixels or styles. There are no screenshot baselines. Every flow runs in
+pixels or styles. Whether every control is inside the window and none
+lies on another is one check any flow may call (`misfits` in `e2e/fit.ts`).
+There are no screenshot baselines. Every flow runs in
 WebKit too (`E2E_WEBKIT=1`), in CI's `e2e webkit` shards, which the `ci`
 check requires; the width sweep (`fit-sweep.spec.ts`) and the
 accessibility scan (`a11y.spec.ts`) run there only in the full suite
@@ -264,42 +267,35 @@ device is a manual step on a Mac.
 
 ## How CI is laid out
 
-`.github/workflows/ci.yml` runs at two depths. Every pull request runs
-the quick suite, the same whatever it changed. The full suite runs on the
-pull request that changes the version, every night on `main` (a failure
-mails the workflow's last editor), by hand (`gh workflow run ci.yml`), and
-on the tagged commit before a release is built (`release.yml` calls
-`ci.yml`) unless the version bump's run already passed on the same tree
-(`scripts/ci-tested.mjs`). The one required check is `ci`: it passes when
-every job passed, or was skipped because the run isn't the full suite.
+`.github/workflows/ci.yml` runs at two depths. A pull request and a push
+run `check` and the flows. The full suite runs every night on `main` (a
+failure mails the workflow's last editor), by hand
+(`gh workflow run ci.yml`), and on the tagged commit before a release is
+built (`release.yml` calls `ci.yml`). The one required check is `ci`: it
+passes when every job passed, or was skipped because the run isn't the
+full suite.
 
-| Job                                      | Runs                                                                                                                         | When                                                   |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `changes`                                | `scripts/ci-changes.mjs`: whether this is the full suite                                                                     | always                                                 |
-| `ci-config`                              | `scripts/guard-ci-config.mjs`: fails a change to CI or test configuration                                                    | a pull request from a fork; skipped (passed) otherwise |
-| `static`                                 | types, lint, `format:check`, `npm run check:repo`, then `vite build` of the app and of the playground                        | always                                                 |
-| `unit (1/2)` and `unit (2/2)`            | `vitest run --shard=N/2`; the docs round trip only in the full suite                                                         | always                                                 |
-| `e2e chromium (N/2)`, `e2e webkit (N/3)` | every flow, with a pinned textus-plugins checkout; WebKit's width sweep and a11y scan only in the full suite                 | a pull request, the full suite                         |
-| `browser cache (chromium)`, `(webkit)`   | the Playwright browser fetched and cached when this version's is missing                                                     | a push to `main`                                       |
-| `rust-linux`                             | `npm run check:native`, Android's `cargo clippy`, then the debug app built and driven under xvfb (`scripts/drive-linux.mjs`) | always                                                 |
-| `native (macos-26)`                      | `npm test`, then `npm run check:native`                                                                                      | the full suite                                         |
-| `native (windows-2025)`                  | `npm run check:native`                                                                                                       | the full suite                                         |
-| `native (windows-2025, unit tests)`      | `npm test`                                                                                                                   | the full suite                                         |
-| `ios`, `android`                         | the unsigned iOS simulator build started in the simulator; the debug APK                                                     | the full suite                                         |
-| `ci`                                     | the required check over all of the above                                                                                     | always                                                 |
+| Job                                      | Runs                                                                                                          | When             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `check`                                  | `npm run check`, the playground's build, Android's `cargo clippy`; the docs round trip only in the full suite | always           |
+| `e2e chromium (N/2)`, `e2e webkit (N/3)` | every flow, with a pinned textus-plugins checkout; WebKit's width sweep and a11y scan only in the full suite  | always           |
+| `browser cache (chromium)`, `(webkit)`   | the Playwright browser fetched and cached when this version's is missing                                      | a push to `main` |
+| `native (macos-26)`, `(windows-2025)`    | `npm test`, then `npm run check -- --rust`                                                                    | the full suite   |
+| `linux-app`                              | the debug app built and driven under xvfb (`scripts/drive-linux.mjs`)                                         | the full suite   |
+| `ios`, `android`                         | the unsigned iOS simulator build started in the simulator; the debug APK                                      | the full suite   |
+| `ci`                                     | the required check over all of the above                                                                      | always           |
 
-Some choices that keep a pull request's checks short:
+`weekly.yml` refreshes the model list and audits the dependencies.
+`release.yml` builds a tag and calls the workflows that publish each part
+(`android-release`, `arch-package`, `update-beta-manifest`,
+`mirror-downloads`, `deploy-playground`, `update-arch-repo`);
+`release.yml`'s `ios` job uploads to TestFlight from its own tag.
+
+Some choices that keep a run short:
 
 - The e2e flows are spread over shards test by test, not file by file
   (`fullyParallel` in `playwright.config.ts`), and each shard runs two
-  workers: a runner has four cores. A shard's test step takes six to nine
-  minutes. Locally the suite runs four workers.
-- The unit tests run once per platform, but not twice on Linux. On Windows
-  they get a job of their own, because there both they and the Rust build
-  are slowest; on macOS they stay in the Rust job, as macOS runners are the
-  scarce ones.
-- `static` builds with `vite build`, not `npm run build`: the `tsc` in
-  front of the latter has just run.
+  workers: a runner has four cores. Locally the suite runs four workers.
 - Rust builds without debug info (`CARGO_PROFILE_DEV_DEBUG=0`): smaller
   caches to restore, and less to link.
 - Rust builds and the Playwright browser are cached from `main` only. A pull
@@ -385,8 +381,8 @@ frames are kept in the page's process, as in WebKit. Results land in
 
 A slow drive (SMB, a NAS) on any disk: in a debug build each disk call the
 folder walks and the plugins' index make waits `TEXTUS_DEV_DISK_LATENCY_MS`
-first (`src-tauri/src/walk/io.rs`), for `npm run tauri dev` by hand, and
-`cargo test --lib slow_drive_timings -- --ignored --nocapture` times the
+first (`src-tauri/crates/files/src/walk/io.rs`), for `npm run tauri dev` by hand, and
+`cargo test -p plugins --lib slow_drive_timings -- --ignored --nocapture` times the
 index at 49 and 500 notes. A release build has no such wait.
 
 ## Memory benchmark
@@ -422,8 +418,8 @@ heap (through CDP), each live editor's document size and undo history
 app's table of caches
 and kept state. That table is `window.__textusMemory()` in a development or
 bench build: a holder lists itself with `holdsMemory(name, size)`
-(`src/utils/memory-table.ts`) and says its entries and the characters or
-bytes it keeps; every `BoundedCache` (`src/utils/bounded-cache.ts`) lists
+(`src/platform/utils/memory-table.ts`) and says its entries and the characters or
+bytes it keeps; every `BoundedCache` (`src/platform/utils/bounded-cache.ts`) lists
 itself by its name, and a per-tab store lists itself there too. Results land in
 `test-results/memory/` (Playwright) and `test-results/webkit/` (runner).
 Not CI.
@@ -511,7 +507,7 @@ every benchmark that runs the bench build.
 A development or bench build counts every write to a scroller's position
 (`scrollTop`, `scrollLeft`, `scrollTo`, `scrollBy`, and the scrollers a
 `scrollIntoView` moved), per animation frame and per scroller, with the
-writer's function and line (`src/dev/scroll-writes.ts`; a production build
+writer's function and line (`src/shell/dev/scroll-writes.ts`; a production build
 leaves it out). Start and stop it from a test with the page functions in
 `e2e/scroll-writes.ts`:
 
@@ -640,7 +636,7 @@ starters send nothing; templates name the menu items as the menus do).
 ### 5. Visual (Playwright, `e2e/`)
 
 The real frontend in Chromium against the Vite dev server, with the dev
-Tauri shim (`dev/tauri-shim.ts`) standing in for the backend. Each test
+Tauri shim (`shell/dev/tauri-shim.ts`) standing in for the backend. Each test
 drives a flow and checks what it leaves (no screenshots are compared): first run, the sidebar lesson, a
 document in light and dark (including the table-header regression, #15),
 split view, zen mode, the AI panel, an agent reply with a reasoned edit, the
@@ -654,9 +650,9 @@ export's page margins around blocks taller than a page (#151).
 **Interface scale and alignment** (design standard 5.6). The numbers live
 in one place each and their tests sit beside them: the build plugin that
 scales lengths (`vite.chrome-scale.test.ts`), the panel width rule
-(`src/engine/controls/side-panel-width.test.ts`, `src/app/frame/sidebar-width.test.ts`) and a
+(`src/ui/controls/side-panel-width.test.ts`, `src/shell/frame/sidebar-width.test.ts`) and a
 floating view's size (`floating-views.test.ts`). Changing the scale curve
-(`src/engine/tokens/chrome-scale.ts`) means updating those numbers, not adding cases.
+(`src/ui/tokens/chrome-scale.ts`) means updating those numbers, not adding cases.
 
 ### 6. Built app (`scripts/smoke-linux.sh`)
 
@@ -674,7 +670,7 @@ saves it to disk. CI's `rust-linux` job runs it under xvfb.
 simulator: past onboarding, so the window loads its plugins and menus as at
 every later launch, and alive 20 seconds on. CI's `ios` job runs it.
 
-### 7. Live (`ai::live_eval`, ignored by default)
+### 7. Live (`crates/eval`, ignored by default)
 
 An evaluation matrix for every AI feature, run through the app's own
 prompts, tools and agent loop against the real API: the agent (75 cases -

@@ -14,7 +14,8 @@ import { $prose } from "@milkdown/kit/utils";
 import { HeadingFoldMarks } from "./heading-fold-marks";
 import { glideFold } from "./fold-glide";
 import { movingBlocks } from "../blocks/block-lift";
-import { keepInList, uiList } from "../../storage/ui-state";
+import { textWithoutCodeFences } from "../marks/code-source";
+import { keepInList, uiList } from "../../platform/storage/ui-state";
 import { modIsMeta } from "../../platform/os";
 import "./block-fold.css";
 
@@ -40,7 +41,7 @@ const foldKey = new PluginKey<Folds>("heading-fold");
 
 /** A top-level heading's text and level, as its key in the store reads. */
 const headingName = (node: ProseNode) =>
-  `${node.attrs.level as number}:${node.textContent.trim()}`;
+  `${node.attrs.level as number}:${textWithoutCodeFences(node).trim()}`;
 
 const keyOf = (path: string, node: ProseNode) =>
   `${path}\n#${headingName(node)}`;

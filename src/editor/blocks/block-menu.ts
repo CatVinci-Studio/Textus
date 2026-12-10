@@ -1,8 +1,8 @@
 import { editorViewCtx } from "@milkdown/kit/core";
 import { NodeSelection, type Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import type { ContextMenuEntry } from "../../engine/controls/ContextMenu";
-import type { Strings } from "../../i18n/strings";
+import type { ContextMenuEntry } from "../../ui/controls/ContextMenu";
+import type { Strings } from "../../platform/i18n/strings";
 import type { EditorRunner } from "../useEditorRunner";
 import {
   blockAround,

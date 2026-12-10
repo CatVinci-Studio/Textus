@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 // A plugin's document types reach the editor as the plugin system loads.
-import "../../plugins/contributions/editor-extensions";
+import "../../panels/plugins/contributions/editor-extensions";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
 import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { createTestEditor } from "../editor-test-kit";
 import { readSourceBlocks, writePreservingSource } from "./source-preserving";
-import { documentTypeOf } from "../../files/document-name";
+import { documentTypeOf } from "../document/document-name";
 import {
   publish,
   type PluginsSnapshot,
-} from "../../plugins/store/plugin-records";
+} from "../../panels/plugins/store/plugin-records";
 import { scanSource } from "./verbatim-scan";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
 const editors: Editor[] = [];
 afterEach(async () => {

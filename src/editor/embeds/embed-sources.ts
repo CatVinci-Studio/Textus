@@ -1,7 +1,7 @@
-import { createSubscribers } from "../../utils/store";
+import { createSubscribers } from "../../platform/utils/store";
 /**
- * Who gives the content of `![[note]]` embeds: plugins register here
- * (contributes.embeds) and the editor draws what the owner of each kind
+ * Who gives the content of `![[note]]` embeds: others register here and the
+ * editor draws what the owner of each kind
  * answers. Who owns a kind is the plugin host's call (its one registry);
  * without one, the first registered.
  */

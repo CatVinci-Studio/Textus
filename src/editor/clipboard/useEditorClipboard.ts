@@ -3,7 +3,7 @@ import { editorViewCtx } from "@milkdown/kit/core";
 import { selectAllIn } from "../keys/select-all";
 import { insertMarkdown } from "../markdown/parse-markdown-source";
 import type { EditorRunner } from "../useEditorRunner";
-import { tellCopied } from "../../clipboard/copied";
+import { tellCopied } from "../clipboard-note/copied";
 import { pastePlainText } from "./paste-plain";
 import { clipboardIpc } from "../../platform/ipc";
 import { plainTextOf } from "./plain-text";

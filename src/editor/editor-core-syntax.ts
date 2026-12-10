@@ -1,3 +1,6 @@
+import "./block-types/built-in";
+import { blockParts } from "./block-types/block-type";
+import { createTypingPlugin } from "./typing/typing-plugin";
 import { $remark } from "@milkdown/kit/utils";
 import { remarkGFMPlugin } from "@milkdown/kit/preset/gfm";
 import { remarkStringifyOptionsCtx, type Editor } from "@milkdown/kit/core";
@@ -7,7 +10,6 @@ import remarkCjkFriendlyGfmStrikethrough from "remark-cjk-friendly-gfm-strikethr
 import {
   commonmarkWithoutMarks,
   gfmWithoutStrikethrough,
-  unalignedTableCells,
   headingInputRule,
   orderedListInputRule,
   ruleInputRule,
@@ -28,10 +30,6 @@ import {
   tocSchema,
 } from "./markdown/toc-plugin";
 import { createHeadingFoldPlugin } from "./fold/heading-fold";
-import { rawHtmlSchema } from "./html/raw-html-schema";
-import { remarkHtmlImages } from "./images/image-html";
-import { createRawHtmlPreviewPlugin } from "./html/raw-html-preview-plugin";
-import { htmlAlignPlugin } from "./html/html-align";
 import {
   brToHardbreakPlugin,
   remarkTableCellBreaks,
@@ -42,16 +40,15 @@ import {
   remarkStrikethroughTildesPlugin,
   remarkEmphasisUnderscoresPlugin,
   mdSpanSchema,
-  mdCodeSpanSchema,
   mdSpanClipboardPlugin,
 } from "./marks/md-span-schema";
-import { createMdSpanAutopairPlugin } from "./marks/md-span-autopair-plugin";
 import { createColorSwatchPlugin } from "./marks/color-swatch-plugin";
 import { emojiShortcodePlugin } from "./emoji/emoji-shortcode-plugin";
-import { createBracketAutopairPlugin } from "./keys/bracket-autopair-plugin";
 import { formatShortcutPlugin } from "./keys/format-shortcut-plugin";
 import { selectAllKeyPlugin } from "./keys/select-all";
-import { enclosurePlugin } from "./marks/enclosure";
+import { devViewHandlePlugin } from "./dev-view-handle";
+import { doubleClickWordPlugin } from "./marks/double-click-word";
+import { mathBlockSourcePlugin } from "./math/math-block-source";
 import {
   linkDefinitionSchema,
   remarkReferenceLinksPlugin,
@@ -61,40 +58,21 @@ import {
   wikilinkInputRule,
   wikilinkSchema,
 } from "./markdown/wikilink";
-import {
-  remarkMathPlugin,
-  mathInlineSchema,
-  mathBlockSchema,
-  mathInlineInputRule,
-} from "./math/math-schema";
-import { mathAutopairPlugin } from "./math/math-autopair-plugin";
-import { createMathPreviewPlugin } from "./math/math-preview-plugin";
 import { headingMarkerPlugin } from "./marks/heading-marker-plugin";
 import { textLangPlugin } from "./text-lang";
 import { cjkMarksPlugin } from "./cjk-marks-plugin";
 import {
-  cjkTaskInputPlugin,
   remarkEmptyTaskItems,
   taskListClickPlugin,
 } from "./markdown/task-list-plugin";
 import { listTallLinePlugin } from "./markdown/list-tall-line-plugin";
-import { syntaxHighlightPlugin } from "./code/syntax-highlight-plugin";
-import { createCodeBlockView } from "./code/code-block-language-view";
-import { createCodeLineNumbersPlugin } from "./code/code-line-numbers-plugin";
-import { tableCaretPlugin } from "./tables/table-caret";
-import { tableGrowth } from "./tables/table-growth";
 import { keyboardCaretPlugin } from "./keyboard-caret-plugin";
 import { anchorAfterEdits } from "./editor-scroll";
-import { tableKeys, tableRowPaste } from "./tables/table-keys";
 import { clickBelowEnd } from "./click-below-end";
-import {
-  tableColumnFreeze,
-  tableColumnResizing,
-  createTableView,
-} from "./tables/table-hover-view";
-import { createMermaidPreviewPlugin } from "./mermaid-plugin";
 import { wikilinkRevealPlugin } from "./markdown/wikilink-reveal";
-import { tableEdgeArrowPlugin } from "./markdown/escape-trailing-block-plugin";
+import { codeRevealPlugin } from "./marks/code-reveal";
+import { spanRevealPlugin } from "./marks/span-reveal";
+import { mdCodeSpanSchema } from "./marks/md-code-span-schema";
 import { linkSchema, remarkLinkSourcePlugin } from "./markdown/link-source";
 import {
   obsidianEmbedInputRule,
@@ -103,7 +81,7 @@ import {
 } from "./images/obsidian-embed";
 import { createEmbedsPlugin } from "./embeds/embeds-plugin";
 import { createMissingLinksPlugin } from "./markdown/missing-links";
-import { resolveStrings } from "../i18n/strings";
+import { resolveStrings } from "../platform/i18n/strings";
 import type { CoreEnv } from "./editor-core-env";
 import { singleTildeCtx } from "./opened-from";
 import { createLineBreaksPlugin } from "./markdown/line-breaks-plugin";
@@ -136,25 +114,22 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
         }),
       )
       .use(createHeadingFoldPlugin(() => docPath.current))
-      // Ahead of gfm's table keys.
-      .use(editing(tableEdgeArrowPlugin))
-      .use(editing([tableKeys, tableRowPaste, clickBelowEnd]))
+      // The blocks' own keys (block-types/), ahead of gfm's table keys.
+      .use(blockParts("keys", env))
+      .use(editing(clickBelowEnd))
       .use(gfmWithoutStrikethrough)
-      .use(unalignedTableCells)
 
       // Before anything else can misread its "---" lines as setext headings.
       .use(remarkFrontmatterPlugin)
       .use(frontmatterSchema)
 
-      // Raw HTML parses to real text so it stays editable; common tags render
-      // while the cursor is elsewhere.
-      .use(rawHtmlSchema)
       // A document type's own syntax (MDX's imports, {expressions}, JSX),
       // read as raw source before anything else takes its text apart.
       .use(createRemarkVerbatim(keepFor(docPath.current)))
-      .use(remarkHtmlImages)
-      .use(createRawHtmlPreviewPlugin({ docPath: () => docPath.current }))
-      .use(htmlAlignPlugin)
+      // The registered kinds of block (block-types/): the Markdown each
+      // is, and its node. A table, a formula, a picture, HTML and what a
+      // plugin draws are here, none by name.
+      .use(blockParts("reads", env))
       .use(brToHardbreakPlugin)
       .use(
         createLineBreaksPlugin({
@@ -176,6 +151,8 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
       .use(wikilinkSchema)
       .use(editing(wikilinkInputRule))
       .use(wikilinkRevealPlugin)
+      .use(codeRevealPlugin)
+      .use(spanRevealPlugin)
       .use(createMissingLinksPlugin(() => docPath.current))
       .use(
         createEmbedsPlugin(
@@ -235,22 +212,14 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
       .use(mdSpanSchema)
       .use(mdCodeSpanSchema)
       .use(mdSpanClipboardPlugin)
-      .use(
-        createMdSpanAutopairPlugin({
-          autoClose: () => settings.current.autoCloseMarks,
-          singleTilde: () => singleTilde,
-        }),
-      )
-      .use(
-        editing(
-          createBracketAutopairPlugin({
-            enabled: () => settings.current.autoCloseBrackets,
-          }),
-        ),
-      )
+      // What a typed key makes of the text: marks, brackets, formulas and
+      // task boxes, one table (typing/typing-rules.ts).
+      .use(createTypingPlugin("inline", env.typing))
       .use(editing(formatShortcutPlugin))
       .use(editing(selectAllKeyPlugin))
-      .use(editing(enclosurePlugin))
+      .use(editing(devViewHandlePlugin))
+      .use(editing(doubleClickWordPlugin))
+      .use(editing(mathBlockSourcePlugin))
       .use(
         createColorSwatchPlugin({
           mode: () => settings.current.colorSwatches,
@@ -259,54 +228,15 @@ export function withEditorSyntax(editor: Editor, env: CoreEnv): Editor {
 
       .use(emojiShortcodePlugin)
 
-      .use(remarkMathPlugin)
-      .use(mathInlineSchema)
-      .use(mathBlockSchema)
-      .use(editing(mathInlineInputRule))
-      .use(editing(mathAutopairPlugin))
-      .use(
-        createMathPreviewPlugin({ enabled: () => settings.current.enableMath }),
-      )
-
       .use(headingMarkerPlugin)
       .use(textLangPlugin)
       .use(cjkMarksPlugin)
       .use(remarkEmptyTaskItems)
       .use(taskListClickPlugin)
       .use(listTallLinePlugin)
-      .use(editing(cjkTaskInputPlugin))
-      .use(syntaxHighlightPlugin)
-      .use(
-        createCodeBlockView(() => {
-          const t = resolveStrings(settings.current.language);
-          return {
-            copy: t.codeBlockCopy,
-            copied: t.codeBlockCopied,
-            selectAll: t.selectAll,
-            language: t.codeBlockLanguage,
-            languageSearch: t.codeBlockLanguageSearch,
-          };
-        }),
-      )
-      .use(
-        createCodeLineNumbersPlugin({
-          enabled: () => settings.current.codeLineNumbers,
-        }),
-      )
-      .use(createTableView(() => resolveStrings(settings.current.language)))
-      .use(tableCaretPlugin)
-      .use(editing(tableGrowth))
       .use(keyboardCaretPlugin)
       .use(anchorAfterEdits)
-      // Before the resize plugin: its press holds every column first.
-      .use(editing(tableColumnFreeze))
-      .use(editing(tableColumnResizing))
-      .use(
-        createMermaidPreviewPlugin({
-          enabled: () => settings.current.enableMermaid,
-          engine: () => settings.current.diagramEngine,
-          path: () => docPath.current,
-        }),
-      )
+      // How each registered kind of block is drawn.
+      .use(blockParts("draws", env))
   );
 }

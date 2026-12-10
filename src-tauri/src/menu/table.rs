@@ -1,4 +1,4 @@
-//! The menu bar as data: src/registry/menu/menu.json, which the app-drawn
+//! The menu bar as data: src/platform/commands/commands.json, which the app-drawn
 //! menu reads too. Ids, order, keys and English labels live there only.
 
 use serde::Deserialize;
@@ -74,7 +74,8 @@ pub(crate) struct Item {
 }
 
 pub(crate) static TABLE: LazyLock<Table> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../src/registry/menu/menu.json")).expect("menu.json")
+    serde_json::from_str(include_str!("../../../src/platform/commands/commands.json"))
+        .expect("commands.json")
 });
 
 pub(crate) const PLATFORM: &str = if cfg!(target_os = "macos") {
@@ -103,7 +104,7 @@ impl Item {
     /// Its accelerator as muda reads it ("mod+shift+s" -> "CmdOrCtrl+shift+s"),
     /// unless this platform goes without. Only a Mac's bar has keys: on
     /// Windows and Linux the page's key router runs the items from the same
-    /// table (src/registry/menu/menu-keys.ts), as their menu is drawn there.
+    /// table (src/ui/registry/menu/menu-keys.ts), as their menu is drawn there.
     pub(crate) fn accelerator(&self) -> Option<String> {
         if PLATFORM != "mac" || self.keys_off.iter().any(|p| p == PLATFORM) {
             return None;

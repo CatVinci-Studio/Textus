@@ -136,8 +136,6 @@ pub async fn check_for_update<R: Runtime>(
 /// Just before the relaunch that applies an update: gives up the single-instance
 /// claim, which the plugin only drops on a clean exit, or the new process would
 /// hand its launch to this dying one. Windows and Linux only.
-#[tauri::command]
-#[cfg_attr(test, specta::specta)]
 pub fn release_instance<R: Runtime>(app: tauri::AppHandle<R>) {
     #[cfg(any(windows, target_os = "linux"))]
     tauri_plugin_single_instance::destroy(&app);
@@ -191,8 +189,8 @@ pub fn exit_app(app: &tauri::AppHandle) {
     if relaunch {
         // A restart, or the installer, ends this process without Exit's own
         // writes: they're made here.
-        crate::settings::flush_all(app);
-        crate::agents::stop_all(app);
+        crate::settings::flush_all();
+        crate::agents::stop_all();
         release_instance(app.clone());
         let pending = PENDING_INSTALL.lock().ok().and_then(|mut p| p.take());
         if let Some((update, bytes)) = pending {

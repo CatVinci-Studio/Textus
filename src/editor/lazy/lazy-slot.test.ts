@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { foldedMargin, slotOf } from "./lazy-blocks-drawer";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
 /** `el` drawn from `top` to `bottom`. */
 function place(el: Element, top: number, bottom: number) {

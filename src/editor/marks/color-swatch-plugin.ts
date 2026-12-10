@@ -3,6 +3,8 @@ import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { $prose } from "@milkdown/kit/utils";
+import { codeText } from "./code-source";
+import { wordsIn } from "./span-source";
 import {
   settledApply,
   settledFlush,
@@ -10,7 +12,7 @@ import {
   type BlockDecorator,
   type Settled,
 } from "../settled-decorations";
-import type { ColorSwatchMode } from "../../prefs/SettingsContext";
+import type { ColorSwatchMode } from "../../platform/prefs/SettingsContext";
 import { commentRanges } from "../code/code-comments";
 import { colorOfCode, findColorCodes, OPAQUE } from "./color-codes";
 import {
@@ -92,13 +94,14 @@ function swatches(
     parent.forEach((child, offset) => {
       const pos = contentPos + offset;
       if (child.isText) {
-        runs.push({ start: text.length, pos, length: child.nodeSize });
-        text += child.text;
+        const [from, to] = wordsIn(parent, child);
+        runs.push({ start: text.length, pos: pos + from, length: to - from });
+        text += child.text!.slice(from, to);
       } else if (child.type.name === "md_span") {
         read(child, pos + 1);
       } else {
         if (child.type.name === "md_code_span") {
-          const color = colorOfCode(child.textContent);
+          const color = colorOfCode(codeText(child));
           if (color) decorations.push(codeSwatch(color, pos));
         }
         text += child.type.name === "hardbreak" ? "\n" : OPAQUE;

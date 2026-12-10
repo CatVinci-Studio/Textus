@@ -3,6 +3,7 @@ import { Plugin } from "@milkdown/kit/prose/state";
 import { Fragment, Slice } from "@milkdown/kit/prose/model";
 import { $prose } from "@milkdown/kit/utils";
 import { plainTextOf } from "./plain-text";
+import { codeText, isCodeSpan } from "../marks/code-source";
 
 /** The text a copy from inside one code block, formula or inline code
  *  gives, as written - no fence or `$` around it; null for any other copy. */
@@ -11,6 +12,7 @@ export function codeTextOf(slice: Slice): string | null {
   for (let depth = 0; depth < slice.openStart; depth++) {
     if (content.childCount !== 1) return null;
     const node = content.firstChild!;
+    if (isCodeSpan(node)) return codeText(node);
     if (node.type.spec.code) return node.textContent;
     content = node.content;
   }

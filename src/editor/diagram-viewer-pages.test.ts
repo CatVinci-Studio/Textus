@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { openDiagramViewer } from "./diagram-zoom";
 
-vi.mock("../i18n/current", () => ({
+vi.mock("../platform/i18n/current", () => ({
   currentStrings: () =>
     new Proxy({}, { get: (_, key) => String(key) }) as Record<string, string>,
 }));

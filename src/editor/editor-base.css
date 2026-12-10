@@ -1,4 +1,4 @@
-/* What makes the editor work (carets, markers, previews, AI decorations,
+/* What makes the editor work (carets, markers, previews, layers,
    tables). How document elements look lives in content-base.css's layer,
    which themes override; nothing here should be restyled away. */
 .milkdown {
@@ -46,7 +46,7 @@
   outline: none;
 }
 .milkdown .ProseMirror:not(.editor-preview .ProseMirror) {
-  min-height: calc((100vh - 9rem) / var(--content-zoom, 1));
+  min-height: calc(100vh - 9rem);
 }
 
 /* A long document's block out of sight (editor/lazy): only its
@@ -112,7 +112,7 @@
 }
 
 /* caret-color inherits, so the drawn caret's transparent one also blanked
-   the caret of form fields inside the document (the Quick Ask composer). */
+   the caret of form fields inside the document (a composer standing in the text). */
 .milkdown .ProseMirror input,
 .milkdown .ProseMirror textarea {
   caret-color: auto;

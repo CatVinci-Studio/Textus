@@ -202,17 +202,14 @@
 /* The room from the text's left edge to the page's right one, less the
    gutter the text keeps on its left: the column is centred in its pane
    (--doc-pane-w, document-scroller.ts), so that is half the pane past the
-   middle of the text. Lengths here are in the document's zoom; the pane's
-   and the gutter are the screen's. Never less than the text's width; with
-   no pane told (a picture, print) just that. `.page-room` is a pinch's
-   own box, as wide as it, read at each zoom (pinch-picture.ts). */
-.milkdown :is(.ProseMirror, .page-room) {
+   middle of the text. Never less than the text's width; with no pane told
+   (a picture, print) just that. */
+.milkdown .ProseMirror {
   --page-room: max(
     100%,
     calc(
-      (var(--doc-pane-w, 0px) / var(--content-zoom, 1) + 100%) / 2 -
-        var(--gutter, calc(1.75rem * var(--content-zoom, 1))) /
-        var(--content-zoom, 1)
+      (var(--doc-pane-w, 0px) + 100%) / 2 -
+        var(--gutter, calc(1.75rem * var(--content-zoom, 1)))
     )
   );
 }

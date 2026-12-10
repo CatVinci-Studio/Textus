@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+// Guards: one interface on every device - no feature is hidden on iOS without
+// its reason written here. No recorded mistake; a standing rule.
 /**
  * iOS is the same app in a narrower layout (docs/dev/ios-code-map.md): a
  * feature is never hidden there. The files that may still ask `isIOSApp`
@@ -10,23 +12,24 @@ import { describe, expect, it } from "vitest";
  * here with its reason, or uses a capability flag or the phone layout.
  */
 const ALLOWED: Record<string, string> = {
-  "ai/chat/chat-history.ts": "paths relative to the app's Documents folder",
-  "app/useOpenFolder.ts":
+  "panels/ai/chat/chat-history.ts":
+    "paths relative to the app's Documents folder",
+  "shell/useOpenFolder.ts":
     "a reinstall moves Documents, and the AI's folder with it",
-  "ai/chat/panel/agent-panel.tsx": "a docked panel drawn at its width",
+  "panels/ai/chat/panel/agent-panel.tsx": "a docked panel drawn at its width",
   "editor/click-below-end.ts":
     "a tap beside a table: its caret went astray, onto a word it selected",
-  "export/exporters.ts":
+  "panels/export/exporters.ts":
     "its PDF is WebKit's, as a Mac's, and goes to the share sheet",
-  "document/word-import.ts":
+  "editor/document/word-import.ts":
     "Files' security-scoped URLs the converter can't read",
   "platform/far-files.ts": "the Files app's documents",
   "platform/native-files.ts": "the Files app's documents",
   "platform/ipc-files.ts": "the Files app's documents",
   "platform/ipc-ai-workspace.ts": "the project folder is picked in Files",
-  "theme/imported-theme.ts":
+  "ui/theme/imported-theme.ts":
     "its WebKit draws CJK as boxes under generic system fonts",
-  "engine/controls/elastic-overscroll.ts": "the system's own overscroll",
+  "ui/controls/elastic-overscroll.ts": "the system's own overscroll",
 };
 
 const SRC = fileURLToPath(new URL("../../src/", import.meta.url));

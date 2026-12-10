@@ -1,4 +1,4 @@
-import { linkPath, noteStem } from "../../utils/path";
+import { linkPath, noteStem } from "../../platform/utils/path";
 
 /**
  * A link's Markdown, read: the link node holds its source as text, and what

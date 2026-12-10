@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ownerOf } from "../engine/scroll/scroll-owner";
+import { ownerOf } from "../ui/scroll/scroll-owner";
 import { ownDocumentScroller } from "./document-scroller";
-import { standIn } from "../utils/stand-in";
+import { standIn } from "../platform/utils/stand-in";
 
 // The owners' one observer: its callback is what a round of layout calls.
 const rounds: ResizeObserverCallback[] = [];

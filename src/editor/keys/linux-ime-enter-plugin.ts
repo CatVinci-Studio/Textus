@@ -2,7 +2,7 @@ import { isLinuxPlatform } from "../../platform/os";
 import { Plugin } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
-import { isImeKey } from "../../utils/ime";
+import { isImeKey } from "../../platform/utils/ime";
 
 // WebKitGTK reports Apple's vendor, so prosemirror-view applies Safari's
 // rule of dropping the first keydown within 500ms of a compositionend. Linux

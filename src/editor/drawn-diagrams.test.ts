@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { drawingFor, keepDrawing, lastDrawing } from "./drawn-diagrams";
 import { RENDERS_BYTES } from "./render-cache";
-import { releaseIdleMemory } from "../utils/memory-idle";
+import { releaseIdleMemory } from "../platform/utils/memory-idle";
 import type { Drawn } from "./mermaid-blocks";
 
 const drawn = (style: string, id: number): Drawn => ({

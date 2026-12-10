@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { lazyModule } from "../../lazy/lazy-module";
-import { escapeHtml } from "../../utils/html";
+import { lazyModule } from "../../platform/lazy/lazy-module";
+import { escapeHtml } from "../../platform/utils/html";
 
 /**
  * KaTeX is loaded the first time a formula is drawn: most documents have

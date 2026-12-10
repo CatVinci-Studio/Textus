@@ -1,13 +1,13 @@
-import type { ScrollPlace } from "../document/last-places";
+import type { ScrollPlace } from "./document/last-places";
 import type { LeftHistory } from "./left-history";
-import { windowTabs } from "../engine/layout/store";
-import type { SingleTildeMode } from "../prefs/settings-values";
+import { windowTabs } from "../ui/layout/store";
+import type { SingleTildeMode } from "../platform/prefs/settings-values";
 import type { SourceStretches } from "./markdown/source-parts";
-import { holdsMemory, mapSize } from "../utils/memory-table";
-import { onFlush } from "../storage/pending-writes";
-import { createSubscribers } from "../utils/store";
-import { forgetWithTab } from "../utils/tab-scope";
-import { memoryLimits, onMemoryLevel } from "../utils/memory-policy";
+import { holdsMemory, mapSize } from "../platform/utils/memory-table";
+import { onFlush } from "../platform/storage/pending-writes";
+import { createSubscribers } from "../platform/utils/store";
+import { forgetWithTab } from "../platform/utils/tab-scope";
+import { memoryLimits, onMemoryLevel } from "../platform/utils/memory-policy";
 
 /** Kept only for a tab still open: an editor going because its tab closed
  *  leaves nothing behind (the window's model drops the tab first). */

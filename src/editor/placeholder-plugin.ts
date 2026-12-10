@@ -14,7 +14,7 @@ function isDocEmpty(doc: Node): boolean {
   return first.type.name === "paragraph" && first.content.size === 0;
 }
 
-/** Whether another plugin draws into the document (AI text, a completion),
+/** Whether another plugin draws into the document (suggested text, a completion),
  *  which the hint would overlap. */
 function othersDecorate(state: EditorState, self: Plugin): boolean {
   return state.plugins.some((plugin) => {

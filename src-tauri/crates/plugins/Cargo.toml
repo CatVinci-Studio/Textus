@@ -1,0 +1,46 @@
+[package]
+name = "plugins"
+version = "0.1.0"
+edition = "2021"
+description = "Textus's plugins without the app: installing them, what each may do, the files, network, git, SSH and AI they are given, and the catalog"
+
+[dependencies]
+ai = { path = "../ai" }
+aicompat = { path = "../aicompat" }
+files = { path = "../files" }
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+semver = "1"
+percent-encoding = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["fs", "sync", "macros", "rt", "rt-multi-thread", "net", "process", "io-util", "time"] }
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+base64 = "0.22"
+# SFTP over the user's own ssh (ssh/): the protocol only, no SSH stack.
+russh-sftp = "3.0.1"
+sha2 = "0.10"
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "http2", "socks", "system-proxy"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+regex = "1"
+# JavaScript's regular expressions, as a plugin's manifest patterns run in the window.
+regress = "0.10"
+ignore = "0.4"
+# The app's generated TypeScript bindings carry the types the window reads;
+# the app turns this on from its dev-dependencies only.
+specta = { version = "=2.0.0-rc.26", features = ["derive", "serde_json"], optional = true }
+
+[features]
+specta = ["dep:specta", "files/specta", "ai/specta", "aicompat/specta"]
+# What the app's own tests share with this crate's.
+test-kit = ["files/test-kit", "ai/test-kit"]
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["test-util"] }
+files = { path = "../files", features = ["test-kit"] }
+ai = { path = "../ai", features = ["test-kit"] }

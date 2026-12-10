@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { texOf } from "../editor-view-kit";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { closeViews, openView } from "../editor-view-kit";
 import { renderMarkdownHtml } from "../markdown/render-html";
@@ -11,7 +12,7 @@ const formulas = async (source: string) => {
   const t = await openView(source);
   const found = [
     ...t.view.dom.querySelectorAll('[data-type="math_inline"]'),
-  ].map((el) => el.textContent);
+  ].map(texOf);
   return { found, saved: t.markdown() };
 };
 

@@ -8,7 +8,7 @@ import type {
 } from "mdast-util-from-markdown";
 import type { Options as ToMarkdownExtension } from "mdast-util-to-markdown";
 import type { Literal } from "mdast";
-import { WIKILINK_SOURCE } from "../../utils/note-link";
+import { WIKILINK_SOURCE } from "../../platform/utils/note-link";
 import { doubleBracketSyntax } from "./double-brackets";
 
 /**

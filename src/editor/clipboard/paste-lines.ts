@@ -1,4 +1,4 @@
-import { eachLine } from "../../utils/markdown-lines";
+import { eachLine } from "../../platform/utils/markdown-lines";
 /**
  * Pasted text as the writer saw it. Markdown reads a line break inside a
  * paragraph as a space, so such breaks are kept as hard breaks; quote bars

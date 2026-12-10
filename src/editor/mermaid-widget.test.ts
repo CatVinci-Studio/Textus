@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
-import { Scope } from "../utils/scope";
-import { standIn } from "../utils/stand-in";
+import { Scope } from "../platform/utils/scope";
+import { standIn } from "../platform/utils/stand-in";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { diagramWidget } from "./mermaid-widget";
 

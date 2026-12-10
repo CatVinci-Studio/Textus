@@ -1,9 +1,8 @@
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
-import { watchContentZoom } from "../engine/zoom/tab-zoom";
+import { watchContentZoom } from "../ui/zoom/tab-zoom";
 import { caretBox } from "./drawn-caret-box";
-import { asDrawn, zoomedRectScale } from "../engine/zoom/zoomed-rects";
 import "./drawn-caret.css";
 
 /**
@@ -12,7 +11,7 @@ import "./drawn-caret.css";
  * is on every engine: for a caret with nothing selected in a focused
  * editor. Placed by the editor (coordsAtPos, on the side the selection
  * says), not where a web view would paint its own - WebKit paints that
- * after generated content (an AI suggestion's ghost text) and keeps it at
+ * after generated content (a suggestion's ghost text) and keeps it at
  * an old place for frames after the text under it moved. While an input
  * method composes it stands where the browser's caret is, the one the
  * input method follows. Beside a picture it is as tall as the picture.
@@ -134,18 +133,6 @@ class DrawnCaret {
     return end;
   }
 
-  /** pictureBeside, as drawn. */
-  private drawnPicture(scale: number): DOMRect | null {
-    const box = this.pictureBeside();
-    if (!box || scale === 1) return box;
-    return new DOMRect(
-      box.x * scale,
-      box.y * scale,
-      box.width * scale,
-      box.height * scale,
-    );
-  }
-
   private readonly place = () => {
     this.frame = 0;
     const { view } = this;
@@ -173,18 +160,10 @@ class DrawnCaret {
     const atEnd =
       $head.parentOffset === $head.parent.content.size &&
       !$head.nodeBefore?.text?.endsWith("\n");
-    // Boxes read inside the document's zoom, as drawn: an engine that
-    // reports them as laid out (zoomed-rects.ts) is told so once, here.
-    const scale = zoomedRectScale(view.dom);
     const own = view.coordsAtPos($head.pos, atEnd ? -1 : 1);
-    const at = asDrawn(
-      view.composing && live ? live : (this.wrappedAbove(live, own) ?? own),
-      scale,
-    );
-    // In the editor's own units: the document's zoom taken off. Its width
-    // unrounded: offsetWidth's whole pixels put the caret off its pixel.
+    const at =
+      view.composing && live ? live : (this.wrappedAbove(live, own) ?? own);
     const r = this.root.getBoundingClientRect();
-    const zoom = r.width / parseFloat(getComputedStyle(this.root).width) || 1;
     // One height through a block, from its text size: bold, code, an
     // equation or a fallback font beside the caret doesn't change it.
     let depth = $head.depth;
@@ -200,9 +179,8 @@ class DrawnCaret {
     // Beside a picture it stands as tall as the picture, as in Word.
     const { x, y, height, width } = caretBox({
       at,
-      picture: this.drawnPicture(scale),
+      picture: this.pictureBeside(),
       fontSize,
-      zoom,
       dpr: window.devicePixelRatio || 1,
       root: r,
     });

@@ -1,15 +1,15 @@
-import { fill } from "../../i18n/fill";
+import { fill } from "../../platform/i18n/fill";
 import { widgetButton } from "../widget-button";
-import { IMAGE_ICON_HTML } from "../../engine/controls/icons";
+import { IMAGE_ICON_HTML } from "../../ui/controls/icons";
 import { exportDoc, fs } from "../../platform/ipc";
-import type { Strings } from "../../i18n/strings";
+import type { Strings } from "../../platform/i18n/strings";
 import {
   basename,
   decodeUrlPath,
   hasUrlScheme,
   isDrivePath,
   parentDir,
-} from "../../utils/path";
+} from "../../platform/utils/path";
 import { imageSource } from "./image-source";
 
 /**

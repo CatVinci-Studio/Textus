@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SourceEditor } from "./SourceEditor";
 import { sourceViewAt } from "./source-view-registry";
 import { flushEditor } from "../tab-editor";
-import { editInFocus } from "../../engine/controls/edit-in-focus";
+import { editInFocus } from "../../ui/controls/edit-in-focus";
 import { runScopeHandlers } from "@codemirror/view";
-import { goToHeading } from "../../files/outline-current";
+import { goToHeading } from "../../panels/files/outline-current";
 import { takeTabJump } from "../tab-jump";
 
 afterEach(cleanup);

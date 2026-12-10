@@ -6,6 +6,8 @@
 // A stylesheet line that must differ from the tokens says why with
 // "design: allow" on it or the line above. Exits 1 with every problem.
 // The source-text rules written as tests are in scripts/rules/.
+// Guards: the design language's sizes, type roles, 4-point grid, field
+// shapes, hover and layout reads. No recorded mistake; standing rules.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -102,48 +104,46 @@ const RULES = [
     ok: "every size constant is drawn at the interface's size",
     files: { match: SCRIPT, skip: /^(i18n|dev|ios)$/ },
     allow: {
-      "src/engine/controls/side-panel-width.ts:DOCUMENT_MIN_WIDTH":
+      "src/ui/controls/side-panel-width.ts:DOCUMENT_MIN_WIDTH":
         "interface px; callers pass the scale",
-      "src/app/frame/sidebar-width.ts:SIDEBAR_DEFAULT_WIDTH":
+      "src/shell/frame/sidebar-width.ts:SIDEBAR_DEFAULT_WIDTH":
         "interface px, drawn times the scale",
-      "src/app/frame/sidebar-width.ts:SIDEBAR_MIN_WIDTH":
+      "src/shell/frame/sidebar-width.ts:SIDEBAR_MIN_WIDTH":
         "interface px, drawn times the scale",
-      "src/ai/chat/panel/agent-panel.tsx:AGENT_PANEL_DEFAULT_WIDTH":
+      "src/panels/ai/chat/panel/agent-panel.tsx:AGENT_PANEL_DEFAULT_WIDTH":
         "interface px, drawn times the scale",
-      "src/ai/chat/panel/agent-panel.tsx:AGENT_PANEL_MIN_WIDTH":
+      "src/panels/ai/chat/panel/agent-panel.tsx:AGENT_PANEL_MIN_WIDTH":
         "interface px, drawn times the scale",
-      "src/ai/chat/panel/agent-panel.tsx:AGENT_PANEL_MAX_WIDTH":
+      "src/panels/ai/chat/panel/agent-panel.tsx:AGENT_PANEL_MAX_WIDTH":
         "interface px, drawn times the scale",
       "src/editor/tables/table-hover-view.ts:DEFAULT_CELL_MIN_WIDTH":
         "the document's table: the document's zoom",
-      "src/export/diagram-images.ts:MAX_WIDTH": "an exported picture",
-      "src/plugins/views/PluginWebview.tsx:MAX_CODE_BLOCK_HEIGHT":
+      "src/panels/export/diagram-images.ts:MAX_WIDTH": "an exported picture",
+      "src/panels/plugins/views/PluginWebview.tsx:MAX_CODE_BLOCK_HEIGHT":
         "a cap on a block in the document",
+      "src/editor/drawn-caret-box.ts:CARET_PX":
+        "the document's caret, in device pixels",
       "src/editor/images/image-plugin.ts:BADGE_HEIGHT_PX":
         "the picture's own pixels",
       "src/editor/lazy/estimate-height.ts:FIGURE_HEIGHT":
         "the document's content: its zoom",
       "src/editor/markdown/task-list-plugin.ts:CHECKBOX_HIT_WIDTH":
         "the document's content: its zoom",
-      "src/plugins/contributions/editor-scroll.ts:SCROLL_MARGIN":
+      "src/panels/plugins/contributions/editor-scroll.ts:SCROLL_MARGIN":
         "the document's scrolling: its zoom",
-      "src/editor/marks/enclosure.ts:DOUBLE_CLICK_PX":
-        "a pointer's slop, not a size drawn",
       "src/editor/mermaid-plugin.ts:RESIZE_REDRAW_PX":
         "a threshold for redrawing, not a size drawn",
-      "src/utils/gesture.ts:DRAG_START_PX":
+      "src/platform/utils/gesture.ts:DRAG_START_PX":
         "a pointer's slop, not a size drawn",
-      "src/utils/gesture.ts:TOUCH_SLOP_PX": "a finger's slop, not a size drawn",
-      "src/ai/paper/figure-check.ts:WIDTH":
+      "src/platform/utils/gesture.ts:TOUCH_SLOP_PX":
+        "a finger's slop, not a size drawn",
+      "src/panels/ai/paper/figure-check.ts:WIDTH":
         "a figure drawn to be checked, not shown",
-      "src/ai/revision/stream-follow-plugin.ts:NEAR":
+      "src/panels/ai/revision/stream-follow-plugin.ts:NEAR":
         "the document's scrolling: its zoom",
       "src/editor/keys/drag-autoscroll-plugin.ts:EDGE":
         "the document's scrolling: its zoom",
-      "src/editor/keys/keyboard-reveal-plugin.ts:MARGIN":
-        "the document's scrolling: its zoom",
       "src/editor/nav-history.ts:NEAR": "places in the document: its zoom",
-      "src/mobile/usePageSwipe.ts:EDGE": "the phone, whose chrome is 1",
       "src/platform/phone-layout.ts:PHONE_WIDTH":
         "the window's width, which picks the layout: grown only past Large",
     },
@@ -186,13 +186,14 @@ const RULES = [
     ok: "the interface's text is the type scale's",
     files: { match: CSS },
     allow: {
-      "src/app/editor-column.css": "the document's text, at its zoom",
-      "src/theme/content-base.css": "the document's text",
-      "src/engine/controls/Select.css":
+      "src/shell/editor-column.css": "the document's text, at its zoom",
+      "src/ui/theme/content-base.css": "the document's text",
+      "src/ui/controls/Select.css":
         "an invisible native select: 16px keeps iOS from zooming",
-      "src/engine/controls/hold-keyboard.css":
+      "src/ui/controls/hold-keyboard.css":
         "an unseen stand-in field: 16px keeps iOS from zooming",
-      "src/mobile/": "the phone's own type (its --text-* follow Dynamic Type)",
+      "src/shell/mobile/":
+        "the phone's own type (its --text-* follow Dynamic Type)",
       "src/editor/diagram-zoom.css:1.2rem":
         "a glyph drawn to fit its fixed-size badge",
       "src/editor/diagram-zoom.css:1.5rem":
@@ -322,30 +323,31 @@ const RULES = [
     files: {
       match: SCRIPT,
       roots: [
-        "src/engine/frame/",
-        "src/engine/layout/",
-        "src/engine/controls/tabs/",
-        "src/app/frame/",
-        "src/app/islands/",
-        "src/app/tabs/",
+        "src/ui/frame/",
+        "src/ui/layout/",
+        "src/ui/controls/tabs/",
+        "src/shell/frame/",
+        "src/shell/islands/",
+        "src/shell/tabs/",
       ],
     },
     stale: true,
     allow: {
-      "src/engine/frame/useIslandRoom.ts":
+      "src/ui/frame/useIslandRoom.ts":
         "the room the area has: the solver's one input from the page",
-      "src/engine/controls/tabs/tab-room.ts":
+      "src/ui/controls/tabs/tab-room.ts":
         "a tab's measures as its stylesheet draws them (a probe), and the row's width left after its own controls (+, the AI's buttons), which their stylesheet sizes",
-      "src/engine/layout/row-insets.ts":
+      "src/ui/layout/row-insets.ts":
         "the window bar's own controls and the layout's radii, outside the frame",
-      "src/app/frame/WindowControls.tsx": "a menu's anchor: the button pressed",
-      "src/app/frame/rail-drag.ts":
+      "src/shell/frame/WindowControls.tsx":
+        "a menu's anchor: the button pressed",
+      "src/shell/frame/rail-drag.ts":
         "the rail's groups, a list its stylesheet places, as an icon is carried and at the drag's end",
-      "src/engine/frame/content-min.ts":
+      "src/ui/frame/content-min.ts":
         "an island's narrowest content as its stylesheet draws it: the solver's least-width input",
-      "src/engine/frame/carry.ts":
+      "src/ui/frame/carry.ts":
         "a view's column before and after a width change: two reads per motion, none per frame",
-      "src/app/tabs/drag-pill-look.ts":
+      "src/shell/tabs/drag-pill-look.ts":
         "a dragged tab's colours from the theme, not a place or a size",
     },
     check: (sources) =>

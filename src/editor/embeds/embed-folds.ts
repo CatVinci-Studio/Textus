@@ -1,5 +1,5 @@
-import { setUiState, uiList } from "../../storage/ui-state";
-import { loadSettings } from "../../prefs/settings-store";
+import { setUiState, uiList } from "../../platform/storage/ui-state";
+import { loadSettings } from "../../platform/prefs/settings-store";
 import { blockFolded, setBlockFolded } from "../fold/block-fold";
 
 // Which embeds the user folded, on this machine only, with every other

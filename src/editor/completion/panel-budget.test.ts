@@ -1,6 +1,10 @@
 import { beforeAll, expect, it } from "vitest";
-import { pinyinEngine } from "../../utils/pinyin";
-import { preparePinyin, prepareList, rankList } from "../../utils/list-filter";
+import { pinyinEngine } from "../../platform/utils/pinyin";
+import {
+  preparePinyin,
+  prepareList,
+  rankList,
+} from "../../platform/utils/list-filter";
 import type { PanelItem } from "./sources";
 
 // The panel's budget: each keystroke filters and ranks 10,000 notes well

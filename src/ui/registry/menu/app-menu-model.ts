@@ -1,0 +1,296 @@
+import type { Strings } from "../../../platform/i18n/strings";
+import type { Shortcuts } from "../../../platform/prefs/SettingsContext";
+import { type PluginMenuEntry } from "./plugin-menu";
+
+import {
+  headingEntries,
+  pandocEntries,
+  pluginEntries,
+  pluginsMenu,
+  recentEntries,
+} from "./app-menu-sections";
+import {
+  MENU_TABLE,
+  isMenu,
+  isSection,
+  isSeparator,
+  menuText,
+  type TableItem,
+  type TableNode,
+  type TableSection,
+} from "../../../platform/commands/command-table";
+import { hasDocumentsList, isMobileApp } from "../../../platform/capabilities";
+import {
+  disabledNow,
+  leftOutOfMenu,
+  nativeMenuChecks,
+  type MenuChecks,
+} from "./command-state";
+/**
+ * The app-drawn menu, as data, for windows with no native menu bar. Entries
+ * that reach the backend use the same ids as the native menu.
+ */
+
+/** Native menu ids, typed so a typo is a compile error. */
+export type NativeMenuId =
+  | "settings"
+  | "new-file"
+  | "new-window"
+  | "open-file"
+  | "open-folder"
+  | "close-folder"
+  | "recent-clear"
+  | "save-file"
+  | "save-file-as"
+  | "export-pdf"
+  | "export-html"
+  | "copy-path"
+  | "close-tab"
+  | "reopen-closed-tab"
+  | "close-window"
+  | "quit"
+  | "find-replace"
+  | "replace"
+  | "find-next"
+  | "insert-link"
+  | "copy-as-plain-text"
+  | "copy-as-html"
+  | "paste-as-plain-text"
+  | "toggle-source-mode"
+  | "view-mode-default"
+  | "toggle-typewriter-mode"
+  | "track-changes"
+  | "toggle-sidebar"
+  | "toggle-agent-panel"
+  | "format-bar-top"
+  | "format-bar-left"
+  | "format-bar-right"
+  | "format-bar-hidden"
+  | "toggle-textus-ai"
+  | "toggle-split-view"
+  | "toggle-read-only"
+  | "toggle-zen-mode"
+  | "split-right"
+  | "split-down"
+  | "close-split"
+  | "zoom-in"
+  | "zoom-out"
+  | "zoom-reset"
+  | `recent:${string}`
+  | `recent-folder:${string}`
+  | `export-pandoc:${string}`
+  | `plugin-export:${string}`
+  | `insert-block:${string}`
+  | `toggle-mark:${string}`
+  | `help-doc:${string}`
+  | "help-community"
+  | "help-report"
+  | "help-tutorials"
+  | "manage-plugins"
+  | "command-palette"
+  | `plugin-command:${string}`
+  // Phone menu only, with no native counterpart.
+  | "share"
+  | "documents";
+
+/**
+ * Items with no native id: their native twins are predefined items with
+ * generated ids, so the frontend runs them directly.
+ */
+type LocalMenuAction =
+  "undo" | "redo" | "cut" | "copy" | "paste" | "select-all" | "fullscreen";
+
+export type MenuAction = { native: NativeMenuId } | { local: LocalMenuAction };
+
+export interface MenuEntry {
+  label: string;
+  /** A stored combo string ("mod+shift+s"). Set only where the combo is
+   *  really bound. */
+  accel?: string;
+  /** Native tooltip, for entries whose label had to be shortened. */
+  title?: string;
+  action?: MenuAction;
+  submenu?: MenuNode[];
+  disabled?: boolean;
+  /** An on/off mode, named by the thing itself ("Sidebar", never
+   *  "Toggle ..."); shows a check mark when on. */
+  checked?: boolean;
+}
+
+export type MenuNode = MenuEntry | "separator";
+
+/** What File > Open Recent lists, most recent first. */
+export interface RecentLists {
+  files: string[];
+  /** Opened with File > Open Folder…; listed above the files. */
+  folders: string[];
+}
+
+export const NO_RECENTS: RecentLists = { files: [], folders: [] };
+
+/** The app-drawn menu (Windows, Linux), from the same table as the macOS
+ *  bar: menus the drawn bar lacks give up their items to File or the end. */
+export function buildAppMenu(
+  t: Strings,
+  shortcuts: Shortcuts,
+  recents: RecentLists,
+  checks: MenuChecks = {},
+  plugins: readonly PluginMenuEntry[] = [],
+): MenuNode[] {
+  const native = nativeMenuChecks(checks);
+  const moved: Record<"file" | "end", MenuNode[]> = { file: [], end: [] };
+  const section = (name: TableSection): MenuNode[] =>
+    name === "recent"
+      ? recentEntries(t, recents)
+      : name === "pandoc"
+        ? pandocEntries(t)
+        : name === "headings"
+          ? headingEntries(t, shortcuts)
+          : pluginEntries(t, plugins);
+  const entry = (item: TableItem): MenuEntry => {
+    const drawn = item.drawn ?? {};
+    const id = item.id ?? "";
+    const accel =
+      drawn.keys ??
+      (item.setting ? shortcuts[item.setting] || undefined : item.keys);
+    const checked = item.check
+      ? !!native[id]
+      : drawn.check
+        ? !!checks.fullscreen
+        : undefined;
+    return {
+      label: menuText(t, drawn.label ?? item.label) + (item.suffix ?? ""),
+      ...(accel ? { accel } : {}),
+      action: item.predefined
+        ? { local: item.predefined as LocalMenuAction }
+        : { native: id as NativeMenuId },
+      ...(checked === undefined ? {} : { checked }),
+      ...disabledNow(id, checks),
+    };
+  };
+  const nodes = (items: TableNode[], shown: boolean): MenuNode[] =>
+    tidy(
+      items.flatMap((node): MenuNode[] => {
+        if (isSeparator(node)) return ["separator"];
+        if (isSection(node)) return section(node.section);
+        // iOS keeps no recent list: its Documents list is that.
+        if (isMenu(node) && node.menu === "open-recent" && isMobileApp)
+          return [];
+        if (isMenu(node))
+          return [
+            {
+              label: menuText(t, node.label!),
+              submenu: nodes(node.items, shown),
+            },
+          ];
+        const item = node as TableItem;
+        if (leftOutOfMenu(item.id ?? item.predefined ?? "")) return [];
+        if (item.drawn?.in) {
+          moved[item.drawn.in].push(entry(item));
+          return [];
+        }
+        return shown && (!item.on || item.drawn) ? [entry(item)] : [];
+      }),
+    );
+  const menus = MENU_TABLE.bar.flatMap((menu): MenuNode[] => {
+    const items = nodes(menu.items, menu.drawn !== false);
+    return menu.drawn === false
+      ? []
+      : [{ label: menuText(t, menu.label!), submenu: items }];
+  });
+  const file = menus[0] as MenuEntry;
+  file.submenu = [...mobileFirst(t), ...file.submenu!, ...moved.file];
+  if (isMobileApp) {
+    // An iPad shares the document where a desktop shows it in its folder.
+    const at = file.submenu.findIndex(
+      (node) =>
+        node !== "separator" &&
+        node.action !== undefined &&
+        "native" in node.action &&
+        node.action.native === "save-file-as",
+    );
+    file.submenu.splice(at + 1, 0, {
+      label: t.menuShare,
+      action: { native: "share" },
+      ...disabledNow("share", checks),
+    });
+  }
+  return [...menus, "separator", ...moved.end];
+}
+
+/** The documents list first, where the app has one (iOS). */
+function mobileFirst(t: Strings): MenuNode[] {
+  return hasDocumentsList
+    ? [{ label: t.menuDocuments, action: { native: "documents" } }, "separator"]
+    : [];
+}
+
+/** No separator first, last or twice in a row. */
+function tidy(nodes: MenuNode[]): MenuNode[] {
+  return nodes.filter(
+    (node, i) =>
+      node !== "separator" ||
+      (i > 0 && i < nodes.length - 1 && nodes[i + 1] !== "separator"),
+  );
+}
+
+/** One of the menu bar's titles and the list it opens. */
+interface MenuBarSection {
+  label: string;
+  items: MenuNode[];
+}
+
+/**
+ * The menu as a bar of titles. Entries without a submenu (Settings…, Exit)
+ * go to the end of File, as in a Windows app.
+ */
+export function menuBarSections(menu: MenuNode[]): MenuBarSection[] {
+  const sections: MenuBarSection[] = [];
+  const loose: MenuNode[] = [];
+  for (const node of menu) {
+    if (node === "separator") continue;
+    if (node.submenu) sections.push({ label: node.label, items: node.submenu });
+    else loose.push(node);
+  }
+  const [first] = sections;
+  if (first && loose.length)
+    first.items = [...first.items, "separator", ...loose];
+  return sections;
+}
+
+/**
+ * A phone's ☰: one flat list of the app and its files (new, open, save,
+ * plugins, Settings); the document in front has
+ * its own ⋯.
+ */
+export function buildMobileMenu(
+  t: Strings,
+  checks: MenuChecks = {},
+  plugins: readonly PluginMenuEntry[] = [],
+): MenuNode[] {
+  return [
+    ...(hasDocumentsList
+      ? [
+          {
+            label: t.menuDocuments,
+            action: { native: "documents" },
+          } as MenuNode,
+        ]
+      : []),
+    { label: t.menuNewFile, action: { native: "new-file" } },
+    { label: t.menuOpenFile, action: { native: "open-file" } },
+    // Another folder over the one open: the Files panel shows that folder.
+    { label: t.menuOpenFolder, action: { native: "open-folder" } },
+    // The document's own actions (Find, Share, Outline) are its ⋯'s
+    // (mobile/DocumentMenu): each command has one way in.
+    {
+      label: t.menuSave,
+      action: { native: "save-file" },
+      disabled: checks.noDocument,
+    },
+    // The sidebar and Textus AI are the bar's buttons, not rows here.
+    "separator",
+    ...pluginsMenu(t, plugins),
+    { label: t.menuSettings, action: { native: "settings" } },
+  ];
+}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { standIn } from "../utils/stand-in";
+import { standIn } from "../platform/utils/stand-in";
 
 vi.mock("../platform/capabilities", async (real) => ({
   ...(await real<typeof import("../platform/capabilities")>()),

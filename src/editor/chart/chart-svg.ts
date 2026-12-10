@@ -1,9 +1,9 @@
 // A ```chart block drawn as SVG, by hand: a charting library would outweigh
 // the rest of the editor. Loaded on first use (diagram-engine.ts).
 
-import { docVar } from "../../engine/tokens/doc-defaults";
+import { docVar } from "../../ui/tokens/doc-defaults";
 import { parseChartSpec, type ChartSpec } from "./chart-spec";
-import { escapeHtml as esc } from "../../utils/html";
+import { escapeHtml as esc } from "../../platform/utils/html";
 
 export { parseChartSpec };
 

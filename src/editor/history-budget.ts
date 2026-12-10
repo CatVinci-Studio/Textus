@@ -1,8 +1,8 @@
 import { Plugin, type EditorState } from "@milkdown/kit/prose/state";
 import type { Step, StepMap } from "@milkdown/kit/prose/transform";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { memoryLimits } from "../utils/memory-policy";
-import { holdsMemory } from "../utils/memory-table";
+import { memoryLimits } from "../platform/utils/memory-policy";
+import { holdsMemory } from "../platform/utils/memory-table";
 import {
   cutFor,
   historyOf,

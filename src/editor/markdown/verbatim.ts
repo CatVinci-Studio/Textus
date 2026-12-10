@@ -1,6 +1,6 @@
 import { $remark } from "@milkdown/kit/utils";
 import { scanSource, type Range } from "./verbatim-scan";
-import { extname } from "../../utils/path";
+import { extname } from "../../platform/utils/path";
 import { editorExtensions } from "../extension-points";
 import { BUILT_IN_KEEP, type VerbatimRules } from "./verbatim-rules";
 
@@ -12,7 +12,7 @@ import { BUILT_IN_KEEP, type VerbatimRules } from "./verbatim-rules";
 export function keepFor(path: string | null): VerbatimRules | null {
   if (!path) return null;
   const ext = extname(path).slice(1).toLowerCase();
-  return BUILT_IN_KEEP[ext] ?? editorExtensions().pluginKeep(path);
+  return BUILT_IN_KEEP[ext] ?? editorExtensions().addedKeep(path);
 }
 
 /** HTML that is JSX rather than a tag: a component, a fragment, braces. */

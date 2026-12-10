@@ -7,7 +7,7 @@ import {
 import { $prose } from "@milkdown/kit/utils";
 import type { EditorState } from "@milkdown/kit/prose/state";
 import { stateWithLiveSelection } from "../live-selection";
-import { afterComposition, isImeKey } from "../../utils/ime";
+import { afterComposition, isImeKey } from "../../platform/utils/ime";
 import { revealMoved, revealSelection } from "../pointer-hold";
 
 const headingMarkerKey = new PluginKey("heading-marker");

@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { editorViewCtx, type Editor } from "@milkdown/kit/core";
 import { createTestEditor } from "../editor-test-kit";
 import { fs } from "../../platform/ipc";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
 const editors: Editor[] = [];
 const dimmed = (root: HTMLElement) =>

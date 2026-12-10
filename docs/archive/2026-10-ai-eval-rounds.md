@@ -17,7 +17,7 @@ uses the names of [AI-CONCEPTS.md](../design/ai-concepts.md) (PR #42): the UI an
 in-app guide in en, zh and ja, and the agent's prompt, which is told the
 same names, the project menu's items and the Settings rows, and what each
 thing is (`agent.rs`'s `workspace_section`; unit tests check every label it
-quotes against `src/i18n/locales/`). The eval's case ids keep their
+quotes against `src/platform/i18n/locales/`). The eval's case ids keep their
 round-2 groups so runs stay comparable: `workspace/` is the project folder,
 `agentmd/` the writing instructions, `style/` the style profile and "Learn
 my style".
@@ -810,7 +810,7 @@ What the merge changed for the model:
   names, and says to use each name only in the user's language. `AI_NAME`
   has a Rust twin; unit tests check every label the prompt quotes, and the
   "Learn my style" headings (now with a Japanese set), against
-  `src/i18n/strings.ts`.
+  `src/platform/i18n/strings.ts`.
 - **#42's layering**: with a global and a project agent.md, the project's
   section is headed as the one that wins a conflict
   (`agentmd/global-plus-workspace`); `<!-- -->` comments are stripped from
@@ -1131,7 +1131,7 @@ Listed with the results they came from: Results > Round 4 (root causes and fixes
 Grouped by root cause, each fixed at the layer where it lives. Every
 deterministic change has unit tests (`client.rs`, `checks.rs`, `agent.rs`,
 `harness.rs`, `doc-markdown.test.ts`, `grammar-check-plugin.test.ts`,
-`ai/chat/proposal.test.ts`).
+`panels/ai/chat/proposal.test.ts`).
 
 1. **Completion: the join** (`client.rs`). The model no longer decides
    whether to repeat a word. `word_at_cursor` takes the word the cursor is

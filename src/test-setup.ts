@@ -1,7 +1,7 @@
 // Unit tests render in any language straight away: every language's strings
 // are loaded before they run.
-import { LANGS, loadLocale } from "./i18n/strings";
-import { standIn } from "./utils/stand-in";
+import { LANGS, loadLocale } from "./platform/i18n/strings";
+import { standIn } from "./platform/utils/stand-in";
 
 await Promise.all(LANGS.map(loadLocale));
 

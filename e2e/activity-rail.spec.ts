@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { pluginsCheckout } from "../vite.dev-plugins";
 import { openWithPlugins } from "./plugin-helpers";
 import { openApp } from "./helpers";
+import { misfits } from "./fit";
 
 // With more plugin icons than the rail has room for, they scroll between
 // Textus's own and Settings, neither pushed away; one dragged above the
@@ -39,8 +40,9 @@ test("plugin icons scroll under the line; one dragged above it is pinned", async
   await expect(scroll).toHaveAttribute("data-more-up", "");
   await expect(scroll).not.toHaveAttribute("data-more-down", "");
   await scroll.evaluate((s) => s.scrollTo({ top: 0 }));
-  const gear = (await page.locator(".activity-rail-settings").boundingBox())!;
-  expect(gear.y + gear.height).toBeLessThanOrEqual(480);
+  // The gear stays at the rail's foot, in the window.
+  await expect(page.locator(".activity-rail-settings")).toBeInViewport();
+  expect(await misfits(page)).toEqual([]);
 
   const first = scroll.locator(".activity-rail-item").first();
   const name = await first.getAttribute("aria-label");

@@ -1,6 +1,6 @@
 import type { CaretPlace } from "./tab-editor";
-import type { DocumentPlace } from "../plugins/app-bridge";
-import { createSubscribers } from "../utils/store";
+import type { DocumentPlace } from "./document/tab-view";
+import { createSubscribers } from "../platform/utils/store";
 
 /**
  * Where a tab's editor should put the reader once it is on screen, handed

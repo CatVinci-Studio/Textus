@@ -15,7 +15,7 @@ const SETTLE: Duration = Duration::from_millis(300);
 /// Watches the settings file's folder for the file changing, from launch for
 /// the app's life. Its own writes change nothing it doesn't already have.
 pub fn watch(app: &AppHandle) {
-    let stores = app.state::<Stores>();
+    let stores = files::settings::live();
     let store = Arc::clone(&stores.settings);
     let (Some(dir), Some(name)) = (
         store.path.parent().map(Path::to_path_buf),
@@ -49,10 +49,9 @@ pub fn watch(app: &AppHandle) {
             let Some((patch, rev)) = store.take_outside_changes() else {
                 continue;
             };
-            let stores = app.state::<Stores>();
-            settings_took(&app, &stores, &patch);
-            emit_to_all(
-                &app,
+            let stores = files::settings::live();
+            settings_took(&app, stores, &patch);
+            ::files::host::emit_windows(
                 "settings-changed",
                 SettingsChanged {
                     rev,

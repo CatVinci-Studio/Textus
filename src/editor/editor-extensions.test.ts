@@ -2,7 +2,7 @@
 import { afterEach, expect, it } from "vitest";
 import { Editor, editorViewCtx } from "@milkdown/kit/core";
 import { configureEditorRoot, withEditorCore } from "./editor-extensions";
-import { loadSettings } from "../prefs/SettingsContext";
+import { loadSettings } from "../platform/prefs/SettingsContext";
 
 const editors: Editor[] = [];
 afterEach(async () => {

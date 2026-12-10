@@ -2,7 +2,7 @@ import type { Ctx } from "@milkdown/kit/ctx";
 import { parserCtx } from "@milkdown/kit/core";
 import { Slice, type Fragment } from "@milkdown/kit/prose/model";
 import type { Transaction } from "@milkdown/kit/prose/state";
-import { normalizeMathDelimiters } from "../../utils/markdown-math";
+import { normalizeMathDelimiters } from "../../platform/utils/markdown-math";
 
 /** Text -> parsed ProseMirror doc, with `\[ \]`/`\( \)` LaTeX delimiters
  *  normalized to the `$`/`$$` the math schema recognizes. */

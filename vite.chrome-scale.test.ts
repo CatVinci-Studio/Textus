@@ -27,10 +27,8 @@ describe("one size for the whole interface", () => {
     expect(scaleLengths("calc(28px * var(--chrome-scale))")).toBe(
       "calc(28px * var(--chrome-scale))",
     );
-    expect(isDocumentSheet("/a/src/theme/content-base.css")).toBe(true);
-    expect(isDocumentSheet("/a/src/engine/controls/ContextMenu.css")).toBe(
-      false,
-    );
+    expect(isDocumentSheet("/a/src/ui/theme/content-base.css")).toBe(true);
+    expect(isDocumentSheet("/a/src/ui/controls/ContextMenu.css")).toBe(false);
   });
 
   it("touches declarations, never a media query", async () => {
@@ -45,14 +43,14 @@ describe("one size for the whole interface", () => {
 
   it("leaves the document's own sheet alone once an @import brings it in", async () => {
     const app = postcss.parse(".a { padding: 8px; }", {
-      from: "/repo/src/app/App.css",
+      from: "/repo/src/shell/App.css",
     });
     const column = postcss.parse(".editor-content { max-width: 680px; }", {
-      from: "/repo/src/app/editor-column.css",
+      from: "/repo/src/shell/editor-column.css",
     });
     app.append(column.nodes);
     const out = await postcss([chromeScale()]).process(app, {
-      from: "/repo/src/app/App.css",
+      from: "/repo/src/shell/App.css",
     });
     expect(out.css).toContain("max-width: 680px");
     expect(out.css).toContain("calc(8px * var(--chrome-scale, 1))");

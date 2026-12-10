@@ -6,7 +6,7 @@ import {
   INSERT_LINK_EVENT,
   INSERT_MARKDOWN_EVENT,
   TOGGLE_MARK_EVENT,
-} from "../../utils/events";
+} from "../../platform/utils/events";
 import {
   insertSourceLink,
   setSourceBlock,

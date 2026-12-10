@@ -4,6 +4,8 @@ import {
   type Node as ProseNode,
 } from "@milkdown/kit/prose/model";
 import { escapeCellPipes } from "../tables/cell-pipes";
+import { codeText, isCodeSpan } from "../marks/code-source";
+import { wordsIn } from "../marks/span-source";
 import { $nodeSchema, $remark } from "@milkdown/kit/utils";
 import type { RemarkPluginRaw } from "@milkdown/kit/transformer";
 import type {
@@ -116,7 +118,8 @@ function asWritten(node: LinkSourceNode, parent: Parents | undefined): string {
   const glued =
     (before?.type === "text" && /[^\s*_~(]$/.test(before.value ?? "")) ||
     !endsAddress(textAfter(node as Phrasing, parent));
-  return glued ? `[${value}](${linkHref(value)})` : value;
+  // In <...> where a parenthesis of the address would end it.
+  return glued ? linkSource(value, linkHref(value) ?? value) : value;
 }
 
 /** Written as it is: in a table cell, with its `|`s escaped. */
@@ -218,11 +221,12 @@ export const linkSchema = $nodeSchema(LINK, () => ({
   },
 }));
 
-/** What `node` reads as: its text with each link as its label, as headings'
+/** What `node` reads as: its text with each link as its label, code
+ *  without its backticks and spans without their delimiters, as headings'
  *  ids and the table of contents use it. */
 export function shownText(node: ProseNode): string {
   let text = "";
-  node.descendants((child) => {
+  node.descendants((child, _pos, parent) => {
     if (child.type.name === LINK) {
       const source = child.textContent;
       const parts = parseLink(source);
@@ -231,7 +235,11 @@ export function shownText(node: ProseNode): string {
         : source;
       return false;
     }
-    if (child.isText) text += child.text;
+    if (isCodeSpan(child)) {
+      text += codeText(child);
+      return false;
+    }
+    if (child.isText) text += child.text!.slice(...wordsIn(parent!, child));
     return true;
   });
   return text;

@@ -10,8 +10,8 @@ import {
   tableSize,
 } from "./table-edits";
 import { runTableAction, tableLayoutItems } from "../editor-menu-tables";
-import type { Strings } from "../../i18n/strings";
-import { standIn } from "../../utils/stand-in";
+import type { Strings } from "../../platform/i18n/strings";
+import { standIn } from "../../platform/utils/stand-in";
 
 afterEach(closeViews);
 

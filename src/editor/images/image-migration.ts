@@ -5,7 +5,7 @@ import {
   hasUrlScheme,
   isDrivePath,
   linkPath,
-} from "../../utils/path";
+} from "../../platform/utils/path";
 
 // ![alt](src "title"), the form pasted images are written in. A src with a
 // space is in angle brackets, as a macOS draft path ("Application Support").

@@ -1,6 +1,5 @@
-import { ownerOf } from "../../engine/scroll/scroll-owner";
-import type { Scope } from "../../utils/scope";
-import { rectsPerCssPx } from "../../engine/zoom/zoomed-rects";
+import { ownerOf } from "../../ui/scroll/scroll-owner";
+import type { Scope } from "../../platform/utils/scope";
 import { drawAllBlocks } from "./lazy-blocks-drawer";
 import { DRAW_SCREENS, KEEP_SCREENS, PENDING_ATTR } from "./lazy-rules";
 
@@ -74,9 +73,7 @@ function drawNow(el: Element) {
  *  own units, the zoom it is read inside taken off. Read in the frame's
  *  read, written in its write. */
 function heightsOf(boxes: HTMLElement[]): number[] {
-  return boxes.map(
-    (box) => box.getBoundingClientRect().height / rectsPerCssPx(box),
-  );
+  return boxes.map((box) => box.getBoundingClientRect().height);
 }
 
 function holdSizes(boxes: HTMLElement[], heights: number[]) {

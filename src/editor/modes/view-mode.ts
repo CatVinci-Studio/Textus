@@ -1,4 +1,4 @@
-import type { ViewMode } from "../../prefs/settings-values";
+import type { ViewMode } from "../../platform/prefs/settings-values";
 
 /** A tab's view: the rich editor, source mode, or split view (source mode
  *  with a preview). */

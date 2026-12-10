@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { docVar } from "../../engine/tokens/doc-defaults";
+import { docVar } from "../../ui/tokens/doc-defaults";
 import { describe, expect, it } from "vitest";
 import { parseChartSpec } from "./chart-spec";
 import { niceTicks, renderChart, wrapText } from "./chart-svg";

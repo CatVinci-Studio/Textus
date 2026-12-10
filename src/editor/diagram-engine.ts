@@ -1,9 +1,9 @@
 // How a ```mermaid block becomes a picture, wherever one is drawn: by
 // Mermaid, or by Pele when the user picked it, with Mermaid behind it.
 
-import type { DiagramEngine } from "../prefs/SettingsContext";
-import { lazyModule } from "../lazy/lazy-module";
-import { appearanceIsDark, themeKey } from "../engine/tokens/appearance";
+import type { DiagramEngine } from "../platform/prefs/SettingsContext";
+import { lazyModule } from "../platform/lazy/lazy-module";
+import { appearanceIsDark, themeKey } from "../ui/tokens/appearance";
 
 export type MermaidApi = (typeof import("mermaid"))["default"];
 /** The theme names Mermaid itself knows. */

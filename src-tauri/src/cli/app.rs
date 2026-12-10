@@ -51,7 +51,7 @@ pub fn window_gone(app: &AppHandle, label: &str) {
         .retain(|_, (window, _)| window != label);
 }
 
-/// A request for a window. Shape shared with src/app/cli-requests.ts.
+/// A request for a window. Shape shared with src/shell/cli-requests.ts.
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct CliRequestEvent {
@@ -156,13 +156,13 @@ async fn listen(app: AppHandle) {
 
 async fn handle(app: AppHandle, request: Request) -> Answer {
     if request.command == LIST_TOOLS {
-        return Answer::ok(tool_lines(&tools(&app)));
+        return Answer::ok(tool_lines(&tools()));
     }
     if let Some(word) = request.command.strip_prefix(PLUGIN_PREFIX) {
-        return plugin_tool(&app, word, &request.args).await;
+        return plugin_tool(word, &request.args).await;
     }
     match request.command.as_str() {
-        "skill" => skills(&app, &request).await,
+        "skill" => skills(&request).await,
         "export" => export(&app, request).await,
         "commands" | "plugin" | "theme" => in_window(&app, request).await,
         other => Answer::fail(format!("'{other}' is not a textus command."), 2),
@@ -170,9 +170,9 @@ async fn handle(app: AppHandle, request: Request) -> Answer {
 }
 
 /// Each plugin tool once, though every window offers its plugins' tools.
-fn tools(app: &AppHandle) -> Vec<(String, PluginAiTool)> {
+fn tools() -> Vec<(String, PluginAiTool)> {
     let mut seen = Vec::new();
-    let mut tools = offered_tools(app);
+    let mut tools = offered_tools();
     tools.retain(|(_, t)| {
         let key = (t.plugin.clone(), t.name.clone());
         let new = !seen.contains(&key);
@@ -202,8 +202,8 @@ pub(super) fn tool_lines(tools: &[(String, PluginAiTool)]) -> String {
 
 static CALLS: AtomicU64 = AtomicU64::new(0);
 
-async fn plugin_tool(app: &AppHandle, word: &str, args: &[String]) -> Answer {
-    let tools: Vec<_> = tools(app)
+async fn plugin_tool(word: &str, args: &[String]) -> Answer {
+    let tools: Vec<_> = tools()
         .into_iter()
         .filter(|(_, t)| short_name(&t.plugin) == word)
         .collect();
@@ -246,17 +246,17 @@ async fn plugin_tool(app: &AppHandle, word: &str, args: &[String]) -> Answer {
         }
     };
     let id = format!("cli-{}", CALLS.fetch_add(1, Ordering::Relaxed));
-    match call_tool(app, window, tool, id, arguments).await {
+    match call_tool(window, tool, id, arguments).await {
         Ok(text) => Answer::ok(text),
         Err(why) => Answer::fail(why, 1),
     }
 }
 
-async fn skills(app: &AppHandle, request: &Request) -> Answer {
+async fn skills(request: &Request) -> Answer {
     if request.args.iter().map(String::as_str).ne(["list"]) {
         return Answer::fail("Usage: textus skill list", 2);
     }
-    let skills = crate::ai::workspace::list_skills(app.clone(), None, None).await;
+    let skills = crate::ai::workspace::list_skills(None, None).await;
     if request.json {
         let list: Vec<_> = skills
             .iter()
@@ -363,7 +363,7 @@ async fn export(app: &AppHandle, request: Request) -> Answer {
     static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _turn = ONE_AT_A_TIME.lock().await;
     let target = job.out.to_string_lossy().into_owned();
-    crate::commands::export::set_cli_export_target(Some(target.clone()));
+    export::cli_target::set(Some(target.clone()));
     let opened = in_window(
         app,
         Request {
@@ -383,7 +383,7 @@ async fn export(app: &AppHandle, request: Request) -> Answer {
             1,
         )
     };
-    crate::commands::export::set_cli_export_target(None);
+    export::cli_target::set(None);
     answer
 }
 
@@ -430,8 +430,7 @@ async fn written(out: &Path) -> bool {
     let started = Instant::now();
     let mut last = None;
     while started.elapsed() < WINDOW_ANSWERS_WITHIN {
-        if started.elapsed() > EXPORT_STARTS_WITHIN && !crate::commands::export::cli_export_taken()
-        {
+        if started.elapsed() > EXPORT_STARTS_WITHIN && !export::cli_target::taken() {
             return false;
         }
         tokio::time::sleep(Duration::from_millis(250)).await;

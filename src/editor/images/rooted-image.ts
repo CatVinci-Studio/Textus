@@ -1,7 +1,7 @@
 import { fs } from "../../platform/ipc";
 import { onDiskChanged } from "../../platform/disk-changes";
 import { windowFolder } from "../../platform/window-folder";
-import { decodeUrlPath } from "../../utils/path";
+import { decodeUrlPath } from "../../platform/utils/path";
 
 /** Each document's root, as read; read again once anything it rests on
  *  changed on disk (its front matter, a marker file above it). */

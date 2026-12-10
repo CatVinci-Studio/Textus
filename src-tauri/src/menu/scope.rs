@@ -1,5 +1,5 @@
 //! Which of the menu bar's items answer now, by where the keys are in the
-//! window in front: each window says (src/app/menu/front-window-menu.ts,
+//! window in front: each window says (src/shell/menu/front-window-menu.ts,
 //! the TS side of `MenuKeyScope`). A Mac's bar takes its key equivalents
 //! whatever the page's focus, so an item acting on the document would act
 //! behind a dialog or a text field; here it is turned off and its key taken

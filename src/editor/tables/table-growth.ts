@@ -7,10 +7,10 @@ import {
 } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
-import { animate, motionAllowed } from "../../engine/motion/motion";
+import { animate, motionAllowed } from "../../ui/motion/motion";
 import { isTableCell } from "./table-pos";
 import { tableSize } from "./table-edits";
-import { play } from "../../engine/motion/flip";
+import { play } from "../../ui/motion/flip";
 
 /**
  * A row or column added to a table opens up: the cells that make room

@@ -1,14 +1,14 @@
 import { useCallback, useRef, useState, type RefObject } from "react";
-import { useFitSteps } from "../../engine/controls/fit-steps";
+import { useFitSteps } from "../../ui/controls/fit-steps";
 import { createRoot, type Root } from "react-dom/client";
-import type { Strings } from "../../i18n/strings";
-import { fill } from "../../i18n/fill";
-import { TABLE_TOOL_ICONS as ICONS } from "../../engine/controls/icons";
-import { Bubble } from "../../engine/controls/Bubble";
-import { Sheet } from "../../engine/controls/Sheet";
-import { SizeGrid, type GridSize } from "../../engine/controls/SizeGrid";
-import { usePhoneLayout } from "../../engine/controls/usePhoneLayout";
-import { useCloseOnOutsideClick } from "../../utils/hooks/useCloseOnOutsideClick";
+import type { Strings } from "../../platform/i18n/strings";
+import { fill } from "../../platform/i18n/fill";
+import { TABLE_TOOL_ICONS as ICONS } from "../../ui/controls/icons";
+import { Bubble } from "../../ui/controls/Bubble";
+import { Sheet } from "../../ui/controls/Sheet";
+import { SizeGrid, type GridSize } from "../../ui/controls/SizeGrid";
+import { usePhoneLayout } from "../../ui/controls/usePhoneLayout";
+import { useCloseOnOutsideClick } from "../../platform/utils/hooks/useCloseOnOutsideClick";
 import type { Alignment } from "./table-edits";
 import { COPIED_MS } from "../widget-button";
 

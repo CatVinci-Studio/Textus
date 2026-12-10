@@ -1,4 +1,4 @@
-import { flip } from "../../engine/motion/flip";
+import { flip } from "../../ui/motion/flip";
 import { movingBlocks } from "../blocks/block-lift";
 
 /** What an editor draws beside its blocks that a fold must glide with

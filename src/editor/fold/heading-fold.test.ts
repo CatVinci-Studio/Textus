@@ -5,8 +5,8 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const moves: { el: Element; frames: Keyframe[] }[] = [];
-vi.mock("../../engine/motion/motion", async (real) => ({
-  ...(await real<typeof import("../../engine/motion/motion")>()),
+vi.mock("../../ui/motion/motion", async (real) => ({
+  ...(await real<typeof import("../../ui/motion/motion")>()),
   motionAllowed: () => true,
   length: () => 4,
   animate: (el: Element, frames: Keyframe[]) => {

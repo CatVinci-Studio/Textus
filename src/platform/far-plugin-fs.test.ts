@@ -60,19 +60,17 @@ vi.mock("./far-files", async (actual) => {
   return { ...(await actual<object>()), farFiles: () => nativeFiles };
 });
 // The backend reads the texts handed to it; here, each as its title.
-vi.mock("./ipc-call", () => ({
-  command: async (
-    _name: string,
-    docs: { path: string; rel: string; text: string }[],
-    blocks: boolean,
-  ) =>
-    docs.map((d) => ({
-      path: d.path,
-      rel: d.rel,
-      title: d.text,
-      blocks: blocks ? [] : null,
-    })),
-}));
+vi.mock("./backend", async () =>
+  (await import("./backend.test-kit")).backendAnswering(
+    async (_name, docs, blocks) =>
+      (docs as { path: string; rel: string; text: string }[]).map((d) => ({
+        path: d.path,
+        rel: d.rel,
+        title: d.text,
+        blocks: blocks ? [] : null,
+      })),
+  ),
+);
 
 const { contentPath, farPluginFs: fs } = await import("./far-plugin-fs");
 

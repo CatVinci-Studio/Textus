@@ -45,8 +45,8 @@ pub fn ends_when_turned_off(os: Os, windows_open: bool) -> bool {
     os != Os::Mac && !windows_open
 }
 
-pub fn enabled(app: &AppHandle) -> bool {
-    crate::settings::read_flag(app, ENABLED_SETTING)
+pub fn enabled() -> bool {
+    crate::settings::read_flag(ENABLED_SETTING)
 }
 
 /// The tray, for Settings.
@@ -82,7 +82,7 @@ pub enum Change {
 pub fn apply(app: &AppHandle, change: Change) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
-        let on = enabled(&handle);
+        let on = enabled();
         if change == Change::Language && handle.tray_by_id(tray::ID).is_none() {
             return;
         }

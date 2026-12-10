@@ -2,7 +2,6 @@ use serde::{Deserialize, Serialize};
 // The session file and the windows' map: the desktop's alone.
 #[cfg(desktop)]
 use {
-    crate::app_dirs::AppDirs,
     std::collections::{HashMap, HashSet},
     std::fs,
     std::path::PathBuf,
@@ -57,17 +56,16 @@ pub struct SessionTabsState(pub Mutex<HashMap<String, WindowSession>>);
 static APP_QUITTING: AtomicBool = AtomicBool::new(false);
 
 #[cfg(desktop)]
-fn session_file(app: &AppHandle) -> Option<PathBuf> {
-    app.path()
-        .own_config_dir()
+fn session_file() -> Option<PathBuf> {
+    ::files::own::config()
         .ok()
         .map(|dir| dir.join(crate::settings::file_name("session")))
 }
 
 /// The last session's windows.
 #[cfg(desktop)]
-pub fn read_session_windows(app: &AppHandle) -> Vec<WindowSession> {
-    let Some(path) = session_file(app) else {
+pub fn read_session_windows() -> Vec<WindowSession> {
+    let Some(path) = session_file() else {
         return Vec::new();
     };
     let Ok(raw) = fs::read_to_string(&path) else {
@@ -104,8 +102,8 @@ fn kept(window: &WindowSession) -> bool {
 }
 
 #[cfg(desktop)]
-fn write_session(app: &AppHandle, windows: &[WindowSession]) {
-    let Some(path) = session_file(app) else {
+fn write_session(windows: &[WindowSession]) {
+    let Some(path) = session_file() else {
         return;
     };
     if let Err(e) = crate::json_file::save(&path, windows) {
@@ -189,7 +187,6 @@ pub fn window_session_current(
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub fn update_window_session(
-    app: AppHandle,
     window: tauri::Window,
     session: WindowSession,
     state: tauri::State<SessionTabsState>,
@@ -203,7 +200,7 @@ pub fn update_window_session(
         map.insert(window.label().to_string(), session);
         merge_windows(&map)
     };
-    write_session(&app, &merged);
+    write_session(&merged);
 }
 
 /// `session` as the page sent it, with the frame Rust kept for the window.
@@ -238,12 +235,7 @@ fn set_frame(
 /// A closing window's frame, kept with its documents: the session file then
 /// has it if this is the last window, which the next launch brings back.
 #[cfg(desktop)]
-pub fn keep_frame(
-    app: &AppHandle,
-    label: &str,
-    frame: Option<crate::window_frame::Kept>,
-    state: &SessionTabsState,
-) {
+pub fn keep_frame(label: &str, frame: Option<crate::window_frame::Kept>, state: &SessionTabsState) {
     let merged = {
         let mut map = crate::locks::locked(&state.0);
         if !set_frame(&mut map, label, frame) {
@@ -251,7 +243,7 @@ pub fn keep_frame(
         }
         merge_windows(&map)
     };
-    write_session(app, &merged);
+    write_session(&merged);
 }
 
 /// Every open window's frame read now, kept with its documents: as the app
@@ -276,16 +268,16 @@ pub fn keep_open_frames(app: &AppHandle, state: &SessionTabsState) {
         changed.then(|| merge_windows(&map))
     };
     if let Some(windows) = merged {
-        write_session(app, &windows);
+        write_session(&windows);
     }
 }
 
 /// Captures the complete session before File > Quit starts closing windows.
 #[cfg(desktop)]
-pub fn begin_app_quit(app: &AppHandle, state: &SessionTabsState) {
+pub fn begin_app_quit(state: &SessionTabsState) {
     APP_QUITTING.store(true, Ordering::SeqCst);
     if let Some(windows) = quit_snapshot(&crate::locks::locked(&state.0)) {
-        write_session(app, &windows);
+        write_session(&windows);
     }
 }
 
@@ -314,7 +306,7 @@ pub fn cancel_session_quit(app: AppHandle, state: tauri::State<SessionTabsState>
         super::update::cancel_relaunch();
     }
     let windows = merge_windows(&crate::locks::locked(&state.0));
-    write_session(&app, &windows);
+    write_session(&windows);
 }
 
 /// Removes a destroyed editor from the live map and returns the session
@@ -336,13 +328,13 @@ fn remove_window(
 }
 
 #[cfg(desktop)]
-pub fn forget_window(app: &AppHandle, label: &str, state: &SessionTabsState) {
+pub fn forget_window(label: &str, state: &SessionTabsState) {
     let merged = {
         let mut map = crate::locks::locked(&state.0);
         remove_window(&mut map, label, APP_QUITTING.load(Ordering::SeqCst))
     };
     if let Some(windows) = merged {
-        write_session(app, &windows);
+        write_session(&windows);
     }
 }
 

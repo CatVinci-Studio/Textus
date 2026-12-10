@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { forgetCpuPaint, paintsOnCpu } from "./cpu-paint";
 
 const boot = vi.hoisted(() => ({ cpuPaint: false }));
-vi.mock("../storage/boot", () => ({ readBoot: () => boot }));
+vi.mock("./storage/boot", () => ({ readBoot: () => boot }));
 
 /** WebGL as an engine gives it: `fast` with a graphics card behind it,
  *  `plain` at all. */

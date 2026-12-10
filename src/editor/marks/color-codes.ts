@@ -4,7 +4,7 @@
  * never `red` or `var(--x)`.
  */
 
-import { CJK_SCRIPT } from "../../utils/cjk";
+import { CJK_SCRIPT } from "../../platform/utils/cjk";
 
 const NUM = String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?`;
 const PCT = `${NUM}%`;

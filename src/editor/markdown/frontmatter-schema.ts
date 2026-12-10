@@ -1,4 +1,4 @@
-import { FRONTMATTER } from "../../utils/frontmatter";
+import { FRONTMATTER } from "../../platform/utils/frontmatter";
 import type { RemarkPluginRaw } from "@milkdown/kit/transformer";
 import { $nodeSchema, $remark } from "@milkdown/kit/utils";
 import remarkFrontmatter from "remark-frontmatter";

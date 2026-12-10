@@ -6,8 +6,10 @@ import {
   TableMap,
   updateColumnsOnResize,
 } from "@milkdown/kit/prose/tables";
-import { trackDrag } from "../../engine/drag/pointer-drag";
-import { DRAG_START_PX } from "../../utils/gesture";
+import { widthsFollowZoom } from "./widths-follow-zoom";
+import { zoomAt } from "../../ui/zoom/tab-zoom";
+import { trackDrag } from "../../ui/drag/pointer-drag";
+import { DRAG_START_PX } from "../../platform/utils/gesture";
 
 /** A cell's attributes before a drag held its column's width, and held. */
 export interface HeldCell {
@@ -60,17 +62,18 @@ export function dragColumnEdge(
   const table = dom as HTMLTableElement | null;
   const colgroup = table?.querySelector("colgroup");
   if (!table || !colgroup) return;
-  const zoom =
-    parseFloat(getComputedStyle(table).getPropertyValue("--content-zoom")) || 1;
+  const zoom = zoomAt(table);
   const widths = cell.attrs.colwidth as number[] | null;
   const cellDom = view.nodeDOM(cellPos) as HTMLElement | null;
+  // Widths are kept as px at 100%: what the page shows is that times the
+  // zoom (widths-follow-zoom.ts).
   const from =
     widths?.at(-1) ||
-    (cellDom?.offsetWidth ?? 0) / ((cell.attrs.colspan as number) || 1);
+    (cellDom?.offsetWidth ?? 0) / zoom / ((cell.attrs.colspan as number) || 1);
   const width = (x: number) =>
     Math.round(Math.max(LEAST, from + (x - down.clientX) / zoom));
   const node = () => view.state.doc.resolve(cellPos).node(-1);
-  const draw = (w?: number) =>
+  const draw = (w?: number) => {
     updateColumnsOnResize(
       node(),
       colgroup,
@@ -79,6 +82,8 @@ export function dragColumnEdge(
       w === undefined ? undefined : col,
       w,
     );
+    widthsFollowZoom(colgroup, table);
+  };
   // Held as columnResizing's own drag, so its edge stays on this column.
   const holding = (dragging: unknown) =>
     view.dispatch(

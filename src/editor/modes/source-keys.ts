@@ -7,7 +7,10 @@ import {
   moveLineDown,
   moveLineUp,
 } from "@codemirror/commands";
-import { comboFromEvent, EDITOR_BLOCK_COMBOS } from "../../utils/shortcuts";
+import {
+  comboFromEvent,
+  EDITOR_BLOCK_COMBOS,
+} from "../../platform/utils/shortcuts";
 import { modIsMeta } from "../../platform/os";
 import {
   insertSourceLink,

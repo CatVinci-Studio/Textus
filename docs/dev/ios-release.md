@@ -1,6 +1,6 @@
 # iOS release steps
 
-`.github/workflows/ios-release.yml` builds and uploads the app. When you push an `ios-v*` tag, GitHub Actions builds a signed iOS app on macOS and uploads it to App Store Connect (TestFlight). You still submit for review by hand on the App Store Connect website.
+The `ios` job of `.github/workflows/release.yml` builds and uploads the app. When you push an `ios-v*` tag, GitHub Actions builds a signed iOS app on macOS and uploads it to App Store Connect (TestFlight). You still submit for review by hand on the App Store Connect website.
 
 ## One-time setup
 
@@ -41,7 +41,7 @@ In **App Store Connect › Business**, enter the trader status that the EU Digit
 
 The signing and upload secrets live in the repository's **release**
 environment (**Settings › Environments › release**), not in its own secrets
-([releasing.md](releasing.md#secrets)); `ios-release.yml` names that
+([releasing.md](releasing.md#secrets)); the `ios` job names that
 environment, which admits only `v*` and `ios-v*` tags. Add:
 
 | Name               | Value                           |

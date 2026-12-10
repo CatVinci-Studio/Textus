@@ -1,8 +1,7 @@
-import type { ScrollPlace } from "../document/last-places";
-import { blockAnchor, type Anchor } from "../engine/scroll/anchor";
-import type { ScrollOwner } from "../engine/scroll/scroll-owner";
+import type { ScrollPlace } from "./document/last-places";
+import { blockAnchor, type Anchor } from "../ui/scroll/anchor";
+import type { ScrollOwner } from "../ui/scroll/scroll-owner";
 import { PENDING_ATTR, PLACEHOLDER_CLASS } from "./lazy/lazy-rules";
-import { zoomAround } from "../engine/zoom/zoomed-rects";
 
 /**
  * A document's reading place on the page: the block at the scroller's top
@@ -37,7 +36,7 @@ export function placeOf(anchor: Anchor | null): ScrollPlace | null {
   // Above the scroller's top (below it, a block's start is negative), in
   // the text's own px: the same at any zoom it comes back at.
   const drawn = anchor.share * anchor.height - anchor.line;
-  return { block, into: Math.round(drawn / zoomAround(anchor.parent)) };
+  return { block, into: Math.round(drawn) };
 }
 
 /** The anchor for `place` in `root`, the editor's blocks, inside the
@@ -55,7 +54,7 @@ function placeAnchor(
   if (anchor.kind !== "block") return anchor;
   // `into` px of the text's own from the block's top, drawn at its zoom
   // now, sits at the scroller's top.
-  const into = place.into * zoomAround(root);
+  const into = place.into;
   const share = anchor.height > 0 ? into / anchor.height : 0;
   return { ...anchor, share };
 }

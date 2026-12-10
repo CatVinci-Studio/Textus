@@ -7,10 +7,10 @@ bar, the help guides (`src/help/agent-guide.*.md`), the READMEs, the prompts
 the model sees and the code comments - uses these names and definitions.
 Change a concept here first, then everywhere else.
 
-The AI itself is `AI_NAME` in `src/i18n/names.ts` ("Textus AI"); the help guides spell the name out.
+The AI itself is `AI_NAME` in `src/platform/i18n/names.ts` ("Textus AI"); the help guides spell the name out.
 
 "Conversation" below means the AI panel and Quick Ask, which run the same
-agent (`src-tauri/src/ai/agent/`). "Completion" is the grey continuation.
+agent (`src-tauri/crates/ai/src/agent/`). "Completion" is the grey continuation.
 Grammar check uses only the writing conventions and the library's names.
 
 ## Glossary
@@ -49,16 +49,16 @@ there, and the project's own settings live in its `.textus/` folder.**
   it too, but only while the AI has no folder of its own (none chosen, or
   the one an earlier Open Folder set); **Close Folder** then puts the
   default back. A folder chosen for the AI is never replaced by the
-  sidebar's (`files/tree-root.ts`'s `agentRootOnOpen`).
+  sidebar's (`panels/files/tree-root.ts`'s `agentRootOnOpen`).
 - **Textus AI uses it:** conversations find, list, read and search its
   text files and the text of its PDF, Word, PowerPoint, spreadsheet, EPUB
   and RTF files (`find_files`, which lists them all without a name,
   `read_file`, `search_files`;
-  `src-tauri/src/extract/` turns them into Markdown - headings, lists,
+  `src-tauri/crates/files/src/extract/` turns them into Markdown - headings, lists,
   tables, slides and their notes, footnotes - as for chat attachments),
   and look at its images with `read_file` when the provider takes images;
   `@` in the composer attaches a text file. They walk it as the sidebar's
-  file search does (`src-tauri/src/walk.rs`): hidden entries, what
+  file search does (`src-tauri/crates/files/src/walk.rs`): hidden entries, what
   `.gitignore` and `.ignore` leave out, and build and dependency folders
   are skipped, and nothing outside it can be read. `read_file` reads a
   long file (up to 16 MB) in parts, by line range; an `@` attachment is
@@ -146,7 +146,7 @@ Textus AI never changes them.
 - **On disk:** one Markdown file per memory, apart from the files the user
   writes. Personal (the user's habits, every project): `memory/<slug>.md`
   in the global config folder. The project's (this work):
-  `projects/<key>/memory/<slug>.md` beside it (`ai/project_data.rs`), never
+  `projects/<key>/memory/<slug>.md` beside it (`crates/ai/src/project_data.rs`), never
   in the user's folder; an older `.textus/memory/` moves there once. Front matter `kind` (`requirement`, `preference` or
   `style`), `remembered-by: textus-ai`, `created`, `updated`,
   `source-conversation`, `source-title`, `source-document`; then the memory
@@ -206,7 +206,7 @@ description.**
 - **On disk:** built-in: 9 skills bundled with the app, each panel
   mode's own and always on - Write: expand, tighten, translate, summarize;
   Review: proofread, continuity; Create: theme, plugin, skill
-  (`src-tauri/src/ai/skills/*.md`, read-only); global: `skills/*.md` in the
+  (`src-tauri/crates/ai/src/skills/*.md`, read-only); global: `skills/*.md` in the
   global config folder, where the market's skills install
   (textus-plugins/skills); project: `.textus/skills/*.md`. Frontmatter
   `name` and `description` (block scalars allowed), Textus-only keys under
@@ -228,12 +228,12 @@ description.**
   `textus-based-on` (so **Reset to built-in** may delete it); or by hand in
   either folder.
 - **Reference packs:** `contract`, `craft` and `standards-<lang>` for ten
-  languages (`src-tauri/src/ai/skills/packs/`), never listed or called with
+  languages (`src-tauri/crates/ai/src/skills/packs/`), never listed or called with
   `/`. A skill's `textus-packs` sections (`standards#dialogue` = the
   document language's pack) are appended to its instructions whenever it is
   used, and the model can load any section with
   `use_skill("standards-fr#dialogue")`. Attribution:
-  `src-tauri/src/ai/skills/ATTRIBUTION.md`.
+  `src-tauri/crates/ai/src/skills/ATTRIBUTION.md`.
 - **Textus AI uses it:** the name and description of every skill it may
   start (`textus-invocation: both`; not `user-only` ones like `/tighten`, not
   turned-off built-ins) are listed in the system prompt
@@ -276,7 +276,7 @@ document language: a profile such as `zh-Hans-CN/fiction`, `en-GB/govuk` or
   several separated by commas, one per language) and option keys such as
   `cjk-latin-space: on` in the front matter of `.textus/style.md`. The
   profiles and option keys are listed in
-  `src-tauri/src/ai/rules/profile.rs` (`LANGUAGE_PROFILES`, `OPTIONS`) and
+  `src-tauri/crates/ai/src/rules/profile.rs` (`LANGUAGE_PROFILES`, `OPTIONS`) and
   mirrored in `platform/ipc.ts` (`WRITING_CONVENTIONS`).
 - **Create / edit:** **Settings › Textus AI › Chat & writing › Writing help ›
   Writing conventions** (default Automatic) for the global choice; the style
@@ -289,7 +289,7 @@ document language: a profile such as `zh-Hans-CN/fiction`, `en-GB/govuk` or
   French spacing, quote systems, serial comma, -ize/-ise...), Automatic
   follows the document's own majority and flags only the minority.
 - **Textus AI uses it:** through the deterministic rules engine
-  (`src-tauri/src/ai/rules/`): the grammar check adds the engine's findings
+  (`src-tauri/crates/ai/src/rules/`): the grammar check adds the engine's findings
   to the model's; conversations get the read-only tools
   `check_conventions` and `measure_text`, and each proposal's text is made
   to follow the P0 conventions the document already follows before the
@@ -303,19 +303,19 @@ only reads, answers and comments.**
 
 - **Where:** the mode picker beside the composer (a segmented control on a
   phone). The panel, the detached chat window and Quick Ask offer Write
-  and Review, in that order (`COMPOSER_MODES` in `ai/chat/last-mode.ts`).
+  and Review, in that order (`COMPOSER_MODES` in `panels/ai/chat/last-mode.ts`).
   The panel starts in the mode last picked (Review at first; it is
   remembered, not a setting); Quick Ask, for a
   quick change to the passage it was opened on, starts in Write. The
-  empty AI panel shows the chosen mode's icon (`ai/chat/mode-icons.tsx`: a
+  empty AI panel shows the chosen mode's icon (`panels/ai/chat/mode-icons.tsx`: a
   pen nib, a speech bubble) and a line on what it will do; the picker
   itself is words only.
 - **Textus AI uses it:** the `---interaction mode---` section at the top
   of each message, and the tools: Review gets no `propose_edit`, Write
   gets every action. Every proposal is decided by the user either way
   ([ai-proposals.md](ai-proposals.md)).
-- In code: `AgentMode` (`prefs/SettingsContext.tsx`,
-  `ai/agent/prompt.rs`) with the values `write` and `review`. 1.2.0's
+- In code: `AgentMode` (`platform/prefs/SettingsContext.tsx`,
+  `crates/ai/src/agent/prompt.rs`) with the values `write` and `review`. 1.2.0's
   third mode, Revise (修订), folded into Write in 1.2.1: a stored or sent
   `revise` reads as `write`, any other unknown value as the default
   (`storedAgentMode`).
@@ -407,13 +407,13 @@ part of the project.
   English with the project menu's items, the **Style** chip and the
   Settings rows that make and open it (and what reaches completion), and
   hands over the same names in the user's UI language as a table
-  (`src-tauri/src/ai/ui-names/<code>.txt`, only that one language), to be
+  (`src-tauri/crates/ai/src/ui-names/<code>.txt`, only that one language), to be
   used when replying in it, so its answers point at labels that exist.
   Without a project folder it names only the Settings row: the project bar
   isn't shown then. Unit tests check every name in each table against that
-  language's strings (`src/i18n/locales/<code>.ts`) or, for "project menu",
+  language's strings (`src/platform/i18n/locales/<code>.ts`) or, for "project menu",
   its help guide, and the "Learn my style" headings
-  (`src-tauri/src/ai/style-headings/<code>.txt`) against the starter
+  (`src-tauri/crates/ai/src/style-headings/<code>.txt`) against the starter
   profiles; the live eval's `concept/` cases check the replies.
 
 ## Names in code
@@ -430,5 +430,5 @@ names above.
 | Writing instructions   | `AgentWorkspace.instructions` (global) and `AgentWorkspace.project_instructions`; `agentSystemPrompt*` strings                                                                                                                                                                                      |
 | AI remembered          | `ai::memory`, `AgentWorkspace.memories`, the memory pass (`memory_pass`, `memory/pass.rs`), `memory_undo`, `memory_move`, `memory_delete` (into `.forgotten/`), `memory_restore`, `memory_remember`, `Memories::select_for`, `settings.rememberAutomatically`, `MemoryChip`, `revision-learning.ts` |
 | Skills                 | `AgentWorkspace.skills`, the `use_skill` tool, `import_agent_skill`, `ai::builtin`, `customize_builtin_skill`, `reset_builtin_skill`, `set_builtin_skill_enabled`                                                                                                                                   |
-| Suggested next message | `suggest_next_message` (`ai/next_message.rs`), `useNextMessage` (`ai/chat/next-message.ts`), `FollowUpChips`, `settings.suggestNextMessage`                                                                                                                                                         |
+| Suggested next message | `suggest_next_message` (`crates/ai/src/next_message.rs`), `useNextMessage` (`panels/ai/chat/next-message.ts`), `FollowUpChips`, `settings.suggestNextMessage`                                                                                                                                       |
 | Global config folder   | `GLOBAL_DIR` (`textus/`), `global_agent_dir`, `agentWorkspaceLabel`                                                                                                                                                                                                                                 |

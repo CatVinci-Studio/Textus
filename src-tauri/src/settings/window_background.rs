@@ -37,7 +37,7 @@ pub(crate) fn window_background(
 
 /// A built-in theme's page colour, from its own stylesheet.
 fn builtin_background(theme: &str, dark: bool) -> Option<tauri::window::Color> {
-    const CSS: &str = include_str!("../../../src/theme/content-themes.css");
+    const CSS: &str = include_str!("../../../src/ui/theme/content-themes.css");
     if theme.is_empty() || !theme.chars().all(|c| c.is_ascii_alphanumeric()) {
         return None;
     }
@@ -133,14 +133,14 @@ pub(crate) fn system_dark() -> Option<bool> {
 /// so unpainted edges (during a resize) don't keep the old appearance's colour.
 #[cfg(any(target_os = "linux", windows))]
 pub(crate) fn apply_window_backgrounds(app: &AppHandle) {
-    let Some(stores) = app.try_state::<Stores>() else {
+    let Some(stores) = files::settings::stores() else {
         return;
     };
     let settings = stores.settings.snapshot().0;
     let color = window_background(
         &settings,
         &stores.ui_state.snapshot().0,
-        &user_theme_css(app, &settings),
+        &user_theme_css(&settings),
         system_dark(),
     );
     // The webview's own colour too, which WebView2 shows on maximize: the

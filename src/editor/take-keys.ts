@@ -1,7 +1,7 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { isMobileApp } from "../platform/capabilities";
 import { hardwareKeyboard, keyboardUp } from "../platform/native-viewport";
-import { inPlace } from "../engine/controls/focus-return";
+import { inPlace } from "../ui/controls/focus-return";
 
 /**
  * Whether the app may give an editor the keys on its own (a jump, a tab

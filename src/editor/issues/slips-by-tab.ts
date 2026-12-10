@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { createSubscribers } from "../../utils/store";
+import { createSubscribers } from "../../platform/utils/store";
 
 /**
  * The plugins' slips each tab's editor shows, for its corner's count and

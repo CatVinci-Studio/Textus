@@ -1,10 +1,10 @@
-import { Overlay } from "../../engine/controls/Overlay";
+import { Overlay } from "../../ui/controls/Overlay";
 import { useState } from "react";
-import { useModalDialog } from "../../engine/controls/useModalDialog";
-import { usePresenceProps } from "../../engine/motion/usePresence";
+import { useModalDialog } from "../../ui/controls/useModalDialog";
+import { usePresenceProps } from "../../ui/motion/usePresence";
 import "./ImageNameDialog.css";
-import { isImeKey } from "../../utils/ime";
-import { DialogActions } from "../../engine/controls/DialogActions";
+import { isImeKey } from "../../platform/utils/ime";
+import { DialogActions } from "../../ui/controls/DialogActions";
 
 export interface ImageNameRequest {
   stem: string;

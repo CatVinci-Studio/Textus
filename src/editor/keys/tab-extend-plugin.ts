@@ -13,14 +13,18 @@ import {
   goToNextCell,
 } from "@milkdown/kit/prose/tables";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKey } from "../../utils/ime";
+import { isImeKey } from "../../platform/utils/ime";
 
-const INDENT = "  ";
+/** A code block indents with a tab, as source mode does (and it shows four
+ *  columns wide in both); the front matter's YAML forbids tabs, and a
+ *  formula keeps the two spaces it always had. */
+const indentFor = (state: EditorState) =>
+  state.selection.$from.parent.type.name === "code_block" ? "\t" : "  ";
 
 /**
  * Tab and Shift+Tab in a code block (or a formula, or the front matter): an
  * indent at the caret, or each selected
- * line indented or outdented (two spaces or a tab). Null when there is
+ * line indented or outdented (a tab in code, two spaces elsewhere). Null when there is
  * nothing to do, or the selection leaves the block.
  */
 export function indentCodeLines(
@@ -29,7 +33,8 @@ export function indentCodeLines(
 ): Transaction | null {
   const { $from, $to, empty } = state.selection;
   if (!$from.sameParent($to)) return null;
-  if (direction === 1 && empty) return state.tr.insertText(INDENT);
+  const indent = indentFor(state);
+  if (direction === 1 && empty) return state.tr.insertText(indent);
   const start = $from.start();
   const text = $from.parent.textContent;
   const lineStarts: number[] = [];
@@ -45,7 +50,7 @@ export function indentCodeLines(
   // Last line first, so the earlier offsets still hold.
   for (const line of lineStarts.reverse()) {
     if (direction === 1) {
-      tr.insertText(INDENT, start + line);
+      tr.insertText(indent, start + line);
       continue;
     }
     const lead = /^(\t| {1,2})/.exec(text.slice(line))?.[0].length ?? 0;

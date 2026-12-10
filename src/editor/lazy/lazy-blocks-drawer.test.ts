@@ -21,8 +21,8 @@ import { lazyBlocksKey } from "./lazy-blocks-state";
 
 // Each read of the drawer's, as the frame runs it: it starts from its state.
 const reads = { count: 0 };
-import { standIn } from "../../utils/stand-in";
-import { ownerOf, ownScroller } from "../../engine/scroll/scroll-owner";
+import { standIn } from "../../platform/utils/stand-in";
+import { ownerOf, ownScroller } from "../../ui/scroll/scroll-owner";
 
 let queued: FrameRequestCallback[] = [];
 const frame = () => {

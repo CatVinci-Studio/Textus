@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { RENDERS_BYTES, ownKind, renders } from "./render-cache";
-import { Scope } from "../utils/scope";
-import { installMemoryTable } from "../utils/memory-table";
+import { Scope } from "../platform/utils/scope";
+import { installMemoryTable } from "../platform/utils/memory-table";
 // Every renderer's drawings, kept as they load.
 import "./math/math-preview-plugin";
 import "./html/raw-html-sanitize";

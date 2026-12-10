@@ -1,4 +1,4 @@
-import { rankList, type PreparedList } from "../../utils/list-filter";
+import { rankList, type PreparedList } from "../../platform/utils/list-filter";
 import type { CompletionPlace, CompletionSource, PanelItem } from "./sources";
 
 /**

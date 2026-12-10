@@ -6,7 +6,7 @@ authors = ["CatVinci Studio"]
 edition = "2021"
 
 [workspace]
-members = ["crates/aicompat", "plugins/textus-files"]
+members = ["crates/ai", "crates/aicompat", "crates/eval", "crates/export", "crates/files", "crates/plugins", "plugins/textus-files"]
 resolver = "2"
 
 # Shipped builds (tauri build, tauri ios build) are sized for download:
@@ -87,6 +87,10 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "mul
 # the app does. Two reqwest versions in the tree, so this one has its own name.
 reqwest13 = { package = "reqwest", version = "0.13", default-features = false, features = ["socks"] }
 aicompat = { path = "crates/aicompat" }
+files = { path = "crates/files" }
+ai = { path = "crates/ai" }
+plugins = { path = "crates/plugins" }
+export = { path = "crates/export" }
 
 # Markdown extraction (src/extract/), for chat attachments (commands/
 # attachment.rs) and Textus AI's project tools (ai/project.rs). Everything
@@ -129,7 +133,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 # Settings › Editor › Text font: the families installed on this machine.
 fontdb = { version = "0.24", default-features = false, features = ["fs", "memmap"] }
 
-# The writing-rules engine (src/ai/rules/, docs/design/ai-concepts.md): Markdown
+# The writing-rules engine (crates/ai/src/rules/, docs/design/ai-concepts.md): Markdown
 # parsed into prose blocks so code, math, front matter and link targets are
 # never "corrected"; NFC and compatibility ideographs; grapheme counts for
 # platform limits (Bluesky counts graphemes, X counts an emoji sequence as
@@ -330,6 +334,11 @@ specta-typescript = "=0.0.13"
 tauri-specta = { version = "=2.0.0-rc.26", features = ["typescript"] }
 # AgentTurn and the types it holds, for the AI commands' bindings.
 aicompat = { path = "crates/aicompat", features = ["specta"] }
+# The disk model's types, for the file commands' bindings.
+files = { path = "crates/files", features = ["specta", "test-kit"] }
+export = { path = "crates/export", features = ["specta", "test-kit"] }
+ai = { path = "crates/ai", features = ["specta", "test-kit"] }
+plugins = { path = "crates/plugins", features = ["specta", "test-kit"] }
 
 # wry with its open PR #1924, one commit on the release tauri resolves: on
 # Windows, Chinese/Japanese input could break for good after switching

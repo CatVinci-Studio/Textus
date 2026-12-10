@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 // holding the keyboard, the
 // table's arrows before gfm's own, the inline delimiters before the block
 // keys, Read Only last of all. The stages run in the order listed below.
+// Caught: the order was held by comments alone and one was wrong (the block
+// keys come after the inline ones, not ahead of every handler).
 const ORDER = [
   "createCompletionPlugin",
   "editorExtensions().keyInput",
@@ -13,18 +15,18 @@ const ORDER = [
   "linuxImeEnterPlugin",
   "iosEnterBeforeBlockPlugin",
   "compositionPruneGuardPlugin",
-  "tableEdgeArrowPlugin",
+  'blockParts("keys"',
   "gfmWithoutStrikethrough",
   "createGithubAlertPlugin",
-  "createMdSpanAutopairPlugin",
-  "createBracketAutopairPlugin",
+  'createTypingPlugin("inline"',
   "formatShortcutPlugin",
-  "enclosurePlugin",
-  "mathAutopairPlugin",
+  "devViewHandlePlugin",
+  "doubleClickWordPlugin",
+  "mathBlockSourcePlugin",
   "headingMarkerPlugin",
   "createLinkRevealPlugin",
   "pastePlainTextKeyPlugin",
-  "blockKeysPlugin",
+  'createTypingPlugin("block"',
   "tabExtendPlugin",
   "tabStaysPlugin",
   "escapeTrailingBlockPlugin",

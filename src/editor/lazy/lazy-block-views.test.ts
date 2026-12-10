@@ -18,7 +18,7 @@ import {
 } from "./lazy-blocks-drawer";
 import { lazyBlockNodeViews, rememberHeight } from "./lazy-block-views";
 import { createLazyBlocksPlugin, lazyBlocksKey } from "./lazy-blocks-state";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 import { FIRST_DRAW_WEIGHT } from "./lazy-rules";
 
 const schema = new Schema({

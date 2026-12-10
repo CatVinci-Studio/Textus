@@ -1,6 +1,6 @@
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { animate, duration } from "../engine/motion/motion";
-import { ownerOf } from "../engine/scroll/scroll-owner";
+import { animate, duration } from "../ui/motion/motion";
+import { ownerOf } from "../ui/scroll/scroll-owner";
 import { drawAround } from "./lazy/lazy-blocks-drawer";
 import { unfoldRange } from "./html/details-fold";
 

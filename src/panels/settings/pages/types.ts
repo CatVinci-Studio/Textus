@@ -1,0 +1,69 @@
+import type { Strings } from "../../../platform/i18n/strings";
+import type { FixedShortcutGroup } from "../../../ui/registry/fixed-shortcuts";
+import type {
+  Settings,
+  useSettings,
+} from "../../../platform/prefs/SettingsContext";
+
+/** What Help opens as a document (or, the welcome, as the tour). */
+export type HelpGuide = "welcome" | "markdown" | "agent" | "licenses";
+
+/** A plugin's command, for Settings › Shortcuts: its own key, if any. */
+export interface ShortcutCommand {
+  id: string;
+  title: string;
+  shortcut?: string;
+}
+
+export interface SettingsPageProps {
+  t: Strings;
+  settings: Settings;
+  setSettings: ReturnType<typeof useSettings>["setSettings"];
+  /** The iPhone's layout. */
+  phone: boolean;
+  /** Whether the window has room for the AI's margin. */
+  marginAvailable: boolean;
+  /** Goes to another page of Settings (Textus AI's Skills row to
+   *  Extensions). */
+  openPage: (id: string) => void;
+  /** Opens a guide as a document, closing Settings first. */
+  openHelp: (doc: HelpGuide) => void;
+  /** Opens a document in the editor. */
+  onOpenFile: (path: string) => void;
+  /** Closes Settings (a page whose action opens something behind it). */
+  onClose: () => void;
+  /** Files a settings action deleted, for the editor to close their tabs. */
+  onFilesDeleted?: (paths: string[]) => void;
+  /** The document in front, for what its project sets. */
+  docPath?: string | null;
+  /** The shortcuts that can't be changed. */
+  fixedShortcuts: FixedShortcutGroup[];
+  /** The commands plugins add, whose keys can be set. */
+  pluginCommands: ShortcutCommand[];
+  /** About, opened by Check for Updates: it checks at once. */
+  checkUpdates?: boolean;
+  /** Rendered for the settings search to read, not to be shown: a page
+   *  with tabs leaves them out, as the search reads each on its own. */
+  indexing?: boolean;
+}
+
+/** A page's props: what the caller has, the rest derived (`noMargin`
+ *  from the room) or left doing
+ *  nothing - a page rendered only to be searched needs no actions. */
+export function pageProps(
+  given: Pick<SettingsPageProps, "t" | "settings" | "setSettings"> &
+    Partial<SettingsPageProps>,
+): SettingsPageProps {
+  const marginAvailable = given.marginAvailable ?? false;
+  return {
+    phone: false,
+    openPage: () => {},
+    openHelp: () => {},
+    onOpenFile: () => {},
+    onClose: () => {},
+    fixedShortcuts: [],
+    pluginCommands: [],
+    ...given,
+    marginAvailable,
+  };
+}

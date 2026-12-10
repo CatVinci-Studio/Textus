@@ -2,7 +2,7 @@ import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import { NodeSelection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { ownerOf } from "../engine/scroll/scroll-owner";
+import { ownerOf } from "../ui/scroll/scroll-owner";
 import { isPhoneLayout } from "../platform/phone-layout";
 import { keyboardUp } from "../platform/native-viewport";
 import { centresCaret } from "./modes/typewriter-plugin";

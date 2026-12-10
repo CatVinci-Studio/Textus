@@ -5,7 +5,7 @@
 
 use serde::Serialize;
 
-/// Read by the file drags in src/app/file-drop/finder-drag.ts.
+/// Read by the file drags in src/shell/file-drop/finder-drag.ts.
 #[derive(Serialize, Default)]
 #[cfg_attr(test, derive(specta::Type))]
 pub struct DragModifiers {

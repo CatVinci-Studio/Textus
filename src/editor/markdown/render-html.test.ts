@@ -6,7 +6,7 @@ import {
   renderMarkdownInlineHtml,
 } from "./render-html";
 import { loadKatex } from "../math/katex-loader";
-import { writeLocalSettings } from "../../prefs/settings-store";
+import { writeLocalSettings } from "../../platform/prefs/settings-store";
 
 // The app loads KaTeX on the first formula; these render with it there.
 beforeAll(() => loadKatex());

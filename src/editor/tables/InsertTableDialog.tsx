@@ -1,12 +1,12 @@
 import { useRef } from "react";
-import { Overlay } from "../../engine/controls/Overlay";
-import { useModalDialog } from "../../engine/controls/useModalDialog";
-import { usePresenceProps } from "../../engine/motion/usePresence";
-import { SizeGrid } from "../../engine/controls/SizeGrid";
-import { fill } from "../../i18n/fill";
-import type { Strings } from "../../i18n/strings";
+import { Overlay } from "../../ui/controls/Overlay";
+import { useModalDialog } from "../../ui/controls/useModalDialog";
+import { usePresenceProps } from "../../ui/motion/usePresence";
+import { SizeGrid } from "../../ui/controls/SizeGrid";
+import { fill } from "../../platform/i18n/fill";
+import type { Strings } from "../../platform/i18n/strings";
 import "./InsertTableDialog.css";
-import { DialogActions } from "../../engine/controls/DialogActions";
+import { DialogActions } from "../../ui/controls/DialogActions";
 
 interface InsertTableDialogProps {
   t: Strings;

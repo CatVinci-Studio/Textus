@@ -4,7 +4,7 @@ import { editorViewCtx, type Editor } from "@milkdown/kit/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { createTestEditor } from "../editor-test-kit";
 import { revealNthHeading, selectNthSection } from "./heading-jump";
-import { ownScroller } from "../../engine/scroll/scroll-owner";
+import { ownScroller } from "../../ui/scroll/scroll-owner";
 
 let editor: Editor | null = null;
 const stops: (() => void)[] = [];

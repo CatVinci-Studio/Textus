@@ -14,8 +14,8 @@ export function setCaret(view: EditorView, pos: number): void {
 }
 
 /**
- * Collapse the transaction's selection to `pos`. Every enclosure-creating
- * edit places the caret through this: a new or completed shell puts it
+ * Collapse the transaction's selection to `pos`. Every edit that makes
+ * a span, code or a formula places the caret through this: a new or completed shell puts it
  * inside at the content start; closing behind the caret or wrapping a
  * selection puts it after the node.
  */

@@ -1,19 +1,16 @@
 import { scopedView } from "../scoped-view";
-import { onDocumentOpened } from "../../utils/open-document";
+import { onDocumentOpened } from "../../platform/utils/open-document";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
-import {
-  Decoration,
-  DecorationSet,
-  type EditorView,
-} from "@milkdown/kit/prose/view";
+import { type EditorView } from "@milkdown/kit/prose/view";
+import { Marks, drawsLayer, textMark } from "../layers/layers";
 import { $prose } from "@milkdown/kit/utils";
 import { fs } from "../../platform/ipc";
 import { isFarUrl } from "../../platform/far-files";
 import { windowFolder } from "../../platform/window-folder";
 import { entriesChanged, onDiskChanged } from "../../platform/disk-changes";
-import { parseNoteLink } from "../../utils/note-link";
+import { parseNoteLink } from "../../platform/utils/note-link";
 import { metaDecorations } from "../meta-decorations";
-import { holdsMemory, mapSize } from "../../utils/memory-table";
+import { holdsMemory, mapSize } from "../../platform/utils/memory-table";
 
 /**
  * Wikilinks to notes that don't exist yet, dimmed as Obsidian dims them; a
@@ -21,7 +18,7 @@ import { holdsMemory, mapSize } from "../../utils/memory-table";
  * until a file is written or the window comes back.
  */
 
-const key = new PluginKey<DecorationSet>("missing-links");
+const key = new PluginKey<Marks>("missing-links");
 const WAIT_MS = 300;
 
 /** Whether a link's note exists, by document and name. */
@@ -90,21 +87,21 @@ async function missingIn(view: EditorView, docPath: string) {
     now.every((d, i) => d.from === missing[i].from && d.to === missing[i].to)
   )
     return null;
-  return DecorationSet.create(
+  return Marks.of(
     doc,
-    missing.map((l) =>
-      Decoration.inline(l.from, l.to, { class: "wikilink-missing" }),
-    ),
+    missing.map((l) => textMark(l.from, l.to, { class: "wikilink-missing" })),
   );
 }
 
 export function createMissingLinksPlugin(docPath: () => string | null) {
   return $prose(
     () =>
-      new Plugin<DecorationSet>({
+      new Plugin<Marks>({
         key,
         state: metaDecorations(key),
-        props: { decorations: (state) => key.getState(state) },
+        props: {
+          ...drawsLayer("missing links", (state) => key.getState(state)),
+        },
         view: scopedView("missing-links", (view, scope) => {
           let cancel = () => {};
           const check = () => {

@@ -3,8 +3,8 @@
 //! iOS, where the frontend never calls them.
 
 use super::*;
-use ai::client::{ai_complete, ai_grammar_check, fetch_agent_models};
-use ai::{agent::ai_agent_message, cancel::ai_cancel, steer::ai_steer};
+use crate::ai::client::{ai_complete, ai_grammar_check, fetch_agent_models};
+use crate::ai::{agent::ai_agent_message, cancel::ai_cancel, steer::ai_steer};
 use auth::claude::{claude_auth_status, claude_login, claude_logout};
 use auth::custom_endpoint::{
     clear_custom_endpoint, custom_endpoints_status, fetch_custom_models, set_custom_endpoint,
@@ -75,8 +75,8 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         crate::disk::read_document,
         crate::disk::write_document,
         crate::disk::disk_state,
-        crate::disk::hub::windows::disk_follow,
-        crate::disk::hub::windows::disk_window_back,
+        crate::disk::disk_follow,
+        crate::disk::disk_window_back,
         commands::picture_size::picture_size,
         read_binary_file_base64,
         write_text_file,
@@ -214,9 +214,9 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         #[cfg(desktop)]
         commands::folder::pick_open_folder,
         #[cfg(desktop)]
-        plugins::install::plugin_pick_package,
+        crate::plugins::install::plugin_pick_package,
         #[cfg(desktop)]
-        plugins::scripts::plugin_open_scripts_dir,
+        crate::plugins::scripts::plugin_open_scripts_dir,
         #[cfg(desktop)]
         crate::agents::agent_start,
         #[cfg(desktop)]
@@ -242,8 +242,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         menu::list_recent_folders,
         #[cfg(desktop)]
         open_paths,
-        #[cfg(desktop)]
-        open_path_in_new_window,
         #[cfg(desktop)]
         open_folder_in_new_window,
         #[cfg(desktop)]
@@ -349,8 +347,6 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::default_editor::set_default_editor,
         #[cfg(desktop)]
         commands::update::check_for_update,
-        #[cfg(desktop)]
-        commands::update::release_instance,
         crate::memory_level::memory_state,
         #[cfg(desktop)]
         commands::update::quit_and_relaunch,

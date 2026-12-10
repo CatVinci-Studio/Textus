@@ -2,7 +2,7 @@ import { isolateHistory } from "@codemirror/commands";
 import { syntaxTree } from "@codemirror/language";
 import { Prec, type Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin } from "@codemirror/view";
-import { afterComposition, isImeKey } from "../../utils/ime";
+import { afterComposition, isImeKey } from "../../platform/utils/ime";
 import {
   CONTEXT_CHARS,
   completionSession,

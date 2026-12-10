@@ -1,13 +1,13 @@
-import { trackDrag } from "../../engine/drag/pointer-drag";
-import { scaledPx } from "../../engine/tokens/chrome-scale";
-import { EDGE, clampLeft, opensBelow } from "../../engine/controls/placement";
-import { currentStrings } from "../../i18n/current";
+import { trackDrag } from "../../ui/drag/pointer-drag";
+import { scaledPx } from "../../ui/tokens/chrome-scale";
+import { EDGE, clampLeft, opensBelow } from "../../ui/controls/placement";
+import { currentStrings } from "../../platform/i18n/current";
 import type { HoverCard } from "../extension-points";
 import { drawPreview, type PreviewHandle } from "../preview-editor";
 import { PICTURES_IN_TEXT } from "../markdown/doc-blocks";
 import { readEscapes } from "../markdown/link-syntax";
 import "./hover-card.css";
-import { removeWhenGone } from "../../engine/motion/exit";
+import { removeWhenGone } from "../../ui/motion/exit";
 
 /**
  * The card a plugin's hover provider gives: beside the link until the

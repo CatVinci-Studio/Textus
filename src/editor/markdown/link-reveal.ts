@@ -17,7 +17,7 @@ import {
   type RevealState,
 } from "../reveal-state";
 import { showDocImage } from "../images/image-plugin";
-import { isImeKey } from "../../utils/ime";
+import { isImeKey } from "../../platform/utils/ime";
 import { stateWithLiveSelection } from "../live-selection";
 import { labelParts, type LabelPart } from "./link-label";
 import { LINK } from "./link-source";
@@ -244,14 +244,18 @@ export function linkHrefAt(
 }
 
 /**
- * Where Left or Right takes a caret at or next to an edge of a link: past
+ * Where Left or Right takes a caret at or next to an edge of a node that
+ * holds its source (a link, inline code; `isLink` says which): past
  * the edge, or onto it from the character beside it. Just outside and just
  * inside are one place on screen, and the browser's own step stopped at the
  * other, or behind syntax still hidden. Null where its step is fine.
  */
-export function arrowPastLinkEdge(
+export function arrowPastSourceEdge(
   state: EditorState,
   dir: 1 | -1,
+  isLink: (node: ProseNode) => boolean,
+  /** How many characters open and close the node: stepped over as one. */
+  ends: (node: ProseNode) => [number, number] = () => [1, 1],
 ): number | null {
   const { selection, doc } = state;
   if (!selection.empty) return null;
@@ -277,19 +281,28 @@ export function arrowPastLinkEdge(
   const node = doc.nodeAt(start)!;
   const end = start + node.nodeSize;
   if (node.content.size === 0) return null;
-  const atStart = from === start || from === start + 1;
-  const atEnd = from === end || from === end - 1;
+  const [open, close] = ends(node);
+  const innerStart = start + 1 + open;
+  const innerEnd = end - 1 - close;
+  const atStart = from >= start && from < innerStart;
+  const atEnd = from > innerEnd && from <= end;
   if (dir === 1) {
-    // Before the link or at its start: past its first character; at its end,
-    // past the character after it.
-    if (atStart) return start + 2;
+    // Before the link or in its opening: past that; at its end, past the
+    // character after it. A closing longer than a character, in one step.
+    if (atStart) return innerStart;
     if (atEnd && doc.resolve(end).nodeAfter?.isText) return end + 1;
+    if (close > 1 && from === innerEnd) return end;
     return null;
   }
-  if (atEnd) return end - 2;
+  if (atEnd) return innerEnd;
   if (atStart && doc.resolve(start).nodeBefore?.isText) return start - 1;
+  if (open > 1 && from === innerStart) return start;
   return null;
 }
+
+/** arrowPastSourceEdge for a link. */
+export const arrowPastLinkEdge = (state: EditorState, dir: 1 | -1) =>
+  arrowPastSourceEdge(state, dir, isLink);
 
 const PLAIN_ARROWS: Record<string, 1 | -1> = { ArrowLeft: -1, ArrowRight: 1 };
 const DELETES: Record<string, 1 | -1> = { Backspace: -1, Delete: 1 };

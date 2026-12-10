@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { eachLine } from "../../utils/markdown-lines";
+import { eachLine } from "../../platform/utils/markdown-lines";
 import {
   blockIds,
   keepPictures,
@@ -10,12 +10,13 @@ import {
   type BlockKind,
   type SentBlock,
 } from "./doc-blocks";
-import keepCases from "../../ai/keep-pictures-cases.json";
+import keepCases from "../../panels/ai/keep-pictures-cases.json";
 import blockCases from "./block-cases.json";
 
 // Counted, to see how often a text is read line by line.
-vi.mock("../../utils/markdown-lines", async (original) => {
-  const real = await original<typeof import("../../utils/markdown-lines")>();
+vi.mock("../../platform/utils/markdown-lines", async (original) => {
+  const real =
+    await original<typeof import("../../platform/utils/markdown-lines")>();
   return { ...real, eachLine: vi.fn(real.eachLine) };
 });
 

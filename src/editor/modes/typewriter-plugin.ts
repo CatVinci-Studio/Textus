@@ -1,8 +1,8 @@
-import { onInput } from "../../utils/keys/input-modality";
+import { onInput } from "../../platform/utils/keys/input-modality";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose } from "@milkdown/kit/utils";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { ownerOf } from "../../engine/scroll/scroll-owner";
+import { ownerOf } from "../../ui/scroll/scroll-owner";
 
 /**
  * Transaction meta for an edit made by pointing rather than typing (ticking

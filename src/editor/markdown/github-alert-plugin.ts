@@ -8,9 +8,9 @@ import { Decoration } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import type { EditorState } from "@milkdown/kit/prose/state";
-import { escapeHtml } from "../../utils/html";
+import { escapeHtml } from "../../platform/utils/html";
 import { stateWithLiveSelection } from "../live-selection";
-import { isImeKey } from "../../utils/ime";
+import { isImeKey } from "../../platform/utils/ime";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import {
   calloutHeading,

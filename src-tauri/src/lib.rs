@@ -2,8 +2,10 @@
 //! desktop and iOS apps; everything about OS windows is `#[cfg(desktop)]`.
 
 mod ai;
-mod app_identity;
-mod atomic;
+#[cfg_attr(mobile, allow(unused_imports))]
+pub(crate) use ::ai::app_identity;
+#[cfg_attr(mobile, allow(unused_imports))]
+pub(crate) use files::{atomic, errors, extract, json_file, locks, walk};
 mod auth;
 #[cfg(desktop)]
 mod background;
@@ -11,12 +13,11 @@ mod background;
 pub mod cli;
 mod dialogs;
 mod disk;
-mod errors;
-mod excerpt;
 // Checks src/platform/bindings/; desktop builds hold every command it lists.
 #[cfg(desktop)]
 mod agents;
 mod app_dirs;
+mod app_handle;
 #[cfg(all(test, desktop))]
 mod bindings;
 mod commands;
@@ -24,32 +25,24 @@ mod conventions;
 mod distribution;
 #[cfg(desktop)]
 mod drag_modifiers;
+pub(crate) use ::plugins::ext_stats;
 #[cfg(desktop)]
-mod export_formats;
-mod ext_stats;
-mod extract;
-mod frontmatter;
-mod ids;
-mod json_file;
+pub(crate) use export::formats as export_formats;
 pub mod linux_renderer;
 #[cfg(desktop)]
 mod mcp;
-mod media;
 mod memory_level;
 #[cfg(desktop)]
 mod menu;
-mod net;
-mod network_fs;
+#[cfg(desktop)]
+mod plugin_links;
 mod plugins;
 mod schedule;
 mod settings;
-mod slow_reads;
-mod spawn;
 #[cfg(desktop)]
 mod tab_drag;
 #[cfg(target_os = "macos")]
 mod trackpad;
-mod walk;
 #[cfg(any(windows, test))]
 mod webview_memory;
 #[cfg(desktop)]
@@ -81,7 +74,6 @@ use tab_drag::PendingDetachedTabs;
 use tauri::{EventTarget, WebviewUrl, WebviewWindowBuilder};
 
 mod launch;
-mod locks;
 #[cfg(desktop)]
 mod open_route;
 pub(crate) use launch::*;
@@ -101,8 +93,6 @@ fn desktop_builder(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri:
         .manage(OpenChatWindows(Mutex::new(Vec::new())))
         .manage(background::BackgroundStatus::default())
         .manage(background::tray::TrayPlugins::default())
-        .manage(mcp::McpHub::default())
-        .manage(agents::Agents::default())
         .manage(cli::app::CliBridge::default())
         .plugin(tauri_plugin_deep_link::init())
         .on_window_event(|window, event| {
@@ -151,7 +141,7 @@ const WINDOW_GONE: &[fn(&tauri::AppHandle, &str)] = &[
     // The last editor window keeps its documents in the session file.
     |app, label| {
         if let Some(state) = app.try_state::<SessionTabsState>() {
-            commands::session::forget_window(app, label, &state);
+            commands::session::forget_window(label, &state);
         }
     },
     |app, label| {
@@ -163,9 +153,9 @@ const WINDOW_GONE: &[fn(&tauri::AppHandle, &str)] = &[
     // The window's own menu key scope.
     menu::window_gone,
     commands::floating_window::close_owned_by,
-    agents::stop_for_window,
+    |_, label| agents::stop_for_window(label),
     cli::app::window_gone,
-    disk::hub::window_gone,
+    |_, label| disk::hub::window_gone(label),
     |_, label| launch::window_gone(label),
 ];
 
@@ -185,9 +175,9 @@ fn remember_editor_frame(
         }
         tauri::WindowEvent::CloseRequested { .. } if !commands::session::app_quitting() => {
             let frame = commands::prefs::closing_frame(window);
-            commands::prefs::remember_editor_window(app, frame);
+            commands::prefs::remember_editor_window(frame);
             if let Some(state) = app.try_state::<SessionTabsState>() {
-                commands::session::keep_frame(app, window.label(), frame, &state);
+                commands::session::keep_frame(window.label(), frame, &state);
             }
         }
         tauri::WindowEvent::Destroyed => commands::prefs::forget_bounds(window.label()),
@@ -215,19 +205,19 @@ fn desktop_setup(
     // a notification's click that started Textus.
     schedule::start(app.handle());
     // textus:// links for plugins.
-    plugins::uri::listen(app.handle());
+    plugin_links::listen(app.handle());
     // What the launch opens (launch_opens, decided before the main window).
     launch::queue_launch(app.handle(), opens);
 
     commands::cli::try_silent_install();
     cli::app::start(app.handle());
     // Secrets an older build left in the settings go to the key store.
-    mcp::secrets::seal_saved(app.handle());
+    mcp::secrets::seal_saved();
 
     menu::install(app)?;
 
     // Background mode costs one settings read while off.
-    if background::enabled(app.handle()) {
+    if background::enabled() {
         background::apply(app.handle(), background::Change::Startup);
     }
 
@@ -272,12 +262,9 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol(
             plugins::scheme::SCHEME,
             |ctx, request, responder| {
-                plugins::scheme::handle(ctx.app_handle(), ctx.webview_label(), request, responder)
+                plugins::scheme::handle(ctx.webview_label(), request, responder)
             },
         )
-        .manage(plugins::uri::PendingUris::default())
-        .manage(plugins::ai_tools::PluginAiTools::default())
-        .manage(disk::hub::Hub::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingOpenPaths(Mutex::new(Vec::new())));
@@ -289,23 +276,35 @@ pub fn run() {
     builder
         .setup(|app| {
             // Before any window: every window's boot script is made from it.
+            app_handle::set(app.handle());
+            app_dirs::tell(app.handle());
             settings::init(app.handle());
-            disk::hub::start(app.handle());
+            disk::start(app.handle());
+            // File > Open Recent follows the lists.
+            #[cfg(desktop)]
+            files::recents::listen(|| {
+                if let Some(app) = app_handle::get() {
+                    menu::rebuild_recent_menu(app);
+                }
+            });
             // Where the AI's file changes and revisions are kept, known at once.
-            crate::ai::kept_proposals::know_app_data(app.handle());
+            crate::ai::kept_proposals::know_app_data();
             if let Some(data) = crate::ai::kept_proposals::app_data_dir() {
                 tauri::async_runtime::spawn_blocking(move || {
                     crate::ai::file_changes::forget_old_records(&data)
                 });
             }
-            plugins::document_types::refresh(app.handle());
-            memory_level::watch(app.handle().clone());
+            // Before any window lists the plugins.
+            plugins::tell_ai();
+            plugins::builtin::seed();
+            plugins::document_types::refresh();
+            memory_level::watch();
             // Windows/Linux pass an associated file as argv; macOS parks its
             // launch files in LAUNCH_OPENED. With none, last session's documents
             // (also what an update relaunch relies on). Decided before the main
             // window, whose boot snapshot says whether it has any coming.
             #[cfg(desktop)]
-            let opens = launch::launch_opens(app.handle());
+            let opens = launch::launch_opens();
             #[cfg(desktop)]
             crate::editor_windows::build_main_window(app, opens.as_ref())?;
             #[cfg(not(desktop))]
@@ -317,48 +316,50 @@ pub fn run() {
         .invoke_handler(invoke_handler::handler())
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
-        .run(|app_handle, event| {
-            // Flush whatever is still waiting on its debounce.
-            if let tauri::RunEvent::Exit = event {
-                // Quit from outside the menu (the Dock, logging out) closes no window first.
-                #[cfg(desktop)]
-                if !commands::session::app_quitting() {
-                    commands::prefs::remember_open_windows(app_handle);
+        .run(
+            |#[cfg_attr(mobile, allow(unused_variables))] app_handle, event| {
+                // Flush whatever is still waiting on its debounce.
+                if let tauri::RunEvent::Exit = event {
+                    // Quit from outside the menu (the Dock, logging out) closes no window first.
+                    #[cfg(desktop)]
+                    if !commands::session::app_quitting() {
+                        commands::prefs::remember_open_windows(app_handle);
+                    }
+                    settings::flush_all();
+                    #[cfg(desktop)]
+                    agents::stop_all();
                 }
-                settings::flush_all(app_handle);
+                // Closing the last window leaves the app running on macOS, and elsewhere in
+                // background mode. Tauri's codeless request after the last window is turned
+                // down per `keeps_running`; exits with a code go ahead.
                 #[cfg(desktop)]
-                agents::stop_all(app_handle);
-            }
-            // Closing the last window leaves the app running on macOS, and elsewhere in
-            // background mode. Tauri's codeless request after the last window is turned
-            // down per `keeps_running`; exits with a code go ahead.
-            #[cfg(desktop)]
-            if let tauri::RunEvent::ExitRequested { code, api, .. } = &event {
-                if background::keeps_running(
-                    *code,
-                    background::Os::current(),
-                    background::enabled(app_handle),
-                ) {
-                    api.prevent_exit();
+                if let tauri::RunEvent::ExitRequested { code, api, .. } = &event {
+                    if background::keeps_running(
+                        *code,
+                        background::Os::current(),
+                        background::enabled(),
+                    ) {
+                        api.prevent_exit();
+                    }
                 }
-            }
-            // macOS: the Dock icon clicked (or the app opened again from
-            // Finder) while it shows no window.
-            #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Reopen {
-                has_visible_windows: false,
-                ..
-            } = event
-            {
-                crate::editor_windows::reopen_without_windows(app_handle);
-            }
-            // Finder "Open With" arrives as an Apple open-documents event (never argv);
-            // iOS delivers "Open in Textus" the same way.
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
-            if let tauri::RunEvent::Opened { urls } = event {
-                open_urls(app_handle, urls);
-            }
-            #[cfg(not(any(target_os = "macos", target_os = "ios")))]
-            let _ = event;
-        });
+                // macOS: the Dock icon clicked (or the app opened again from
+                // Finder) while it shows no window.
+                #[cfg(target_os = "macos")]
+                if let tauri::RunEvent::Reopen {
+                    has_visible_windows: false,
+                    ..
+                } = event
+                {
+                    crate::editor_windows::reopen_without_windows(app_handle);
+                }
+                // Finder "Open With" arrives as an Apple open-documents event (never argv);
+                // iOS delivers "Open in Textus" the same way.
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                if let tauri::RunEvent::Opened { urls } = event {
+                    open_urls(app_handle, urls);
+                }
+                #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+                let _ = event;
+            },
+        );
 }

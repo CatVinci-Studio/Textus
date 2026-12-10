@@ -1,0 +1,454 @@
+/* How document elements look, apart from milkdown-theme.css, which holds what
+   makes the editor work. All of it sits in a cascade layer so any unlayered
+   theme or custom CSS wins whatever its specificity; the
+   `:not([data-user-theme])` rules are Textus's own ornaments, off under an
+   imported theme. */
+
+@layer textus-content {
+  /* The document's type. The size grows from 16.5px at the 760px standard
+     measure to 18px as the column widens; cqi is the column's zoomed width,
+     hence the divide. A theme sets its own with --doc-font-size and
+     --doc-line-height; the face is inherited unless it sets --doc-font.
+     On a phone or tablet it grows with Interface Size's step (--doc-step,
+     ui-sizes.css). */
+  .milkdown {
+    font-family: var(--doc-font, inherit);
+    font-size: calc(
+      var(
+          --doc-font-size,
+          clamp(
+            1.03125rem,
+            calc(0.80875rem + 0.46875cqi / var(--content-zoom, 1)),
+            1.125rem
+          )
+        ) *
+        var(--doc-step, 1) * var(--content-zoom, 1)
+    );
+    line-height: var(--doc-line-height, 1.8);
+    color: var(--doc-text);
+  }
+
+  /* A document's text, text that names its language (text-lang.ts) and
+     the marks a CJK run owns (cjk-marks-plugin.ts) take the stack made for
+     them (engine/tokens/cjk-punct.css): the interface's punctuation face
+     stays out of the document. An imported theme's own face stays. */
+  :root:not([data-user-theme])
+    :is(.milkdown, .milkdown [lang], .milkdown .cjk-mark) {
+    font-family: var(--doc-font, var(--font-sans));
+  }
+
+  /* In a document's column on screen, the same size from the column's
+     width as its observer writes it (--doc-col-w, editor/column-type.ts),
+     before its first layout: measured by a container, WebKit restyled the
+     whole document at each width. The width is the column's zoomed one,
+     as cqi was. */
+  @media screen {
+    :root:not([data-column-container]) .editor-content .milkdown {
+      font-size: calc(
+        var(
+            --doc-font-size,
+            clamp(
+              1.03125rem,
+              calc(
+                0.80875rem + var(--doc-col-w, 0px) * 0.0046875 /
+                  var(--content-zoom, 1)
+              ),
+              1.125rem
+            )
+          ) *
+          var(--doc-step, 1) * var(--content-zoom, 1)
+      );
+    }
+  }
+
+  /* No column container to measure on an engine whose containers trap
+     position: fixed, so the standard measure's size instead. */
+  :root[data-early-containers] .milkdown {
+    font-size: calc(
+      var(--doc-font-size, 1.03125rem) * var(--doc-step, 1) *
+        var(--content-zoom, 1)
+    );
+  }
+
+  /* An imported Typora theme sets the type on body or html; let it reach
+     the document instead of Textus's own. */
+  :root[data-user-theme] .milkdown {
+    font-size: calc(1em * var(--content-zoom, 1));
+    line-height: inherit;
+    color: inherit;
+  }
+
+  /* Zen's focus fade, both ways. Layered, so a theme's own `p { transition }`
+     is left as the theme wrote it. */
+  .milkdown .ProseMirror > * {
+    transition: opacity var(--dur-base) var(--ease-standard);
+  }
+
+  .md-span[data-delim="*"][data-rung="1"] {
+    font-style: italic;
+  }
+
+  .md-span[data-delim="*"][data-rung="2"] {
+    font-weight: 600;
+  }
+
+  .md-span[data-delim="*"][data-rung="3"] {
+    font-weight: 600;
+    font-style: italic;
+  }
+
+  /* One tilde is a subscript, drawn by its <sub>. */
+  .md-span[data-delim="~"][data-rung="2"] {
+    text-decoration: line-through;
+    opacity: 0.75;
+  }
+
+  /* A <mark>: the text keeps its own colour, not the browser's black. */
+  .md-span[data-delim="="] {
+    color: inherit;
+    background: var(--doc-highlight-bg);
+    border-radius: var(--doc-radius-sm);
+    padding: 0 0.15em;
+  }
+
+  .milkdown h1,
+  .milkdown h2,
+  .milkdown h3,
+  .milkdown h4,
+  .milkdown h5,
+  .milkdown h6 {
+    font-weight: 650;
+    line-height: 1.3;
+    /* In the heading's own em, so a larger heading takes more air above; less
+       below, so it binds to its text. */
+    margin: 1.5em 0 0.55em;
+  }
+
+  /* A document (or a quote, list item, cell) shouldn't open with a gap. */
+  .milkdown .ProseMirror > :first-child,
+  .milkdown blockquote > :first-child,
+  .milkdown li > :first-child,
+  .milkdown td > :first-child,
+  .milkdown th > :first-child {
+    margin-top: 0;
+  }
+
+  .milkdown blockquote > :last-child,
+  .milkdown li > :last-child,
+  .milkdown td > :last-child,
+  .milkdown th > :last-child,
+  /* The column-resize handle is a widget appended to the hovered cell, which
+     would make the paragraph no longer the last child and grow the row. */
+  .milkdown td > :has(+ .column-resize-handle:last-child),
+  .milkdown th > :has(+ .column-resize-handle:last-child) {
+    margin-bottom: 0;
+  }
+
+  .milkdown h1 {
+    font-size: 1.9em;
+  }
+
+  .milkdown h2 {
+    font-size: 1.5em;
+  }
+
+  .milkdown h3 {
+    font-size: 1.25em;
+  }
+
+  .milkdown h4 {
+    font-size: 1.1em;
+  }
+
+  /* Never below the text they head: the browser's 0.83em and 0.67em are
+     smaller than the paragraph. h6 is told from h5 by its colour. */
+  .milkdown h5,
+  .milkdown h6 {
+    font-size: 1em;
+  }
+
+  .milkdown p {
+    margin: var(--doc-gap) 0;
+  }
+
+  .milkdown blockquote {
+    margin: var(--doc-gap-box) 0;
+    padding: 0 1em;
+    border-left: 4px solid var(--doc-border);
+  }
+
+  .milkdown a {
+    color: var(--doc-accent-text);
+    text-decoration: none;
+  }
+
+  @media (any-hover: hover) {
+    .milkdown a:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .milkdown hr {
+    margin: calc(var(--doc-gap-box) * 1.5) 0;
+    height: 0;
+    border: none;
+    border-top: 1px solid var(--doc-border);
+  }
+
+  /* Footnotes: the reference a small raised number, each definition its number
+     then its text on one line, not the browser's bare <dl>. */
+  .milkdown sup[data-type="footnote_reference"] {
+    font-size: 0.75em;
+    line-height: 0;
+    color: var(--doc-accent-text);
+  }
+
+  .milkdown dl[data-type="footnote_definition"] {
+    display: flex;
+    gap: 0.6em;
+    margin: 0.35em 0;
+    font-size: 0.9em;
+    color: var(--doc-muted);
+  }
+
+  .milkdown dl[data-type="footnote_definition"] > dt {
+    flex: none;
+    min-width: 1.2em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .milkdown dl[data-type="footnote_definition"] > dd {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .milkdown dl[data-type="footnote_definition"] > dd > p {
+    margin: 0;
+  }
+
+  .milkdown code {
+    font-family: var(--font-mono);
+    /* A coding font's => and != (calt), never an fi drawn as one glyph the
+       caret can't stop inside. */
+    font-variant-ligatures: no-common-ligatures;
+    font-feature-settings: "calt" 1;
+    font-size: 0.9em;
+    background: var(--doc-code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: var(--doc-radius-sm);
+  }
+
+  .code-block-wrapper {
+    background: var(--doc-code-bg);
+    border: 1px solid var(--doc-border);
+    border-radius: var(--doc-radius);
+    margin: var(--doc-gap-box) 0;
+  }
+
+  /* Size and line height live on the <pre>: its strut sets each line's minimum
+     height, so the prose 1.8 would double-space code. */
+  .milkdown pre {
+    font-size: 0.9em;
+    line-height: 1.55;
+    padding: 0.75em 1em;
+    margin: 0;
+    overflow-x: auto;
+  }
+
+  .milkdown pre code {
+    font-family: var(--font-mono);
+    font-variant-ligatures: no-common-ligatures;
+    font-feature-settings: "calt" 1;
+    font-size: 1em;
+    background: none;
+    padding: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    /* Otherwise block code inherits the prose 1.8, a line box twice the glyphs'
+       height that the native caret sizes itself to. */
+    line-height: inherit;
+  }
+
+  /* Code tokens (refractor's Prism classes), coloured by the --doc-token-*
+     variables. */
+  .milkdown .token.comment,
+  .milkdown .token.prolog,
+  .milkdown .token.doctype {
+    color: var(--doc-muted);
+    font-style: italic;
+  }
+  .milkdown .token.string,
+  .milkdown .token.attr-value {
+    color: var(--doc-token-string);
+  }
+  .milkdown .token.number,
+  .milkdown .token.boolean,
+  .milkdown .token.constant {
+    color: var(--doc-token-number);
+  }
+  .milkdown .token.keyword,
+  .milkdown .token.operator,
+  .milkdown .token.rule {
+    color: var(--doc-token-keyword);
+  }
+  .milkdown .token.function,
+  .milkdown .token.class-name {
+    color: var(--doc-token-function);
+  }
+  .milkdown .token.tag,
+  .milkdown .token.selector,
+  .milkdown .token.attr-name {
+    color: var(--doc-token-tag);
+  }
+  .milkdown .token.punctuation {
+    color: var(--doc-muted);
+  }
+
+  /* The vertical rhythm of a list. Every item's content is a paragraph, so
+     without this each row carries the prose margin. --doc-list-gap is the
+     theme hook; nested ul/ol are included for their 1em UA margin. */
+  .milkdown li > p,
+  .milkdown li > ul,
+  .milkdown li > ol {
+    margin: var(--doc-list-gap, 0.4em) 0;
+  }
+
+  .milkdown table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  /* Cells sit tighter than prose, so one-line rows aren't tall. */
+  .milkdown th,
+  .milkdown td {
+    padding: 0.35em 0.75em;
+    line-height: 1.6;
+    border: 1px solid var(--doc-border);
+  }
+
+  /* Not `thead th`: Milkdown keeps the header row in <tbody>. Every cell keeps
+     a floor, or CJK text lets a short column shrink to one character. Headers
+     wrap between words and after punctuation, not inside a CJK word. */
+  .milkdown th {
+    text-align: left;
+    word-break: keep-all;
+  }
+
+  .milkdown th,
+  .milkdown td {
+    min-width: calc(3.5em + 2px);
+  }
+
+  /* Cells in a cell selection: prosemirror-tables hides the native highlight
+     and marks them .selectedCell instead. */
+  .milkdown td,
+  .milkdown th {
+    position: relative;
+  }
+
+  .milkdown .selectedCell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--doc-accent) 18%, transparent);
+    pointer-events: none;
+  }
+
+  /* Textus's own ornaments. Theme export writes each out as a #write rule, so
+     keep them one selector per rule under this exact prefix. */
+  :root:not([data-user-theme]) .milkdown h2 {
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--doc-border);
+  }
+
+  :root:not([data-user-theme]) .milkdown h3 {
+    padding-left: 0.6em;
+    border-left: 4px solid var(--doc-accent);
+  }
+
+  :root:not([data-user-theme]) .milkdown h4::before {
+    content: "";
+    display: inline-block;
+    width: 0.4em;
+    height: 0.4em;
+    margin-right: 0.5em;
+    border-radius: 50%;
+    corner-shape: round;
+    background: var(--doc-accent);
+    vertical-align: middle;
+  }
+
+  /* Lighter than h5, short of the muted grey a footnote takes. */
+  :root:not([data-user-theme]) .milkdown h6 {
+    color: color-mix(in srgb, var(--doc-text) 55%, var(--doc-muted));
+  }
+
+  :root:not([data-user-theme]) .milkdown blockquote {
+    color: var(--doc-muted);
+    padding: 0.55em 1em;
+    border-left: 3px solid var(--doc-quote-border);
+    border-radius: 0 var(--doc-radius) var(--doc-radius) 0;
+    background: var(--doc-code-bg);
+  }
+
+  /* A quiet underline, not bold: a bold link read as bold text. */
+  :root:not([data-user-theme]) .milkdown a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(
+      in srgb,
+      var(--doc-accent) 45%,
+      transparent
+    );
+    text-underline-offset: 0.2em;
+  }
+
+  @media (any-hover: hover) {
+    :root:not([data-user-theme]) .milkdown a:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  /* Rounded like the code block: separate borders, so each cell draws only its
+     right and bottom rule and the table the frame. */
+  :root:not([data-user-theme]) .milkdown table {
+    font-size: 0.95em;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--doc-border);
+    border-radius: var(--doc-radius);
+  }
+
+  :root:not([data-user-theme]) .milkdown :is(th, td) {
+    border-width: 0 1px 1px 0;
+  }
+
+  :root:not([data-user-theme]) .milkdown tr > :is(th, td):last-child {
+    border-right-width: 0;
+  }
+
+  :root:not([data-user-theme]) .milkdown tr:last-child > :is(th, td) {
+    border-bottom-width: 0;
+  }
+
+  :root:not([data-user-theme]) .milkdown tr:first-child > :first-child {
+    border-top-left-radius: calc(var(--doc-radius) - 1px);
+  }
+
+  :root:not([data-user-theme]) .milkdown tr:first-child > :last-child {
+    border-top-right-radius: calc(var(--doc-radius) - 1px);
+  }
+
+  :root:not([data-user-theme]) .milkdown tr:last-child > :first-child {
+    border-bottom-left-radius: calc(var(--doc-radius) - 1px);
+  }
+
+  :root:not([data-user-theme]) .milkdown tr:last-child > :last-child {
+    border-bottom-right-radius: calc(var(--doc-radius) - 1px);
+  }
+
+  :root:not([data-user-theme]) .milkdown th {
+    background: var(--doc-code-bg);
+  }
+}

@@ -1,0 +1,69 @@
+/* Typewriter mode in source mode / split view: room above and below so the
+   first and last lines can reach the middle. */
+.source-view.typewriter-source .cm-scroller {
+  padding-top: 42vh;
+  padding-bottom: 42vh;
+}
+
+/* Zen mode: only the text. The window bar stays as an invisible drag strip
+   that shows on hover; the sidebar goes as a close does (App). What is left
+   of the chrome fades; visibility, switched after the fade, takes it out
+   of clicks. */
+.tab-bar,
+.window-bar-status,
+.window-bar-title {
+  transition:
+    opacity var(--dur-slow) var(--ease-in-out),
+    visibility 0s;
+}
+
+.zen .tab-bar,
+.zen .window-bar-status,
+.zen .window-bar-title {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-slow) var(--ease-in-out),
+    visibility 0s linear var(--dur-slow);
+}
+
+/* Both ways: leaving zen fades the bar back in as entering faded it out. */
+.window-bar {
+  transition: opacity var(--dur-base) var(--ease-standard);
+}
+
+.zen .window-bar {
+  opacity: 0;
+}
+
+.zen .window-bar:hover {
+  opacity: 1;
+}
+
+/* Zen's way out: a quiet × at the top right, under the window bar's row
+   (its caption buttons, where it has them), clear when pointed at. */
+.zen-exit {
+  position: fixed;
+  top: calc(var(--window-bar-height) + 6px);
+  right: 14px;
+  z-index: var(--z-lift);
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+  background: none;
+  color: var(--ui-muted);
+  opacity: 0.55;
+  transition:
+    opacity var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
+}
+
+.zen-exit:is(:hover, :focus-visible) {
+  opacity: 1;
+  background: var(--ui-hover);
+}

@@ -3,11 +3,11 @@ import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import { closeHistory } from "@milkdown/kit/prose/history";
-import { trackDrag } from "../engine/drag/pointer-drag";
+import { trackDrag } from "../ui/drag/pointer-drag";
 import { isMacPlatform } from "../platform/os";
 import "./text-drag.css";
-import { edgeScroll } from "../engine/drag/edge-scroll";
-import { inLayout } from "../engine/zoom/zoomed-rects";
+import { edgeScroll } from "../ui/drag/edge-scroll";
+import { pointIn } from "../ui/point-in";
 
 /**
  * Selected text pressed and pulled moves where it is let go, as in a word
@@ -57,9 +57,9 @@ function pressed(view: EditorView, e: MouseEvent): boolean {
     caret.hidden = pos === null || (pos >= from && pos <= to);
     if (caret.hidden || pos === null) return;
     const c = view.coordsAtPos(pos);
-    const at = inLayout(root, c.left, c.top);
+    const at = pointIn(root, c.left, c.top);
     caret.style.transform = `translate(${at.x}px, ${at.y}px)`;
-    caret.style.height = `${(c.bottom - c.top) / at.zoom}px`;
+    caret.style.height = `${c.bottom - c.top}px`;
   };
   // Near the document's top or bottom it scrolls on, the caret following.
   let last = { x: e.clientX, y: e.clientY };

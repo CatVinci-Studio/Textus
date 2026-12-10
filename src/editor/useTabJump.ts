@@ -1,7 +1,8 @@
+import { fromLegacyPos } from "./text-positions";
 import { useCallback, useEffect, useRef } from "react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { EditorRunner } from "./useEditorRunner";
-import { useLatest } from "../utils/hooks/useLatest";
+import { useLatest } from "../platform/utils/hooks/useLatest";
 import {
   revealHeading,
   revealNthHeading,
@@ -15,7 +16,7 @@ import {
 import { landOnFound } from "./find/search-landing";
 import { onTabJump, takeTabJump, type TabJump } from "./tab-jump";
 import type { Ctx } from "@milkdown/kit/ctx";
-import type { DocumentPlace } from "../plugins/app-bridge";
+import type { DocumentPlace } from "./document/tab-view";
 
 /** This tab's editor carries out the jump its opener left once mounted and
  *  on screen. `initialValue` is the markdown a caret offset counts into. */
@@ -62,7 +63,9 @@ export function useTabJump(
         else if ("pos" in jump.at)
           placeEditorCaret(
             ctx.get(editorViewCtx),
-            jump.at.pos,
+            jump.at.legacy
+              ? fromLegacyPos(ctx.get(editorViewCtx).state.doc, jump.at.pos)
+              : jump.at.pos,
             null,
             typewriterRef.current,
             !jump.stay,

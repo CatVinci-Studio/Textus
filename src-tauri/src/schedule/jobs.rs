@@ -12,7 +12,7 @@ pub const MAX_JOBS_PER_PLUGIN: usize = 32;
 
 /// Where a notification's click goes: a file, inside the folder the job or
 /// call came from, at a line. Mirrors NotificationOpen in
-/// src/plugins/background/schedule.ts.
+/// src/panels/plugins/background/schedule.ts.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(test, derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -23,7 +23,7 @@ pub struct NotificationOpen {
 }
 
 /// A system notification as a plugin asks for it. Mirrors NotificationSpec
-/// in src/plugins/background/schedule.ts.
+/// in src/panels/plugins/background/schedule.ts.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(test, derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -37,7 +37,7 @@ pub struct NotificationSpec {
 
 /// A job as a plugin asks for it: one of `at`, `every`, `daily`, and a
 /// notification, a handler of its background code, or both. Mirrors JobSpec
-/// in src/plugins/background/schedule.ts.
+/// in src/panels/plugins/background/schedule.ts.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(test, derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -72,7 +72,7 @@ pub struct Job {
 }
 
 /// A job as the plugin and Settings see it. Mirrors ScheduledJob in
-/// src/plugins/background/schedule.ts.
+/// src/panels/plugins/background/schedule.ts.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[cfg_attr(test, derive(specta::Type))]
 #[serde(rename_all = "camelCase")]

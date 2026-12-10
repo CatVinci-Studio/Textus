@@ -3,9 +3,8 @@ import type { EditorView } from "@milkdown/kit/prose/view";
 import { $prose } from "@milkdown/kit/utils";
 import type { Node } from "@milkdown/kit/prose/model";
 import { isIOSApp, isMobileApp } from "../platform/capabilities";
-import { asDrawn, zoomedRectScale } from "../engine/zoom/zoomed-rects";
-import { TOUCH_SLOP_PX } from "../utils/gesture";
-import { HOLD_MS } from "../utils/timing";
+import { TOUCH_SLOP_PX } from "../platform/utils/gesture";
+import { HOLD_MS } from "../platform/utils/timing";
 
 /** Where and when a single finger went down: a tap, not a scroll. Read
  *  from touch events, whose end alone can keep the system from placing
@@ -50,7 +49,7 @@ function paragraphBelowEnd(view: EditorView, y: number): boolean {
  *  not its wrapper's with the tools' room. */
 function boxOf(dom: HTMLElement) {
   const own = dom.querySelector<HTMLElement>("table") ?? dom;
-  return asDrawn(own.getBoundingClientRect(), zoomedRectScale(own));
+  return own.getBoundingClientRect();
 }
 
 /** The caret beside a table or a picture when `y` is in the gap above or

@@ -20,6 +20,14 @@
   box-shadow: var(--shadow-image);
 }
 
+/* With no width set, its own (--natural-w, told once it has loaded) times
+   the document's zoom, so a picture grows with the text beside it; never
+   past the column. Before it loads the declaration is void and the width
+   is the picture's own. */
+.milkdown .image-view:not(.image-view-sized) img {
+  width: calc(var(--natural-w) * var(--content-zoom, 1));
+}
+
 /* A set width is a share of the paragraph, on the wrapper. */
 .milkdown .image-view-sized img {
   width: 100%;
@@ -31,7 +39,7 @@
    `rotate` and `translate` rather than `transform`: only the turn
    animates; the re-centring of a quarter-turned picture applies at once. */
 .milkdown .image-view img {
-  transition: rotate var(--dur-base) var(--ease-spring);
+  transition: rotate var(--dur-base) var(--ease-land);
 }
 
 .milkdown .image-view[data-rotate="180"] img {
@@ -65,6 +73,12 @@
   .milkdown .image-view img {
     transition: none;
   }
+}
+
+/* A picture that had to be fetched, as it arrives (picture-arrival.ts); its
+   room was kept, so nothing moves. */
+.milkdown .image-view img[data-arrived] {
+  animation: motion-fade-in var(--dur-base) var(--ease-standard);
 }
 
 .milkdown .image-view.ProseMirror-selectednode img {
@@ -134,15 +148,6 @@
 
 .math-source-hidden {
   display: none;
-}
-
-/* Synthesized delimiters revealed while the cursor touches an enclosure node. */
-.enclosure-delimiter {
-  color: var(--doc-muted);
-  font-weight: 400;
-  font-style: normal;
-  text-decoration: none;
-  user-select: none;
 }
 
 /* A colour code's swatch, not a caret stop. Painted over a checkerboard so

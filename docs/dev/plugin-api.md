@@ -5,7 +5,7 @@ page is about the inside of the app.
 
 The places a plugin adds to the app are four registries, each a plain list
 the app reads instead of a hard-coded set; a plugin's manifest is turned
-into entries in them (src/plugins/manager.ts). This page describes them
+into entries in them (src/panels/plugins/manager.ts). This page describes them
 for code in the app itself.
 
 All four are gathered in [`src/plugin-api.ts`](../../src/plugin-api.ts). A
@@ -16,7 +16,7 @@ function that takes back what it added.
 
 ## Commands
 
-[`src/registry/commands.ts`](../../src/registry/commands.ts)
+[`src/ui/registry/commands.ts`](../../src/ui/registry/commands.ts)
 
 ```ts
 const remove = pluginApi.commands.register({
@@ -55,7 +55,7 @@ pluginApi.editorMenu.register(({ selectedText }) => [
 
 ## Sidebar tabs
 
-[`src/app/frame/sidebar-tabs.tsx`](../../src/app/frame/sidebar-tabs.tsx)
+[`src/shell/frame/sidebar-tabs.tsx`](../../src/shell/frame/sidebar-tabs.tsx)
 
 ```ts
 pluginApi.sidebarTabs.register({
@@ -75,7 +75,7 @@ pluginApi.sidebarTabs.register({
 
 ## Settings pages
 
-[`src/settings/settings-pages.tsx`](../../src/settings/settings-pages.tsx)
+[`src/panels/settings/settings-pages.tsx`](../../src/panels/settings/settings-pages.tsx)
 
 ```ts
 pluginApi.settingsPages.register({

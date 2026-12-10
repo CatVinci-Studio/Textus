@@ -1,6 +1,7 @@
+import { LayerMark } from "./layers/layers";
 import type { EditorState, PluginView } from "@milkdown/kit/prose/state";
 import { Decoration, type EditorView } from "@milkdown/kit/prose/view";
-import { Scope } from "../utils/scope";
+import { Scope } from "../platform/utils/scope";
 
 /** What a scoped plugin view does as its editor changes. */
 interface ScopedView {
@@ -65,4 +66,11 @@ export function scopedWidget(
       },
     },
   );
+}
+
+/** scopedWidget as a layer's mark. */
+export function scopedWidgetMark(
+  ...args: Parameters<typeof scopedWidget>
+): LayerMark {
+  return new LayerMark(scopedWidget(...args));
 }

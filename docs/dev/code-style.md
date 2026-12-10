@@ -40,7 +40,7 @@ menus, motion) are in
 it along its jobs, never by line count: interpreting data apart from
 drawing it, state apart from the actions on it, a toolbar apart from what
 it controls. Moving types or unrelated hooks out only to get under the
-limit doesn't count. Tests, the dev shim (`src/dev/`), `live_eval/`, the
+limit doesn't count. Tests, the dev shim (`src/shell/dev/`), `live_eval/`, the
 translation tables, the icon table and the generated bindings are exempt.
 Rust tests sit inline in `#[cfg(test)] mod tests`, or in a `tests.rs`
 beside the module once they would push it past the limit; inline tests
@@ -52,14 +52,14 @@ count them; it only shrinks, and nothing is added to it.
 `unknown`, narrowed where it is read. `as unknown as` is for what the
 compiler can't be told - a library's private field, a half-built value -
 with the reason after `// cast:` on its line or just above. What a dev or
-test build puts on `window` is typed once in `src/dev/dev-window.d.ts`
+test build puts on `window` is typed once in `src/shell/dev/dev-window.d.ts`
 (a spec's own scratch values in `e2e/window.d.ts`), so tests read
 `window.__devFs` with no cast; a unit test's partial fake goes through
-`standIn<T>()` (`src/utils/stand-in.ts`).
+`standIn<T>()` (`src/platform/utils/stand-in.ts`).
 
 **Product timings in one table.** How long a hold, a rest before work, a
 notice or a wait lasts is a decision about the product: it is a constant
-in `src/utils/timing.ts` with a comment on why it is that long, shared by
+in `src/platform/utils/timing.ts` with a comment on why it is that long, shared by
 everything that means the same thing. A timer that only waits for
 something else to happen first is not a timing: wait for that event.
 
@@ -77,7 +77,7 @@ listeners stay at the edge, in a hook or command that calls the pure part.
 
 **Data, not ifs.** What one AI provider does differently - a parameter, a
 name, a model list, a sign-in - is written in the catalog
-(`src-tauri/src/ai/catalog.rs`), `aicompat`'s `capabilities.rs` or a table
+(`src-tauri/crates/ai/src/catalog.rs`), `aicompat`'s `capabilities.rs` or a table
 beside the code that reads it. More generally, a new `if` in shared code
 to serve one caller usually means the fix is at the wrong depth: deepen
 the mechanism instead.
@@ -120,7 +120,7 @@ calls.
 
 ## Writing
 
-**Interface text** is in ten languages (`src/i18n/locales/`: en, zh,
+**Interface text** is in ten languages (`src/platform/i18n/locales/`: en, zh,
 zh-Hant, ja, ko, es, fr, de, ru, pt); `npm run check` fails if a string is
 missing from one. Put a new key beside its feature's keys, not at the end
 of the file. If you only know some of the languages, put English in the

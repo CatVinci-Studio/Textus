@@ -3,46 +3,46 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // A document's scroller has one writer, its scroll owner
-// (engine/scroll/scroll-owner.ts): every other part asks it (`change`,
+// (ui/scroll/scroll-owner.ts): every other part asks it (`change`,
 // `watch`, `goTo`, `moveTo`, `guard`). Two writers answering one change
 // each with its own delta is what moved the page twice (a zoom and the
 // pictures above it, a zoom and the pane's place restore, split view's
 // follow and its put-back). This keeps any new direct write out of the
 // code that holds or moves a document.
+// Caught: the page moved twice on one zoom, in each of the three pairs
+// above (1.4.10).
 
 const SRC = join(import.meta.dirname, "../../src");
 
 /** Where documents are scrolled. */
 const DOCUMENT_CODE = [
   "editor",
-  "document-view",
-  "app",
-  "ai/revision",
-  "ai/margin",
-  "ai/writing",
-  "ai/chat/quick-ask",
-  "plugins/contributions",
-  "engine/motion",
-  "engine/zoom",
-  "engine/frame",
-  "engine/drag",
-  "files",
-  "mobile",
-  "engine/controls",
-  "engine/layout",
+  "shell",
+  "panels/ai/revision",
+  "panels/ai/margin",
+  "panels/ai/writing",
+  "panels/ai/chat/quick-ask",
+  "panels/plugins/contributions",
+  "ui/motion",
+  "ui/zoom",
+  "ui/frame",
+  "ui/drag",
+  "panels/files",
+  "ui/controls",
+  "ui/layout",
 ];
 
 /** Scrollers in that code that are not a document's, and why. */
 const NOT_A_DOCUMENT: Record<string, string> = {
-  "engine/motion/copy.ts":
+  "ui/motion/copy.ts":
     "a motion copy (a lifted island), given its original's scroll",
-  "app/tabs/tab-menu-items.ts": "the tab bar, to the tab a menu picked",
-  "files/tree-reveal.ts": "the file tree, to the row revealed",
-  "files/useTreeData.ts": "the file tree's own place, given back",
-  "engine/controls/quick-pick.tsx": "a pick list, to its chosen row",
-  "engine/controls/tabs/useRevealTab.ts": "the tab bar, to the tab shown",
-  "engine/controls/useFloatingList.ts": "a menu's list, to its active row",
-  "engine/drag/edge-scroll.ts":
+  "shell/tabs/tab-menu-items.ts": "the tab bar, to the tab a menu picked",
+  "panels/files/tree-reveal.ts": "the file tree, to the row revealed",
+  "panels/files/useTreeData.ts": "the file tree's own place, given back",
+  "ui/controls/quick-pick.tsx": "a pick list, to its chosen row",
+  "ui/controls/tabs/useRevealTab.ts": "the tab bar, to the tab shown",
+  "ui/controls/useFloatingList.ts": "a menu's list, to its active row",
+  "ui/drag/edge-scroll.ts":
     "a list's or the tree's scroller near its edge; a document's page goes through its owner (scrollAlong)",
 };
 

@@ -1,7 +1,10 @@
+import { isInlineMath, mathValue } from "../math/math-source";
 import type { Fragment, Node as ProseNode } from "@milkdown/kit/prose/model";
 import { labelText } from "../markdown/link-label";
 import { LINK } from "../markdown/link-source";
 import { linkHref, parseLink } from "../markdown/link-syntax";
+import { codeText, isCodeSpan } from "../marks/code-source";
+import { isSpan, spanInner } from "../marks/span-source";
 
 type Definitions = () => string[];
 
@@ -131,6 +134,10 @@ function inlineText(nodes: ProseNode[], defs: Definitions): string {
             }
           : { text: source, href: null },
       );
+    } else if (isCodeSpan(node)) {
+      runs.push({ text: codeText(node), href: null });
+    } else if (isInlineMath(node)) {
+      runs.push({ text: mathValue(node), href: null });
     } else if (node.type.name === "hardbreak") {
       runs.push({ text: "\n", href: null });
     } else if (node.type.name === "image") {
@@ -138,7 +145,7 @@ function inlineText(nodes: ProseNode[], defs: Definitions): string {
     } else if (node.type.name === "html") {
       // Inline raw HTML is not part of what reads.
     } else {
-      node.forEach(walk);
+      (isSpan(node) ? spanInner(node) : node.content).forEach(walk);
     }
   };
   nodes.forEach(walk);

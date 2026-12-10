@@ -1,9 +1,9 @@
+import { blockParts } from "./block-types/block-type";
+import { createTypingPlugin } from "./typing/typing-plugin";
 import type { Editor } from "@milkdown/kit/core";
 import { historyOpened, openedFromCtx } from "./opened-from";
 import { clipboard } from "@milkdown/kit/plugin/clipboard";
 import { listener } from "./editor-listener";
-import { blockKeysPlugin } from "./keys/block-keys-plugin";
-import { listBackspacePlugin } from "./keys/list-backspace-plugin";
 import { joinListsPlugin } from "./keys/join-lists-plugin";
 import { blockJoinPlugin } from "./keys/block-join-plugin";
 import { inlineSourcePlugin } from "./keys/inline-source-plugin";
@@ -15,6 +15,8 @@ import { imageInputRule, linkInputRule } from "./markdown/link-input-rule";
 import { linkSettlePlugin } from "./markdown/link-settle";
 import { createLinkRevealPlugin } from "./markdown/link-reveal";
 import { linkNormalizePlugin } from "./markdown/link-normalize";
+import { codeNormalizePlugin } from "./marks/code-normalize";
+import { spanNormalizePlugin } from "./marks/span-normalize";
 import {
   footnoteInputRule,
   htmlTagInputRule,
@@ -25,7 +27,7 @@ import { ownUndoStepPlugin } from "./clipboard/own-undo-step";
 import { changeSourcePlugin } from "./change-source";
 import { createLinkClickPlugin } from "./markdown/link-click-plugin";
 import { createLinkHoverPlugin } from "./hover/link-hover-plugin";
-import { copiedPlugin } from "../clipboard/copied-plugin";
+import { copiedPlugin } from "./clipboard-note/copied-plugin";
 import { copyTextPlugin } from "./clipboard/copy-text-plugin";
 import { pastePlainTextKeyPlugin } from "./clipboard/paste-plain";
 import { pictureCopyPlugin } from "./images/picture-clipboard";
@@ -37,7 +39,7 @@ import { findReplacePlugin } from "./find/find-replace-plugin";
 import { searchLandingPlugin } from "./find/search-landing";
 import { lazyBlocksPlugin } from "./lazy/lazy-blocks-editor";
 import { readOnlyPlugin } from "./read-only-plugin";
-import { resolveStrings } from "../i18n/strings";
+import { resolveStrings } from "../platform/i18n/strings";
 import type { CoreEnv } from "./editor-core-env";
 
 /**
@@ -56,10 +58,13 @@ export function withEditorInput(editor: Editor, env: CoreEnv): Editor {
       .use(editing(env.disk ? createUndoFilePlugin(() => docPath.current) : []))
       .use(editing(ownUndoStepPlugin))
       .use(editing(changeSourcePlugin))
-      .use(env.images)
+      // What a registered kind of block takes of a paste (pictures).
+      .use(blockParts("takes", env))
       .use(editing(linkInputRule))
       .use(createLinkRevealPlugin(() => docPath.current))
       .use(editing(linkNormalizePlugin))
+      .use(editing(codeNormalizePlugin))
+      .use(editing(spanNormalizePlugin))
       .use(editing(imageInputRule))
       .use(editing(linkSettlePlugin))
       .use(editing(htmlTagInputRule))
@@ -76,21 +81,15 @@ export function withEditorInput(editor: Editor, env: CoreEnv): Editor {
       .use(env.disk ? createLinkClickPlugin(() => docPath.current) : [])
       .use(env.disk ? createLinkHoverPlugin(() => docPath.current) : [])
       .use(listener)
-      // The block keys: after the inline ones above (enclosures, autopairs,
-      // headings, callouts), ahead of the preset keymaps, which Milkdown adds
-      // last. The order is pinned in scripts/rules/editor-extensions.test.ts.
-      .use(
-        editing(
-          blockKeysPlugin({
-            codeEnterTwiceLeaves: () => settings.current.codeEnterTwiceLeaves,
-          }),
-        ),
-      )
+      // The typing table's block rules (typing/block-rules.ts): after the
+      // inline keys above (enclosures, headings, callouts), ahead of the
+      // preset keymaps, which Milkdown adds last. The order is pinned in
+      // scripts/rules/editor-extensions.test.ts.
+      .use(createTypingPlugin("block", env.typing))
       .use(editing(tabExtendPlugin))
       .use(editing(tabStaysPlugin))
       .use(editing(moveBlockPlugin))
       .use(editing(escapeTrailingBlockPlugin))
-      .use(editing(listBackspacePlugin))
       .use(joinListsPlugin)
       .use(editing(blockJoinPlugin))
       .use(editing(inlineSourcePlugin))

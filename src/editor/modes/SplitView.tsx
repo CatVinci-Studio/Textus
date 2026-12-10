@@ -1,9 +1,9 @@
 import { useDeferredValue, useEffect, useRef } from "react";
 import { SplitPreview } from "./SplitPreview";
 import { DocSourceEditor } from "./lazy-doc-source-editor";
-import { elasticOverscroll } from "../../engine/controls/elastic-overscroll";
+import { elasticOverscroll } from "../../ui/controls/elastic-overscroll";
 import "./SplitView.css";
-import { registerZoomPane } from "../../engine/zoom/zoom-panes";
+import { registerZoomPane } from "../../ui/zoom/zoom-panes";
 import type { PreviewHandle } from "../preview-editor";
 import { useSplitFollow } from "./useSplitFollow";
 import { ownDocumentScroller } from "../document-scroller";

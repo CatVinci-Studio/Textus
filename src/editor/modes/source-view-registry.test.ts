@@ -2,7 +2,7 @@
 import { expect, it, vi } from "vitest";
 import type { EditorView } from "@codemirror/view";
 import { registerSourceView, eachSourceBuilt } from "./source-view-registry";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
 function sourceIn(tab: HTMLElement) {
   const host = document.createElement("div");

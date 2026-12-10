@@ -3,11 +3,24 @@ import {
   SUPERSCRIPT_GLUED_AFTER,
   SUPERSCRIPT_SIMPLE,
 } from "./script-syntax";
-import type { Node as ProseNode, Schema } from "@milkdown/kit/prose/model";
+import type {
+  Node as ProseNode,
+  ResolvedPos,
+  Schema,
+} from "@milkdown/kit/prose/model";
 import type { EditorState, Transaction } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { findRunClose, findRunOpen, literalTextAfter } from "./enclosure-runs";
+import { findRunClose, findRunOpen, literalTextAfter } from "./delimiter-runs";
 import { caretAt } from "../live-selection";
+import { codeEnds, codeParts, codeSource, isCodeSpan } from "./code-source";
+import {
+  innerStart as spanInnerStart,
+  isSpan,
+  isSpanShell,
+  makeSpan,
+  respanOn,
+  spanInner,
+} from "./span-source";
 
 /** The spans a typed delimiter pairs, and the text run a closing one turns
  *  into its node. */
@@ -52,10 +65,47 @@ export function spanNode(
   rung: number,
   text?: string,
 ): ProseNode {
-  const content = text === undefined ? undefined : schema.text(text);
-  return spec.nodeType === "md_span"
-    ? schema.nodes.md_span.create({ delim: spec.char, rung }, content)
-    : schema.nodes.md_code_span.create({}, content);
+  if (spec.nodeType !== "md_span")
+    return schema.nodes.md_code_span.create(
+      {},
+      schema.text(text === undefined ? "``" : codeSource(text)),
+    );
+  return makeSpan(
+    schema.nodes.md_span,
+    { delim: spec.char, rung },
+    text === undefined ? undefined : schema.text(text),
+  );
+}
+
+/** A span with nothing in it yet: code holds its two backticks. */
+export const isEmptyShell = (node: ProseNode) =>
+  isCodeSpan(node) ? node.textContent === "``" : isSpanShell(node);
+
+/** From a span's start to where its content starts: past its edge, and
+ *  past the backticks code holds. */
+export const innerStart = (node: ProseNode) =>
+  isCodeSpan(node) ? 1 + codeEnds(node.textContent).open : spanInnerStart(node);
+
+/**
+ * A backtick typed in inline code, the caret at `$pos` in its code: the
+ * code with it, written with as many backticks as that takes. Null at the
+ * code's end, where it steps out instead, and before its start.
+ */
+export function backtickInCode(
+  state: EditorState,
+  $pos: ResolvedPos,
+): Transaction | null {
+  const source = $pos.parent.textContent;
+  const parts = codeParts(source);
+  if (!parts) return null;
+  const at = $pos.parentOffset - parts.open;
+  if (at < 0 || at >= parts.value.length) return null;
+  const next = codeSource(
+    `${parts.value.slice(0, at)}\`${parts.value.slice(at)}`,
+  );
+  const start = $pos.start();
+  const tr = state.tr.insertText(next, start, start + source.length);
+  return caretAt(tr, start + codeEnds(next).open + at + 1);
 }
 
 /** The node `spec` makes at `rung` around `from`..`to` in one parent: a span
@@ -75,7 +125,8 @@ function spanAround(
     $from.parentOffset,
     $from.parentOffset + to - from,
   );
-  return state.schema.nodes.md_span.create(
+  return makeSpan(
+    state.schema.nodes.md_span,
     { delim: spec.char, rung, ...extra },
     content,
   );
@@ -147,7 +198,7 @@ export function openRunBeforeContent(
   const contentEnd = contentStart + close.valueLen;
   const node = spanAround(state, spec, typedRun, contentStart, contentEnd);
   const tr = state.tr.replaceWith(openStart, contentEnd + typedRun, node);
-  view.dispatch(caretAt(tr, openStart + 1));
+  view.dispatch(caretAt(tr, openStart + innerStart(node)));
   return true;
 }
 
@@ -213,11 +264,13 @@ export function unglueSuperscript(
 ): boolean {
   if (!SUPERSCRIPT_GLUED_AFTER.test(text)) return false;
   const span = view.state.doc.resolve(from).nodeBefore;
-  const inner = span?.firstChild;
+  const held = span && isSpan(span) ? spanInner(span) : null;
+  const inner = held?.firstChild;
   if (
-    span?.type.name !== "md_span" ||
+    !span ||
+    !held ||
     span.attrs.delim !== "^" ||
-    span.childCount !== 1 ||
+    held.childCount !== 1 ||
     !inner?.isText ||
     inner.marks.length ||
     inner.text!.includes("^") ||
@@ -270,10 +323,11 @@ export function upgradeRung(
 ): Transaction | null {
   const rung = (shell.attrs.rung as number) ?? spec.minRung;
   if (rung >= spec.maxRung) return null;
-  return state.tr.setNodeMarkup(nodeStart, undefined, {
+  const tr = respanOn(state.tr, nodeStart, {
     delim: spec.char,
     rung: rung + 1,
   });
+  return caretAt(tr, nodeStart + spanInnerStart(tr.doc.nodeAt(nodeStart)!));
 }
 
 /**

@@ -1,5 +1,5 @@
 import { takeKeys } from "../take-keys";
-import { ownerOf } from "../../engine/scroll/scroll-owner";
+import { ownerOf } from "../../ui/scroll/scroll-owner";
 import type { Ctx } from "@milkdown/kit/ctx";
 import { editorViewCtx, serializerCtx } from "@milkdown/kit/core";
 import { TextSelection } from "@milkdown/kit/prose/state";

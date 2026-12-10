@@ -60,7 +60,7 @@ pub fn current(app: &tauri::AppHandle) -> AppState {
 /// the state has settled, if it changed.
 pub fn changed(app: &tauri::AppHandle) {
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
+    ::files::runtime::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_millis(SETTLE_MS)).await;
         let now = current(&app);
         let Some(last) = app.try_state::<LastState>() else {

@@ -820,7 +820,7 @@ test("a plugin reads the document in front as a save would write it", async ({
       page.evaluate(async (url) => {
         const bridge = await import(/* @vite-ignore */ url);
         return bridge.getActiveDocument()?.text();
-      }, "/src/plugins/app-bridge.ts"),
+      }, "/src/panels/plugins/app-bridge.ts"),
     )
     .toBe(file);
 });
@@ -902,7 +902,7 @@ test("a plugin reads the document and hears it change in Source Mode and Source 
       "/work/slides.md",
     );
     open.replaceText(`${open.text()}\n\nmore`, open.revision());
-  }, "/src/registry/open-documents.ts");
+  }, "/src/ui/registry/open-documents.ts");
   await expect(source).toContainText("more");
   // Back in the rendered view, it alone answers.
   await emit(page, "menu-toggle-split-view");
@@ -1043,7 +1043,7 @@ test("a plugin's inline syntax is shown as it means, its source back under the c
   const editor = page.locator('[data-active-tab="true"] .ProseMirror');
   // As the plugin host does it, through the dev server's own module.
   await page.evaluate(async () => {
-    const path = "/src/plugins/contributions/syntax.ts";
+    const path = "/src/panels/plugins/contributions/syntax.ts";
     const { addSyntax } = await import(/* @vite-ignore */ path);
     addSyntax("example\nspoiler", {
       pattern: "\\|\\|(?<text>[^|]+)\\|\\|",

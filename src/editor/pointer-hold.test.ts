@@ -11,7 +11,7 @@ import { createTestEditor } from "./editor-test-kit";
 afterEach(closeViews);
 
 const marks = (t: TestView) =>
-  [...t.view.dom.querySelectorAll(".enclosure-delimiter, .heading-marker")].map(
+  [...t.view.dom.querySelectorAll(".link-source-syntax, .heading-marker")].map(
     (el) => el.textContent,
   );
 

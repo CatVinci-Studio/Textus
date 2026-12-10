@@ -5,7 +5,7 @@ the file comes back exactly as it was. When a save happens - autosave,
 drafts, outside changes, the close prompt - is in
 [documents.md](documents.md). The code is in
 `src/editor/markdown/source-preserving.ts`; the tab gets the text from
-`src/document-view/useDocumentReporting.ts`.
+`src/shell/document-view/useDocumentReporting.ts`.
 
 ## The rule
 
@@ -62,7 +62,7 @@ is the block that was read from there. A noisier diff is better than a file
 that reads differently.
 
 Line endings and the byte-order mark are restored after this, by
-`src/document/file-format.ts`: the editor works in `\n`, and a CRLF file is
+`src/editor/document/file-format.ts`: the editor works in `\n`, and a CRLF file is
 written back as CRLF.
 
 ## Reference links and wikilinks
@@ -77,7 +77,7 @@ written back as CRLF.
 - **Wikilinks** (`markdown/wikilink.ts`). Obsidian's `[[Note]]`,
   `[[Note|text]]` and `[[Note#Heading]]` are one node holding their
   source, written back as they were. Ctrl/Cmd+click opens the note:
-  `resolve_note_link` in `src-tauri/src/commands/vault.rs` looks in the
+  `resolve_note_link` in `src-tauri/crates/files/src/vault.rs` looks in the
   document's folder, then by name across the vault, as for image embeds.
 - **Tags.** A `#` at the start of a line is escaped only where it would
   open a heading (up to six `#` and a space), so `#tag` stays `#tag`.
@@ -90,7 +90,7 @@ saved byte for byte even in an edited block. MDX (`.mdx`) keeps its
 `import`/`export` lines, `{expressions}`, JSX tags and `:::` blocks; a
 plugin's `documentTypes` declare their own, as data (line starts, braces,
 JSX). The rules are taken from the document type when the editor opens
-(`files/document-name.ts`) and kept for its life.
+(`editor/document/document-name.ts`) and kept for its life.
 
 ## What is still rewritten
 
@@ -109,9 +109,9 @@ JSX). The rules are taken from the document type when the editor opens
 A save that writes the wrong thing destroys someone's file, so saving is
 tested on real documents, in the same editor the app runs: the full
 extension chain (`createTestEditor`,
-`src/document-view/editor-test-harness.ts`), the real parse, ProseMirror document
+`src/shell/document-view/editor-test-harness.ts`), the real parse, ProseMirror document
 and serializer, and the save the tab makes (`useDocumentReporting.ts`).
-The harness is `src/document-view/save-roundtrip.ts`. For each file it:
+The harness is `src/shell/document-view/save-roundtrip.ts`. For each file it:
 
 - opens it and saves it without an edit: the output must be the file, byte
   for byte;
@@ -149,7 +149,7 @@ the whole-document serializer shares is reported as the serializer's
 ### Running it
 
 ```sh
-npx vitest run src/document-view/save-roundtrip           # CI's subset, under a minute
+npx vitest run src/shell/document-view/save-roundtrip           # CI's subset, under a minute
 node scripts/roundtrip-corpus/fetch.mjs                   # download the corpus, once
 npm run test:roundtrip                                     # the whole corpus, about 2 minutes
 npm run test:roundtrip -- --rounds 3                       # each edit kind three times per file
@@ -158,7 +158,7 @@ npm run test:roundtrip -- --rounds 3                       # each edit kind thre
 The subset is part of `npm run check`: every construct in
 `save-roundtrip-snippets.ts` alone, the shapes the corpus run found bugs
 in and 250 documents mixed from the constructs (`save-roundtrip.test.ts`),
-and this repository's own `docs/` and `src/help/`
+and this repository's own `docs/` and `src/shell/help/`
 (`save-roundtrip-docs.test.ts`, `save-roundtrip-help.test.ts`), three
 files so they run in parallel. All of it is ours, so it is committed.
 

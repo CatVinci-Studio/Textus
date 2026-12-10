@@ -44,13 +44,13 @@ export type CatchUp =
 
 /**
  *  One handler of a plugin's background code to run. Mirrors JobRun in
- *  src/plugins/background/schedule.ts.
+ *  src/panels/plugins/background/schedule.ts.
  */
 export type JobRun = JobRun_Serialize | JobRun_Deserialize;
 
 /**
  *  One handler of a plugin's background code to run. Mirrors JobRun in
- *  src/plugins/background/schedule.ts.
+ *  src/panels/plugins/background/schedule.ts.
  */
 export type JobRun_Deserialize = {
 	plugin: string,
@@ -66,7 +66,7 @@ export type JobRun_Deserialize = {
 
 /**
  *  One handler of a plugin's background code to run. Mirrors JobRun in
- *  src/plugins/background/schedule.ts.
+ *  src/panels/plugins/background/schedule.ts.
  */
 export type JobRun_Serialize = {
 	plugin: string,
@@ -83,14 +83,14 @@ export type JobRun_Serialize = {
 /**
  *  A job as a plugin asks for it: one of `at`, `every`, `daily`, and a
  *  notification, a handler of its background code, or both. Mirrors JobSpec
- *  in src/plugins/background/schedule.ts.
+ *  in src/panels/plugins/background/schedule.ts.
  */
 export type JobSpec = JobSpec_Serialize | JobSpec_Deserialize;
 
 /**
  *  A job as a plugin asks for it: one of `at`, `every`, `daily`, and a
  *  notification, a handler of its background code, or both. Mirrors JobSpec
- *  in src/plugins/background/schedule.ts.
+ *  in src/panels/plugins/background/schedule.ts.
  */
 export type JobSpec_Deserialize = {
 	at?: string | null,
@@ -104,7 +104,7 @@ export type JobSpec_Deserialize = {
 /**
  *  A job as a plugin asks for it: one of `at`, `every`, `daily`, and a
  *  notification, a handler of its background code, or both. Mirrors JobSpec
- *  in src/plugins/background/schedule.ts.
+ *  in src/panels/plugins/background/schedule.ts.
  */
 export type JobSpec_Serialize = {
 	at?: string,
@@ -118,14 +118,14 @@ export type JobSpec_Serialize = {
 /**
  *  Where a notification's click goes: a file, inside the folder the job or
  *  call came from, at a line. Mirrors NotificationOpen in
- *  src/plugins/background/schedule.ts.
+ *  src/panels/plugins/background/schedule.ts.
  */
 export type NotificationOpen = NotificationOpen_Serialize | NotificationOpen_Deserialize;
 
 /**
  *  Where a notification's click goes: a file, inside the folder the job or
  *  call came from, at a line. Mirrors NotificationOpen in
- *  src/plugins/background/schedule.ts.
+ *  src/panels/plugins/background/schedule.ts.
  */
 export type NotificationOpen_Deserialize = {
 	path: string,
@@ -135,7 +135,7 @@ export type NotificationOpen_Deserialize = {
 /**
  *  Where a notification's click goes: a file, inside the folder the job or
  *  call came from, at a line. Mirrors NotificationOpen in
- *  src/plugins/background/schedule.ts.
+ *  src/panels/plugins/background/schedule.ts.
  */
 export type NotificationOpen_Serialize = {
 	path: string,
@@ -144,13 +144,13 @@ export type NotificationOpen_Serialize = {
 
 /**
  *  A system notification as a plugin asks for it. Mirrors NotificationSpec
- *  in src/plugins/background/schedule.ts.
+ *  in src/panels/plugins/background/schedule.ts.
  */
 export type NotificationSpec = NotificationSpec_Serialize | NotificationSpec_Deserialize;
 
 /**
  *  A system notification as a plugin asks for it. Mirrors NotificationSpec
- *  in src/plugins/background/schedule.ts.
+ *  in src/panels/plugins/background/schedule.ts.
  */
 export type NotificationSpec_Deserialize = {
 	title: string,
@@ -160,7 +160,7 @@ export type NotificationSpec_Deserialize = {
 
 /**
  *  A system notification as a plugin asks for it. Mirrors NotificationSpec
- *  in src/plugins/background/schedule.ts.
+ *  in src/panels/plugins/background/schedule.ts.
  */
 export type NotificationSpec_Serialize = {
 	title: string,
@@ -170,13 +170,13 @@ export type NotificationSpec_Serialize = {
 
 /**
  *  A job as the plugin and Settings see it. Mirrors ScheduledJob in
- *  src/plugins/background/schedule.ts.
+ *  src/panels/plugins/background/schedule.ts.
  */
 export type ScheduledJob = ScheduledJob_Serialize | ScheduledJob_Deserialize;
 
 /**
  *  A job as the plugin and Settings see it. Mirrors ScheduledJob in
- *  src/plugins/background/schedule.ts.
+ *  src/panels/plugins/background/schedule.ts.
  */
 export type ScheduledJob_Deserialize = {
 	id: string,
@@ -187,7 +187,7 @@ export type ScheduledJob_Deserialize = {
 
 /**
  *  A job as the plugin and Settings see it. Mirrors ScheduledJob in
- *  src/plugins/background/schedule.ts.
+ *  src/panels/plugins/background/schedule.ts.
  */
 export type ScheduledJob_Serialize = {
 	id: string,

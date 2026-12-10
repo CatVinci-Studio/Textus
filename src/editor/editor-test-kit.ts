@@ -6,10 +6,10 @@ import {
 } from "@milkdown/kit/core";
 import { touch } from "./pointer-hold";
 import { withEditorCore } from "./editor-extensions";
-import { loadSettings, type Settings } from "../prefs/SettingsContext";
+import { loadSettings, type Settings } from "../platform/prefs/SettingsContext";
 
-// Test-only: the editor on its own (withEditorCore) - no AI, no plugins'
-// blocks - mounted in jsdom, for tests of its syntax, keys and saving.
+// Test-only: the editor on its own (withEditorCore), nothing added to
+// it, mounted in jsdom, for tests of its syntax, keys and saving.
 // Callers destroy what they create. `settings` overrides the stored ones.
 // Touched, as by a person, unless `untouched`: tests set the caret by hand.
 export async function createTestEditor(

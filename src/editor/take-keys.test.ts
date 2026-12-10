@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
 import type { EditorView } from "@milkdown/kit/prose/view";
-import { ownScroller } from "../engine/scroll/scroll-owner";
+import { ownScroller } from "../ui/scroll/scroll-owner";
 import { takeKeys } from "./take-keys";
-import { standIn } from "../utils/stand-in";
+import { standIn } from "../platform/utils/stand-in";
 
 afterEach(() => document.body.replaceChildren());
 

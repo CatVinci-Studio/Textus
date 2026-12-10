@@ -1,13 +1,17 @@
 import { schemaCtx } from "@milkdown/kit/core";
 import { tidyTablesForClipboard } from "../clipboard/table-clipboard";
 import { Plugin } from "@milkdown/kit/prose/state";
-import { DOMSerializer, Fragment } from "@milkdown/kit/prose/model";
+import { DOMParser, DOMSerializer, Fragment } from "@milkdown/kit/prose/model";
 import type {
   DOMOutputSpec,
   Node as ProseNode,
+  Schema,
 } from "@milkdown/kit/prose/model";
 import { $nodeSchema, $prose, $remark } from "@milkdown/kit/utils";
 import { linkClipboardDOM } from "../markdown/link-source";
+import { CODE_SPAN, codeText, isCodeSpan } from "./code-source";
+import { codeClipboardDOM } from "./md-code-span-schema";
+import { delimOf, makeSpan, spanEnds, spanInner } from "./span-source";
 import type {
   MarkdownNode,
   RemarkPluginRaw,
@@ -25,7 +29,7 @@ import {
   superscriptSyntax,
 } from "./script-syntax";
 import { tagsAsSubscripts } from "./sub-beside-tildes";
-import type { SingleTildeMode } from "../../prefs/settings-values";
+import type { SingleTildeMode } from "../../platform/prefs/settings-values";
 
 // Registers "==highlighted==" with remark the way remark-math registers
 // "$...$": extensions pushed onto the processor's shared `data()`.
@@ -142,15 +146,6 @@ export const remarkEmphasisUnderscoresPlugin = $remark(
   () => remarkEmphasisUnderscores,
 );
 
-// The literal delimiter text a node renders from and reverts to.
-export function spanDelimText(node: {
-  type: { name: string };
-  attrs: { delim?: string; rung?: number };
-}): string {
-  if (node.type.name === "md_code_span") return "`";
-  return (node.attrs.delim ?? "*").repeat(node.attrs.rung ?? 1);
-}
-
 // A semantic tag, so an external app pasted into shows real formatting.
 // Bold+italic is nested strong>em on the clipboard, as remark represents
 // "***text***", but one <strong> in the editor: the browser typed outside
@@ -163,7 +158,7 @@ function mdSpanDOM(node: ProseNode, forClipboard: boolean): DOMOutputSpec {
     "data-delim": delim,
     "data-rung": String(rung),
     ...(node.attrs.sub ? { "data-sub": "true" } : {}),
-    "data-syntax": spanDelimText(node),
+    "data-syntax": delimOf(node.attrs),
     class: "md-span",
   };
   if (delim === "~") return [node.attrs.sub ? "sub" : "del", attrs, 0];
@@ -190,15 +185,59 @@ class ClipboardSerializer extends DOMSerializer {
  *  table as other apps read one; everything else as the schema renders it. */
 export const mdSpanClipboardPlugin = $prose((ctx) => {
   const base = DOMSerializer.fromSchema(ctx.get(schemaCtx));
-  const serializer = new ClipboardSerializer(
+  const serializer: DOMSerializer = new ClipboardSerializer(
     {
       ...base.nodes,
-      md_span: (node) => mdSpanDOM(node, true),
+      // What it holds, without the delimiters its content carries here.
+      md_span: (node) => {
+        const { dom, contentDOM } = DOMSerializer.renderSpec(
+          document,
+          mdSpanDOM(node, true),
+        );
+        serializer.serializeFragment(spanInner(node), {}, contentDOM);
+        return dom;
+      },
+      [CODE_SPAN]: codeClipboardDOM,
       link: linkClipboardDOM,
     },
     base.marks,
   );
   return new Plugin({ props: { clipboardSerializer: serializer } });
+});
+
+/** What a pasted element holds, as a span's content: its delimiters added,
+ *  unless it is this editor's own drawing, which has them. */
+function domContent(
+  schema: Schema,
+  from: HTMLElement,
+  attrs: { delim: string; rung: number; sub?: boolean },
+): Fragment {
+  const type = schema.nodes.md_span;
+  const parsed = DOMParser.fromSchema(schema).parseSlice(from, {
+    preserveWhitespace: true,
+  }).content;
+  const inline: ProseNode[] = [];
+  parsed.descendants((node) => {
+    if (!node.isInline) return true;
+    inline.push(node);
+    return false;
+  });
+  const content = Fragment.from(inline);
+  return spanEnds(type.create(attrs, content)) !== null
+    ? content
+    : makeSpan(type, attrs, content).content;
+}
+
+/** A formatting tag from another app, read as the span it stands for. */
+const fromTag = (
+  tag: string,
+  attrs: { delim: string; rung: number; sub?: boolean },
+) => ({
+  tag,
+  priority: 40,
+  getAttrs: () => attrs,
+  getContent: (dom: Node, schema: Schema) =>
+    domContent(schema, dom as HTMLElement, attrs),
 });
 
 // One node type for every repeated-delimiter wrapper. For "*" the rung is
@@ -227,32 +266,33 @@ export const mdSpanSchema = $nodeSchema("md_span", () => ({
       }),
       // A copied bold+italic span's inner <em> is what the rung already says:
       // read past it rather than nest an italic span inside.
-      contentElement: (dom) => {
+      getContent: (dom, schema) => {
         const el = dom as HTMLElement;
         const inner = el.firstElementChild;
-        return el.dataset.rung === "3" &&
+        const from =
+          el.dataset.rung === "3" &&
           inner?.tagName === "EM" &&
           el.childNodes.length === 1
-          ? (inner as HTMLElement)
-          : el;
+            ? (inner as HTMLElement)
+            : el;
+        return domContent(schema, from, {
+          delim: el.dataset.delim || "*",
+          rung: Number(el.dataset.rung) || 1,
+        });
       },
     },
     // Standard tags, for formatting pasted from anywhere else. Lower priority,
     // so Textus's own data-type content resolves through its own attrs.
-    { tag: "strong", priority: 40, getAttrs: () => ({ delim: "*", rung: 2 }) },
-    { tag: "b", priority: 40, getAttrs: () => ({ delim: "*", rung: 2 }) },
-    { tag: "em", priority: 40, getAttrs: () => ({ delim: "*", rung: 1 }) },
-    { tag: "i", priority: 40, getAttrs: () => ({ delim: "*", rung: 1 }) },
-    { tag: "del", priority: 40, getAttrs: () => ({ delim: "~", rung: 2 }) },
-    { tag: "s", priority: 40, getAttrs: () => ({ delim: "~", rung: 2 }) },
-    { tag: "strike", priority: 40, getAttrs: () => ({ delim: "~", rung: 2 }) },
-    { tag: "mark", priority: 40, getAttrs: () => ({ delim: "=", rung: 2 }) },
-    {
-      tag: "sub",
-      priority: 40,
-      getAttrs: () => ({ delim: "~", rung: 1, sub: true }),
-    },
-    { tag: "sup", priority: 40, getAttrs: () => ({ delim: "^", rung: 1 }) },
+    fromTag("strong", { delim: "*", rung: 2 }),
+    fromTag("b", { delim: "*", rung: 2 }),
+    fromTag("em", { delim: "*", rung: 1 }),
+    fromTag("i", { delim: "*", rung: 1 }),
+    fromTag("del", { delim: "~", rung: 2 }),
+    fromTag("s", { delim: "~", rung: 2 }),
+    fromTag("strike", { delim: "~", rung: 2 }),
+    fromTag("mark", { delim: "=", rung: 2 }),
+    fromTag("sub", { delim: "~", rung: 1, sub: true }),
+    fromTag("sup", { delim: "^", rung: 1 }),
   ],
   toDOM: (node) => mdSpanDOM(node, false),
   parseMarkdown: {
@@ -280,8 +320,11 @@ export const mdSpanSchema = $nodeSchema("md_span", () => ({
                 : node.type === "subscript"
                   ? { delim: "~", rung: 1, sub: true }
                   : { delim: "=", rung: 2 };
+      // Its delimiters are text at its two ends (span-source.ts).
       state.openNode(type, attrs);
+      state.addText(delimOf(attrs));
       state.next(node.children);
+      state.addText(delimOf(attrs));
       state.closeNode();
     },
   },
@@ -292,7 +335,7 @@ export const mdSpanSchema = $nodeSchema("md_span", () => ({
       const rung = node.attrs.rung as number;
       // Spaces and line ends at the span's edges go outside it: `*Anno di *` is no
       // emphasis. An empty span writes nothing rather than a literal `**`.
-      const { inner, before, after } = withoutEdgeSpaces(node.content);
+      const { inner, before, after } = withoutEdgeSpaces(spanInner(node));
       if (before) state.addNode("text", undefined, before);
       const children = inner.size ? phrasing(state, inner) : [];
       if (children.length) {
@@ -332,10 +375,10 @@ export const mdSpanSchema = $nodeSchema("md_span", () => ({
 
 /** A span with no text in it, or only empty spans: written as nothing. */
 function isEmptySpan(node: ProseNode): boolean {
-  if (node.type.name === "md_code_span") return node.textContent === "";
+  if (isCodeSpan(node)) return codeText(node) === "";
   if (node.type.name !== "md_span") return false;
   let empty = true;
-  node.forEach((child) => {
+  spanInner(node).forEach((child) => {
     empty &&= isEmptySpan(child);
   });
   return empty;
@@ -374,12 +417,12 @@ function takeEdgeSpaces(nodes: ProseNode[], atStart: boolean): string {
     }
     if (node.type.name === "md_span") {
       const inner: ProseNode[] = [];
-      node.content.forEach((child) => {
+      spanInner(node).forEach((child) => {
         if (!isEmptySpan(child)) inner.push(child);
       });
       add(takeEdgeSpaces(inner, atStart));
       if (inner.length) {
-        nodes[index] = node.copy(Fragment.from(inner));
+        nodes[index] = makeSpan(node.type, node.attrs, Fragment.from(inner));
         break;
       }
       nodes.splice(index, 1);
@@ -414,47 +457,3 @@ function phrasing(state: SerializerState, content: Fragment): MarkdownNode[] {
   own.openNode("paragraph").next(content);
   return (own.build().children ?? []) as MarkdownNode[];
 }
-
-// Inline code is its own node type, since backtick spans are verbatim text
-// with no nested formatting.
-export const mdCodeSpanSchema = $nodeSchema("md_code_span", () => ({
-  content: "text*",
-  group: "inline",
-  inline: true,
-  marks: "",
-  code: true,
-  attrs: {},
-  parseDOM: [
-    { tag: 'code[data-type="md_code_span"]' },
-    // A bare <code> from anywhere else, but not one inside <pre>: that is a code
-    // block, which would be misread as one inline span. Lower priority.
-    {
-      tag: "code",
-      priority: 40,
-      getAttrs: (dom) =>
-        (dom as HTMLElement).parentElement?.tagName === "PRE" ? false : {},
-    },
-  ],
-  toDOM: () => [
-    "code",
-    { "data-type": "md_code_span", "data-syntax": "`", class: "md-code-span" },
-    0,
-  ],
-  parseMarkdown: {
-    match: (node) => node.type === "inlineCode",
-    // Added whole: the text stays unmarked while a link around it lands on the
-    // node itself; closeNode would also drop the link for the text after it.
-    runner: (state, node, type) => {
-      const value = node.value as string | undefined;
-      state.addNode(type, undefined, value ? [state.schema.text(value)] : []);
-    },
-  },
-  toMarkdown: {
-    match: (node) => node.type.name === "md_code_span",
-    runner: (state, node) => {
-      // An emptied span writes nothing: two backticks read back as text.
-      const text = node.content.firstChild?.text;
-      if (text) state.addNode("inlineCode", undefined, text);
-    },
-  },
-}));

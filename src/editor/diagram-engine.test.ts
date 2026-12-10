@@ -18,7 +18,7 @@ import {
   peleMayDraw,
   resetPeleRefusals,
 } from "./diagram-engine";
-import { normaliseSettings } from "../prefs/SettingsContext";
+import { normaliseSettings } from "../platform/prefs/SettingsContext";
 
 const FLOW = "flowchart LR\n  A --> B";
 

@@ -1,4 +1,4 @@
-import { readBoot } from "../storage/boot";
+import { readBoot } from "./storage/boot";
 
 /**
  * Whether this window is painted through the CPU, where a large movement

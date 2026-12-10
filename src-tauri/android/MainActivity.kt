@@ -42,7 +42,7 @@ class MainActivity : TauriActivity(), PageChrome {
   private var startScript: ScriptHandler? = null
 
   // Back is Tauri's back-button event, which the page answers
-  // (src/mobile/back.ts).
+  // (src/shell/mobile/back.ts).
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)

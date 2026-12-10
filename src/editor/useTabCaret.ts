@@ -3,7 +3,7 @@ import { editorViewCtx } from "@milkdown/kit/core";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { Selection } from "@milkdown/kit/prose/state";
 import type { EditorRunner } from "./useEditorRunner";
-import { useLatest } from "../utils/hooks/useLatest";
+import { useLatest } from "../platform/utils/hooks/useLatest";
 import { isLargeDoc } from "./large-doc";
 import { flushDomSelection, readEditorCaret } from "./modes/mode-switch";
 import {

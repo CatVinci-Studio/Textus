@@ -7,7 +7,7 @@ import { closeViews, openView } from "../editor-view-kit";
 import { headingPos } from "./heading-jump";
 import { arrowPastLinkEdge, linkHrefAt } from "./link-reveal";
 import { tocEntries } from "./toc-plugin";
-import { standIn } from "../../utils/stand-in";
+import { standIn } from "../../platform/utils/stand-in";
 
 // A link holds its Markdown as text; the caret on it shows that source,
 // elsewhere decorations hide its syntax. Nothing about it is a document edit.

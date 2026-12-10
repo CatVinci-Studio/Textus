@@ -8,24 +8,22 @@ this file and they ever disagree, they win - and please tell us.
 
 ## Where things are
 
-Textus is an Integrated Writing Environment (IWE) for Markdown on macOS,
-Windows, Linux, iPhone and iPad,
-built with Tauri 2: a React + TypeScript frontend in `src/` (the editor is
-Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
-`src-tauri/`.
+Textus is a Markdown editor for macOS, Windows, Linux, iPhone, iPad and
+Android, built with Tauri 2: a React + TypeScript frontend in `src/` and a
+Rust backend in `src-tauri/`.
 
-| Need                                                   | Read                                                             |
-| ------------------------------------------------------ | ---------------------------------------------------------------- |
-| Setup, the checks to run, code style, writing          | [CONTRIBUTING.md](CONTRIBUTING.md)                               |
-| Folders, layers and what ESLint enforces; the backend  | [docs/dev/architecture.md](docs/dev/architecture.md)             |
-| How to add a setting, menu item, command, string, test | [docs/dev/recipes.md](docs/dev/recipes.md)                       |
-| The one place for each common need: reuse it           | [docs/dev/reuse.md](docs/dev/reuse.md)                           |
-| Tabs, opening, saving, drafts, closing                 | [docs/dev/documents.md](docs/dev/documents.md)                   |
-| Which test layer, the e2e helpers, CI                  | [docs/dev/testing.md](docs/dev/testing.md)                       |
-| Branches, pull requests, commits, releases             | [docs/dev/releasing.md](docs/dev/releasing.md)                   |
-| Desktop and iOS: what is shared, what is gated         | [docs/dev/ios-code-map.md](docs/dev/ios-code-map.md)             |
-| The interface's design standard                        | [docs/design/design-language.md](docs/design/design-language.md) |
-| Every other document                                   | [docs/README.md](docs/README.md)                                 |
+**This branch (`next/1.5`) rebuilds the app from an empty tree.** The
+1.4.11 code, tests, scripts and workflows are in `old/`: not built, not
+linted, kept to read and move from. Read
+[docs/dev/architecture.md](docs/dev/architecture.md) (layers, interfaces,
+checks) and [docs/dev/moves.md](docs/dev/moves.md) (what has come back and
+why) before anything else. The rules below that name files under `src/`,
+`scripts/` or `docs/dev/` describe 1.4.11 and return as their subjects do.
+
+Before bringing anything back from `old/`: who uses it, is there a simpler
+way, where is its test. Read how the old code did it and why (comments,
+`git log`, the issue). Add a line to `moves.md`. No user-visible feature
+is dropped; ask before leaving one out.
 
 ## Rules
 
@@ -33,9 +31,9 @@ Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
   [releasing.md](docs/dev/releasing.md#pull-requests-and-commits): work goes
   to `main` from a branch, never pushed directly; plain English commit
   messages; don't merge a pull request yourself unless asked.
-- **Run the checks** before you say a change is done: `npm run check:quick`
-  while you work (only your files), and `npm run check` before a pull
-  request ([CONTRIBUTING.md](CONTRIBUTING.md#before-you-push)).
+- **Run the checks** before you say a change is done: `npm run check`
+  (`-- --web` skips Rust), the same command CI runs
+  ([CONTRIBUTING.md](CONTRIBUTING.md#before-you-push)).
 - **Don't change CI or the test setup to make a check pass**: `.github/`,
   `playwright*.config.ts`, `vite*.config.ts`, `eslint.config.js`,
   `tsconfig*.json`, `scripts/check-*.mjs`, `scripts/rules/`, `e2e/helpers.ts`, or a test's
@@ -53,7 +51,7 @@ Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
   (`npm run bindings`), `docs/dev/plugins/reference.md`
   (`node scripts/plugin-reference.mjs`). The checks fail while they are
   stale.
-- **Drag with pointer events** (`src/engine/drag/pointer-drag.ts`), never HTML drag
+- **Drag with pointer events** (`src/ui/drag/pointer-drag.ts`), never HTML drag
   and drop: the window's file drop swallows it.
 - **The e2e plugin flows need a textus-plugins checkout** beside the
   repository or at `TEXTUS_PLUGINS_DIR`; without one the catalog is empty
@@ -63,11 +61,11 @@ Milkdown/ProseMirror, source mode CodeMirror 6) and a Rust backend in
   provider differences as data). Make the smallest change that fixes the cause, match the
   surrounding code, and write comments that say why, not what.
 - **Startup**: anything first used after a click or a keystroke loads
-  through `lazyModule` (`src/lazy/lazy-module.ts`); the startup layer
+  through `lazyModule` (`src/platform/lazy/lazy-module.ts`); the startup layer
   imports none of it. A pull request that grows the entry chunk says by how
   much, and why it can't wait.
 - **Every user-visible string goes into all ten locale files** in
-  `src/i18n/locales/` ([recipes.md](docs/dev/recipes.md#add-a-ui-string)).
+  `src/platform/i18n/locales/` ([recipes.md](docs/dev/recipes.md#add-a-ui-string)).
 - **Shapes shared by Rust and TypeScript** carry a comment on both sides
   naming the other; change both.
 - **Interface work** follows [design-language.md](docs/design/design-language.md):
