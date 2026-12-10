@@ -752,6 +752,9 @@ test.describe("a pinch on an iPhone, whose gesture events carry no point", () =>
         const box = char.getBoundingClientRect();
         return box.top + box.height / 2;
       };
+      // The character's middle is up to half a line from the pane's: about
+      // the pane's middle, a zoom draws that distance 1.5 times as far.
+      const held = middle + (mid() - middle) * 1.5;
       pinch("gesturestart", 1);
       pinch("gesturechange", 1.5);
       // The picture is drawn in a frame of its own, the second on a
@@ -767,7 +770,7 @@ test.describe("a pinch on an iPhone, whose gesture events carry no point", () =>
       await frame();
       return {
         top: scroller.scrollTop,
-        drawnBy: Math.abs(before - middle),
+        drawnBy: Math.abs(before - held),
         by: Math.abs(mid() - before),
       };
     });
