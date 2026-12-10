@@ -125,6 +125,9 @@
    the keyboard up the web view ends at the keyboard and the sheet with it. */
 :root[data-window-chrome="mobile"][data-layout] {
   --island-foot: var(--safe-bottom);
+  /* A phone keeps its far side's inset: on its side, the corner's room
+     and a margin before it. */
+  --island-end: var(--island-inset);
 }
 
 :root[data-window-chrome="mobile"] [data-island],

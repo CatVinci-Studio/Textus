@@ -140,7 +140,7 @@ test("too narrow for the islands at their least, the sidebar steps aside, then t
   await expect(sidebar).toHaveClass(/sidebar-collapsed/);
   // Narrower still, the AI's island folds into the document's, and comes
   // back first; the sidebar after it.
-  await page.setViewportSize({ width: 660, height: 760 });
+  await page.setViewportSize({ width: 640, height: 760 });
   await expect(page.locator("section.island")).toHaveCount(1);
   await expect(page.locator(".tab-pill")).toHaveCount(2);
   await page.setViewportSize({ width: 780, height: 760 });

@@ -83,6 +83,8 @@ export function Sidebar({
   // for its panel go to the top of the panel instead.
   const titleShown = useSideToTop();
   const phone = usePhoneLayout();
+  // The name's row moves the window, as the bar beside it does.
+  const dragRow = titleShown || !phone;
   const frame = useSidebarFrame(open, !phone, width.width);
   const presenceRef = presence.ref;
   const asideRef = useCallback(
@@ -130,7 +132,7 @@ export function Sidebar({
             <div
               className="sidebar-header"
               inert={closing || undefined}
-              data-tauri-drag-region={titleShown || undefined}
+              data-tauri-drag-region={dragRow || undefined}
             >
               {/* With the rail holding the tabs, the header is the panel's
                   name, on the window bar's line; the panel's own first row
@@ -140,7 +142,7 @@ export function Sidebar({
                   end the name's line: no row of their own. */}
               <h2
                 className="tx-pane-title sidebar-title"
-                data-tauri-drag-region={titleShown || undefined}
+                data-tauri-drag-region={dragRow || undefined}
               >
                 {shown.label(t)}
               </h2>

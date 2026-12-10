@@ -19,6 +19,12 @@
   pointer-events: auto;
 }
 
+/* Under a finger, room below for a fingertip's reach (::after, below): the
+   page runs to the window's foot, which would cut it short. */
+:root[data-touch] .document-corner {
+  padding-bottom: var(--space-4);
+}
+
 .document-corner .word-count {
   padding: 2px 8px;
   border-radius: var(--shape-pill);

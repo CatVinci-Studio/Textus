@@ -73,9 +73,14 @@ export function holdSource(
   let held = heldSource.get(source);
   if (!held) {
     const block = cm.lineBlockAtHeight(line - cm.documentTop);
+    // From the line's first character's top, not its box's: that is the
+    // rect scrollIntoView aligns, half the line's leading inside the box,
+    // which grows with the zoom - measured from the box, each step drifted
+    // up by it.
+    const glyph = cm.coordsAtPos(block.from, 1)?.top;
     held = {
       pos: block.from,
-      into: line - cm.documentTop - block.top,
+      into: line - (glyph ?? cm.documentTop + block.top),
       line,
       zoom: prev,
     };
