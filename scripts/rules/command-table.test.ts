@@ -16,7 +16,10 @@ function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return sources(path);
-    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
+    // With "/" on Windows too, as the paths below are written.
+    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)
+      ? [path.replaceAll("\\", "/")]
+      : [];
   });
 }
 
