@@ -4,7 +4,10 @@ import { emit, openApp, pasteMarkdown } from "./helpers";
 // Settings > Appearance > Corners: the interface's shapes in three steps.
 
 const PAPER = '[data-island="documents"]';
-const corner = (el: Element) => getComputedStyle(el).borderTopLeftRadius;
+// The left island's top right, beside the right one's: clear of the window's
+// edges (square there) and of a first tab rising from its top left (square
+// where no traffic lights push the tabs in, as on Linux).
+const corner = (el: Element) => getComputedStyle(el).borderTopRightRadius;
 
 for (const [corners, island] of [
   ["small", "8px"],
@@ -13,6 +16,8 @@ for (const [corners, island] of [
   test(`${corners} corners are on from the first frame`, async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 760 });
     await openApp(page, { settings: { corners } });
+    await emit(page, "menu-split-right");
+    await expect(page.locator(PAPER)).toHaveCount(2);
     await expect(page.locator("html")).toHaveAttribute("data-corners", corners);
     expect(await page.locator(PAPER).first().evaluate(corner)).toBe(island);
   });
@@ -22,6 +27,8 @@ test("the setting changes them at once, and Round is the look as it was", async 
 }) => {
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, { settings: { language: "en" } });
+  await emit(page, "menu-split-right");
+  await expect(page.locator(PAPER)).toHaveCount(2);
   const read = () => page.locator(PAPER).first().evaluate(corner);
   const round = await read();
   expect(parseFloat(round)).toBeGreaterThan(8);
