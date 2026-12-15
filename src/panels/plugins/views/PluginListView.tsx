@@ -21,6 +21,7 @@ import { pluginRecord } from "../store/plugin-records";
 import { pluginName, windowInfo } from "../store/plugin-records";
 import { localize } from "../store/manifest";
 import "./PluginListView.css";
+import { SearchRowActions } from "./view-title-actions";
 import { isImeKey } from "../../../platform/utils/ime";
 import { trackDrag } from "../../../ui/drag/pointer-drag";
 import { listMove } from "../../../ui/controls/list-keys";
@@ -232,6 +233,7 @@ export const PluginListPane = memo(function PluginListPane({
             }}
             onKeyDown={onKey}
           />
+          <SearchRowActions view={view} />
         </div>
       )}
       {info?.message && (

@@ -93,6 +93,11 @@
   padding: 0;
 }
 
+/* At the search row's end (ViewActionsHost): its line, its gap. */
+.tx-pane-row > .sidebar-view-actions {
+  padding: 0;
+}
+
 .sidebar-view-action {
   display: flex;
   align-items: center;

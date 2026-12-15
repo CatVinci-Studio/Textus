@@ -10,6 +10,14 @@ body {
   background: var(--ui-bg);
 }
 
+/* What a rem is, the same on every system: WebKitGTK grows its default with
+   GNOME's text scaling, which made the built-in themes' rem-sized document
+   text alone outgrow the rest. Interface Size and zoom are the app's own
+   ways. `:where`, so an imported theme's `html { font-size }` still wins. */
+:where(html) {
+  font-size: 16px;
+}
+
 /* What stacks inside the app stays inside it: the window's layers
    (engine/tokens/layers.ts) are over all of it, in their own order. */
 #root {

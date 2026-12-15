@@ -1353,3 +1353,33 @@ test("a block's page that asks for a width is drawn that wide, narrower than the
     expect(Math.abs(less!.width - 302 * Number(zoom))).toBeLessThan(3);
   }
 });
+
+test("a sidebar list's search and its panel's buttons share one row", async ({
+  page,
+}) => {
+  const id = "catvinci.clipboard-history";
+  test.skip(!hasPlugin(id), "no plugins checkout");
+  await openWithPlugins(page, { plugins: { [id]: permissions(id) } });
+  test.skip(!(await pluginRuns(page, id)), "made for a later Textus");
+  await page.locator(`[data-rail-id="${id}.panel"]`).click();
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  const search = sidebar.getByRole("searchbox", {
+    name: "Search clipboard history",
+  });
+  const clear = sidebar.getByRole("button", {
+    name: "Clear Clipboard History",
+  });
+  await expect(search).toBeVisible();
+  await expect(clear).toHaveCount(1);
+  const row = sidebar.locator(".tx-pane-row", {
+    has: page.getByRole("searchbox"),
+  });
+  await expect(
+    row.getByRole("button", { name: "Clear Clipboard History" }),
+  ).toBeVisible();
+  // Side by side: the button's middle within the search field's height.
+  const [s, c] = [await search.boundingBox(), await clear.boundingBox()];
+  const middle = c!.y + c!.height / 2;
+  expect(middle).toBeGreaterThan(s!.y);
+  expect(middle).toBeLessThan(s!.y + s!.height);
+});
