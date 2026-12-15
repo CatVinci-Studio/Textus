@@ -1,4 +1,4 @@
-import { useCallback, useReducer } from "react";
+import { useCallback, useReducer, useState } from "react";
 import { focusQuietly } from "../../ui/controls/focus-return";
 import { useSidebarFrame } from "./useSidebarFrame";
 import { useSideToTop } from "../../ui/layout/useBarLayout";
@@ -12,7 +12,10 @@ import type { OpenFolder } from "../useOpenFolder";
 import { ActivityRail } from "./ActivityRail";
 import { useSettings } from "../../platform/prefs/SettingsContext";
 import { railTabs, sidebarTab } from "./sidebar-tabs";
-import { ViewTitleActions } from "../../panels/plugins/views/plugin-views";
+import {
+  ViewActionsHost,
+  ViewTitleActions,
+} from "../../panels/plugins/views/view-title-actions";
 import type {
   FileOpenHow,
   SearchHitPlace,
@@ -82,6 +85,8 @@ export function Sidebar({
   // Under the window bar the header's line is covered: a plugin's buttons
   // for its panel go to the top of the panel instead.
   const titleShown = useSideToTop();
+  // The panel puts its buttons at its search row's end (ViewActionsHost).
+  const [paneHoldsActions, setPaneHoldsActions] = useState(false);
   const phone = usePhoneLayout();
   // The name's row moves the window, as the bar beside it does.
   const dragRow = titleShown || !phone;
@@ -146,27 +151,33 @@ export function Sidebar({
               >
                 {shown.label(t)}
               </h2>
-              {titleShown && <ViewTitleActions view={shown.id} />}
+              {titleShown && !paneHoldsActions && (
+                <ViewTitleActions view={shown.id} />
+              )}
             </div>
             <div
               ref={body}
               className="sidebar-body"
               inert={closing || undefined}
             >
-              {!titleShown && <ViewTitleActions view={shown.id} />}
-              <shown.Panel
-                t={t}
-                openFolder={openFolder}
-                activePath={activePath}
-                activeContent={activeContent}
-                activeIsDocument={activeIsDocument}
-                activeTabId={activeTabId}
-                onOpenFile={onOpenFile}
-                onClose={onClose}
-                onEntryMoved={onEntryMoved}
-                focusRequest={focusRequest === shown.id}
-                onFocusHandled={onFocusHandled}
-              />
+              {!titleShown && !paneHoldsActions && (
+                <ViewTitleActions view={shown.id} />
+              )}
+              <ViewActionsHost.Provider value={setPaneHoldsActions}>
+                <shown.Panel
+                  t={t}
+                  openFolder={openFolder}
+                  activePath={activePath}
+                  activeContent={activeContent}
+                  activeIsDocument={activeIsDocument}
+                  activeTabId={activeTabId}
+                  onOpenFile={onOpenFile}
+                  onClose={onClose}
+                  onEntryMoved={onEntryMoved}
+                  focusRequest={focusRequest === shown.id}
+                  onFocusHandled={onFocusHandled}
+                />
+              </ViewActionsHost.Provider>
             </div>
             {/* A phone's sidebar keeps the width the layout gives it. */}
             {!phone && (

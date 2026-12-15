@@ -7,6 +7,7 @@ import { addInlineSource } from "../../../ui/registry/inline-sources";
 import { plugins as pluginsIpc } from "../../../platform/ipc";
 import { type PluginScope } from "./broker-scope";
 import { withParams } from "./api-params";
+import { errorText } from "../../../platform/utils/error-text";
 
 /** What Rust refuses a call with until the user answers. */
 const NOT_ALLOWED = "plugin-ai-not-allowed";
@@ -81,7 +82,7 @@ export function aiModelHandlers(p: PluginScope) {
     try {
       return await run(instructions, prompt);
     } catch (error) {
-      refusal = String(error);
+      refusal = errorText(error);
       if (refusal !== NOT_ALLOWED && refusal !== OVER_LIMIT) throw error;
     }
     const { limit } = await pluginsIpc.aiStatus(p.id);

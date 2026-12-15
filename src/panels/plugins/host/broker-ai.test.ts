@@ -20,6 +20,7 @@ import { aiModelHandlers, promptOf, stopPluginAi } from "./broker-ai";
 import { chosenSource } from "../../../ui/registry/inline-sources";
 import type { PluginScope } from "./broker-scope";
 import { standIn } from "../../../platform/utils/stand-in";
+import { IpcError } from "../../../platform/backend";
 
 const scope = standIn<PluginScope>({
   id: "a.translate",
@@ -42,7 +43,9 @@ describe("a plugin asking the user's AI model", () => {
 
   it("asks the user on the first call, then asks the model", async () => {
     ipc.aiComplete
-      .mockRejectedValueOnce("plugin-ai-not-allowed")
+      .mockRejectedValueOnce(
+        new IpcError("plugin_ai_complete", "plugin-ai-not-allowed"),
+      )
       .mockResolvedValueOnce("Bonjour");
     confirm.mockResolvedValueOnce(true);
     const complete = aiModelHandlers(scope)["ai.complete"];
@@ -55,7 +58,9 @@ describe("a plugin asking the user's AI model", () => {
 
   it("streams the answer to the plugin piece by piece, asked as complete is", async () => {
     ipc.aiStream
-      .mockRejectedValueOnce("plugin-ai-not-allowed")
+      .mockRejectedValueOnce(
+        new IpcError("plugin_ai_stream", "plugin-ai-not-allowed"),
+      )
       .mockImplementationOnce(async (_p, _s, _m, onText) => {
         onText("Bon");
         onText("jour");
@@ -76,7 +81,9 @@ describe("a plugin asking the user's AI model", () => {
   });
 
   it("stops when the user says no, and asks for more at the limit", async () => {
-    ipc.aiComplete.mockRejectedValueOnce("plugin-ai-limit");
+    ipc.aiComplete.mockRejectedValueOnce(
+      new IpcError("plugin_ai_complete", "plugin-ai-limit"),
+    );
     confirm.mockResolvedValueOnce(false);
     const complete = aiModelHandlers(scope)["ai.complete"];
     await expect(complete({ messages: "Hello" })).rejects.toThrow(

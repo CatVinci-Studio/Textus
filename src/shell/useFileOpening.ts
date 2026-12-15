@@ -386,7 +386,13 @@ export function useFileOpening(opts: {
       if (jump) setTabJump(tabId, jump);
       const reloadKey =
         (tabsRef.current.find((tb) => tb.id === tabId)?.reloadKey ?? 0) + 1;
-      updateTab(tabId, { ...doc, reloadKey, preview: !!open.preview });
+      // A start page the file opens into is a document from now on.
+      updateTab(tabId, {
+        ...doc,
+        reloadKey,
+        preview: !!open.preview,
+        start: false,
+      });
     },
     [tabsRef, updateTab, restoreCarets, readDocument],
   );

@@ -188,6 +188,8 @@ const RULES = [
     allow: {
       "src/shell/editor-column.css": "the document's text, at its zoom",
       "src/ui/theme/content-base.css": "the document's text",
+      "src/shell/frame/app-shell.css:16px":
+        "what a rem is on Linux, pinned: WebKitGTK grows its default with GNOME's text scaling",
       "src/ui/controls/Select.css":
         "an invisible native select: 16px keeps iOS from zooming",
       "src/ui/controls/hold-keyboard.css":
