@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openApp, settled } from "./helpers";
+import { openPath } from "./plugin-helpers";
 
 test("with the + chosen to show the start page, New File there makes it the document", async ({
   page,
@@ -87,4 +88,29 @@ test("a document begun on a start page the window was resized under has its coun
       return Math.max(sheet.right - count.right, sheet.bottom - count.bottom);
     });
   await expect.poll(fromCorner).toBeLessThan(40);
+});
+
+test("a file opened from the start page is the document the outline reads", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__devFiles = { "/notes/a.md": "# First\n\nText\n\n## Second\n" };
+  });
+  await openApp(page, {
+    settings: { language: "en", addTabShowsStartPage: true },
+  });
+  await page.locator(".tab-bar-add").first().click();
+  await expect(page.locator(".start-page")).toBeVisible();
+  // Recent Files opens into the start page's own tab.
+  await openPath(page, "/notes/a.md");
+  await expect(page.locator(".start-page")).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: "Activity bar" })
+    .getByRole("button", { name: "Outline" })
+    .click();
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  await expect(
+    sidebar.locator(".outline-row", { hasText: "Second" }),
+  ).toBeVisible();
+  await expect(sidebar).not.toContainText("No document is open.");
 });

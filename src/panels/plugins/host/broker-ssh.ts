@@ -5,8 +5,10 @@ import { ssh } from "../../../platform/ipc-ssh";
 import { toBase64 } from "../../../platform/utils/base64";
 import { type PluginScope } from "./broker-scope";
 import { withParams } from "./api-params";
+import { errorText } from "../../../platform/utils/error-text";
 
-/** What Rust refuses a link with until the user answers. */
+/** What Rust refuses a link with until the user answers; it arrives
+ *  wrapped in an IpcError, so it is read with errorText. */
 const NOT_ALLOWED = "plugin-ssh-not-allowed";
 
 /** Takes a stopped plugin's links down. */
@@ -28,7 +30,7 @@ export function sshHandlers(p: PluginScope) {
   };
   /** ssh's reason in the user's words. */
   const said = (error: unknown, host: string): Error => {
-    const text = String(error);
+    const text = errorText(error);
     const t = p.t();
     if (text.startsWith("ssh-unknown-host"))
       return new Error(fill(t.pluginSshUnknownHost, { host }));
@@ -46,7 +48,7 @@ export function sshHandlers(p: PluginScope) {
       try {
         return await ssh.connect(p.id, name);
       } catch (error) {
-        if (String(error) !== NOT_ALLOWED) throw said(error, name);
+        if (errorText(error) !== NOT_ALLOWED) throw said(error, name);
       }
       const t = p.t();
       const ok = await showConfirm(
