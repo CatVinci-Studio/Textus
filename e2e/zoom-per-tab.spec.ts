@@ -69,6 +69,23 @@ test("zoomed together, a zoom over one document sizes them all", async ({
   expect(await zoomOf(page, 0)).toBe(await zoomOf(page, 1));
 });
 
+test("with a text size chosen in Settings, a zoom grows the text, not only the column", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await openApp(page, { settings: { menuBarShown: false, docTextSize: 18 } });
+  const doc = page.locator('[data-active-tab="true"] .milkdown').first();
+  const size = () =>
+    doc.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(await size()).toBe(18);
+  const sheet = (await page.locator("section.island").first().boundingBox())!;
+  await zoomIn(page, sheet.x + sheet.width / 2, sheet.y + sheet.height / 2);
+  const zoom = await zoomOf(page, 0);
+  expect(zoom).toBeGreaterThan(1.1);
+  expect(await size()).toBeCloseTo(18 * zoom, 1);
+});
+
 test("over Settings, a zoom does nothing", async ({ page }) => {
   // The app's own timers moved on at once, not waited out (page.clock).
   await page.clock.install();
