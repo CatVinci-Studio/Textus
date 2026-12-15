@@ -130,7 +130,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: CatVinci-Studio/textus-plugins
-          ref: 839b4f615ee569d8756caf3be9703c938d3f9b02
+          ref: 6867cb7a5e1b448d9da95657983990aba49c854d
           path: textus-plugins
       - run: npm ci --prefix textus-plugins
       # The browser from main's cache when this Playwright version's is
