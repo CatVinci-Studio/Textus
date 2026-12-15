@@ -13,9 +13,9 @@ import {
 } from "../../../ui/registry/context-menu-items";
 import { pluginRecord } from "../store/plugin-records";
 
-/** Set by the sidebar where its panel's buttons would take a row of their
- *  own: a panel with a search row says (true) it puts them at that row's
- *  end instead, one row for both. */
+/** Set by the sidebar: a panel with a search row says (true) it puts the
+ *  panel's buttons at that row's end, one row for both, instead of the
+ *  header's line or a row of their own. */
 export const ViewActionsHost = createContext<((held: boolean) => void) | null>(
   null,
 );

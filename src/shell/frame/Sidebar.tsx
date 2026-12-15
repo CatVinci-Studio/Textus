@@ -151,7 +151,9 @@ export function Sidebar({
               >
                 {shown.label(t)}
               </h2>
-              {titleShown && <ViewTitleActions view={shown.id} />}
+              {titleShown && !paneHoldsActions && (
+                <ViewTitleActions view={shown.id} />
+              )}
             </div>
             <div
               ref={body}
@@ -161,9 +163,7 @@ export function Sidebar({
               {!titleShown && !paneHoldsActions && (
                 <ViewTitleActions view={shown.id} />
               )}
-              <ViewActionsHost.Provider
-                value={titleShown ? null : setPaneHoldsActions}
-              >
+              <ViewActionsHost.Provider value={setPaneHoldsActions}>
                 <shown.Panel
                   t={t}
                   openFolder={openFolder}
