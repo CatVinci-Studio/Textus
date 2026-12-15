@@ -10,9 +10,10 @@
 
 /* The reader's own text size and line spacing (Settings) win over any
    theme's, an imported one's #write rules included: they are the reader's
-   eyes, not the theme's look. */
+   eyes, not the theme's look. At the tab's zoom, as the theme's own size
+   is (content-base.css): Ctrl +/- grows the text, not the column alone. */
 :root[data-doc-size] :is(.milkdown, #write) {
-  font-size: var(--doc-font-size) !important;
+  font-size: calc(var(--doc-font-size) * var(--content-zoom, 1)) !important;
 }
 :root[data-doc-leading] :is(.milkdown, #write) {
   line-height: var(--doc-line-height) !important;
