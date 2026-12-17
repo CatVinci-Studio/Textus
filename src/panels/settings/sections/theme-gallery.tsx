@@ -10,7 +10,11 @@ import {
   type ReactNode,
 } from "react";
 import type { Strings } from "../../../platform/i18n/strings";
-import { links, themeGallery } from "../../../platform/ipc";
+import { links } from "../../../platform/ipc";
+import {
+  loadGalleryCatalog,
+  loadGalleryPreview,
+} from "../../../ui/theme/theme-gallery-requests";
 import {
   galleryStatus,
   installGalleryTheme,
@@ -306,7 +310,8 @@ export function GalleryPreview({
   const path = paths[shown];
   const frame = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [src, setSrc] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ path: string; url: string }>();
+  const src = preview && preview.path === path ? preview.url : undefined;
 
   useEffect(() => {
     const el = frame.current;
@@ -323,9 +328,11 @@ export function GalleryPreview({
     let cancelled = false;
     inPreviewSlot(() =>
       // A row closed while it waited for a slot needs no download.
-      cancelled ? Promise.resolve(null) : themeGallery.preview(path),
+      cancelled ? Promise.resolve(null) : loadGalleryPreview(path),
     )
-      .then((url) => !cancelled && setSrc(url))
+      .then((url) => {
+        if (!cancelled && url !== null) setPreview({ path, url });
+      })
       .catch(() => {});
     return () => {
       cancelled = true;
@@ -347,7 +354,7 @@ export function GalleryPreview({
             const pictures = paths.map((p, i) =>
               i === shown && src
                 ? src
-                : themeGallery.preview(p).catch(() => null),
+                : loadGalleryPreview(p).catch(() => null),
             );
             if (img)
               openDiagramViewer(img, e.currentTarget, { pictures, at: shown });
@@ -360,8 +367,8 @@ export function GalleryPreview({
   );
 }
 
-/** The gallery's catalog, fetched as the page opens and again on `retry`;
- *  `failed` the error when the fetch failed. */
+/** The gallery's catalog, reused if fresh on open. A failed request can
+ *  be made again with `retry`. */
 export function useGalleryCatalog() {
   const { settings } = useSettings();
   const [themes, setCatalog] = useState<GalleryTheme[] | null>(null);
@@ -376,8 +383,7 @@ export function useGalleryCatalog() {
     let cancelled = false;
     setCatalog(null);
     setFailed(null);
-    themeGallery
-      .catalog()
+    loadGalleryCatalog()
       .then((themes) => !cancelled && setCatalog(themes))
       .catch((error: unknown) => !cancelled && setFailed(error ?? "?"));
     return () => {
