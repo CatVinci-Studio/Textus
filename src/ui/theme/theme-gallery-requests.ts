@@ -51,13 +51,18 @@ function galleryRequests<T>(
   };
 }
 
-const catalog = galleryRequests(themeGallery.catalog, 30_000, 1, () => 1);
+const catalog = galleryRequests(
+  () => themeGallery.catalog(),
+  30_000,
+  1,
+  () => 1,
+);
 export const loadGalleryCatalog = () => catalog("index");
 
 // Data URLs cross the IPC bridge as strings. Budget by UTF-16 bytes, with a
 // minimum per entry to also bound the size of the map for tiny previews.
 export const loadGalleryPreview = galleryRequests(
-  themeGallery.preview,
+  (path) => themeGallery.preview(path),
   60_000,
   8 * 1024 * 1024,
   (url) => Math.max(64 * 1024, 2 * url.length),
