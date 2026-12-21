@@ -251,7 +251,8 @@
   min-height: 0;
 }
 
-/* Its content starts level with the islands' top. */
+/* Its content starts under the header: beside the rail right under the
+   tabs, or a row lower as chosen (activity-rail.css). */
 .sidebar-body {
   flex: 1;
   overflow-y: auto;

@@ -14,17 +14,21 @@ export const GAP = 4;
 /**
  * Where the handle stands for a block: in the margin left of its text -
  * and of a list item's marker, `marker` wide - its middle on the block's
- * first line, `line` high.
+ * first line, `line` high; null: a block with no text, at its top, or on
+ * its middle when thinner than the handle (a rule).
  */
 export function handlePlace(
   block: Box,
-  line: number,
+  line: number | null,
   handle: { w: number; h: number },
   marker = 0,
 ): { x: number; y: number } {
   return {
     x: block.x - marker - scaledPx(GAP) - handle.w,
-    y: block.y + Math.max(0, (line - handle.h) / 2),
+    y:
+      line === null
+        ? block.y + Math.min(0, (block.h - handle.h) / 2)
+        : block.y + Math.max(0, (line - handle.h) / 2),
   };
 }
 

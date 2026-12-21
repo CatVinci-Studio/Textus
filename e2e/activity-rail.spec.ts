@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { pluginsCheckout } from "../vite.dev-plugins";
 import { openWithPlugins } from "./plugin-helpers";
-import { openApp } from "./helpers";
+import { emit, openApp } from "./helpers";
+import { pickAppearance } from "./appearance-nav";
 import { misfits } from "./fit";
 
 // With more plugin icons than the rail has room for, they scroll between
@@ -89,4 +90,24 @@ test("turned off, the rail comes and goes with the sidebar under the bar's one b
   await page.keyboard.press("Enter");
   await expect(rail).toHaveCount(0);
   await expect(button).toBeFocused();
+});
+
+test("beside the rail, the sidebar's panel starts right under the tabs, or a row lower as chosen", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { menuBarShown: false } });
+  await emit(page, "menu-settings");
+  await pickAppearance(page, "基础");
+  const top = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const island = await top(".main-pane > section.island");
+  expect(await top(".sidebar-body")).toBe(island);
+  await page.getByRole("combobox", { name: "侧栏内容起始" }).click();
+  await page.getByRole("option", { name: "下移一行" }).click();
+  // As before the name left: under the islands' own top row, 40px at
+  // Medium.
+  await expect.poll(() => top(".sidebar-body")).toBe(island + 40);
 });

@@ -8,6 +8,7 @@ import {
   DOC_LINE_SPACINGS,
   DOC_TEXT_SIZES,
   SIDEBAR_TEXT_SIZES,
+  SIDEBAR_TOPS,
   THEME_MODES,
 } from "../settings-values";
 import { choice, custom, named, row, stored, toggle } from "./types";
@@ -91,6 +92,11 @@ export const LOOK = [
   toggle("activityRail", true, {
     ...basics("window"),
     title: "activityRailLabel",
+  }),
+  choice("sidebarTop", "tabs", named("sidebarTop", SIDEBAR_TOPS), {
+    ...basics("window"),
+    title: "sidebarTopLabel",
+    when: (settings) => settings.activityRail && !isPhoneLayout(),
   }),
   toggle("titleRowShown", false, {
     ...basics("window"),

@@ -111,6 +111,24 @@ describe("the boot script and the sidebar's text", () => {
   });
 });
 
+// Where the sidebar's panel starts beside the rail, from the first frame.
+describe("the boot script and the sidebar's top", () => {
+  it.each([
+    ["lower", true],
+    ["tabs", false],
+    [undefined, false],
+  ])("puts sidebarTop %s on the first frame: %s", (sidebarTop, shown) => {
+    document.documentElement.removeAttribute("data-sidebar-top-lower");
+    new Function(BOOT_JS)();
+    standIn<{ __textusBoot: (b: unknown, c: unknown) => void }>(
+      window,
+    ).__textusBoot({ settings: { sidebarTop }, tables: {} }, null);
+    expect(
+      document.documentElement.hasAttribute("data-sidebar-top-lower"),
+    ).toBe(shown);
+  });
+});
+
 // The boot script picks Interface Size's step before the app does: from the
 // same table, and following the system's text size by the same rule
 // (settings-normalise, theme/system-text-size).
