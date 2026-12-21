@@ -151,6 +151,13 @@
   color: var(--doc-text);
 }
 
+/* Out of the document's zoom (the manifest's `zoom: "fixed"`): the page is
+   drawn at the interface's size and measures itself in its px, so its
+   frame's room doesn't grow with the zoom either (frame-heights.tsx). */
+.plugin-code-block[data-fixed] {
+  --content-zoom: 1;
+}
+
 /* Wide (the fence's `wide`): its leading edge kept on the text's, it runs
    on to the pane's far edge less the gutter (block-layout.ts) - the column
    is centred in the pane, so that is half the difference past it. */
@@ -166,7 +173,24 @@
    block's right end (its source button) is at its content's. A block in a
    list or a quote keeps to its column. With review notes beside the text,
    the margin is theirs. */
-.milkdown .ProseMirror > .plugin-code-block[data-want-width]:not([data-wide]) {
+/* As wide as the editor (the manifest's `width: "full"`): from the page's
+   left margin to its right one (--full-width, block-layout.ts), never
+   narrower than the text; the column is centred in the pane, so its start
+   moves out by half the difference. A block in a list or a quote keeps to
+   its column; with review notes beside the text, the margin is theirs. */
+.milkdown .ProseMirror > .plugin-code-block[data-full] {
+  width: max(100%, var(--full-width, 100%));
+  margin-inline-start: min(0px, calc((100% - var(--full-width, 100%)) / 2));
+}
+
+.review-notes-on .milkdown .ProseMirror > .plugin-code-block[data-full] {
+  width: auto;
+  margin-inline-start: 0;
+}
+
+.milkdown
+  .ProseMirror
+  > .plugin-code-block[data-want-width]:not([data-wide], [data-full]) {
   width: min(
     var(--page-room),
     calc(var(--frame-want) * var(--content-zoom, 1) + 2px)

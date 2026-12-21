@@ -111,21 +111,24 @@ describe("the boot script and the sidebar's text", () => {
   });
 });
 
-// Where the sidebar's panel starts beside the rail, from the first frame.
-describe("the boot script and the sidebar's top", () => {
+// The sidebar's panel name beside the rail, from the first frame.
+describe("the boot script and the sidebar's name", () => {
   it.each([
-    ["lower", true],
-    ["tabs", false],
+    [true, true],
+    [false, false],
     [undefined, false],
-  ])("puts sidebarTop %s on the first frame: %s", (sidebarTop, shown) => {
-    document.documentElement.removeAttribute("data-sidebar-top-lower");
+  ])("puts sidebarTitleShown %s on the first frame: %s", (shown, set) => {
+    document.documentElement.removeAttribute("data-sidebar-title");
     new Function(BOOT_JS)();
     standIn<{ __textusBoot: (b: unknown, c: unknown) => void }>(
       window,
-    ).__textusBoot({ settings: { sidebarTop }, tables: {} }, null);
-    expect(
-      document.documentElement.hasAttribute("data-sidebar-top-lower"),
-    ).toBe(shown);
+    ).__textusBoot(
+      { settings: { sidebarTitleShown: shown }, tables: {} },
+      null,
+    );
+    expect(document.documentElement.hasAttribute("data-sidebar-title")).toBe(
+      set,
+    );
   });
 });
 

@@ -92,14 +92,14 @@ function useFrameAttributes(settings: Settings): void {
     else root.setAttribute("data-corners", settings.corners);
   }, [settings.corners]);
 
-  // Where the sidebar's panel starts beside the rail (activity-rail.css);
-  // the boot script sets the same before the first paint.
+  // The sidebar's panel name beside the rail (activity-rail.css); the boot
+  // script sets the same before the first paint.
   useLayoutEffect(() => {
     document.documentElement.toggleAttribute(
-      "data-sidebar-top-lower",
-      settings.sidebarTop === "lower",
+      "data-sidebar-title",
+      settings.sidebarTitleShown,
     );
-  }, [settings.sidebarTop]);
+  }, [settings.sidebarTitleShown]);
 
   // Glass on what floats over the document (base.css); solid where the
   // window is painted through the CPU, which blurs slowly.

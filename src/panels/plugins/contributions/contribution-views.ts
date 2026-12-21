@@ -48,6 +48,7 @@ const codeBlocks: ContributionKind = ({ id, manifest }) =>
       block.frame,
       block.size,
       block.zoom,
+      block.width,
     ),
   );
 

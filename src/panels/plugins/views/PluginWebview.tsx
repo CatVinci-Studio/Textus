@@ -1,4 +1,3 @@
-import { contentZoom } from "../../../editor/api";
 import {
   type CSSProperties,
   useEffect,
@@ -15,9 +14,11 @@ import { windowInfo } from "../store/plugin-records";
 import { useSettingsIfAny } from "../../../platform/prefs/SettingsContext";
 import {
   documentWidth,
+  documentZoom,
   FrameView,
   pageView,
   zoomMode as zoomModeOf,
+  zoomsRoot,
   type PageSpec,
 } from "./page-view";
 import type { PageZoom } from "../store/manifest-types";
@@ -68,7 +69,7 @@ export function webviewPage(
     srcdoc: webviewDocument(html, {
       themeCss: view.css,
       dark: view.dark,
-      zoom: zoomModeOf(spec) === "css" ? view.zoom : 1,
+      zoom: zoomsRoot(zoomModeOf(spec)) ? view.zoom : 1,
       sourceRoom: view.sourceRoom,
       maxHeight: view.maxHeight,
       frameHosts: grantedHosts(plugin?.granted ?? []),
@@ -309,7 +310,7 @@ export function PluginWebview({
     const kept = heightKey === undefined ? undefined : frameRoom(heightKey);
     if (kept)
       for (const [name, value] of Object.entries(
-        roomStyle(roomAt(kept, contentZoom(box))),
+        roomStyle(roomAt(kept, documentZoom(spec(), box))),
       ))
         box.style.setProperty(name, value);
     box.replaceChildren(frame);

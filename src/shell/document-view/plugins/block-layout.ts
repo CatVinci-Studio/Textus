@@ -2,6 +2,11 @@ import { markChangeSource } from "../../../editor/api";
 import { PLUGIN_CHANGE } from "../../../panels/plugins/change-source";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
+import {
+  codeBlockFrameless,
+  codeBlockFullWidth,
+  codeBlockZoom,
+} from "../../../panels/plugins/contributions/code-blocks";
 
 /**
  * How a block a plugin draws sits on the page: the column's width or the
@@ -68,16 +73,25 @@ export function setBlockLayout(
 }
 
 /** Keeps `el`'s --wide-width at its pane's width, the gutter either side;
- *  returns the stop. */
-export function followPaneWidth(el: HTMLElement, column: HTMLElement) {
-  const pane = column.closest(".editor-content")?.parentElement ?? null;
-  if (!pane) return () => {};
+ *  `page`: --full-width, the page's own margin (its column's padding,
+ *  which grows with the zoom) either side. Returns the stop. */
+export function followPaneWidth(
+  el: HTMLElement,
+  column: HTMLElement,
+  page = false,
+) {
+  const content = column.closest<HTMLElement>(".editor-content");
+  const pane = content?.parentElement ?? null;
+  if (!content || !pane) return () => {};
   const set = () => {
     // A block taken out of the page lets go of its pane.
     if (started && !el.isConnected) return observer.disconnect();
+    const gutter = page
+      ? parseFloat(getComputedStyle(content).paddingInlineStart) || 0
+      : WIDE_GUTTER;
     el.style.setProperty(
-      "--wide-width",
-      `${Math.max(0, pane.clientWidth - 2 * WIDE_GUTTER)}px`,
+      page ? "--full-width" : "--wide-width",
+      `${Math.max(0, pane.clientWidth - 2 * gutter)}px`,
     );
   };
   let started = false;
@@ -85,5 +99,22 @@ export function followPaneWidth(el: HTMLElement, column: HTMLElement) {
   set();
   started = true;
   observer.observe(pane);
+  // A zoom changes the margin, and the column's box with it.
+  if (page) observer.observe(content);
   return () => observer.disconnect();
+}
+
+/** What `language`'s manifest says of its blocks (plugin-code-blocks.css):
+ *  without a box, out of the document's zoom, as wide as the editor. */
+export function layAsManifest(
+  el: HTMLElement,
+  column: HTMLElement,
+  language: string,
+): void {
+  el.classList.toggle("plugin-code-block-plain", codeBlockFrameless(language));
+  el.toggleAttribute("data-fixed", codeBlockZoom(language) === "fixed");
+  const full = codeBlockFullWidth(language);
+  el.toggleAttribute("data-full", full);
+  // Its pane let go once it leaves the page.
+  if (full) followPaneWidth(el, column, true);
 }

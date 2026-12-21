@@ -777,8 +777,12 @@
                 "description": "\"interface\": drawn at the interface's text size, not the document's, for an overview (a table, a board) that shows more as the column widens. It still grows with the document's zoom."
               },
               "zoom": {
-                "enum": ["css", "scale", "page"],
-                "description": "How the page takes the document's zoom (API 1.13): \"css\" (the default) zooms its root; \"scale\" grows its text scale and leaves its px the screen's; \"page\" tells it (api.view) and leaves the drawing to it."
+                "enum": ["css", "scale", "page", "fixed"],
+                "description": "How the page takes the document's zoom (API 1.13): \"css\" (the default) zooms its root; \"scale\" grows its text scale and leaves its px the screen's; \"page\" tells it (api.view) and leaves the drawing to it; \"fixed\" (API 1.14) draws it at the interface's text size, which neither the document's zoom nor its text size changes."
+              },
+              "width": {
+                "enum": ["full"],
+                "description": "\"full\" (API 1.14): as wide as the editor less the page's margin, from the page's left margin, instead of the text's column."
               }
             }
           }

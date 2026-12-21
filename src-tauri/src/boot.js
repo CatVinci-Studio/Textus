@@ -66,8 +66,8 @@ window.__textusBoot = function (boot, themeCss) {
     if (settings.plainFrame === true) root.setAttribute("data-plain-frame", "");
     if (settings.corners === "small" || settings.corners === "square")
       root.setAttribute("data-corners", settings.corners);
-    if (settings.sidebarTop === "lower")
-      root.setAttribute("data-sidebar-top-lower", "");
+    if (settings.sidebarTitleShown === true)
+      root.setAttribute("data-sidebar-title", "");
     if (settings.glass !== false && !boot.cpuPaint)
       root.setAttribute("data-glass", "");
     if ((tables.contentWidths || []).indexOf(settings.contentWidth) >= 0)

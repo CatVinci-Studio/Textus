@@ -252,8 +252,3 @@ export function storedAgentMode(value: unknown): AgentMode | null {
  *  (ds-base.css). The document's own corners are its theme's. */
 export const CORNERS = ["round", "small", "square"] as const;
 export type Corners = (typeof CORNERS)[number];
-
-/** Where the sidebar's panel starts beside the activity rail: right under
- *  the tabs, or a row lower, under the islands' top row (activity-rail.css). */
-export const SIDEBAR_TOPS = ["tabs", "lower"] as const;
-export type SidebarTop = (typeof SIDEBAR_TOPS)[number];

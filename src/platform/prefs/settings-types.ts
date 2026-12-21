@@ -24,7 +24,6 @@ import {
   type ColorSwatchMode,
   type SingleTildeMode,
   type Corners,
-  type SidebarTop,
   type SingleNewlineMode,
   type RevisionDisplay,
   type AiChangeMode,
@@ -224,9 +223,9 @@ export interface Settings {
   /// The column of icons at the window's left edge (Files, Outline, plugins'
   /// pages). Off, the sidebar shows its tabs along its own top again.
   activityRail: boolean;
-  /// Beside the rail, the sidebar's panel starts right under the tabs or a
-  /// row lower.
-  sidebarTop: SidebarTop;
+  /// Beside the rail, the sidebar draws its panel's name on the tabs' line
+  /// (off: the pressed rail icon names it, and the panel starts there).
+  sidebarTitleShown: boolean;
   /// Floating islands (the page and panels as rounded sheets on the frame)
   /// or classic (flush, square, hairlines).
   layout: "islands" | "classic";

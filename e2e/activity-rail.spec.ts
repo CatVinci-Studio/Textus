@@ -92,7 +92,7 @@ test("turned off, the rail comes and goes with the sidebar under the bar's one b
   await expect(button).toBeFocused();
 });
 
-test("beside the rail, the sidebar's panel starts right under the tabs, or a row lower as chosen", async ({
+test("beside the rail, the sidebar's panel name is drawn on its own row only when chosen", async ({
   page,
 }) => {
   await openApp(page, { settings: { menuBarShown: false } });
@@ -103,11 +103,20 @@ test("beside the rail, the sidebar's panel starts right under the tabs, or a row
       .locator(selector)
       .first()
       .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const title = page.locator(".sidebar-title");
   const island = await top(".main-pane > section.island");
+  // Off: the pressed rail icon names the panel, which starts at once.
   expect(await top(".sidebar-body")).toBe(island);
-  await page.getByRole("combobox", { name: "侧栏内容起始" }).click();
-  await page.getByRole("option", { name: "下移一行" }).click();
-  // As before the name left: under the islands' own top row, 40px at
-  // Medium.
+  expect((await title.boundingBox())!.width).toBeLessThanOrEqual(1);
+  await page.getByRole("switch", { name: "在侧栏显示面板名称" }).click();
+  // On: the name on a row of its own, the panel under it as in 1.4.
+  await expect
+    .poll(async () => (await title.boundingBox())!.width)
+    .toBeGreaterThan(10);
+  await expect(title).toHaveText("设置");
+  const name = (await title.boundingBox())!;
+  // Under the window bar, in the islands' top row.
+  expect(name.y).toBeGreaterThanOrEqual(island);
+  expect(name.y + name.height).toBeLessThanOrEqual(island + 40);
   await expect.poll(() => top(".sidebar-body")).toBe(island + 40);
 });

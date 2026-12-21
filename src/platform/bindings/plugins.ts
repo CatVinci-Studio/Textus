@@ -295,6 +295,9 @@ export type BlockFrame = "none";
 /**  A code block drawn at the interface's text size. */
 export type BlockSize = "interface";
 
+/**  A code block as wide as the editor, not the text's column. */
+export type BlockWidth = "full";
+
 /**  One plugin in the catalog. */
 export type CatalogEntry = CatalogEntry_Serialize | CatalogEntry_Deserialize;
 
@@ -406,9 +409,15 @@ export type CodeBlockContribution_Deserialize = {
 	size?: BlockSize | null,
 	/**
 	 *  "scale": the document's zoom as a larger text scale, not the
-	 *  page root's CSS zoom ("css", the default).
+	 *  page root's CSS zoom ("css", the default); "fixed": at the
+	 *  interface's size, out of the document's zoom.
 	 */
 	zoom?: PageZoom | null,
+	/**
+	 *  "full": as wide as the editor less its margins, not the text's
+	 *  column.
+	 */
+	width?: BlockWidth | null,
 };
 
 /**  Code blocks of a language the plugin draws in the document. */
@@ -422,9 +431,15 @@ export type CodeBlockContribution_Serialize = {
 	size?: BlockSize,
 	/**
 	 *  "scale": the document's zoom as a larger text scale, not the
-	 *  page root's CSS zoom ("css", the default).
+	 *  page root's CSS zoom ("css", the default); "fixed": at the
+	 *  interface's size, out of the document's zoom.
 	 */
 	zoom?: PageZoom,
+	/**
+	 *  "full": as wide as the editor less its margins, not the text's
+	 *  column.
+	 */
+	width?: BlockWidth,
 };
 
 /**  A code language coloured from a grammar file of the plugin's. */
@@ -791,9 +806,11 @@ export type MenuId = "editor/context" | "editor/slash" | "file/context" | "tab/c
 
 /**
  *  How a plugin's page takes the document's zoom (plugins/views/page-view.ts):
- *  as its root's CSS zoom, as a larger text scale, or told and left to it.
+ *  as its root's CSS zoom, as a larger text scale, told and left to it,
+ *  or not at all: a block drawn at the interface's size whatever the
+ *  document's zoom and text size.
  */
-export type PageZoom = "css" | "scale" | "page";
+export type PageZoom = "css" | "scale" | "page" | "fixed";
 
 export type PluginAiStatus = {
 	/**  Textus AI is on. */
