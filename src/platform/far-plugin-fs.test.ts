@@ -59,16 +59,19 @@ vi.mock("./far-files", async (actual) => {
   const { nativeFiles } = await import("./native-files");
   return { ...(await actual<object>()), farFiles: () => nativeFiles };
 });
-// The backend reads the texts handed to it; here, each as its title.
+// The backend reads the texts handed to it; here, each as its title. A
+// document's bytes it decodes, here as UTF-8.
 vi.mock("./backend", async () =>
   (await import("./backend.test-kit")).backendAnswering(
-    async (_name, docs, blocks) =>
-      (docs as { path: string; rel: string; text: string }[]).map((d) => ({
-        path: d.path,
-        rel: d.rel,
-        title: d.text,
-        blocks: blocks ? [] : null,
-      })),
+    async (name, docs, blocks) =>
+      name === "decode_document"
+        ? { text: atob(docs as string), encoding: "utf8" }
+        : (docs as { path: string; rel: string; text: string }[]).map((d) => ({
+            path: d.path,
+            rel: d.rel,
+            title: d.text,
+            blocks: blocks ? [] : null,
+          })),
   ),
 );
 

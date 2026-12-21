@@ -8,8 +8,7 @@ import type {
 import { nativeFiles, isScopedUrl } from "./native-files";
 import { isIOSApp } from "./capabilities";
 import { basename, contentRelative } from "./utils/path";
-import { base64Bytes, decodeText } from "./text-encoding";
-import { ownError } from "./utils/error-text";
+import { backend } from "./backend";
 
 /**
  * Folders the backend can't walk, read and written here instead: a phone's
@@ -96,16 +95,14 @@ async function farState(path: string): Promise<DiskState> {
     : { kind: "present", version: `far:${ms}` };
 }
 
-/** A far file's text and encoding: a phone's pick read as bytes, so a GBK
- *  or UTF-16 file opens as the backend's would; a plugin's provider
- *  decodes its own text. */
+/** A far file's text and encoding: a phone's pick read as bytes and
+ *  decoded by the backend, so a GBK or UTF-16 file opens as on disk; a
+ *  plugin's provider decodes its own text. */
 async function farText(path: string): Promise<Omit<DocumentRead, "version">> {
   const files = farFiles(path);
   if (files !== nativeFiles)
     return { text: await files.readText(path), encoding: "utf8" };
-  const read = decodeText(base64Bytes(await files.readBase64(path)));
-  if (!read) throw new Error(ownError("notDocument"));
-  return read;
+  return backend.files.decode_document(await files.readBase64(path));
 }
 
 /** The backend's document reads and guarded writes (src-tauri/crates/files/src/disk),

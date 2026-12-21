@@ -1,10 +1,12 @@
 import type { TextEncoding } from "./bindings/files";
 
 /**
- * A text file's bytes as text, read where the backend can't (a far
- * folder's file, the browser's stand-in disk): the order and refusals of
- * `decode` in src-tauri/crates/files/src/text_encoding.rs. A BOM stays in
- * the text as U+FEFF, as there.
+ * A text file's bytes as text on the browser's stand-in disk (the dev
+ * shim, e2e), where there is no backend: the order and refusals of
+ * `decode` in src-tauri/crates/files/src/text_encoding.rs, less its check
+ * that GB18030 text writes back as the same bytes, which needs an encoder
+ * the browser lacks. The app's far folders decode in the backend
+ * (`decode_document`). A BOM stays in the text as U+FEFF, as there.
  */
 
 /** Formats never taken for a legacy encoding though their start is ASCII. */

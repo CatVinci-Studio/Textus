@@ -68,9 +68,32 @@ pub fn decode(bytes: &[u8]) -> Option<(String, TextEncoding)> {
     if bytes.contains(&0) || BINARY_STARTS.iter().any(|s| bytes.starts_with(s)) {
         return None;
     }
+    // Only where the text writes back as the same bytes: a few sequences
+    // (0x80, A3 A0) don't, and a save would alter what was never edited.
     GB18030
         .decode_without_bom_handling_and_without_replacement(bytes)
+        .filter(|text| *encode(text, TextEncoding::Gb18030) == *bytes)
         .map(|text| (text.into_owned(), TextEncoding::Gb18030))
+}
+
+/// A far file's bytes as text (a phone's pick, read by its plugin), with
+/// its encoding. Shape shared with `DecodedText` in
+/// `src/platform/bindings/files.ts`.
+#[derive(Clone, Debug, serde::Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct DecodedText {
+    pub text: String,
+    pub encoding: TextEncoding,
+}
+
+/// `base64`'s bytes decoded as a document's: one decoder for every
+/// platform, whatever its webview.
+pub fn decode_base64(base64: &str) -> Result<DecodedText, String> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let bytes = STANDARD.decode(base64).map_err(|e| e.to_string())?;
+    decode_or_error(&bytes)
+        .map(|(text, encoding)| DecodedText { text, encoding })
+        .map_err(|e| e.to_string())
 }
 
 /// `decode` as a read's error: the one a UTF-8 read gave before.
@@ -166,6 +189,10 @@ mod tests {
         assert_eq!(decode(b"%PDF-1.7\n\xe2\xe3\xcf\xd3\n"), None);
         assert_eq!(decode(b"PK\x03\x04\x14\x80"), None);
         assert_eq!(decode(b"abc\xff"), None);
+        // Bytes GB18030 reads but writes back otherwise: refused, never
+        // altered by a save.
+        assert_eq!(decode(b"price \x80 5"), None);
+        assert_eq!(decode(b"\xa3\xa0"), None);
         // An odd UTF-16 tail doesn't decode either.
         assert_eq!(decode(&[0xFF, 0xFE, b'a']), None);
     }

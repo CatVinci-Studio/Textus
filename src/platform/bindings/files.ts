@@ -49,6 +49,11 @@ export const commands = {
 	/**  A document's text and the version it was read at. */
 	read_document: (path: string) => __TAURI_INVOKE<DocumentRead>("read_document", { path }),
 	/**
+	 *  A far file's bytes (base64, as its provider reads them) decoded as the
+	 *  backend decodes a document: the window's far folders read through this.
+	 */
+	decode_document: (data: string) => __TAURI_INVOKE<DecodedText>("decode_document", { data }),
+	/**
 	 *  `text` written at `path` in `encoding` (None: UTF-8) if the file there
 	 *  is still at `expected`; None writes whatever is there (a new file, the
 	 *  user's Overwrite).
@@ -399,6 +404,16 @@ export type Daily_Serialize = {
 	format: string,
 	/**  The template file, a full path. */
 	template: string | null,
+};
+
+/**
+ *  A far file's bytes as text (a phone's pick, read by its plugin), with
+ *  its encoding. Shape shared with `DecodedText` in
+ *  `src/platform/bindings/files.ts`.
+ */
+export type DecodedText = {
+	text: string,
+	encoding: TextEncoding,
 };
 
 /**

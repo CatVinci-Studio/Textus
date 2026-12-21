@@ -7,7 +7,7 @@
 pub(crate) use files::disk::{documents, hub, version};
 
 use documents::{DocumentRead, Written};
-use files::text_encoding::TextEncoding;
+use files::text_encoding::{DecodedText, TextEncoding};
 use std::sync::Once;
 use tauri::{Emitter, Manager};
 use version::{DiskState, Version};
@@ -56,6 +56,14 @@ pub(crate) fn start(app: &tauri::AppHandle) {
 #[cfg_attr(test, specta::specta)]
 pub async fn read_document(path: String) -> Result<DocumentRead, String> {
     documents::read(path).await
+}
+
+/// A far file's bytes (base64, as its provider reads them) decoded as the
+/// backend decodes a document: the window's far folders read through this.
+#[tauri::command]
+#[cfg_attr(test, specta::specta)]
+pub fn decode_document(data: String) -> Result<DecodedText, String> {
+    files::text_encoding::decode_base64(&data)
 }
 
 /// Where `path` stands now: its version, gone, or not to be looked at.

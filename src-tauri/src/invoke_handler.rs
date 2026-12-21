@@ -73,6 +73,7 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         commands::word_import::open_word_document,
         file_mtime_ms,
         crate::disk::read_document,
+        crate::disk::decode_document,
         crate::disk::write_document,
         crate::disk::disk_state,
         crate::disk::disk_follow,

@@ -1696,6 +1696,15 @@ export function installTauriStandIn(disk?: Record<string, string>): void {
           ? Promise.resolve(read.text)
           : Promise.reject("stream did not contain valid UTF-8");
       }
+      // A far file's bytes decoded as the backend would (far-files.ts).
+      if (cmd === "decode_document") {
+        const read = decodeText(
+          base64Bytes(String((args as { data?: unknown }).data)),
+        );
+        return read
+          ? Promise.resolve(read)
+          : Promise.reject("stream did not contain valid UTF-8");
+      }
       // The encoding a document was last written in (`__devFsEncodings`),
       // else its bytes', for read_document (shim-documents.ts).
       if (cmd === "dev_text_encoding")
