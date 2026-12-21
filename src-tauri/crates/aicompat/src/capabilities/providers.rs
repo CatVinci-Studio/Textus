@@ -7,6 +7,7 @@ use super::*;
 /// "custom" - speaks plain OpenAI-compatible Chat Completions.
 pub(crate) const DEFAULT_CAPS: ProviderCaps = ProviderCaps {
     auto_effort: None,
+    off_unless_deep: false,
     thinking: ThinkingFormat::OpenAi,
     native_search: NativeSearch::None,
     replay_reasoning: false,
@@ -20,6 +21,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "openai",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::OpenAi,
             native_search: NativeSearch::ResponsesTool,
             replay_reasoning: false,
@@ -32,6 +34,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "anthropic",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::Anthropic,
             native_search: NativeSearch::AnthropicTool,
             replay_reasoning: false,
@@ -44,6 +47,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "google",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::Gemini,
             image: Some(ImageApi::Gemini),
             stream_usage: true,
@@ -54,6 +58,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "deepseek",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::None,
             replay_reasoning: true,
@@ -69,6 +74,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "xai",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::OpenAi,
             native_search: NativeSearch::CompatibleResponses,
             replay_reasoning: false,
@@ -82,6 +88,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "mistral",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::None,
             native_search: NativeSearch::None,
             replay_reasoning: false,
@@ -94,6 +101,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "groq",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::OpenAi,
             native_search: NativeSearch::ChatCompletions(NativeWebSearch::Groq),
             replay_reasoning: false,
@@ -106,6 +114,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "openrouter",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::OpenRouter,
             native_search: NativeSearch::ChatCompletions(NativeWebSearch::OpenRouter),
             replay_reasoning: false,
@@ -121,6 +130,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "opencode-go",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::None,
             replay_reasoning: true,
@@ -133,6 +143,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "moonshot",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::None,
             replay_reasoning: true,
@@ -145,6 +156,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "zhipu",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::ChatCompletions(NativeWebSearch::Zhipu),
             replay_reasoning: true,
@@ -157,6 +169,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "qwen",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::Qwen,
             native_search: NativeSearch::Qwen,
             replay_reasoning: false,
@@ -170,6 +183,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "minimax",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::None,
             replay_reasoning: false,
@@ -186,6 +200,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "minimax-intl",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: false,
             thinking: ThinkingFormat::ThinkingType,
             native_search: NativeSearch::None,
             replay_reasoning: false,
@@ -204,6 +219,7 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         "doubao",
         ProviderCaps {
             auto_effort: Some("minimal"),
+            off_unless_deep: false,
             thinking: ThinkingFormat::OpenAi,
             native_search: NativeSearch::None,
             replay_reasoning: true,
@@ -217,12 +233,20 @@ pub(crate) const PROVIDERS: &[(&str, ProviderCaps)] = &[
         },
     ),
     // Ollama's /v1 endpoint takes `reasoning_effort` and maps it onto its
-    // own `think`.
+    // own `think`: `none` is `think: false`, and no field leaves a model
+    // that thinks thinking (its default since October 2025, when `none`
+    // came in too; an older server that refuses it gets the request again
+    // without it).
     (
         "ollama",
         ProviderCaps {
             auto_effort: None,
+            off_unless_deep: true,
             stream_usage: true,
+            chat: ChatFields {
+                writing_effort: Some("none"),
+                ..ChatFields::NONE
+            },
             ..DEFAULT_CAPS
         },
     ),

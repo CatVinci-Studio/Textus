@@ -4,7 +4,7 @@
 use super::*;
 
 // `tools` support varies a lot from server to server in this dialect, so the
-// caller falls back to `call_completion` on a hard failure.
+// caller falls back to a step without them on a hard failure.
 
 pub(crate) fn tool_to_schema(tool: &ToolSpec) -> Value {
     json!({
@@ -56,9 +56,13 @@ pub(crate) fn agent_request_body(
     let mut body = json!({
         "model": model,
         "messages": turns_to_messages(instructions, history, thinking.replay),
-        "tools": tool_schemas,
-        "tool_choice": "auto",
     });
+    // A step without tools (a model that refused them, a plugin's call)
+    // says nothing of them: OpenAI and stricter servers refuse an empty list.
+    if !tool_schemas.is_empty() {
+        body["tools"] = json!(tool_schemas);
+        body["tool_choice"] = json!("auto");
+    }
     if web_search == Some(NativeWebSearch::Qwen) {
         body["enable_search"] = json!(true);
     }

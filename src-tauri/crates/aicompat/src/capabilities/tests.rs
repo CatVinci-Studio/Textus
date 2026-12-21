@@ -41,6 +41,7 @@ fn streamed_usage_is_asked_for_only_where_the_server_takes_it() {
     assert!(!provider("custom").stream_usage && !provider("new-entry").stream_usage);
 }
 
+/// Ollama's row is the exception: ollama_thinks_only_when_deep_thinking_is_asked.
 #[test]
 fn auto_sends_nothing() {
     for (provider, model) in [
@@ -110,6 +111,25 @@ fn chat_body(thinking: &Thinking) -> Value {
     let mut body = json!({"model": "m"});
     thinking.apply_chat_completions(&mut body);
     body
+}
+
+/// Ollama's local models think unasked, for minutes on a small machine
+/// (#952): Deep thinking off says `none`, its `think: false`, on any model.
+#[test]
+fn ollama_thinks_only_when_deep_thinking_is_asked() {
+    for model in ["qwen3.5:4b", "deepseek-r1:7b", "llama3.2:3b"] {
+        for level in [ThinkingLevel::Auto, ThinkingLevel::Fast] {
+            let body = chat_body(&plan("ollama", model, level));
+            assert_eq!(body["reasoning_effort"], "none", "{model} {level:?}");
+        }
+        let deep = chat_body(&plan("ollama", model, ThinkingLevel::Deep));
+        assert_eq!(deep["reasoning_effort"], "high", "{model}");
+    }
+    // A server that refuses it gets the request again without it.
+    assert!(plan("ollama", "qwen3.5:4b", ThinkingLevel::Auto).sends_parameters());
+    // Every other row still leaves Auto to the provider.
+    assert!(!plan("custom", "qwen3.5:4b", ThinkingLevel::Auto).sends_parameters());
+    assert!(!plan("magpie", "qwen3.5:4b", ThinkingLevel::Auto).sends_parameters());
 }
 
 #[test]
