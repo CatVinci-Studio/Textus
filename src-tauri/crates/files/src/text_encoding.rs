@@ -166,6 +166,9 @@ mod tests {
             decode(&gbk),
             Some(("中文笔记：第一章".to_string(), TextEncoding::Gb18030))
         );
+        // Saved untouched, the same bytes.
+        let (text, encoding) = decode(&gbk).unwrap();
+        assert_eq!(encode(&text, encoding), gbk.as_ref());
     }
 
     #[test]
