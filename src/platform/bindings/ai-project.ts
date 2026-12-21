@@ -333,6 +333,11 @@ export type FileChange_Deserialize = {
 	 *  waiting to be kept.
 	 */
 	revision?: boolean,
+	/**
+	 *  The file's encoding, both texts written in it (a GBK file stays
+	 *  GBK); a change kept before it was carried is UTF-8.
+	 */
+	encoding?: TextEncoding,
 };
 
 /**  One change to one file. */
@@ -352,6 +357,11 @@ export type FileChange_Serialize = {
 	 *  waiting to be kept.
 	 */
 	revision: boolean,
+	/**
+	 *  The file's encoding, both texts written in it (a GBK file stays
+	 *  GBK); a change kept before it was carried is UTF-8.
+	 */
+	encoding: TextEncoding,
 };
 
 /**  One forgotten memory or library entry, for the Memory tab. */
@@ -574,4 +584,16 @@ export type SkillLabel = {
  *  project. Each layer replaces same-named skills of the ones before it.
  */
 export type SkillSource = "builtin" | "global" | "project";
+
+/**
+ *  How a document's bytes are text. Shape shared with `TextEncoding` in
+ *  `src/platform/bindings/files.ts`. A BOM is kept in the text as its
+ *  first character (U+FEFF), so it is written back as it was read.
+ */
+export type TextEncoding = "utf8" | "utf16le" | "utf16be" | 
+/**
+ *  Read from a GBK or GB18030 file; written as GB18030, a superset of
+ *  GBK in which every character fits.
+ */
+"gb18030";
 

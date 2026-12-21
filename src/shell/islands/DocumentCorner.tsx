@@ -20,6 +20,8 @@ import { useDocEnd } from "../document-view/doc-end";
 import { usePhoneLayout } from "../../ui/controls/usePhoneLayout";
 import { SlipCount } from "./SlipCount";
 import { ZoomReadout } from "./ZoomReadout";
+import { EncodingBadge } from "./EncodingBadge";
+import type { TabDisk } from "../../editor/document/tab-disk";
 import { useSettings } from "../../platform/prefs/SettingsContext";
 import { useMenuButton } from "../../ui/controls/useMenuButton";
 import { displayMenu } from "./display-menu";
@@ -40,13 +42,16 @@ function counted(tab: DocTab | undefined): tab is DocTab {
  * with several open the window bar couldn't say whose they were: its
  * length as its language counts it (the breakdown on hover; pressed, how
  * the document reads), its zoom
- * while that isn't 100%, and the large
+ * while that isn't 100%, its file's encoding while that isn't plain UTF-8,
+ * and the large
  * document note while some features rest. `style` is its island's sheet,
  * whose bottom right it keeps; it moves with that sheet (`frame`).
  */
 function DocumentCorner({
   tabId,
   content,
+  disk,
+  onConvert,
   lang,
   style,
   frame,
@@ -55,6 +60,9 @@ function DocumentCorner({
   /** Its tab: a drag hides the corner of the document it carries. */
   tabId: string;
   content: string;
+  disk: TabDisk | null;
+  /** Convert to UTF-8, pressed on the encoding. */
+  onConvert: () => void;
   lang: Lang;
   style?: CSSProperties;
   frame: string;
@@ -91,6 +99,7 @@ function DocumentCorner({
     >
       <SlipCount tabId={tabId} t={t} />
       <ZoomReadout tabId={tabId} t={t} />
+      <EncodingBadge disk={disk} onConvert={onConvert} t={t} />
       {large && (
         <Tooltip text={t.largeDocHint}>
           <span className="tx-badge large-doc-badge">{t.largeDocBadge}</span>
@@ -160,10 +169,13 @@ function WordCount({
 /** Each island's front document's corner (`style` its pane's cell). */
 export function DocumentCorners({
   fronts,
+  onConvert,
   lang,
   t,
 }: {
   fronts: { tab: DocTab | undefined; style?: CSSProperties; frame: string }[];
+  /** A tab's file to be written as UTF-8 from its next save. */
+  onConvert: (tab: DocTab) => void;
   lang: Lang;
   t: Strings;
 }) {
@@ -174,6 +186,8 @@ export function DocumentCorners({
           key={tab.id}
           tabId={tab.id}
           content={tab.content}
+          disk={tab.disk}
+          onConvert={() => onConvert(tab)}
           lang={lang}
           style={style}
           frame={cornerKey(frame)}

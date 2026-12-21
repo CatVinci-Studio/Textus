@@ -4,6 +4,7 @@ import { showConfirm, showMessage } from "../../ui/controls/app-dialog";
 import { unsavedDocumentAt } from "../../ui/registry/open-documents";
 import { resolveStrings } from "../../platform/i18n/strings";
 import { revertEdits, updateLinksAfterMove } from "./move-links";
+import type { TextEncoding } from "../../platform/bindings/files";
 
 vi.mock("../../platform/ipc", async () => ({
   fs: {
@@ -12,8 +13,8 @@ vi.mock("../../platform/ipc", async () => ({
     documentLinkRoot: vi.fn(),
     folderDocuments: vi.fn(),
     indexFolder: vi.fn(),
-    readTextFile: vi.fn(),
-    writeTextFile: vi.fn(),
+    readDocument: vi.fn(),
+    writeDocument: vi.fn(),
   },
 }));
 vi.mock("../../ui/controls/app-dialog", () => ({
@@ -76,18 +77,33 @@ beforeEach(() => {
     })),
     truncated: false,
   });
-  vi.mocked(fs.readTextFile).mockImplementation(async (p) => disk[p]);
+  vi.mocked(fs.readDocument).mockImplementation(async (p) => read(disk[p]!));
+  vi.mocked(fs.writeDocument).mockImplementation(async (path) => ({
+    kind: "saved",
+    path,
+    version: "v2",
+    encoding: "utf8",
+  }));
   vi.mocked(unsavedDocumentAt).mockReturnValue(null);
 });
 
+/** A file's text as read, at one version, in UTF-8 unless said. */
+const read = (text: string, encoding: TextEncoding = "utf8") => ({
+  text,
+  version: "v1",
+  encoding,
+});
+
 const written = () =>
-  Object.fromEntries(vi.mocked(fs.writeTextFile).mock.calls);
+  Object.fromEntries(
+    vi.mocked(fs.writeDocument).mock.calls.map(([path, text]) => [path, text]),
+  );
 
 it("asks first outside a vault, and changes nothing when told not to", async () => {
   vi.mocked(showConfirm).mockResolvedValue(false);
   await updateLinksAfterMove("/w/plan.md", "/w/archive/plan.md", "/w", t);
   expect(showConfirm).toHaveBeenCalledOnce();
-  expect(fs.writeTextFile).not.toHaveBeenCalled();
+  expect(fs.writeDocument).not.toHaveBeenCalled();
 });
 
 it("rewrites only the targets' bytes once the user agrees", async () => {
@@ -105,12 +121,12 @@ it("updates at once in an Obsidian vault unless the vault turned that off", asyn
   expect(showConfirm).not.toHaveBeenCalled();
   expect(Object.keys(written())).toHaveLength(2);
 
-  vi.mocked(fs.writeTextFile).mockClear();
+  vi.mocked(fs.writeDocument).mockClear();
   vi.mocked(fs.folderConventions).mockResolvedValue(vault("ask"));
   vi.mocked(showConfirm).mockResolvedValue(false);
   await updateLinksAfterMove("/w/plan.md", "/w/archive/plan.md", "/w", t);
   expect(showConfirm).toHaveBeenCalledOnce();
-  expect(fs.writeTextFile).not.toHaveBeenCalled();
+  expect(fs.writeDocument).not.toHaveBeenCalled();
 });
 
 it("edits a document with unsaved changes in its tab, not on disk", async () => {
@@ -150,8 +166,8 @@ it("returns what it wrote, which an undo takes back where it is unchanged since"
     "/w/index.md": edits[0]!.after,
     "/w/plan.md": "typed since",
   };
-  vi.mocked(fs.readTextFile).mockImplementation(async (p) => now[p]!);
-  vi.mocked(fs.writeTextFile).mockClear();
+  vi.mocked(fs.readDocument).mockImplementation(async (p) => read(now[p]!));
+  vi.mocked(fs.writeDocument).mockClear();
   const back = await revertEdits(
     edits,
     [{ from: "/w/plan.md", to: "/w/archive/plan.md" }],
@@ -161,5 +177,35 @@ it("returns what it wrote, which an undo takes back where it is unchanged since"
   expect(back).toEqual([
     { path: "/w/index.md", before: edits[0]!.after, after: edits[0]!.before },
   ]);
+  expect(showMessage).toHaveBeenCalledOnce();
+});
+
+it("writes a GBK document back in its own encoding, over the version read", async () => {
+  vi.mocked(showConfirm).mockResolvedValue(true);
+  vi.mocked(fs.readDocument).mockImplementation(async (p) =>
+    read(disk[p]!, p === "/w/index.md" ? "gb18030" : "utf8"),
+  );
+  await updateLinksAfterMove("/w/plan.md", "/w/archive/plan.md", "/w", t);
+  expect(fs.writeDocument).toHaveBeenCalledWith(
+    "/w/index.md",
+    "\uFEFF# Index\r\n[p](archive/plan.md) and [[plan]]\r\n",
+    "v1",
+    "gb18030",
+  );
+});
+
+it("leaves a file changed since it was read, and says so", async () => {
+  vi.mocked(showConfirm).mockResolvedValue(true);
+  vi.mocked(fs.writeDocument).mockResolvedValue({
+    kind: "changed",
+    version: "v9",
+  });
+  const edits = await updateLinksAfterMove(
+    "/w/plan.md",
+    "/w/archive/plan.md",
+    "/w",
+    t,
+  );
+  expect(edits).toEqual([]);
   expect(showMessage).toHaveBeenCalledOnce();
 });

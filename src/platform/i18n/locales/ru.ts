@@ -809,6 +809,8 @@ export default {
     many: "{n} сл.",
     other: "{n} сл.",
   },
+  encodingConvertToUtf8: "Преобразовать в UTF-8",
+  encodingSavedIn: "Сохранено в {encoding}",
   slipCount: {
     one: "{n} проблема",
     few: "{n} проблемы",

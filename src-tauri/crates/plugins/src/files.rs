@@ -4,6 +4,7 @@
 
 use super::access::{granted_path, FsEntry};
 use super::{require_id, state};
+use ::files::text_encoding::TextEncoding;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -62,7 +63,7 @@ pub async fn plugin_fs_create(
 
 /// What a read for a change hands over: the text, and a token naming that
 /// version of the file (its `disk::version::Version`, as the app's own saves
-/// compare it), which the write gives back.
+/// compare it, and its encoding when not UTF-8), which the write gives back.
 #[derive(Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct VersionedText {
@@ -73,6 +74,24 @@ pub struct VersionedText {
 /// The token of a file that isn't there yet: a write over it succeeds only
 /// while it still isn't.
 const ABSENT: &str = "absent";
+
+/// Between a token's version and its encoding: never in a version.
+const ENCODED_IN: char = '~';
+
+fn token_of(version: &::files::disk::version::Version, encoding: TextEncoding) -> String {
+    match encoding {
+        TextEncoding::Utf8 => version.as_token().to_string(),
+        other => format!("{}{ENCODED_IN}{}", version.as_token(), other.name()),
+    }
+}
+
+/// A token's version and the encoding its text is written back in.
+fn parse_token(token: &str) -> (&str, TextEncoding) {
+    match token.split_once(ENCODED_IN) {
+        Some((version, name)) => (version, TextEncoding::named(name).unwrap_or_default()),
+        None => (token, TextEncoding::Utf8),
+    }
+}
 
 /// A text file and its version; "" and the absent token when it isn't
 /// there yet.
@@ -97,7 +116,7 @@ fn read_versioned(path: &std::path::Path) -> Result<VersionedText, String> {
     match ::files::disk::documents::read_now(path) {
         Ok(read) => Ok(VersionedText {
             text: read.text,
-            token: read.version.as_token().to_string(),
+            token: token_of(&read.version, read.encoding),
         }),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(VersionedText {
             text: String::new(),
@@ -126,15 +145,16 @@ pub async fn plugin_fs_write_if(
 
 fn write_if(path: &std::path::Path, text: &str, token: &str) -> Result<bool, String> {
     use ::files::disk::{documents::Written, version::DiskState, version::Version};
-    let expected = if token == ABSENT {
+    let (version, encoding) = parse_token(token);
+    let expected = if version == ABSENT {
         if DiskState::of(path) != DiskState::Gone {
             return Ok(false);
         }
         None
     } else {
-        Some(Version::from_token(token))
+        Some(Version::from_token(version))
     };
-    let written = ::files::disk::documents::write_now(path, text.as_bytes(), expected.as_ref())
+    let written = ::files::disk::documents::write_now(path, text, encoding, expected.as_ref())
         .map_err(|e| e.to_string())?;
     Ok(matches!(written, Written::Saved { .. }))
 }
@@ -161,6 +181,20 @@ mod versioned_tests {
         let read = read_versioned(&file).unwrap();
         assert!(write_if(&file, "mine", &read.token).unwrap());
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "mine");
+    }
+
+    #[test]
+    fn a_plugin_writes_a_gbk_file_back_in_its_encoding() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.md");
+        // GBK's bytes, which GB18030 shares.
+        let gbk = ::files::text_encoding::encode("中文", TextEncoding::Gb18030);
+        std::fs::write(&file, &gbk).unwrap();
+        let read = read_versioned(&file).unwrap();
+        assert_eq!(read.text, "中文");
+        assert!(write_if(&file, "中文，改过", &read.token).unwrap());
+        let gb = ::files::text_encoding::encode("中文，改过", TextEncoding::Gb18030);
+        assert_eq!(std::fs::read(&file).unwrap(), gb);
     }
 }
 
@@ -258,7 +292,9 @@ pub async fn plugin_app_settings(
     super::access::require_not_app_data(&path)?;
     match tokio::fs::read(&path).await {
         Ok(bytes) if bytes.len() as u64 <= super::access::MAX_READ_BYTES => {
-            Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))
+            ::files::text_encoding::decode_or_error(&bytes)
+                .map(|(text, _)| Some(text))
+                .map_err(|e| e.to_string())
         }
         Ok(_) => Err(::files::errors::error("fileTooBig")),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),

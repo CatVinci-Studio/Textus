@@ -802,6 +802,8 @@ para usar una.
     many: "{n} palabras",
     other: "{n} palabras",
   },
+  encodingConvertToUtf8: "Convertir a UTF-8",
+  encodingSavedIn: "Guardado en {encoding}",
   slipCount: {
     one: "{n} problema",
     many: "{n} problemas",

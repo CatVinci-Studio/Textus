@@ -669,6 +669,8 @@ export default {
   outlineExpandAll: "全部展開",
   outlineCollapseAll: "全部摺疊",
   wordCount: { other: "{n} 字" },
+  encodingConvertToUtf8: "轉換為 UTF-8",
+  encodingSavedIn: "以 {encoding} 儲存",
   slipCount: { other: "{n} 個問題" },
   wordCountDetail: "{words} 字 · {characters} 個字元（不含空格）",
   zoomBackTo100: "回到 100%",

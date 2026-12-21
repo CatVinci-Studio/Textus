@@ -70,7 +70,10 @@ pub async fn file_mtime_ms(path: String) -> Result<Option<f64>, String> {
 pub async fn read_text_file(path: String) -> Result<String, String> {
     require_non_empty(&path)?;
     crate::own::not_a_secret(&path)?;
-    fs::read_to_string(&path).await.map_err(|e| e.to_string())
+    let bytes = fs::read(&path).await.map_err(|e| e.to_string())?;
+    crate::text_encoding::decode_or_error(&bytes)
+        .map(|(text, _)| text)
+        .map_err(|e| e.to_string())
 }
 
 /// Reads a file as base64, to inline a CSS theme's local `url(...)` assets: a

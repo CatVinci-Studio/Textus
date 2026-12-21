@@ -76,7 +76,7 @@ beforeEach(() => {
   vi.mocked(fs.readDocument).mockImplementation(async (path) => {
     const file = disk.get(path);
     if (!file) throw new Error("not found");
-    return { text: file.text, version: versionOf(path)! };
+    return { text: file.text, version: versionOf(path)!, encoding: "utf8" };
   });
   vi.mocked(fs.writeDocument).mockImplementation(
     async (asked, text, expected) => {
@@ -86,11 +86,16 @@ beforeEach(() => {
         if (!disk.has(path) && moved && versionOf(moved) === expected)
           path = moved;
         const now = versionOf(path);
-        if (now === null) return { kind: "gone" };
-        if (now !== expected) return { kind: "changed", version: now };
+        if (now === null) return { kind: "gone" as const };
+        if (now !== expected) return { kind: "changed" as const, version: now };
       }
       disk.set(path, { text, at: ++clock });
-      return { kind: "saved", path, version: versionOf(path)! };
+      return {
+        kind: "saved",
+        path,
+        version: versionOf(path)!,
+        encoding: "utf8",
+      };
     },
   );
   vi.mocked(fs.createTextFile).mockImplementation(async (path, text) => {
@@ -134,6 +139,7 @@ describe("autosaveTab", () => {
       "/notes/a.md",
       "edited\r\nline",
       "v1",
+      "utf8",
     );
     expect(fs.readDocument).not.toHaveBeenCalled();
     expect(result.current.tabState.tabs[0]).toMatchObject({
@@ -166,6 +172,7 @@ describe("autosaveTab", () => {
         "/work/Trip plan 2.md",
         draft.content,
         null,
+        "utf8",
       );
       expect(result.current.tabState.tabs[0]).toMatchObject({
         path: "/work/Trip plan 2.md",

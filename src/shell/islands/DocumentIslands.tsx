@@ -70,6 +70,7 @@ export function DocumentIslands({
   onToggleReadOnly,
   onPin,
   onKeep,
+  onConvert,
   previewTab,
   onChange,
   typewriter,
@@ -94,6 +95,8 @@ export function DocumentIslands({
   onPin: (tabId: string, pinned: boolean) => void;
   /** A preview tab kept. */
   onKeep: (tabId: string) => void;
+  /** A tab's file to be written as UTF-8 from its next save. */
+  onConvert: (tab: DocTab) => void;
   previewTab: TabBarProps["previewTab"];
   /** Told, before paint, whether the top row has tabs: the window bar's
    *  then (App's data-tabs). */
@@ -291,6 +294,7 @@ export function DocumentIslands({
               style: body(pane.id),
               frame: place.frame,
             }))}
+            onConvert={onConvert}
             lang={lang}
             t={t}
           />

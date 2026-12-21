@@ -4,6 +4,7 @@
  * payload)` fires tracked listeners.
  */
 import { documentCommand } from "./shim-documents";
+import { base64Bytes, decodeText } from "../../platform/text-encoding";
 import { agentShim } from "./agent-shim";
 import { manifestAsRead } from "../../panels/plugins/store/manifest-as-read";
 import { fill } from "../../platform/i18n/fill";
@@ -1682,12 +1683,36 @@ export function installTauriStandIn(disk?: Record<string, string>): void {
       // `__devFileMtimes = { path: ms }` their times (default 1).
       const files = w.__devFiles as Record<string, string> | undefined;
       const filePath = String((args as { path?: unknown })?.path ?? "");
-      // A PDF or a picture (`__devBinaryFiles`) isn't text, as on disk.
-      if (
-        cmd === "read_text_file" &&
-        filePath in ((w.__devBinaryFiles ?? {}) as Record<string, string>)
-      )
-        return Promise.reject("stream did not contain valid UTF-8");
+      // A document's save says its encoding: kept for dev_text_encoding.
+      const written = (args as { encoding?: unknown } | undefined)?.encoding;
+      if (cmd === "write_text_file" && typeof written === "string")
+        (w.__devFsEncodings ??= {})[filePath] = written;
+      // A file given as bytes (`__devBinaryFiles`) reads as the backend
+      // decodes it: a GBK or UTF-16 one as text, a PDF or a picture not.
+      const bytes = w.__devBinaryFiles?.[filePath];
+      if (bytes !== undefined && cmd === "read_text_file") {
+        const read = decodeText(base64Bytes(bytes));
+        return read
+          ? Promise.resolve(read.text)
+          : Promise.reject("stream did not contain valid UTF-8");
+      }
+      // The encoding a document was last written in (`__devFsEncodings`),
+      // else its bytes', for read_document (shim-documents.ts).
+      if (cmd === "dev_text_encoding")
+        return Promise.resolve(
+          w.__devFsEncodings?.[filePath] ??
+            (bytes === undefined
+              ? null
+              : (decodeText(base64Bytes(bytes))?.encoding ?? null)),
+        );
+      // Written, it is text from now on, in the encoding written.
+      if (bytes !== undefined && cmd === "write_text_file") {
+        delete w.__devBinaryFiles![filePath];
+        (w.__devFiles ??= {})[filePath] = String(
+          (args as { contents?: unknown }).contents,
+        );
+        return Promise.resolve(null);
+      }
       // A save of one of them lands there, for a test to read back.
       if (files && filePath in files && cmd === "write_text_file") {
         files[filePath] = String((args as { contents?: unknown }).contents);

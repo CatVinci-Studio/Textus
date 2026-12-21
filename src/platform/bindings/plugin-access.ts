@@ -399,7 +399,7 @@ export type Value = null | boolean | number | string | Value[] | { [key in strin
 /**
  *  What a read for a change hands over: the text, and a token naming that
  *  version of the file (its `disk::version::Version`, as the app's own saves
- *  compare it), which the write gives back.
+ *  compare it, and its encoding when not UTF-8), which the write gives back.
  */
 export type VersionedText = {
 	text: string,

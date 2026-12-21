@@ -7,6 +7,7 @@
 pub(crate) use files::disk::{documents, hub, version};
 
 use documents::{DocumentRead, Written};
+use files::text_encoding::TextEncoding;
 use std::sync::Once;
 use tauri::{Emitter, Manager};
 use version::{DiskState, Version};
@@ -64,16 +65,18 @@ pub async fn disk_state(path: String) -> Result<DiskState, String> {
     documents::state(path).await
 }
 
-/// `text` written at `path` if the file there is still at `expected`;
-/// None writes whatever is there (a new file, the user's Overwrite).
+/// `text` written at `path` in `encoding` (None: UTF-8) if the file there
+/// is still at `expected`; None writes whatever is there (a new file, the
+/// user's Overwrite).
 #[tauri::command]
 #[cfg_attr(test, specta::specta)]
 pub async fn write_document(
     path: String,
     text: String,
     expected: Option<Version>,
+    encoding: Option<TextEncoding>,
 ) -> Result<Written, String> {
-    documents::write(path, text, expected).await
+    documents::write(path, text, expected, encoding).await
 }
 
 /// What this window follows from now on, in place of what it followed

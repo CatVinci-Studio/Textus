@@ -81,6 +81,7 @@ declare global {
     __devFs?: Record<string, string>;
     __devFiles?: Record<string, string>;
     __devBinaryFiles?: Record<string, string>;
+    __devFsEncodings?: Record<string, string>;
     __devFsTimes?: Record<string, number>;
     __devFileMtimes?: Record<string, number>;
     __devMtimes?: Record<string, number>;

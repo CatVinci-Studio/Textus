@@ -787,6 +787,8 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
     many: "{n} palavras",
     other: "{n} palavras",
   },
+  encodingConvertToUtf8: "Converter para UTF-8",
+  encodingSavedIn: "Salvo em {encoding}",
   slipCount: {
     one: "{n} problema",
     many: "{n} problemas",
