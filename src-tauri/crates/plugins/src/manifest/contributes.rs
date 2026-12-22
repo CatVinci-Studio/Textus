@@ -392,6 +392,7 @@ fn code_block(o: &Json, at: &str) -> Read<CodeBlockContribution> {
         frame: only(o, at, "frame", BlockFrame::named, "none")?,
         size: only(o, at, "size", BlockSize::named, "interface")?,
         zoom: page_zoom(o),
+        width: only(o, at, "width", BlockWidth::named, "full")?,
         title: optional_text(o.get("title"), &format!("{at}.title"))?,
         language,
     })

@@ -1219,6 +1219,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   layoutIslands: "떠 있는 섬",
   layoutClassic: "클래식",
   activityRailLabel: "활동 막대 표시",
+  sidebarTitleShownLabel: "사이드바에 패널 이름 표시",
   menuBarLabel: "메뉴 막대 표시",
   titleRowLabel: "제목 표시줄을 별도 줄에 표시",
   menuFile: "파일",

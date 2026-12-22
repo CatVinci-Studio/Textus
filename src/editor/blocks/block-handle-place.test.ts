@@ -13,6 +13,13 @@ describe("a block's handle", () => {
     const block = { x: 0, y: 10, w: 100, h: 20 };
     expect(handlePlace(block, 16, { w: 40, h: 24 }).y).toBe(10);
   });
+
+  it("centres on a rule, which has no line of text", () => {
+    const rule = { x: 0, y: 50, w: 100, h: 2 };
+    expect(handlePlace(rule, null, { w: 40, h: 24 }).y).toBe(39);
+    const contents = { x: 0, y: 50, w: 100, h: 300 };
+    expect(handlePlace(contents, null, { w: 40, h: 24 }).y).toBe(50);
+  });
 });
 
 describe("where a pulled block lands", () => {

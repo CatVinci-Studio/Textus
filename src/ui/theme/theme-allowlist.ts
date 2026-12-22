@@ -80,11 +80,27 @@ function selectorParts(selectorText: string): string[] {
   return parts;
 }
 
+/** What `:where(...)` holds when it is the whole selector: the same
+ *  elements, with no weight of its own. Null for any other selector. */
+function wholeWhere(part: string): string | null {
+  if (!part.startsWith(":where(")) return null;
+  let depth = 0;
+  for (let i = ":where".length; i < part.length; i++) {
+    if (part[i] === "(") depth++;
+    else if (part[i] === ")" && --depth === 0)
+      return i === part.length - 1 ? part.slice(":where(".length, i) : null;
+  }
+  return null;
+}
+
 /** Where a rule's selectors all point: the root (variables only, mostly), the
  *  document, or somewhere a theme doesn't style (null). A list that mixes root
  *  and document gets the root's narrower set. */
 function scopeOf(selectorText: string): Scope | null {
-  const parts = selectorParts(selectorText);
+  const parts = selectorParts(selectorText).flatMap((part) => {
+    const inner = wholeWhere(part);
+    return inner === null ? [part] : selectorParts(inner);
+  });
   let scope: Scope = parts.every((part) => COLUMN_SELECTOR.test(part))
     ? "column"
     : "document";

@@ -1362,6 +1362,7 @@ utiliser une.
   layoutIslands: "Îlots flottants",
   layoutClassic: "Classique",
   activityRailLabel: "Afficher la barre d'activité",
+  sidebarTitleShownLabel: "Afficher le nom du panneau dans la barre latérale",
   menuBarLabel: "Afficher la barre de menus",
   titleRowLabel: "Afficher la barre de titre sur sa propre ligne",
   menuFile: "Fichier",

@@ -33,7 +33,6 @@ import type { Scope } from "../../../platform/utils/scope";
 import { drawWhileNear } from "../../../editor/lazy/draw-when-visible";
 import { currentStrings } from "../../../platform/i18n/current";
 import {
-  codeBlockFrameless,
   codeBlockPlugin,
   hasCodeBlockLanguages,
   onCodeBlockLanguages,
@@ -50,6 +49,7 @@ import { setDrawnBlockActions } from "../../../editor/drawn-block-actions";
 import {
   BLOCK_ZOOMS,
   followPaneWidth,
+  layAsManifest,
   layoutOf,
   setBlockLayout,
   type BlockLayout,
@@ -162,8 +162,7 @@ function pluginCodeBlocks(docPath: { readonly current: string | null }) {
     ): HTMLElement {
       const el = document.createElement("div");
       el.className = `${BLOCK_CLASS} tx-reveal-host`;
-      if (codeBlockFrameless(language))
-        el.classList.add(`${BLOCK_CLASS}-plain`);
+      layAsManifest(el, view.dom, language);
       el.dataset.language = language;
       el.contentEditable = "false";
       el.append(editButton(view, getPos));

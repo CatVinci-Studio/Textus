@@ -111,6 +111,27 @@ describe("the boot script and the sidebar's text", () => {
   });
 });
 
+// The sidebar's panel name beside the rail, from the first frame.
+describe("the boot script and the sidebar's name", () => {
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])("puts sidebarTitleShown %s on the first frame: %s", (shown, set) => {
+    document.documentElement.removeAttribute("data-sidebar-title");
+    new Function(BOOT_JS)();
+    standIn<{ __textusBoot: (b: unknown, c: unknown) => void }>(
+      window,
+    ).__textusBoot(
+      { settings: { sidebarTitleShown: shown }, tables: {} },
+      null,
+    );
+    expect(document.documentElement.hasAttribute("data-sidebar-title")).toBe(
+      set,
+    );
+  });
+});
+
 // The boot script picks Interface Size's step before the app does: from the
 // same table, and following the system's text size by the same rule
 // (settings-normalise, theme/system-text-size).

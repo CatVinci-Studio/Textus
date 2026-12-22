@@ -1159,6 +1159,7 @@ export default {
   layoutIslands: "浮動島",
   layoutClassic: "經典",
   activityRailLabel: "顯示圖示列",
+  sidebarTitleShownLabel: "在側欄顯示面板名稱",
   menuBarLabel: "顯示選單列",
   titleRowLabel: "標題列獨立一行顯示",
   menuFile: "檔案",

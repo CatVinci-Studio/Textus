@@ -1273,6 +1273,7 @@ type /name in a conversation to use one.
   layoutIslands: "Floating islands",
   layoutClassic: "Classic",
   activityRailLabel: "Show the activity bar",
+  sidebarTitleShownLabel: "Show the panel name in the sidebar",
   menuBarLabel: "Show the menu bar",
   titleRowLabel: "Show the title bar on its own row",
   // The app menu. The menu ids are the contract; these are only labels.

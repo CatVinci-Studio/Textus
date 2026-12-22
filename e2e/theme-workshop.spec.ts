@@ -1,5 +1,5 @@
 import { pickAppearance } from "./appearance-nav";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { emit, openApp, pasteMarkdown, PHONE } from "./helpers";
 import { misfits } from "./fit";
 
@@ -152,6 +152,41 @@ test("the reader's indent and width stay over a workshop theme's", async ({
       paragraph.evaluate((e) => parseFloat(getComputedStyle(e).textIndent)),
     )
     .toBeGreaterThan(0);
+});
+
+test("the reader's own CSS for code fonts wins over a workshop theme's, in source mode too", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openApp(page, {
+    settings: {
+      menuBarShown: false,
+      textusAi: false,
+      customCss: '#write, code, .source-view { font-family: "Reader Mono"; }',
+    },
+  });
+  await emit(page, "menu-settings");
+  await pickAppearance(page, "主题");
+  await page.getByText("制作你的主题").first().click();
+  await page.getByRole("button", { name: "代码字体" }).click();
+  await page.locator(".quick-pick-item").nth(1).click();
+  await page.locator(".theme-workshop-actions .primary").click();
+  await page.locator(".app-dialog .close-prompt-primary").click();
+  await expect.poll(() => installedCss(page)).toContain("--doc-mono-font");
+
+  await page.locator(".tab-pill").first().click();
+  await pasteMarkdown(page, "Some `code` here.\n\n```\nblock\n```\n");
+  const editor = page.locator('[data-active-tab="true"] .ProseMirror');
+  const font = (el: Locator) =>
+    el.evaluate((e) => getComputedStyle(e).fontFamily);
+  expect(await font(editor.locator("p code"))).toMatch(/^"?Reader Mono"?$/);
+  expect(await font(editor.locator("pre code").first())).toMatch(
+    /^"?Reader Mono"?$/,
+  );
+  await emit(page, "menu-toggle-source-mode");
+  const source = page.locator(".source-view .cm-content");
+  await expect(source).toBeVisible();
+  expect(await font(source)).toMatch(/^"?Reader Mono"?$/);
 });
 
 test("palettes colour the document, not the window, and generate as picked", async ({

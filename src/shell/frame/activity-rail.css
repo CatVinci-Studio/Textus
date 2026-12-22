@@ -100,8 +100,26 @@
   border-bottom: 0;
 }
 
-/* The name stays for a screen reader, not drawn (as .visually-hidden). */
-:root:not([data-window-chrome="mobile"])
+/* With its name shown (sidebarTitleShown), the name is a row of its own
+   under the window bar, level with the islands' top rows, quiet: the
+   panel's rows are what is read, and start under it. */
+:root[data-sidebar-title]:not([data-window-chrome="mobile"])
+  .app-shell:has(> .activity-rail)
+  .sidebar-header {
+  height: var(--header-height);
+  padding: var(--window-bar-height) var(--pane-inset) 4px;
+}
+
+:root[data-sidebar-title]:not([data-window-chrome="mobile"])
+  .app-shell:has(> .activity-rail)
+  .sidebar-header
+  > .sidebar-title {
+  font-weight: 400;
+  color: var(--ui-muted);
+}
+
+/* Else the name stays for a screen reader, not drawn (as .visually-hidden). */
+:root:not([data-sidebar-title], [data-window-chrome="mobile"])
   .app-shell:has(> .activity-rail)
   .sidebar-header
   > .sidebar-title {

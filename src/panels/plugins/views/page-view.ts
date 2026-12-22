@@ -25,8 +25,10 @@ export interface PageSpec {
   /** The block's own size (its fence's `zoom=`). */
   fenceZoom?: number;
   /** How it takes the zoom (the manifest's `zoom`): its root's CSS zoom
-   *  ("css", a block's default), its text's scale ("scale"), or told and
-   *  left to it ("page", a tab that asked to zoom). */
+   *  ("css", a block's default), its text's scale ("scale"), told and
+   *  left to it ("page", a tab that asked to zoom), or not at all
+   *  ("fixed": a block at the interface's size, its fence's own size on
+   *  its root as "css" would). */
   zoom?: PageZoom;
   /** The most the frame is drawn tall, in the window's px (a block's
    *  share of the window): told to the page, which scrolls inside past it. */
@@ -58,18 +60,38 @@ export type ViewMessage = { seq: number } & Omit<PageView, keyof PageLook> &
 
 /** Whether a page reads as the document does: its text at the body's. */
 function inDocument(spec: PageSpec): boolean {
-  return spec.kind === "codeBlock" && !spec.interfaceSize;
+  return (
+    spec.kind === "codeBlock" && !spec.interfaceSize && spec.zoom !== "fixed"
+  );
 }
 
 /** Whether a page follows the document's zoom. */
 function followsZoom(spec: PageSpec): boolean {
-  return spec.kind === "codeBlock" || spec.zoom === "page";
+  return (
+    spec.zoom !== "fixed" && (spec.kind === "codeBlock" || spec.zoom === "page")
+  );
+}
+
+/** The document's zoom as the page at `at` is laid out in it: 1 for one
+ *  out of it. A height it measures is relative to this. */
+export function documentZoom(spec: PageSpec, at: Element | undefined): number {
+  return followsZoom(spec) ? contentZoom(at) || 1 : 1;
+}
+
+/** The size the page draws at: the document's zoom times its fence's. */
+function ownZoom(spec: PageSpec, at: Element | undefined): number {
+  return spec.kind === "codeBlock" || spec.zoom === "page"
+    ? documentZoom(spec, at) * (spec.fenceZoom ?? 1)
+    : 1;
 }
 
 /** How `spec`'s page takes the zoom. */
 export function zoomMode(spec: PageSpec): PageZoom {
   return spec.zoom ?? (spec.kind === "codeBlock" ? "css" : "page");
 }
+
+/** Whether the page's zoom is its root's CSS zoom. */
+export const zoomsRoot = (mode: PageZoom) => mode === "css" || mode === "fixed";
 
 /** What a block's source button takes at its page's end, in interface
  *  px: the button is drawn at the interface's size, out of the document's zoom
@@ -104,11 +126,12 @@ function textScale(css: string): number {
 /** The page's whole view, `at` being where it is shown. */
 export function pageView(spec: PageSpec, at: Element | undefined): PageView {
   const look = pageLook(spec);
-  const zoom = followsZoom(spec) ? contentZoom(at) * (spec.fenceZoom ?? 1) : 1;
+  const zoom = ownZoom(spec, at);
   const base = textScale(look.css);
   const mode = zoomMode(spec);
-  // Only "css" zooms the page's root; else its px are the screen's.
-  const root = mode === "css" ? zoom : 1;
+  // Only "css" and "fixed" zoom the page's root; else its px are the
+  // screen's.
+  const root = zoomsRoot(mode) ? zoom : 1;
   const scale = mode === "scale" ? base * zoom : base;
   const css = mode === "scale" ? withTextScale(look.css, scale) : look.css;
   return {
@@ -130,10 +153,8 @@ export function documentWidth(
   at: Element | undefined,
   width: number,
 ): number {
-  const document = contentZoom(at) || 1;
-  const zoom = followsZoom(spec) ? document * (spec.fenceZoom ?? 1) : 1;
-  const root = zoomMode(spec) === "css" ? zoom : 1;
-  return (width * root) / document;
+  const root = zoomsRoot(zoomMode(spec)) ? ownZoom(spec, at) : 1;
+  return (width * root) / documentZoom(spec, at);
 }
 
 /** `then` on each resize of the window: a frame's height limit is its
@@ -193,7 +214,7 @@ export class FrameView {
     first: PageView,
   ) {
     this.had = first;
-    this.zooms.set(0, contentZoom(frame));
+    this.zooms.set(0, documentZoom(spec(), frame));
     const zooms = followsZoom(spec());
     this.stops = [
       watchTheme(this.request),
@@ -217,12 +238,12 @@ export class FrameView {
   zoomAt(seq: unknown): number {
     return (
       (typeof seq === "number" && this.zooms.get(seq)) ||
-      contentZoom(this.frame)
+      documentZoom(this.spec(), this.frame)
     );
   }
 
   private sent(seq: number): void {
-    this.zooms.set(seq, contentZoom(this.frame));
+    this.zooms.set(seq, documentZoom(this.spec(), this.frame));
     for (const old of this.zooms.keys())
       if (old < seq - 8) this.zooms.delete(old);
   }

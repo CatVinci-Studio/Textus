@@ -164,6 +164,11 @@ class BlockHandles {
   /** The block on the mouse's line, from the margin across, if any. */
   private blockOnLine(): HandledBlock | null {
     const { x, y } = this.pointer;
+    // ⋮⋮ is taller than a rule: its own row stays its block's.
+    if (this.block && !this.handle.hidden) {
+      const r = this.handle.getBoundingClientRect();
+      if (y >= r.top && y < r.bottom) return this.block;
+    }
     const content = this.view.dom.getBoundingClientRect();
     if (y < content.top || y > content.bottom) return null;
     // From the margins too: the block on the pointer's line.
@@ -257,7 +262,7 @@ class BlockHandles {
     const task = dom.dataset.itemType === "task";
     const { x, y } = handlePlace(
       boxIn(this.root, dom),
-      lineHeight,
+      block.node.isLeaf ? null : lineHeight,
       { w: this.handle.offsetWidth, h: this.handle.offsetHeight },
       task ? taskBoxReach(dom) : (MARKER_EM[list] ?? 0) * fontSize,
     );

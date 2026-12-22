@@ -125,6 +125,18 @@
         ]
       },
       "platforms": ["desktop"]
+    },
+    {
+      "contributes": {
+        "codeBlocks": [
+          {
+            "language": "base",
+            "frame": "none",
+            "zoom": "fixed",
+            "width": "full"
+          }
+        ]
+      }
     }
   ],
   "invalid": [
@@ -232,6 +244,16 @@
           {
             "title": "S",
             "steps": []
+          }
+        ]
+      }
+    },
+    {
+      "contributes": {
+        "codeBlocks": [
+          {
+            "language": "base",
+            "width": "wide"
           }
         ]
       }

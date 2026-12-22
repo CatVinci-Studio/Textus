@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { pluginsCheckout } from "../vite.dev-plugins";
 import { openWithPlugins } from "./plugin-helpers";
-import { openApp } from "./helpers";
+import { emit, openApp } from "./helpers";
+import { pickAppearance } from "./appearance-nav";
 import { misfits } from "./fit";
 
 // With more plugin icons than the rail has room for, they scroll between
@@ -89,4 +90,33 @@ test("turned off, the rail comes and goes with the sidebar under the bar's one b
   await page.keyboard.press("Enter");
   await expect(rail).toHaveCount(0);
   await expect(button).toBeFocused();
+});
+
+test("beside the rail, the sidebar's panel name is drawn on its own row only when chosen", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { menuBarShown: false } });
+  await emit(page, "menu-settings");
+  await pickAppearance(page, "基础");
+  const top = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const title = page.locator(".sidebar-title");
+  const island = await top(".main-pane > section.island");
+  // Off: the pressed rail icon names the panel, which starts at once.
+  expect(await top(".sidebar-body")).toBe(island);
+  expect((await title.boundingBox())!.width).toBeLessThanOrEqual(1);
+  await page.getByRole("switch", { name: "在侧栏显示面板名称" }).click();
+  // On: the name on a row of its own, the panel under it as in 1.4.
+  await expect
+    .poll(async () => (await title.boundingBox())!.width)
+    .toBeGreaterThan(10);
+  await expect(title).toHaveText("设置");
+  const name = (await title.boundingBox())!;
+  // Under the window bar, in the islands' top row.
+  expect(name.y).toBeGreaterThanOrEqual(island);
+  expect(name.y + name.height).toBeLessThanOrEqual(island + 40);
+  await expect.poll(() => top(".sidebar-body")).toBe(island + 40);
 });

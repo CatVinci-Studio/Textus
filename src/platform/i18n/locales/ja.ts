@@ -1233,6 +1233,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   layoutIslands: "フローティング",
   layoutClassic: "クラシック",
   activityRailLabel: "アクティビティバーを表示",
+  sidebarTitleShownLabel: "サイドバーにパネル名を表示",
   menuBarLabel: "メニューバーを表示",
   titleRowLabel: "タイトルバーを独立した行に表示",
   menuFile: "ファイル",

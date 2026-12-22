@@ -28,8 +28,9 @@ var view = {
   scale: 1,
   ratio: window.devicePixelRatio || 1,
 };
-// "css": the zoom is the root's CSS zoom (a block's default); "scale" and
-// "page": the page's px are the screen's, the zoom its own to use (init).
+// "css" and "fixed": the zoom is the root's CSS zoom (a block's default;
+// "fixed" only its fence's); "scale" and "page": the page's px are the
+// screen's, the zoom its own to use (init).
 var zoomMode = "css";
 var viewers = new Set();
 // The width the page last asked for (setContentWidth), 0 for none.
@@ -38,7 +39,7 @@ function applyView(next) {
   var root = document.documentElement;
   setTheme(next.css, next.dark);
   // Only a change: a page in a tab may zoom its own root.
-  if (zoomMode === "css" && next.zoom !== view.zoom)
+  if ((zoomMode === "css" || zoomMode === "fixed") && next.zoom !== view.zoom)
     root.style.zoom = next.zoom === 1 ? "" : String(next.zoom);
   if (next.sourceRoom > 0)
     root.style.setProperty("--block-source-room", next.sourceRoom + "px");
