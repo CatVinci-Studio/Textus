@@ -1350,6 +1350,7 @@ para usar una.
   layoutIslands: "Islas flotantes",
   layoutClassic: "Clásico",
   activityRailLabel: "Mostrar la barra de actividad",
+  sidebarTitleShownLabel: "Mostrar el nombre del panel en la barra lateral",
   menuBarLabel: "Mostrar la barra de menús",
   titleRowLabel: "Mostrar la barra de título en su propia fila",
   menuFile: "Archivo",

@@ -7,15 +7,30 @@
    and what is sized by it grow (content-base.css, vite.doc-zoom.ts), the
    column's max-width grows by the same factor. Never CSS `zoom`: every box
    is laid out at the size it is drawn. */
-/* The column's unzoomed width. "auto" keeps a 680px floor (room for the
-   margin views) and takes 62% of a wide pane, up to 960px; "Standard" is
-   760px. An imported theme that sizes #write itself takes over "auto". */
+/* The column's unzoomed width. "auto" keeps a floor (room for the margin
+   views) and takes a share of a wide pane, up to a most; "Standard" is
+   one width. An imported theme that sizes #write itself takes over
+   "auto". The numbers, once: a full-width plugin block reads them too
+   (plugin-code-blocks.css). */
 :root {
-  --content-width: var(--theme-content-width, max(680px, min(960px, 62%)));
+  --content-width-min: 680px;
+  --content-width-max: 960px;
+  --content-width-share: 0.62;
+  --content-width-standard: 760px;
+  /* The page's margin: never under this, and at Full a share of the pane. */
+  --gutter-min: 1.5rem;
+  --full-margin-share: 0.04;
+  --content-width: var(
+    --theme-content-width,
+    max(
+      var(--content-width-min),
+      min(var(--content-width-max), calc(var(--content-width-share) * 100%))
+    )
+  );
 }
 
 :root[data-content-width="standard"] {
-  --content-width: 760px;
+  --content-width: var(--content-width-standard);
 }
 
 :root[data-content-width="full"] {
@@ -34,7 +49,10 @@
 }
 
 .editor-content {
-  --gutter: max(1.5rem, calc(var(--doc-gutter) * var(--content-zoom, 1)));
+  --gutter: max(
+    var(--gutter-min),
+    calc(var(--doc-gutter) * var(--content-zoom, 1))
+  );
   /* The column times the zoom; a theme's #write width (palette.ts) is the
      text's, as in Typora, so the margins go round it - with no theme width
      the two terms cancel to the column. */
@@ -67,7 +85,7 @@
 }
 
 :root[data-content-width="full"] .editor-content {
-  padding-inline: max(var(--gutter), 4%);
+  padding-inline: max(var(--gutter), calc(var(--full-margin-share) * 100%));
 }
 
 .editor-content.typewriter-active {

@@ -67,9 +67,9 @@ export function followWindowBar(): void {
   if (height > 0) void windowBarIpc.follow(height);
 }
 
-/** The page's layout, width, picture alignment and the reader's type,
+/** The window frame's look - layout, corners, glass, the sidebar's -
  *  set on <html>. */
-function usePageAttributes(settings: Settings): void {
+function useFrameAttributes(settings: Settings): void {
   // The layout on <html> too: its lengths (layout-tokens.css) reach what
   // is drawn outside the window's shell - a lifted island, a menu. Before
   // the first paint: without it the frame's edges and gaps are unset.
@@ -92,6 +92,15 @@ function usePageAttributes(settings: Settings): void {
     else root.setAttribute("data-corners", settings.corners);
   }, [settings.corners]);
 
+  // The sidebar's panel name beside the rail (activity-rail.css); the boot
+  // script sets the same before the first paint.
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute(
+      "data-sidebar-title",
+      settings.sidebarTitleShown,
+    );
+  }, [settings.sidebarTitleShown]);
+
   // Glass on what floats over the document (base.css); solid where the
   // window is painted through the CPU, which blurs slowly.
   useLayoutEffect(() => {
@@ -109,7 +118,11 @@ function usePageAttributes(settings: Settings): void {
       root.removeAttribute("data-sidebar-text");
     else root.setAttribute("data-sidebar-text", settings.sidebarText);
   }, [settings.sidebarText]);
+}
 
+/** The page's width, picture alignment and the reader's type, set on
+ *  <html>. */
+function usePageAttributes(settings: Settings): void {
   useEffect(() => {
     const root = document.documentElement;
     if (settings.contentWidth === "auto")
@@ -199,6 +212,7 @@ function useApplyAppearance(
     if (isMobileApp) nativeFiles.appearance(settings.theme);
   }, [settings.theme]);
 
+  useFrameAttributes(settings);
   usePageAttributes(settings);
 
   // A factor on font sizes rather than CSS zoom on the panels: WebKit's zoom

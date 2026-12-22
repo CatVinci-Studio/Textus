@@ -144,8 +144,11 @@ export function typographyCss(
   }
   if (choices.codeFont) {
     vars.push(`--doc-mono-font: ${face(choices.codeFont, stacks.code)}`);
+    // No weight of its own: the reader's CSS on `code` still wins.
     rules.push(
-      rule("#write :is(code, pre)", ["font-family: var(--doc-mono-font)"]),
+      rule(":where(#write :is(code, pre))", [
+        "font-family: var(--doc-mono-font)",
+      ]),
     );
   }
   return [rule(":root", vars), rule("#write", write), ...rules]

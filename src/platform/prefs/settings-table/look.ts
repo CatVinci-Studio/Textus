@@ -92,6 +92,11 @@ export const LOOK = [
     ...basics("window"),
     title: "activityRailLabel",
   }),
+  toggle("sidebarTitleShown", false, {
+    ...basics("window"),
+    title: "sidebarTitleShownLabel",
+    when: (settings) => settings.activityRail && !isPhoneLayout(),
+  }),
   toggle("titleRowShown", false, {
     ...basics("window"),
     title: "titleRowLabel",

@@ -151,6 +151,13 @@
   color: var(--doc-text);
 }
 
+/* Out of the document's zoom (the manifest's `zoom: "fixed"`): the page is
+   drawn at the interface's size and measures itself in its px, so its
+   frame's room doesn't grow with the zoom either (frame-heights.tsx). */
+.plugin-code-block[data-fixed] {
+  --content-zoom: 1;
+}
+
 /* Wide (the fence's `wide`): its leading edge kept on the text's, it runs
    on to the pane's far edge less the gutter (block-layout.ts) - the column
    is centred in the pane, so that is half the difference past it. */
@@ -166,7 +173,69 @@
    block's right end (its source button) is at its content's. A block in a
    list or a quote keeps to its column. With review notes beside the text,
    the margin is theirs. */
-.milkdown .ProseMirror > .plugin-code-block[data-want-width]:not([data-wide]) {
+/* Full width (the manifest's `width: "full"`): as wide as the text the
+   chosen content width gives at 100% (editor-column.css, its zoom left
+   out), so Cmd +/- leaves it be, never narrower than the text, centred on
+   it as the text is in the pane. --pane-width is the pane's
+   (block-layout.ts); the rest is the column's own rules at zoom 1, read
+   here, so a change of content width shows at once. A theme's text width
+   holds in auto as in the column. A block in a list or a quote keeps to
+   its column; with review notes beside the text, the margin is theirs. */
+.milkdown .ProseMirror > .plugin-code-block[data-full] {
+  --full-gutter: max(var(--gutter-min), var(--doc-gutter));
+  --full-room: calc(var(--pane-width, 100%) - 2 * var(--full-gutter));
+  --full-text: min(
+    var(--full-room),
+    var(
+      --theme-text-width,
+      calc(
+        max(
+            var(--content-width-min),
+            min(
+              var(--content-width-max),
+              var(--content-width-share) * var(--pane-width, 100%)
+            )
+          ) -
+          2 * var(--full-gutter)
+      )
+    )
+  );
+  --full-width: max(100%, var(--full-text));
+  width: var(--full-width);
+  margin-inline-start: min(0px, calc((100% - var(--full-width)) / 2));
+}
+
+:root[data-content-width="standard"]
+  .milkdown
+  .ProseMirror
+  > .plugin-code-block[data-full] {
+  --full-text: min(
+    var(--full-room),
+    calc(var(--content-width-standard) - 2 * var(--full-gutter))
+  );
+}
+
+:root[data-content-width="full"]
+  .milkdown
+  .ProseMirror
+  > .plugin-code-block[data-full] {
+  --full-text: calc(
+    var(--pane-width, 100%) - 2 *
+      max(
+        var(--full-gutter),
+        var(--full-margin-share) * var(--pane-width, 100%)
+      )
+  );
+}
+
+.review-notes-on .milkdown .ProseMirror > .plugin-code-block[data-full] {
+  width: auto;
+  margin-inline-start: 0;
+}
+
+.milkdown
+  .ProseMirror
+  > .plugin-code-block[data-want-width]:not([data-wide], [data-full]) {
   width: min(
     var(--page-room),
     calc(var(--frame-want) * var(--content-zoom, 1) + 2px)

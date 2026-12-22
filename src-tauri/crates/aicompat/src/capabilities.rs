@@ -27,7 +27,8 @@ pub enum ThinkingLevel {
     /// Quick Ask: as little as the model allows - it is for a quick change.
     Fast,
     /// The panel with Deep thinking off: the provider's own default, so
-    /// nothing is sent.
+    /// nothing is sent - unless its row turns thinking down
+    /// (`auto_effort`) or off (`off_unless_deep`).
     #[default]
     Auto,
     /// Deep thinking on: `high` where the model has levels (never `xhigh`
@@ -95,6 +96,11 @@ pub struct ProviderCaps {
     /// The effort Auto asks for where the provider's own default thinks far
     /// longer than writing needs. None: Auto sends nothing.
     pub auto_effort: Option<&'static str>,
+    /// Auto and Fast switch thinking off on every model, known or not:
+    /// the server's own default thinks unasked, slowly (Ollama's local
+    /// models, which can think for minutes: #952), and a model that doesn't
+    /// think takes the off as well.
+    pub off_unless_deep: bool,
     /// The fields its Chat Completions server needs beyond OpenAI's.
     pub chat: ChatFields,
 }
@@ -107,7 +113,7 @@ pub struct ChatFields {
     /// Writing calls (no tools): `reasoning_effort`, where the server's
     /// default thinks far longer than a writing call needs. Ark maps
     /// `minimal` onto models that can't stop thinking; MiniMax's M3.1 Flash
-    /// takes only an effort, so `low`.
+    /// takes only an effort, so `low`; Ollama's `none` switches it off.
     pub writing_effort: Option<&'static str>,
     /// Writing calls: `thinking: {"type": "disabled"}` (DeepSeek, whose
     /// models think at effort `high` unasked).
@@ -128,6 +134,21 @@ impl ChatFields {
         reasoning_split: false,
         agent_max_tokens: None,
     };
+
+    /// Whether a writing call sends a thinking field.
+    pub fn sets_writing_thinking(&self) -> bool {
+        self.writing_effort.is_some() || self.writing_thinking_off
+    }
+
+    /// The same fields without the writing calls' thinking ones - what a
+    /// server that refused them gets.
+    pub fn without_writing_thinking(self) -> ChatFields {
+        ChatFields {
+            writing_effort: None,
+            writing_thinking_off: false,
+            ..self
+        }
+    }
 }
 
 #[cfg(test)]

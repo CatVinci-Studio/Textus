@@ -1,4 +1,5 @@
 import { onAppearance } from "../../../ui/tokens/appearance";
+import { zoomAt } from "../../../ui/zoom/tab-zoom";
 /**
  * The theme a plugin's webview is drawn in: the plugin API's variables with
  * their current values, a fixed list so a theme reworking the window's own
@@ -129,10 +130,15 @@ export const WEBVIEW_THEME_VARS = [
 const UI_BODY_PX = 13;
 
 /** A page in the document reads as the document does: its text at the
- *  body's size, its controls in step, the window's own growth left out. */
+ *  body's size, its controls in step, the window's own growth left out.
+ *  The size is the text's before the document's zoom, which the page
+ *  takes on its own (page-view.ts: its root's zoom, or its scale) - read
+ *  with it, a zoomed page would grow by it twice. */
 function inDocumentScale(editor: Element | null): string[] {
   const text = editor?.querySelector(".ProseMirror") ?? editor;
-  const px = text ? parseFloat(getComputedStyle(text).fontSize) : NaN;
+  const px = text
+    ? parseFloat(getComputedStyle(text).fontSize) / zoomAt(text)
+    : NaN;
   const scale = Number.isFinite(px) && px > 0 ? px / UI_BODY_PX : 1;
   return ["  --window-scale: 1;", `  --ui-text-scale: ${scale.toFixed(3)};`];
 }

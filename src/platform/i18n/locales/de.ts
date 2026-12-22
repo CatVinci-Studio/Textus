@@ -1309,6 +1309,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   layoutIslands: "Schwebende Inseln",
   layoutClassic: "Klassisch",
   activityRailLabel: "Aktivitätsleiste einblenden",
+  sidebarTitleShownLabel: "Bereichsnamen in der Seitenleiste anzeigen",
   menuBarLabel: "Menüleiste anzeigen",
   titleRowLabel: "Titelleiste in eigener Zeile anzeigen",
   menuFile: "Datei",

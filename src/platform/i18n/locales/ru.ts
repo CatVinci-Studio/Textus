@@ -1364,6 +1364,7 @@ export default {
   layoutIslands: "Плавающие острова",
   layoutClassic: "Классический",
   activityRailLabel: "Показывать панель действий",
+  sidebarTitleShownLabel: "Показывать название панели в боковой панели",
   menuBarLabel: "Показывать строку меню",
   titleRowLabel: "Показывать заголовок отдельной строкой",
   menuFile: "Файл",

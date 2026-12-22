@@ -26,7 +26,9 @@
   min-height: 0;
   background: transparent;
   color: var(--doc-text);
-  font-family: var(--font-mono);
+  /* The face is .source-view's (editor-column.css), for the reader's CSS
+     on it to reach the text. */
+  font-family: inherit;
   font-size: inherit;
   line-height: 1.7;
   font-variant-ligatures: no-common-ligatures;
@@ -41,7 +43,7 @@
    .editor-content: the column times the zoom, centred, its gutter inside). */
 .source-view .cm-scroller {
   --zoomed-gutter: max(
-    1.5rem,
+    var(--gutter-min),
     calc(var(--doc-gutter) * var(--content-zoom, 1))
   );
   --source-gutter: max(

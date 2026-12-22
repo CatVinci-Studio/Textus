@@ -1334,6 +1334,7 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   layoutIslands: "Ilhas flutuantes",
   layoutClassic: "Clássico",
   activityRailLabel: "Mostrar a barra de atividade",
+  sidebarTitleShownLabel: "Mostrar o nome do painel na barra lateral",
   menuBarLabel: "Mostrar a barra de menus",
   titleRowLabel: "Mostrar a barra de título numa linha própria",
   menuFile: "Arquivo",

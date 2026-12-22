@@ -63,6 +63,17 @@ describe("allowedThemeCss", () => {
         allowedThemeCss(`${selector} { color: red; }`),
         selector,
       ).toBeNull();
+    // Wrapped in :where(), the same: it adds no reach.
+    for (const selector of [":where(.sidebar)", ":where(#write) ~ .menu"])
+      expect(
+        allowedThemeCss(`${selector} { color: red; }`),
+        selector,
+      ).toBeNull();
+    expect(
+      declarations(
+        allowedThemeCss(":where(#write :is(code, pre)) { font-family: x; }")!,
+      ),
+    ).toEqual([":where(#write :is(code, pre)) font-family"]);
     // One bad selector in a list takes the rule with it.
     expect(allowedThemeCss("#write p, .menu { color: red; }")).toBeNull();
   });

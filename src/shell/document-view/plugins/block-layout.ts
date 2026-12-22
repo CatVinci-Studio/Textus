@@ -2,6 +2,11 @@ import { markChangeSource } from "../../../editor/api";
 import { PLUGIN_CHANGE } from "../../../panels/plugins/change-source";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
+import {
+  codeBlockFrameless,
+  codeBlockFullWidth,
+  codeBlockZoom,
+} from "../../../panels/plugins/contributions/code-blocks";
 
 /**
  * How a block a plugin draws sits on the page: the column's width or the
@@ -68,16 +73,21 @@ export function setBlockLayout(
 }
 
 /** Keeps `el`'s --wide-width at its pane's width, the gutter either side;
- *  returns the stop. */
-export function followPaneWidth(el: HTMLElement, column: HTMLElement) {
+ *  `whole`: --pane-width, the pane's whole width, which the stylesheet
+ *  makes the column of (plugin-code-blocks.css). Returns the stop. */
+export function followPaneWidth(
+  el: HTMLElement,
+  column: HTMLElement,
+  whole = false,
+) {
   const pane = column.closest(".editor-content")?.parentElement ?? null;
   if (!pane) return () => {};
   const set = () => {
     // A block taken out of the page lets go of its pane.
     if (started && !el.isConnected) return observer.disconnect();
     el.style.setProperty(
-      "--wide-width",
-      `${Math.max(0, pane.clientWidth - 2 * WIDE_GUTTER)}px`,
+      whole ? "--pane-width" : "--wide-width",
+      `${Math.max(0, pane.clientWidth - (whole ? 0 : 2 * WIDE_GUTTER))}px`,
     );
   };
   let started = false;
@@ -86,4 +96,20 @@ export function followPaneWidth(el: HTMLElement, column: HTMLElement) {
   started = true;
   observer.observe(pane);
   return () => observer.disconnect();
+}
+
+/** What `language`'s manifest says of its blocks (plugin-code-blocks.css):
+ *  without a box, out of the document's zoom, as wide as the content
+ *  width's text at 100%. */
+export function layAsManifest(
+  el: HTMLElement,
+  column: HTMLElement,
+  language: string,
+): void {
+  el.classList.toggle("plugin-code-block-plain", codeBlockFrameless(language));
+  el.toggleAttribute("data-fixed", codeBlockZoom(language) === "fixed");
+  const full = codeBlockFullWidth(language);
+  el.toggleAttribute("data-full", full);
+  // Its pane let go once it leaves the page.
+  if (full) followPaneWidth(el, column, true);
 }

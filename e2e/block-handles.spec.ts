@@ -169,6 +169,32 @@ test("a list item's handle stays with it across the markers; pulled, the item mo
   await expect(page.locator(`${editor} ul ul li`)).toHaveText("Inner");
 });
 
+test("a rule's handle stands on its line and stays while the mouse goes to it (#963)", async ({
+  page,
+}) => {
+  await openApp(page, { settings: { language: "en" } });
+  await pasteMarkdown(page, "Above\n\n---\n\nBelow");
+  const rule = (await page.locator(`${editor} > hr`).boundingBox())!;
+  const ruleY = rule.y + rule.height / 2;
+  await page.mouse.move(rule.x + 40, ruleY);
+  const grip = page.locator(`${handle} .block-handle-grip`);
+  await expect(grip).toBeVisible();
+  const at = (await grip.boundingBox())!;
+  expect(Math.abs(at.y + at.height / 2 - ruleY)).toBeLessThanOrEqual(2);
+  // Left and down to the grip's lower half: the handle stays where it was.
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height - 3, {
+    steps: 12,
+  });
+  expect(await grip.boundingBox()).toEqual(at);
+  const below = (await block(page, "Below").boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(below.x + 40, below.y + below.height - 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  expect((await sourceOf(page)).trim()).toBe("Above\n\nBelow\n\n---");
+});
+
 test("a list's only item pulled away can go back between the headings round it, its ⋮⋮ held all the way", async ({
   page,
 }) => {

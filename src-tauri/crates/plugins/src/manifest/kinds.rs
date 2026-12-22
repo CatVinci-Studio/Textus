@@ -93,9 +93,15 @@ kinds!(
     BlockSize { Interface = "interface" }
 );
 kinds!(
+    /// A code block as wide as the content width's text at 100% zoom.
+    BlockWidth { Full = "full" }
+);
+kinds!(
     /// How a plugin's page takes the document's zoom (plugins/views/page-view.ts):
-    /// as its root's CSS zoom, as a larger text scale, or told and left to it.
-    PageZoom { Css = "css", Scale = "scale", Page = "page" }
+    /// as its root's CSS zoom, as a larger text scale, told and left to it,
+    /// or not at all: a block drawn at the interface's size whatever the
+    /// document's zoom and text size.
+    PageZoom { Css = "css", Scale = "scale", Page = "page", Fixed = "fixed" }
 );
 kinds!(
     /// A Textus setting a plugin needs on to do all it does.

@@ -331,6 +331,15 @@ test("the sidebar put away, the document's island widens up to the AI's, which s
   const [doc, ai] = await edges();
   expect(ai.right).toBeCloseTo(aiOpen.right, 0);
   expect(doc.right).toBeLessThanOrEqual(ai.left);
+  // Opened again: placed as a resize of the window would place them (#937).
+  await emit(page, "menu-toggle-sidebar");
+  await expect(page.locator(".sidebar")).not.toHaveClass(/sidebar-collapsed/);
+  await settled(page);
+  const toggled = await edges();
+  await page.setViewportSize({ width: 1201, height: 760 });
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await settled(page);
+  expect(await edges()).toEqual(toggled);
 });
 
 test("the window's other tabs stay with the document when the AI opens", async ({

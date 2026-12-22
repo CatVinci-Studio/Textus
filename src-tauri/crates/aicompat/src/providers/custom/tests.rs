@@ -583,6 +583,50 @@ fn deepseek_writing_calls_switch_thinking_off() {
     assert!(deepseek.get("reasoning_effort").is_none());
 }
 
+#[test]
+fn ollama_writing_calls_switch_thinking_off() {
+    let ollama = serde_json::to_value(completion_request(
+        "qwen3.5:4b",
+        "rules".to_string(),
+        "text".to_string(),
+        crate::capabilities::provider("ollama").chat,
+    ))
+    .unwrap();
+    assert_eq!(ollama["reasoning_effort"], "none");
+    assert!(ollama.get("thinking").is_none());
+}
+
+/// An Ollama from before October 2025 refuses `reasoning_effort: none`: the
+/// writing call is sent again without it, and later ones go without it.
+#[test]
+fn a_writing_call_refused_for_its_thinking_field_goes_again_without_it() {
+    let answer = br#"{"choices":[{"message":{"content":"Title"}}]}"#.to_vec();
+    let refusal = br#"{"error":"invalid reasoning value: 'none'"}"#.to_vec();
+    let (base, seen) = crate::images::tests::serve(vec![
+        (400, "application/json", refusal),
+        (200, "application/json", answer.clone()),
+        (200, "application/json", answer),
+    ]);
+    let fields = crate::capabilities::provider("ollama").chat;
+    for _ in 0..2 {
+        let text = crate::block_on(call_completion(
+            &base,
+            None,
+            "old-ollama-model",
+            "rules".into(),
+            "text".into(),
+            fields,
+        ));
+        assert_eq!(text.unwrap(), "Title");
+    }
+    let efforts: Vec<Value> = seen
+        .iter()
+        .take(3)
+        .map(|s| s.body["reasoning_effort"].clone())
+        .collect();
+    assert_eq!(efforts, [json!("none"), Value::Null, Value::Null]);
+}
+
 /// Without it, MiniMax's thinking would land in the reply as `<think>`.
 #[test]
 fn minimax_keeps_its_thinking_out_of_the_answer() {
