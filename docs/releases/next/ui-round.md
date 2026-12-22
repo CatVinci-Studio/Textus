@@ -1,7 +1,7 @@
 ### New
 
 - **Settings › Appearance › Show the panel name in the sidebar** draws the panel's name above it again, as before 1.5.0.
-- Plugins can draw a code block at the interface's text size, unaffected by the document's zoom and text size, and as wide as the editor instead of the text column (plugin API 1.14: `zoom: "fixed"` and `width: "full"` on `codeBlocks`).
+- Plugins can draw a code block at the interface's text size, unaffected by the document's zoom and text size, and as wide as the text column at 100% zoom for the chosen content width (the whole editor at Full), whatever the zoom (plugin API 1.14: `zoom: "fixed"` and `width: "full"` on `codeBlocks`).
 
 ### Fixed
 

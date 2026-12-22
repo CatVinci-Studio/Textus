@@ -18,7 +18,7 @@ const frameless = new Set<string>();
 const interfaceSized = new Set<string>();
 /** "language plugin" -> how its page takes the zoom, when not by default. */
 const zoomedAs = new Map<string, PageZoom>();
-/** "language plugin" -> as wide as the editor, not the text's column. */
+/** "language plugin" -> as wide as the content width's text at 100%. */
 const fullWidth = new Set<string>();
 
 const claimOf = claimKey.codeBlock;
@@ -65,7 +65,8 @@ export function codeBlockAtInterfaceSize(language: string): boolean {
   return !!owner && interfaceSized.has(`${language.toLowerCase()} ${owner}`);
 }
 
-/** Whether `language`'s blocks are as wide as the editor, not the text. */
+/** Whether `language`'s blocks are as wide as the content width's text
+ *  at 100%, not the text's at the zoom. */
 export function codeBlockFullWidth(language: string): boolean {
   const owner = codeBlockPlugin(language);
   return !!owner && fullWidth.has(`${language.toLowerCase()} ${owner}`);

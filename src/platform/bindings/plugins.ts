@@ -295,7 +295,7 @@ export type BlockFrame = "none";
 /**  A code block drawn at the interface's text size. */
 export type BlockSize = "interface";
 
-/**  A code block as wide as the editor, not the text's column. */
+/**  A code block as wide as the content width's text at 100% zoom. */
 export type BlockWidth = "full";
 
 /**  One plugin in the catalog. */
@@ -414,8 +414,8 @@ export type CodeBlockContribution_Deserialize = {
 	 */
 	zoom?: PageZoom | null,
 	/**
-	 *  "full": as wide as the editor less its margins, not the text's
-	 *  column.
+	 *  "full": as wide as the text the reader's content width gives at
+	 *  100% zoom (Full: the editor less its margins), whatever the zoom.
 	 */
 	width?: BlockWidth | null,
 };
@@ -436,8 +436,8 @@ export type CodeBlockContribution_Serialize = {
 	 */
 	zoom?: PageZoom,
 	/**
-	 *  "full": as wide as the editor less its margins, not the text's
-	 *  column.
+	 *  "full": as wide as the text the reader's content width gives at
+	 *  100% zoom (Full: the editor less its margins), whatever the zoom.
 	 */
 	width?: BlockWidth,
 };

@@ -173,14 +173,47 @@
    block's right end (its source button) is at its content's. A block in a
    list or a quote keeps to its column. With review notes beside the text,
    the margin is theirs. */
-/* As wide as the editor (the manifest's `width: "full"`): from the page's
-   left margin to its right one (--full-width, block-layout.ts), never
-   narrower than the text; the column is centred in the pane, so its start
-   moves out by half the difference. A block in a list or a quote keeps to
+/* Full width (the manifest's `width: "full"`): as wide as the text the
+   chosen content width gives at 100% (editor-column.css, its zoom left
+   out), so Cmd +/- leaves it be, never narrower than the text, centred on
+   it as the text is in the pane. --pane-width is the pane's
+   (block-layout.ts); the rest is the column's own rules at zoom 1, read
+   here, so a change of content width shows at once. A theme's text width
+   holds in auto as in the column. A block in a list or a quote keeps to
    its column; with review notes beside the text, the margin is theirs. */
 .milkdown .ProseMirror > .plugin-code-block[data-full] {
-  width: max(100%, var(--full-width, 100%));
-  margin-inline-start: min(0px, calc((100% - var(--full-width, 100%)) / 2));
+  --full-gutter: max(1.5rem, var(--doc-gutter, 1.75rem));
+  --full-room: calc(var(--pane-width, 100%) - 2 * var(--full-gutter));
+  --full-text: min(
+    var(--full-room),
+    var(
+      --theme-text-width,
+      calc(
+        max(680px, min(960px, 0.62 * var(--pane-width, 100%))) - 2 *
+          var(--full-gutter)
+      )
+    )
+  );
+  --full-width: max(100%, var(--full-text));
+  width: var(--full-width);
+  margin-inline-start: min(0px, calc((100% - var(--full-width)) / 2));
+}
+
+:root[data-content-width="standard"]
+  .milkdown
+  .ProseMirror
+  > .plugin-code-block[data-full] {
+  --full-text: min(var(--full-room), calc(760px - 2 * var(--full-gutter)));
+}
+
+:root[data-content-width="full"]
+  .milkdown
+  .ProseMirror
+  > .plugin-code-block[data-full] {
+  --full-text: calc(
+    var(--pane-width, 100%) - 2 *
+      max(var(--full-gutter), 0.04 * var(--pane-width, 100%))
+  );
 }
 
 .review-notes-on .milkdown .ProseMirror > .plugin-code-block[data-full] {

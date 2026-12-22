@@ -4,9 +4,9 @@ import { openPath } from "./plugin-helpers";
 
 // A block whose manifest asks for `zoom: "fixed"` is drawn at the
 // interface's size whatever the document's zoom and text size; one that
-// asks for `width: "full"` is as wide as the editor, from the page's left
-// margin, at any text width. A block that asks neither stays the
-// document's.
+// asks for `width: "full"` is as wide as the text the chosen content
+// width gives at 100%, whatever the zoom, and never narrower than the
+// text. A block that asks neither stays the document's.
 
 const manifest = {
   id: "example.board",
@@ -130,52 +130,138 @@ test("a fixed block keeps the interface's size through the document's zoom and t
   expect(after[1].height).toBeGreaterThan(before[1].height * 1.2);
 });
 
-test("a full-width block runs from the page's left margin to its right one, at any text width", async ({
+/** Settings › content width, as the Settings page writes it. */
+async function setContentWidth(page: Page, contentWidth: string) {
+  await page.evaluate((contentWidth) => {
+    const key = "catvinci-settings";
+    const next = JSON.stringify({
+      ...JSON.parse(localStorage.getItem(key) ?? "{}"),
+      contentWidth,
+    });
+    localStorage.setItem(key, next);
+    window.dispatchEvent(new StorageEvent("storage", { key, newValue: next }));
+  }, contentWidth);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.dataset.contentWidth ?? "auto",
+      ),
+    )
+    .toBe(contentWidth);
+  await settled(page);
+}
+
+/** The text's and the full block's widths, and how far their centres
+ *  are apart. */
+const widths = async (page: Page) => {
+  const e = await edges(page);
+  return {
+    text: e.text.right - e.text.left,
+    board: e.board.right - e.board.left,
+    off: Math.abs(
+      (e.board.left + e.board.right) / 2 - (e.text.left + e.text.right) / 2,
+    ),
+  };
+};
+
+const MODES = ["auto", "standard", "full"] as const;
+
+/** The text's width each content width gives at 100%: what a full block
+ *  is, whatever the zoom - never narrower than the text it sits in. */
+async function textAtOne(page: Page) {
+  await emit(page, "menu-zoom-reset");
+  const at: Record<string, number> = {};
+  for (const mode of MODES) {
+    await setContentWidth(page, mode);
+    at[mode] = (await widths(page)).text;
+  }
+  return at;
+}
+
+async function zoomTo(page: Page, steps: number) {
+  await emit(page, "menu-zoom-reset");
+  for (let i = 0; i < Math.abs(steps); i++)
+    await emit(page, steps > 0 ? "menu-zoom-in" : "menu-zoom-out");
+  await settled(page);
+}
+
+const near = (a: number, b: number, what: string) =>
+  expect(Math.abs(a - b), `${what}: ${a} vs ${b}`).toBeLessThan(2);
+
+test("a full-width block is the chosen content width's text at 100%, centred on the text, at any zoom", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);
-  await settled(page);
-  const near = (a: number, b: number) =>
-    expect(Math.abs(a - b)).toBeLessThan(2);
-  const check = async () => {
-    const e = await edges(page);
-    near(e.board.left, Math.min(e.page.left, e.text.left));
-    near(e.board.right, Math.max(e.page.right, e.text.right));
-    // The other keeps to the text.
-    near(e.note.left, e.text.left);
-    near(e.note.right, e.text.right);
-    return e;
-  };
-  const wide = await check();
-  expect(wide.board.right - wide.board.left).toBeGreaterThan(
-    wide.text.right - wide.text.left + 200,
-  );
-  await emit(page, "menu-zoom-in");
-  await settled(page);
-  await check();
-  // A narrow window: no wider than the text, which fills the pane.
-  await page.setViewportSize({ width: 640, height: 800 });
-  await settled(page);
-  const narrow = await check();
-  near(narrow.board.left, narrow.text.left);
-  await page.setViewportSize({ width: 1400, height: 900 });
-  await emit(page, "menu-toggle-zen-mode");
-  await settled(page);
-  await check();
+  const one = await textAtOne(page);
+  // Each width its own: standard and auto narrower than the editor.
+  expect(one.standard).toBeLessThan(one.full - 200);
+  expect(one.auto).toBeLessThan(one.full - 200);
+  // 0.8 (two steps down), 1, 1.5 (three up).
+  for (const [steps, zoom] of [
+    [-2, 0.8],
+    [0, 1],
+    [3, 1.5],
+  ] as const)
+    for (const mode of MODES) {
+      await setContentWidth(page, mode);
+      await zoomTo(page, steps);
+      const w = await widths(page);
+      const what = `${mode} at ${zoom}`;
+      near(w.board, Math.max(one[mode], w.text), what);
+      near(w.off, 0, what);
+    }
 });
 
-test("a full-width block takes the editor's width with the text at Standard and Full", async ({
+test("a full-width block follows content width back from Full, after a zoom and a resize", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
-  for (const contentWidth of ["standard", "full"]) {
-    await open(page, { contentWidth });
-    await settled(page);
-    const e = await edges(page);
-    expect(Math.abs(e.board.left - e.page.left)).toBeLessThan(2);
-    expect(Math.abs(e.board.right - e.page.right)).toBeLessThan(2);
+  await open(page);
+  const one = await textAtOne(page);
+  await setContentWidth(page, "full");
+  await zoomTo(page, 3);
+  near((await widths(page)).board, one.full, "full at 1.5");
+  for (const mode of ["auto", "standard"] as const) {
+    await setContentWidth(page, mode);
+    const w = await widths(page);
+    near(w.board, Math.max(one[mode], w.text), `${mode} after full`);
   }
+  // Its px aren't the zoom's: Cmd - leaves it as wide.
+  await zoomTo(page, -2);
+  near((await widths(page)).board, one.standard, "standard at 0.8");
+  // A narrower window: the 100% text there.
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await emit(page, "menu-zoom-reset");
+  await settled(page);
+  const narrow = (await widths(page)).text;
+  await zoomTo(page, -2);
+  near((await widths(page)).board, narrow, "standard, narrow, at 0.8");
+  await setContentWidth(page, "full");
+  await setContentWidth(page, "auto");
+  await emit(page, "menu-zoom-reset");
+  await settled(page);
+  near((await widths(page)).board, (await widths(page)).text, "auto at 1");
+});
+
+test("a full-width block keeps to the text in a narrow window, and in zen mode is the content width's", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 800 });
+  await open(page);
+  await settled(page);
+  let w = await widths(page);
+  near(w.board, w.text, "narrow");
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await emit(page, "menu-toggle-zen-mode");
+  await settled(page);
+  w = await widths(page);
+  near(w.board, w.text, "zen at 1");
+  near(w.off, 0, "zen at 1");
+  // The other block keeps to the text.
+  const e = await edges(page);
+  near(e.note.left, e.text.left, "note");
+  near(e.note.right, e.text.right, "note");
 });
 
 test.describe("on a phone", () => {

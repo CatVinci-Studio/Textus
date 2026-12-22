@@ -782,7 +782,7 @@
               },
               "width": {
                 "enum": ["full"],
-                "description": "\"full\" (API 1.14): as wide as the editor less the page's margin, from the page's left margin, instead of the text's column."
+                "description": "\"full\" (API 1.14): as wide as the text the reader's content width gives at 100% zoom (Full: the editor less its margins), centred, whatever the zoom; never narrower than the text."
               }
             }
           }

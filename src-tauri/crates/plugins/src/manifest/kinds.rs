@@ -93,7 +93,7 @@ kinds!(
     BlockSize { Interface = "interface" }
 );
 kinds!(
-    /// A code block as wide as the editor, not the text's column.
+    /// A code block as wide as the content width's text at 100% zoom.
     BlockWidth { Full = "full" }
 );
 kinds!(

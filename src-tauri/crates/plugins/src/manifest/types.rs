@@ -372,8 +372,8 @@ pub struct CodeBlockContribution {
     /// interface's size, out of the document's zoom.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub zoom: Option<PageZoom>,
-    /// "full": as wide as the editor less its margins, not the text's
-    /// column.
+    /// "full": as wide as the text the reader's content width gives at
+    /// 100% zoom (Full: the editor less its margins), whatever the zoom.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub width: Option<BlockWidth>,
 }

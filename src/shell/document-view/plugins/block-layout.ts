@@ -73,25 +73,21 @@ export function setBlockLayout(
 }
 
 /** Keeps `el`'s --wide-width at its pane's width, the gutter either side;
- *  `page`: --full-width, the page's own margin (its column's padding,
- *  which grows with the zoom) either side. Returns the stop. */
+ *  `whole`: --pane-width, the pane's whole width, which the stylesheet
+ *  makes the column of (plugin-code-blocks.css). Returns the stop. */
 export function followPaneWidth(
   el: HTMLElement,
   column: HTMLElement,
-  page = false,
+  whole = false,
 ) {
-  const content = column.closest<HTMLElement>(".editor-content");
-  const pane = content?.parentElement ?? null;
-  if (!content || !pane) return () => {};
+  const pane = column.closest(".editor-content")?.parentElement ?? null;
+  if (!pane) return () => {};
   const set = () => {
     // A block taken out of the page lets go of its pane.
     if (started && !el.isConnected) return observer.disconnect();
-    const gutter = page
-      ? parseFloat(getComputedStyle(content).paddingInlineStart) || 0
-      : WIDE_GUTTER;
     el.style.setProperty(
-      page ? "--full-width" : "--wide-width",
-      `${Math.max(0, pane.clientWidth - 2 * gutter)}px`,
+      whole ? "--pane-width" : "--wide-width",
+      `${Math.max(0, pane.clientWidth - (whole ? 0 : 2 * WIDE_GUTTER))}px`,
     );
   };
   let started = false;
@@ -99,13 +95,12 @@ export function followPaneWidth(
   set();
   started = true;
   observer.observe(pane);
-  // A zoom changes the margin, and the column's box with it.
-  if (page) observer.observe(content);
   return () => observer.disconnect();
 }
 
 /** What `language`'s manifest says of its blocks (plugin-code-blocks.css):
- *  without a box, out of the document's zoom, as wide as the editor. */
+ *  without a box, out of the document's zoom, as wide as the content
+ *  width's text at 100%. */
 export function layAsManifest(
   el: HTMLElement,
   column: HTMLElement,
