@@ -150,7 +150,7 @@ pub fn megabytes(bytes: u64) -> String {
 /// The whole text of `path`, or why it can't be read as text. A NUL byte
 /// is a binary file with a text-looking extension.
 pub fn whole_text(path: &Path, rel: &str) -> Result<String, String> {
-    std::fs::read_to_string(path)
+    ::files::text_encoding::read_text(path)
         .ok()
         .filter(|text| !text.contains('\0'))
         .ok_or_else(|| format!("`{rel}` isn't a readable text file."))

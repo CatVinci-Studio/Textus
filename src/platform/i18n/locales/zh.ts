@@ -668,6 +668,8 @@ export default {
   outlineExpandAll: "全部展开",
   outlineCollapseAll: "全部折叠",
   wordCount: { other: "{n} 字" },
+  encodingConvertToUtf8: "转换为 UTF-8",
+  encodingSavedIn: "以 {encoding} 保存",
   slipCount: { other: "{n} 个问题" },
   wordCountDetail: "{words} 字 · {characters} 个字符（不含空格）",
   zoomBackTo100: "回到 100%",

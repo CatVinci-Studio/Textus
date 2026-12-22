@@ -17,6 +17,7 @@ import { basename } from "../platform/utils/path";
 import { isDocumentName } from "../editor/document/document-name";
 import { tabIsDirty, type DocTab } from "../editor/document/doc-tabs";
 import {
+  asUtf8,
   fileExists,
   readDocument,
   writeDocument,
@@ -107,11 +108,11 @@ export function useFileWrites({
     ): Promise<boolean> => {
       // Saved over a file already there: not a new one to plugins.
       const existed = !claimed && (await fileExists(picked));
-      // Its own line endings go along to the new file.
+      // Its own line endings go along to the new file, in UTF-8.
       const first = await writeOrReport(
         picked,
         tab.content,
-        tab.disk,
+        tab.disk && asUtf8(tab.disk),
         null,
         tab.path,
       );

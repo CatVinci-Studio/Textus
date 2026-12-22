@@ -39,6 +39,7 @@ pub mod runtime;
 pub mod settings;
 pub mod slow_reads;
 pub mod spawn;
+pub mod text_encoding;
 pub mod trash_place;
 pub mod tree_create;
 pub mod tree_ops;

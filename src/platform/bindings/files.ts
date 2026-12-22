@@ -49,10 +49,16 @@ export const commands = {
 	/**  A document's text and the version it was read at. */
 	read_document: (path: string) => __TAURI_INVOKE<DocumentRead>("read_document", { path }),
 	/**
-	 *  `text` written at `path` if the file there is still at `expected`;
-	 *  None writes whatever is there (a new file, the user's Overwrite).
+	 *  A far file's bytes (base64, as its provider reads them) decoded as the
+	 *  backend decodes a document: the window's far folders read through this.
 	 */
-	write_document: (path: string, text: string, expected: Version | null) => __TAURI_INVOKE<Written>("write_document", { path, text, expected }),
+	decode_document: (data: string) => __TAURI_INVOKE<DecodedText>("decode_document", { data }),
+	/**
+	 *  `text` written at `path` in `encoding` (None: UTF-8) if the file there
+	 *  is still at `expected`; None writes whatever is there (a new file, the
+	 *  user's Overwrite).
+	 */
+	write_document: (path: string, text: string, expected: Version | null, encoding: TextEncoding | null) => __TAURI_INVOKE<Written>("write_document", { path, text, expected, encoding }),
 	/**  Where `path` stands now: its version, gone, or not to be looked at. */
 	disk_state: (path: string) => __TAURI_INVOKE<DiskState>("disk_state", { path }),
 	/**
@@ -401,6 +407,16 @@ export type Daily_Serialize = {
 };
 
 /**
+ *  A far file's bytes as text (a phone's pick, read by its plugin), with
+ *  its encoding. Shape shared with `DecodedText` in
+ *  `src/platform/bindings/files.ts`.
+ */
+export type DecodedText = {
+	text: string,
+	encoding: TextEncoding,
+};
+
+/**
  *  Shape shared with `src/platform/bindings/files.ts` (generated) and the
  *  tree's store (`src/panels/files/tree-listings.ts`).
  */
@@ -525,12 +541,14 @@ export type DiskState = { kind: "present"; version: Version } |
 { kind: "unavailable"; error: string };
 
 /**
- *  A document as read: its text and the version it was read at. Shape
- *  shared with `DocumentRead` in `src/platform/bindings/files.ts`.
+ *  A document as read: its text, the version it was read at and the
+ *  encoding its bytes were in, written back in it. Shape shared with
+ *  `DocumentRead` in `src/platform/bindings/files.ts`.
  */
 export type DocumentRead = {
 	text: string,
 	version: Version,
+	encoding: TextEncoding,
 };
 
 export type DraftSnapshot = DraftSnapshot_Serialize | DraftSnapshot_Deserialize;
@@ -813,6 +831,18 @@ export type TemplateFormats_Serialize = {
 };
 
 /**
+ *  How a document's bytes are text. Shape shared with `TextEncoding` in
+ *  `src/platform/bindings/files.ts`. A BOM is kept in the text as its
+ *  first character (U+FEFF), so it is written back as it was read.
+ */
+export type TextEncoding = "utf8" | "utf16le" | "utf16be" | 
+/**
+ *  Read from a GBK or GB18030 file; written as GB18030, a superset of
+ *  GBK in which every character fits.
+ */
+"gb18030";
+
+/**
  *  What `tree_trash_entries` did: where the Trash keeps each entry that went
  *  (None where the system doesn't say), and why the next one didn't go.
  *  Shape shared with `fs.trashEntries` in src/platform/ipc-files.ts.
@@ -894,9 +924,9 @@ export type WorkspaceDocuments = {
 export type Written = 
 /**
  *  Written at `path` - where the app moved the file meanwhile, if it
- *  did - which is now at `version`.
+ *  did - in `encoding`, which is now at `version`.
  */
-{ kind: "saved"; path: string; version: Version } | 
+{ kind: "saved"; path: string; version: Version; encoding: TextEncoding } | 
 /**  Someone else changed the file since: it is at `version`, unwritten. */
 { kind: "changed"; version: Version } | 
 /**  The file is gone (deleted, or moved by another app), unwritten. */

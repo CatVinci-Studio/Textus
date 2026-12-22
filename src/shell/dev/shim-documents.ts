@@ -43,7 +43,9 @@ export function documentCommand(
           throw new Error("No such file or directory (os error 2)");
         const version = (await versionOf(invoke, path)) ?? UNTIMED;
         if (version === UNTIMED) untimedText.set(path, text);
-        return { text, version };
+        const encoding =
+          (await invoke("dev_text_encoding", { path })) ?? "utf8";
+        return { text, version, encoding };
       })();
     case "write_document":
       return (async () => {
@@ -59,10 +61,16 @@ export function documentCommand(
           if (now === null) return { kind: "gone" };
           if (now !== expected) return { kind: "changed", version: now };
         }
-        await invoke("write_text_file", { path, contents: args?.text });
+        // The encoding goes along, for the shim to keep (dev_text_encoding).
+        const encoding = args?.encoding ?? "utf8";
+        await invoke("write_text_file", {
+          path,
+          contents: args?.text,
+          encoding,
+        });
         const version = (await versionOf(invoke, path)) ?? UNTIMED;
         if (version === UNTIMED) untimedText.set(path, args?.text);
-        return { kind: "saved", path, version };
+        return { kind: "saved", path, version, encoding };
       })();
   }
   return undefined;

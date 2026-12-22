@@ -209,7 +209,7 @@ export type DetachedTab_Deserialize = {
 	 *  What the source tab knew of its file (its version and line endings),
 	 *  so the receiving window's saves write over the same version.
 	 */
-	disk?: TabDisk | null,
+	disk?: TabDisk_Deserialize | null,
 	/**
 	 *  Bundled Help doc id when the dragged tab is a Help document, keeping its
 	 *  title and dedupe in the new window.
@@ -231,7 +231,7 @@ export type DetachedTab_Serialize = {
 	 *  What the source tab knew of its file (its version and line endings),
 	 *  so the receiving window's saves write over the same version.
 	 */
-	disk: TabDisk | null,
+	disk: TabDisk_Serialize | null,
 	/**
 	 *  Bundled Help doc id when the dragged tab is a Help document, keeping its
 	 *  title and dedupe in the new window.
@@ -276,11 +276,49 @@ export type PageBounds = {
  *  A tab's file as it last read or wrote it. Shape shared with `TabDisk`
  *  in `src/editor/document/tab-disk.ts`.
  */
-export type TabDisk = {
+export type TabDisk = TabDisk_Serialize | TabDisk_Deserialize;
+
+/**
+ *  A tab's file as it last read or wrote it. Shape shared with `TabDisk`
+ *  in `src/editor/document/tab-disk.ts`.
+ */
+export type TabDisk_Deserialize = {
 	version: Version,
 	crlf: boolean,
 	bom: boolean,
+	/**
+	 *  The bytes' encoding, written back in it; tabs kept before it was
+	 *  carried are UTF-8.
+	 */
+	encoding?: TextEncoding,
 };
+
+/**
+ *  A tab's file as it last read or wrote it. Shape shared with `TabDisk`
+ *  in `src/editor/document/tab-disk.ts`.
+ */
+export type TabDisk_Serialize = {
+	version: Version,
+	crlf: boolean,
+	bom: boolean,
+	/**
+	 *  The bytes' encoding, written back in it; tabs kept before it was
+	 *  carried are UTF-8.
+	 */
+	encoding: TextEncoding,
+};
+
+/**
+ *  How a document's bytes are text. Shape shared with `TextEncoding` in
+ *  `src/platform/bindings/files.ts`. A BOM is kept in the text as its
+ *  first character (U+FEFF), so it is written back as it was read.
+ */
+export type TextEncoding = "utf8" | "utf16le" | "utf16be" | 
+/**
+ *  Read from a GBK or GB18030 file; written as GB18030, a superset of
+ *  GBK in which every character fits.
+ */
+"gb18030";
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
 

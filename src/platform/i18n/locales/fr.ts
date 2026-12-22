@@ -803,6 +803,8 @@ utiliser une.
   outlineExpandAll: "Tout déplier",
   outlineCollapseAll: "Tout replier",
   wordCount: { one: "{n} mot", many: "{n} mots", other: "{n} mots" },
+  encodingConvertToUtf8: "Convertir en UTF-8",
+  encodingSavedIn: "Enregistré en {encoding}",
   slipCount: {
     one: "{n} problème",
     many: "{n} problèmes",

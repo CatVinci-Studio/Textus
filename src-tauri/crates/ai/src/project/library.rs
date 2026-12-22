@@ -91,7 +91,7 @@ pub fn read_library(root: &Path) -> Vec<LibraryEntry> {
         .into_iter()
         .filter_map(|path| {
             let stem = path.file_stem().and_then(|s| s.to_str())?;
-            let content = std::fs::read_to_string(&path).ok()?;
+            let content = ::files::text_encoding::read_text(&path).ok()?;
             // An entry with nothing in it yet is still listed (else a new entry seemed to
             // fail); relevant_library leaves it out of requests.
             Some(parse_library_entry(

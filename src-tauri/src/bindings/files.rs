@@ -16,6 +16,7 @@ pub(super) fn group() -> Group {
                 crate::commands::fs::listing::list_dirs,
                 crate::commands::fs::file_mtime_ms,
                 crate::disk::read_document,
+                crate::disk::decode_document,
                 crate::disk::write_document,
                 crate::disk::disk_state,
                 crate::disk::disk_follow,

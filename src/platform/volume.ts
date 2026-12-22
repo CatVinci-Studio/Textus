@@ -59,6 +59,7 @@ export interface Volume {
     path: string,
     text: string,
     expected: Generated.Version | null,
+    encoding: Generated.TextEncoding,
   ): Promise<Generated.Written>;
   diskState(path: string): Promise<Generated.DiskState>;
   /** Whether pictures can be saved beside its documents. */
@@ -129,8 +130,8 @@ const backend: Volume = {
   writeText: (path, text) => rust.files.write_text_file(path, text),
   createText: (path, text) => rust.files.create_text_file(path, text),
   readDocument: (path) => rust.files.read_document(path),
-  writeDocument: (path, text, expected) =>
-    rust.files.write_document(path, text, expected),
+  writeDocument: (path, text, expected, encoding) =>
+    rust.files.write_document(path, text, expected, encoding),
   diskState: (path) => rust.files.disk_state(path),
   pictures: true,
   conventions: (path) => rust.files.folder_conventions(path),

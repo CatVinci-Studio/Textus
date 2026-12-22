@@ -8,6 +8,7 @@ import type {
 import { nativeFiles, isScopedUrl } from "./native-files";
 import { isIOSApp } from "./capabilities";
 import { basename, contentRelative } from "./utils/path";
+import { backend } from "./backend";
 
 /**
  * Folders the backend can't walk, read and written here instead: a phone's
@@ -94,17 +95,28 @@ async function farState(path: string): Promise<DiskState> {
     : { kind: "present", version: `far:${ms}` };
 }
 
+/** A far file's text and encoding: a phone's pick read as bytes and
+ *  decoded by the backend, so a GBK or UTF-16 file opens as on disk; a
+ *  plugin's provider decodes its own text. */
+async function farText(path: string): Promise<Omit<DocumentRead, "version">> {
+  const files = farFiles(path);
+  if (files !== nativeFiles)
+    return { text: await files.readText(path), encoding: "utf8" };
+  return backend.files.decode_document(await files.readBase64(path));
+}
+
 /** The backend's document reads and guarded writes (src-tauri/crates/files/src/disk),
  *  for a far file. The look and the write are two calls to the provider:
- *  another device's write between them is not seen. */
+ *  another device's write between them is not seen. Written as the
+ *  provider writes text, UTF-8, which the saved tab then says. */
 export const farDocuments = {
   state: farState,
   read: async (path: string): Promise<DocumentRead> => {
-    const [text, state] = await Promise.all([
-      farFiles(path).readText(path),
-      farState(path),
-    ]);
-    return { text, version: state.kind === "present" ? state.version : "" };
+    const [read, state] = await Promise.all([farText(path), farState(path)]);
+    return {
+      ...read,
+      version: state.kind === "present" ? state.version : "",
+    };
   },
   write: async (
     path: string,
@@ -123,6 +135,7 @@ export const farDocuments = {
       kind: "saved",
       path,
       version: after.kind === "present" ? after.version : "",
+      encoding: "utf8",
     };
   },
 };

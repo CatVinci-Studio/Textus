@@ -11,14 +11,15 @@ export const documentCommands = {
    *  `read_document` (src-tauri/src/disk.rs). */
   readDocument: (path: string): Promise<Generated.DocumentRead> =>
     volumeOf(path).readDocument(path),
-  /** `text` at `path` only over `expected` (null: whatever is there).
-   *  Rust side: `write_document`. */
+  /** `text` at `path` in `encoding` only over `expected` (null: whatever
+   *  is there). Rust side: `write_document`. */
   writeDocument: (
     path: string,
     text: string,
     expected: Generated.Version | null,
+    encoding: Generated.TextEncoding,
   ): Promise<Generated.Written> =>
-    volumeOf(path).writeDocument(path, text, expected),
+    volumeOf(path).writeDocument(path, text, expected, encoding),
   /** Where `path` stands: its version, gone or unavailable. */
   diskState: (path: string): Promise<Generated.DiskState> =>
     volumeOf(path).diskState(path),

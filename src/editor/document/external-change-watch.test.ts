@@ -99,6 +99,7 @@ it("takes another app's text into a clean tab, and nothing for its own version",
   vi.mocked(fs.readDocument).mockResolvedValue({
     text: "# Longer\n",
     version: "v2",
+    encoding: "utf8",
   });
   const { result, flushes } = setup();
   // Its own save, told back: no news, no editor flushed.
@@ -117,6 +118,7 @@ it("takes this window's own write that is no save of the tab (a link rewritten a
   vi.mocked(fs.readDocument).mockResolvedValue({
     text: "# Long, [moved](b/a.md)\n",
     version: "v3",
+    encoding: "utf8",
   });
   const { result } = setup();
   await changed("v3", true);

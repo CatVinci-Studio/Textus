@@ -127,26 +127,17 @@ pub fn matching_lines(root: &Path, rel: &str, needle: &str) -> Vec<String> {
     if size_of(&path) > MAX_TEXT_BYTES {
         return Vec::new();
     }
-    let Ok(file) = std::fs::File::open(&path) else {
+    // GBK and UTF-16 as the editor opens them (text_encoding.rs); not
+    // text, or a NUL byte: a binary file, whatever its name.
+    let Ok(text) = ::files::text_encoding::read_text(&path) else {
         return Vec::new();
     };
-    let mut reader = std::io::BufReader::new(file);
-    let mut line = String::new();
-    let mut number = 0;
-    loop {
-        line.clear();
-        match reader.read_line(&mut line) {
-            Ok(0) => break,
-            // Not UTF-8, or a NUL byte: a binary file, whatever its name.
-            Ok(_) if line.contains('\0') => return Vec::new(),
-            Ok(_) => {
-                number += 1;
-                let text = line.strip_suffix('\n').unwrap_or(&line);
-                if !add(number, text.strip_suffix('\r').unwrap_or(text)) {
-                    break;
-                }
-            }
-            Err(_) => return Vec::new(),
+    if text.contains('\0') {
+        return Vec::new();
+    }
+    for (i, line) in text.lines().enumerate() {
+        if !add(i + 1, line) {
+            break;
         }
     }
     hits

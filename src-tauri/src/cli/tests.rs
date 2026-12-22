@@ -246,6 +246,18 @@ fn files_are_created_moved_listed_searched_and_read() {
     assert_eq!(at(&["read", "done/Plan.md"]).1, "# The plan\n");
     std::fs::write(dir.path().join("page.html"), "<h1>Hi</h1><p>there</p>").unwrap();
     assert_eq!(at(&["read", "page.html"]).1, "# Hi\n\nthere\n");
+
+    // Read and searched as the editor opens them: GBK and UTF-16.
+    let (gbk, _, _) = encoding_rs::GBK.encode("# 笔记\n月亮\n");
+    std::fs::write(dir.path().join("gbk.md"), &gbk).unwrap();
+    assert_eq!(at(&["read", "gbk.md"]).1, "# 笔记\n月亮\n");
+    let utf16: Vec<u8> = [0xFF, 0xFE]
+        .into_iter()
+        .chain("半月\n".encode_utf16().flat_map(u16::to_le_bytes))
+        .collect();
+    std::fs::write(dir.path().join("u16.txt"), utf16).unwrap();
+    assert_eq!(at(&["read", "u16.txt"]).1, "\u{FEFF}半月\n");
+    assert!(at(&["search", "月亮"]).1.contains("gbk.md:2"));
 }
 
 #[test]

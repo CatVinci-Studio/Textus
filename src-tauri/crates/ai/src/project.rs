@@ -6,7 +6,6 @@ use crate::memory::Remembered;
 use crate::workspace::{project_dir, project_file, strip_html_comments, WORKSPACE_DIR_NAME};
 use base64::Engine;
 use serde::Serialize;
-use std::io::BufRead;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};

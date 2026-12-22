@@ -44,6 +44,10 @@ pub struct TabDisk {
     version: crate::disk::version::Version,
     crlf: bool,
     bom: bool,
+    /// The bytes' encoding, written back in it; tabs kept before it was
+    /// carried are UTF-8.
+    #[serde(default)]
+    encoding: files::text_encoding::TextEncoding,
 }
 
 pub struct PendingDetachedTabs(pub Mutex<HashMap<String, DetachedTab>>);

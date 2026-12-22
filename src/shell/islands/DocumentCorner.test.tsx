@@ -20,7 +20,12 @@ function Page() {
   return (
     <>
       <div className="doc-end" ref={end} />
-      <DocumentCorners fronts={[{ tab, frame: "f" }]} lang="en" t={en} />
+      <DocumentCorners
+        fronts={[{ tab, frame: "f" }]}
+        onConvert={() => {}}
+        lang="en"
+        t={en}
+      />
     </>
   );
 }

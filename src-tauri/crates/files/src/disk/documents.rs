@@ -11,17 +11,20 @@
 use super::moves;
 use super::version::{DiskState, Version};
 use crate::locks::locked;
+use crate::text_encoding::{decode_or_error, encode, TextEncoding};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
-/// A document as read: its text and the version it was read at. Shape
-/// shared with `DocumentRead` in `src/platform/bindings/files.ts`.
+/// A document as read: its text, the version it was read at and the
+/// encoding its bytes were in, written back in it. Shape shared with
+/// `DocumentRead` in `src/platform/bindings/files.ts`.
 #[derive(Clone, Debug, serde::Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct DocumentRead {
     pub text: String,
     pub version: Version,
+    pub encoding: TextEncoding,
 }
 
 /// What a guarded write came to. Shape shared with `Written` in
@@ -31,8 +34,12 @@ pub struct DocumentRead {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Written {
     /// Written at `path` - where the app moved the file meanwhile, if it
-    /// did - which is now at `version`.
-    Saved { path: String, version: Version },
+    /// did - in `encoding`, which is now at `version`.
+    Saved {
+        path: String,
+        version: Version,
+        encoding: TextEncoding,
+    },
     /// Someone else changed the file since: it is at `version`, unwritten.
     Changed { version: Version },
     /// The file is gone (deleted, or moved by another app), unwritten.
@@ -64,9 +71,14 @@ pub fn hold(paths: &[&Path]) -> Vec<MutexGuard<'static, ()>> {
 pub fn read_now(path: &Path) -> std::io::Result<DocumentRead> {
     let mut file = std::fs::File::open(path)?;
     let version = Version::of(&file)?;
-    let mut text = String::new();
-    std::io::Read::read_to_string(&mut file, &mut text)?;
-    Ok(DocumentRead { text, version })
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut file, &mut bytes)?;
+    let (text, encoding) = decode_or_error(&bytes)?;
+    Ok(DocumentRead {
+        text,
+        version,
+        encoding,
+    })
 }
 
 /// Where a write expecting `expected` goes: `path` while it is still at
@@ -90,22 +102,29 @@ fn place_for(path: &Path, expected: Option<&Version>) -> std::io::Result<Result<
     })
 }
 
-/// `text` written at `path` if it is still at `expected` (None: whatever
-/// is there, or nothing - Save As, a draft's first file, the user's
-/// Overwrite). An error is a write that failed (read-only, the drive gone),
-/// never a conflict.
-pub fn write_now(path: &Path, text: &[u8], expected: Option<&Version>) -> std::io::Result<Written> {
-    write_with(path, text, expected, || {})
+/// `text` written at `path` in `encoding` if it is still at `expected`
+/// (None: whatever is there, or nothing - Save As, a draft's first file,
+/// the user's Overwrite). An error is a write that failed (read-only, the
+/// drive gone), never a conflict.
+pub fn write_now(
+    path: &Path,
+    text: &str,
+    encoding: TextEncoding,
+    expected: Option<&Version>,
+) -> std::io::Result<Written> {
+    write_with(path, text, encoding, expected, || {})
 }
 
 /// `write_now`, `meanwhile` run once the new text is written beside the
 /// file and before it is compared: where tests put another app's write.
 fn write_with(
     path: &Path,
-    text: &[u8],
+    text: &str,
+    encoding: TextEncoding,
     expected: Option<&Version>,
     meanwhile: impl FnOnce(),
 ) -> std::io::Result<Written> {
+    let bytes = encode(text, encoding);
     let _turn = hold(&[path]);
     let place = match place_for(path, expected)? {
         Ok(place) => place,
@@ -116,7 +135,7 @@ fn write_with(
     }
     let staged = crate::atomic::stage(
         &place,
-        |file| file.write_all(text),
+        |file| file.write_all(&bytes),
         crate::atomic::Over::Kept,
     )?;
     meanwhile();
@@ -141,6 +160,7 @@ fn write_with(
     Ok(Written::Saved {
         path: place.to_string_lossy().into_owned(),
         version,
+        encoding,
     })
 }
 
@@ -158,18 +178,26 @@ pub async fn state(path: String) -> Result<DiskState, String> {
     blocking(move || Ok(DiskState::of(Path::new(&path)))).await
 }
 
-/// `text` written at `path` if the file there is still at `expected`;
-/// None writes whatever is there (a new file, the user's Overwrite).
+/// `text` written at `path` in `encoding` (the one it was read in; None
+/// is UTF-8) if the file there is still at `expected`; None writes
+/// whatever is there (a new file, the user's Overwrite).
 pub async fn write(
     path: String,
     text: String,
     expected: Option<Version>,
+    encoding: Option<TextEncoding>,
 ) -> Result<Written, String> {
     crate::fs::require_non_empty(&path)?;
     crate::own::not_a_secret(&path)?;
     let path = PathBuf::from(path);
     blocking(move || {
-        write_now(&path, text.as_bytes(), expected.as_ref()).map_err(|e| e.to_string())
+        write_now(
+            &path,
+            &text,
+            encoding.unwrap_or_default(),
+            expected.as_ref(),
+        )
+        .map_err(|e| e.to_string())
     })
     .await
 }

@@ -72,7 +72,7 @@ pub fn set(record: &Path, change: &mut FileChange, on: bool) -> Result<(), Strin
         return Ok(());
     }
     let file = Path::new(&change.file);
-    let now = std::fs::read_to_string(file).ok();
+    let now = ::files::text_encoding::read_text(file).ok();
     let expected = if on {
         change.before.clone()
     } else {
@@ -85,8 +85,8 @@ pub fn set(record: &Path, change: &mut FileChange, on: bool) -> Result<(), Strin
         ));
     }
     match (on, &change.before) {
-        (true, _) => write(file, &change.after)?,
-        (false, Some(before)) => write(file, before)?,
+        (true, _) => write(file, &change.after, change.encoding)?,
+        (false, Some(before)) => write(file, before, change.encoding)?,
         // A file it made, discarded: to the Trash, where the user can get it
         // back; set aside in the record where there is none.
         (false, None) => {

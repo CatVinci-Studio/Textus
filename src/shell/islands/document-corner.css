@@ -53,8 +53,9 @@
   }
 }
 
-/* The zoom, pressed to undo it: the count's capsule, as a button. */
-.document-corner .zoom-readout {
+/* The zoom, pressed to undo it, and the file's encoding, pressed to
+   convert it: the count's capsule, as a button. */
+.document-corner :is(.zoom-readout, .encoding-badge) {
   padding: 2px 8px;
   border: none;
   border-radius: var(--shape-pill);
@@ -75,7 +76,7 @@
 }
 
 @media (any-hover: hover) {
-  .document-corner .zoom-readout:hover {
+  .document-corner :is(.zoom-readout, .encoding-badge):hover {
     background: var(--ui-hover);
   }
 }
@@ -110,10 +111,12 @@
 
 /* Under a finger the corner's buttons take a fingertip, past the capsule
    they are drawn as. */
-:root[data-touch] :is(.count-button, .zoom-readout, .slip-count) {
+:root[data-touch]
+  :is(.count-button, .zoom-readout, .slip-count, .encoding-badge) {
   position: relative;
 }
-:root[data-touch] :is(.count-button, .zoom-readout, .slip-count)::after {
+:root[data-touch]
+  :is(.count-button, .zoom-readout, .slip-count, .encoding-badge)::after {
   content: "";
   position: absolute;
   top: 50%;

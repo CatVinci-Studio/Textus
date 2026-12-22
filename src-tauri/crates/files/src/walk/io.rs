@@ -75,8 +75,9 @@ pub fn read_text_and_metadata(
     if meta.len() > max {
         return Ok(None);
     }
-    let mut text = String::with_capacity(meta.len() as usize);
-    file.read_to_string(&mut text)?;
+    let mut bytes = Vec::with_capacity(meta.len() as usize);
+    file.read_to_end(&mut bytes)?;
+    let (text, _) = crate::text_encoding::decode_or_error(&bytes)?;
     Ok(Some((text, meta)))
 }
 

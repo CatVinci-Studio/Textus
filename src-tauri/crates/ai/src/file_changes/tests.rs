@@ -158,3 +158,25 @@ fn a_windows_file_is_edited_as_read_and_keeps_its_line_endings() {
     );
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "A\r\nB\r\n");
 }
+
+#[test]
+fn a_gbk_file_is_edited_and_undone_in_its_own_encoding() {
+    let (dir, conversation) = folder();
+    let open = dir.path().join("open.md");
+    let edits = FileEdits::new(Some(dir.path()), Some(&conversation), Some(&open), false).unwrap();
+    let file = dir.path().join("笔记.md");
+    let gbk = |text: &str| encode(text, TextEncoding::Gb18030);
+    std::fs::write(&file, gbk("第一章：开头。\n")).unwrap();
+    let out = edits.run(
+        &call(
+            "edit_file",
+            json!({"path": "笔记.md", "old": "开头", "new": "起点"}),
+        ),
+        edit_file,
+    );
+    assert_eq!(std::fs::read(&file).unwrap(), gbk("第一章：起点。\n"));
+    let id = change_of(&out);
+    let (_, problems) = ai_set_file_changes(conversation, vec![id], false).unwrap();
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(std::fs::read(&file).unwrap(), gbk("第一章：开头。\n"));
+}

@@ -60,7 +60,11 @@ export async function writeForAgent(
     if (!doc.replaceText(content, doc.revision()))
       throw new Error(`${path} changed while it was being written.`);
     await getWindowAccess()?.saveAt(path);
-  } else await fs.writeTextFile(path, content);
+  } else {
+    // A file there keeps its encoding (a GBK file stays GBK); a new one is UTF-8.
+    const there = await fs.readDocument(path).catch(() => null);
+    await fs.writeDocument(path, content, null, there?.encoding ?? "utf8");
+  }
   filesChanged([{ file: path, applied: true }]);
   return null;
 }

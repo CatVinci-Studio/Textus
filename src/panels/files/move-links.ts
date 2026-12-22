@@ -95,13 +95,21 @@ async function rewrite(
     // The tab's text and its revision as planned on: typed in meanwhile,
     // its replacement is refused rather than written over the typing.
     const revision = open?.revision();
-    const before = open ? open.text() : await fs.readTextFile(path);
+    // A file's version and encoding as read: written back in it (a GBK
+    // file stays GBK), and only over that version.
+    const read = open ? null : await fs.readDocument(path);
+    const before = open ? open.text() : read!.text;
     const after = await next(before);
     if (after === before) return false;
     if (open)
       return open.replaceText(after, revision!) ? { before, after } : null;
-    await fs.writeTextFile(path, after);
-    return { before, after };
+    const written = await fs.writeDocument(
+      path,
+      after,
+      read!.version,
+      read!.encoding,
+    );
+    return written.kind === "saved" ? { before, after } : null;
   } catch {
     return null;
   }

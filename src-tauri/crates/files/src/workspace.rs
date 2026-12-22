@@ -49,8 +49,8 @@ pub fn documents_in(root: &Path) -> WorkspaceDocuments {
             truncated = true;
             break;
         }
-        // Not UTF-8: not a document of ours.
-        let Ok(text) = std::fs::read_to_string(&file.path) else {
+        // Not text: not a document of ours.
+        let Ok(text) = crate::text_encoding::read_text(&file.path) else {
             continue;
         };
         total += size;
@@ -162,7 +162,7 @@ pub fn search_files(
         if size > MAX_DOCUMENT_BYTES {
             continue;
         }
-        let Ok(text) = std::fs::read_to_string(&file.path) else {
+        let Ok(text) = crate::text_encoding::read_text(&file.path) else {
             continue;
         };
         // Lowercased once for the file, not line by line: most files hold

@@ -1,4 +1,5 @@
 use super::*;
+use crate::text_encoding::TextEncoding;
 
 fn version_of(path: &Path) -> Version {
     DiskState::of(path).version().cloned().expect("a file")
@@ -6,7 +7,7 @@ fn version_of(path: &Path) -> Version {
 
 fn saved_at(written: Written) -> (String, Version) {
     match written {
-        Written::Saved { path, version } => (path, version),
+        Written::Saved { path, version, .. } => (path, version),
         other => panic!("not saved: {other:?}"),
     }
 }
@@ -18,12 +19,13 @@ fn a_write_over_the_version_read_saves_and_gives_the_new_version() {
     std::fs::write(&file, "one").unwrap();
     let read = read_now(&file).unwrap();
     assert_eq!(read.text, "one");
-    let (at, version) = saved_at(write_now(&file, b"two", Some(&read.version)).unwrap());
+    let (at, version) =
+        saved_at(write_now(&file, "two", TextEncoding::Utf8, Some(&read.version)).unwrap());
     assert_eq!(Path::new(&at), file);
     assert_eq!(version, version_of(&file));
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "two");
     // Written again from the version this write gave: no conflict with itself.
-    saved_at(write_now(&file, b"three", Some(&version)).unwrap());
+    saved_at(write_now(&file, "three", TextEncoding::Utf8, Some(&version)).unwrap());
 }
 
 #[test]
@@ -33,7 +35,13 @@ fn another_apps_edit_since_the_read_is_not_written_over() {
     std::fs::write(&file, "mine").unwrap();
     let read = read_now(&file).unwrap();
     crate::atomic::write_sync(&file, "theirs").unwrap();
-    let written = write_now(&file, b"mine, edited", Some(&read.version)).unwrap();
+    let written = write_now(
+        &file,
+        "mine, edited",
+        TextEncoding::Utf8,
+        Some(&read.version),
+    )
+    .unwrap();
     assert_eq!(
         written,
         Written::Changed {
@@ -49,9 +57,15 @@ fn another_apps_edit_during_the_write_is_not_written_over() {
     let file = dir.path().join("a.md");
     std::fs::write(&file, "mine").unwrap();
     let read = read_now(&file).unwrap();
-    let written = write_with(&file, b"mine, edited", Some(&read.version), || {
-        std::fs::write(&file, "theirs, longer").unwrap();
-    })
+    let written = write_with(
+        &file,
+        "mine, edited",
+        TextEncoding::Utf8,
+        Some(&read.version),
+        || {
+            std::fs::write(&file, "theirs, longer").unwrap();
+        },
+    )
     .unwrap();
     assert!(matches!(written, Written::Changed { .. }), "{written:?}");
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "theirs, longer");
@@ -67,12 +81,12 @@ fn a_file_deleted_since_the_read_is_not_made_again() {
     let read = read_now(&file).unwrap();
     std::fs::remove_file(&file).unwrap();
     assert_eq!(
-        write_now(&file, b"edited", Some(&read.version)).unwrap(),
+        write_now(&file, "edited", TextEncoding::Utf8, Some(&read.version)).unwrap(),
         Written::Gone
     );
     assert!(!file.exists());
     // Recreate, the user said: written expecting nothing.
-    saved_at(write_now(&file, b"edited", None).unwrap());
+    saved_at(write_now(&file, "edited", TextEncoding::Utf8, None).unwrap());
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "edited");
 }
 
@@ -89,7 +103,8 @@ fn a_file_the_app_renamed_while_its_save_waited_is_saved_at_its_new_name() {
     std::fs::create_dir(&folder).unwrap();
     let moved = folder.join("final.md");
     crate::atomic::move_entry(&new, &moved).unwrap();
-    let (at, _) = saved_at(write_now(&old, b"edited", Some(&read.version)).unwrap());
+    let (at, _) =
+        saved_at(write_now(&old, "edited", TextEncoding::Utf8, Some(&read.version)).unwrap());
     assert_eq!(Path::new(&at), moved);
     assert_eq!(std::fs::read_to_string(&moved).unwrap(), "edited");
     assert!(
@@ -106,7 +121,7 @@ fn a_file_another_app_renamed_is_gone_not_followed() {
     let read = read_now(&old).unwrap();
     std::fs::rename(&old, dir.path().join("y.md")).unwrap();
     assert_eq!(
-        write_now(&old, b"edited", Some(&read.version)).unwrap(),
+        write_now(&old, "edited", TextEncoding::Utf8, Some(&read.version)).unwrap(),
         Written::Gone
     );
 }
@@ -121,9 +136,15 @@ fn a_drive_gone_during_the_save_leaves_the_file_as_it_was_and_unsaved() {
     let read = read_now(&file).unwrap();
     // The share drops while the new text is being written: its folder goes.
     let away = share.path().join("unmounted");
-    let written = write_with(&file, b"edited", Some(&read.version), || {
-        std::fs::rename(&mount, &away).unwrap();
-    });
+    let written = write_with(
+        &file,
+        "edited",
+        TextEncoding::Utf8,
+        Some(&read.version),
+        || {
+            std::fs::rename(&mount, &away).unwrap();
+        },
+    );
     assert!(
         !matches!(written, Ok(Written::Saved { .. })),
         "a save that didn't land is not called saved: {written:?}"
@@ -135,6 +156,61 @@ fn a_drive_gone_during_the_save_leaves_the_file_as_it_was_and_unsaved() {
 fn a_new_file_gets_its_folders() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("new/deeper/a.md");
-    saved_at(write_now(&file, b"text", None).unwrap());
+    saved_at(write_now(&file, "text", TextEncoding::Utf8, None).unwrap());
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "text");
+}
+
+#[tokio::test]
+async fn a_gbk_document_reads_and_saves_back_as_gb18030() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("笔记.md");
+    let (gbk, _, _) = encoding_rs::GBK.encode("# 第一章\n\n中文笔记。\n");
+    std::fs::write(&file, &gbk).unwrap();
+    let read = read(file.to_string_lossy().into_owned()).await.unwrap();
+    assert_eq!(read.text, "# 第一章\n\n中文笔记。\n");
+    assert_eq!(read.encoding, TextEncoding::Gb18030);
+    // A character GBK lacks still fits: the file is written as GB18030.
+    let text = format!("{}€ 😀\n", read.text);
+    let written = write(
+        file.to_string_lossy().into_owned(),
+        text.clone(),
+        Some(read.version),
+        Some(read.encoding),
+    )
+    .await
+    .unwrap();
+    saved_at(written);
+    let bytes = std::fs::read(&file).unwrap();
+    assert!(std::str::from_utf8(&bytes).is_err(), "still not UTF-8");
+    assert_eq!(read_now(&file).unwrap().text, text);
+}
+
+#[tokio::test]
+async fn converted_to_utf8_a_document_is_written_as_utf8() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("a.txt");
+    std::fs::write(&file, [0xFF, 0xFE, b'h', 0, b'i', 0]).unwrap();
+    let read = read_now(&file).unwrap();
+    assert_eq!(
+        (read.text.as_str(), read.encoding),
+        ("\u{FEFF}hi", TextEncoding::Utf16le)
+    );
+    let path = file.to_string_lossy().into_owned();
+    saved_at(
+        write(path, "hi".into(), Some(read.version), None)
+            .await
+            .unwrap(),
+    );
+    assert_eq!(std::fs::read(&file).unwrap(), b"hi");
+}
+
+#[test]
+fn a_binary_file_is_still_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("a.md");
+    std::fs::write(&file, b"\x89PNG\r\n\x1a\n\0\0\xff").unwrap();
+    assert_eq!(
+        read_now(&file).unwrap_err().kind(),
+        std::io::ErrorKind::InvalidData
+    );
 }

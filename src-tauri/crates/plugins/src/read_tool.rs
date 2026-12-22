@@ -152,7 +152,8 @@ fn read_file(dir: &Path, rel: &str) -> Result<String, String> {
         return Err(format!("`{rel}` isn't a file of this plugin."));
     }
     let bytes = std::fs::read(&target).map_err(|e| e.to_string())?;
-    let text = String::from_utf8(bytes).map_err(|_| format!("`{rel}` isn't text."))?;
+    let (text, _) =
+        ::files::text_encoding::decode(&bytes).ok_or_else(|| format!("`{rel}` isn't text."))?;
     Ok(match text.char_indices().nth(FILE_CHARS) {
         Some((cut, _)) => format!("{}\n… (cut at {FILE_CHARS} characters)", &text[..cut]),
         None => text,
