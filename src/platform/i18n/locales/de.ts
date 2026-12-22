@@ -668,6 +668,8 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   errorNetwork:
     "Keine Verbindung möglich. Prüfe deine Internetverbindung oder Proxy-Einstellungen.",
   errorFileTooBig: "Diese Datei ist zu groß, um sie in Textus zu öffnen.",
+  errorNotInEncoding:
+    "Es enthält jetzt Zeichen, die seine Kodierung GBK nicht fassen kann. Wandle es in UTF-8 um, um sie zu speichern.",
   errorNotDocument: "Textus kann diese Datei nicht als Dokument lesen.",
   errorBadName:
     "Dieser Name geht nicht. Ein Name darf nicht leer sein und kein / oder \\ enthalten.",

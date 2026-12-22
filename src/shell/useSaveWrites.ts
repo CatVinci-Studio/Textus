@@ -18,6 +18,7 @@ import { isDocumentName } from "../editor/document/document-name";
 import { tabIsDirty, type DocTab } from "../editor/document/doc-tabs";
 import {
   asUtf8,
+  convertedToUtf8,
   fileExists,
   readDocument,
   writeDocument,
@@ -35,7 +36,7 @@ import { moveConversations } from "../panels/ai/chat/chat-history";
 import { emitPluginEvent } from "../panels/plugins/app-bridge";
 import type { Strings } from "../platform/i18n/strings";
 import type { TabState } from "./tabs/useTabState";
-import { errorText } from "../platform/utils/error-text";
+import { errorCode, errorText } from "../platform/utils/error-text";
 import { explainError } from "../platform/utils/error-explain";
 
 import { useCallback, useEffect } from "react";
@@ -50,6 +51,25 @@ type WriteOrReport = (
   expect: TabDisk["version"] | null,
   from?: string | null,
 ) => Promise<WriteResult | null>;
+
+/** Says why a write failed, and resolves null; the tab stays dirty. */
+async function reportFailed(
+  path: string,
+  err: unknown,
+  t: Strings,
+): Promise<null> {
+  const lines = [
+    fill(t.saveFailedMessage, { name: basename(path) }),
+    /read-only|permission denied/i.test(errorText(err))
+      ? t.saveReadOnlyHint
+      : explainError(err, t),
+  ];
+  await showMessage(lines.join("\n"), {
+    title: t.saveFailedTitle,
+    tone: "error",
+  });
+  return null;
+}
 
 /** Writing a document's file, or saying why it couldn't, and a draft's
  *  first file (or a document's new one) adopted by its tab. */
@@ -66,30 +86,37 @@ export function useFileWrites({
   // Writes a document, or says why it couldn't and resolves null; the tab
   // stays dirty, so nothing is lost. A tracked document's file gets its
   // original, its changes going beside it; `from` is where it was tracked.
+  // Text its file's encoding (Windows' GBK) can't hold is written as UTF-8
+  // only if the user says so: never with stand-ins, never unasked.
   const writeOrReport = useCallback<WriteOrReport>(
     async (path, content, disk, expect, from = path) => {
-      try {
-        const written = await writeDocument(
-          path,
-          fileTextFor(from, content),
-          disk,
-          expect,
-        );
-        if (written.kind === "saved")
-          await writeRevisions(written.path, content, from);
-        return written;
-      } catch (err) {
-        const lines = [
-          fill(t.saveFailedMessage, { name: basename(path) }),
-          /read-only|permission denied/i.test(errorText(err))
-            ? t.saveReadOnlyHint
-            : explainError(err, t),
-        ];
-        await showMessage(lines.join("\n"), {
-          title: t.saveFailedTitle,
-          tone: "error",
-        });
-        return null;
+      let format = disk;
+      for (;;) {
+        try {
+          const written = await writeDocument(
+            path,
+            fileTextFor(from, content),
+            format,
+            expect,
+          );
+          if (written.kind === "saved")
+            await writeRevisions(written.path, content, from);
+          return written;
+        } catch (err) {
+          const utf8 = convertedToUtf8({ content, disk: format })?.disk;
+          if (!utf8 || errorCode(errorText(err)) !== "notInEncoding")
+            return reportFailed(path, err, t);
+          const convert = await showConfirm(
+            `${fill(t.saveFailedMessage, { name: basename(path) })}\n${t.errorNotInEncoding}`,
+            {
+              title: t.saveFailedTitle,
+              okLabel: t.encodingConvertToUtf8,
+              cancelLabel: t.cancel,
+            },
+          );
+          if (!convert) return null;
+          format = utf8;
+        }
       }
     },
     [t],

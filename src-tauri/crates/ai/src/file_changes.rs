@@ -389,7 +389,8 @@ fn write(file: &Path, text: &str, encoding: TextEncoding) -> Result<(), String> 
     if let Some(parent) = file.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    ::files::atomic::write_sync(file, encode(text, encoding)).map_err(|e| e.to_string())
+    let bytes = encode(text, encoding).map_err(|e| e.to_string())?;
+    ::files::atomic::write_sync(file, bytes).map_err(|e| e.to_string())
 }
 
 /// The changes `ids` of `conversation`, as kept.

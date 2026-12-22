@@ -6,6 +6,8 @@
  * version is its time there.
  */
 
+import { ownError } from "../../platform/utils/error-text";
+
 type Invoke = (cmd: string, args: unknown) => unknown;
 
 /** The version of a file no time is told for (a canned read). */
@@ -50,6 +52,13 @@ export function documentCommand(
     case "write_document":
       return (async () => {
         const expected = (args?.expected ?? null) as string | null;
+        // Windows' GBK holds no character past the BMP (an emoji): refused
+        // as the backend's encode refuses it.
+        if (
+          args?.encoding === "gbk" &&
+          /[\u{10000}-\u{10FFFF}]/u.test(String(args?.text))
+        )
+          throw new Error(ownError("notInEncoding"));
         if (expected === UNTIMED && untimedText.has(path)) {
           const now = await Promise.resolve()
             .then(() => invoke("read_text_file", { path }))

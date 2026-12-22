@@ -214,3 +214,42 @@ fn a_binary_file_is_still_refused() {
         std::io::ErrorKind::InvalidData
     );
 }
+
+#[tokio::test]
+async fn a_windows_gbk_document_keeps_its_euro_byte_and_refuses_what_gbk_lacks() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("price.md");
+    let path = file.to_string_lossy().into_owned();
+    std::fs::write(&file, b"price \x80 5\n").unwrap();
+    let read = read(path.clone()).await.unwrap();
+    assert_eq!(
+        (read.text.as_str(), read.encoding),
+        ("price € 5\n", TextEncoding::Gbk)
+    );
+    // Edited and saved: the euro sign is still the one byte.
+    let written = write(
+        path.clone(),
+        "price € 6\n".into(),
+        Some(read.version),
+        Some(read.encoding),
+    )
+    .await
+    .unwrap();
+    let (_, version) = saved_at(written);
+    assert_eq!(std::fs::read(&file).unwrap(), b"price \x80 6\n");
+    // An emoji GBK has no byte for: not written, the file as it was.
+    let refused = write(
+        path.clone(),
+        "price € 6 😀\n".into(),
+        Some(version.clone()),
+        Some(TextEncoding::Gbk),
+    )
+    .await
+    .unwrap_err();
+    assert!(crate::errors::is(&refused, "notInEncoding"), "{refused}");
+    assert_eq!(std::fs::read(&file).unwrap(), b"price \x80 6\n");
+    // Converted to UTF-8, it saves.
+    let written = write(path, "price € 6 😀\n".into(), Some(version), None);
+    saved_at(written.await.unwrap());
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "price € 6 😀\n");
+}

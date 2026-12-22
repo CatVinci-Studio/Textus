@@ -590,6 +590,7 @@ export default {
   errorTimeout: "等待時間過長。請檢查網路後再試。",
   errorNetwork: "無法連線。請檢查網路或代理伺服器設定。",
   errorFileTooBig: "這個檔案太大，Textus 無法開啟。",
+  errorNotInEncoding: "其中有編碼 GBK 存不下的字元。轉換為 UTF-8 才能儲存。",
   errorNotDocument: "Textus 無法把這個檔案當作文件讀取。",
   errorBadName: "這個名稱不能使用：名稱不能為空，也不能包含 / 或 \\。",
   errorMoveIntoItself: "資料夾不能移到它自己裡面。",

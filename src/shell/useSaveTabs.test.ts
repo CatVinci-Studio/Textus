@@ -387,6 +387,43 @@ describe("autosaveTab", () => {
     expect(result.current.tabState.tabs[0].savedContent).toBe("original");
   });
 
+  it("offers UTF-8 when a Windows GBK file can't hold the text, and saves it so only if told", async () => {
+    // As the backend refuses it: GBK has no byte for the emoji.
+    const write = vi.mocked(fs.writeDocument).getMockImplementation()!;
+    vi.mocked(fs.writeDocument).mockImplementation(async (...args) =>
+      args[3] === "gbk"
+        ? Promise.reject(ownError("notInEncoding"))
+        : write(...args),
+    );
+    const gbk: DocTab = {
+      ...doc,
+      content: "price € 6 😀",
+      disk: { version: "v1", crlf: false, bom: false, encoding: "gbk" },
+    };
+    vi.mocked(showConfirm).mockResolvedValueOnce(false);
+    const result = setup(gbk);
+    await act(async () => {
+      expect(await result.current.saveTab("a")).toBe(false);
+    });
+    expect(disk.get("/notes/a.md")?.text).toBe("original\r\n");
+    expect(result.current.tabState.tabs[0].disk?.encoding).toBe("gbk");
+
+    vi.mocked(showConfirm).mockResolvedValueOnce(true);
+    await act(async () => {
+      expect(await result.current.saveTab("a")).toBe(true);
+    });
+    expect(vi.mocked(fs.writeDocument).mock.calls.map((c) => c[3])).toEqual([
+      "gbk",
+      "gbk",
+      "utf8",
+    ]);
+    expect(disk.get("/notes/a.md")?.text).toBe("price € 6 😀");
+    expect(result.current.tabState.tabs[0]).toMatchObject({
+      savedContent: "price € 6 😀",
+      disk: { encoding: "utf8" },
+    });
+  });
+
   it("does not take its own earlier write for an outside change", async () => {
     // A save right behind another, before React has rendered the first
     // one's new version into the tab state.

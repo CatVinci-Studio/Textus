@@ -689,6 +689,8 @@ utiliser une.
     "Connexion impossible. Vérifiez votre connexion Internet ou vos réglages de proxy.",
   errorFileTooBig:
     "Ce fichier est trop volumineux pour être ouvert dans Textus.",
+  errorNotInEncoding:
+    "Il contient maintenant des caractères que son encodage, GBK, ne peut pas contenir. Convertissez-le en UTF-8 pour les enregistrer.",
   errorNotDocument: "Textus ne peut pas lire ce fichier comme un document.",
   errorBadName:
     "Ce nom ne peut pas être utilisé. Un nom ne peut pas être vide ni contenir / ou \\.",

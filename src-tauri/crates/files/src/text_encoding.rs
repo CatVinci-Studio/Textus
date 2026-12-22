@@ -4,7 +4,7 @@
 //! reader of a document uses, so a file that opens also searches, indexes
 //! and reaches the AI.
 
-use encoding_rs::{Encoding, GB18030, UTF_16BE, UTF_16LE};
+use encoding_rs::{Encoding, GB18030, GBK, UTF_16BE, UTF_16LE};
 
 /// How a document's bytes are text. Shape shared with `TextEncoding` in
 /// `src/platform/bindings/files.ts`. A BOM is kept in the text as its
@@ -20,14 +20,19 @@ pub enum TextEncoding {
     /// Read from a GBK or GB18030 file; written as GB18030, a superset of
     /// GBK in which every character fits.
     Gb18030,
+    /// Windows' Chinese "ANSI" (code page 936): GBK with the euro sign as
+    /// the single byte 0x80, which GB18030 would write otherwise. Written
+    /// as GBK; a character it lacks is refused, never replaced.
+    Gbk,
 }
 
 impl TextEncoding {
-    const ALL: [(Self, &'static str); 4] = [
+    const ALL: [(Self, &'static str); 5] = [
         (Self::Utf8, "utf8"),
         (Self::Utf16le, "utf16le"),
         (Self::Utf16be, "utf16be"),
         (Self::Gb18030, "gb18030"),
+        (Self::Gbk, "gbk"),
     ];
 
     /// Its name as serialized: where it travels inside a string.
@@ -48,9 +53,10 @@ impl TextEncoding {
 /// taken for a legacy encoding.
 const BINARY_STARTS: [&[u8]; 2] = [b"%PDF-", b"PK\x03\x04"];
 
-/// `bytes` as text and its encoding: a BOM's, else UTF-8, else GB18030
-/// when every byte reads as such; None for anything else (binary). Never
-/// lossy: a byte that doesn't decode is no text of ours.
+/// `bytes` as text and its encoding: a BOM's, else UTF-8, else GB18030,
+/// else Windows' GBK, each only when every byte reads as such and writes
+/// back the same; None for anything else (binary). Never lossy: a byte
+/// that doesn't decode is no text of ours.
 pub fn decode(bytes: &[u8]) -> Option<(String, TextEncoding)> {
     let with_bom = |encoding: &'static Encoding, kind| {
         let (text, malformed) = encoding.decode_without_bom_handling(&bytes[2..]);
@@ -68,12 +74,18 @@ pub fn decode(bytes: &[u8]) -> Option<(String, TextEncoding)> {
     if bytes.contains(&0) || BINARY_STARTS.iter().any(|s| bytes.starts_with(s)) {
         return None;
     }
-    // Only where the text writes back as the same bytes: a few sequences
-    // (0x80, A3 A0) don't, and a save would alter what was never edited.
-    GB18030
-        .decode_without_bom_handling_and_without_replacement(bytes)
-        .filter(|text| *encode(text, TextEncoding::Gb18030) == *bytes)
-        .map(|text| (text.into_owned(), TextEncoding::Gb18030))
+    // Only where the text writes back as the same bytes, else a save
+    // would alter what was never edited. GB18030 first, so a plain GBK
+    // file (the same bytes in both) stays one every character fits in;
+    // Windows' GBK for a euro sign as 0x80. A3 A0 is neither's.
+    [(GB18030, TextEncoding::Gb18030), (GBK, TextEncoding::Gbk)]
+        .into_iter()
+        .find_map(|(decoder, kind)| {
+            decoder
+                .decode_without_bom_handling_and_without_replacement(bytes)
+                .filter(|text| encode(text, kind).is_ok_and(|again| again == bytes))
+                .map(|text| (text.into_owned(), kind))
+        })
 }
 
 /// A far file's bytes as text (a phone's pick, read by its plugin), with
@@ -112,21 +124,32 @@ pub fn read_text(path: &std::path::Path) -> std::io::Result<String> {
 }
 
 /// `text` in `encoding`'s bytes. A leading U+FEFF becomes that
-/// encoding's BOM; UTF-16 always has one, the only way it is read.
-pub fn encode(text: &str, encoding: TextEncoding) -> Vec<u8> {
+/// encoding's BOM; UTF-16 always has one, the only way it is read. Only
+/// GBK can't hold every character: such text is refused (`notInEncoding`),
+/// never written with stand-ins, nor in another encoding unasked.
+pub fn encode(text: &str, encoding: TextEncoding) -> std::io::Result<Vec<u8>> {
     let bom = if text.starts_with('\u{FEFF}') {
         ""
     } else {
         "\u{FEFF}"
     };
     let utf16 = || bom.encode_utf16().chain(text.encode_utf16());
-    match encoding {
+    Ok(match encoding {
         TextEncoding::Utf8 => text.as_bytes().to_vec(),
         TextEncoding::Utf16le => utf16().flat_map(u16::to_le_bytes).collect(),
         TextEncoding::Utf16be => utf16().flat_map(u16::to_be_bytes).collect(),
         // GB18030 maps every Unicode scalar: never a replacement.
         TextEncoding::Gb18030 => GB18030.encode(text).0.into_owned(),
-    }
+        TextEncoding::Gbk => match GBK.encode(text) {
+            (bytes, _, false) => bytes.into_owned(),
+            _ => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    crate::errors::error("notInEncoding"),
+                ))
+            }
+        },
+    })
 }
 
 #[cfg(test)]
@@ -149,13 +172,13 @@ mod tests {
             } else {
                 TEXT.to_string()
             };
-            let bytes = encode(&text, encoding);
+            let bytes = encode(&text, encoding).unwrap();
             assert_eq!(
                 decode(&bytes),
                 Some((text.clone(), encoding)),
                 "{encoding:?}"
             );
-            assert_eq!(encode(&decode(&bytes).unwrap().0, encoding), bytes);
+            assert_eq!(encode(&decode(&bytes).unwrap().0, encoding).unwrap(), bytes);
         }
     }
 
@@ -168,21 +191,62 @@ mod tests {
         );
         // Saved untouched, the same bytes.
         let (text, encoding) = decode(&gbk).unwrap();
-        assert_eq!(encode(&text, encoding), gbk.as_ref());
+        assert_eq!(encode(&text, encoding).unwrap(), gbk.as_ref());
+    }
+
+    #[test]
+    fn a_windows_ansi_file_with_a_euro_sign_reads_as_gbk_and_keeps_its_bytes() {
+        let bytes = b"price \x80 5";
+        assert_eq!(
+            decode(bytes),
+            Some(("price € 5".to_string(), TextEncoding::Gbk))
+        );
+        assert_eq!(encode("price € 5", TextEncoding::Gbk).unwrap(), bytes);
+        // Chinese and a euro sign, as Notepad saves them as ANSI.
+        let (cp936, _, unmappable) = GBK.encode("价格：€5，中文笔记。\r\n");
+        assert!(!unmappable);
+        assert!(cp936.contains(&0x80));
+        let (text, encoding) = decode(&cp936).unwrap();
+        assert_eq!(
+            (text.as_str(), encoding),
+            ("价格：€5，中文笔记。\r\n", TextEncoding::Gbk)
+        );
+        assert_eq!(encode(&text, encoding).unwrap(), cp936.as_ref());
+        // Edited, the euro sign stays one byte.
+        let edited = encode(&format!("{text}再加一欧元：€"), encoding).unwrap();
+        assert_eq!(edited.last(), Some(&0x80));
+    }
+
+    #[test]
+    fn a_character_gbk_lacks_is_refused_not_replaced() {
+        let err = encode("价格 😀", TextEncoding::Gbk).unwrap_err();
+        assert!(
+            crate::errors::is(&err.to_string(), "notInEncoding"),
+            "{err}"
+        );
+        // Every other encoding holds it.
+        for encoding in [
+            TextEncoding::Utf8,
+            TextEncoding::Utf16le,
+            TextEncoding::Gb18030,
+        ] {
+            assert!(encode("价格 😀", encoding).is_ok());
+        }
     }
 
     #[test]
     fn utf16_bom_bytes_are_written_back() {
+        let utf16 = |text, encoding| encode(text, encoding).unwrap();
         assert_eq!(
-            encode("\u{FEFF}a", TextEncoding::Utf16le),
+            utf16("\u{FEFF}a", TextEncoding::Utf16le),
             [0xFF, 0xFE, b'a', 0]
         );
         assert_eq!(
-            encode("\u{FEFF}a", TextEncoding::Utf16be),
+            utf16("\u{FEFF}a", TextEncoding::Utf16be),
             [0xFE, 0xFF, 0, b'a']
         );
         // Text that lost its BOM (an AI's whole new text) still gets one.
-        assert_eq!(encode("a", TextEncoding::Utf16le), [0xFF, 0xFE, b'a', 0]);
+        assert_eq!(utf16("a", TextEncoding::Utf16le), [0xFF, 0xFE, b'a', 0]);
     }
 
     #[test]
@@ -192,9 +256,8 @@ mod tests {
         assert_eq!(decode(b"%PDF-1.7\n\xe2\xe3\xcf\xd3\n"), None);
         assert_eq!(decode(b"PK\x03\x04\x14\x80"), None);
         assert_eq!(decode(b"abc\xff"), None);
-        // Bytes GB18030 reads but writes back otherwise: refused, never
-        // altered by a save.
-        assert_eq!(decode(b"price \x80 5"), None);
+        // Bytes GB18030 and GBK read but write back otherwise: refused,
+        // never altered by a save.
         assert_eq!(decode(b"\xa3\xa0"), None);
         // An odd UTF-16 tail doesn't decode either.
         assert_eq!(decode(&[0xFF, 0xFE, b'a']), None);

@@ -182,5 +182,9 @@
   "sendLimit": {
     "en": "You've sent several reports today. Try again tomorrow, or submit it on GitHub.",
     "text": "reportLimit"
+  },
+  "notInEncoding": {
+    "en": "It now has characters its file's encoding (GBK) can't hold.",
+    "text": "errorNotInEncoding"
   }
 }

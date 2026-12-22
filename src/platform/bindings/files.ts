@@ -840,7 +840,13 @@ export type TextEncoding = "utf8" | "utf16le" | "utf16be" |
  *  Read from a GBK or GB18030 file; written as GB18030, a superset of
  *  GBK in which every character fits.
  */
-"gb18030";
+"gb18030" | 
+/**
+ *  Windows' Chinese "ANSI" (code page 936): GBK with the euro sign as
+ *  the single byte 0x80, which GB18030 would write otherwise. Written
+ *  as GBK; a character it lacks is refused, never replaced.
+ */
+"gbk";
 
 /**
  *  What `tree_trash_entries` did: where the Trash keeps each entry that went

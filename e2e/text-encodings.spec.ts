@@ -12,14 +12,22 @@ const GBK = "IyC12tK71cIKCtbQzsSxyrzHoaMK";
 const UTF16 =
   "//4jACAAVABpAGQAZQBzAAoACgBUAHcAaQBjAGUAIABhACAAZABhAHkALgAKAA==";
 
+/** "# 价格\\n\\n咖啡 € 5\\n" as Windows Notepad's ANSI writes it: the euro
+ *  sign the single byte 0x80. */
+const CP936 = "IyC827jxCgq/p7fIIIAgNQo=";
+
 async function withFiles(page: Page) {
   await page.addInitScript(
-    ([gbk, utf16]) => {
+    ([gbk, utf16, cp936]) => {
       const w = window;
       w.__devFs = { "/work/plain.md": "# Plain\n" };
-      w.__devBinaryFiles = { "/work/笔记.md": gbk, "/work/tides.md": utf16 };
+      w.__devBinaryFiles = {
+        "/work/笔记.md": gbk,
+        "/work/tides.md": utf16,
+        "/work/价格.md": cp936,
+      };
     },
-    [GBK, UTF16],
+    [GBK, UTF16, CP936],
   );
   await openApp(page, { settings: { language: "en" } });
 }
@@ -81,5 +89,33 @@ test("a UTF-16 document opens and keeps its encoding; a UTF-8 one shows none", a
 
   await openPath(page, "/work/plain.md");
   await expect(editor(page).locator("h1")).toHaveText("Plain");
+  await expect(badge(page)).toHaveCount(0);
+});
+
+test("a Windows ANSI file with a euro sign opens as GBK, saves back so, and offers UTF-8 for what GBK lacks", async ({
+  page,
+}) => {
+  await withFiles(page);
+  await openPath(page, "/work/价格.md");
+  await expect(editor(page).locator("p")).toHaveText("咖啡 € 5");
+  await expect(badge(page)).toHaveText("GBK");
+
+  await editor(page).locator("p").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("0");
+  await emit(page, "menu-save-file");
+  await expect
+    .poll(() => written(page, "/work/价格.md"))
+    .toEqual({ text: "# 价格\n\n咖啡 € 50\n", encoding: "gbk" });
+
+  // An emoji GBK has no byte for: not saved until the user takes UTF-8.
+  await page.keyboard.type(" 😀");
+  await emit(page, "menu-save-file");
+  const dialog = page.locator(".app-dialog");
+  await expect(dialog).toContainText("GBK");
+  await dialog.getByRole("button", { name: "Convert to UTF-8" }).click();
+  await expect
+    .poll(() => written(page, "/work/价格.md"))
+    .toEqual({ text: "# 价格\n\n咖啡 € 50 😀\n", encoding: "utf8" });
   await expect(badge(page)).toHaveCount(0);
 });

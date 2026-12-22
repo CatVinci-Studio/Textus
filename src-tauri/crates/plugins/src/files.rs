@@ -188,12 +188,12 @@ mod versioned_tests {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("a.md");
         // GBK's bytes, which GB18030 shares.
-        let gbk = ::files::text_encoding::encode("中文", TextEncoding::Gb18030);
+        let gbk = ::files::text_encoding::encode("中文", TextEncoding::Gb18030).unwrap();
         std::fs::write(&file, &gbk).unwrap();
         let read = read_versioned(&file).unwrap();
         assert_eq!(read.text, "中文");
         assert!(write_if(&file, "中文，改过", &read.token).unwrap());
-        let gb = ::files::text_encoding::encode("中文，改过", TextEncoding::Gb18030);
+        let gb = ::files::text_encoding::encode("中文，改过", TextEncoding::Gb18030).unwrap();
         assert_eq!(std::fs::read(&file).unwrap(), gb);
     }
 }
