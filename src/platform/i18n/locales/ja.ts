@@ -637,6 +637,8 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   errorNetwork:
     "接続できませんでした。インターネット接続またはプロキシ設定を確認してください。",
   errorFileTooBig: "このファイルは大きすぎて Textus で開けません。",
+  errorNotInEncoding:
+    "文字コード GBK で保存できない文字が含まれています。保存するには UTF-8 に変換してください。",
   errorNotDocument: "Textus はこのファイルを文書として読み込めません。",
   errorBadName:
     "この名前は使えません。名前は空にできず、/ や \\ も含められません。",

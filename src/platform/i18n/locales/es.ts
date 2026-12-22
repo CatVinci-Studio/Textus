@@ -686,6 +686,8 @@ para usar una.
   errorNetwork:
     "No se pudo conectar. Revisa tu conexión a internet o la configuración del proxy.",
   errorFileTooBig: "Este archivo es demasiado grande para abrirlo en Textus.",
+  errorNotInEncoding:
+    "Ahora tiene caracteres que su codificación, GBK, no admite. Conviértelo a UTF-8 para guardarlos.",
   errorNotDocument: "Textus no puede leer este archivo como documento.",
   errorBadName:
     "Ese nombre no se puede usar. Un nombre no puede estar vacío ni contener / o \\.",

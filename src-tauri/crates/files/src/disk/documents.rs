@@ -124,7 +124,8 @@ fn write_with(
     expected: Option<&Version>,
     meanwhile: impl FnOnce(),
 ) -> std::io::Result<Written> {
-    let bytes = encode(text, encoding);
+    // Text its encoding can't hold is refused before anything is staged.
+    let bytes = encode(text, encoding)?;
     let _turn = hold(&[path]);
     let place = match place_for(path, expected)? {
         Ok(place) => place,

@@ -673,6 +673,8 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   errorNetwork:
     "Não foi possível conectar. Verifique sua conexão com a internet ou as configurações de proxy.",
   errorFileTooBig: "Este arquivo é grande demais para abrir no Textus.",
+  errorNotInEncoding:
+    "Agora tem caracteres que sua codificação, GBK, não comporta. Converta para UTF-8 para salvá-los.",
   errorNotDocument: "O Textus não consegue ler este arquivo como documento.",
   errorBadName:
     "Esse nome não pode ser usado. Um nome não pode ficar vazio nem conter / ou \\.",

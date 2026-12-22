@@ -654,6 +654,8 @@ type /name in a conversation to use one.
   errorNetwork:
     "Couldn't connect. Check your internet connection or proxy settings.",
   errorFileTooBig: "This file is too large to open in Textus.",
+  errorNotInEncoding:
+    "It now has characters its encoding, GBK, can't hold. Convert it to UTF-8 to save them.",
   errorNotDocument: "Textus can't read this file as a document.",
   errorBadName:
     "That name can't be used. A name can't be empty or contain / or \\.",

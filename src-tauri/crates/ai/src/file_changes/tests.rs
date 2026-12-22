@@ -165,7 +165,7 @@ fn a_gbk_file_is_edited_and_undone_in_its_own_encoding() {
     let open = dir.path().join("open.md");
     let edits = FileEdits::new(Some(dir.path()), Some(&conversation), Some(&open), false).unwrap();
     let file = dir.path().join("笔记.md");
-    let gbk = |text: &str| encode(text, TextEncoding::Gb18030);
+    let gbk = |text: &str| encode(text, TextEncoding::Gb18030).unwrap();
     std::fs::write(&file, gbk("第一章：开头。\n")).unwrap();
     let out = edits.run(
         &call(
@@ -179,4 +179,38 @@ fn a_gbk_file_is_edited_and_undone_in_its_own_encoding() {
     let (_, problems) = ai_set_file_changes(conversation, vec![id], false).unwrap();
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(std::fs::read(&file).unwrap(), gbk("第一章：开头。\n"));
+}
+
+#[test]
+fn a_character_a_windows_gbk_file_cant_hold_is_refused_and_the_file_left() {
+    let (dir, conversation) = folder();
+    let open = dir.path().join("open.md");
+    let edits = FileEdits::new(Some(dir.path()), Some(&conversation), Some(&open), false).unwrap();
+    let file = dir.path().join("price.txt");
+    // Windows' ANSI: the euro sign is the byte 0x80.
+    std::fs::write(&file, b"\xbc\xdb\xb8\xf1 \x80 5\r\n").unwrap();
+    let out = edits.run(
+        &call(
+            "edit_file",
+            json!({"path": "price.txt", "old": "5", "new": "6"}),
+        ),
+        edit_file,
+    );
+    change_of(&out);
+    assert_eq!(
+        std::fs::read(&file).unwrap(),
+        b"\xbc\xdb\xb8\xf1 \x80 6\r\n"
+    );
+    let out = edits.run(
+        &call(
+            "edit_file",
+            json!({"path": "price.txt", "old": "6", "new": "6 😀"}),
+        ),
+        edit_file,
+    );
+    assert!(out.text.contains("[notInEncoding]"), "{}", out.text);
+    assert_eq!(
+        std::fs::read(&file).unwrap(),
+        b"\xbc\xdb\xb8\xf1 \x80 6\r\n"
+    );
 }
