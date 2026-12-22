@@ -14,7 +14,7 @@ use std::sync::mpsc;
 pub(crate) struct Seen {
     line: String,
     headers: String,
-    body: Value,
+    pub(crate) body: Value,
 }
 
 /// Serves `replies` (status, content type, body) to the requests that come

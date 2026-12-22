@@ -213,6 +213,12 @@ pub fn plan(provider_id: &str, model: &str, level: ThinkingLevel) -> Thinking {
     if caps.thinking == ThinkingFormat::None {
         return base;
     }
+    if caps.off_unless_deep && level != ThinkingLevel::Deep {
+        return Thinking {
+            on: Some(false),
+            ..base
+        };
+    }
     let reasoning = model_reasoning(provider_id, model);
     if level == ThinkingLevel::Auto {
         return match (caps.auto_effort, &reasoning) {

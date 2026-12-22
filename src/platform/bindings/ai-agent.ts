@@ -625,7 +625,8 @@ export type ThinkingLevel =
 "fast" | 
 /**
  *  The panel with Deep thinking off: the provider's own default, so
- *  nothing is sent.
+ *  nothing is sent - unless its row turns thinking down
+ *  (`auto_effort`) or off (`off_unless_deep`).
  */
 "auto" | 
 /**

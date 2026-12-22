@@ -11,6 +11,7 @@ use aicompat::agent::{
     StepResult,
 };
 use aicompat::capabilities::ThinkingLevel;
+use aicompat::providers::AgentProvider;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -66,7 +67,7 @@ pub async fn ai_agent_message_inner(
     on_event: &dyn EventSink,
 ) -> Result<Vec<AgentTurn>, String> {
     let session = request.session()?;
-    let (entry, model, doc_path) = (session.entry, session.model.as_deref(), session.doc_path);
+    let (entry, doc_path) = (session.entry, session.doc_path);
     let mut workspace = session.workspace();
     let scratch = crate::scratch::with_attachments(request.conversation.as_deref());
     workspace.attached = scratch.is_some();
@@ -136,12 +137,11 @@ pub async fn ai_agent_message_inner(
 
     // One request without tools: for a dialect or model that takes none.
     // No tools, so no web_search: the user's message is searched up front.
-    let plain_chat = |model: Option<&str>| {
+    let plain_chat = |agent: &AgentProvider| {
         let (workspace, document, focus, ui_language) =
             (&workspace, &document, &focus, &ui_language);
         let (history, message) = (history.clone(), message.clone());
-        let provider = request.provider.clone();
-        let model = model.map(str::to_string);
+        let agent = agent.clone();
         async move {
             let instructions =
                 build_instructions(workspace, document, false, mode, focus, ui_language);
@@ -149,7 +149,7 @@ pub async fn ai_agent_message_inner(
                 Some(results) => format!("{instructions}\n\n{results}"),
                 None => instructions,
             };
-            flattened_chat_turn(&provider, &instructions, history, message, model.as_deref()).await
+            flattened_chat_turn(&agent, &instructions, history, message).await
         }
     };
     let agent = session.provider(thinking, web.native).await?;
@@ -344,7 +344,7 @@ pub async fn ai_agent_message_inner(
                         &e,
                     ) =>
                 {
-                    let turns = plain_chat(Some(&agent.model)).await;
+                    let turns = plain_chat(&agent).await;
                     if turns.is_ok() && !has_tool_turns(&history) {
                         aicompat::capabilities::remember_refusal(
                             agent.server(),
@@ -357,7 +357,8 @@ pub async fn ai_agent_message_inner(
                 result => result.map(|turns| with_helper_turns(turns, &helpers)),
             }
         }
-        _ => plain_chat(model).await,
+        Some(agent) => plain_chat(&agent).await,
+        None => Err(format!("unhandled dialect: {}", entry.dialect)),
     };
     // History keeps the message as the user wrote it: replaying the document
     // copy in every later request would multiply the prompt.
