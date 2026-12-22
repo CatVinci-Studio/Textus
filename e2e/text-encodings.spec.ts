@@ -35,6 +35,31 @@ async function withFiles(page: Page) {
 const editor = (page: Page) =>
   page.locator('[data-active-tab="true"] .ProseMirror');
 const badge = (page: Page) => page.locator(".document-corner .encoding-badge");
+/** Whether the caret sits in the document's paragraph, and (`atEnd`) at
+ *  its end. */
+const caretInParagraph = (page: Page, atEnd: boolean) =>
+  editor(page).evaluate((el, atEnd) => {
+    const sel = getSelection();
+    const p = el.querySelector("p");
+    if (!sel?.anchorNode || !p?.contains(sel.anchorNode)) return false;
+    if (!atEnd) return true;
+    const rest = document.createRange();
+    rest.setStart(sel.anchorNode, sel.anchorOffset);
+    rest.setEnd(p, p.childNodes.length);
+    return sel.isCollapsed && rest.toString() === "";
+  }, atEnd);
+
+/** `text` typed at the paragraph's end. Each key waits for the caret: on a
+ *  loaded runner a key sooner than the click's caret lands where the
+ *  browser left it (the heading). */
+async function typeAtParagraphEnd(page: Page, text: string) {
+  await editor(page).locator("p").click();
+  await expect.poll(() => caretInParagraph(page, false)).toBe(true);
+  await page.keyboard.press("End");
+  await expect.poll(() => caretInParagraph(page, true)).toBe(true);
+  await page.keyboard.type(text);
+}
+
 const written = (page: Page, path: string) =>
   page.evaluate(
     (p) => ({
@@ -52,9 +77,7 @@ test("a GBK document opens, saves back as GB18030, and turns UTF-8 when converte
   await expect(editor(page).locator("h1")).toHaveText("第一章");
   await expect(badge(page)).toHaveText("GB18030");
 
-  await editor(page).locator("p").click();
-  await page.keyboard.press("End");
-  await page.keyboard.type("续");
+  await typeAtParagraphEnd(page, "续");
   await emit(page, "menu-save-file");
   await expect
     .poll(() => written(page, "/work/笔记.md"))
@@ -79,9 +102,7 @@ test("a UTF-16 document opens and keeps its encoding; a UTF-8 one shows none", a
   await openPath(page, "/work/tides.md");
   await expect(editor(page).locator("h1")).toHaveText("Tides");
   await expect(badge(page)).toHaveText("UTF-16 LE");
-  await editor(page).locator("p").click();
-  await page.keyboard.press("End");
-  await page.keyboard.type("!");
+  await typeAtParagraphEnd(page, "!");
   await emit(page, "menu-save-file");
   await expect
     .poll(() => written(page, "/work/tides.md"))
@@ -100,9 +121,7 @@ test("a Windows ANSI file with a euro sign opens as GBK, saves back so, and offe
   await expect(editor(page).locator("p")).toHaveText("咖啡 € 5");
   await expect(badge(page)).toHaveText("GBK");
 
-  await editor(page).locator("p").click();
-  await page.keyboard.press("End");
-  await page.keyboard.type("0");
+  await typeAtParagraphEnd(page, "0");
   await emit(page, "menu-save-file");
   await expect
     .poll(() => written(page, "/work/价格.md"))
