@@ -424,6 +424,34 @@ describe("autosaveTab", () => {
     });
   });
 
+  it("told to keep GBK, autosave asks no more; a save of the user's own asks again", async () => {
+    const write = vi.mocked(fs.writeDocument).getMockImplementation()!;
+    vi.mocked(fs.writeDocument).mockImplementation(async (...args) =>
+      args[3] === "gbk"
+        ? Promise.reject(ownError("notInEncoding"))
+        : write(...args),
+    );
+    const gbk: DocTab = {
+      ...doc,
+      content: "price € 6 😀",
+      disk: { version: "v1", crlf: false, bom: false, encoding: "gbk" },
+    };
+    vi.mocked(showConfirm).mockResolvedValue(false);
+    const result = setup(gbk);
+    await act(async () => {
+      expect(await result.current.autosaveTab("a")).toBe("failed");
+      expect(await result.current.autosaveTab("a")).toBe("failed");
+    });
+    expect(showConfirm).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      expect(await result.current.saveTab("a")).toBe(false);
+    });
+    expect(showConfirm).toHaveBeenCalledTimes(2);
+    expect(showMessage).not.toHaveBeenCalled();
+    expect(disk.get("/notes/a.md")?.text).toBe("original\r\n");
+    expect(result.current.tabState.tabs[0].disk?.encoding).toBe("gbk");
+  });
+
   it("does not take its own earlier write for an outside change", async () => {
     // A save right behind another, before React has rendered the first
     // one's new version into the tab state.
