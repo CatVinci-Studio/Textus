@@ -174,6 +174,9 @@ test("a rule's handle stands on its line and stays while the mouse goes to it (#
 }) => {
   await openApp(page, { settings: { language: "en" } });
   await pasteMarkdown(page, "Above\n\n---\n\nBelow");
+  // Measured once the paste has drawn it: a loaded runner is slower.
+  await expect(page.locator(`${editor} > hr`)).toBeVisible();
+  await expect(block(page, "Below")).toBeVisible();
   const rule = (await page.locator(`${editor} > hr`).boundingBox())!;
   const ruleY = rule.y + rule.height / 2;
   await page.mouse.move(rule.x + 40, ruleY);
