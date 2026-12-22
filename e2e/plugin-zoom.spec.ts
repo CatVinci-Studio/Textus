@@ -160,6 +160,9 @@ function grown(language: string, from: Drawn, to: Drawn, zoom: number) {
 test("plugin pages without a fixed zoom take the document's zoom as they did: blocks grow with it, tabs only when they ask", async ({
   browser,
 }) => {
+  // Three zooms, three blocks and two tabs, each laid out and measured
+  // in turn: some 4 s here, past 30 s on a loaded CI runner's WebKit.
+  test.slow();
   const at: Record<number, Awaited<ReturnType<typeof measureBlocks>>> = {};
   for (const zoom of [1, 0.8, 1.5]) {
     const page = await browser.newPage();
