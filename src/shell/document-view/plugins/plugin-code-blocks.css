@@ -182,15 +182,21 @@
    holds in auto as in the column. A block in a list or a quote keeps to
    its column; with review notes beside the text, the margin is theirs. */
 .milkdown .ProseMirror > .plugin-code-block[data-full] {
-  --full-gutter: max(1.5rem, var(--doc-gutter, 1.75rem));
+  --full-gutter: max(var(--gutter-min), var(--doc-gutter));
   --full-room: calc(var(--pane-width, 100%) - 2 * var(--full-gutter));
   --full-text: min(
     var(--full-room),
     var(
       --theme-text-width,
       calc(
-        max(680px, min(960px, 0.62 * var(--pane-width, 100%))) - 2 *
-          var(--full-gutter)
+        max(
+            var(--content-width-min),
+            min(
+              var(--content-width-max),
+              var(--content-width-share) * var(--pane-width, 100%)
+            )
+          ) -
+          2 * var(--full-gutter)
       )
     )
   );
@@ -203,7 +209,10 @@
   .milkdown
   .ProseMirror
   > .plugin-code-block[data-full] {
-  --full-text: min(var(--full-room), calc(760px - 2 * var(--full-gutter)));
+  --full-text: min(
+    var(--full-room),
+    calc(var(--content-width-standard) - 2 * var(--full-gutter))
+  );
 }
 
 :root[data-content-width="full"]
@@ -212,7 +221,10 @@
   > .plugin-code-block[data-full] {
   --full-text: calc(
     var(--pane-width, 100%) - 2 *
-      max(var(--full-gutter), 0.04 * var(--pane-width, 100%))
+      max(
+        var(--full-gutter),
+        var(--full-margin-share) * var(--pane-width, 100%)
+      )
   );
 }
 

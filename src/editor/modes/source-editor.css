@@ -43,7 +43,7 @@
    .editor-content: the column times the zoom, centred, its gutter inside). */
 .source-view .cm-scroller {
   --zoomed-gutter: max(
-    1.5rem,
+    var(--gutter-min),
     calc(var(--doc-gutter) * var(--content-zoom, 1))
   );
   --source-gutter: max(
