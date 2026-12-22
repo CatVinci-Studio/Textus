@@ -86,7 +86,8 @@ fn markdown_of(path: &Path) -> std::result::Result<String, String> {
     if size > MAX_TEXT_BYTES {
         return Err(format!("{shown} is too large to read as text."));
     }
-    std::fs::read_to_string(path)
+    // GBK and UTF-16 as the editor opens them (text_encoding.rs).
+    files::text_encoding::read_text(path)
         .ok()
         .filter(|text| !text.contains('\0'))
         .ok_or_else(|| format!("{shown} isn't a text file or a document Textus reads."))
