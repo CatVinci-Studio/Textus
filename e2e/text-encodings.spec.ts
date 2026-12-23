@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { emit, openApp } from "./helpers";
+import { emit, END, openApp } from "./helpers";
 import { openPath } from "./plugin-helpers";
 
 // A Chinese note saved as GBK (Windows Notepad, older editors) and a
@@ -29,12 +29,48 @@ async function withFiles(page: Page) {
     },
     [GBK, UTF16, CP936],
   );
-  await openApp(page, { settings: { language: "en" } });
+  // No suggestion: its ghost text, drawn in the paragraph a moment after
+  // the caret rests, would be read as text after the caret.
+  await openApp(page, {
+    settings: { language: "en", enableCompletion: false },
+  });
 }
 
 const editor = (page: Page) =>
   page.locator('[data-active-tab="true"] .ProseMirror');
 const badge = (page: Page) => page.locator(".document-corner .encoding-badge");
+/** Whether the caret sits in the document's first `block` (h1, p), and
+ *  (`atEnd`) at its end. */
+const caretIn = (page: Page, block: string, atEnd = false) =>
+  editor(page).evaluate(
+    (el, [block, atEnd]) => {
+      const sel = getSelection();
+      const at = el.querySelector(block as string);
+      if (!sel?.anchorNode || !at?.contains(sel.anchorNode)) return false;
+      if (!atEnd) return true;
+      const rest = document.createRange();
+      rest.setStart(sel.anchorNode, sel.anchorOffset);
+      rest.setEnd(at, at.childNodes.length);
+      return sel.isCollapsed && rest.toString() === "";
+    },
+    [block, atEnd] as const,
+  );
+
+/** `text` typed at the paragraph's end. The editor takes the focus first,
+ *  its caret drawn at the top: a click that also focuses it races the
+ *  caret ProseMirror draws as it takes the focus, which on a loaded runner
+ *  can win and leave the caret in the heading. Each step then waits for
+ *  the caret it put. */
+async function typeAtParagraphEnd(page: Page, text: string) {
+  await editor(page).focus();
+  await expect.poll(() => caretIn(page, "h1")).toBe(true);
+  await editor(page).locator("p").click();
+  await expect.poll(() => caretIn(page, "p")).toBe(true);
+  await page.keyboard.press(END);
+  await expect.poll(() => caretIn(page, "p", true)).toBe(true);
+  await page.keyboard.type(text);
+}
+
 const written = (page: Page, path: string) =>
   page.evaluate(
     (p) => ({
@@ -52,9 +88,7 @@ test("a GBK document opens, saves back as GB18030, and turns UTF-8 when converte
   await expect(editor(page).locator("h1")).toHaveText("第一章");
   await expect(badge(page)).toHaveText("GB18030");
 
-  await editor(page).locator("p").click();
-  await page.keyboard.press("End");
-  await page.keyboard.type("续");
+  await typeAtParagraphEnd(page, "续");
   await emit(page, "menu-save-file");
   await expect
     .poll(() => written(page, "/work/笔记.md"))
@@ -79,9 +113,7 @@ test("a UTF-16 document opens and keeps its encoding; a UTF-8 one shows none", a
   await openPath(page, "/work/tides.md");
   await expect(editor(page).locator("h1")).toHaveText("Tides");
   await expect(badge(page)).toHaveText("UTF-16 LE");
-  await editor(page).locator("p").click();
-  await page.keyboard.press("End");
-  await page.keyboard.type("!");
+  await typeAtParagraphEnd(page, "!");
   await emit(page, "menu-save-file");
   await expect
     .poll(() => written(page, "/work/tides.md"))
@@ -100,9 +132,7 @@ test("a Windows ANSI file with a euro sign opens as GBK, saves back so, and offe
   await expect(editor(page).locator("p")).toHaveText("咖啡 € 5");
   await expect(badge(page)).toHaveText("GBK");
 
-  await editor(page).locator("p").click();
-  await page.keyboard.press("End");
-  await page.keyboard.type("0");
+  await typeAtParagraphEnd(page, "0");
   await emit(page, "menu-save-file");
   await expect
     .poll(() => written(page, "/work/价格.md"))

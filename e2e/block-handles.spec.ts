@@ -172,8 +172,15 @@ test("a list item's handle stays with it across the markers; pulled, the item mo
 test("a rule's handle stands on its line and stays while the mouse goes to it (#963)", async ({
   page,
 }) => {
-  await openApp(page, { settings: { language: "en" } });
+  // No suggestion: its ghost text after Below, coming a moment after the
+  // paste, redraws the rule as a new element, and a box asked for between
+  // finding the old one and measuring it is null.
+  await openApp(page, {
+    settings: { language: "en", enableCompletion: false },
+  });
   await pasteMarkdown(page, "Above\n\n---\n\nBelow");
+  await expect(page.locator(`${editor} > hr`)).toBeVisible();
+  await expect(block(page, "Below")).toBeVisible();
   const rule = (await page.locator(`${editor} > hr`).boundingBox())!;
   const ruleY = rule.y + rule.height / 2;
   await page.mouse.move(rule.x + 40, ruleY);
