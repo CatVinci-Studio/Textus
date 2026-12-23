@@ -112,15 +112,15 @@ Environments › release**), which only `v*` and `ios-v*` tags - pushed by
 owners ([roles.md](roles.md)) - can run jobs in. Losing or letting one expire
 stops a release, so each line says how to replace it.
 
-| Secret                                                      | Used by                        | Where it comes from, and how to replace it                                                                                            |
-| ----------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `TAURI_SIGNING_PRIVATE_KEY` and `…_PASSWORD`                | release (updater signatures)   | Generated once with `tauri signer`. **Cannot be replaced**: installed apps only trust updates signed with it. Keep an offline backup. |
-| `APPLE_CERTIFICATE`, `…_PASSWORD`, `APPLE_SIGNING_IDENTITY` | release (macOS signing)        | A Developer ID Application certificate exported as `.p12`. Check its expiry in **Apple Developer › Certificates**; renew before then. |
-| `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`               | release (notarization)         | The Apple ID, an app-specific password from account.apple.com, and the team ID. Replace the password if it's revoked.                 |
-| `APPLE_API_ISSUER`, `APPLE_API_KEY_ID`, `APPLE_API_KEY_P8`  | iOS release                    | An App Store Connect API key (Admin). Doesn't expire; revoke and create a new one if it leaks.                                        |
-| `ARCH_REPO_DEPLOY_KEY`                                      | Arch update                    | Private half of a write deploy key on `arch-repo`.                                                                                    |
-| `CLOUDFLARE_API_TOKEN`                                      | download mirror, beta manifest | A Cloudflare API token with R2 edit on the account. Roll it in **My Profile › API Tokens** if it's ever exposed.                      |
-| `CLOUDFLARE_PLAYGROUND_TOKEN`                               | playground deploy              | A Cloudflare API token with Workers edit on the account, no zone rights. Rolling it: [Playground](#playground).                       |
+| Secret                                                      | Used by                                   | Where it comes from, and how to replace it                                                                                            |
+| ----------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `TAURI_SIGNING_PRIVATE_KEY` and `…_PASSWORD`                | release (updater signatures)              | Generated once with `tauri signer`. **Cannot be replaced**: installed apps only trust updates signed with it. Keep an offline backup. |
+| `APPLE_CERTIFICATE`, `…_PASSWORD`, `APPLE_SIGNING_IDENTITY` | release (macOS signing)                   | A Developer ID Application certificate exported as `.p12`. Check its expiry in **Apple Developer › Certificates**; renew before then. |
+| `APPLE_TEAM_ID`                                             | iOS release                               | The team ID. (`APPLE_ID` and `APPLE_PASSWORD` are no longer used: an Apple ID password change revokes app-specific passwords.)        |
+| `APPLE_API_ISSUER`, `APPLE_API_KEY_ID`, `APPLE_API_KEY_P8`  | release (macOS notarization), iOS release | An App Store Connect API key (Admin). Doesn't expire and survives Apple ID password changes; revoke and create a new one if it leaks. |
+| `ARCH_REPO_DEPLOY_KEY`                                      | Arch update                               | Private half of a write deploy key on `arch-repo`.                                                                                    |
+| `CLOUDFLARE_API_TOKEN`                                      | download mirror, beta manifest            | A Cloudflare API token with R2 edit on the account. Roll it in **My Profile › API Tokens** if it's ever exposed.                      |
+| `CLOUDFLARE_PLAYGROUND_TOKEN`                               | playground deploy                         | A Cloudflare API token with Workers edit on the account, no zone rights. Rolling it: [Playground](#playground).                       |
 
 `arch-repo` keeps its own package-signing key in its secrets; see its README.
 

@@ -246,15 +246,31 @@ jobs:
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
         run: |
-          for name in APPLE_CERTIFICATE APPLE_SIGNING_IDENTITY APPLE_ID APPLE_TEAM_ID; do
+          for name in APPLE_CERTIFICATE APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY_ID APPLE_API_KEY_P8; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is not set: the DMG would ship unsigned."
               exit 1
             fi
           done
+
+      # Notarized with the App Store Connect API key, as the iOS upload is:
+      # unlike an Apple ID's app-specific password, a change of the Apple
+      # ID's password doesn't revoke it (v1.5.1's first run failed so).
+      - name: Write the App Store Connect key
+        if: startsWith(matrix.platform, 'macos-')
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          key=~/.appstoreconnect/private_keys/AuthKey_${APPLE_API_KEY_ID}.p8
+          printf '%s' "$APPLE_API_KEY_P8" > "$key"
+          chmod 600 "$key"
+          echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
 
       - name: Build and release
         # Pinned to the commit of v1.0.0: a moving major tag could change how
@@ -273,15 +289,16 @@ jobs:
           # macOS code signing + notarization (Gatekeeper). tauri-action
           # imports the base64 .p12 into a temp keychain; the bundler then
           # signs the .app with hardened runtime, notarizes the DMG with
-          # notarytool, and staples the ticket. All six secrets must be set
-          # together - a partially-configured set fails the macOS build
-          # rather than shipping an unsigned DMG.
+          # notarytool, and staples the ticket. The signing secrets and the
+          # API key (APPLE_API_KEY_PATH, written above) must all be set - a
+          # partially-configured set fails the macOS build rather than
+          # shipping an unsigned DMG. No APPLE_ID / APPLE_PASSWORD here: the
+          # bundler would take them before the key.
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_ID }}
         with:
           tagName: ${{ env.RELEASE_TAG }}
           releaseName: "${{ env.PRODUCT_NAME }} ${{ env.RELEASE_TAG }}"
