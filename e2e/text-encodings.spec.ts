@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { emit, openApp } from "./helpers";
+import { emit, END, openApp } from "./helpers";
 import { openPath } from "./plugin-helpers";
 
 // A Chinese note saved as GBK (Windows Notepad, older editors) and a
@@ -29,34 +29,45 @@ async function withFiles(page: Page) {
     },
     [GBK, UTF16, CP936],
   );
-  await openApp(page, { settings: { language: "en" } });
+  // No suggestion: its ghost text, drawn in the paragraph a moment after
+  // the caret rests, would be read as text after the caret.
+  await openApp(page, {
+    settings: { language: "en", enableCompletion: false },
+  });
 }
 
 const editor = (page: Page) =>
   page.locator('[data-active-tab="true"] .ProseMirror');
 const badge = (page: Page) => page.locator(".document-corner .encoding-badge");
-/** Whether the caret sits in the document's paragraph, and (`atEnd`) at
- *  its end. */
-const caretInParagraph = (page: Page, atEnd: boolean) =>
-  editor(page).evaluate((el, atEnd) => {
-    const sel = getSelection();
-    const p = el.querySelector("p");
-    if (!sel?.anchorNode || !p?.contains(sel.anchorNode)) return false;
-    if (!atEnd) return true;
-    const rest = document.createRange();
-    rest.setStart(sel.anchorNode, sel.anchorOffset);
-    rest.setEnd(p, p.childNodes.length);
-    return sel.isCollapsed && rest.toString() === "";
-  }, atEnd);
+/** Whether the caret sits in the document's first `block` (h1, p), and
+ *  (`atEnd`) at its end. */
+const caretIn = (page: Page, block: string, atEnd = false) =>
+  editor(page).evaluate(
+    (el, [block, atEnd]) => {
+      const sel = getSelection();
+      const at = el.querySelector(block as string);
+      if (!sel?.anchorNode || !at?.contains(sel.anchorNode)) return false;
+      if (!atEnd) return true;
+      const rest = document.createRange();
+      rest.setStart(sel.anchorNode, sel.anchorOffset);
+      rest.setEnd(at, at.childNodes.length);
+      return sel.isCollapsed && rest.toString() === "";
+    },
+    [block, atEnd] as const,
+  );
 
-/** `text` typed at the paragraph's end. Each key waits for the caret: on a
- *  loaded runner a key sooner than the click's caret lands where the
- *  browser left it (the heading). */
+/** `text` typed at the paragraph's end. The editor takes the focus first,
+ *  its caret drawn at the top: a click that also focuses it races the
+ *  caret ProseMirror draws as it takes the focus, which on a loaded runner
+ *  can win and leave the caret in the heading. Each step then waits for
+ *  the caret it put. */
 async function typeAtParagraphEnd(page: Page, text: string) {
+  await editor(page).focus();
+  await expect.poll(() => caretIn(page, "h1")).toBe(true);
   await editor(page).locator("p").click();
-  await expect.poll(() => caretInParagraph(page, false)).toBe(true);
-  await page.keyboard.press("End");
-  await expect.poll(() => caretInParagraph(page, true)).toBe(true);
+  await expect.poll(() => caretIn(page, "p")).toBe(true);
+  await page.keyboard.press(END);
+  await expect.poll(() => caretIn(page, "p", true)).toBe(true);
   await page.keyboard.type(text);
 }
 
