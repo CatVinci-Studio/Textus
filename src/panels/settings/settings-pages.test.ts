@@ -36,14 +36,11 @@ describe("settings pages", () => {
     expect(settingsPage("models")?.label(en)).toBe("Models");
   });
 
-  it("lists Appearance as a folding group of two pages, Interface and text and Themes, like Editing", () => {
+  it("lists Appearance as a folding group of two pages, Interface and Themes, like Editing", () => {
     const pages = settingsPages();
     const look = pages.filter((p) => p.group === "look");
     expect(look.map((p) => p.id)).toEqual(["look-basic", "look-themes"]);
-    expect(look.map((p) => p.label(en))).toEqual([
-      "Interface and text",
-      "Themes",
-    ]);
+    expect(look.map((p) => p.label(en))).toEqual(["Interface", "Themes"]);
     expect(SETTINGS_GROUPS.look.label(en)).toBe("Appearance");
     // Right after Common, before Editing; Appearance has no page of its own.
     const ids = pages.map((p) => p.id);
@@ -61,7 +58,7 @@ describe("settings pages", () => {
 
   it("names a page's place as its group's name, then its own", () => {
     expect(pageTrail(settingsPage("look-basic")!, en)).toBe(
-      "Appearance › Interface and text",
+      "Appearance › Interface",
     );
     expect(pageTrail(settingsPage("look-themes")!, en)).toBe(
       "Appearance › Themes",

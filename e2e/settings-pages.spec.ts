@@ -50,11 +50,11 @@ test("⌘, opens the list in the sidebar and the Settings tab; the gear toggles 
   await gear(page).click();
   await expect(sidebarTitle(page)).toHaveText("设置");
   // Open: ⌘, brings it forward where it was. Closed: back at Common.
-  await pickAppearance(page, "界面与正文");
-  await expect(tabs(page).nth(1)).toHaveText("设置：界面与正文");
+  await pickAppearance(page, "界面");
+  await expect(tabs(page).nth(1)).toHaveText("设置：界面");
   await tabs(page).first().click();
   await emit(page, "menu-settings");
-  await expect(tabs(page).nth(1)).toHaveText("设置：界面与正文");
+  await expect(tabs(page).nth(1)).toHaveText("设置：界面");
   await emit(page, "menu-close-tab");
   await expect(tabs(page)).toHaveText(["未命名"]);
   await emit(page, "menu-settings");
@@ -88,35 +88,35 @@ test("groups fold, and open on the page shown", async ({ page }) => {
   await expect(nav.getByText("图片", { exact: true })).toBeVisible();
 });
 
-test("Appearance is a folding group of Interface and text and Themes, like Editing; search and the deep links land on the child", async ({
+test("Appearance is a folding group of Interface and Themes, like Editing; search and the deep links land on the child", async ({
   page,
 }) => {
   await open(page);
   await emit(page, "menu-settings");
   const nav = page.locator(".sidebar");
   const row = (name: string) => nav.getByText(name, { exact: true });
-  await expect(row("界面与正文")).toHaveCount(0);
+  await expect(row("界面")).toHaveCount(0);
   await row("外观").click();
-  await expect(row("界面与正文")).toBeVisible();
+  await expect(row("界面")).toBeVisible();
   await expect(row("主题")).toBeVisible();
   // The group row opens and folds; it is no page: nothing is shown for it.
   await expect(tabs(page)).toHaveText(["未命名", "设置：常用"]);
-  await row("界面与正文").click();
-  await expect(tabs(page).nth(1)).toHaveText("设置：界面与正文");
+  await row("界面").click();
+  await expect(tabs(page).nth(1)).toHaveText("设置：界面");
   await row("主题").click();
   await expect(tabs(page).nth(1)).toHaveText("设置：主题");
   await row("外观").click();
-  await expect(row("界面与正文")).toHaveCount(0);
-  // "Browse themes…" on Interface and text opens Themes; the search names the trail.
+  await expect(row("界面")).toHaveCount(0);
+  // "Browse themes…" on Interface opens Themes; the search names the trail.
   await openAppearance(page);
   await page.getByRole("button", { name: "浏览主题…" }).click();
   await expect(tabs(page).nth(1)).toHaveText("设置：主题");
   await page.locator(".settings-nav-panel input").first().fill("界面大小");
   await expect(page.locator(".settings-nav-hit-where").first()).toContainText(
-    "外观 › 界面与正文 ›",
+    "外观 › 界面 ›",
   );
   await page.locator(".settings-nav-hit").first().click();
-  await expect(tabs(page).nth(1)).toHaveText("设置：界面与正文");
+  await expect(tabs(page).nth(1)).toHaveText("设置：界面");
 });
 
 test("Check for Updates opens About, its licenses a read-only document; a plugin's settings open its page's tab", async ({
@@ -678,12 +678,12 @@ test("Memory & projects and Skills are two pages; a moved switch is searched and
   ).toBeVisible();
 });
 
-test("Interface and text has no theme store: Browse themes… opens the Themes page beside it", async ({
+test("Interface has no theme store: Browse themes… opens the Themes page beside it", async ({
   page,
 }) => {
   await open(page);
   await emit(page, "menu-settings");
-  await pickAppearance(page, "界面与正文");
+  await pickAppearance(page, "界面");
   await expect(page.locator(".theme-gallery-item")).toHaveCount(0);
   await expect(
     page.locator(".settings-tab-page .settings-group-title"),
@@ -691,7 +691,7 @@ test("Interface and text has no theme store: Browse themes… opens the Themes p
   await page.getByRole("button", { name: "浏览主题…" }).click();
   await expect(tabs(page).nth(1)).toHaveText("设置：主题");
   await expect(page.getByRole("region", { name: "已安装主题" })).toBeVisible();
-  // Listed in the Appearance group, indented, beside Interface and text.
+  // Listed in the Appearance group, indented, beside Interface.
   await expect(
     page.locator(".sidebar .tx-list-item[data-sub]", { hasText: "主题" }),
   ).toBeVisible();
@@ -714,7 +714,7 @@ test("Layout switched in Settings lays the islands out again at once", async ({
 }) => {
   await open(page);
   await emit(page, "menu-settings");
-  await pickAppearance(page, "界面与正文");
+  await pickAppearance(page, "界面");
   const sidebar = page.locator(".sidebar");
   const island = page.locator("section.island").first();
   const gap = async () =>
@@ -732,7 +732,7 @@ test("the look of earlier versions turns on in one switch, and off gives back th
 }) => {
   await open(page);
   await emit(page, "menu-settings");
-  await pickAppearance(page, "界面与正文");
+  await pickAppearance(page, "界面");
   const classic = page.getByRole("switch", { name: "使用旧版本样式" });
   const rail = page.getByRole("switch", { name: "显示图标栏", exact: true });
   const titleRow = page.getByRole("switch", { name: "标题栏单独一行显示" });
@@ -756,7 +756,7 @@ test("the look of earlier versions turns on in one switch, and off gives back th
 test("custom CSS is written from the installed themes' ⋯", async ({ page }) => {
   await open(page);
   await emit(page, "menu-settings");
-  await pickAppearance(page, "界面与正文");
+  await pickAppearance(page, "界面");
   await page.getByRole("button", { name: "主题", exact: true }).click();
   await expect(page.locator(".settings-tab-page textarea")).toHaveCount(0);
   await page
