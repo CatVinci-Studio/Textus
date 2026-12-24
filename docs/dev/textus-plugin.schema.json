@@ -460,7 +460,7 @@
         },
         "fileIconThemes": {
           "type": "array",
-          "description": "From 1.4.7: icon themes for the files and folders listed, picked in Settings › Appearance › Basics › File icons.",
+          "description": "From 1.4.7: icon themes for the files and folders listed, picked in Settings › Appearance › Interface and text › File icons.",
           "items": {
             "type": "object",
             "required": ["id", "label", "path"],

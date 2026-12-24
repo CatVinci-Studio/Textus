@@ -855,7 +855,7 @@ utiliser une.
   aboutQq: "Groupe QQ",
   aboutLicenses: "Licences open source",
   navShortcuts: "Raccourcis",
-  generalBasicsLabel: "Réglages de base",
+  navInterfaceText: "Interface et texte",
   generalSystemLabel: "Système",
   generalOpenCloseLabel: "Démarrage et fermeture",
   settingsFilesGroup: "Fichiers",

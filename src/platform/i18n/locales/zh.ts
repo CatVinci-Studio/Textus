@@ -715,7 +715,7 @@ export default {
   aboutQq: "QQ 群",
   aboutLicenses: "开源许可",
   navShortcuts: "快捷键",
-  generalBasicsLabel: "基础",
+  navInterfaceText: "界面与正文",
   generalSystemLabel: "系统",
   generalOpenCloseLabel: "启动与关闭",
   settingsFilesGroup: "文件",

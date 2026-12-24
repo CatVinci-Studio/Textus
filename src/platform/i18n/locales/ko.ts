@@ -759,7 +759,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   aboutQq: "QQ 그룹",
   aboutLicenses: "오픈 소스 라이선스",
   navShortcuts: "단축키",
-  generalBasicsLabel: "기본 설정",
+  navInterfaceText: "인터페이스와 본문",
   generalSystemLabel: "시스템",
   generalOpenCloseLabel: "시작과 종료",
   settingsFilesGroup: "파일",
