@@ -7,6 +7,7 @@ import type { AiState } from "./ai-state";
 import type { FloatingChange, FloatingTouch } from "./views/floating-views";
 import { moveDocumentData } from "./store/document-data";
 import { keptForDocuments } from "../../platform/ipc-files";
+import { moveTableWidths } from "../../editor/tables/table-widths-store";
 import type { EditProposal } from "../ai/types";
 import type {
   DocumentPlace,
@@ -229,6 +230,7 @@ export async function pluginMovedPath(from: string, to: string): Promise<void> {
 export async function notePathMoved(from: string, to: string): Promise<void> {
   emitPluginEvent("fileRename", { from, to });
   void keptForDocuments.move(from, to).catch(() => {});
+  moveTableWidths(from, to);
   await moveDocumentData(from, to);
 }
 

@@ -27,6 +27,8 @@ export function docHash(doc: ProseNode): string {
   let h = fnv1a("doc");
   const feed = (part: string) => (h = fnv1a(part + "\u0000", h));
   const attrs = (a: object) => {
+    // A column's dragged width isn't the file's text (table-widths.ts).
+    if ("colwidth" in a) a = { ...a, colwidth: null };
     if (Object.keys(a).length > 0) feed(JSON.stringify(a));
   };
   doc.descendants((node) => {
