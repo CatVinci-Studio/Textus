@@ -169,7 +169,7 @@ for (const device of DEVICES)
         await expect(
           dialog
             .getByRole("region", { name: "外观" })
-            .getByRole("button", { name: "界面与正文" }),
+            .getByRole("button", { name: "界面" }),
         ).toBeVisible();
         await fitsTheScreen(page, '[role="dialog"]');
       } else {

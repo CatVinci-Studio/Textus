@@ -798,7 +798,7 @@ type /name in a conversation to use one.
   aboutQq: "QQ group",
   aboutLicenses: "Open-source licenses",
   navShortcuts: "Shortcuts",
-  navInterfaceText: "Interface and text",
+  navInterface: "Interface",
   generalSystemLabel: "System",
   generalOpenCloseLabel: "Startup and closing",
   settingsFilesGroup: "Files",

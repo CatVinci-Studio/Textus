@@ -1223,7 +1223,7 @@ test("a plugin's file icon theme, picked in Settings, draws the sidebar's icons 
   // Settings takes the sidebar; the rail's Files brings the tree back.
   const pick = async (option: string) => {
     await emit(page, "menu-settings");
-    await pickAppearance(page, "界面与正文");
+    await pickAppearance(page, "界面");
     await page.getByRole("combobox", { name: "文件图标" }).click();
     await page.getByRole("option", { name: option }).click();
     await page.getByRole("button", { name: "文件树" }).click();

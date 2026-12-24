@@ -97,7 +97,7 @@ test("beside the rail, the sidebar's panel name is drawn on its own row only whe
 }) => {
   await openApp(page, { settings: { menuBarShown: false } });
   await emit(page, "menu-settings");
-  await pickAppearance(page, "界面与正文");
+  await pickAppearance(page, "界面");
   const top = (selector: string) =>
     page
       .locator(selector)

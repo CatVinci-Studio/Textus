@@ -818,7 +818,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   aboutQq: "QQ-Gruppe",
   aboutLicenses: "Open-Source-Lizenzen",
   navShortcuts: "Tastenkürzel",
-  navInterfaceText: "Oberfläche und Text",
+  navInterface: "Oberfläche",
   generalSystemLabel: "System",
   generalOpenCloseLabel: "Start und Beenden",
   settingsFilesGroup: "Dateien",

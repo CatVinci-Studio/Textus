@@ -90,7 +90,7 @@ export function SettingsPanel({
     runAppCommand(`help-doc:${doc}`);
   };
 
-  // A page's name with its group's ("Appearance › Interface and text"): the list's on
+  // A page's name with its group's ("Appearance › Interface"): the list's on
   // the desktop, the bar's over a page on a phone, where the list puts
   // the group in a heading instead.
   const categories = settingsPages().map((page) => ({
