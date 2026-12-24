@@ -2060,6 +2060,10 @@ para usar una.
   pluginUpdatedOn: "Actualizado el {date}",
   pluginReadmeLabel: "Acerca de {name}",
   pluginUpdate: "Actualizar a {version}",
+  pluginChanges: "Novedades de la versión {version}",
+  pluginChangesNone: "Este plugin no indica qué ha cambiado.",
+  pluginChangesFailed:
+    "No se han podido cargar los cambios. Comprueba tu conexión y vuelve a abrir esta página.",
   pluginsUpdateAll: "Actualizar todo ({count})",
   pluginsUpdateAllFailed: "No se actualizaron estos plugins: {names}.",
   pluginOfficial: "Oficial",

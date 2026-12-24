@@ -1912,6 +1912,10 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   pluginUpdatedOn: "{date} に更新",
   pluginReadmeLabel: "{name}について",
   pluginUpdate: "{version} に更新",
+  pluginChanges: "{version} の変更点",
+  pluginChangesNone: "このプラグインは変更点を公開していません。",
+  pluginChangesFailed:
+    "変更点を読み込めませんでした。接続を確認して、このページを開き直してください。",
   pluginsUpdateAll: "すべて更新（{count}）",
   pluginsUpdateAllFailed: "次のプラグインは更新できませんでした：{names}。",
   pluginOfficial: "公式",

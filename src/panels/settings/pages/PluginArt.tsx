@@ -105,8 +105,7 @@ const EditorPreview = lazy(() =>
 
 /** Plugin `id`'s README - its own once installed, the catalog's before -
  *  its first heading left out (the page has the plugin's name above it);
- *  nothing until it is there, or without one. Installed, only its start
- *  shows until asked for the rest, so the groups below stay in reach. */
+ *  nothing until it is there, or without one. */
 export function PluginReadme({
   id,
   installed,
@@ -117,9 +116,6 @@ export function PluginReadme({
   label: string;
 }) {
   const [text, setText] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const [long, setLong] = useState(false);
-  const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let live = true;
     setText(null);
@@ -130,10 +126,34 @@ export function PluginReadme({
       live = false;
     };
   }, [id, installed]);
+  if (!text?.trim()) return null;
+  return (
+    <PluginMarkdown
+      markdown={text.replace(/^\s*#\s[^\n]*\n/, "")}
+      label={label}
+      folds={installed}
+    />
+  );
+}
+
+/** A plugin's own Markdown on its page. `folds`: only its start shows
+ *  until asked for the rest, so the groups below stay in reach. */
+export function PluginMarkdown({
+  markdown,
+  label,
+  folds,
+}: {
+  markdown: string;
+  label: string;
+  folds: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
   // Long is what the fold cuts: measured as the preview draws.
   useEffect(() => {
     const body = bodyRef.current;
-    if (!installed || !body) return;
+    if (!folds || !body) return;
     const measure = () =>
       setLong(open || body.scrollHeight > body.clientHeight + 1);
     const watch = new ResizeObserver(measure);
@@ -141,15 +161,14 @@ export function PluginReadme({
     if (body.firstElementChild) watch.observe(body.firstElementChild);
     measure();
     return () => watch.disconnect();
-  }, [installed, open, text]);
-  if (!text?.trim()) return null;
+  }, [folds, open, markdown]);
   const t = currentStrings();
-  const cut = installed && !open && long;
+  const cut = folds && !open && long;
   return (
     <section
       className="plugin-readme"
       aria-label={label}
-      data-folded={installed && !open ? "" : undefined}
+      data-folded={folds && !open ? "" : undefined}
     >
       {/* Tabbing into the hidden part opens it, rather than scroll it. */}
       <div
@@ -160,11 +179,7 @@ export function PluginReadme({
         }
       >
         <Suspense fallback={null}>
-          <EditorPreview
-            markdown={text.replace(/^\s*#\s[^\n]*\n/, "")}
-            docPath={null}
-            label={label}
-          />
+          <EditorPreview markdown={markdown} docPath={null} label={label} />
         </Suspense>
       </div>
       {long && (

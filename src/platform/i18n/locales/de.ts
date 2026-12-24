@@ -2011,6 +2011,10 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   pluginUpdatedOn: "Aktualisiert am {date}",
   pluginReadmeLabel: "Über {name}",
   pluginUpdate: "Auf {version} aktualisieren",
+  pluginChanges: "Neu in {version}",
+  pluginChangesNone: "Dieses Plugin gibt nicht an, was sich geändert hat.",
+  pluginChangesFailed:
+    "Die Änderungen konnten nicht geladen werden. Prüfe deine Verbindung und öffne diese Seite erneut.",
   pluginsUpdateAll: "Alle aktualisieren ({count})",
   pluginsUpdateAllFailed: "Diese Plugins wurden nicht aktualisiert: {names}.",
   pluginOfficial: "Offiziell",

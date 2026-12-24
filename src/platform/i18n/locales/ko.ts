@@ -1893,6 +1893,10 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   pluginUpdatedOn: "{date} 업데이트",
   pluginReadmeLabel: "{name} 소개",
   pluginUpdate: "{version}(으)로 업데이트",
+  pluginChanges: "{version}의 변경 사항",
+  pluginChangesNone: "이 플러그인은 변경 사항을 적어 두지 않았습니다.",
+  pluginChangesFailed:
+    "변경 사항을 불러오지 못했습니다. 연결을 확인한 뒤 이 페이지를 다시 여세요.",
   pluginsUpdateAll: "모두 업데이트({count})",
   pluginsUpdateAllFailed: "업데이트하지 못한 플러그인: {names}.",
   pluginOfficial: "공식",

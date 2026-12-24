@@ -2076,6 +2076,10 @@ utiliser une.
   pluginUpdatedOn: "Mis à jour le {date}",
   pluginReadmeLabel: "À propos de {name}",
   pluginUpdate: "Mettre à jour vers {version}",
+  pluginChanges: "Nouveautés de la version {version}",
+  pluginChangesNone: "Cette extension n’indique pas ce qui a changé.",
+  pluginChangesFailed:
+    "Impossible de charger les changements. Vérifiez votre connexion, puis rouvrez cette page.",
   pluginsUpdateAll: "Tout mettre à jour ({count})",
   pluginsUpdateAllFailed: "Ces plugins n'ont pas été mis à jour : {names}.",
   pluginOfficial: "Officielle",

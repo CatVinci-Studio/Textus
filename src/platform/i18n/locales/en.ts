@@ -1963,6 +1963,10 @@ type /name in a conversation to use one.
   pluginUpdatedOn: "Updated {date}",
   pluginReadmeLabel: "About {name}",
   pluginUpdate: "Update to {version}",
+  pluginChanges: "What’s new in {version}",
+  pluginChangesNone: "This plugin doesn’t list what changed.",
+  pluginChangesFailed:
+    "Couldn’t load what changed. Check your connection, then open this page again.",
   pluginsUpdateAll: "Update All ({count})",
   pluginsUpdateAllFailed: "These plugins weren't updated: {names}.",
   pluginOfficial: "Official",

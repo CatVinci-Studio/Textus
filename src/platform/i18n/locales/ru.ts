@@ -2067,6 +2067,10 @@ export default {
   pluginUpdatedOn: "Обновлён {date}",
   pluginReadmeLabel: "О плагине {name}",
   pluginUpdate: "Обновить до {version}",
+  pluginChanges: "Что нового в версии {version}",
+  pluginChangesNone: "Плагин не указывает, что изменилось.",
+  pluginChangesFailed:
+    "Не удалось загрузить список изменений. Проверьте подключение и откройте эту страницу снова.",
   pluginsUpdateAll: "Обновить все ({count})",
   pluginsUpdateAllFailed: "Эти плагины не обновились: {names}.",
   pluginOfficial: "Официальный",

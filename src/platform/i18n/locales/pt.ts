@@ -2039,6 +2039,10 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   pluginUpdatedOn: "Atualizado em {date}",
   pluginReadmeLabel: "Sobre {name}",
   pluginUpdate: "Atualizar para {version}",
+  pluginChanges: "Novidades da versão {version}",
+  pluginChangesNone: "Este plugin não informa o que mudou.",
+  pluginChangesFailed:
+    "Não foi possível carregar as mudanças. Verifique sua conexão e abra esta página de novo.",
   pluginsUpdateAll: "Atualizar todos ({count})",
   pluginsUpdateAllFailed: "Estes plugins não foram atualizados: {names}.",
   pluginOfficial: "Oficial",
