@@ -68,7 +68,7 @@ const BUILT_IN: SettingsPageDef[] = [
   {
     id: "look-basic",
     group: "look",
-    label: (t) => t.generalBasicsLabel,
+    label: (t) => t.navInterfaceText,
   },
   {
     id: "look-themes",
@@ -179,7 +179,7 @@ export function settingsPages(): SettingsPageDef[] {
 }
 
 /** Where a page is, as a result in the search names it: its group, then
- *  its own name ("Appearance › Basics"). */
+ *  its own name ("Appearance › Interface and text"). */
 export function pageTrail(page: SettingsPageDef, t: Strings): string {
   const group = page.group && SETTINGS_GROUPS[page.group].label(t);
   return group ? `${group} › ${page.label(t)}` : page.label(t);

@@ -25,6 +25,7 @@ import {
   tableColumnResizing,
 } from "../tables/table-hover-view";
 import { tableKeys, tableRowPaste } from "../tables/table-keys";
+import { tableWidthsKept, tableWidthsOnOpen } from "../tables/table-widths";
 import { registerBlockType } from "./block-type";
 
 // The editor's own kinds of block, each one registration (block-type.ts),
@@ -89,7 +90,13 @@ registerBlockType({
     editing(tableEdgeArrowPlugin),
     editing([tableKeys, tableRowPaste]),
   ],
-  draws: ({ settings, editing }) => [
+  draws: ({ settings, docPath, editing }) => [
+    editing(
+      [
+        tableWidthsOnOpen(() => docPath.current),
+        tableWidthsKept(() => docPath.current),
+      ].flat(),
+    ),
     createTableView(() => resolveStrings(settings.current.language)),
     tableCaretPlugin,
     editing(tableGrowth),

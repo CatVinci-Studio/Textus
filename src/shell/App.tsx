@@ -41,6 +41,7 @@ import { ReportProblemHost } from "./report/report-open";
 import { lazyModule } from "../platform/lazy/lazy-module";
 import { convertedToUtf8 } from "../editor/document/tab-disk";
 import { lazyComponent } from "../platform/lazy/lazy-component";
+import { viewModeNow } from "../ui/registry/menu/command-state";
 import { usePanelsReport } from "../panels/plugins/panels-state";
 
 // The folder's rows show what Textus AI changed in their files.
@@ -85,7 +86,7 @@ function App() {
   const { showPanel, panelFocusRequest, clearPanelFocusRequest } = docs;
   const { showTabBar, requestCloseTab, handleTabDetach, dragHoverPreview } =
     docs;
-  const { moveTabToNewWindow, toggleReadOnly } = docs;
+  const { moveTabToNewWindow, toggleReadOnly, chooseViewMode } = docs;
   const { zenMode, setZenMode } = docs;
   // Zen puts the sidebar away as a close does, on the window's clock.
   const sidebarShown = panelOpen && !zenMode;
@@ -179,6 +180,7 @@ function App() {
                   title={activeTitle}
                   content={activeTab.content}
                   tabId={activeTab.id}
+                  viewMode={viewModeNow(menuChecks)}
                 />
               ) : undefined
             }
@@ -225,6 +227,7 @@ function App() {
             onDetach={handleTabDetach}
             onMoveToNewWindow={moveTabToNewWindow}
             onToggleReadOnly={toggleReadOnly}
+            onViewMode={chooseViewMode}
             onPin={(id, pinned) => shell.tabState.updateTab(id, { pinned })}
             onKeep={(id) => shell.tabState.updateTab(id, { preview: false })}
             onConvert={(tab) => {

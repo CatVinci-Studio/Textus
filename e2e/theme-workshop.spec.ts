@@ -78,7 +78,7 @@ test("the workshop makes a theme from size and font, with the AI off", async ({
   expect(saved).toContain(`--doc-font: "${chosen}"`);
   // ...and it is listed with the installed themes.
   await emit(page, "menu-settings");
-  await pickAppearance(page, "基础");
+  await pickAppearance(page, "界面与正文");
   await expect(
     page.getByRole("combobox", { name: "编辑器主题" }),
   ).toContainText("大字主题");
@@ -141,7 +141,7 @@ test("the reader's indent and width stay over a workshop theme's", async ({
   await expect(paragraph).toHaveCSS("text-indent", "0px");
 
   await emit(page, "menu-settings");
-  await pickAppearance(page, "基础");
+  await pickAppearance(page, "界面与正文");
   await page.getByRole("switch", { name: "首行缩进" }).click();
   await page.getByRole("combobox", { name: "正文宽度" }).click();
   await page.getByRole("option", { name: "标准" }).click();

@@ -36,7 +36,7 @@ for (const [device, use, ai] of [
       );
       // A group's rows are the pages' own names, without the group's.
       const look = list.getByRole("region", { name: "外观" });
-      await expect(look.getByRole("button")).toHaveText(["基础", "主题"]);
+      await expect(look.getByRole("button")).toHaveText(["界面与正文", "主题"]);
       await expect(list.getByText("›")).toHaveCount(0);
       // Common leads, in a card of its own; About closes the list.
       const rows = list.getByRole("button");

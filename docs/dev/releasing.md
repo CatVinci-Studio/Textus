@@ -242,6 +242,14 @@ key. A pre-release has no `.rpm`, and so no `…-rpm` keys.
 | Arch Linux x86_64 | `textus-bin-X.Y.Z-1-x86_64.pkg.tar.zst` | Arch container     | -                             | -               |
 | Android ARM64     | `Textus_X.Y.Z_android_arm64.apk`        | `ubuntu-24.04`     | -                             | `android`       |
 
+Each AppImage has its `.AppImage.zsync` beside it, and holds the update
+information that names it (`gh-releases-zsync|CatVinci-Studio|Textus|latest|Textus_*_amd64.AppImage.zsync`,
+`_aarch64` on ARM64, `latest-all` in a pre-release): AppImageUpdate and
+AppImage managers read them, Textus's own updater doesn't. linuxdeploy's
+AppImage plugin embeds the one and writes the other as Tauri makes the
+AppImage, before Tauri signs it; `release.yml` sets the environment it
+reads and uploads the `.zsync`. Renaming the AppImage breaks both.
+
 ARM64 Windows and Linux ship from 1.1.0 on, built on GitHub's native arm64
 runners. The Arch package stays x86_64: it is built and tested in the
 x86_64-only `archlinux` container, and `[catvinci]` has no aarch64

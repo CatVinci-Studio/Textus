@@ -24,6 +24,10 @@ const MENU: MenuNode[] = [
     submenu: [
       { label: "Command Palette…", action: { native: "command-palette" } },
       { label: "Full Screen", action: { local: "fullscreen" } },
+      {
+        label: "Editor theme",
+        submenu: [{ label: "Paper", action: { native: "theme:paper" } }],
+      },
     ],
   },
   {

@@ -8,6 +8,7 @@ import { useChangedFiles } from "../../panels/ai/chat/file-changes";
 import { useAiFileMarks } from "../../panels/ai/revision/file-revisions";
 import { plural } from "../../platform/i18n/plural";
 import { DocumentCorners } from "./DocumentCorner";
+import type { ViewModeChoice } from "../../ui/registry/menu/command-state";
 import { DocumentViews } from "./DocumentViews";
 import type { Lang } from "../../platform/i18n/langs";
 import { useEffect, type ComponentProps, type CSSProperties } from "react";
@@ -68,6 +69,7 @@ export function DocumentIslands({
   onDetach,
   onMoveToNewWindow,
   onToggleReadOnly,
+  onViewMode,
   onPin,
   onKeep,
   onConvert,
@@ -91,6 +93,8 @@ export function DocumentIslands({
   onDetach: (tabId: string) => void;
   onMoveToNewWindow: (tabId: string) => void;
   onToggleReadOnly: (tabId: string) => void;
+  /** The view chosen on a document, in use or not. */
+  onViewMode: (mode: ViewModeChoice, tabId: string) => void;
   /** A tab pinned or unpinned in its row. */
   onPin: (tabId: string, pinned: boolean) => void;
   /** A preview tab kept. */
@@ -294,6 +298,7 @@ export function DocumentIslands({
               style: body(pane.id),
               frame: place.frame,
             }))}
+            onViewMode={onViewMode}
             onConvert={onConvert}
             lang={lang}
             t={t}

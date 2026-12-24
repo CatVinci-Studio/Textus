@@ -140,6 +140,11 @@ export const commands = {
 	 *  native key would fire twice beside the frontend's.
 	 */
 	set_menu_accelerators: (accelerators: { [key in string]: string }) => __TAURI_INVOKE<void>("set_menu_accelerators", { accelerators }),
+	/**
+	 *  The themes installed now, the menu bar built again when they change. The
+	 *  native menu bar is macOS's; elsewhere the window draws its own.
+	 */
+	set_menu_themes: (themes: ThemeMenuItem[]) => __TAURI_INVOKE<void>("set_menu_themes", { themes }),
 	/**  This window's session as it now stands. */
 	update_window_session: (session: WindowSession_Deserialize) => __TAURI_INVOKE<void>("update_window_session", { session }),
 	/**
@@ -325,6 +330,15 @@ export type TextEncoding = "utf8" | "utf16le" | "utf16be" |
  *  as GBK; a character it lacks is refused, never replaced.
  */
 "gbk";
+
+/**
+ *  One theme, as the frontend sends it (`setMenuThemes` in
+ *  src/platform/ipc-app.ts).
+ */
+export type ThemeMenuItem = {
+	id: string,
+	name: string,
+};
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
 

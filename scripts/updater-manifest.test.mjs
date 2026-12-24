@@ -96,6 +96,7 @@ describe("updater manifest", () => {
       { name: "Textus-1.1.0-1.aarch64.rpm", signature: "arm rpm" },
       { name: "Textus_1.1.0_arm64-setup.exe", signature: "arm nsis" },
       { name: "Textus_1.1.0_linux_x86_64.tar.gz", signature: "ignored" },
+      { name: "Textus_1.1.0_amd64.AppImage.zsync", signature: "ignored" },
     ],
   });
   const signed = (key) => stable.platforms[key]?.signature;

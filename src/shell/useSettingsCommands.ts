@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { registerCommand } from "../ui/registry/commands";
 import { showQuickPick } from "../ui/controls/quick-pick-queue";
-import { BUILTIN_CONTENT_THEMES } from "../platform/prefs/builtin-themes";
+import { themeChoices } from "../platform/prefs/builtin-themes";
 import { THEME_MODES, type Settings } from "../platform/prefs/SettingsContext";
 import { currentStrings } from "../platform/i18n/current";
 
@@ -41,16 +41,11 @@ export function useSettingsCommands(
         title: (t) => `${t.contentThemeLabel}…`,
         run: () => {
           const t = currentStrings();
-          void pick([
-            ...BUILTIN_CONTENT_THEMES.map((theme) => ({
-              label: t[theme.nameKey],
-              value: theme.id,
-            })),
-            ...latest.current.settings.userThemes.map((theme) => ({
-              label: theme.name,
-              value: theme.id,
-            })),
-          ]).then((themeId) => themeId && set({ themeId }));
+          void pick(
+            themeChoices(t, latest.current.settings.userThemes).map(
+              ({ id, name }) => ({ label: name, value: id }),
+            ),
+          ).then((themeId) => themeId && set({ themeId }));
         },
       }),
       registerCommand({

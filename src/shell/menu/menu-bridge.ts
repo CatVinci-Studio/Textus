@@ -16,6 +16,7 @@ import {
 import { FAMILY_EVENTS } from "../../platform/menu-events";
 import type { Strings } from "../../platform/i18n/strings";
 import type { Shortcuts } from "../../platform/prefs/SettingsContext";
+import { themeChoices } from "../../platform/prefs/builtin-themes";
 import { pickIsland } from "../../ui/layout/island-numbers";
 import { islandKeyOf } from "./island-key";
 
@@ -131,6 +132,21 @@ export function useNativeMenuAccelerators(shortcuts: Shortcuts) {
     if (!hasNativeMenuBar) return;
     void menuIpc
       .setMenuAccelerators(JSON.parse(key) as Record<string, string>)
+      .catch(() => {});
+  }, [key]);
+}
+
+/** Sends the macOS menu bar the themes View › Editor theme lists, as they
+ *  are installed or removed; which one is ticked goes with the checks. */
+export function useNativeMenuThemes(
+  t: Strings,
+  installed: readonly { id: string; name: string }[],
+) {
+  const key = JSON.stringify(themeChoices(t, installed));
+  useEffect(() => {
+    if (!hasNativeMenuBar) return;
+    void menuIpc
+      .setMenuThemes(JSON.parse(key) as { id: string; name: string }[])
       .catch(() => {});
   }, [key]);
 }

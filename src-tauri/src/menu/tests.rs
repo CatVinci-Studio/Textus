@@ -45,6 +45,8 @@ fn the_menu_table_reads_whole() {
     for key in [
         "menu:open-recent",
         "menu:plugins",
+        "menu:theme",
+        "toggle-appearance",
         "settings",
         "quit",
         "predefined:undo",

@@ -117,8 +117,8 @@ describe("the View menu's on/off items", () => {
       );
       const onOff = items.filter((item) => item.checked !== undefined);
       // Sidebar, AI panel, the format bar's four places, the four modes
-      // and their three additions.
-      expect(onOff).toHaveLength(14);
+      // and their three additions, Dark Mode and the five built-in themes.
+      expect(onOff).toHaveLength(20);
       for (const item of items) expect(item.label).not.toMatch(TOGGLE_WORDS);
       const phone = flatten(buildMobileMenu(strings));
       for (const item of phone) expect(item.label).not.toMatch(TOGGLE_WORDS);
@@ -151,8 +151,46 @@ describe("the View menu's on/off items", () => {
       t.menuFormatBarHidden,
       t.viewModeRich,
       t.menuToggleZenMode,
+      t.themeNameDefault,
       t.menuFullscreen,
     ]);
+  });
+
+  it("list the themes there are, the installed last, the one in force ticked", () => {
+    const checks: MenuChecks = {
+      themeId: "user-1",
+      userThemes: [{ id: "user-1", name: "Night Owl" }],
+    };
+    const themes = flatten(buildAppMenu(t, shortcuts, NO_RECENTS, checks)).find(
+      (item) => item.label === t.contentThemeLabel,
+    )!.submenu as MenuEntry[];
+    expect(themes.map((item) => item.label)).toEqual([
+      t.themeNameDefault,
+      t.themeNamePaper,
+      t.themeNameSlate,
+      t.themeNameForest,
+      t.themeNamePrism,
+      "Night Owl",
+    ]);
+    expect(themes.at(-1)?.action).toEqual({ native: "theme:user-1" });
+    expect(themes.filter((item) => item.checked)).toEqual([themes.at(-1)]);
+    // The macOS bar's ticks: the others told off, not only this one on.
+    expect(nativeMenuChecks(checks)).toMatchObject({
+      "theme:user-1": true,
+      "theme:default": false,
+    });
+  });
+
+  it("tick Dark Mode while the window is dark, on its key", () => {
+    const dark = (checks: MenuChecks) =>
+      flatten(buildAppMenu(t, shortcuts, NO_RECENTS, checks)).find(
+        (item) => item.label === t.menuDarkMode,
+      );
+    expect(dark({ dark: true })).toMatchObject({
+      checked: true,
+      accel: "mod+shift+d",
+    });
+    expect(dark({})?.checked).toBe(false);
   });
 
   it("check one mode of four, a read-only document's before the window's view", () => {

@@ -1,6 +1,7 @@
 import { hasTextusAi } from "../../../platform/capabilities";
 import { plugins as pluginsIpc } from "../../../platform/ipc";
 import { getWindowAccess } from "../app-bridge";
+import { changesSince } from "./changes";
 import { localize } from "./manifest";
 import { pluginsSnapshot, windowInfo } from "./plugin-records";
 
@@ -59,6 +60,20 @@ export function catalogReadme(
     .catalogReadme(id, language)
     .then((text) => (text === null ? null : readmeHere(text)))
     .catch(() => null);
+}
+
+/** What catalog plugin `id` lists as changed after `installed`, up to
+ *  `offered`: "" when it lists nothing. Rejects when its README can't be
+ *  fetched (offline), so that isn't said to be the author's silence. */
+export async function catalogChanges(
+  id: string,
+  installed: string,
+  offered: string,
+): Promise<string> {
+  const text = await pluginsIpc.catalogReadme(id, windowInfo().language());
+  return text === null
+    ? ""
+    : changesSince(readmeHere(text), installed, offered);
 }
 
 /** Opens installed plugin `id`'s README in a tab; false when it has none. */

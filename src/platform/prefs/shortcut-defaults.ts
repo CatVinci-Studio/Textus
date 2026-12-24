@@ -20,6 +20,8 @@ export type ShortcutAction =
   | "commandPalette"
   | "toggleSourceMode"
   | "toggleTypewriterMode"
+  | "toggleReadOnly"
+  | "toggleAppearance"
   | "findReplace"
   | "searchFiles"
   | "showFiles"
@@ -54,13 +56,16 @@ export const DEFAULT_SHORTCUTS: Shortcuts = defaultShortcuts();
 
 /** Stored shortcuts -> the bindings in force. A stored combo or "" is the
  *  user's choice; a missing one takes its default unless another stored
- *  action already has that key. */
+ *  action, or a plugin's command (`commandKeys`), already has that key. */
 export function storedShortcuts(
   stored: unknown,
+  commandKeys: Record<string, string> = {},
   defaults: Shortcuts = DEFAULT_SHORTCUTS,
 ): Shortcuts {
   const saved = (isRecord(stored) ? stored : {}) as Partial<Shortcuts>;
-  const taken = new Set(Object.values(saved).filter(Boolean));
+  const taken = new Set(
+    [...Object.values(saved), ...Object.values(commandKeys)].filter(Boolean),
+  );
   // Spread, to keep the actions of a newer build this one doesn't know.
   const result = { ...defaults, ...saved } as Shortcuts;
   for (const action of Object.keys(defaults) as ShortcutAction[]) {

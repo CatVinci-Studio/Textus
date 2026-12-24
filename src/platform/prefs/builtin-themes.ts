@@ -1,4 +1,4 @@
-import type { TextKey } from "../i18n/strings";
+import type { Strings, TextKey } from "../i18n/strings";
 
 /// Built-in content themes override `--doc-*` variables (the frame themes
 /// also paint the frame: theme/frame-themes.css); "default"
@@ -21,3 +21,18 @@ export const BUILTIN_CONTENT_THEMES: {
   // A gradient across the frame (theme/frame-themes.css).
   { id: "prism", name: "Prism", nameKey: "themeNamePrism" },
 ];
+
+/** Every theme there is to choose, built in then installed, by its name in
+ *  the app's language: what each menu of themes lists. */
+export function themeChoices(
+  t: Strings,
+  installed: readonly { id: string; name: string }[],
+): { id: string; name: string }[] {
+  return [
+    ...BUILTIN_CONTENT_THEMES.map(({ id, nameKey }) => ({
+      id,
+      name: t[nameKey],
+    })),
+    ...installed.map(({ id, name }) => ({ id, name })),
+  ];
+}

@@ -179,6 +179,9 @@ export const menuIpc = {
       undefined,
       accelerators,
     ),
+  /** Fills the native (macOS) View › Editor theme. */
+  setMenuThemes: (themes: { id: string; name: string }[]) =>
+    desktopQueryCommand(backend.window.set_menu_themes, undefined, themes),
   /** Fills the native Plugins menu with the enabled plugins' items. */
   setPluginMenu: (
     items: { command: string; label: string; group?: string }[],

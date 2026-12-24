@@ -59,6 +59,19 @@ export interface UiState {
       scroll?: { block: number; into: number };
     }
   >;
+  /** Tables' dragged column widths, by document, the least recently changed
+   *  first (editor/tables/table-widths-store.ts). */
+  tableWidths: Record<
+    string,
+    {
+      header: string;
+      text: string;
+      widths: number[];
+      nth: number;
+      of: number;
+      only: boolean;
+    }[]
+  >;
   /** The Files tab's filter: documents only, or every file. */
   fileSearchScope: string;
   /** The file tree's order: "name" or "modified". */

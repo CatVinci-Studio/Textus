@@ -177,6 +177,11 @@ const LOCAL: {
     decode: (raw) => JSON.parse(raw),
     encode: (value) => JSON.stringify(value),
   },
+  tableWidths: {
+    key: "textus-table-widths",
+    decode: (raw) => JSON.parse(raw),
+    encode: (value) => JSON.stringify(value),
+  },
   deepThinking: {
     key: "textus-agent-deep-thinking",
     decode: (raw) => raw === "1",

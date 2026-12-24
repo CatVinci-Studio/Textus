@@ -34,6 +34,7 @@ import {
 } from "../../plugins/store/permissions";
 import { canSwitch } from "../../plugins/store/lifecycle";
 import { PluginReadme } from "./PluginArt";
+import { PluginChanges } from "./PluginChanges";
 import { PluginSettingsWebview } from "../../plugins/views/plugin-views";
 import { exportPluginForPublishing } from "../../plugins/store/plugin-export";
 
@@ -187,6 +188,14 @@ export function PluginPage({
           </SettingRow>
         )}
       </SettingsGroup>
+      {update && manifest && (
+        <PluginChanges
+          id={record.id}
+          installed={manifest.version}
+          offered={update}
+          t={t}
+        />
+      )}
       {runs && <PluginWalkthroughs record={record} />}
       {manifest && requirementsHere(manifest).length > 0 && (
         <SettingsGroup title={t.pluginRequiresGroup}>

@@ -8,6 +8,7 @@ import {
   pluginEntries,
   pluginsMenu,
   recentEntries,
+  themeEntries,
 } from "./app-menu-sections";
 import {
   MENU_TABLE,
@@ -69,6 +70,8 @@ export type NativeMenuId =
   | "toggle-textus-ai"
   | "toggle-split-view"
   | "toggle-read-only"
+  | "toggle-appearance"
+  | `theme:${string}`
   | "toggle-zen-mode"
   | "split-right"
   | "split-down"
@@ -146,7 +149,9 @@ export function buildAppMenu(
         ? pandocEntries(t)
         : name === "headings"
           ? headingEntries(t, shortcuts)
-          : pluginEntries(t, plugins);
+          : name === "themes"
+            ? themeEntries(t, checks)
+            : pluginEntries(t, plugins);
   const entry = (item: TableItem): MenuEntry => {
     const drawn = item.drawn ?? {};
     const id = item.id ?? "";

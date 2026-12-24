@@ -485,13 +485,12 @@ test("a block whose plugin asks for no frame, a base, shows no edge when pointed
 test("a block's page keeps its size through a theme change, hears no other change of the window, and keeps the theme through a reload", async ({
   page,
 }) => {
-  test.skip(!hasPlugin("catvinci.database"), "no plugins checkout");
+  test.skip(!hasPlugin("catvinci.tasks"), "no plugins checkout");
   await openWithPlugins(page, {
-    plugins: { "catvinci.database": permissions("catvinci.database") },
+    plugins: { "catvinci.tasks": permissions("catvinci.tasks") },
     folder: {
       "/work/notes/Plan.md":
-        "# Plan\n\n```base\nviews:\n  - type: table\n    name: Table\n```\n",
-      "/work/notes/One.md": "---\ndue: 2026-11-23\n---\n",
+        "# Plan\n\n```tasks\nnot done\n```\n\n- [ ] Post the letter\n",
     },
   });
   await openPath(page, "/work/notes/Plan.md");
@@ -1224,7 +1223,7 @@ test("a plugin's file icon theme, picked in Settings, draws the sidebar's icons 
   // Settings takes the sidebar; the rail's Files brings the tree back.
   const pick = async (option: string) => {
     await emit(page, "menu-settings");
-    await pickAppearance(page, "基础");
+    await pickAppearance(page, "界面与正文");
     await page.getByRole("combobox", { name: "文件图标" }).click();
     await page.getByRole("option", { name: option }).click();
     await page.getByRole("button", { name: "文件树" }).click();

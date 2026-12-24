@@ -1,14 +1,20 @@
 import { useEntriesFromOtherWindows } from "./useEntriesFromOtherWindows";
 import { holdOnReturn } from "./hold-on-return";
 import { useFrontWindowMenu } from "./menu/front-window-menu";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { links } from "../platform/ipc";
 import { useGlobalShortcuts } from "./useGlobalShortcuts";
 import { useIslandNumbers } from "./islands/useIslandNumbers";
 import { useNavHistory } from "./useNavHistory";
 import { useExternalChangeReload } from "./useExternalChangeReload";
 import { tabReadOnly } from "../editor/document/read-only";
-import { useMenuBridge, useNativeMenuAccelerators } from "./menu/menu-bridge";
+import {
+  useMenuBridge,
+  useNativeMenuAccelerators,
+  useNativeMenuThemes,
+} from "./menu/menu-bridge";
+import { onAppearance } from "../ui/tokens/appearance";
+import { isEffectiveDark } from "../ui/theme/imported-theme";
 import { useAppCommands } from "./commands/useAppCommands";
 import { useStartupRestore } from "./startup-restore";
 import { launchesStartPage } from "../editor/document/first-tab";
@@ -154,8 +160,12 @@ function useFollowingActions(input: WiringInput) {
 /** Which View items are on (the check marks in the app-drawn menu and in
  *  the macOS menu bar), and the menu's keys. */
 function useNativeMenu(input: WiringInput) {
-  const { shell, docs, settings } = input;
+  const { shell, docs, settings, t } = input;
   const { textusAi, panels } = shell;
+  // The system turning dark or light under "Follow system" counts too.
+  const dark = useSyncExternalStore(onAppearance, () =>
+    isEffectiveDark(settings.theme),
+  );
   const { activeTab, openFolder } = docs;
   // Which View items are on: the check marks in the app-drawn menu and in
   // the macOS menu bar.
@@ -169,12 +179,16 @@ function useNativeMenu(input: WiringInput) {
     formatBar: settings.formatBar,
     formatBarSide: settings.formatBarSide,
     zen: docs.zenMode,
+    dark,
+    themeId: settings.themeId,
+    userThemes: settings.userThemes,
     readOnly: tabReadOnly(activeTab),
     folderOpen: openFolder.folder !== null,
     noDocument: pageOf(activeTab) !== null,
   };
   useFrontWindowMenu(menuChecks);
   useNativeMenuAccelerators(settings.shortcuts);
+  useNativeMenuThemes(t, settings.userThemes);
   return menuChecks;
 }
 
@@ -201,6 +215,11 @@ function useCommandsFor(
     onToggleTextusAi: textusAi.toggle,
     onToggleTypewriter: () =>
       setSettings({ typewriterMode: !settings.typewriterMode }),
+    onToggleAppearance: () =>
+      setSettings({
+        theme: isEffectiveDark(settings.theme) ? "light" : "dark",
+      }),
+    onTheme: (themeId) => setSettings({ themeId }),
     toggleSourceMode: docs.toggleSourceMode,
     togglePanel: panels.showSidebarTab,
     showPanel: docs.showPanel,

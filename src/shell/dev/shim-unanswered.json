@@ -131,6 +131,7 @@
   "set_menu_checks",
   "set_menu_key_scope",
   "set_menu_labels",
+  "set_menu_themes",
   "set_plugin_exports",
   "set_provider_api_key",
   "set_roman_input",

@@ -270,7 +270,8 @@ pub(crate) fn user_theme_css(settings: &Value) -> Value {
 
 /// Adds the boot script and the navigation guard to a webview that shows the
 /// app, and on Linux and Windows builds the window in the appearance's
-/// background. Other webviews go without.
+/// background, a transparent one aside (windows.rs). Other webviews go
+/// without.
 pub fn with_boot<'a, R: tauri::Runtime, M: Manager<R>>(
     builder: tauri::WebviewWindowBuilder<'a, R, M>,
     app: &AppHandle,
@@ -280,8 +281,8 @@ pub fn with_boot<'a, R: tauri::Runtime, M: Manager<R>>(
     let builder = crate::window_guard::guard(builder.initialization_script(script));
     #[cfg(any(target_os = "linux", windows))]
     let builder = match background {
-        Some(color) => builder.background_color(color),
-        None => builder,
+        Some(color) if crate::windows::takes_background(label) => builder.background_color(color),
+        _ => builder,
     };
     #[cfg(not(any(target_os = "linux", windows)))]
     let _ = background;

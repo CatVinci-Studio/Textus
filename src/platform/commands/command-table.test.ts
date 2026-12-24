@@ -4,6 +4,12 @@ import { defaultShortcuts } from "../prefs/shortcut-defaults";
 import { COMMANDS, MENU_ITEMS, tableShortcuts } from "./command-table";
 import BEFORE from "./menu-1.4.11.json";
 
+/** Rebindable since, on keys nothing had. */
+const SHORTCUTS_SINCE: Record<string, string> = {
+  toggleReadOnly: "mod+shift+r",
+  toggleAppearance: "mod+shift+d",
+};
+
 /** 1.4.11's rebindable keys (its shortcut-defaults.ts), `ctrl` standing
  *  for Ctrl on a Mac and `mod` elsewhere. */
 const SHORTCUTS_BEFORE: Record<string, string> = {
@@ -64,15 +70,18 @@ describe("the command table", () => {
       expect(item, key).toBeDefined();
       expect(item?.keys, key).toEqual(was.keys);
       expect(item?.alsoKeys, key).toEqual(was.alsoKeys);
-      expect(item?.setting, key).toEqual(was.setting);
+      // A key of its own since, where it had none.
+      if (was.setting || !(`${item?.setting}` in SHORTCUTS_SINCE))
+        expect(item?.setting, key).toEqual(was.setting);
     }
   });
 
   it("has every shortcut 1.4.11's Settings could rebind, on its default", () => {
-    expect(tableShortcuts(true)).toEqual(SHORTCUTS_BEFORE);
+    const now = { ...SHORTCUTS_BEFORE, ...SHORTCUTS_SINCE };
+    expect(tableShortcuts(true)).toEqual(now);
     expect(defaultShortcuts(false)).toEqual(
       Object.fromEntries(
-        Object.entries(SHORTCUTS_BEFORE).map(([name, keys]) => [
+        Object.entries(now).map(([name, keys]) => [
           name,
           keys.replace(/^ctrl\+/, "mod+"),
         ]),

@@ -275,6 +275,13 @@ button.plugin-card-open {
 .plugin-readme-more {
   margin-top: var(--space-2);
 }
+/* What an update brings: the heading of a group over its text. */
+.plugin-changes {
+  margin-top: var(--space-6);
+}
+.plugin-changes > .plugin-readme {
+  margin-top: var(--space-2);
+}
 /* As far from the group above it as groups are from each other. */
 * + .plugin-readme {
   margin-top: var(--space-6);

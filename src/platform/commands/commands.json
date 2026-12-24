@@ -451,7 +451,9 @@
               "id": "toggle-read-only",
               "label": "menuToggleReadOnly",
               "en": "Reading Mode",
-              "check": true
+              "setting": "toggleReadOnly",
+              "check": true,
+              "defaultKeys": "mod+shift+r"
             }
           ]
         },
@@ -475,6 +477,25 @@
           "en": "Typewriter Mode",
           "setting": "toggleTypewriterMode",
           "check": true
+        },
+        "-",
+        {
+          "id": "toggle-appearance",
+          "label": "menuDarkMode",
+          "en": "Dark Mode",
+          "setting": "toggleAppearance",
+          "check": true,
+          "defaultKeys": "mod+shift+d"
+        },
+        {
+          "menu": "theme",
+          "label": "contentThemeLabel",
+          "en": "Editor theme",
+          "items": [
+            {
+              "section": "themes"
+            }
+          ]
         },
         "-",
         {
