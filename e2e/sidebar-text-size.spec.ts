@@ -56,7 +56,7 @@ test("the choice in Settings changes the sidebar at once", async ({ page }) => {
   // Settings takes the sidebar; the rail's Files brings the tree back.
   const pick = async (option: string) => {
     await emit(page, "menu-settings");
-    await pickAppearance(page, "界面与正文");
+    await pickAppearance(page, "界面");
     await page.getByRole("combobox", { name: "侧边栏文字" }).click();
     await page.getByRole("option", { name: option }).click();
     await page.getByRole("button", { name: "文件树" }).click();

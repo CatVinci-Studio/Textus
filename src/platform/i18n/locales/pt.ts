@@ -839,7 +839,7 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   aboutQq: "Grupo do QQ",
   aboutLicenses: "Licenças de código aberto",
   navShortcuts: "Atalhos",
-  navInterfaceText: "Interface e texto",
+  navInterface: "Interface",
   generalSystemLabel: "Sistema",
   generalOpenCloseLabel: "Início e encerramento",
   settingsFilesGroup: "Arquivos",

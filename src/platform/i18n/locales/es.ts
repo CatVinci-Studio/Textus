@@ -854,7 +854,7 @@ para usar una.
   aboutQq: "Grupo de QQ",
   aboutLicenses: "Licencias de código abierto",
   navShortcuts: "Atajos de teclado",
-  navInterfaceText: "Interfaz y texto",
+  navInterface: "Interfaz",
   generalSystemLabel: "Sistema",
   generalOpenCloseLabel: "Inicio y cierre",
   settingsFilesGroup: "Archivos",

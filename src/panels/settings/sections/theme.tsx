@@ -169,7 +169,7 @@ function useThemeAction() {
   return { busy, error, run };
 }
 
-/** Settings › Appearance › Interface and text: which form (light, dark) and which theme; a
+/** Settings › Appearance › Interface: which form (light, dark) and which theme; a
  *  theme is added from CSS in the theme store's "⋯". */
 export function ThemeSection({ t }: { t: Strings }) {
   const { settings, setSettings } = useSettings();

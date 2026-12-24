@@ -770,7 +770,7 @@ ${AI_NAME}への執筆の指示です。すべての文書に適用されます�
   aboutQq: "QQ グループ",
   aboutLicenses: "オープンソースライセンス",
   navShortcuts: "ショートカット",
-  navInterfaceText: "インターフェイスと本文",
+  navInterface: "インターフェイス",
   generalSystemLabel: "システム",
   generalOpenCloseLabel: "起動と終了",
   settingsFilesGroup: "ファイル",

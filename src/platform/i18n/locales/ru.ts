@@ -862,7 +862,7 @@ export default {
   aboutQq: "Группа QQ",
   aboutLicenses: "Лицензии открытого ПО",
   navShortcuts: "Сочетания клавиш",
-  navInterfaceText: "Интерфейс и текст",
+  navInterface: "Интерфейс",
   generalSystemLabel: "Система",
   generalOpenCloseLabel: "Запуск и закрытие",
   settingsFilesGroup: "Файлы",
