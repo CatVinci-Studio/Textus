@@ -13,8 +13,8 @@ import { OutlineMenu } from "./OutlineMenu";
 
 /**
  * The document's own actions, behind a phone's ⋯: its outline, find and
- * replace, its editing view and the share sheet. They are the same commands the
- * menus run, so nothing here is a second way to change the document.
+ * replace, source mode, its editing views and the share sheet. They are the
+ * same commands the menus run, so nothing here is a second way to change the document.
  */
 export function DocumentMenu({
   title,
@@ -51,6 +51,10 @@ export function DocumentMenu({
       {
         label: t.menuFindReplace,
         onSelect: () => runAppCommand("find-replace"),
+      },
+      {
+        label: t.menuToggleSourceMode,
+        onSelect: () => runAppCommand("toggle-source-mode"),
       },
       {
         label: t.viewModeLabel,

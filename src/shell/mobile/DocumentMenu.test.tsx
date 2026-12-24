@@ -71,6 +71,7 @@ describe("a document's menu on a phone", () => {
     expect(screen.getByRole("menu", { name: "notes.md" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Outline" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Find…" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Source Mode" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Editing view" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Share…" })).toBeTruthy();
   });
@@ -92,6 +93,11 @@ describe("a document's menu on a phone", () => {
     open();
     fireEvent.click(screen.getByRole("menuitem", { name: "Find…" }));
     expect(runAppCommand).toHaveBeenCalledWith("find-replace");
+    cleanup();
+
+    open();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Source Mode" }));
+    expect(runAppCommand).toHaveBeenCalledWith("toggle-source-mode");
     cleanup();
 
     open();
