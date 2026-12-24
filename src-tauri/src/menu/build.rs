@@ -13,9 +13,14 @@ pub(crate) fn install(app: &tauri::App) -> tauri::Result<()> {
     app.manage(MenuAccelerators::default());
     app.manage(PluginMenu::default());
     app.manage(PluginExports::default());
+    app.manage(ThemeMenu::default());
     app.manage(MenuKeyScopes::default());
     set_menu(app.handle(), &HashMap::new())?;
-    app.on_menu_event(move |app_handle, event| dispatch(app_handle, event.id().as_ref(), None));
+    app.on_menu_event(move |app_handle, event| {
+        let id = event.id().as_ref();
+        app_handle.state::<ViewChecks>().keep_tick(id);
+        dispatch(app_handle, id, None);
+    });
     #[cfg(target_os = "macos")]
     super::dock::install(app.handle());
     Ok(())
@@ -154,8 +159,8 @@ impl Builder<'_> {
         Ok(Box::new(built))
     }
 
-    /// The parts made from other lists: the heading levels and the pandoc
-    /// formats. Open Recent and Plugins are filled after the build.
+    /// The parts made from other lists: the heading levels, the pandoc
+    /// formats and the themes. Open Recent and Plugins are filled after the build.
     fn section(&mut self, section: &str, out: &mut Vec<Built>) -> tauri::Result<()> {
         match section {
             "headings" => {
@@ -196,6 +201,23 @@ impl Builder<'_> {
                         MenuItemBuilder::with_id(&id, menu_text(&format.label)).build(self.app)?;
                     self.gated
                         .push(Gated::Item(item.clone(), None, Needs::Window));
+                    out.push(Box::new(item));
+                }
+            }
+            "themes" => {
+                let themes = self
+                    .app
+                    .try_state::<ThemeMenu>()
+                    .map(|state| state.0.lock().unwrap().clone())
+                    .unwrap_or_default();
+                for theme in themes {
+                    let id = format!("{THEME_PREFIX}{}", theme.id);
+                    let item = CheckMenuItemBuilder::with_id(&id, self.text(&id, &theme.name))
+                        .checked(self.checked.get(&id).copied().unwrap_or(false))
+                        .build(self.app)?;
+                    self.check_items.push(item.clone());
+                    self.gated
+                        .push(Gated::Check(item.clone(), None, Needs::Window));
                     out.push(Box::new(item));
                 }
             }

@@ -1437,6 +1437,7 @@ utiliser une.
   menuFormatBarRight: "À droite",
   menuFormatBarHidden: "Masquée",
   menuToggleTypewriterMode: "Mode machine à écrire",
+  menuDarkMode: "Mode sombre",
   menuToggleSidebar: "Barre latérale",
   menuZoomIn: "Zoom avant",
   menuZoomOut: "Zoom arrière",

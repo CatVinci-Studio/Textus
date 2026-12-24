@@ -179,7 +179,10 @@ function readSettings(parsed: Raw | null): Settings {
       aiButtonsHidden: stringList(parsed.aiButtonsHidden),
       aiButtonsAdded: stringList(parsed.aiButtonsAdded),
       aiTranslateTo: isLang(parsed.aiTranslateTo) ? parsed.aiTranslateTo : "",
-      shortcuts: storedShortcuts(parsed.shortcuts),
+      shortcuts: storedShortcuts(
+        parsed.shortcuts,
+        stringMap(parsed.commandShortcuts),
+      ),
       commandShortcuts: stringMap(parsed.commandShortcuts),
       mcpServers: normaliseMcpServers(parsed.mcpServers),
       providerAddresses: addressesOf(parsed.providerAddresses),

@@ -62,6 +62,10 @@ export interface CommandHandlers {
   onToggleZenMode: () => void;
   onToggleTextusAi: () => void;
   onToggleTypewriter: () => void;
+  /** View › Dark Mode: light to dark and back, from what is shown. */
+  onToggleAppearance: () => void;
+  /** View › Editor theme: the theme with this id. */
+  onTheme: (id: string) => void;
   toggleSourceMode: () => void;
   onOpenSettings: () => void;
   /** Textus › Check for Updates…: Settings › About, checking. */
@@ -243,6 +247,8 @@ export const RUNNERS: Record<string, Runner> = {
   "track-changes": () => sendAppEvent(TRACK_CHANGES_EVENT, "toggle"),
   "toggle-zen-mode": (h) => h.onToggleZenMode(),
   "toggle-typewriter-mode": (h) => h.onToggleTypewriter(),
+  "toggle-appearance": (h) => h.onToggleAppearance(),
+  "theme:": (h, id) => h.onTheme(id),
   "command-palette": () => void openCommandPalette(),
   "split-right": () => splitHere("row"),
   "split-down": () => splitHere("column"),

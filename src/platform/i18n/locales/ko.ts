@@ -1294,6 +1294,7 @@ ${AI_NAME}에게 주는 글쓰기 지침으로, 모든 문서에 적용됩니다
   menuFormatBarRight: "오른쪽",
   menuFormatBarHidden: "숨기기",
   menuToggleTypewriterMode: "타자기 모드",
+  menuDarkMode: "다크 모드",
   menuToggleSidebar: "사이드바",
   menuZoomIn: "확대",
   menuZoomOut: "축소",

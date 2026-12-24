@@ -14,6 +14,7 @@ export const FAMILY_EVENTS: readonly [prefix: string, event: string][] = [
   ["plugin-export:", "menu-export-plugin"],
   ["recent-folder:", "menu-open-recent-folder"],
   ["recent:", "menu-open-recent"],
+  ["theme:", "menu-theme"],
 ];
 
 /** The window event and payload a menu id is sent as, as the backend's

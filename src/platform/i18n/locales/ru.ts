@@ -1439,6 +1439,7 @@ export default {
   menuFormatBarRight: "Справа",
   menuFormatBarHidden: "Скрыта",
   menuToggleTypewriterMode: "Режим пишущей машинки",
+  menuDarkMode: "Тёмный режим",
   menuToggleSidebar: "Боковая панель",
   menuZoomIn: "Увеличить",
   menuZoomOut: "Уменьшить",

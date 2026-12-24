@@ -1349,6 +1349,7 @@ type /name in a conversation to use one.
   menuFormatBarRight: "Right",
   menuFormatBarHidden: "Hidden",
   menuToggleTypewriterMode: "Typewriter Mode",
+  menuDarkMode: "Dark Mode",
   menuToggleSidebar: "Sidebar",
   menuZoomIn: "Zoom In",
   menuZoomOut: "Zoom Out",

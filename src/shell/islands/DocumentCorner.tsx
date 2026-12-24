@@ -21,7 +21,8 @@ import { usePhoneLayout } from "../../ui/controls/usePhoneLayout";
 import { SlipCount } from "./SlipCount";
 import { ZoomReadout } from "./ZoomReadout";
 import { EncodingBadge } from "./EncodingBadge";
-import type { TabDisk } from "../../editor/document/tab-disk";
+import { ViewModeButton } from "./ViewModeButton";
+import type { ViewModeChoice } from "../../ui/registry/menu/command-state";
 import { useSettings } from "../../platform/prefs/SettingsContext";
 import { useMenuButton } from "../../ui/controls/useMenuButton";
 import { displayMenu } from "./display-menu";
@@ -43,24 +44,21 @@ function counted(tab: DocTab | undefined): tab is DocTab {
  * length as its language counts it (the breakdown on hover; pressed, how
  * the document reads), its zoom
  * while that isn't 100%, its file's encoding while that isn't plain UTF-8,
- * and the large
- * document note while some features rest. `style` is its island's sheet,
+ * the large document note while some features rest, and the view it is in
+ * (a phone's is in its ⋯). `style` is its island's sheet,
  * whose bottom right it keeps; it moves with that sheet (`frame`).
  */
 function DocumentCorner({
-  tabId,
-  content,
-  disk,
+  tab,
+  onViewMode,
   onConvert,
   lang,
   style,
   frame,
   t,
 }: {
-  /** Its tab: a drag hides the corner of the document it carries. */
-  tabId: string;
-  content: string;
-  disk: TabDisk | null;
+  tab: DocTab;
+  onViewMode: (mode: ViewModeChoice) => void;
   /** Convert to UTF-8, pressed on the encoding. */
   onConvert: () => void;
   lang: Lang;
@@ -68,6 +66,7 @@ function DocumentCorner({
   frame: string;
   t: Strings;
 }) {
+  const { id: tabId, content, disk } = tab;
   // Deferred, so a whole-document count doesn't sit in the edit's render.
   const deferred = useDeferredValue(content);
   const count = useMemo(() => countWords(deferred), [deferred]);
@@ -93,6 +92,7 @@ function DocumentCorner({
     <div
       ref={placed}
       className="document-corner"
+      // A drag hides the corner of the document it carries.
       data-corner-of={tabId}
       data-frame={frame}
       style={style}
@@ -105,6 +105,8 @@ function DocumentCorner({
           <span className="tx-badge large-doc-badge">{t.largeDocBadge}</span>
         </Tooltip>
       )}
+      {/* Before the count, which keeps the corner. */}
+      {!phone && <ViewModeButton tab={tab} onChoose={onViewMode} t={t} />}
       {shown > 0 &&
         (phone ? (
           // A phone has no margin to spare: under the last block.
@@ -169,11 +171,14 @@ function WordCount({
 /** Each island's front document's corner (`style` its pane's cell). */
 export function DocumentCorners({
   fronts,
+  onViewMode,
   onConvert,
   lang,
   t,
 }: {
   fronts: { tab: DocTab | undefined; style?: CSSProperties; frame: string }[];
+  /** The view chosen on a document, in use or not. */
+  onViewMode: (mode: ViewModeChoice, tabId: string) => void;
   /** A tab's file to be written as UTF-8 from its next save. */
   onConvert: (tab: DocTab) => void;
   lang: Lang;
@@ -184,9 +189,8 @@ export function DocumentCorners({
       counted(tab) && (
         <DocumentCorner
           key={tab.id}
-          tabId={tab.id}
-          content={tab.content}
-          disk={tab.disk}
+          tab={tab}
+          onViewMode={(mode) => onViewMode(mode, tab.id)}
           onConvert={() => onConvert(tab)}
           lang={lang}
           style={style}

@@ -41,6 +41,7 @@ pub(super) fn group() -> Group {
                 crate::menu::set_menu_checks,
                 crate::menu::set_menu_key_scope,
                 crate::menu::set_menu_accelerators,
+                crate::menu::set_menu_themes,
                 crate::commands::session::update_window_session,
                 crate::commands::session::window_session_current,
                 crate::commands::session::cancel_session_quit,

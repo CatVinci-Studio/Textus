@@ -1409,6 +1409,7 @@ Habilidades ficam na pasta skills/ ao lado deste arquivo, um arquivo
   menuFormatBarRight: "À direita",
   menuFormatBarHidden: "Oculta",
   menuToggleTypewriterMode: "Modo Máquina de Escrever",
+  menuDarkMode: "Modo escuro",
   menuToggleSidebar: "Barra Lateral",
   menuZoomIn: "Ampliar",
   menuZoomOut: "Reduzir",

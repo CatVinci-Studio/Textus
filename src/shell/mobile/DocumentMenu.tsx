@@ -7,17 +7,20 @@ import { Tooltip } from "../../ui/controls/Tooltip";
 import { runAppCommand } from "../../ui/registry/commands";
 import { SHOW_OUTLINE_EVENT } from "../../platform/utils/events";
 import { useWindowEvent } from "../../platform/utils/hooks/useWindowEvent";
+import type { ViewModeChoice } from "../../ui/registry/menu/command-state";
+import { viewModeItems } from "../view-mode-items";
 import { OutlineMenu } from "./OutlineMenu";
 
 /**
  * The document's own actions, behind a phone's ⋯: its outline, find and
- * replace, source mode and the share sheet. They are the same commands the
+ * replace, its editing view and the share sheet. They are the same commands the
  * menus run, so nothing here is a second way to change the document.
  */
 export function DocumentMenu({
   title,
   content,
   tabId,
+  viewMode,
 }: {
   /** The document's name, over its actions. */
   title: string;
@@ -25,6 +28,8 @@ export function DocumentMenu({
   content: string;
   /** The tab whose editor the outline scrolls. */
   tabId: string;
+  /** The view it is in now. */
+  viewMode: ViewModeChoice;
 }) {
   const { t } = useSettings();
   const [outlineAt, setOutlineAt] = useState<{
@@ -48,8 +53,10 @@ export function DocumentMenu({
         onSelect: () => runAppCommand("find-replace"),
       },
       {
-        label: t.menuToggleSourceMode,
-        onSelect: () => runAppCommand("toggle-source-mode"),
+        label: t.viewModeLabel,
+        items: viewModeItems(t, viewMode, (_, command) =>
+          runAppCommand(command),
+        ),
       },
       { label: t.menuShare, onSelect: () => runAppCommand("share") },
     ],

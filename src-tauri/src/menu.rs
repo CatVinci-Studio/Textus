@@ -24,8 +24,11 @@ mod dock;
 mod plugins;
 pub(crate) use plugins::*;
 mod scope;
+mod themes;
 pub use plugins::{set_plugin_exports, set_plugin_menu};
 pub(crate) use scope::*;
+pub use themes::set_menu_themes;
+pub(crate) use themes::*;
 
 /// Menu ids of File > Open Recent entries carry their path: "recent:<path>".
 const RECENT_PREFIX: &str = "recent:";
@@ -258,6 +261,7 @@ pub(crate) fn dispatch(app_handle: &tauri::AppHandle, id: &str, origin: Origin) 
         (PLUGIN_EXPORT_PREFIX, "menu-export-plugin"),
         (INSERT_BLOCK_PREFIX, "menu-insert-block"),
         (TOGGLE_MARK_PREFIX, "menu-toggle-mark"),
+        (THEME_PREFIX, "menu-theme"),
     ];
     if let Some(item) = id.strip_prefix(crate::background::tray::MENU_PREFIX) {
         crate::background::tray::on_menu(app_handle, item);

@@ -225,6 +225,8 @@ pub(crate) fn handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         #[cfg(desktop)]
         crate::agents::agent_stop,
         #[cfg(desktop)]
+        menu::set_menu_themes,
+        #[cfg(desktop)]
         menu::set_plugin_menu,
         #[cfg(desktop)]
         menu::set_plugin_exports,

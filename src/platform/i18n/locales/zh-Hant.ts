@@ -1233,6 +1233,7 @@ export default {
   menuFormatBarRight: "右側",
   menuFormatBarHidden: "隱藏",
   menuToggleTypewriterMode: "打字機模式",
+  menuDarkMode: "深色模式",
   menuToggleSidebar: "側邊欄",
   menuZoomIn: "放大",
   menuZoomOut: "縮小",

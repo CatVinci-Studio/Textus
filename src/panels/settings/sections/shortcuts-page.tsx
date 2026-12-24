@@ -109,8 +109,10 @@ export function ShortcutsPage({
           "toggleAgentPanel",
           "toggleSplitView",
           "toggleSourceMode",
+          "toggleReadOnly",
           "toggleTypewriterMode",
           "toggleZenMode",
+          "toggleAppearance",
           "splitEditor",
         ] satisfies ShortcutAction[]
       ).map(action),

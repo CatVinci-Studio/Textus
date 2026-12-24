@@ -76,7 +76,8 @@ export interface TableMenu {
   items: TableNode[];
 }
 
-export type TableSection = "recent" | "pandoc" | "headings" | "plugins";
+export type TableSection =
+  "recent" | "pandoc" | "headings" | "plugins" | "themes";
 
 export type TableNode =
   | "-"

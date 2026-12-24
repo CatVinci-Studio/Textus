@@ -1,6 +1,6 @@
 import type { Strings } from "../../platform/i18n/strings";
 import type { Settings } from "../../platform/prefs/SettingsContext";
-import { BUILTIN_CONTENT_THEMES } from "../../platform/prefs/builtin-themes";
+import { themeChoices } from "../../platform/prefs/builtin-themes";
 import { rowOf } from "../../platform/prefs/settings-table";
 import type { ContextMenuGroup } from "../../ui/controls/ContextMenu";
 
@@ -35,20 +35,13 @@ export function displayMenu(
   set: (patch: Partial<Settings>) => void,
   t: Strings,
 ): ContextMenuGroup[] {
-  const themes = [
-    ...BUILTIN_CONTENT_THEMES.map((theme) => ({
-      id: theme.id as string,
-      name: t[theme.nameKey],
-    })),
-    ...settings.userThemes,
-  ];
   return [
     ...settingMenu("docTextSize", settings, set, t),
     ...settingMenu("contentWidth", settings, set, t),
     ...settingMenu("theme", settings, set, t),
     {
       label: t.contentThemeLabel,
-      items: themes.map((theme) => ({
+      items: themeChoices(t, settings.userThemes).map((theme) => ({
         label: theme.name,
         checked: settings.themeId === theme.id,
         onSelect: () => set({ themeId: theme.id }),

@@ -67,6 +67,26 @@
   cursor: pointer;
 }
 
+/* The view the document is in, an icon before the count: its capsule
+   as a circle. */
+.document-corner .view-mode-button {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  padding: 4px;
+  border: none;
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+  background: color-mix(in srgb, var(--doc-bg) 88%, transparent);
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+
+/* Under a finger, room between it and the count for each one's tap. */
+:root[data-touch] .document-corner .view-mode-button {
+  margin-inline-end: var(--space-2);
+}
+
 /* Told as the zoom leaves 100%, gone as it comes back: a fade each way. */
 .document-corner .zoom-readout {
   animation: motion-fade-in var(--dur-fast) var(--ease-out);
@@ -76,7 +96,8 @@
 }
 
 @media (any-hover: hover) {
-  .document-corner :is(.zoom-readout, .encoding-badge):hover {
+  .document-corner
+    :is(.zoom-readout, .encoding-badge, .view-mode-button):hover {
     background: var(--ui-hover);
   }
 }
@@ -112,11 +133,23 @@
 /* Under a finger the corner's buttons take a fingertip, past the capsule
    they are drawn as. */
 :root[data-touch]
-  :is(.count-button, .zoom-readout, .slip-count, .encoding-badge) {
+  :is(
+    .count-button,
+    .zoom-readout,
+    .slip-count,
+    .encoding-badge,
+    .view-mode-button
+  ) {
   position: relative;
 }
 :root[data-touch]
-  :is(.count-button, .zoom-readout, .slip-count, .encoding-badge)::after {
+  :is(
+    .count-button,
+    .zoom-readout,
+    .slip-count,
+    .encoding-badge,
+    .view-mode-button
+  )::after {
   content: "";
   position: absolute;
   top: 50%;

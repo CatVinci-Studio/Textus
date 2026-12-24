@@ -19,7 +19,11 @@ vi.mock("../../platform/prefs/SettingsContext", () => ({
       outlineTab: "Outline",
       outlineEmpty: "No headings yet",
       menuFindReplace: "Find…",
+      viewModeLabel: "Editing view",
+      viewModeRich: "Rich text",
       menuToggleSourceMode: "Source Mode",
+      menuToggleSplitView: "Source and Preview",
+      menuToggleReadOnly: "Reading Mode",
       menuShare: "Share…",
     },
   }),
@@ -51,6 +55,7 @@ function open() {
       title="notes.md"
       content={"# One\n\n## Two\n"}
       tabId="tab-1"
+      viewMode="default"
     />,
   );
   fireEvent.click(screen.getByRole("button", { name: "More" }));
@@ -66,7 +71,7 @@ describe("a document's menu on a phone", () => {
     expect(screen.getByRole("menu", { name: "notes.md" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Outline" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Find…" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "Source Mode" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Editing view" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Share…" })).toBeTruthy();
   });
 
@@ -90,8 +95,14 @@ describe("a document's menu on a phone", () => {
     cleanup();
 
     open();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Source Mode" }));
-    expect(runAppCommand).toHaveBeenCalledWith("toggle-source-mode");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Editing view" }));
+    expect(
+      screen.getByRole("menuitemradio", { name: "Rich text" }),
+    ).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: "Reading Mode" }),
+    );
+    expect(runAppCommand).toHaveBeenCalledWith("toggle-read-only");
     cleanup();
 
     open();

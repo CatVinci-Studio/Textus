@@ -7,6 +7,7 @@ import type {
 import {
   headingEntries,
   pandocEntries,
+  themeEntries,
 } from "../../ui/registry/menu/app-menu-sections";
 import {
   MENU_TABLE,
@@ -36,7 +37,9 @@ export function nativeMenuLabels(t: Strings): Record<string, string> {
             ? headingEntries(t, {} as Shortcuts)
             : node.section === "pandoc"
               ? pandocEntries(t)
-              : [];
+              : node.section === "themes"
+                ? themeEntries(t, {})
+                : [];
         for (const entry of entries)
           if (entry !== "separator" && entry.action && "native" in entry.action)
             labels[entry.action.native] = entry.label;

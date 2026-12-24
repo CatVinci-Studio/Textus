@@ -197,6 +197,21 @@ Object.defineProperty(navigator, "clipboard", {
 });
 afterAll(closeViews);
 
+/** A combo as the editor kit presses it. */
+const pressed = (combo: string) =>
+  combo
+    .split("+")
+    .map((part) =>
+      part === "mod"
+        ? "Mod"
+        : part.length === 1
+          ? part
+          : part[0].toUpperCase() + part.slice(1),
+    )
+    .join("+")
+    .replace("Arrowup", "ArrowUp")
+    .replace("Arrowdown", "ArrowDown");
+
 async function probeEditor() {
   if (editorTakes.size) return editorTakes;
   for (const [context, markdown, at] of CONTEXTS)
@@ -207,19 +222,7 @@ async function probeEditor() {
       // without.
       t.type("x");
       if (key === "mod+shift+z" || key === "mod+y") t.press("Mod+z");
-      const press = key
-        .split("+")
-        .map((part) =>
-          part === "mod"
-            ? "Mod"
-            : part.length === 1
-              ? part
-              : part[0].toUpperCase() + part.slice(1),
-        )
-        .join("+")
-        .replace("Arrowup", "ArrowUp")
-        .replace("Arrowdown", "ArrowDown");
-      if (t.press(press))
+      if (t.press(pressed(key)))
         editorTakes.set(key, [...(editorTakes.get(key) ?? []), context]);
       await closeViews();
     }
@@ -320,6 +323,17 @@ describe("the key table", () => {
       const editor = PLATFORMS.some((platform) => row[platform] === "editor");
       expect(takes.has(key), `${key} (${row.does})`).toBe(editor);
     }
+  });
+
+  it("has the editor take no configurable shortcut", async () => {
+    const t = await openView("Some words here\n", { enableCompletion: false });
+    t.caretAt("words", 1);
+    for (const key of new Set([
+      ...Object.keys(configurable(true)),
+      ...Object.keys(configurable(false)),
+    ]))
+      expect(t.press(pressed(key)), key).toBeFalsy();
+    await closeViews();
   });
 
   it("has the window's bindings take no key the editor needs before it", async () => {

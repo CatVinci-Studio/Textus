@@ -86,11 +86,12 @@ export function paletteEntries(
   return out;
 }
 
-/** A recent file or folder, or the palette itself. */
+/** A recent file or folder, a theme (the palette's own "Editor theme…"
+ *  lists them), or the palette itself. */
 function skipped(action: MenuAction): boolean {
   return (
     "native" in action &&
-    (/^recent(-folder)?:/.test(action.native) ||
+    (/^(recent(-folder)?|theme):/.test(action.native) ||
       action.native === "command-palette")
   );
 }

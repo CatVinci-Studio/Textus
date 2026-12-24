@@ -21,8 +21,7 @@ import { keepReadOnly, tabReadOnly } from "../editor/document/read-only";
 import { textFileOf } from "../editor/document/document-name";
 import { useSettings } from "../platform/prefs/SettingsContext";
 import { afterTabsDrawn, focusTab } from "./islands/focus-tab";
-/** View › Mode's four. */
-type ViewModeChoice = "default" | "source" | "split" | "read-only";
+import type { ViewModeChoice } from "../ui/registry/menu/command-state";
 import type { TabState } from "./tabs/useTabState";
 
 /** The rich editor, plain source mode and split view, one for every tab of
@@ -71,10 +70,11 @@ export function useSourceModes(tabState: TabState) {
 
   // View › Mode: one of four. The rendered editor, source mode and split
   // view are every window's; read-only is the document's, in the rendered
-  // editor. Choosing the one in force goes back to the default.
+  // editor. Choosing the one in force goes back to the default. `id`: the
+  // document it is chosen on, in another island than the one in use.
   const chooseViewMode = useCallback(
-    (kind: ViewModeChoice) => {
-      const tab = liveTabs().find((tb) => tb.id === activeTabId);
+    (kind: ViewModeChoice, id: string = activeTabId) => {
+      const tab = liveTabs().find((tb) => tb.id === id);
       const readOnly = !!tab && !tab.view && tabReadOnly(tab);
       const now: ViewModeChoice = readOnly
         ? "read-only"

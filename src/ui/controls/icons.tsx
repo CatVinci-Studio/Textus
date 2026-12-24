@@ -174,6 +174,12 @@ export const SidebarToggleIcon = lucide(PanelLeft, 15);
 /** Read-only, beside a document's title. */
 export const LockIcon = lucide(Lock, 12);
 
+/** The four editing views, as the document's corner shows the one it is in. */
+export const RichViewIcon = lucide(PenLine, 14);
+export const SourceViewIcon = lucide(Code, 14);
+export const SplitViewIcon = lucide(Columns2, 14);
+export const ReadingViewIcon = lucide(BookOpenText, 14);
+
 const AiSparkles = lucide(Sparkles, 16);
 /** Textus AI's own button: sparkles, struck through while Textus AI is
  *  off. */

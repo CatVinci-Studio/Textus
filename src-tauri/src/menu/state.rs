@@ -47,3 +47,15 @@ pub(crate) fn label(labels: &HashMap<String, String>, key: &str, english: &str) 
 pub(crate) fn menu_text(text: &str) -> String {
     text.replace('&', "&&")
 }
+
+impl ViewChecks {
+    /// A Mac flips a check item's tick as it is clicked. Back to what the
+    /// window last said: the one in force chosen again (a theme, an editing
+    /// view) changes nothing there, and would stay unticked.
+    pub(crate) fn keep_tick(&self, id: &str) {
+        let guard = self.0.lock().unwrap();
+        if let Some(item) = guard.items.iter().find(|item| item.id().as_ref() == id) {
+            let _ = item.set_checked(guard.checked.get(id).copied().unwrap_or(false));
+        }
+    }
+}

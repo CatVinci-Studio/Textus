@@ -1,4 +1,5 @@
 import type { FormatBarSide } from "../../../platform/prefs/settings-values";
+import { BUILTIN_CONTENT_THEMES } from "../../../platform/prefs/builtin-themes";
 import {
   canAutoUpdate,
   canExportPdf,
@@ -30,6 +31,12 @@ export interface MenuChecks {
   /** The document on screen tracks the writer's changes (Edit). */
   trackChanges?: boolean;
   fullscreen?: boolean;
+  /** The window shows its dark appearance, chosen or the system's. */
+  dark?: boolean;
+  /** The editor theme in force; unset, the default. */
+  themeId?: string;
+  /** Not a check mark: the installed themes, listed after the built-in. */
+  userThemes?: readonly { id: string; name: string }[];
   /** Not a check mark: a folder is open, so Close Folder has something to
    *  close. */
   folderOpen?: boolean;
@@ -50,8 +57,13 @@ interface CommandState {
   checked?: (checks: MenuChecks) => boolean;
 }
 
+/** View › Mode's four. */
+export type ViewModeChoice = "default" | "source" | "split" | "read-only";
+
 /** View › Mode's one check: read-only first, it is the document's. */
-const mode = (checks: MenuChecks) =>
+export const viewModeNow = (
+  checks: Pick<MenuChecks, "readOnly" | "sourceMode" | "splitView">,
+): ViewModeChoice =>
   checks.readOnly
     ? "read-only"
     : checks.sourceMode
@@ -83,12 +95,19 @@ const COMMAND_STATE: Record<string, CommandState> = {
   "format-bar-left": { checked: (checks) => barOn(checks) === "left" },
   "format-bar-right": { checked: (checks) => barOn(checks) === "right" },
   "format-bar-hidden": { checked: (checks) => barOn(checks) === "hidden" },
-  "view-mode-default": { checked: (checks) => mode(checks) === "default" },
-  "toggle-source-mode": { checked: (checks) => mode(checks) === "source" },
-  "toggle-split-view": { checked: (checks) => mode(checks) === "split" },
+  "view-mode-default": {
+    checked: (checks) => viewModeNow(checks) === "default",
+  },
+  "toggle-source-mode": {
+    checked: (checks) => viewModeNow(checks) === "source",
+  },
+  "toggle-split-view": { checked: (checks) => viewModeNow(checks) === "split" },
   "toggle-typewriter-mode": { checked: (checks) => !!checks.typewriter },
   "toggle-zen-mode": { checked: (checks) => !!checks.zen },
-  "toggle-read-only": { checked: (checks) => mode(checks) === "read-only" },
+  "toggle-read-only": {
+    checked: (checks) => viewModeNow(checks) === "read-only",
+  },
+  "toggle-appearance": { checked: (checks) => !!checks.dark },
   "track-changes": { checked: (checks) => !!checks.trackChanges },
   "help-doc:agent": { leftOut: !hasTextusAi },
   "help-doc:welcome": { leftOut: !isDesktopApp },
@@ -133,9 +152,13 @@ export function disabledNow(
  * Screen is left out: AppKit marks its own.
  */
 export function nativeMenuChecks(checks: MenuChecks): Record<string, boolean> {
-  return Object.fromEntries(
-    Object.entries(COMMAND_STATE).flatMap(([id, state]) =>
-      state.checked ? [[id, state.checked(checks)]] : [],
+  const { themeId = "default", userThemes = [] } = checks;
+  return Object.fromEntries([
+    ...Object.entries(COMMAND_STATE).flatMap(([id, state]) =>
+      state.checked ? [[id, state.checked(checks)] as const] : [],
     ),
-  );
+    ...[...BUILTIN_CONTENT_THEMES, ...userThemes].map(
+      ({ id }) => [`theme:${id}`, id === themeId] as const,
+    ),
+  ]);
 }

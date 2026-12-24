@@ -12,7 +12,9 @@ import type {
 } from "../../../platform/prefs/SettingsContext";
 import { basename } from "../../../platform/utils/path";
 
+import { themeChoices } from "../../../platform/prefs/builtin-themes";
 import type { MenuNode, RecentLists } from "./app-menu-model";
+import { nativeMenuChecks, type MenuChecks } from "./command-state";
 import { pluginMenuNodes, type PluginMenuEntry } from "./plugin-menu";
 
 /** Parts of the menus built from what is open now: File › Open Recent and
@@ -64,6 +66,17 @@ export function pandocEntries(t: Strings): MenuNode[] {
       action: { native: `plugin-export:${f.key}` } as const,
     })),
   ];
+}
+
+/** View › Editor theme: the built-in themes and the installed, the one in
+ *  force ticked. */
+export function themeEntries(t: Strings, checks: MenuChecks): MenuNode[] {
+  const checked = nativeMenuChecks(checks);
+  return themeChoices(t, checks.userThemes ?? []).map(({ id, name }) => ({
+    label: name,
+    action: { native: `theme:${id}` } as const,
+    checked: !!checked[`theme:${id}`],
+  }));
 }
 
 /** Format's heading levels, each with the key Settings gives it. */

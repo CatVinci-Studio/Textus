@@ -1425,6 +1425,7 @@ para usar una.
   menuFormatBarRight: "Derecha",
   menuFormatBarHidden: "Oculta",
   menuToggleTypewriterMode: "Modo máquina de escribir",
+  menuDarkMode: "Modo oscuro",
   menuToggleSidebar: "Barra lateral",
   menuZoomIn: "Ampliar",
   menuZoomOut: "Reducir",

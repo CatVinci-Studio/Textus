@@ -1384,6 +1384,7 @@ Skills liegen im Ordner skills/ neben dieser Datei, je Skill eine
   menuFormatBarRight: "Rechts",
   menuFormatBarHidden: "Ausgeblendet",
   menuToggleTypewriterMode: "Schreibmaschinenmodus",
+  menuDarkMode: "Dunkler Modus",
   menuToggleSidebar: "Seitenleiste",
   menuZoomIn: "Vergrößern",
   menuZoomOut: "Verkleinern",
