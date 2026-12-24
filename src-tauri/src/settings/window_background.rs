@@ -146,15 +146,8 @@ pub(crate) fn apply_window_backgrounds(app: &AppHandle) {
     // The webview's own colour too, which WebView2 shows on maximize: the
     // window's alone left a theme changed since launch flashing the old one.
     for (label, window) in app.webview_windows() {
-        // Only the windows the user sees: not the transparent tab-drag
-        // pill, the hidden PDF-export renderers or background host.
-        use crate::windows::WindowKind;
-        if matches!(
-            WindowKind::of(&label),
-            Some(WindowKind::DragPill | WindowKind::BackgroundHost | WindowKind::PdfExport)
-        ) {
-            continue;
+        if crate::windows::takes_background(&label) {
+            let _ = window.set_background_color(color);
         }
-        let _ = window.set_background_color(color);
     }
 }

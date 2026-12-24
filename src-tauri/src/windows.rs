@@ -54,6 +54,23 @@ pub(crate) fn is_editor_window(label: &str) -> bool {
     WindowKind::of(label) == Some(WindowKind::Editor)
 }
 
+/// Whether the window `label` is given the page's colour natively, to show
+/// until the page paints. Not a transparent one: Windows would paint it
+/// behind the webview, a rectangle round what the window shows. Nor one
+/// nobody sees.
+#[cfg_attr(not(any(target_os = "linux", windows)), allow(dead_code))]
+pub(crate) fn takes_background(label: &str) -> bool {
+    !matches!(
+        WindowKind::of(label),
+        Some(
+            WindowKind::Floating
+                | WindowKind::DragPill
+                | WindowKind::PdfExport
+                | WindowKind::BackgroundHost
+        )
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,6 +91,18 @@ mod tests {
             assert!(!is_editor_window(other), "{other}");
         }
         assert_eq!(WindowKind::of("chat-99"), Some(WindowKind::Chat));
+    }
+
+    /// Textus#964: a floating view on the Windows desktop stood on a white
+    /// rectangle, the page's colour given to its transparent window.
+    #[test]
+    fn only_windows_filled_by_the_page_take_its_colour() {
+        for filled in ["main", "window-2", "chat-1"] {
+            assert!(takes_background(filled), "{filled}");
+        }
+        for clear in ["floating-catvinci_desk-pet_pet", "drag-pill"] {
+            assert!(!takes_background(clear), "{clear}");
+        }
     }
 
     #[test]
