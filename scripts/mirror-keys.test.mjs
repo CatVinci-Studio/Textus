@@ -20,6 +20,9 @@ const stable = [
   "Textus_1.1.0_linux_x86_64.tar.gz",
   "textus-bin-1.1.0-1-x86_64.pkg.tar.zst",
   "Textus_1.1.0_x64-setup.exe.sig",
+  // Beside each AppImage for AppImageUpdate; the mirror keeps no deltas.
+  "Textus_1.1.0_amd64.AppImage.zsync",
+  "Textus_1.1.0_aarch64.AppImage.zsync",
 ];
 
 describe("download mirror keys", () => {

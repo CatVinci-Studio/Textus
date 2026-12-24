@@ -272,6 +272,23 @@ jobs:
           chmod 600 "$key"
           echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
 
+      # What AppImageUpdate and AppImage managers read inside the AppImage:
+      # where its next version's .zsync is, and its own version. linuxdeploy's
+      # AppImage plugin takes both from the environment, which Tauri passes
+      # on, and embeds them as it makes the file - before Tauri signs it. A
+      # pre-release looks at pre-releases too, or it would be offered the
+      # older stable version.
+      - name: AppImage update information
+        if: startsWith(matrix.platform, 'ubuntu-')
+        run: |
+          arch=${{ matrix.target && 'aarch64' || 'amd64' }}
+          release=latest
+          if [[ "$RELEASE_TAG" == *-* ]]; then release=latest-all; fi
+          {
+            echo "LDAI_UPDATE_INFORMATION=gh-releases-zsync|${GITHUB_REPOSITORY/\//|}|$release|${PRODUCT_NAME}_*_$arch.AppImage.zsync"
+            echo "LINUXDEPLOY_OUTPUT_VERSION=${RELEASE_TAG#v}"
+          } >> "$GITHUB_ENV"
+
       - name: Build and release
         # Pinned to the commit of v1.0.0: a moving major tag could change how
         # the release is built between two tags. 1.0 renamed
@@ -325,6 +342,25 @@ jobs:
           # cannot be an .rpm; rc tags ship the .deb and AppImage only, on
           # x64 and ARM64 alike.
           args: ${{ matrix.args }}${{ startsWith(matrix.platform, 'ubuntu-') && contains(env.RELEASE_TAG, '-') && ' --bundles deb,appimage' || '' }}
+
+      # The plugin writes the .zsync into the folder Tauri runs it in, and
+      # tauri-action doesn't know it. It only reads the AppImage, which is
+      # signed by now. Without it AppImageUpdate has no delta to fetch; the
+      # release is whole all the same, so this warns.
+      - name: Upload the AppImage's .zsync
+        if: startsWith(matrix.platform, 'ubuntu-')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          appimage=$(find src-tauri/target -path '*/bundle/appimage/*.AppImage')
+          zsync="src-tauri/$(basename "$appimage").zsync"
+          if [ ! -f "$zsync" ]; then
+            echo "::warning::No $zsync was made: AppImageUpdate can't update to this release."
+          elif ! grep -aqx "SHA-1: $(sha1sum "$appimage" | cut -d' ' -f1)" "$zsync"; then
+            echo "::warning::$zsync is of another AppImage than the one released; not uploaded."
+          else
+            gh release upload "$RELEASE_TAG" "$zsync" --clobber
+          fi
 
       # textus-bin (packaging/arch/PKGBUILD) installs this tarball. Its
       # binary is a second build with TEXTUS_DISTRIBUTION=aur: it reports new
