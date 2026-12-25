@@ -88,8 +88,7 @@
    this is, so the sidebar draws no name: its header is only the window
    bar's row (it moves the window), and the panel's own first row starts
    right under it, on the tabs' line. The frame is one surface - bar, rail,
-   sidebar - with no line inside it. A plugin's buttons for its panel, when
-   the sidebar owns the window's top, sit on that row. */
+   sidebar - with no line inside it. */
 :root:not([data-window-chrome="mobile"])
   .app-shell:has(> .activity-rail)
   .sidebar-header {
@@ -100,10 +99,22 @@
   border-bottom: 0;
 }
 
-/* With its name shown (sidebarTitleShown), the name is a row of its own
-   under the window bar, level with the islands' top rows, quiet: the
-   panel's rows are what is read, and start under it. */
-:root[data-sidebar-title]:not([data-window-chrome="mobile"])
+/* With no name to draw and nothing of the bar's over it, that row would be
+   an empty one: the panel moves up to the window's top, its first row level
+   with the rail's first icon. */
+:root[data-side-to-top]:not([data-sidebar-title], [data-window-chrome="mobile"])
+  .app-shell:has(> .activity-rail)
+  .sidebar-header {
+  height: 8px;
+}
+
+/* With its name shown (sidebarTitleShown) where the sidebar owns the
+   window's top, the name is on the bar's row, on the tabs' line, a plugin's
+   buttons for its panel at the row's end. Where the
+   traffic lights are there, it is a row of its own under the bar, level
+   with the islands' top rows. Quiet: the panel's rows are what is read,
+   and start under it. */
+:root[data-sidebar-title]:not([data-window-chrome="mobile"], [data-side-to-top])
   .app-shell:has(> .activity-rail)
   .sidebar-header {
   height: var(--header-height);

@@ -82,14 +82,15 @@ export function Sidebar({
   // A tab dragged: drawn again in its new order.
   const [, moved] = useReducer((n: number) => n + 1, 0);
   const { settings } = useSettings();
-  // Under the window bar the header's line is covered: a plugin's buttons
-  // for its panel go to the top of the panel instead.
-  const titleShown = useSideToTop();
+  // Under the window bar the header's line is covered, and with no name to
+  // draw it is folded away (activity-rail.css): a plugin's buttons for its
+  // panel go to the top of the panel instead.
+  const titleShown = useSideToTop() && settings.sidebarTitleShown;
   // The panel puts its buttons at its search row's end (ViewActionsHost).
   const [paneHoldsActions, setPaneHoldsActions] = useState(false);
   const phone = usePhoneLayout();
   // The name's row moves the window, as the bar beside it does.
-  const dragRow = titleShown || !phone;
+  const dragRow = !phone;
   const frame = useSidebarFrame(open, !phone, width.width);
   const presenceRef = presence.ref;
   const asideRef = useCallback(
