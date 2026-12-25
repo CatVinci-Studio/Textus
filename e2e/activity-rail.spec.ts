@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { pluginsCheckout } from "../vite.dev-plugins";
 import { openWithPlugins } from "./plugin-helpers";
-import { emit, openApp } from "./helpers";
+import { emit, openApp, settled } from "./helpers";
 import { pickAppearance } from "./appearance-nav";
 import { misfits } from "./fit";
 
@@ -92,24 +92,64 @@ test("turned off, the rail comes and goes with the sidebar under the bar's one b
   await expect(button).toBeFocused();
 });
 
-// On a Mac the traffic lights hold the sidebar's top row; in full screen
-// they are gone, and the name takes it.
-for (const fullscreen of [false, true])
-  test(`beside the rail, the sidebar's panel name is drawn only when chosen, ${fullscreen ? "on the tabs' line in full screen" : "on its own row under the traffic lights"}`, async ({
+// On a Mac the traffic lights hold the sidebar's top row; with nothing over
+// it (a Mac in full screen, Windows, Linux) the panel starts at the window's
+// top, or its name is there when chosen.
+const MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
+for (const { on, platform, userAgent, fullscreen = false, toTop } of [
+  { on: "mac", platform: "MacIntel", userAgent: MAC_UA, toTop: false },
+  {
+    on: "mac-fullscreen",
+    platform: "MacIntel",
+    userAgent: MAC_UA,
+    fullscreen: true,
+    toTop: true,
+  },
+  {
+    on: "windows",
+    platform: "Win32",
+    userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+    toTop: true,
+  },
+  {
+    on: "linux",
+    platform: "Linux x86_64",
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64)",
+    toTop: true,
+  },
+])
+  test(`beside the rail, the sidebar's panel starts ${toTop ? "at the window's top, its name on the tabs' line" : "under the traffic lights, its name on a row there"} (${on})`, async ({
     page,
   }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "platform", { get: () => "MacIntel" });
-      // Chromium's device here says Windows.
-      Object.defineProperty(navigator, "userAgent", {
-        get: () => "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
-      });
-    });
-    await openApp(page);
+    await page.addInitScript(
+      ([platform, userAgent]) => {
+        Object.defineProperty(navigator, "platform", { get: () => platform });
+        Object.defineProperty(navigator, "userAgent", { get: () => userAgent });
+        window.__devFs = {
+          "/Notes/a.md": "# A\n",
+          "/Notes/Ideas/b.md": "# B\n",
+        };
+        window.__devPickFolder = "/Notes";
+      },
+      [platform, userAgent],
+    );
+    const shot = async (name: string) => {
+      const dir = process.env.NAME_SHOTS;
+      if (dir)
+        await page.screenshot({
+          path: `${dir}/${on}-${name}-${test.info().project.name}.png`,
+          clip: { x: 0, y: 0, width: 800, height: 400 },
+        });
+    };
+    await openApp(page, { settings: { menuBarShown: false } });
     await emit(page, "window-fullscreen", fullscreen);
     await expect(page.locator("html[data-side-to-top]")).toHaveCount(
-      fullscreen ? 1 : 0,
+      toTop ? 1 : 0,
     );
+    await emit(page, "menu-open-folder");
+    await expect(page.locator(".tree-row").first()).toBeVisible();
+    await settled(page);
+    await shot("files");
     await emit(page, "menu-settings");
     await pickAppearance(page, "界面");
     const box = async (selector: string) =>
@@ -118,16 +158,17 @@ for (const fullscreen of [false, true])
     const title = page.locator(".sidebar-title");
     const island = await top(".main-pane > section.island");
     // Off: the pressed rail icon names the panel, which starts at once.
-    expect(await top(".sidebar-body")).toBe(island);
+    expect(await top(".sidebar-body")).toBe(toTop ? 8 : island);
     expect((await box(".sidebar-title")).width).toBeLessThanOrEqual(1);
+    await shot("settings");
     await page.getByRole("switch", { name: "在侧栏显示面板名称" }).click();
     await expect
       .poll(async () => (await box(".sidebar-title")).width)
       .toBeGreaterThan(10);
     await expect(title).toHaveText("设置");
     const name = await box(".sidebar-title");
-    if (fullscreen) {
-      // Level with the tabs' names; the panel stays where it was.
+    if (toTop) {
+      // Level with the tabs' names, the panel right under the bar's row.
       const tab = await box(".main-pane .tab-pill-title");
       const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
       expect(Math.abs(middle(name) - middle(tab))).toBeLessThanOrEqual(2);
@@ -138,8 +179,5 @@ for (const fullscreen of [false, true])
       expect(name.y + name.height).toBeLessThanOrEqual(island + 40);
       await expect.poll(() => top(".sidebar-body")).toBe(island + 40);
     }
-    if (process.env.NAME_SHOTS)
-      await page.screenshot({
-        path: `${process.env.NAME_SHOTS}/${fullscreen ? "fullscreen" : "window"}-${test.info().project.name}.png`,
-      });
+    await shot("name");
   });
