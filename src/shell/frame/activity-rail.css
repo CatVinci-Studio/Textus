@@ -100,10 +100,12 @@
   border-bottom: 0;
 }
 
-/* With its name shown (sidebarTitleShown), the name is a row of its own
-   under the window bar, level with the islands' top rows, quiet: the
-   panel's rows are what is read, and start under it. */
-:root[data-sidebar-title]:not([data-window-chrome="mobile"])
+/* With its name shown (sidebarTitleShown) where the sidebar owns the
+   window's top, the name is on the bar's row, on the tabs' line. Where the
+   traffic lights are there, it is a row of its own under the bar, level
+   with the islands' top rows. Quiet: the panel's rows are what is read,
+   and start under it. */
+:root[data-sidebar-title]:not([data-window-chrome="mobile"], [data-side-to-top])
   .app-shell:has(> .activity-rail)
   .sidebar-header {
   height: var(--header-height);
