@@ -223,7 +223,9 @@ pub fn plan(provider_id: &str, model: &str, level: ThinkingLevel) -> Thinking {
     if level == ThinkingLevel::Auto {
         return match (caps.auto_effort, &reasoning) {
             (Some(effort), ModelReasoning::Options { efforts, .. })
-                if efforts.iter().any(|e| e == effort) =>
+                // Ark's `none` and `minimal` are one: thinking off. The
+                // table may list either.
+                if efforts.iter().any(|e| e == effort || e == "none") =>
             {
                 Thinking {
                     effort: Some(effort.into()),
