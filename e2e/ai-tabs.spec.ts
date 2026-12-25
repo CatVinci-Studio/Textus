@@ -618,7 +618,7 @@ test("however many tabs, the bar keeps bare room before its controls to move the
     window.__devFs = fs;
   }, names);
   await page.setViewportSize({ width: 1200, height: 760 });
-  await openApp(page);
+  await openApp(page, { settings: { sidebarTitleShown: true } });
   for (const n of names) await openPath(page, `/w/${n}`);
   const grabbed = async () => {
     const status = (await page.locator(".window-bar-status").boundingBox())!;
@@ -638,7 +638,8 @@ test("however many tabs, the bar keeps bare room before its controls to move the
   await aiButton(page).click();
   await expect(tabs(page).last()).toHaveText("Textus AI");
   expect(await grabbed()).toBe(true);
-  // The sidebar's row at the window's top moves it too, all of it.
+  // The sidebar's row at the window's top, its name shown, moves it too,
+  // all of it.
   await page.locator(".activity-rail-item").first().click();
   await expect(page.locator(".sidebar-header")).toBeVisible();
   const title = (await page.locator(".sidebar-header").boundingBox())!;
