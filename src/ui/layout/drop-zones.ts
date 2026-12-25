@@ -141,7 +141,8 @@ function outerEdge(
   return nearest && nearest[1] < 1 ? nearest[0] : null;
 }
 
-function union(rects: DOMRect[]): DOMRect {
+/** The box around all of `rects`. */
+export function union(rects: DOMRect[]): DOMRect {
   const left = Math.min(...rects.map((r) => r.left));
   const top = Math.min(...rects.map((r) => r.top));
   const right = Math.max(...rects.map((r) => r.right));

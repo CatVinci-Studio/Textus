@@ -70,6 +70,7 @@ import {
 import { openDiagramViewer, zoomButton } from "../diagram-zoom";
 import { trackDrag } from "../../ui/drag/pointer-drag";
 import { watchSize } from "../../ui/scroll/scroll-owner";
+import { loadWhenNear } from "./load-when-near";
 /**
  * Image paste (stored in the document's image folder, relative src) and
  * render (local srcs rewritten to asset: URLs; the document keeps the original).
@@ -110,6 +111,7 @@ export function showDocImage(
   // Loaded only as it comes near the screen (set before the src, or it
   // loads at once): a short note can hold many large photos.
   img.loading = "lazy";
+  loadWhenNear(img);
   if (doc && isFarUrl(doc) && !hasUrlScheme(src) && !src.startsWith("/")) {
     img.removeAttribute("src");
     void scopedImageSrc(src, doc)

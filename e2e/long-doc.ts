@@ -47,6 +47,13 @@ export const jumpWhile = (page: Page, by: number) =>
     const scrolled = from - scroller.scrollTop;
     for (let i = 0; i < 10; i++)
       await new Promise((done) => requestAnimationFrame(done));
+    // As the last frame was painted: a picture's new height is held after
+    // the frame's callbacks, before its paint.
+    await new Promise((done) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = done;
+      port2.postMessage(null);
+    });
     if (!words) return null;
     const again = paragraphs().find((p) => p.textContent!.startsWith(words));
     return again
