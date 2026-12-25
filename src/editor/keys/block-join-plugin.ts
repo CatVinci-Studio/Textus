@@ -118,6 +118,26 @@ const backspaceUnderLeaf: Command = (state, dispatch) => {
   return true;
 };
 
+/** Backspace at the start of a paragraph under a list: its text joins the
+ *  list's last line, however deep. The default made it the list's next item
+ *  instead: under nested lists, a bullet just taken off came back a level
+ *  deeper on every other press. */
+const backspaceUnderList: Command = (state, dispatch) => {
+  const { $from, empty } = state.selection;
+  if (!empty || $from.parentOffset !== 0) return false;
+  if ($from.parent.type.name !== "paragraph" || $from.depth < 1) return false;
+  const above = state.doc.resolve($from.before()).nodeBefore;
+  if (!above || !/^(bullet|ordered)_list$/.test(above.type.name)) return false;
+  const $prev = neighbour($from, -1);
+  if (!$prev || $prev.parent.type.name !== "paragraph" || inTableCell($prev))
+    return false;
+  if (!dispatch) return true;
+  const tr = state.tr.delete($prev.pos, $from.pos);
+  tr.setSelection(TextSelection.create(tr.doc, $prev.pos));
+  dispatch(tr.scrollIntoView());
+  return true;
+};
+
 /** Delete at the end of a line kept apart from the next, as Backspace. */
 export const deleteKeepingApart: Command = (state, dispatch) => {
   const { $from, empty } = state.selection;
@@ -188,6 +208,7 @@ const onKey: Record<string, Command[]> = {
     deleteSelectionKeepingApart,
     backspaceKeepingApart,
     backspaceUnderLeaf,
+    backspaceUnderList,
   ],
   Delete: [deleteSelectionKeepingApart, deleteKeepingApart, deleteJoiningText],
 };

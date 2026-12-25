@@ -95,3 +95,43 @@ describe("lists an edit brings together", () => {
     expect(out.childCount).toBe(2);
   });
 });
+
+describe("Backspace held at the start of a line under nested lists", () => {
+  it.each([
+    [
+      "a bullet after a task with tasks in it",
+      "- [ ] F\n  - [ ] g\n    - [ ] h\n- TIME",
+      "TIME",
+      "- [ ] F\n  - [ ] g\n    - [ ] h\n\n  TIME",
+      "- [ ] F\n  - [ ] g\n    - [ ] hTIME",
+      "h|TIME",
+    ],
+    [
+      "a bullet with bullets of its own",
+      "- a\n  - n\n- b\n  - c",
+      "b",
+      "- a\n  - n\n\n  b\n  - c",
+      "- a\n  - nb\n  - c",
+      "n|b",
+    ],
+    [
+      "a numbered item",
+      "1. a\n   1. n\n2. b\n3. c",
+      "b",
+      "1. a\n   1. n\n\nb\n\n1. c",
+      "1. a\n   1. nb\n2. c",
+      "n|b",
+    ],
+  ])(
+    "takes the marker off, then joins the line above: %s",
+    async (_, from, at, bare, joined, caret) => {
+      const t = await openView(from, { enableCompletion: false });
+      t.caretAt(at);
+      t.press("Backspace");
+      expect(t.markdown()).toBe(bare);
+      t.press("Backspace");
+      expect(t.markdown()).toBe(joined);
+      expect(t.caretLine()).toBe(caret);
+    },
+  );
+});
