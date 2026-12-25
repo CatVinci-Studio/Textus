@@ -24,14 +24,14 @@ const IGNORE = [
   "**/node_modules/**",
 ];
 
-/** Copies there today, as "a | b" (sorted, from src/ or src-tauri/src/):
+/** Copies there today, as "a | b" (sorted, from the root):
  *  how many each pair of files has. */
 const COPIES_NOW = {
   // aicompat's, found when the crates came under this check (1.5.0).
-  "aicompat/src/agent/run.rs | aicompat/src/agent/run.rs": 1,
-  "aicompat/src/images/openai.rs | aicompat/src/images/seedream.rs": 1,
-  "aicompat/src/providers/custom.rs | aicompat/src/providers/custom/completion.rs": 1,
-  "aicompat/src/system_proxy.rs | aicompat/src/system_proxy.rs": 1,
+  "src-tauri/crates/aicompat/src/agent/run.rs | src-tauri/crates/aicompat/src/agent/run.rs": 1,
+  "src-tauri/crates/aicompat/src/images/openai.rs | src-tauri/crates/aicompat/src/images/seedream.rs": 1,
+  "src-tauri/crates/aicompat/src/providers/custom.rs | src-tauri/crates/aicompat/src/providers/custom/completion.rs": 1,
+  "src-tauri/crates/aicompat/src/system_proxy.rs | src-tauri/crates/aicompat/src/system_proxy.rs": 1,
 };
 
 const out = mkdtempSync(join(tmpdir(), "textus-jscpd-"));

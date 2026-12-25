@@ -1,6 +1,7 @@
 import { frameLayout } from "../../ui/frame/frame-store";
 import { copyOf, keepScroll } from "../../ui/motion/copy";
 import type { Rect } from "../../ui/frame/rect";
+import { union } from "../../ui/layout/drop-zones";
 import "./island-lift.css";
 import "./split-drop.css";
 import { transientStyle } from "../../ui/tokens/appearance";
@@ -33,18 +34,15 @@ export function liftIsland(id: string, x: number, y: number): IslandLift {
   const rects = parts.map((el) =>
     at(el.classList.contains("island-row") ? placed?.row : placed?.sheet),
   );
-  const left = Math.min(...rects.map((r) => r.left));
-  const top = Math.min(...rects.map((r) => r.top));
-  const right = Math.max(...rects.map((r) => r.right));
-  const bottom = Math.max(...rects.map((r) => r.bottom));
+  const { left, top, width, height } = union(rects);
   const layer = document.createElement("div");
   layer.className = "island-lift";
   layer.setAttribute("aria-hidden", "true");
   Object.assign(layer.style, {
     left: `${left}px`,
     top: `${top}px`,
-    width: `${right - left}px`,
-    height: `${bottom - top}px`,
+    width: `${width}px`,
+    height: `${height}px`,
   });
   parts.forEach((el, i) => {
     // Unmarked and at rest, so no rule a drag sets on the island (its

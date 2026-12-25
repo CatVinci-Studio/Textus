@@ -126,6 +126,17 @@ test("pictures loading above the screen as a document is read upward don't push 
   const scroller = page.locator(".editor-scroll").first();
   await scroller.evaluate((s) => s.scrollTo(0, s.scrollHeight));
   await settled(page);
+  // Those near the end are there before the reading starts.
+  await expect
+    .poll(() =>
+      scroller.evaluate((s) =>
+        [...s.querySelectorAll("img")].every(
+          (img) => img.loading === "lazy" || img.complete,
+        ),
+      ),
+    )
+    .toBe(true);
+  await settled(page);
   const moves: number[] = [];
   for (let step = 0; step < 12; step++) {
     const moved = await jumpWhile(page, 600);

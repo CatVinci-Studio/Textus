@@ -3,25 +3,6 @@
   "source": "https://models.dev/api.json",
   "providers": {
     "openai": {
-      "chatgpt-image-latest": {
-        "reasoning": false,
-        "tools": false
-      },
-      "gpt-3.5-turbo": {
-        "reasoning": false,
-        "tools": false,
-        "context": 16385
-      },
-      "gpt-4": {
-        "reasoning": false,
-        "tools": true,
-        "context": 8192
-      },
-      "gpt-4-turbo": {
-        "reasoning": false,
-        "tools": true,
-        "context": 128000
-      },
       "gpt-4.1": {
         "reasoning": false,
         "tools": true,
@@ -32,17 +13,7 @@
         "tools": true,
         "context": 1047576
       },
-      "gpt-4.1-nano": {
-        "reasoning": false,
-        "tools": true,
-        "context": 1047576
-      },
       "gpt-4o": {
-        "reasoning": false,
-        "tools": true,
-        "context": 128000
-      },
-      "gpt-4o-2024-05-13": {
         "reasoning": false,
         "tools": true,
         "context": 128000
@@ -61,51 +32,6 @@
         "reasoning": false,
         "tools": true,
         "context": 128000
-      },
-      "gpt-5": {
-        "reasoning": {
-          "effort": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 400000
-      },
-      "gpt-5-mini": {
-        "reasoning": {
-          "effort": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 400000
-      },
-      "gpt-5-nano": {
-        "reasoning": {
-          "effort": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 400000
-      },
-      "gpt-5-pro": {
-        "reasoning": {
-          "effort": [
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 400000
       },
       "gpt-5.1": {
         "reasoning": {
@@ -155,19 +81,6 @@
         },
         "tools": true,
         "context": 400000
-      },
-      "gpt-5.3-codex-spark": {
-        "reasoning": {
-          "effort": [
-            "none",
-            "low",
-            "medium",
-            "high",
-            "xhigh"
-          ]
-        },
-        "tools": true,
-        "context": 128000
       },
       "gpt-5.4": {
         "reasoning": {
@@ -312,7 +225,34 @@
         "tools": true,
         "context": 1050000
       },
+      "gpt-6-astra-healthcare": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1050000
+      },
       "gpt-6-luna": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1050000
+      },
+      "gpt-6-luna-healthcare": {
         "reasoning": {
           "effort": [
             "none",
@@ -353,7 +293,34 @@
         "tools": true,
         "context": 1050000
       },
+      "gpt-6.1-sol-healthcare": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1050000
+      },
       "gpt-6.1-terra": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1050000
+      },
+      "gpt-6.1-terra-healthcare": {
         "reasoning": {
           "effort": [
             "none",
@@ -380,7 +347,59 @@
         "tools": true,
         "context": 1050000
       },
+      "gpt-6.2-astra-healthcare": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1050000
+      },
       "gpt-6.2-sol": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1050000
+      },
+      "gpt-6.2-sol-healthcare": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1050000
+      },
+      "gpt-6.3-astra": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1050000
+      },
+      "gpt-6.3-astra-healthcare": {
         "reasoning": {
           "effort": [
             "low",
@@ -420,93 +439,6 @@
         },
         "tools": true,
         "context": 400000
-      },
-      "gpt-image-1-mini": {
-        "reasoning": false,
-        "tools": false
-      },
-      "gpt-image-1.5": {
-        "reasoning": false,
-        "tools": false
-      },
-      "gpt-realtime-2.1": {
-        "reasoning": {
-          "effort": [
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh"
-          ]
-        },
-        "tools": true,
-        "context": 128000
-      },
-      "o1": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 200000
-      },
-      "o1-pro": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 200000
-      },
-      "o3": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 200000
-      },
-      "o3-mini": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 200000
-      },
-      "o3-pro": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 200000
-      },
-      "o4-mini": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 200000
       },
       "text-embedding-3-large": {
         "reasoning": false,
@@ -566,6 +498,7 @@
       },
       "claude-haiku-4-5": {
         "reasoning": {
+          "toggle": true,
           "budget": true
         },
         "tools": true,
@@ -573,6 +506,7 @@
       },
       "claude-haiku-4-5-20251001": {
         "reasoning": {
+          "toggle": true,
           "budget": true
         },
         "tools": true,
@@ -594,6 +528,7 @@
       },
       "claude-opus-4-5": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -606,6 +541,7 @@
       },
       "claude-opus-4-5-20251101": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -618,6 +554,7 @@
       },
       "claude-opus-4-6": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -631,6 +568,7 @@
       },
       "claude-opus-4-7": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -644,6 +582,7 @@
       },
       "claude-opus-4-8": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -657,6 +596,7 @@
       },
       "claude-opus-5": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -681,22 +621,9 @@
         "tools": true,
         "context": 1000000
       },
-      "claude-sonnet-4-5": {
-        "reasoning": {
-          "budget": true
-        },
-        "tools": true,
-        "context": 200000
-      },
-      "claude-sonnet-4-5-20250929": {
-        "reasoning": {
-          "budget": true
-        },
-        "tools": true,
-        "context": 200000
-      },
       "claude-sonnet-4-6": {
         "reasoning": {
+          "toggle": true,
           "effort": [
             "low",
             "medium",
@@ -747,11 +674,6 @@
         "tools": true,
         "context": 1048576
       },
-      "gemini-2.5-computer-use-preview-10-2025": {
-        "reasoning": true,
-        "tools": true,
-        "context": 128000
-      },
       "gemini-2.5-flash": {
         "reasoning": {
           "toggle": true,
@@ -763,7 +685,7 @@
       "gemini-2.5-flash-image": {
         "reasoning": false,
         "tools": false,
-        "context": 32768
+        "context": 65536
       },
       "gemini-2.5-flash-lite": {
         "reasoning": {
@@ -831,20 +753,8 @@
             "high"
           ]
         },
-        "tools": true,
+        "tools": false,
         "context": 65536
-      },
-      "gemini-3.1-flash-lite-preview": {
-        "reasoning": {
-          "effort": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 1048576
       },
       "gemini-3.1-flash-live-preview": {
         "reasoning": {
@@ -1022,6 +932,19 @@
         "tools": true,
         "context": 1048576
       },
+      "gemini-helium": {
+        "reasoning": {
+          "effort": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
       "gemini-pro-latest": {
         "reasoning": {
           "effort": [
@@ -1050,12 +973,12 @@
       "lyria-3-clip-preview": {
         "reasoning": false,
         "tools": false,
-        "context": 1048576
+        "context": 131072
       },
       "lyria-3-pro-preview": {
         "reasoning": false,
         "tools": false,
-        "context": 1048576
+        "context": 131072
       }
     },
     "deepseek": {
@@ -1204,47 +1127,6 @@
         "tools": true,
         "context": 1048576
       },
-      "devstral-2512": {
-        "reasoning": false,
-        "tools": true,
-        "context": 262144
-      },
-      "devstral-latest": {
-        "reasoning": false,
-        "tools": true,
-        "context": 262144
-      },
-      "devstral-medium-latest": {
-        "reasoning": false,
-        "tools": true,
-        "context": 262144
-      },
-      "glm-5-2": {
-        "reasoning": {
-          "effort": [
-            "none",
-            "high",
-            "max"
-          ]
-        },
-        "tools": true,
-        "context": 1048576
-      },
-      "labs-devstral-small-2512": {
-        "reasoning": false,
-        "tools": true,
-        "context": 256000
-      },
-      "labs-leanstral-1-5-1": {
-        "reasoning": {
-          "effort": [
-            "none",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 262144
-      },
       "magistral-medium-latest": {
         "reasoning": {
           "effort": [
@@ -1256,6 +1138,11 @@
         "context": 262144
       },
       "ministral-14b-2512": {
+        "reasoning": false,
+        "tools": true,
+        "context": 262144
+      },
+      "ministral-14b-latest": {
         "reasoning": false,
         "tools": true,
         "context": 262144
@@ -1280,6 +1167,28 @@
         "tools": true,
         "context": 262144
       },
+      "mistral-5-flash": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "mistral-5-nano": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
       "mistral-embed": {
         "reasoning": false,
         "tools": false,
@@ -1301,17 +1210,6 @@
         "tools": true,
         "context": 1048576
       },
-      "mistral-large-4-0-8": {
-        "reasoning": {
-          "effort": [
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 1048576
-      },
       "mistral-large-latest": {
         "reasoning": {
           "effort": [
@@ -1322,16 +1220,6 @@
         },
         "tools": true,
         "context": 1048576
-      },
-      "mistral-medium-2505": {
-        "reasoning": false,
-        "tools": true,
-        "context": 131072
-      },
-      "mistral-medium-2508": {
-        "reasoning": false,
-        "tools": true,
-        "context": 262144
       },
       "mistral-medium-2604": {
         "reasoning": {
@@ -1353,11 +1241,6 @@
         "tools": true,
         "context": 262144
       },
-      "mistral-small-2506": {
-        "reasoning": false,
-        "tools": true,
-        "context": 128000
-      },
       "mistral-small-2603": {
         "reasoning": {
           "effort": [
@@ -1378,16 +1261,6 @@
         "tools": true,
         "context": 262144
       },
-      "open-mistral-nemo": {
-        "reasoning": false,
-        "tools": true,
-        "context": 128000
-      },
-      "pixtral-12b": {
-        "reasoning": false,
-        "tools": true,
-        "context": 128000
-      },
       "voxtral-mini-latest": {
         "reasoning": false,
         "tools": false
@@ -1401,17 +1274,6 @@
         "reasoning": false,
         "tools": true,
         "context": 32768
-      },
-      "zai-glm-5-2": {
-        "reasoning": {
-          "effort": [
-            "none",
-            "high",
-            "max"
-          ]
-        },
-        "tools": true,
-        "context": 1048576
       },
       "zai-glm-5-3": {
         "reasoning": {
@@ -1434,6 +1296,17 @@
         },
         "tools": true,
         "context": 1048576
+      },
+      "zai-glm-5-4": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
       }
     },
     "groq": {
@@ -1441,16 +1314,6 @@
         "reasoning": false,
         "tools": false,
         "context": 4096
-      },
-      "llama-3.1-8b-instant": {
-        "reasoning": false,
-        "tools": true,
-        "context": 131072
-      },
-      "llama-3.3-70b-versatile": {
-        "reasoning": false,
-        "tools": true,
-        "context": 131072
       },
       "meta-llama/llama-prompt-guard-2-22m": {
         "reasoning": false,
@@ -1490,16 +1353,6 @@
             "low",
             "medium",
             "high"
-          ]
-        },
-        "tools": true,
-        "context": 131072
-      },
-      "qwen/qwen3.6-27b": {
-        "reasoning": {
-          "effort": [
-            "none",
-            "default"
           ]
         },
         "tools": true,
@@ -1615,56 +1468,56 @@
           "toggle": true
         },
         "tools": true,
-        "context": 204800
+        "context": 202752
       },
       "glm-4.6v": {
         "reasoning": {
           "toggle": true
         },
         "tools": true,
-        "context": 128000
+        "context": 131072
       },
       "glm-4.6v-flash": {
         "reasoning": {
           "toggle": true
         },
         "tools": true,
-        "context": 128000
+        "context": 131072
       },
       "glm-4.7": {
         "reasoning": {
           "toggle": true
         },
         "tools": true,
-        "context": 204800
+        "context": 202752
       },
       "glm-4.7-flash": {
         "reasoning": {
           "toggle": true
         },
         "tools": true,
-        "context": 200000
+        "context": 202752
       },
       "glm-4.7-flashx": {
         "reasoning": {
           "toggle": true
         },
         "tools": true,
-        "context": 200000
+        "context": 202752
       },
       "glm-5": {
         "reasoning": {
           "toggle": true
         },
         "tools": true,
-        "context": 204800
+        "context": 202752
       },
       "glm-5.1": {
         "reasoning": {
           "toggle": true
         },
         "tools": true,
-        "context": 200000
+        "context": 202752
       },
       "glm-5.2": {
         "reasoning": {
@@ -1710,16 +1563,43 @@
         "tools": true,
         "context": 1000000
       },
+      "glm-5.3-flashx-legal": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1000000
+      },
+      "glm-5.4": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1000000
+      },
       "glm-5v-turbo": {
         "reasoning": {
           "toggle": true
         },
         "tools": true,
-        "context": 200000
+        "context": 202752
       }
     },
     "qwen": {
       "MiniMax-M2.5": {
+        "reasoning": true,
+        "tools": true,
+        "context": 204800
+      },
+      "MiniMax/MiniMax-M2.1": {
         "reasoning": true,
         "tools": true,
         "context": 204800
@@ -1729,65 +1609,102 @@
         "tools": true,
         "context": 204800
       },
-      "deepseek-r1": {
-        "reasoning": true,
+      "MiniMax/MiniMax-M3": {
+        "reasoning": {
+          "toggle": true
+        },
         "tools": true,
-        "context": 131072
+        "context": 1048576
       },
-      "deepseek-r1-0528": {
-        "reasoning": true,
+      "MiniMax/MiniMax-M3.1-Flash": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
         "tools": true,
-        "context": 131072
+        "context": 1000000
       },
-      "deepseek-r1-distill-llama-70b": {
-        "reasoning": true,
-        "tools": false,
-        "context": 32768
-      },
-      "deepseek-r1-distill-llama-8b": {
-        "reasoning": true,
+      "MiniMax/MiniMax-M4": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
         "tools": true,
-        "context": 32768
+        "context": 1048576
       },
-      "deepseek-r1-distill-qwen-1-5b": {
-        "reasoning": true,
-        "tools": false,
-        "context": 32768
-      },
-      "deepseek-r1-distill-qwen-14b": {
-        "reasoning": true,
+      "ZHIPU/GLM-5.3": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
         "tools": true,
-        "context": 32768
+        "context": 1048576
       },
-      "deepseek-r1-distill-qwen-32b": {
-        "reasoning": true,
+      "ZHIPU/GLM-5.3-Flash": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
         "tools": true,
-        "context": 32768
+        "context": 1048576
       },
-      "deepseek-r1-distill-qwen-7b": {
-        "reasoning": true,
+      "ZHIPU/GLM-5.3-FlashX": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
         "tools": true,
-        "context": 32768
+        "context": 1048576
       },
-      "deepseek-v3": {
-        "reasoning": false,
+      "ZHIPU/GLM-5.4": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
         "tools": true,
-        "context": 65536
+        "context": 1048576
       },
-      "deepseek-v3-1": {
-        "reasoning": false,
+      "antdigital/Ling-3.1-flash": {
+        "reasoning": {
+          "toggle": true
+        },
         "tools": true,
-        "context": 131072
+        "context": 1048576
       },
-      "deepseek-v3-2-exp": {
-        "reasoning": false,
+      "antdigital/ling-3.2-air": {
+        "reasoning": {
+          "toggle": true
+        },
         "tools": true,
-        "context": 131072
+        "context": 1048576
       },
-      "deepseek-v4-flash": {
+      "deepseek-v4-flash-0731": {
         "reasoning": {
           "toggle": true,
           "effort": [
+            "low",
             "high",
             "max"
           ]
@@ -1818,6 +1735,18 @@
         "tools": true,
         "context": 1000000
       },
+      "deepseek-v4.1-flash-1214": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1000000
+      },
       "glm-5": {
         "reasoning": {
           "toggle": true,
@@ -1832,9 +1761,20 @@
           "budget": 131072
         },
         "tools": true,
-        "context": 202752
+        "context": 202745
       },
       "glm-5.2": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1000000
+      },
+      "glm-5.2-fast-preview": {
         "reasoning": {
           "toggle": true,
           "effort": [
@@ -1856,12 +1796,27 @@
         "tools": true,
         "context": 1000000
       },
-      "kimi-k2-thinking": {
+      "glm-5.3-prime": {
         "reasoning": {
-          "budget": true
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
         },
         "tools": true,
-        "context": 262144
+        "context": 1000000
+      },
+      "glm-5.4": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
       },
       "kimi-k2.5": {
         "reasoning": {
@@ -1891,22 +1846,46 @@
         "tools": true,
         "context": 1048576
       },
-      "kimi/kimi-k2.5": {
+      "kimi-k3.1-pro": {
         "reasoning": {
-          "toggle": true
+          "toggle": true,
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ]
         },
         "tools": true,
-        "context": 262144
+        "context": 1048576
       },
-      "moonshot-kimi-k2-instruct": {
-        "reasoning": false,
+      "kimi-k3.1-pro-prime": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ]
+        },
         "tools": true,
-        "context": 131072
+        "context": 1048576
       },
-      "qvq-max": {
+      "kimi/kimi-k3": {
         "reasoning": true,
         "tools": true,
-        "context": 131072
+        "context": 1048576
+      },
+      "kimi/kimi-k3.1-pro": {
+        "reasoning": true,
+        "tools": true,
+        "context": 1048576
+      },
+      "kimi/kimi-k3.1-pro-highspeed": {
+        "reasoning": true,
+        "tools": true,
+        "context": 1048576
       },
       "qwen-deep-research": {
         "reasoning": false,
@@ -1931,40 +1910,15 @@
         "tools": false,
         "context": 10000000
       },
-      "qwen-math-plus": {
-        "reasoning": false,
-        "tools": true,
-        "context": 4096
-      },
-      "qwen-math-turbo": {
-        "reasoning": false,
-        "tools": true,
-        "context": 4096
-      },
       "qwen-max": {
         "reasoning": false,
         "tools": true,
-        "context": 131072
+        "context": 32768
       },
       "qwen-mt-plus": {
         "reasoning": false,
         "tools": false,
         "context": 16384
-      },
-      "qwen-mt-turbo": {
-        "reasoning": false,
-        "tools": false,
-        "context": 16384
-      },
-      "qwen-omni-turbo": {
-        "reasoning": false,
-        "tools": true,
-        "context": 32768
-      },
-      "qwen-omni-turbo-realtime": {
-        "reasoning": false,
-        "tools": true,
-        "context": 32768
       },
       "qwen-plus": {
         "reasoning": {
@@ -1979,110 +1933,20 @@
         "tools": false,
         "context": 32768
       },
-      "qwen-turbo": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 38912
-        },
-        "tools": true,
-        "context": 1000000
-      },
-      "qwen-vl-max": {
-        "reasoning": false,
-        "tools": true,
-        "context": 131072
-      },
       "qwen-vl-ocr": {
         "reasoning": false,
         "tools": false,
         "context": 34096
-      },
-      "qwen-vl-plus": {
-        "reasoning": false,
-        "tools": true,
-        "context": 131072
-      },
-      "qwen2-5-omni-7b": {
-        "reasoning": false,
-        "tools": true,
-        "context": 32768
-      },
-      "qwen3-14b": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 38912
-        },
-        "tools": true,
-        "context": 131072
-      },
-      "qwen3-235b-a22b": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 38912
-        },
-        "tools": true,
-        "context": 131072
-      },
-      "qwen3-32b": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 38912
-        },
-        "tools": true,
-        "context": 131072
-      },
-      "qwen3-8b": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 38912
-        },
-        "tools": true,
-        "context": 131072
       },
       "qwen3-asr-flash": {
         "reasoning": false,
         "tools": false,
         "context": 53248
       },
-      "qwen3-coder-30b-a3b-instruct": {
-        "reasoning": false,
-        "tools": true,
-        "context": 262144
-      },
-      "qwen3-coder-480b-a35b-instruct": {
-        "reasoning": false,
-        "tools": true,
-        "context": 262144
-      },
       "qwen3-coder-flash": {
         "reasoning": false,
         "tools": true,
         "context": 1000000
-      },
-      "qwen3-coder-plus": {
-        "reasoning": false,
-        "tools": true,
-        "context": 1048576
-      },
-      "qwen3-max": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 81920
-        },
-        "tools": true,
-        "context": 262144
-      },
-      "qwen3-next-80b-a3b-instruct": {
-        "reasoning": false,
-        "tools": true,
-        "context": 131072
-      },
-      "qwen3-next-80b-a3b-thinking": {
-        "reasoning": {
-          "budget": true
-        },
-        "tools": true,
-        "context": 131072
       },
       "qwen3-omni-flash": {
         "reasoning": {
@@ -2091,22 +1955,31 @@
         "tools": true,
         "context": 65536
       },
-      "qwen3-omni-flash-realtime": {
-        "reasoning": false,
-        "tools": true,
-        "context": 65536
-      },
-      "qwen3-vl-235b-a22b": {
-        "reasoning": true,
-        "tools": true,
-        "context": 131072
-      },
-      "qwen3-vl-30b-a3b": {
-        "reasoning": true,
-        "tools": true,
-        "context": 131072
-      },
       "qwen3-vl-plus": {
+        "reasoning": {
+          "toggle": true,
+          "budget": 81920
+        },
+        "tools": true,
+        "context": 262144
+      },
+      "qwen3.5-122b-a10b": {
+        "reasoning": {
+          "toggle": true,
+          "budget": 81920
+        },
+        "tools": true,
+        "context": 262144
+      },
+      "qwen3.5-27b": {
+        "reasoning": {
+          "toggle": true,
+          "budget": 81920
+        },
+        "tools": true,
+        "context": 262144
+      },
+      "qwen3.5-35b-a3b": {
         "reasoning": {
           "toggle": true,
           "budget": 81920
@@ -2130,6 +2003,16 @@
         "tools": true,
         "context": 1000000
       },
+      "qwen3.5-omni-flash": {
+        "reasoning": false,
+        "tools": true,
+        "context": 262144
+      },
+      "qwen3.5-omni-plus": {
+        "reasoning": false,
+        "tools": true,
+        "context": 262144
+      },
       "qwen3.5-plus": {
         "reasoning": {
           "toggle": true,
@@ -2138,6 +2021,22 @@
         "tools": true,
         "context": 1000000
       },
+      "qwen3.6-27b": {
+        "reasoning": {
+          "toggle": true,
+          "budget": true
+        },
+        "tools": true,
+        "context": 262144
+      },
+      "qwen3.6-35b-a3b": {
+        "reasoning": {
+          "toggle": true,
+          "budget": 131072
+        },
+        "tools": true,
+        "context": 262144
+      },
       "qwen3.6-flash": {
         "reasoning": {
           "toggle": true,
@@ -2145,14 +2044,6 @@
         },
         "tools": true,
         "context": 1000000
-      },
-      "qwen3.6-max-preview": {
-        "reasoning": {
-          "toggle": true,
-          "budget": 131072
-        },
-        "tools": true,
-        "context": 245800
       },
       "qwen3.6-plus": {
         "reasoning": {
@@ -2224,10 +2115,31 @@
         "tools": true,
         "context": 1000000
       },
-      "qwq-plus": {
-        "reasoning": true,
+      "qwen4-35b-a3b": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "xhigh"
+          ],
+          "budget": 262144
+        },
         "tools": true,
-        "context": 131072
+        "context": 1000000
+      },
+      "qwen4-max": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "xhigh"
+          ],
+          "budget": 262144
+        },
+        "tools": true,
+        "context": 1000000
       },
       "siliconflow/deepseek-r1-0528": {
         "reasoning": true,
@@ -2253,210 +2165,325 @@
         "tools": true,
         "context": 163840
       },
-      "tongyi-intent-detect-v3": {
-        "reasoning": false,
-        "tools": false,
-        "context": 8192
-      }
-    },
-    "doubao": {
-      "deepseek-v4-flash-ga-260731": {
+      "stepfun/step-3.7-flash": {
         "reasoning": {
-          "toggle": true,
           "effort": [
-            "minimal",
             "low",
             "medium",
             "high"
-          ]
-        },
-        "tools": true,
-        "context": 1000000
-      },
-      "deepseek-v4-pro-ga-260813": {
-        "reasoning": {
-          "toggle": true,
-          "effort": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 1000000
-      },
-      "doubao-seed-1-6-251015": {
-        "reasoning": {
-          "toggle": true,
-          "effort": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ]
-        },
-        "tools": true,
-        "context": 256000
-      },
-      "doubao-seed-1-6-flash-250828": {
-        "reasoning": {
-          "toggle": true
-        },
-        "tools": true,
-        "context": 256000
-      },
-      "doubao-seed-1-6-vision-250815": {
-        "reasoning": {
-          "toggle": true
-        },
-        "tools": true,
-        "context": 256000
-      },
-      "doubao-seed-1-8-251228": {
-        "reasoning": {
-          "effort": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ]
-        },
-        "tools": true,
-        "context": 256000
-      },
-      "doubao-seed-2-0-code-preview-260215": {
-        "reasoning": {
-          "effort": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
           ]
         },
         "tools": true,
         "context": 262144
       },
-      "doubao-seed-2-0-lite-260428": {
+      "stepfun/step-5": {
         "reasoning": {
           "effort": [
-            "none",
-            "minimal",
             "low",
             "medium",
+            "high"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "tongyi-intent-detect-v3": {
+        "reasoning": false,
+        "tools": false,
+        "context": 8192
+      },
+      "vanchin/deepseek-v4-pro": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
             "high",
-            "xhigh",
             "max"
           ]
         },
         "tools": true,
-        "context": 256000
+        "context": 1048576
+      },
+      "vanchin/deepseek-v4-pro-0813": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "vanchin/deepseek-v4.1-flash": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "vanchin/deepseek-v4.1-flash-1214": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "xiaomi/mimo-v2.6-pro-ultraspeed": {
+        "reasoning": {
+          "toggle": true
+        },
+        "tools": true,
+        "context": 1048576
+      }
+    },
+    "doubao": {
+      "coze-2-2-turbo-261215": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "deepseek-v4-1-flash-260910": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "deepseek-v4-1-flash-261017": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "deepseek-v4-1-flash-261214": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "deepseek-v4-1-flash-economy-261017": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "deepseek-v4-1-flash-economy-261214": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "deepseek-v4-flash-ga-260731": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "deepseek-v4-pro-ga-260813": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "doubao-seed-2-0-lite-260428": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "tools": true,
+        "context": 262144
       },
       "doubao-seed-2-0-mini-260428": {
         "reasoning": {
           "effort": [
             "none",
-            "minimal",
             "low",
             "medium",
-            "high",
-            "xhigh",
-            "max"
+            "high"
           ]
         },
         "tools": true,
-        "context": 256000
+        "context": 262144
       },
       "doubao-seed-2-0-pro-260215": {
         "reasoning": {
           "effort": [
             "none",
-            "minimal",
             "low",
             "medium",
-            "high",
-            "xhigh",
-            "max"
+            "high"
           ]
         },
         "tools": true,
-        "context": 256000
+        "context": 262144
+      },
+      "doubao-seed-2-1-lite-260915": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
       },
       "doubao-seed-2-1-pro-260628": {
         "reasoning": {
           "effort": [
             "none",
-            "minimal",
             "low",
             "medium",
-            "high",
-            "xhigh",
-            "max"
+            "high"
           ]
         },
         "tools": true,
-        "context": 1024000
+        "context": 262144
+      },
+      "doubao-seed-2-1-pro-260915": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
       },
       "doubao-seed-2-1-turbo-260628": {
         "reasoning": {
           "effort": [
             "none",
-            "minimal",
             "low",
             "medium",
-            "high",
-            "xhigh",
-            "max"
-          ]
-        },
-        "tools": true,
-        "context": 256000
-      },
-      "doubao-seed-character-260628": {
-        "reasoning": {
-          "toggle": true,
-          "effort": [
-            "minimal",
-            "low",
             "high"
           ]
         },
         "tools": true,
-        "context": 256000
+        "context": 262144
+      },
+      "doubao-seed-2-2-turbo-261215": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "doubao-seed-character-251128": {
+        "reasoning": false,
+        "tools": true,
+        "context": 131072
+      },
+      "doubao-seed-character-260628": {
+        "reasoning": {
+          "effort": [
+            "none",
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "tools": true,
+        "context": 131072
       },
       "doubao-seed-evolving": {
         "reasoning": {
           "effort": [
             "none",
-            "minimal",
             "low",
-            "medium",
             "high",
-            "xhigh",
             "max"
           ]
         },
         "tools": true,
-        "context": 1024000
+        "context": 1048576
+      },
+      "doubao-seed-translation-250915": {
+        "reasoning": false,
+        "tools": false,
+        "context": 4000
       },
       "glm-5-2-260617": {
         "reasoning": {
-          "toggle": true,
           "effort": [
-            "minimal",
-            "low",
-            "medium",
-            "high"
+            "none",
+            "high",
+            "max"
           ]
         },
         "tools": true,
-        "context": 1000000
+        "context": 1048576
       },
       "glm-5-3-flash-260828": {
         "reasoning": {
@@ -2467,10 +2494,44 @@
           ]
         },
         "tools": true,
-        "context": 1000000
+        "context": 1048576
+      },
+      "glm-5-4-261123": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
+      },
+      "kimi-k3-1-pro-261024": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1048576
       }
     },
     "minimax": {
+      "DeepSeek-Flash": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1000000
+      },
       "MiniMax-M2": {
         "reasoning": true,
         "tools": true,
@@ -2509,6 +2570,32 @@
         "context": 1000000
       },
       "MiniMax-M3.1-Flash": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1000000
+      },
+      "MiniMax-M4": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1000000
+      },
+      "MiniMax-M4-Highspeed": {
         "reasoning": {
           "effort": [
             "low",
@@ -2523,6 +2610,18 @@
       }
     },
     "minimax-intl": {
+      "DeepSeek-Flash": {
+        "reasoning": {
+          "toggle": true,
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1000000
+      },
       "MiniMax-M2": {
         "reasoning": true,
         "tools": true,
@@ -2561,6 +2660,32 @@
         "context": 1000000
       },
       "MiniMax-M3.1-Flash": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1000000
+      },
+      "MiniMax-M4": {
+        "reasoning": {
+          "effort": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        },
+        "tools": true,
+        "context": 1000000
+      },
+      "MiniMax-M4-Highspeed": {
         "reasoning": {
           "effort": [
             "low",
