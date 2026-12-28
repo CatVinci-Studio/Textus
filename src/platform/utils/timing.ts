@@ -121,6 +121,9 @@ export const TELL_REST_MS = 200;
  *  rests this many times what it last took, up to the most; a reader who
  *  can't wait flushes (tab-editor.ts). */
 export const TELL_REST_PER_COST = 8;
+/** Characters of the block typed in told in a ms, on a fast machine: what
+ *  the first telling is taken to cost, before one was timed. */
+export const TELL_SIZE_PER_MS = 500;
 export const TELL_REST_MOST_MS = 2000;
 /** How long typing has to rest before a document is written back. */
 export const AUTOSAVE_IDLE_MS = 2000;

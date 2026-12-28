@@ -13,6 +13,7 @@ import {
   TELL_REST_MOST_MS,
   TELL_REST_MS,
   TELL_REST_PER_COST,
+  TELL_SIZE_PER_MS,
 } from "../platform/utils/timing";
 
 /**
@@ -118,7 +119,13 @@ export const listener: MilkdownPlugin = (ctx) => {
           if (tr.getMeta("addToHistory") === false) return;
           latest = tr.doc;
           if (timer) clearTimeout(timer);
-          timer = setTimeout(tell, quietFor(cost));
+          const block = selection.$head.depth
+            ? selection.$head.node(1).nodeSize
+            : 0;
+          timer = setTimeout(
+            tell,
+            quietFor(Math.max(cost, block / TELL_SIZE_PER_MS)),
+          );
         },
       },
     });
