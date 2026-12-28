@@ -169,8 +169,6 @@ function usePageAttributes(settings: Settings): void {
       root.style.removeProperty("--doc-chosen-font");
       root.removeAttribute("data-doc-font");
     }
-    if (settings.docFont || suppliedFont.peek())
-      void suppliedFont.load().then((m) => m.supplyFont(settings.docFont));
     const tracking = letterSpacing(
       settings.docLetterSpacing,
       settings.docLetterSpacingBy,
@@ -189,6 +187,23 @@ function usePageAttributes(settings: Settings): void {
     settings.docLetterSpacing,
     settings.docLetterSpacingBy,
   ]);
+
+  // The interface's font, before the system's (base.css).
+  useEffect(() => {
+    const root = document.documentElement;
+    if (settings.uiFont)
+      root.style.setProperty(
+        "--ui-chosen-font",
+        JSON.stringify(settings.uiFont),
+      );
+    else root.style.removeProperty("--ui-chosen-font");
+  }, [settings.uiFont]);
+
+  const { docFont, uiFont } = settings;
+  useEffect(() => {
+    if (docFont || uiFont || suppliedFont.peek())
+      void suppliedFont.load().then((m) => m.supplyFonts([docFont, uiFont]));
+  }, [docFont, uiFont]);
 }
 
 function useApplyAppearance(

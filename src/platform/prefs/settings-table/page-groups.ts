@@ -24,9 +24,10 @@ export const PAGE_GROUPS: Record<string, readonly PageGroup[]> = {
     { id: "updates", title: "settingsUpdatesGroup" },
   ],
   "look-basic": [
-    { id: "theme-size", title: "appearanceThemeSizeGroup" },
+    { id: "interface", title: "navInterface" },
     { id: "text", title: "appearanceTextGroup" },
     { id: "window", title: "windowLayoutGroup" },
+    ADVANCED,
   ],
   "look-themes": [{ id: "store", bare: true }],
   "edit-text": [

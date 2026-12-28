@@ -271,6 +271,9 @@ export interface Settings {
   /** The sidebar's lists a step smaller than the interface's text, or the
    *  same size (data-sidebar-text on <html>, ui-sizes.css). */
   sidebarText: SidebarTextSize;
+  /** A font family for the interface, before the system's; "" for the
+   *  system's own. The document's text and code keep theirs. */
+  uiFont: string;
   /** The reader's own document text size and line spacing, over the
    *  theme's; "auto" keeps the theme's. */
   docTextSize: DocTextSize;

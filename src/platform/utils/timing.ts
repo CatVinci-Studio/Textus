@@ -113,6 +113,15 @@ export const SCROLL_PLACE_REST_MS = 300;
  *  once it has rested this long: a run of wheel or menu steps is saved
  *  once, at the end. A pinch is kept as it lands. */
 export const ZOOM_REST_MS = 400;
+/** How long typing rests before the document's change is told to the tab,
+ *  as Milkdown's listener has it. */
+export const TELL_REST_MS = 200;
+/** Telling writes the changed block's Markdown and reads it back: tens of
+ *  ms on a block of 50,000 characters, a stall on a slow machine. Typing
+ *  rests this many times what it last took, up to the most; a reader who
+ *  can't wait flushes (tab-editor.ts). */
+export const TELL_REST_PER_COST = 8;
+export const TELL_REST_MOST_MS = 2000;
 /** How long typing has to rest before a document is written back. */
 export const AUTOSAVE_IDLE_MS = 2000;
 /** How long an untitled draft rests, its first line alone, before it gets a

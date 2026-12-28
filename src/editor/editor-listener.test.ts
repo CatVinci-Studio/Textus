@@ -7,7 +7,7 @@ import {
   rootCtx,
 } from "@milkdown/kit/core";
 import { commonmark } from "@milkdown/kit/preset/commonmark";
-import { listener, listenerCtx } from "./editor-listener";
+import { listener, listenerCtx, quietFor } from "./editor-listener";
 
 let editor: Editor | null = null;
 afterEach(async () => {
@@ -50,4 +50,11 @@ it("tells of a change once typing rests, Markdown only to who asks", async () =>
   );
   vi.advanceTimersByTime(250);
   expect(updated).toHaveBeenCalledOnce();
+});
+
+it("waits longer to tell the more telling takes, within two seconds", () => {
+  expect(quietFor(0)).toBe(200);
+  expect(quietFor(20)).toBe(200);
+  expect(quietFor(100)).toBe(800);
+  expect(quietFor(900)).toBe(2000);
 });

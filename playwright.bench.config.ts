@@ -60,7 +60,13 @@ export default defineConfig({
       outputDir: "test-results/perf-run",
       fullyParallel: false,
       workers: 1,
-      use: chrome(1180, 780),
+      use: {
+        ...chrome(1180, 780),
+        // The headless shell ran no animation frames on macOS 27.
+        ...(process.env.TYPING_ENGINE === "webkit"
+          ? {}
+          : { channel: "chromium" }),
+      },
     },
     {
       name: "frames",

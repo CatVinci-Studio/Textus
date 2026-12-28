@@ -24,9 +24,8 @@ vi.mock("../../../platform/prefs/SettingsContext", async (importOriginal) => ({
   }),
 }));
 // The rows' own controls are not under test; the page's groups are.
-vi.mock("../sections/interface-size", () => ({
-  InterfaceSizeRow: () => <div className="settings-row">Interface size</div>,
-  SidebarTextRow: () => <div className="settings-row">Sidebar text</div>,
+vi.mock("../sections/interface-text", () => ({
+  InterfaceTextFold: () => <div className="settings-row">Interface text</div>,
 }));
 vi.mock("../sections/text-font", () => ({
   DocTextFold: () => <div className="settings-row">Body text</div>,
@@ -59,12 +58,12 @@ function draw(openPage = vi.fn()) {
   return openPage;
 }
 
-it("has Theme and size, Text and Window, and no theme store", () => {
+it("has Interface, Text and Window, and no theme store", () => {
   draw();
   const titles = [...document.querySelectorAll(".settings-group-title")].map(
     (el) => el.textContent,
   );
-  expect(titles).toEqual(["Theme and size", "Text", "Window"]);
+  expect(titles).toEqual(["Interface", "Text", "Window"]);
   expect(document.querySelector(".theme-gallery-item")).toBeNull();
   expect(screen.queryByText(en.extensionsThemesInstalled)).toBeNull();
   // The look of earlier versions stays.

@@ -8,7 +8,7 @@ import { fontChoices } from "../../panels/settings/sections/font-choices";
 import { vi } from "vitest";
 import {
   fontFaceCss,
-  supplyFont,
+  supplyFonts,
   SUPPLIED_FONT_STYLE_ID,
   themeFontFaces,
 } from "./supplied-font";
@@ -155,11 +155,11 @@ describe("text font and character spacing", () => {
   // font Rust has files for is served from them, nothing measured first.
   it("serves the chosen font from its files, and takes it away again", async () => {
     const served = () => document.getElementById(SUPPLIED_FONT_STYLE_ID);
-    await supplyFont("Inter");
+    await supplyFonts(["Inter"]);
     expect(served()?.textContent).toContain("/f/Inter.otf");
-    await supplyFont("Inter");
+    await supplyFonts(["Inter"]);
     expect(served()).not.toBeNull();
-    await supplyFont("");
+    await supplyFonts([""]);
     expect(served()).toBeNull();
   });
 
