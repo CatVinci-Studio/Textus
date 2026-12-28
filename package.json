@@ -109,6 +109,8 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "katex": "$katex"
+    "katex": "$katex",
+    "prosemirror-model": "1.25.12",
+    "prosemirror-transform": "1.12.2"
   }
 }

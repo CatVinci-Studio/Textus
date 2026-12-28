@@ -24,6 +24,14 @@ updates:
         versions: ["2.3.3"]
       - dependency-name: "remark-cjk-friendly-gfm-strikethrough"
         versions: ["2.3.2"]
+      # Held by package.json's overrides. From 1.25.13 every cut of a text
+      # node hashes the rest of it in Chromium: a key typed in a 50,000
+      # character code block took 1.5 s, not 40 ms (bench:typing, CPU x4).
+      # prosemirror-transform 1.13 needs that version.
+      - dependency-name: "prosemirror-model"
+        versions: [">=1.25.13"]
+      - dependency-name: "prosemirror-transform"
+        versions: [">=1.13.0"]
 
   - package-ecosystem: cargo
     directory: /src-tauri
