@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   emit,
   MAC,
@@ -172,28 +172,33 @@ test("a list item's handle stays with it across the markers; pulled, the item mo
 test("a rule's handle stands on its line and stays while the mouse goes to it (#963)", async ({
   page,
 }) => {
-  // No suggestion: its ghost text after Below, coming a moment after the
-  // paste, redraws the rule as a new element, and a box asked for between
-  // finding the old one and measuring it is null.
+  // No suggestion: its ghost text after Below would redraw the rule.
   await openApp(page, {
     settings: { language: "en", enableCompletion: false },
   });
   await pasteMarkdown(page, "Above\n\n---\n\nBelow");
   await expect(page.locator(`${editor} > hr`)).toBeVisible();
   await expect(block(page, "Below")).toBeVisible();
-  const rule = (await page.locator(`${editor} > hr`).boundingBox())!;
+  // The rule may be redrawn as a new element a moment after the paste: a
+  // box asked for as the old one goes is null.
+  const boxOf = async (of: Locator) => {
+    let box: Awaited<ReturnType<Locator["boundingBox"]>> = null;
+    await expect.poll(async () => (box = await of.boundingBox())).toBeTruthy();
+    return box!;
+  };
+  const rule = await boxOf(page.locator(`${editor} > hr`));
   const ruleY = rule.y + rule.height / 2;
   await page.mouse.move(rule.x + 40, ruleY);
   const grip = page.locator(`${handle} .block-handle-grip`);
   await expect(grip).toBeVisible();
-  const at = (await grip.boundingBox())!;
+  const at = await boxOf(grip);
   expect(Math.abs(at.y + at.height / 2 - ruleY)).toBeLessThanOrEqual(2);
   // Left and down to the grip's lower half: the handle stays where it was.
   await page.mouse.move(at.x + at.width / 2, at.y + at.height - 3, {
     steps: 12,
   });
   expect(await grip.boundingBox()).toEqual(at);
-  const below = (await block(page, "Below").boundingBox())!;
+  const below = await boxOf(block(page, "Below"));
   await page.mouse.down();
   await page.mouse.move(below.x + 40, below.y + below.height - 2, {
     steps: 8,

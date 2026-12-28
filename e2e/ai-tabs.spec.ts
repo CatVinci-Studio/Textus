@@ -338,8 +338,8 @@ test("the sidebar put away, the document's island widens up to the AI's, which s
   const toggled = await edges();
   await page.setViewportSize({ width: 1201, height: 760 });
   await page.setViewportSize({ width: 1200, height: 760 });
-  await settled(page);
-  expect(await edges()).toEqual(toggled);
+  // Laid out at 1201 px for a moment more on a slow machine.
+  await expect.poll(edges).toEqual(toggled);
 });
 
 test("the window's other tabs stay with the document when the AI opens", async ({
