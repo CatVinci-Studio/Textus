@@ -39,8 +39,8 @@ export function fontFaceCss(name: string, family: FontFamily): string {
 const findFamily = (list: readonly FontFamily[], name: string) =>
   list.find((f) => f.name === name || f.local.some((l) => l.name === name));
 
-/** The `@font-face` rules a theme carries for `names`, so it shows them
- *  wherever it goes. */
+/** The `@font-face` rules for `names`: a theme carries them, so it shows
+ *  its fonts wherever it goes. */
 export async function themeFontFaces(
   names: readonly string[],
 ): Promise<string> {
@@ -57,13 +57,13 @@ export async function themeFontFaces(
 }
 
 let latest = "";
-/** Serves `name` from its files; removes what an earlier choice served. */
-export async function supplyFont(name: string): Promise<void> {
-  latest = name;
-  const list = name ? await fontFamilies() : [];
-  if (latest !== name) return;
-  const family = name ? findFamily(list, name) : undefined;
-  const css = family ? fontFaceCss(name, family) : "";
+/** Serves the fonts chosen from their files ("" for none); removes what an
+ *  earlier choice served. */
+export async function supplyFonts(names: readonly string[]): Promise<void> {
+  const asked = names.join("\n");
+  latest = asked;
+  const css = await themeFontFaces(names);
+  if (latest !== asked) return;
   let style = document.getElementById(SUPPLIED_FONT_STYLE_ID);
   if (!css) return style?.remove();
   if (!style) {

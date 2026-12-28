@@ -9,6 +9,12 @@ import { type Ctx, createSlice, type MilkdownPlugin } from "@milkdown/kit/ctx";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey, type Selection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
+import {
+  TELL_REST_MOST_MS,
+  TELL_REST_MS,
+  TELL_REST_PER_COST,
+  TELL_SIZE_PER_MS,
+} from "../platform/utils/timing";
 
 /**
  * The editor's mounted, updated, selection and destroy callbacks, as
@@ -54,8 +60,13 @@ class Listeners {
 
 export const listenerCtx = createSlice(new Listeners(), "textusListener");
 
-/** Changes are told once typing rests this long, as Milkdown's are. */
-const QUIET_MS = 200;
+/** How long typing rests before a change is told, by what telling last
+ *  took (ms): a stall on a large block is a small share of the time. */
+export const quietFor = (cost: number) =>
+  Math.min(
+    TELL_REST_MOST_MS,
+    Math.max(TELL_REST_MS, cost * TELL_REST_PER_COST),
+  );
 
 export const listener: MilkdownPlugin = (ctx) => {
   ctx.inject(listenerCtx, new Listeners());
@@ -67,6 +78,7 @@ export const listener: MilkdownPlugin = (ctx) => {
     let latest: ProseNode | null = null;
     let prevSelection: Selection | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let cost = 0;
     const tell = () => {
       timer = null;
       const doc = latest;
@@ -74,11 +86,13 @@ export const listener: MilkdownPlugin = (ctx) => {
       if (!doc || !prevDoc || prevDoc.eq(doc)) return;
       const prev = prevDoc;
       prevDoc = doc;
+      const start = performance.now();
       for (const fn of list.updated) fn(ctx, doc, prev);
       if (list.markdownUpdated.length) {
         const markdown = ctx.get(serializerCtx)(doc);
         for (const fn of list.markdownUpdated) fn(ctx, markdown);
       }
+      cost = performance.now() - start;
     };
     const plugin = new Plugin({
       key: new PluginKey("TEXTUS_LISTENER"),
@@ -105,7 +119,13 @@ export const listener: MilkdownPlugin = (ctx) => {
           if (tr.getMeta("addToHistory") === false) return;
           latest = tr.doc;
           if (timer) clearTimeout(timer);
-          timer = setTimeout(tell, QUIET_MS);
+          const block = selection.$head.depth
+            ? selection.$head.node(1).nodeSize
+            : 0;
+          timer = setTimeout(
+            tell,
+            quietFor(Math.max(cost, block / TELL_SIZE_PER_MS)),
+          );
         },
       },
     });

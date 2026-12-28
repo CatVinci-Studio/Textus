@@ -380,7 +380,9 @@ test("a number field is − / value / + in the Tab order; a typed value settles 
     },
   });
   await openAppearance(page);
-  await page.locator("details.settings-fold > summary").first().click();
+  await page
+    .locator("details.settings-fold > summary", { hasText: "Body text" })
+    .click();
   const number = page.locator(".tx-number:visible");
   const input = number.getByRole("textbox", { name: "By" });
   const stored = () =>
@@ -687,7 +689,7 @@ test("Interface has no theme store: Browse themes… opens the Themes page besid
   await expect(page.locator(".theme-gallery-item")).toHaveCount(0);
   await expect(
     page.locator(".settings-tab-page .settings-group-title"),
-  ).toHaveText(["主题与大小", "正文", "窗口"]);
+  ).toHaveText(["界面", "正文", "窗口"]);
   await page.getByRole("button", { name: "浏览主题…" }).click();
   await expect(tabs(page).nth(1)).toHaveText("设置：主题");
   await expect(page.getByRole("region", { name: "已安装主题" })).toBeVisible();
@@ -737,6 +739,7 @@ test("the look of earlier versions turns on in one switch, and off gives back th
   const rail = page.getByRole("switch", { name: "显示图标栏", exact: true });
   const titleRow = page.getByRole("switch", { name: "标题栏单独一行显示" });
   const layout = page.getByRole("combobox", { name: "布局" });
+  await page.locator(".settings-advanced > summary").click();
   await expect(classic).not.toBeChecked();
   await titleRow.click();
   await classic.click();

@@ -99,6 +99,12 @@ window.__textusBoot = function (boot, themeCss) {
     // apply-appearance.ts sets the same).
     if (settings.sidebarText === "same")
       root.setAttribute("data-sidebar-text", "same");
+    // The interface's font (apply-appearance.ts sets the same).
+    if (settings.uiFont && typeof settings.uiFont === "string")
+      root.style.setProperty(
+        "--ui-chosen-font",
+        JSON.stringify(settings.uiFont.trim()),
+      );
     // The reader's document size and spacing (DOC_TEXT_SIZES and
     // DOC_LINE_HEIGHTS in prefs/settings-types.ts; apply-appearance.ts).
     if (typeof settings.docTextSize === "number") {

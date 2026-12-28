@@ -23,12 +23,12 @@ export const LOOK = [
     // Each named in itself: a user who can't read the current one still
     // finds theirs.
     LANGS.map((lang) => ({ value: lang, text: LANG_NAMES[lang] })),
-    { ...basics("theme-size"), title: "languageLabel", common: "look" },
+    { ...basics("interface"), title: "languageLabel", common: "look" },
   ),
   stored("languageChosen", false),
   // Light or dark, and the editor's theme: one component, two rows.
   custom("theme", "system", "theme", {
-    ...basics("theme-size"),
+    ...basics("interface"),
     title: "appearanceModeLabel",
     choices: named("appearance", THEME_MODES),
     common: "look",
@@ -37,22 +37,19 @@ export const LOOK = [
   stored("userThemes", []),
   // The store has a page of its own; the picker above only chooses.
   row({
-    ...basics("theme-size"),
+    ...basics("interface"),
     title: "themesBrowseLink",
     link: "look-themes",
   }),
-  custom("uiTextScale", 1, "interfaceSize", {
-    ...basics("theme-size"),
+  // Its font, its size and the sidebar's text: one fold.
+  custom("uiTextScale", 1, "interfaceText", {
+    ...basics("interface"),
     common: "look",
   }),
   stored("uiSizeFollowsSystem", true),
-  choice("sidebarText", "smaller", named("sidebarText", SIDEBAR_TEXT_SIZES), {
-    ...basics("theme-size"),
-    title: "sidebarTextLabel",
-    // A phone's lists are at the interface's size already.
-    when: () => !isPhoneLayout(),
-  }),
-  custom("fileIconTheme", "", "fileIconTheme", basics("theme-size")),
+  stored("uiFont", ""),
+  stored("sidebarText", "smaller", SIDEBAR_TEXT_SIZES),
+  custom("fileIconTheme", "", "fileIconTheme", basics("interface")),
 
   // Size, line spacing, font and letter spacing: one fold.
   custom("docTextSize", "auto", "docText", {
@@ -98,7 +95,7 @@ export const LOOK = [
     when: (settings) => settings.activityRail && !isPhoneLayout(),
   }),
   toggle("titleRowShown", false, {
-    ...basics("window"),
+    ...basics("advanced"),
     title: "titleRowLabel",
     when: () => canUseWindows,
   }),
@@ -108,12 +105,12 @@ export const LOOK = [
     when: () => appDrawsWindowFrame,
   }),
   toggle("plainFrame", false, {
-    ...basics("window"),
+    ...basics("advanced"),
     title: "plainFrameLabel",
   }),
   // The look of earlier versions: several settings behind one switch.
   row({
-    ...basics("window"),
+    ...basics("advanced"),
     custom: "classicLook",
     when: () => canUseWindows,
   }),

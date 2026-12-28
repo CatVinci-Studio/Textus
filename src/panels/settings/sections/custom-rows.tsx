@@ -22,7 +22,7 @@ import {
   UpdateChannelRow,
 } from "./general";
 import { ImageFolderRow, ImageHostTokenRow } from "./images";
-import { InterfaceSizeRow } from "./interface-size";
+import { InterfaceTextFold } from "./interface-text";
 import { ClassicLookRow, FileIconThemeRow } from "./look-rows";
 import { McpSection } from "./mcp";
 import { ModelsRows, TextusAiRow } from "./models";
@@ -48,7 +48,7 @@ export type CustomRowProps = SettingsPageProps & { setting?: keyof Settings };
  */
 export const CUSTOM_ROWS: Record<string, ComponentType<CustomRowProps>> = {
   theme: ThemeSection,
-  interfaceSize: InterfaceSizeRow,
+  interfaceText: InterfaceTextFold,
   fileIconTheme: FileIconThemeRow,
   docText: DocTextFold,
   classicLook: ClassicLookRow,

@@ -31,7 +31,7 @@ test("the word count, pressed, changes the document's text size, and Settings sh
       }),
     ),
   );
-  const fold = page.locator(".settings-fold");
+  const fold = page.locator(".settings-fold", { hasText: "正文文字" });
   await fold.locator("summary").click();
   await expect(fold.getByRole("combobox", { name: "正文字号" })).toContainText(
     "20 px",

@@ -8,6 +8,7 @@ import {
 } from "@playwright/test";
 import { preview, type PreviewServer } from "vite";
 import { emit, openApp, settled } from "../../e2e/helpers";
+import { BLOCK_DOCS } from "./block-docs";
 import { mixedMillion } from "./mixed-doc";
 import { placeCaret, type Place } from "./typing-places";
 import { installTypingProbe } from "./typing-probe";
@@ -25,7 +26,8 @@ import {
  * here. Measures, asserts nothing; not CI. `npm run bench:typing`.
  * Env: TYPING_ENGINE (chromium|webkit), TYPING_CPU (Chromium throttle; 4
  * also caps the JS heap at 1 GB), TYPING_DOCS (xiyouji, shuihu, sidamingzhu,
- * mixed-1000k, mixed-300k, mixed-100k), TYPING_KEYS (300), TYPING_CASES, TYPING_LABEL.
+ * mixed-1000k, mixed-300k, mixed-100k,
+ * or one big block, block-docs.ts), TYPING_KEYS (300), TYPING_CASES, TYPING_LABEL.
  */
 
 const ENGINE = (process.env.TYPING_ENGINE ?? "chromium") as
@@ -78,6 +80,9 @@ function loadDoc(name: string): { path: string; markdown: string } {
   const book = BOOK_FILES[name];
   if (book)
     return { path: `/bench/${name}.md`, markdown: readFileSync(book, "utf8") };
+  const block = BLOCK_DOCS[name];
+  if (block)
+    return { path: `/bench/${name}.md`, markdown: `# Bench\n\n${block()}\n` };
   const k = Number(/mixed-(\d+)k/.exec(name)?.[1]);
   return {
     path: `/bench/${name}.md`,

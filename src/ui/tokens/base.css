@@ -113,8 +113,8 @@
 .cjk-mark {
   --font-text-sans: Inter, var(--font-system-ui), var(--font-cjk-sans);
   --font-sans:
-    var(--font-cjk-punct), var(--font-apple-system), "SF Pro Text",
-    var(--font-text-sans), sans-serif;
+    var(--ui-chosen-font, var(--font-cjk-punct)), var(--font-cjk-punct),
+    var(--font-apple-system), "SF Pro Text", var(--font-text-sans), sans-serif;
   /* The name "Textus" where the app shows it as a mark: a serif, as
      CatVinci's own type (macOS's New York via ui-serif first). */
   --font-brand:
@@ -127,6 +127,12 @@
     "Fira Code", "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas,
     "DejaVu Sans Mono", "Noto Sans Mono", "Liberation Mono",
     var(--font-cjk-sans), monospace;
+}
+
+/* The font chosen for the interface (Settings) is not the document's. */
+.milkdown,
+#write {
+  --ui-chosen-font: initial;
 }
 
 /* Per-language CJK faces: macOS, then Linux, then Windows, then the

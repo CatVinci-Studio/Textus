@@ -211,9 +211,10 @@ export function afterStartupRestore(done: () => void): () => void {
   return () => whenRestored.delete(done);
 }
 
-/** Keeps this window's tabs written down while it runs: once they rest, and
- *  as the page goes away, with what the editors haven't reported yet
- *  (`liveTabs`). */
+/** Keeps this window's tabs written down while it runs: once they rest, as
+ *  the editors reported them (reading them live would write a large block's
+ *  Markdown in the middle of typing, and its report comes back here anyway);
+ *  and as the page goes away, with what isn't reported yet (`liveTabs`). */
 export function useKeepTabs(
   tabs: DocTab[],
   activeTabId: string,
@@ -225,10 +226,10 @@ export function useKeepTabs(
 
   useEffect(() => {
     if (!restored) return;
-    const timer = setTimeout(() => {
-      const now = latest.current;
-      writeKeptTabs(keptTabs(now.liveTabs(), now.activeTabId, now.withText));
-    }, BATCH_WRITE_MS);
+    const timer = setTimeout(
+      () => writeKeptTabs(keptTabs(tabs, activeTabId, withText)),
+      BATCH_WRITE_MS,
+    );
     return () => clearTimeout(timer);
   }, [tabs, activeTabId, withText]);
 
