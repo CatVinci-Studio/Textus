@@ -102,19 +102,46 @@ function proseIn(
   return into;
 }
 
-/** Counts after `tr`: each step's textblocks out, and back as it left
- *  them. A block no step met is the same block before and after. */
+/** The prose of `from`..`to` when both lie in one textblock, a character
+ *  more at each side (a surrogate pair half replaced); null when they don't. */
+function textInside(doc: Node, from: number, to: number): string | null {
+  const $from = doc.resolve(from);
+  const { parent } = $from;
+  const start = $from.start();
+  const size = parent.content.size;
+  if (!parent.isTextblock || to > start + size) return null;
+  if (parent.type.spec.code) return "";
+  return parent.textBetween(
+    Math.max(0, from - start - 1),
+    Math.min(size, to - start + 1),
+  );
+}
+
+/** Counts after `tr`. A step inside a textblock counts what it changed; one
+ *  that splits, joins or wraps counts the textblocks it met whole, out and
+ *  back as it left them. A block no step met is the same before and after. */
 function counted(tr: Transaction, counts: ScriptCounts): ScriptCounts {
   const next = { ...counts };
   tr.mapping.maps.forEach((map, i) => {
+    const was = tr.docs[i];
+    const now = tr.docs[i + 1] ?? tr.doc;
     const before: [number, number][] = [];
     const after: [number, number][] = [];
     map.forEach((oldStart, oldEnd, newStart, newEnd) => {
       before.push([oldStart, oldEnd]);
       after.push([newStart, newEnd]);
     });
-    proseIn(tr.docs[i], before, -1, next);
-    proseIn(tr.docs[i + 1] ?? tr.doc, after, 1, next);
+    if (before.length === 1) {
+      const out = textInside(was, ...before[0]);
+      const back = out === null ? null : textInside(now, ...after[0]);
+      if (out !== null && back !== null) {
+        countScripts(out, -1, next);
+        countScripts(back, 1, next);
+        return;
+      }
+    }
+    proseIn(was, before, -1, next);
+    proseIn(now, after, 1, next);
   });
   return next;
 }

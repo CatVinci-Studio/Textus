@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Editor } from "@milkdown/kit/core";
+import type { Node } from "@milkdown/kit/prose/model";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { createTestEditor } from "./editor-test-kit";
 import {
@@ -9,6 +10,7 @@ import {
   NO_TEXT,
   textLang,
   textLangKey,
+  type TextLang,
 } from "./text-lang";
 
 const langOf = (text: string) => textLang(countScripts(text));
@@ -135,10 +137,50 @@ describe("textLangPlugin's counts", () => {
       () => view.state.tr.setBlockType(1, 1, schema.nodes.paragraph),
       () => view.state.tr.delete(2, view.state.doc.content.size - 3),
       () => view.state.tr.insertText("漢字 and more", 1),
+      () => view.state.tr.insertText("们𠀀x", 3),
+      // Half of a pair replaced: 𠀀 to 𠀁.
+      () => view.state.tr.insertText("\udc01", 5, 6),
+      () => view.state.tr.delete(2, 4),
+      () => view.state.tr.insertText("two ", 2).insertText("三", 4).split(5),
     ];
     for (const edit of edits) {
       view.dispatch(edit());
       expect(textLangKey.getState(view.state)?.counts).toEqual(prose());
     }
+  });
+
+  it("read only what is typed, not the paragraph it is typed in", async () => {
+    const editor = await createTestEditor("中文 words ".repeat(5000));
+    editors.push(editor);
+    const view = editor.action((ctx) => ctx.get(editorViewCtx));
+    const block = view.state.doc.child(0);
+    let read = 0;
+    const between = vi.spyOn(
+      Object.getPrototypeOf(block) as Node,
+      "textBetween",
+    );
+    const text = vi.spyOn(
+      Object.getPrototypeOf(block) as Node,
+      "textContent",
+      "get",
+    );
+    const { counts } = textLangKey.getState(view.state)!;
+    const tr = view.state.tr.insertText("字", 20);
+    between.mockClear();
+    text.mockClear();
+    const next = textLangKey
+      .get(view.state)!
+      .spec.state!.apply.call(
+        textLangKey.get(view.state)!,
+        tr,
+        { counts, lang: "zh-Hans" },
+        view.state,
+        view.state,
+      ) as TextLang;
+    for (const r of [...between.mock.results, ...text.mock.results])
+      read += String(r.value).length;
+    vi.restoreAllMocks();
+    expect(next.counts.han).toBe(counts.han + 1);
+    expect(read).toBeLessThan(10);
   });
 });
