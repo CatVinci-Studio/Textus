@@ -6,6 +6,7 @@ import { ownerOf, watchSize } from "../../ui/scroll/scroll-owner";
 import { watchContentZoom } from "../../ui/zoom/tab-zoom";
 import { FrameLoop } from "../../ui/scroll/frame-loop";
 import { firstBelow } from "../../ui/scroll/anchor";
+import { drawnIsHeld } from "./hold-drawn";
 import { flushDomSelection } from "../modes/mode-switch";
 import {
   DRAW_AHEAD_SCREENS,
@@ -365,7 +366,11 @@ export class LazyBlocksDrawer implements PluginView {
     this.idle = false;
     if (this.view.isDestroyed || !this.scroller || this.holding) return null;
     const moving = ownerOf(this.scroller)?.moving() ?? false;
-    const next = plan(this.view, this.scroller, !moving);
+    const next = plan(
+      this.view,
+      this.scroller,
+      !moving && !drawnIsHeld(this.scroller),
+    );
     this.idle = !next && !moving;
     if (!next) return null;
     return () => {

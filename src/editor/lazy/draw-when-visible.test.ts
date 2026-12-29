@@ -289,4 +289,23 @@ describe("drawWhileNear", () => {
     // Off screen it would load only once scrolled near: never, for an export.
     expect(picture.loading).toBe("eager");
   });
+
+  it("lets go of nothing while an export copies the page, and of what is far after", async () => {
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+    vi.useFakeTimers();
+    const editor = editorIn();
+    const el = editor.appendChild(document.createElement("div"));
+    const undraw = vi.fn();
+    drawWhileNear(el, widget, editor, vi.fn(), undraw, true);
+    placeAt(el, -99_999);
+    const release = await drawEverything(editor);
+    vi.advanceTimersByTime(SCROLL_REST_MS);
+    frame();
+    expect(undraw).not.toHaveBeenCalled();
+    release();
+    vi.advanceTimersByTime(SCROLL_REST_MS);
+    frame();
+    expect(undraw).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
 });
