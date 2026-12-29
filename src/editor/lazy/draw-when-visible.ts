@@ -1,5 +1,6 @@
 import { ownerOf } from "../../ui/scroll/scroll-owner";
 import type { Scope } from "../../platform/utils/scope";
+import { drawnIsHeld, holdDrawn } from "./hold-drawn";
 import { drawAllBlocks } from "./lazy-blocks-drawer";
 import { DRAW_SCREENS, KEEP_SCREENS, PENDING_ATTR } from "./lazy-rules";
 
@@ -22,14 +23,29 @@ export function registerDrawAll(
 /** Draws everything in `root` still waiting, for an export or print: a
  *  long document's blocks out of sight first, then what is in them, and
  *  last their pictures, which load only as they come near and would
- *  never be waited for off screen. */
-export async function drawEverything(root: Element): Promise<void> {
+ *  never be waited for off screen. All of it stays drawn until the returned
+ *  release is called, once the page is copied. */
+export async function drawEverything(root: Element): Promise<() => void> {
+  const scroller = root.closest(".editor-scroll");
+  const release = scroller
+    ? holdDrawn(scroller, () => letGoAtRest(scroller))
+    : () => {};
+  try {
+    await drawAll(root);
+  } catch (error) {
+    release();
+    throw error;
+  }
+  return release;
+}
+
+async function drawAll(root: Element): Promise<void> {
   const editor = root.matches(".ProseMirror")
     ? root
     : root.querySelector(".ProseMirror");
   if (editor) drawAllBlocks(editor);
-  const drawAll = editor && drawAllers.get(editor);
-  if (drawAll) await drawAll();
+  const diagrams = editor && drawAllers.get(editor);
+  if (diagrams) await diagrams();
   root.querySelectorAll(`[${PENDING_ATTR}]`).forEach(drawNow);
   for (const img of root.querySelectorAll("img"))
     if (img.loading === "lazy") img.loading = "eager";
@@ -139,6 +155,7 @@ const inline = (el: Element) => getComputedStyle(el).display === "inline";
  *  at rest: an observer's report of leaving can wait for the next paint,
  *  which a scrolled box (WebKit on Linux) may not ask for. */
 function letGoFar(scroller: Element, watching: Watchers) {
+  if (drawnIsHeld(scroller)) return null;
   const screen = scroller.getBoundingClientRect();
   const reach = KEEP_SCREENS * screen.height;
   const leaving: HTMLElement[] = [];

@@ -23,6 +23,7 @@ import {
 } from "./diagram-engine";
 import { drawingFor, keepDrawing, lastDrawing } from "./drawn-diagrams";
 import { drawInFrame } from "../ui/scroll/owner-changes";
+import { ownerOf } from "../ui/scroll/owners";
 import { ownKind, renders } from "./render-cache";
 import { Scope } from "../platform/utils/scope";
 import {
@@ -238,41 +239,55 @@ export function createMermaidPreviewPlugin(options: {
 
         // The new drawings in the page's next frame, with what the reader
         // sees held where it is.
+        let redrawAsked = false;
         const rerender = () => {
+          redrawAsked = false;
           if (editorView.isDestroyed) return;
           editorView.dispatch(
             editorView.state.tr.setMeta(mermaidKey, "rerender"),
           );
         };
-        function redraw() {
-          drawInFrame(editorView.dom, rerender);
+        /** `now`: an export copies the page as soon as the pass is over. */
+        function redraw(now = false) {
+          redrawAsked = true;
+          const owner = now ? ownerOf(editorView.dom) : null;
+          if (owner) owner.change("draw", rerender);
+          else if (now) rerender();
+          else drawInFrame(editorView.dom, rerender);
         }
 
-        async function renderAll(all = false) {
+        /** Every diagram drawn and on the page: a pass a newer one took over
+         *  (a diagram come near) is made again, from what both have drawn. */
+        async function renderEvery() {
+          while (!(await renderAll(true)) && !editorView.isDestroyed);
+        }
+
+        /** False when a newer pass took over before it was done. */
+        async function renderAll(all = false): Promise<boolean> {
           if (!options.enabled()) {
             // Nothing drawn before: nothing to take back.
-            if (lastRenders.size === 0 && failures.size === 0) return;
+            if (lastRenders.size === 0 && failures.size === 0) return true;
             lastRenders = new Map();
             failures = new Map();
-            redraw();
-            return;
+            redraw(all);
+            return true;
           }
 
           // A background tab is display:none and can't be measured; render once shown.
           if (editorView.dom.clientWidth === 0) {
             waitingToBeShown = true;
-            return;
+            return true;
           }
           waitingToBeShown = false;
 
           const mySeq = ++renderSeq;
           const blocks = collectMermaidBlocks(editorView.state.doc);
           if (blocks.length === 0) {
-            if (lastRenders.size === 0 && failures.size === 0) return;
+            if (lastRenders.size === 0 && failures.size === 0) return true;
             lastRenders = new Map();
             failures = new Map();
-            redraw();
-            return;
+            redraw(all);
+            return true;
           }
 
           const { draw, styleOf, styles } = drawing();
@@ -301,16 +316,16 @@ export function createMermaidPreviewPlugin(options: {
               );
               const drawn = { svg, engine: by, style: styleOf(by), id };
               keepDrawing(key, drawn);
-              if (mySeq !== renderSeq) return;
+              if (mySeq !== renderSeq) return false;
               rendered.set(key, drawn);
             } catch (error) {
               // Invalid or half-typed: its source stays, with why under it.
-              if (mySeq !== renderSeq) return;
+              if (mySeq !== renderSeq) return false;
               failed.set(key, whyNotDrawn(error));
             }
           }
 
-          if (mySeq !== renderSeq) return;
+          if (mySeq !== renderSeq) return false;
           // Nothing new rendered and nothing dropped: skip the rebuild.
           const unchanged =
             rendered.size === lastRenders.size &&
@@ -321,8 +336,8 @@ export function createMermaidPreviewPlugin(options: {
             [...failed].every(([code, why]) => failures.get(code) === why);
           lastRenders = rendered;
           failures = failed;
-          if (unchanged) return;
-          redraw();
+          if (!unchanged || (all && redrawAsked)) redraw(all);
+          return true;
         }
 
         let waitingToBeShown = false;
@@ -371,7 +386,7 @@ export function createMermaidPreviewPlugin(options: {
         // lay the whole document out in the middle of opening it.
         if (shown) waitingToBeShown = true;
         else void renderAll();
-        registerDrawAll(editorView.dom, () => renderAll(true));
+        registerDrawAll(editorView.dom, renderEvery);
         // Diagrams come near together (a page scrolled to): one pass.
         let passAsked = false;
         askPass = () => {

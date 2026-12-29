@@ -278,8 +278,12 @@ async function drawnPictures(
 ): Promise<Map<string, (string | null)[]>> {
   const editor = editorOf(tab);
   if (!editor) return new Map();
-  await drawPending(editor);
-  return drawnPicturesByLanguage(editor, "light");
+  const release = await drawPending(editor);
+  try {
+    return await drawnPicturesByLanguage(editor, "light");
+  } finally {
+    release();
+  }
 }
 
 // The menu's place a failed Pandoc export points to.

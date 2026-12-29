@@ -23,7 +23,8 @@ import {
 
 // Draws everything still pending first, since the export copies the page as
 // it is: formulas waiting for KaTeX, and blocks waiting to come on screen.
-export async function drawPending(editor: Element): Promise<void> {
+// They stay drawn until the returned release.
+export async function drawPending(editor: Element): Promise<() => void> {
   if (
     !katexLoaded() &&
     editor.querySelector('[data-type="math_inline"], [data-type="math_block"]')
@@ -35,12 +36,11 @@ export async function drawPending(editor: Element): Promise<void> {
       // Exported as source rather than not at all.
     }
   }
-  await drawEverything(editor);
+  return drawEverything(editor);
 }
 
 // Lets web fonts and images settle before serializing.
 async function settleRender(editor: Element): Promise<void> {
-  await drawPending(editor);
   try {
     await document.fonts.ready;
   } catch {
@@ -83,15 +83,20 @@ export async function preparePage(
     light?: { width: number; font: string };
   },
 ): Promise<{ html: string; css: string }> {
-  await (options.settle ? settleRender(editor) : drawPending(editor));
-  const renderLink = await linkRenderer(editor);
-  const noteLinks = await pageNoteLinks(editor, tab, options.from);
-  const unmark = await markDrawnPictures(editor, options.drawn);
+  const release = await drawPending(editor);
   let copy: string;
   try {
-    copy = cloneEditorContent(editor, options.images, renderLink, noteLinks);
+    if (options.settle) await settleRender(editor);
+    const renderLink = await linkRenderer(editor);
+    const noteLinks = await pageNoteLinks(editor, tab, options.from);
+    const unmark = await markDrawnPictures(editor, options.drawn);
+    try {
+      copy = cloneEditorContent(editor, options.images, renderLink, noteLinks);
+    } finally {
+      unmark();
+    }
   } finally {
-    unmark();
+    release();
   }
   let html =
     options.images === "inline"
