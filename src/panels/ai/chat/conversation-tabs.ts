@@ -17,6 +17,16 @@ export function setConversationOpener(open: typeof opener): void {
   opener = open;
 }
 
+/** Shows a conversation Textus AI answers in, when the one the AI button
+ *  would show is an outside agent's (useAiTabs); false when it isn't. */
+let textusAi: (() => boolean) | null = null;
+
+export function setTextusAiOpener(open: typeof textusAi): void {
+  textusAi = open;
+}
+
+export const showTextusAi = (): boolean => textusAi?.() ?? false;
+
 /** An AI tab's +: a new conversation in a tab of its own beside it, or,
  *  with nowhere to keep more than one, `startOver` in its own. */
 export function newConversation(from: string, startOver: () => void): void {

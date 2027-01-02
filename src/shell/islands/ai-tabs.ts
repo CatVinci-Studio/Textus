@@ -18,6 +18,7 @@ export {
   newConversation,
   openConversationTab,
   setConversationOpener,
+  setTextusAiOpener,
 } from "../../panels/ai/chat/conversation-tabs";
 import { createSubscribers } from "../../platform/utils/store";
 import { isConversationTab } from "../../panels/ai/chat/conversation-tabs";

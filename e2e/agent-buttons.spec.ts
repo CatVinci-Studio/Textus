@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { openApp } from "./helpers";
 import { openPath } from "./plugin-helpers";
 
@@ -31,9 +31,8 @@ const manifest = {
   },
 };
 
-test("an outside agent's button starts a conversation with it, each press a new one", async ({
-  page,
-}) => {
+/** A window whose one plugin brings the agent Coder. */
+async function withCoder(page: Page) {
   await page.addInitScript(
     ({ manifest, icon }) => {
       if (window.top !== window) return;
@@ -57,6 +56,12 @@ test("an outside agent's button starts a conversation with it, each press a new 
     },
     { manifest, icon: ICON },
   );
+}
+
+test("an outside agent's button starts a conversation with it, each press a new one", async ({
+  page,
+}) => {
+  await withCoder(page);
   await page.setViewportSize({ width: 1200, height: 760 });
   await openApp(page, { settings: { menuBarShown: false } });
   // A document's conversations are kept with it: a place for several.
@@ -111,4 +116,36 @@ test("an outside agent's button starts a conversation with it, each press a new 
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: "管理" }).click();
   await expect(page.locator(".tab-pill", { hasText: "插件：" })).toBeVisible();
+});
+
+test("Textus AI's button goes back to Textus AI from an agent's conversation, which stays open", async ({
+  page,
+}) => {
+  await withCoder(page);
+  await page.setViewportSize({ width: 1400, height: 760 });
+  await openApp(page, { settings: { menuBarShown: false } });
+  await openPath(page, "/work/a.md");
+  const ai = page.locator(".window-bar-toggle", {
+    has: page.locator("svg"),
+  });
+  const coder = page.locator(".tab-pill", { hasText: "Coder" });
+  const textus = page.locator(".tab-pill", { hasText: "Textus AI" });
+  await page.getByRole("button", { name: "Coder" }).click();
+  await expect(coder).toHaveAttribute("aria-selected", "true");
+  await ai.click();
+  await expect(textus).toHaveAttribute("aria-selected", "true");
+  await expect(coder).toHaveCount(1);
+
+  // The agent's in front again, the setting Textus AI's: back once more, to
+  // the same conversation.
+  await coder.click();
+  await expect(coder).toHaveAttribute("aria-selected", "true");
+  await ai.click();
+  await expect(textus).toHaveAttribute("aria-selected", "true");
+  await expect(textus).toHaveCount(1);
+  // Its own in front: a press hides the AI, and the next shows it again.
+  await ai.click();
+  await expect(coder).toHaveCount(0);
+  await ai.click();
+  await expect(textus).toHaveAttribute("aria-selected", "true");
 });
