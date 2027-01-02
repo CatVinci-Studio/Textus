@@ -1,6 +1,6 @@
 [package]
 name = "textus"
-version = "1.5.3"
+version = "1.5.4-rc.1"
 description = "Textus: an Integrated Writing Environment, designed for professional writing"
 authors = ["CatVinci Studio"]
 edition = "2021"
