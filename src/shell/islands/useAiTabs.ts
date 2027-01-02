@@ -34,7 +34,16 @@ import type { TabState } from "../tabs/useTabState";
 import { isPhoneLayout } from "../../platform/phone-layout";
 import { usePhoneLayout } from "../../ui/controls/usePhoneLayout";
 import { onBack } from "../mobile/back";
-import { conversationIn, onAiPress, setConversationOpener } from "./ai-tabs";
+import {
+  conversationIn,
+  onAiPress,
+  openConversationTab,
+  setConversationOpener,
+  setTextusAiOpener,
+} from "./ai-tabs";
+import { conversationFor } from "../../panels/ai/chat/conversation/conversation-registry";
+import { storeAgent } from "../../panels/ai/chat/conversation/conversation-agent";
+import { externalAgent } from "../../panels/plugins/contributions/agents";
 import { chatTitles } from "../../panels/ai/chat/chat-title";
 
 const NONE: string[] = [];
@@ -134,6 +143,35 @@ function useAiCommands({
     });
     return () => setConversationOpener(null);
   }, [scope, workspaceRoot, tabs, tabsRef, setShown, asked]);
+
+  // Textus AI's own button over an outside agent's conversation: one of
+  // Textus AI's comes to the front, the agent's stays open beside it.
+  useEffect(() => {
+    const isAgents = (id: string) =>
+      !!externalAgent(conversationFor(id, scope).snapshot().agent);
+    setTextusAiOpener(() => {
+      const id = live ?? DRAFT;
+      if (!isAgents(id)) return false;
+      const own =
+        scope &&
+        [...openConversations(scope)].reverse().find((open) => !isAgents(open));
+      if (own) return openConversationTab(own);
+      if (scope && id !== DRAFT) {
+        const fresh = crypto.randomUUID();
+        storeAgent(fresh, "");
+        return openConversationTab(fresh);
+      }
+      // Not sent yet, or with nowhere to keep another: it changes hands.
+      conversationFor(id, scope).setAgent("");
+      const tab = tabsRef.current.find(
+        (tab) => isConversationTab(tab) && conversationOf(tab) === id,
+      );
+      if (tab) tabs.setActiveTabId(tab.id);
+      else setShown(true);
+      return true;
+    });
+    return () => setTextusAiOpener(null);
+  }, [scope, live, tabs, tabsRef, setShown]);
 
   // The AI button, while shown.
   useEffect(() => {
@@ -288,11 +326,16 @@ export function useAiTabs({
     if (front) {
       asked.current = null;
       setActiveTabId(front.id);
-    } else if (made.length && !home && !starting) setActiveTabId(made[0].id);
+    } else if (made.length && !home && !starting) {
+      // Shown again: the one last in use, not the first opened.
+      const last = made.find((tab) => conversationOf(tab) === live);
+      setActiveTabId((last ?? made[0]).id);
+    }
     had.current = new Set(wanted);
   }, [
     aiKey,
     wanted,
+    live,
     shown,
     scope,
     tabsRef,

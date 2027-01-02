@@ -111,7 +111,10 @@ export function useChatModels(): ChatModels {
   const groups = ready
     .map((entry) => ({
       provider: entry.id,
-      label: localizedLabel(entry, t),
+      // Beside outside agents, whose models these are: Textus AI's.
+      label: agents.length
+        ? `${t.agentPanelTitle} · ${localizedLabel(entry, t)}`
+        : localizedLabel(entry, t),
       models: modelChoices(
         entry,
         chosen,

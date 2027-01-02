@@ -1,4 +1,5 @@
 import { externalAgent } from "../plugins/contributions/agents";
+import { showTextusAi } from "./chat/conversation-tabs";
 import { fill } from "../../platform/i18n/fill";
 import { useEffect, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -139,10 +140,9 @@ export function TextusAiButton({
           onClick={(e) => {
             if (!ai.on) return openMenu(e, false);
             // From an agent back to Textus AI, the AI staying open.
-            if (agentInUse) {
-              setSettings({ chatAgent: "" });
-              if (!panelOpen) onTogglePanel();
-            } else onTogglePanel();
+            if (agentInUse) setSettings({ chatAgent: "" });
+            if (showTextusAi()) return;
+            if (!agentInUse || !panelOpen) onTogglePanel();
           }}
           onContextMenu={(e) => openMenu(e, e.button === 2)}
         >
